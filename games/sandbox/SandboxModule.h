@@ -536,6 +536,7 @@ private:
     // Touch and gamepads
     kke::TouchGestures m_touches;        // only to know when a second finger lands
     std::vector<SDL_Gamepad*> m_pads;
+    SDL_JoystickID m_firstPadId = 0; // m_pads.front()'s id (SDL_GetGamepadID takes SDL's joystick lock)
     bool m_gamepadSubsystem = false;
     glm::vec2 m_padCursor{-1.0f};        // where the gamepad's cursor is (window points); x < 0: not placed yet
     double m_padLastUsed = -1e9;         // seconds; the cursor is drawn while a pad is in use

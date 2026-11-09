@@ -1051,6 +1051,7 @@ void SandboxModule::onEvent(const SDL_Event& event) {
             }
         }
         std::erase(m_pads, nullptr);
+        m_firstPadId = m_pads.empty() ? 0 : SDL_GetGamepadID(m_pads.front());
         return;
     }
     // The title or pause menu is up: it has the keys, the mouse and the pads.
@@ -2708,6 +2709,7 @@ void SandboxModule::openGamepad(SDL_JoystickID id) {
     const char* padName = SDL_GetGamepadName(pad);
     kke::log::get(name())->info("gamepad: {}", padName ? padName : "(unnamed)");
     m_pads.push_back(pad);
+    if (m_pads.size() == 1) m_firstPadId = id;
 }
 
 void SandboxModule::warpPointer(const glm::vec2& p) {
@@ -2776,7 +2778,16 @@ void SandboxModule::updatePad(float dt) {
     SDL_Gamepad* pad = m_pads.empty() ? nullptr : m_pads.front();
     if (!pad || (m_view == View::Walk && m_mode == Mode::Play)) return; // walking: the sticks move you and the view
 
-    auto axis = [&](SDL_GamepadAxis a) { return static_cast<float>(SDL_GetGamepadAxis(pad, a)) / 32767.0f; };
+    // The pad thread's copy when there is one (kke/PadReader.h): SDL_GetGamepadAxis
+    // waits on SDL's joystick lock, which a slow controller can hold for ~15 ms.
+    const kke::InputDevices::Device* dev = nullptr;
+    if (auto* input = m_app->getModule<kke::InputModule>())
+        for (const auto& d : input->devices().devices())
+            if (d.connected && d.sdlId == m_firstPadId) dev = &d;
+    auto axis = [&](SDL_GamepadAxis a) {
+        if (dev && dev->gamepad) return dev->padAxes[static_cast<size_t>(a)];
+        return static_cast<float>(SDL_GetGamepadAxis(pad, a)) / 32767.0f;
+    };
     int w = 1, h = 1;
     SDL_GetWindowSize(m_app->window().handle(), &w, &h);
     const glm::vec2 step = kke::padPointerStep({ axis(SDL_GAMEPAD_AXIS_LEFTX), axis(SDL_GAMEPAD_AXIS_LEFTY) }, dt, static_cast<float>(h));
@@ -2928,6 +2939,7 @@ void SandboxModule::shutdown() {
     shutdownGraphs();
     for (SDL_Gamepad* pad : m_pads) SDL_CloseGamepad(pad);
     m_pads.clear();
+    m_firstPadId = 0;
     if (m_replayPad) SDL_CloseJoystick(m_replayPad);
     if (m_replayPadId) SDL_DetachVirtualJoystick(m_replayPadId);
     m_replayPad = nullptr;

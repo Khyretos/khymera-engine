@@ -3,6 +3,7 @@
 // (InputDevices.cpp; docs/INPUT.md). SDL's virtual joysticks stand in for
 // hardware, so this runs on any machine.
 #include "kke/InputDevices.h"
+#include "kke/PadReader.h"
 #include "kke/SdlMouseIds.h"
 #include "kke/TestHarness.h"
 
@@ -10,7 +11,11 @@
 #include <nlohmann/json.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <string>
+#include <thread>
 #include <vector>
 
 using kke::InputDevices;
@@ -390,4 +395,65 @@ TEST(InputDevices, DescribeNamesEveryKindOfInput) {
     EXPECT_EQ(d.value({ SourceKind::Gyro, 0, 0, 0 }, nullptr), 0.0f);
     EXPECT_EQ(d.value({ SourceKind::TouchX, 0, 0, 0 }, nullptr), 0.0f);
     d.shutdown();
+}
+
+// PF6b: a slow controller must not hold up the frame. On soucouyant a
+// replugged GameCube adapter made SDL_UpdateJoysticks take ~15 ms a call for
+// about a minute, with SDL's joystick lock held the whole time. With the pad
+// thread, the frame reads the thread's copy, so it doesn't wait for that lock.
+// Here a helper thread holds the lock for 50 ms (standing in for the slow
+// update) while the main thread polls.
+TEST(InputDevices, ThePadThreadKeepsTheFrameFromWaitingOnASlowController) {
+    kke::PadReader& reader = kke::PadReader::get();
+    reader.setVirtualDirect(false); // read the virtual stick on the thread, like hardware
+    struct Restore {
+        kke::PadReader& r;
+        ~Restore() { r.setVirtualDirect(true); }
+    } restore{ reader };
+    InputDevices d;
+    InputDevices::Options options;
+    options.padThread = InputDevices::Options::PadThread::On;
+    d.init(options);
+    ASSERT_TRUE(reader.running());
+    VirtualStick stick(SDL_JOYSTICK_TYPE_FLIGHT_STICK, 4, 2, 0, "slow test stick");
+    ASSERT_NE(stick.id, 0u) << SDL_GetError();
+    d.handleEvent(joystickEvent(SDL_EVENT_JOYSTICK_ADDED, stick.id));
+    const InputDevices::Device* dev = bySdlId(d, stick.id);
+    ASSERT_NE(dev, nullptr);
+    ASSERT_TRUE(reader.threaded());
+
+    // Presses still arrive, read by the thread.
+    stick.button(2, true);
+    stick.axis(0, 1.0f);
+    reader.waitForRead();
+    d.poll();
+    EXPECT_EQ(dev->buttons[2], 1);
+    EXPECT_GT(dev->axes[0], 0.99f);
+
+    // SDL's lock held for 50 ms by someone else: polling doesn't wait for it.
+    std::atomic<bool> held{ false };
+    std::thread slow([&] {
+        SDL_LockJoysticks();
+        held = true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        SDL_UnlockJoysticks();
+    });
+    while (!held) std::this_thread::yield();
+    double worstMs = 0.0;
+    for (int i = 0; i < 10; ++i) {
+        const auto t0 = std::chrono::steady_clock::now();
+        d.poll();
+        worstMs = std::max(worstMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+    }
+    slow.join();
+    EXPECT_LT(worstMs, 5.0) << "poll() waited on SDL's joystick lock";
+    EXPECT_EQ(dev->buttons[2], 1); // last read's values stay meanwhile
+
+    // Release is seen once SDL is free again.
+    stick.button(2, false);
+    reader.waitForRead();
+    d.poll();
+    EXPECT_EQ(dev->buttons[2], 0);
+    d.shutdown();
+    EXPECT_FALSE(reader.running());
 }

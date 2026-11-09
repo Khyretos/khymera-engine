@@ -134,7 +134,9 @@ and the numbers put side by side. The benchmark report
   the window system with D-Bus and udev (`SDL_PumpEvents`), and handing
   each event to the modules. A hitch in that stage names the part
   ("events took 14.2 ms, mostly pads ...") and, for handling, the
-  slowest single event;
+  slowest single event. With the pad thread on (docs/INPUT.md "The pad
+  thread", the default on Linux) `events: pads` stays near 0: the update
+  happens on that thread, and `KKE_PAD_THREAD=0` brings it back for A/B;
 - `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
   pass"), averaged over the measured frames.
 

@@ -899,8 +899,8 @@ void InputModule::onEvent(const SDL_Event& event) {
 }
 
 PromptStyle InputModule::promptStyleFor(const InputDevices::Device& d) {
-    const SDL_GamepadType type = d.gamepad ? SDL_GetGamepadType(d.gamepad) : SDL_GetGamepadTypeForID(d.sdlId);
-    return promptStyleForPad(static_cast<int>(type), d.vendor, d.product);
+    // The type as opened (SDL_GetGamepadType takes SDL's joystick lock every frame).
+    return promptStyleForPad(d.padType, d.vendor, d.product);
 }
 
 void InputModule::notePromptDevice(uint32_t deviceRef, bool keyboardOrMouse, PromptStyle style) {

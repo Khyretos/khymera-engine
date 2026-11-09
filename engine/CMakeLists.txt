@@ -191,6 +191,7 @@ set(ENGINE_SOURCES
     src/InputMap.cpp
     src/ButtonPrompts.cpp
     src/InputDevices.cpp
+    src/PadReader.cpp
     src/modules/InputModule.cpp
     src/Lobby.cpp
     src/Outfit.cpp

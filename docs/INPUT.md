@@ -319,6 +319,37 @@ it off: offer it in your options menu (some players can't use rumble).
 The virtual pad (`KKE_VIRTUAL_INPUT=pad`) logs what it is asked to do,
 so a headless run shows the haptics a game sends.
 
+## The pad thread
+
+On Linux desktops the engine reads every joystick and gamepad on a thread
+of its own (`kke/PadReader.h`, task PF6b). That thread calls
+`SDL_UpdateJoysticks()` about 500 times a second (`KKE_PAD_HZ`), copies
+each device's buttons, axes, hats, gyro and touchpads, and the frame reads
+that copy in `InputDevices::poll()`. Rumble and LED requests are queued
+and sent by the thread.
+
+Why: SDL holds one joystick lock for the whole of `SDL_UpdateJoysticks()`,
+and every `SDL_GetJoystick*`/`SDL_GetGamepad*` call takes the same lock.
+Usually the update takes microseconds. On soucouyant, for about a minute
+after a GameCube adapter was plugged in again, it took ~15 ms a call, and
+sandbox and tennis had ~20 frames each that waited that long in the
+"events" stage. Reading on the main thread only moves that wait, so the
+thread does both the update and the reads, and the frame never touches
+SDL's lock for pads. A press is at most ~2 ms old when the frame reads it.
+
+- `KKE_PAD_THREAD=0` reads on the main thread as before (A/B); `=1` turns
+  the thread on where it is off by default (Windows, macOS, Android, web:
+  not measured there yet).
+- Virtual joysticks (`KKE_VIRTUAL_INPUT`, tests, pad scripts) are read on
+  the main thread, so a scripted press lands on the same frame every run.
+- Code that opens its own `SDL_Gamepad` should read
+  `InputModule::devices()` instead of calling SDL every frame (the sandbox
+  does); the gamepad type is kept from when the device opened
+  (`Device::padType`).
+- Test: `InputDevices.ThePadThreadKeepsTheFrameFromWaitingOnASlowController`
+  holds SDL's joystick lock for 50 ms on another thread and checks that
+  `poll()` stays under 5 ms.
+
 ## Testing without hardware
 
 `KKE_VIRTUAL_INPUT=hosas,pad` attaches two identical virtual flight sticks

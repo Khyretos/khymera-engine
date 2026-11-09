@@ -1,4 +1,6 @@
 #include "kke/Window.h"
+
+#include "kke/PadReader.h"
 #include "kke/GlFrame.h"
 #include "kke/DevTools.h"
 #include "kke/EngineSettings.h"
@@ -249,7 +251,8 @@ bool Window::pollEvents(const EventCallback& onEvent) {
     auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     m_pumpTimes = {};
     const Clock::time_point t0 = Clock::now();
-    if (SDL_WasInit(SDL_INIT_JOYSTICK)) SDL_UpdateJoysticks();
+    // The pad thread updates SDL's joysticks itself while it runs (kke/PadReader.h).
+    if (SDL_WasInit(SDL_INIT_JOYSTICK) && !PadReader::get().threaded()) SDL_UpdateJoysticks();
     const Clock::time_point t1 = Clock::now();
     SDL_PumpEvents();
     const Clock::time_point t2 = Clock::now();

@@ -2,6 +2,7 @@
 
 #include "kke/Bytes.h"
 #include "kke/Log.h"
+#include "kke/PadReader.h"
 #include "kke/SdlMouseIds.h"
 #include "kke/TestHarness.h"
 
@@ -269,6 +270,12 @@ void InputDevices::startPads(const Options& options) {
     if (!start.pads) log->warn("joystick/gamepad support unavailable: {}", start.padError);
     if (!start.sensors) log->info("sensors unavailable: {}", start.sensorError);
     m_initialized = true;
+    const bool padThread = options.padThread == Options::PadThread::On ||
+                           (options.padThread == Options::PadThread::Auto && PadReader::wanted());
+    if (start.pads && padThread && !m_padThread) {
+        PadReader::get().start();
+        m_padThread = true;
+    }
 
     int count = 0;
     if (SDL_JoystickID* ids = SDL_GetJoysticks(&count)) {
@@ -284,6 +291,12 @@ void InputDevices::startPads(const Options& options) {
 
 void InputDevices::shutdown() {
     if (m_waitingEarly) startPads(m_options); // its subsystems must be quit like any others
+    if (m_padThread) {
+        for (const Device& d : m_devices)
+            if (d.joystick) PadReader::get().untrack(d.sdlId);
+        PadReader::get().stop(); // before the handles go
+        m_padThread = false;
+    }
     for (Device& d : m_devices) {
         if (d.gamepad) SDL_CloseGamepad(d.gamepad);
         else if (d.joystick) SDL_CloseJoystick(d.joystick);
@@ -344,8 +357,10 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
     d.hasRumble = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
     d.hasLed = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN, false);
     d.isSteamVirtual = d.name.find("Steam Virtual") != std::string::npos || d.name.find("Steam Deck") != std::string::npos;
+    d.isVirtual = SDL_IsJoystickVirtual(id);
+    d.padType = d.gamepad ? static_cast<int>(SDL_GetGamepadType(d.gamepad)) : static_cast<int>(SDL_GetGamepadTypeForID(id));
     if (d.gamepad) {
-        const char* t = SDL_GetGamepadStringForType(SDL_GetGamepadType(d.gamepad));
+        const char* t = SDL_GetGamepadStringForType(static_cast<SDL_GamepadType>(d.padType));
         d.typeName = t ? t : "gamepad";
         if (m_options.gamepadSensors) {
             if (SDL_GamepadHasSensor(d.gamepad, SDL_SENSOR_GYRO)) d.hasGyro = SDL_SetGamepadSensorEnabled(d.gamepad, SDL_SENSOR_GYRO, true);
@@ -358,6 +373,20 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
         d.typeName = "joystick";
     }
     d.lastActivity = nowSeconds();
+    if (m_padThread) {
+        PadReader::Track t;
+        t.id = id;
+        t.joystick = d.joystick;
+        t.gamepad = d.gamepad;
+        t.buttons = d.numButtons;
+        t.axes = d.numAxes;
+        t.hats = d.numHats;
+        t.gyro = d.hasGyro;
+        t.accel = d.hasAccel;
+        for (const auto& pad : d.touch) t.touchFingers.push_back(static_cast<int>(pad.size()));
+        t.isVirtual = d.isVirtual;
+        PadReader::get().track(std::move(t));
+    }
     Device& added = addOrReconnect(std::move(d));
     (void)added;
     refreshKeying();
@@ -370,6 +399,7 @@ void InputDevices::closeJoystick(SDL_JoystickID id) {
     for (Device& d : m_devices) {
         if (!d.connected || d.sdlId != id || (d.kind != Kind::Gamepad && d.kind != Kind::Joystick)) continue;
         log::get("Input")->info("disconnected {}", d.label());
+        if (m_padThread) PadReader::get().untrack(d.sdlId); // waits for a read of it in progress
         if (d.gamepad) SDL_CloseGamepad(d.gamepad);
         else if (d.joystick) SDL_CloseJoystick(d.joystick);
         d.gamepad = nullptr;
@@ -633,49 +663,94 @@ void InputDevices::poll() {
     if (m_waitingEarly && early().ready) startPads(m_options);
     if (m_tapePlayback) return; // the tape sets the pads (applyTapeChange)
     const double t = nowSeconds();
+    const bool threaded = m_padThread && PadReader::get().threaded();
     for (Device& d : m_devices) {
         if (!d.connected || !d.joystick) continue;
         bool active = false;
-        for (int i = 0; i < d.numButtons; ++i) {
-            const uint8_t b = SDL_GetJoystickButton(d.joystick, i) ? 1 : 0;
-            active = active || (b && !d.buttons[static_cast<size_t>(i)]);
-            d.buttons[static_cast<size_t>(i)] = b;
-        }
-        for (int i = 0; i < d.numAxes; ++i) {
-            const float v = axisValue(SDL_GetJoystickAxis(d.joystick, i));
-            active = active || std::abs(v - d.axes[static_cast<size_t>(i)]) > 0.25f;
-            // Small moves still count once they've gone far enough from the
-            // last "active" reading (slow deliberate stick moves).
-            d.axes[static_cast<size_t>(i)] = v;
-        }
-        for (int i = 0; i < d.numHats; ++i) {
-            const uint8_t h = SDL_GetJoystickHat(d.joystick, i);
-            active = active || (h && h != d.hats[static_cast<size_t>(i)]);
-            d.hats[static_cast<size_t>(i)] = h;
-        }
-        if (d.gamepad) {
-            for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b) {
-                const uint8_t v = SDL_GetGamepadButton(d.gamepad, static_cast<SDL_GamepadButton>(b)) ? 1 : 0;
-                active = active || (v && !d.padButtons[static_cast<size_t>(b)]);
-                d.padButtons[static_cast<size_t>(b)] = v;
-            }
-            for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) d.padAxes[static_cast<size_t>(a)] = axisValue(SDL_GetGamepadAxis(d.gamepad, static_cast<SDL_GamepadAxis>(a)));
-            float data[3];
-            if (d.hasGyro && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_GYRO, data, 3))
-                d.gyro = glm::degrees(glm::vec3(data[0], data[1], data[2]));
-            if (d.hasAccel && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_ACCEL, data, 3)) d.accel = glm::vec3(data[0], data[1], data[2]);
-            for (int tp = 0; tp < d.numTouchpads; ++tp)
-                for (size_t f = 0; f < d.touch[static_cast<size_t>(tp)].size(); ++f) {
-                    Finger& fi = d.touch[static_cast<size_t>(tp)][f];
-                    bool down = false;
-                    SDL_GetGamepadTouchpadFinger(d.gamepad, tp, static_cast<int>(f), &down, &fi.x, &fi.y, &fi.pressure);
-                    active = active || (down && !fi.down);
-                    fi.down = down;
-                }
-        }
+        if (threaded) pollThreaded(d, active);
+        else pollDirect(d, active);
         if (active) d.lastActivity = t;
     }
     if (m_capture == CaptureStatus::Listening) captureTick();
+}
+
+// The controls straight from SDL (no pad thread, or a virtual pad: PadReader::direct()).
+void InputDevices::pollDirect(Device& d, bool& active) {
+    for (int i = 0; i < d.numButtons; ++i) {
+        const uint8_t b = SDL_GetJoystickButton(d.joystick, i) ? 1 : 0;
+        active = active || (b && !d.buttons[static_cast<size_t>(i)]);
+        d.buttons[static_cast<size_t>(i)] = b;
+    }
+    for (int i = 0; i < d.numAxes; ++i) {
+        const float v = axisValue(SDL_GetJoystickAxis(d.joystick, i));
+        active = active || std::abs(v - d.axes[static_cast<size_t>(i)]) > 0.25f;
+        // Small moves still count once they've gone far enough from the
+        // last "active" reading (slow deliberate stick moves).
+        d.axes[static_cast<size_t>(i)] = v;
+    }
+    for (int i = 0; i < d.numHats; ++i) {
+        const uint8_t h = SDL_GetJoystickHat(d.joystick, i);
+        active = active || (h && h != d.hats[static_cast<size_t>(i)]);
+        d.hats[static_cast<size_t>(i)] = h;
+    }
+    if (d.gamepad) {
+        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b) {
+            const uint8_t v = SDL_GetGamepadButton(d.gamepad, static_cast<SDL_GamepadButton>(b)) ? 1 : 0;
+            active = active || (v && !d.padButtons[static_cast<size_t>(b)]);
+            d.padButtons[static_cast<size_t>(b)] = v;
+        }
+        for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) d.padAxes[static_cast<size_t>(a)] = axisValue(SDL_GetGamepadAxis(d.gamepad, static_cast<SDL_GamepadAxis>(a)));
+        float data[3];
+        if (d.hasGyro && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_GYRO, data, 3))
+            d.gyro = glm::degrees(glm::vec3(data[0], data[1], data[2]));
+        if (d.hasAccel && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_ACCEL, data, 3)) d.accel = glm::vec3(data[0], data[1], data[2]);
+        for (int tp = 0; tp < d.numTouchpads; ++tp)
+            for (size_t f = 0; f < d.touch[static_cast<size_t>(tp)].size(); ++f) {
+                Finger& fi = d.touch[static_cast<size_t>(tp)][f];
+                bool down = false;
+                SDL_GetGamepadTouchpadFinger(d.gamepad, tp, static_cast<int>(f), &down, &fi.x, &fi.y, &fi.pressure);
+                active = active || (down && !fi.down);
+                fi.down = down;
+            }
+    }
+}
+
+// The controls from the pad thread's last read: no SDL lock, so a slow
+// controller can't make the frame wait (kke/PadReader.h).
+void InputDevices::pollThreaded(Device& d, bool& active) {
+    PadReader::State s;
+    if (!PadReader::get().read(static_cast<SDL_JoystickID>(d.sdlId), s)) return; // not read yet: last frame's values stay
+    const size_t nb = std::min(s.buttons.size(), d.buttons.size());
+    for (size_t i = 0; i < nb; ++i) {
+        active = active || (s.buttons[i] && !d.buttons[i]);
+        d.buttons[i] = s.buttons[i];
+    }
+    const size_t na = std::min(s.axes.size(), d.axes.size());
+    for (size_t i = 0; i < na; ++i) {
+        const float v = axisValue(s.axes[i]);
+        active = active || std::abs(v - d.axes[i]) > 0.25f;
+        d.axes[i] = v;
+    }
+    const size_t nh = std::min(s.hats.size(), d.hats.size());
+    for (size_t i = 0; i < nh; ++i) {
+        active = active || (s.hats[i] && s.hats[i] != d.hats[i]);
+        d.hats[i] = s.hats[i];
+    }
+    if (!d.gamepad) return;
+    for (size_t b = 0; b < d.padButtons.size(); ++b) {
+        active = active || (s.padButtons[b] && !d.padButtons[b]);
+        d.padButtons[b] = s.padButtons[b];
+    }
+    for (size_t a = 0; a < d.padAxes.size(); ++a) d.padAxes[a] = axisValue(s.padAxes[a]);
+    if (s.gyroValid) d.gyro = glm::degrees(s.gyro);
+    if (s.accelValid) d.accel = s.accel;
+    for (size_t tp = 0; tp < d.touch.size() && tp < s.touch.size(); ++tp)
+        for (size_t f = 0; f < d.touch[tp].size() && f < s.touch[tp].size(); ++f) {
+            Finger& fi = d.touch[tp][f];
+            const PadReader::Finger& in = s.touch[tp][f];
+            active = active || (in.down && !fi.down);
+            fi = Finger{ in.down, in.x, in.y, in.pressure };
+        }
 }
 
 void InputDevices::endFrame() {
@@ -742,6 +817,7 @@ bool InputDevices::rumble(uint32_t ref, float low, float high, uint32_t ms) {
     Device* d = find(ref);
     if (!d || !d->joystick) return false;
     auto u16 = [](float v) { return static_cast<Uint16>(std::clamp(v, 0.0f, 1.0f) * 65535.0f); };
+    if (m_padThread && PadReader::get().threaded()) return PadReader::get().rumble(static_cast<SDL_JoystickID>(d->sdlId), u16(low), u16(high), ms) && d->hasRumble;
     return SDL_RumbleJoystick(d->joystick, u16(low), u16(high), ms);
 }
 
@@ -749,6 +825,7 @@ bool InputDevices::rumbleTriggers(uint32_t ref, float left, float right, uint32_
     Device* d = find(ref);
     if (!d || !d->joystick) return false;
     auto u16 = [](float v) { return static_cast<Uint16>(std::clamp(v, 0.0f, 1.0f) * 65535.0f); };
+    if (m_padThread && PadReader::get().threaded()) return PadReader::get().rumbleTriggers(static_cast<SDL_JoystickID>(d->sdlId), u16(left), u16(right), ms);
     return SDL_RumbleJoystickTriggers(d->joystick, u16(left), u16(right), ms);
 }
 
@@ -756,6 +833,7 @@ bool InputDevices::setLed(uint32_t ref, glm::vec3 rgb) {
     Device* d = find(ref);
     if (!d || !d->joystick) return false;
     auto u8 = [](float v) { return static_cast<Uint8>(std::clamp(v, 0.0f, 1.0f) * 255.0f); };
+    if (m_padThread && PadReader::get().threaded()) return PadReader::get().setLed(static_cast<SDL_JoystickID>(d->sdlId), u8(rgb.r), u8(rgb.g), u8(rgb.b)) && d->hasLed;
     return SDL_SetJoystickLED(d->joystick, u8(rgb.r), u8(rgb.g), u8(rgb.b));
 }
 

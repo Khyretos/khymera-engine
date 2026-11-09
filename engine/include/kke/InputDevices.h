@@ -48,6 +48,8 @@ public:
         int numButtons = 0, numAxes = 0, numHats = 0, numTouchpads = 0;
         bool hasGyro = false, hasAccel = false, hasRumble = false, hasLed = false;
         bool isSteamVirtual = false;   // Steam Input's virtual pad (the real device is hidden by Steam)
+        bool isVirtual = false;        // SDL's virtual joystick (KKE_VIRTUAL_INPUT, tests)
+        int padType = 0;               // SDL_GamepadType when opened (SDL_GAMEPAD_TYPE_UNKNOWN for a joystick)
         // State (joysticks/gamepads).
         std::vector<uint8_t> buttons;
         std::vector<float> axes;
@@ -79,6 +81,10 @@ public:
         bool steamControllerHidapi = true; // SDL's own Steam Controller driver (gyro, paddles, QAM)
         bool gamepadSensors = true;
         bool backgroundEvents = false;     // keep reading pads while unfocused
+        // Read the pads on their own thread (kke/PadReader.h): Auto = where
+        // PadReader::wanted() says; On/Off force it (tests, A/B).
+        enum class PadThread : uint8_t { Auto, On, Off };
+        PadThread padThread = PadThread::Auto;
     };
     void init(const Options& options);
     void init() { init(Options{}); }
@@ -152,6 +158,8 @@ private:
     Device& addOrReconnect(Device&& d);
     void startPads(const Options& options);
     void openJoystick(SDL_JoystickID id);
+    void pollDirect(Device& d, bool& active);   // the controls from SDL (main thread)
+    void pollThreaded(Device& d, bool& active); // the controls from PadReader's copy
     void closeJoystick(SDL_JoystickID id);
     void refreshKeying();
     Device& keyboardFor(SDL_KeyboardID id);
@@ -170,6 +178,7 @@ private:
     std::map<std::string, std::string> m_swapped;  // stableKey -> the key it answers to
     Options m_options;
     bool m_initialized = false;
+    bool m_padThread = false;    // started PadReader (stopped in shutdown)
     bool m_waitingEarly = false; // init() ran while the early start was still going
 
     CaptureStatus m_capture = CaptureStatus::Idle;
