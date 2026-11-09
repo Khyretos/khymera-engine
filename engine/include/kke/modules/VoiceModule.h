@@ -23,8 +23,19 @@
 //             nobody hears themselves back when you don't wear
 //             headphones) and noise suppression (RNNoise takes out fans,
 //             keys, traffic); kke/voice/VoiceCleaner.h.
+//   Cost:     the cleaning and coding (about 0.3 ms of a cloud CPU core for
+//             every 20 ms of microphone) only runs while someone could hear it: online with
+//             another player, or "Hear myself" on (online alone: only while
+//             talking). Offline, or with voice chat off, the microphone's
+//             sound is dropped and only a level meter runs (a few
+//             microseconds). While it runs, it
+//             runs on its own thread, as the microphone delivers, and the game
+//             thread only sends the coded packets (PF2d).
 //
-// KKE_VOICE=off leaves the microphone closed. KKE_VOICE_NOISE=off and
+// KKE_VOICE=off leaves the microphone closed. KKE_VOICE_THREAD=0 cleans and
+// codes on the game thread in update() instead (Settings::workerThread);
+// KKE_VOICE_GATE=0 cleans even when nobody can hear (Settings::onlyWhenHeard).
+// Both: the way it was before PF2d, for A/B timing. KKE_VOICE_NOISE=off and
 // KKE_VOICE_ECHO=off switch the cleaning off (both on by default). KKE_VOICE_TONE=440 sends a
 // tone of that pitch instead of the microphone, open mic (check a
 // connection without anyone talking). No microphone (a server, CI):
@@ -37,11 +48,13 @@
 #include "kke/voice/VoiceCleaner.h"
 #include "kke/voice/VoiceCodec.h"
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace kke {
 
@@ -60,6 +73,8 @@ public:
         bool openMicrophone = true;   // false: listen only
         bool noiseSuppression = true; // RNNoise on the microphone
         bool echoCancellation = true; // take out what the speakers play (needs the audio output at 48 kHz)
+        bool workerThread = true;     // clean and code on the voice thread; false: in update() (tests; web builds)
+        bool onlyWhenHeard = true;    // clean and code only while someone can hear; false: always (the old way)
     };
 
     VoiceModule();
@@ -88,11 +103,17 @@ public:
     bool enabled() const { return m_enabled; }
     bool muted(uint8_t playerId) const { return m_muted.count(playerId) != 0; }
     void setVolume(uint8_t playerId, float gain);
-    float inputLevelDb() const { return m_vad.levelDb(); }
+    float inputLevelDb() const { return m_levelDb; }
     // The cleaner's view of the last microphone frame: speech probability
     // (-1: noise suppression off) and how much echo it took out (dB).
-    float voiceProbability() const { return m_cleaner ? m_cleaner->voiceProbability() : -1.0f; }
-    float echoReductionDb() const { return m_cleaner ? m_cleaner->echoReductionDb() : 0.0f; }
+    float voiceProbability() const { return m_voiceProbability; }
+    float echoReductionDb() const { return m_echoReductionDb; }
+    // True while the microphone is cleaned and coded: voice chat on and
+    // someone to hear it (online with another player, or "Hear myself"),
+    // or online alone while talking.
+    bool processing() const { return m_processing; }
+    // Microphone frames (20 ms) cleaned and coded so far, on whichever thread.
+    uint64_t framesProcessed() const { return m_framesProcessed.load(std::memory_order_relaxed); }
 
     // Tests and tools: microphone samples (mono, 48 kHz) as if captured.
     void feedCapture(const float* samples, size_t count);
@@ -133,6 +154,28 @@ public:
 
 private:
     struct Capture;
+    struct Worker; // the voice thread and what it shares with the game thread
+    // What the game thread decides each frame, for the cleaning and coding.
+    struct Plan {
+        bool active = false; // someone can hear it: clean and code
+        TalkMode mode = TalkMode::PushToTalk;
+        float inputGain = 1.0f;
+        bool noiseSuppression = true, echoCancellation = true;
+        bool held = false;   // push-to-talk held
+        bool transmit = false; // online or "Hear myself": a frame meant to be heard is coded
+    };
+    // One frame coded for sending.
+    struct Packet {
+        uint16_t seq = 0;
+        std::vector<uint8_t> coded;
+    };
+    // What one pass of cleanAndCode() found.
+    struct Pass {
+        std::vector<Packet> packets;
+        bool framed = false;  // at least one whole frame was handled
+        bool talking = false; // the last frame was sent
+        float levelDb = -100.0f, voiceProbability = -1.0f, echoReductionDb = 0.0f;
+    };
     struct Speaker {
         voice::JitterBuffer jitter;
         std::unique_ptr<voice::VoiceDecoder> decoder = std::make_unique<voice::VoiceDecoder>();
@@ -146,7 +189,16 @@ private:
     void onVoice(const net::VoiceMsg& m);
     bool startCapture(); // the microphone (miniaudio; the browser's own in a web build)
     void stopCapture();
+    // The game thread's part: decide (Plan), hand over or run the pass,
+    // send what was coded.
     void sendCaptured();
+    // Every whole frame the microphone gave: clean, detect speech, code.
+    // Runs on the voice thread (or inline without it); only one at a time.
+    void cleanAndCode(const Plan& plan, Pass& out);
+    // Nobody to hear: drop the microphone's sound, keep only the meter.
+    void dropCaptured();
+    bool someoneCanHear(bool held) const;
+    void stopWorker();
     void playOut(float dt);
     void place(uint8_t id, Speaker& s);
     bool mouthOf(uint8_t id, glm::vec3& mouth) const;
@@ -162,7 +214,13 @@ private:
     std::unique_ptr<voice::VoiceEncoder> m_encoder;
     std::unique_ptr<voice::VoiceCleaner> m_cleaner;
     AudioStreamHandle m_played; // what the speakers play (AudioMixer's output tap): the echo reference
-    voice::VoiceActivity m_vad;
+    voice::VoiceActivity m_vad;   // speech detection on the cleaned frames (the cleaning thread's)
+    voice::VoiceActivity m_meter; // the level meter while nothing is cleaned (game thread)
+    std::unique_ptr<Worker> m_worker;
+    bool m_processing = false;
+    bool m_meterVoiced = false;
+    float m_levelDb = -100.0f, m_voiceProbability = -1.0f, m_echoReductionDb = 0.0f;
+    std::atomic<uint64_t> m_framesProcessed{0};
     std::map<uint8_t, Speaker> m_speakers;
     std::map<uint8_t, float> m_volumes;
     std::set<uint8_t> m_muted;

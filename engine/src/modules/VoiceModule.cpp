@@ -5,6 +5,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
+#include "kke/Profiler.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
@@ -16,9 +17,13 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <thread>
 #include <typeindex>
 #include <vector>
 
@@ -35,6 +40,22 @@ struct VoiceModule::Capture {
     ma_device device;
 };
 #endif
+
+// The voice thread (PF2d): cleaning and coding the microphone costs about
+// 0.3 ms of a cloud CPU core for every 20 ms of sound (RNNoise's network and
+// the echo filter; the PF2b profile found it as ~20% of a cloud tennis
+// frame, at 0.4 s of sound a frame). It runs
+// here as the microphone delivers, so the game thread only swaps a plan in
+// and the coded packets out, under one lock, once a frame. It sleeps while
+// the plan says nobody can hear (and isn't started until somebody can).
+struct VoiceModule::Worker {
+    std::mutex mutex;
+    std::condition_variable wake; // a new plan, or stop
+    Plan plan;                    // the game thread's latest
+    Pass out;                     // gathered since the game thread last took it
+    bool stop = false;
+    std::thread thread;
+};
 
 namespace {
 
@@ -53,7 +74,21 @@ constexpr size_t kMinCushion = size_t{2} * voice::kFrameSamples; // decoded audi
 VoiceModule::VoiceModule() = default;
 VoiceModule::VoiceModule(const Settings& s) : settings(s) {}
 
-VoiceModule::~VoiceModule() { stopCapture(); }
+VoiceModule::~VoiceModule() {
+    stopWorker();
+    stopCapture();
+}
+
+void VoiceModule::stopWorker() {
+    if (!m_worker) return;
+    {
+        std::lock_guard<std::mutex> lock(m_worker->mutex);
+        m_worker->stop = true;
+    }
+    m_worker->wake.notify_all();
+    if (m_worker->thread.joinable()) m_worker->thread.join();
+    m_worker.reset();
+}
 
 void VoiceModule::stopCapture() {
 #ifndef __EMSCRIPTEN__
@@ -120,6 +155,11 @@ void VoiceModule::init(Application& app) {
     };
     if (envOff("KKE_VOICE_NOISE")) settings.noiseSuppression = false;
     if (envOff("KKE_VOICE_ECHO")) settings.echoCancellation = false;
+#ifdef __EMSCRIPTEN__
+    settings.workerThread = false; // no threads in a plain web build (the gate still spares the work when nobody hears)
+#endif
+    if (envOff("KKE_VOICE_THREAD")) settings.workerThread = false;
+    if (envOff("KKE_VOICE_GATE")) settings.onlyWhenHeard = false;
     const char* env = std::getenv("KKE_VOICE");
     const bool off = env && (std::strcmp(env, "off") == 0 || std::strcmp(env, "0") == 0);
     if (const char* a = std::getenv("KKE_AUDIO"); a && (std::strcmp(a, "off") == 0 || std::strcmp(a, "0") == 0)) settings.openMicrophone = false;
@@ -138,6 +178,8 @@ void VoiceModule::init(Application& app) {
     if (auto* net = app.getModule<NetModule>()) net->addVoiceListener([this](const net::VoiceMsg& m) { onVoice(m); });
     log->info("Voice chat ready: Opus {} kbit/s, microphone: {}{}{}", settings.bitrate / 1000, m_captureName,
               m_cleaner && settings.noiseSuppression ? ", noise suppression" : "", m_cleaner && settings.echoCancellation ? ", echo cancellation" : "");
+    log->info("Voice: the microphone is cleaned and coded {}, {}", settings.onlyWhenHeard ? "only while someone can hear it" : "always (KKE_VOICE_GATE=0)",
+              settings.workerThread ? "on its own thread" : "in update()");
 }
 
 void VoiceModule::shutdown() {
@@ -147,8 +189,9 @@ void VoiceModule::shutdown() {
         skipped += sp.jitter.skipped();
         underruns += sp.stream->underruns();
     }
-    log::get(name())->info("Voice chat: sent {} frames, played {}, concealed {}; late {}, skipped {}, playback underruns {}", m_framesSent, m_framesPlayed,
-                           m_framesConcealed, late, skipped, underruns);
+    log::get(name())->info("Voice chat: sent {} frames, played {}, concealed {}; late {}, skipped {}, playback underruns {}; cleaned {}", m_framesSent,
+                           m_framesPlayed, m_framesConcealed, late, skipped, underruns, framesProcessed());
+    stopWorker(); // before what it uses goes
     stopCapture();
     if (m_played)
         if (auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr) audio->mixer().setOutputTap(nullptr);
@@ -205,13 +248,33 @@ void VoiceModule::clearSpeakers() {
     m_speakers.clear();
 }
 
-void VoiceModule::sendCaptured() {
+bool VoiceModule::someoneCanHear(bool held) const {
+    if (hearMyself || !settings.onlyWhenHeard) return true;
     auto* net = m_app->getModule<NetModule>();
-    const bool online = net && net->role() != NetModule::Role::Offline;
-    auto* input = m_app->getModule<InputModule>();
-    const bool held = pushToTalk || (input && input->map(0).action("voice.talk") && input->map(0).held("voice.talk"));
+    if (!net || net->role() == NetModule::Role::Offline) return false;
+    if (!net->remotePlayers().empty()) return true;
+    // Online but alone: only while talking (so the "talking" marker still
+    // shows, and the first words reach whoever joins).
+    return settings.mode == TalkMode::Open || (settings.mode == TalkMode::PushToTalk && held) ||
+           (settings.mode == TalkMode::VoiceActivated && m_meterVoiced);
+}
+
+void VoiceModule::dropCaptured() {
+    // The level meter keeps moving (the Voice panel's bar); nothing else runs.
+    float frame[voice::kFrameSamples];
+    while (m_captured->buffered() >= size_t(voice::kFrameSamples)) {
+        m_captured->read(frame, voice::kFrameSamples);
+        m_meterVoiced = m_meter.process(frame, voice::kFrameSamples, voice::kFrameSeconds);
+    }
+    if (m_played && m_played->buffered() > 0) {
+        std::vector<float> drop(m_played->buffered());
+        m_played->read(drop.data(), drop.size());
+    }
+}
+
+void VoiceModule::cleanAndCode(const Plan& plan, Pass& out) {
+    KKE_PROFILE_SCOPE("Voice.cleanAndCode");
     float frame[voice::kFrameSamples], played[voice::kFrameSamples];
-    m_talking = false;
     // The speakers' output is read in step with the microphone; if it got
     // ahead (the game hitched), the oldest goes, so the echo canceller's
     // reference stays within its reach.
@@ -219,38 +282,121 @@ void VoiceModule::sendCaptured() {
         std::vector<float> drop(m_played->buffered() - size_t{2} * voice::kFrameSamples - m_captured->buffered());
         m_played->read(drop.data(), drop.size());
     }
-    // Everything the microphone gave since last frame, 20 ms at a time.
+    // Everything the microphone gave since last time, 20 ms at a time.
     while (m_captured->buffered() >= size_t(voice::kFrameSamples)) {
         m_captured->read(frame, voice::kFrameSamples);
-        if (settings.inputGain != 1.0f)
-            for (float& x : frame) x = std::clamp(x * settings.inputGain, -1.0f, 1.0f);
+        if (plan.inputGain != 1.0f)
+            for (float& x : frame) x = std::clamp(x * plan.inputGain, -1.0f, 1.0f);
         const float* reference = nullptr;
         if (m_played && m_played->buffered() >= size_t(voice::kFrameSamples)) {
             m_played->read(played, voice::kFrameSamples);
             reference = played;
         }
         if (m_cleaner && m_toneHz <= 0.0f) { // (a test tone isn't noise to take out)
-            m_cleaner->noiseSuppression = settings.noiseSuppression;
-            m_cleaner->echoCancellation = settings.echoCancellation && m_played;
+            m_cleaner->noiseSuppression = plan.noiseSuppression;
+            m_cleaner->echoCancellation = plan.echoCancellation && m_played;
             m_cleaner->process(frame, reference);
+            out.voiceProbability = m_cleaner->voiceProbability();
+            out.echoReductionDb = m_cleaner->echoReductionDb();
         }
         const bool voiced = m_vad.process(frame, voice::kFrameSamples, voice::kFrameSeconds);
-        const bool send = settings.mode == TalkMode::Open || (settings.mode == TalkMode::PushToTalk && held) ||
-                          (settings.mode == TalkMode::VoiceActivated && voiced);
-        if (!send || (!online && !hearMyself) || !m_encoder->ok()) continue;
-        m_talking = true;
-        const std::vector<uint8_t> coded = m_encoder->encode(frame);
+        out.levelDb = m_vad.levelDb();
+        out.framed = true;
+        m_framesProcessed.fetch_add(1, std::memory_order_relaxed);
+        const bool send = plan.mode == TalkMode::Open || (plan.mode == TalkMode::PushToTalk && plan.held) ||
+                          (plan.mode == TalkMode::VoiceActivated && voiced);
+        out.talking = send && plan.transmit && m_encoder->ok();
+        if (!out.talking) continue;
+        std::vector<uint8_t> coded = m_encoder->encode(frame);
         if (coded.empty()) continue;
-        const uint16_t seq = m_seq++;
+        out.packets.push_back({ m_seq++, std::move(coded) });
+    }
+}
+
+void VoiceModule::sendCaptured() {
+    auto* net = m_app->getModule<NetModule>();
+    const bool online = net && net->role() != NetModule::Role::Offline;
+    auto* input = m_app->getModule<InputModule>();
+    Plan plan;
+    plan.mode = settings.mode;
+    plan.inputGain = settings.inputGain;
+    plan.noiseSuppression = settings.noiseSuppression;
+    plan.echoCancellation = settings.echoCancellation;
+    plan.held = pushToTalk || (input && input->map(0).action("voice.talk") && input->map(0).held("voice.talk"));
+    plan.transmit = online || hearMyself;
+    plan.active = m_enabled && someoneCanHear(plan.held);
+    if (plan.active && !m_processing) {
+        // Somebody can hear again: what the microphone and the speakers
+        // gave meanwhile is old (the rings keep the last second), drop it.
+        dropCaptured();
+    }
+    if (!settings.workerThread && m_worker) stopWorker();
+    if (settings.workerThread && plan.active && !m_worker) {
+        m_worker = std::make_unique<Worker>();
+        Worker* w = m_worker.get();
+        w->plan = plan;
+        w->thread = std::thread([this, w] {
+            Profiler::get().nameThisThread("voice");
+            std::unique_lock<std::mutex> lock(w->mutex);
+            while (!w->stop) {
+                if (!w->plan.active) {
+                    w->wake.wait(lock, [w] { return w->stop || w->plan.active; });
+                    continue;
+                }
+                const Plan p = w->plan;
+                lock.unlock();
+                Pass pass;
+                cleanAndCode(p, pass);
+                lock.lock();
+                for (Packet& k : pass.packets) w->out.packets.push_back(std::move(k));
+                if (pass.framed) {
+                    w->out.framed = true;
+                    w->out.talking = pass.talking;
+                    w->out.levelDb = pass.levelDb;
+                    w->out.voiceProbability = pass.voiceProbability;
+                    w->out.echoReductionDb = pass.echoReductionDb;
+                }
+                // The microphone delivers every 10 ms; look again in 5.
+                if (!pass.framed) w->wake.wait_for(lock, std::chrono::milliseconds(5), [w] { return w->stop; });
+            }
+        });
+    }
+    Pass pass;
+    if (m_worker) {
+        bool woke = false;
+        {
+            std::lock_guard<std::mutex> lock(m_worker->mutex);
+            woke = plan.active && !m_worker->plan.active;
+            m_worker->plan = plan;
+            std::swap(pass, m_worker->out);
+        }
+        if (woke) m_worker->wake.notify_all();
+    } else if (plan.active) {
+        cleanAndCode(plan, pass);
+    }
+    if (!plan.active) dropCaptured();
+    m_processing = plan.active;
+    if (!plan.active) {
+        m_talking = false;
+        m_levelDb = m_meter.levelDb();
+    } else if (pass.framed) {
+        m_talking = pass.talking;
+        m_levelDb = pass.levelDb;
+        m_voiceProbability = pass.voiceProbability;
+        m_echoReductionDb = pass.echoReductionDb;
+    }
+    // Send what was coded (on the game thread: NetModule isn't thread-safe).
+    if (!m_enabled) return; // switched off meanwhile: nothing goes out
+    for (Packet& k : pass.packets) {
         if (online) {
-            net->sendVoice(settings.channel, seq, coded);
+            net->sendVoice(settings.channel, k.seq, k.coded);
             ++m_framesSent;
         }
         if (hearMyself) {
             Speaker& me = m_speakers[kSelf];
             me.channel = net::VoiceChannel::All; // in your head, not from a place
             me.lastHeard = m_time;
-            me.jitter.push(seq, coded);
+            me.jitter.push(k.seq, k.coded);
         }
     }
 }
@@ -400,10 +546,9 @@ void VoiceModule::update(const UpdateContext& ctx) {
         m_captured->push(tone.data(), tone.size());
     }
     if (!m_enabled) {
-        // Off: the microphone's sound goes nowhere (and doesn't pile up).
-        std::vector<float> drop(m_captured->buffered());
-        if (!drop.empty()) m_captured->read(drop.data(), drop.size());
-        m_talking = false;
+        // Off: the microphone's sound goes nowhere (and doesn't pile up),
+        // and the voice thread sleeps.
+        sendCaptured();
         return;
     }
     // Hosting: nobody past the hearing range is even sent a proximity voice.
@@ -457,10 +602,10 @@ void VoiceModule::renderUi() {
         ImGui::EndDisabled();
         if (settings.echoCancellation && m_played) {
             ImGui::SameLine();
-            ImGui::TextDisabled("-%.0f dB", static_cast<double>(m_cleaner->echoReductionDb()));
+            ImGui::TextDisabled("-%.0f dB", static_cast<double>(m_echoReductionDb));
         }
     }
-    const float level = std::clamp((m_vad.levelDb() + 60.0f) / 60.0f, 0.0f, 1.0f);
+    const float level = std::clamp((m_levelDb + 60.0f) / 60.0f, 0.0f, 1.0f);
     ImGui::ProgressBar(level, ImVec2(-1, 0), m_talking ? "talking" : "");
     if (auto* net = m_app->getModule<NetModule>()) {
         for (const net::RemotePlayer& p : net->remotePlayers()) {

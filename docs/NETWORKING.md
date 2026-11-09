@@ -842,6 +842,27 @@ default), with nothing to sign up for:
   `KKE_VOICE_ECHO=off` switch the cleaning off; `KKE_VOICE_TONE=440`
   sends a test tone instead of the microphone (not cleaned), to check a
   connection with nobody talking.
+- **What it costs, and when** (PF2d): cleaning and coding is about 0.3 ms
+  of a cloud CPU core for every 20 ms of microphone. It only runs while
+  someone can hear it: online with another player, "Hear myself" on, or
+  online alone while you talk (so your "talking" marker still lights).
+  Offline (most of the time in a single-player game) or with voice chat
+  off, the microphone's sound is dropped and only the panel's level meter
+  runs. While it runs, it runs on its own thread ("voice", profiler zone
+  `Voice.cleanAndCode`) as the microphone delivers; the game thread
+  swaps in what it decided (talk mode, push-to-talk held, the switches)
+  and takes out the coded packets once a frame, then sends them
+  (NetModule stays on the game thread). The frames are the same frames
+  in the same order through the same filters, one thread at a time, so
+  the voice is the same. After a quiet spell the first pass drops what
+  the microphone and the speakers gave meanwhile (it would only be old
+  sound); the filters keep what they learned. `KKE_VOICE_THREAD=0` cleans
+  in update() instead (web builds always do); `KKE_VOICE_GATE=0` cleans
+  even when nobody can hear. Both together are the old way, for A/B
+  timing. Cloud tennis_singles (lavapipe, a NULL microphone): Voice on the
+  game thread 5.50 -> 0.08 ms a frame. End to end:
+  `benchmarks/voice_loopback.sh BIN_DIR` (two kke_demo over localhost,
+  the host sending a tone; passes when the client plays it).
 
 Checked end to end: two kke_demo instances, the host sending a tone, the
 client (at 7 fps under a software GPU) played 1188 frames with nothing
