@@ -27,7 +27,18 @@ namespace fs = std::filesystem;
 
 
 std::vector<kke::ModuleDependency> SyntySceneModule::dependencies() const {
-    return { { std::type_index(typeid(kke::ModelModule)), true, "loads and draws the Synty FBX models" } };
+    std::vector<kke::ModuleDependency> deps{ { std::type_index(typeid(kke::ModelModule)), true, "loads and draws the Synty FBX models" } };
+    // init() puts the level's boxes into the Jolt world and makes the props
+    // breakable: those modules must have started first. Without these, the
+    // order was luck, and with FEMFX on the Jolt world wasn't there yet
+    // (SIGSEGV in RigidWorld::add, PF6b job 2).
+#if KKE_ENABLE_JOLT
+    deps.push_back({ std::type_index(typeid(kke::RigidBodyModule)), false, "the level's floor and walls for the ragdolls" });
+#endif
+#if KKE_ENABLE_FEMFX
+    deps.push_back({ std::type_index(typeid(kke::PhysicsModule)), false, "breakable props" });
+#endif
+    return deps;
 }
 
 // `relative` is kept for readability ("StaticMeshes/SM_Prop_Crate_01.fbx")
