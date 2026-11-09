@@ -202,18 +202,18 @@ std::vector<MachineArrow> machineArrows(const fsm::Definition& def, const Machin
             } else {
                 // A straight line that would cross another box bends around it (over, or under for the way back).
                 bool crosses = false;
-                for (size_t k = 1; k < layout.boxes.size() && !crosses; ++k) {
-                    const StateId o = StateId(k);
+                for (size_t box = 1; box < layout.boxes.size() && !crosses; ++box) {
+                    const StateId o = StateId(box);
                     if (def.isAncestor(o, t.from) || def.isAncestor(o, t.to) || def.isAncestor(t.from, o) || def.isAncestor(t.to, o)) continue;
-                    for (int q = 1; q < 16 && !crosses; ++q) crosses = layout.boxes[k].contains(ca + (cb - ca) * (float(q) / 16.0f));
+                    for (int q = 1; q < 16 && !crosses; ++q) crosses = layout.boxes[box].contains(ca + (cb - ca) * (float(q) / 16.0f));
                 }
                 if (crosses) {
                     const glm::vec2 d = cb - ca;
-                    glm::vec2 side(-d.y, d.x);
-                    side = glm::length(side) > 1e-4f ? glm::normalize(side) : glm::vec2(0.0f, -1.0f);
-                    if (side.y > 0.0f) side = -side; // over the boxes when going right
-                    if (t.from > t.to) side = -side; // the way back goes under
-                    a.bend = side * (glm::length(d) * 0.3f + line * 1.5f);
+                    glm::vec2 around(-d.y, d.x);
+                    around = glm::length(around) > 1e-4f ? glm::normalize(around) : glm::vec2(0.0f, -1.0f);
+                    if (around.y > 0.0f) around = -around; // over the boxes when going right
+                    if (t.from > t.to) around = -around; // the way back goes under
+                    a.bend = around * (glm::length(d) * 0.3f + line * 1.5f);
                     const glm::vec2 ctrl = (ca + cb) * 0.5f + a.bend;
                     a.a = boxExit(*A, ca, ctrl);
                     a.b = boxExit(*B, cb, ctrl);

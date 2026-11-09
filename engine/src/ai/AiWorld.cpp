@@ -769,8 +769,8 @@ float AiWorld::computeInput(const Agent& a, const std::string& name) const {
     }
     if (n == std::string_view("awake")) {
         float tired = 0.0f;
-        for (const auto& [n, v] : a.needs)
-            if (n == "tiredness") tired = v;
+        for (const auto& [need, v] : a.needs)
+            if (need == "tiredness") tired = v;
         if (s.activity == Activity::Always || float(m_time) - a.wokeAt < 20.0f) return 1.0f;
         return std::clamp(activityAwake(s.activity, hour) - std::max(0.0f, tired - 0.75f) * 3.0f, 0.0f, 1.0f);
     }

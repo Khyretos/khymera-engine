@@ -374,9 +374,9 @@ void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young, float
         for (const Animal& m : m_animals) {
             if (m.kind != kind || m.group != group || m.dead || m.age < 1.0f) continue;
             const kke::ai::Agent* ma = m_ai.agent(m.id);
-            const float d = ma ? glm::length(ma->position - at) : 1e30f;
-            if (d < best) {
-                best = d;
+            const float dist = ma ? glm::length(ma->position - at) : 1e30f;
+            if (dist < best) {
+                best = dist;
                 an.mother = m.id;
             }
         }

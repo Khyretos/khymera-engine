@@ -248,8 +248,8 @@ TownLayout buildTown(const TownOptions& o) {
                     // From its pivot the box's face (0.46 x 0.40) is at x 0.24, y 2.65, facing +z at
                     // z 0.28 (its clamp round the pole at z 0): the lens sits on that face.
                     const float r = glm::radians(yaw);
-                    const glm::vec2 local(0.24f, 0.292f); // x, z
-                    const glm::vec3 lens(local.x * std::cos(r) + local.y * std::sin(r), 2.65f + kPavementTop, -local.x * std::sin(r) + local.y * std::cos(r));
+                    const glm::vec2 faceAt(0.24f, 0.292f); // x, z
+                    const glm::vec3 lens(faceAt.x * std::cos(r) + faceAt.y * std::sin(r), 2.65f + kPavementTop, -faceAt.x * std::sin(r) + faceAt.y * std::cos(r));
                     b.out.signals.push_back({ pole + lens, yaw, (s == 0 || s == 2) ? 1 : 0 });
                 }
                 // A chat on the pavement now and then.

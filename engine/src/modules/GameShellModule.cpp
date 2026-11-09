@@ -1524,7 +1524,7 @@ void GameShellModule::buildPage() {
                 r.category = a->category;
                 r.hint = m_wide ? "Pick a box with Left and Right or the mouse, press Enter, then the new key or button."
                                 : "Press Enter, then the new key or button.";
-                r.visible = [this, label = tr(r.label), category = r.category] { return searchMatches(label, category, m_search); };
+                r.visible = [this, label = tr(r.label), rowCategory = r.category] { return searchMatches(label, rowCategory, m_search); };
                 addRow(std::move(r));
             }
         }

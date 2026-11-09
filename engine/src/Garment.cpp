@@ -671,7 +671,7 @@ GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b, c
         const float mid = 0.5f * (b.chestFront + b.chestBack), gap = 0.5f * (b.chestFront - b.chestBack) + 0.04f;
         g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -std::clamp(style.neckline, 0.0f, 0.6f), 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + gap), glm::vec3(0.0f), 0.0f));
         g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid - gap), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
-        for (auto [a, b] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", a, "back", b, true });
+        for (auto [front, back] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", front, "back", back, true });
     } else if (name == "skirt") {
         // An A-line skirt: front and back, sewn up both sides. Edges: 0 hem,
         // 1 side, 2 waist, 3 side.

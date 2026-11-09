@@ -58,10 +58,10 @@ int main(int argc, char** argv) {
                         ++mirrored;
                 }
                 for (size_t i = 0; i < s->meshes.count; ++i) {
-                    const ufbx_mesh* m = s->meshes.data[i];
-                    faces += m->num_faces;
-                    skinned += m->skin_deformers.count > 0 ? 1 : 0;
-                    blendShapes += m->blend_deformers.count;
+                    const ufbx_mesh* mesh = s->meshes.data[i];
+                    faces += mesh->num_faces;
+                    skinned += mesh->skin_deformers.count > 0 ? 1 : 0;
+                    blendShapes += mesh->blend_deformers.count;
                 }
                 std::printf("  fbx: unit %.4f m (original %.4f m), up axis %d, front %d, %zu nodes (%zu mirrored), %zu meshes (%zu skinned, %zu faces), "
                             "%zu blend deformers, %zu skin clusters\n",
@@ -89,9 +89,9 @@ int main(int argc, char** argv) {
                         for (int k = 0; k < 12; ++k) worst = std::max(worst, std::abs(a.v[k] - b.v[k]) * (k >= 9 ? 1.0 : 100.0));
                     }
                     const ufbx_mesh* owner = nullptr;
-                    for (size_t m = 0; m < s->meshes.count && !owner; ++m)
-                        for (size_t d = 0; d < s->meshes.data[m]->skin_deformers.count; ++d)
-                            if (s->meshes.data[m]->skin_deformers.data[d] == sk) owner = s->meshes.data[m];
+                    for (size_t meshIndex = 0; meshIndex < s->meshes.count && !owner; ++meshIndex)
+                        for (size_t d = 0; d < s->meshes.data[meshIndex]->skin_deformers.count; ++d)
+                            if (s->meshes.data[meshIndex]->skin_deformers.data[d] == sk) owner = s->meshes.data[meshIndex];
                     std::printf("  skin bind of '%s': differs from the first bind of its bones by up to %.3f (file units; turns x100)\n",
                                 owner && owner->instances.count ? owner->instances.data[0]->name.data : "?", worst);
                 }

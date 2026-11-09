@@ -627,11 +627,11 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
                     if (c.limb <= WarpHandR && (!hand || c.start < hand->start)) hand = &c;
                 if (hand) {
                     const float face = contact.at(hand->start).z + hand->offset.z - 0.08f; // the wrists hold 8 cm in from the face
-                    const int n = static_cast<int>(contact.path.size());
+                    const int frames = static_cast<int>(contact.path.size());
                     glm::vec3 fwdM = modelForward(model);
                     fwdM.y = 0.0f;
                     fwdM = glm::length(fwdM) > 1e-4f ? glm::normalize(fwdM) : glm::vec3(0, 0, 1);
-                    const std::vector<glm::vec3> footL = set.boneTrack(model, limbs[2], clip, n), footR = set.boneTrack(model, limbs[3], clip, n);
+                    const std::vector<glm::vec3> footL = set.boneTrack(model, limbs[2], clip, frames), footR = set.boneTrack(model, limbs[3], clip, frames);
                     auto ahead = [&](const std::vector<glm::vec3>& f, int i, float& y) {
                         y = f[static_cast<size_t>(i)].y; // clip heights: the floor the clip starts on is 0
                         return glm::dot(f[static_cast<size_t>(i)] - glm::vec3(0.0f), fwdM);
@@ -641,11 +641,11 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
                     float endIn = contact.path.back().z;
                     {
                         float yl = 0.0f, yr = 0.0f;
-                        const float rear = std::min(ahead(footL, n - 1, yl), ahead(footR, n - 1, yr));
+                        const float rear = std::min(ahead(footL, frames - 1, yl), ahead(footR, frames - 1, yr));
                         endIn = std::max(endIn, face + 0.08f - rear); // the rear ankle a heel's length onto the top
                     }
-                    std::vector<float> f(static_cast<size_t>(n));
-                    for (int i = 0; i < n; ++i) {
+                    std::vector<float> f(static_cast<size_t>(frames));
+                    for (int i = 0; i < frames; ++i) {
                         float bound = endIn;
                         for (const std::vector<glm::vec3>* foot : { &footL, &footR }) {
                             float y = 0.0f;
@@ -656,16 +656,16 @@ MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int p
                     }
                     // Smoothed (no jerks), then the bound again: never into the wall.
                     std::vector<float> g = f;
-                    for (int i = 0; i < n; ++i) {
+                    for (int i = 0; i < frames; ++i) {
                         float sum = 0.0f;
                         int cnt = 0;
-                        for (int k = std::max(0, i - 3); k <= std::min(n - 1, i + 3); ++k, ++cnt) sum += f[static_cast<size_t>(k)];
+                        for (int k = std::max(0, i - 3); k <= std::min(frames - 1, i + 3); ++k, ++cnt) sum += f[static_cast<size_t>(k)];
                         g[static_cast<size_t>(i)] = std::min(sum / static_cast<float>(cnt), f[static_cast<size_t>(i)]);
                     }
                     // It starts where the body is: a start offset (braced toes
                     // touching the wall) fades out over the first fifth.
-                    for (int i = 0; i < n; ++i) {
-                        const float u = std::clamp(static_cast<float>(i) / (0.2f * static_cast<float>(n - 1)), 0.0f, 1.0f);
+                    for (int i = 0; i < frames; ++i) {
+                        const float u = std::clamp(static_cast<float>(i) / (0.2f * static_cast<float>(frames - 1)), 0.0f, 1.0f);
                         contact.path[static_cast<size_t>(i)].z = g[static_cast<size_t>(i)] - g[0] * (1.0f - u * u * (3.0f - 2.0f * u));
                     }
                 }

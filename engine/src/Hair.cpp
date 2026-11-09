@@ -354,10 +354,10 @@ std::vector<glm::vec3> hairRestPose(const HairDesc& desc) {
             glm::vec3 comb = desc.comb;
             if (glm::length(desc.comb) > 1e-6f && desc.headRadius > 0.0f) {
                 const glm::vec3 back = glm::normalize(desc.comb);
-                glm::vec3 out = root - desc.headCenter;
-                out -= gravity * glm::dot(out, gravity) + back * glm::dot(out, back); // sideways only
+                glm::vec3 sideways = root - desc.headCenter;
+                sideways -= gravity * glm::dot(sideways, gravity) + back * glm::dot(sideways, back); // sideways only
                 const float front = std::clamp(-glm::dot(glm::normalize(root - desc.headCenter), back), 0.0f, 1.0f);
-                if (glm::length(out) > 1e-6f) comb += glm::normalize(out) * (glm::length(desc.comb) * 1.2f * front);
+                if (glm::length(sideways) > 1e-6f) comb += glm::normalize(sideways) * (glm::length(desc.comb) * 1.2f * front);
             }
             // Out of the follicle the hair leans over into the way it
             // falls, so it lies on the scalp (a gel style, with a long

@@ -9,8 +9,6 @@
 namespace kke::editor {
 namespace {
 
-constexpr float kPi = 3.14159265358979f;
-
 float encode(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f; }
 
 // shaders/lighting_ubo.glsl fogDepth: the fog's optical depth along a ray.

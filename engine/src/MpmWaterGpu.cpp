@@ -243,7 +243,7 @@ struct MpmWaterGpu::Impl {
 
     // A finished step's readback into the water: positions, velocities
     // (temperatures), the fastest particle and what it did to the bodies.
-    void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodies, bool thermalOn, const std::vector<uint32_t>* ids = nullptr) {
+    void readResults(MpmWater& w, size_t n, size_t outStride, size_t bodyCount, bool thermalOn, const std::vector<uint32_t>* ids = nullptr) {
         const size_t outBytes = 16 + n * outStride * 4;
         words.resize(outBytes / 4);
         readback->download(words.data(), outBytes);
@@ -261,10 +261,10 @@ struct MpmWaterGpu::Impl {
                 w.m_solid[p] = f[10] > 0.5f ? 1 : 0;
             }
         }
-        if (bodies > 0) {
-            std::vector<float> b(bodies * kBodyWords);
+        if (bodyCount > 0) {
+            std::vector<float> b(bodyCount * kBodyWords);
             bodyReadback->download(b.data(), b.size() * 4);
-            for (size_t i = 0; i < bodies; ++i) {
+            for (size_t i = 0; i < bodyCount; ++i) {
                 // The same step: by index. A pipelined step read back one
                 // step later: by id, into this step's list.
                 size_t to = i;

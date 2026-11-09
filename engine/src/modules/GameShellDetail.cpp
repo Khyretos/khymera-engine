@@ -224,8 +224,8 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
             else if (src->kind == SourceKind::MouseWheel) to = &mouseDoes, code = 100;
             else if (src->kind == SourceKind::MouseMotion) to = &mouseDoes, code = 101;
             if (!to) continue;
-            std::vector<std::string>& list = (*to)[code];
-            if (std::find(list.begin(), list.end(), label) == list.end()) list.push_back(label);
+            std::vector<std::string>& labels = (*to)[code];
+            if (std::find(labels.begin(), labels.end(), label) == labels.end()) labels.push_back(label);
             if (!action.empty() && b.action == action) (to == &keyDoes ? keyLit : mouseLit).insert(code);
         }
     }

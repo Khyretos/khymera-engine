@@ -4,7 +4,7 @@
 The build itself uses -Wall -Wextra (with -Werror in CI). This adds the
 stricter clang warnings that catch real mistakes, runs them with
 -fsyntax-only over every file in compile_commands.json under engine/,
-games/, tools/ and tests/ (never external/ or _deps/), and prints the
+games/, tools/, tests/ and benchmarks/ (never external/ or _deps/), and prints the
 count per warning. Exit 1 when any is found.
 
     tools/quality/strict_warnings.py build            # a clang build dir with compile_commands.json
@@ -71,7 +71,7 @@ def main():
     a = ap.parse_args()
     with open(os.path.join(a.build, "compile_commands.json"), encoding="utf-8") as f:
         db = json.load(f)
-    ours = ("/engine/", "/games/", "/tools/", "/tests/")
+    ours = ("/engine/", "/games/", "/tools/", "/tests/", "/benchmarks/")
     entries = [e for e in db if e["file"].startswith(ROOT) and any(o in e["file"][len(ROOT):] for o in ours)
                and "/external/" not in e["file"] and "_deps" not in e["file"] and a.only in e["file"]]
     compilers = {os.path.basename(command(e, [])[0]) for e in entries}

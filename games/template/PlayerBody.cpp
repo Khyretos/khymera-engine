@@ -324,8 +324,8 @@ void PlayerBody::bakeMantles() {
         kke::log::get("Player")->info("mantle {}: {} rises {:.2f} m, in {:.2f} m, {:.2f} s, {} ({} holds)", kke::mantleTypeName(type), a.clip, b.rise,
                                       b.forward, a.curve.length(), a.follow == kke::MantleFollow::Warp ? "follows its hands and feet" : "follows the curve",
                                       a.warp.contacts.size());
-        for (const kke::WarpContact& c : a.warp.contacts)
-            kke::log::get("Player")->debug("  hold {} {:.2f}-{:.2f} s", static_cast<int>(c.limb), c.start, c.end);
+        for (const kke::WarpContact& hold : a.warp.contacts)
+            kke::log::get("Player")->debug("  hold {} {:.2f}-{:.2f} s", static_cast<int>(hold.limb), hold.start, hold.end);
     };
     bake(kke::MantleType::Low);
     bake(kke::MantleType::High);

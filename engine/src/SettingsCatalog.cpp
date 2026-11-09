@@ -53,13 +53,13 @@ public:
         SettingInfo& i = start(std::move(key), std::move(label), std::move(hint), SettingInfo::Kind::Choice);
         i.values = std::move(values);
         i.options = std::move(options);
-        i.getIndex = [field, values = i.values](const EngineSettings& s) {
+        i.getIndex = [field, names = i.values](const EngineSettings& s) {
             const std::string& v = *field(const_cast<EngineSettings&>(s));
-            for (size_t k = 0; k < values.size(); ++k)
-                if (values[k] == v) return static_cast<int>(k);
+            for (size_t k = 0; k < names.size(); ++k)
+                if (names[k] == v) return static_cast<int>(k);
             return 0;
         };
-        i.setIndex = [field, values = i.values](EngineSettings& s, int k) { *field(s) = values[static_cast<size_t>(std::clamp(k, 0, int(values.size()) - 1))]; };
+        i.setIndex = [field, names = i.values](EngineSettings& s, int k) { *field(s) = names[static_cast<size_t>(std::clamp(k, 0, int(names.size()) - 1))]; };
         return i;
     }
     // A choice saved as one of `values` in a whole-number field (the nearest one shows).

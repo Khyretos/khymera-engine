@@ -803,7 +803,7 @@ int run(int argc, char** argv) {
                 keys.push_back(key);
             }
         }
-        for (size_t i = 0; i < messages.size(); ++i) messages[i]["count"] = seen[keys[i]];
+        for (size_t m = 0; m < messages.size(); ++m) messages[m]["count"] = seen[keys[m]];
         json logOut = { { "file", utf8(fs::relative(logFile, outDir, ec)) }, { "lines", lines.size() }, { "warnings", warnings }, { "errors", errors }, { "messages", messages } };
         if (out["status"] != "ok") {
             json tail = json::array();

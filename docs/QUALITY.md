@@ -35,7 +35,7 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 
 ## Strict warnings
 
-`tools/quality/strict_warnings.py` compiles every engine, game, tool and test source with the warnings below on top of the build's own, and counts what they find (never in `external/` or `_deps/`). It needs a clang build directory with `compile_commands.json`.
+`tools/quality/strict_warnings.py` compiles every engine, game, tool, test and benchmark source with the warnings below on top of the build's own, and counts what they find (never in `external/` or `_deps/`). It needs a clang build directory with `compile_commands.json`.
 
 `-Wshadow`, `-Wshadow-uncaptured-local`, `-Wshadow-field-in-constructor`, `-Wimplicit-fallthrough`, `-Woverloaded-virtual`, `-Wnon-virtual-dtor`, `-Wsuggest-override`, `-Wformat=2`, `-Wnull-dereference`, `-Wextra-semi`, `-Wunreachable-code`, `-Wcast-qual`, `-Wrange-loop-analysis`, `-Wloop-analysis`, `-Wcomma`, `-Wconditional-uninitialized`, `-Wsometimes-uninitialized`, `-Wdeprecated`, `-Wmissing-noreturn`, `-Wunused-lambda-capture`, and the conversions: `-Wconversion`, `-Wsign-conversion`, `-Wdouble-promotion`, `-Wold-style-cast`.
 
