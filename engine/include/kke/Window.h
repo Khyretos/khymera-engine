@@ -102,6 +102,19 @@ public:
     // Window needing to know they exist.
     bool pollEvents(const EventCallback& onEvent = nullptr);
 
+    // Where the last pollEvents() spent its time (the benchmark's "events"
+    // stage, split; docs/PROFILING.md "Events stage"). pads: SDL reading
+    // every joystick and gamepad and looking for new ones; system: the
+    // window system, D-Bus and udev (SDL_PumpEvents); handling: onEvent and
+    // this class for every event, with the slowest single event.
+    struct PumpTimes {
+        double padsMs = 0.0, systemMs = 0.0, handlingMs = 0.0;
+        double slowestEventMs = 0.0;
+        uint32_t slowestEventType = 0; // an SDL_EventType
+        int events = 0;
+    };
+    const PumpTimes& pumpTimes() const { return m_pumpTimes; }
+
     void getFramebufferSize(int& width, int& height) const;
     bool wasResized() const { return m_resized; }
     void clearResizedFlag() { m_resized = false; }
@@ -190,6 +203,7 @@ private:
     bool m_quitOnEscape = true;
     bool m_resized = false;
     MouseState m_mouseState;
+    PumpTimes m_pumpTimes;
 };
 
 } // namespace kke

@@ -21,6 +21,23 @@ namespace kke {
 
 namespace {
 
+// ", mostly pads (SDL reading the joysticks) 14.1 ms": the part of the
+// events stage that took over half of it, or "" when none did.
+std::string eventsPartCause(const BenchRecorder::EventsParts& p, double stageMs) {
+    char buf[160];
+    if (p.padsMs > 0.5 * stageMs) {
+        std::snprintf(buf, sizeof(buf), ", mostly pads (SDL reading the joysticks and gamepads) %.1f ms", p.padsMs);
+    } else if (p.systemMs > 0.5 * stageMs) {
+        std::snprintf(buf, sizeof(buf), ", mostly system (SDL_PumpEvents: window system, D-Bus, udev) %.1f ms", p.systemMs);
+    } else if (p.handlingMs > 0.5 * stageMs) {
+        std::snprintf(buf, sizeof(buf), ", mostly handling events %.1f ms (slowest: %s %.1f ms)", p.handlingMs,
+                      p.slowestEvent.empty() ? "?" : p.slowestEvent.c_str(), p.slowestEventMs);
+    } else {
+        return {};
+    }
+    return buf;
+}
+
 // SDL_getenv, not std::getenv: UTF-8 on every OS, so a results folder
 // under a user name like "José" survives the trip from the launcher.
 double envNumber(const char* name, double fallback) {
@@ -112,9 +129,17 @@ void BenchRecorder::beginFrame(double tSeconds, double epochMs) {
     m_frame.stageMs.fill(0.0);
     m_frame.modules.clear();
     m_frame.events.clear();
+    m_frame.eventsParts = {};
     m_frame.gpuMs = -1.0;
     m_frame.fixedSteps = m_frame.maxFixedSteps = 0;
     if (m_measureStart < 0.0 && tSeconds >= m_options.warmup) m_measureStart = tSeconds;
+}
+
+void BenchRecorder::setEventsParts(EventsParts parts) {
+    addSection("events: pads", parts.padsMs);
+    addSection("events: system", parts.systemMs);
+    addSection("events: handling", parts.handlingMs);
+    m_frame.eventsParts = std::move(parts);
 }
 
 void BenchRecorder::addModule(int module, const char* stage, double ms) {
@@ -261,6 +286,8 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
                 if (top && top->ms > 0.5 * m_frame.stageMs[static_cast<size_t>(worst)]) {
                     std::snprintf(buf, sizeof(buf), ", mostly %s %s() %.1f ms", m_moduleNames[static_cast<size_t>(top->module)].c_str(), top->stage, top->ms);
                     h.cause += buf;
+                } else if (worst == Events) {
+                    h.cause += eventsPartCause(m_frame.eventsParts, m_frame.stageMs[static_cast<size_t>(Events)]);
                 }
             }
             if (!h.events.empty()) h.cause += "; also this frame: " + h.events.front();

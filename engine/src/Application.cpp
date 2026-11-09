@@ -539,6 +539,29 @@ bool isGpuStage(const char* stage) {
     return false;
 }
 
+// A short name for an SDL event type, for the benchmark's hitch causes:
+// the family and the number ("joystick event 0x602").
+std::string sdlEventKind(uint32_t type) {
+    const char* family = type >= SDL_EVENT_USER                ? "user"
+                         : type >= SDL_EVENT_CAMERA_DEVICE_ADDED ? "camera"
+                         : type >= SDL_EVENT_PEN_PROXIMITY_IN   ? "pen"
+                         : type >= SDL_EVENT_SENSOR_UPDATE      ? "sensor"
+                         : type >= SDL_EVENT_AUDIO_DEVICE_ADDED ? "audio"
+                         : type >= SDL_EVENT_DROP_FILE          ? "drop"
+                         : type >= SDL_EVENT_CLIPBOARD_UPDATE   ? "clipboard"
+                         : type >= SDL_EVENT_FINGER_DOWN        ? "touch"
+                         : type >= SDL_EVENT_GAMEPAD_AXIS_MOTION ? "gamepad"
+                         : type >= SDL_EVENT_JOYSTICK_AXIS_MOTION ? "joystick"
+                         : type >= SDL_EVENT_MOUSE_MOTION       ? "mouse"
+                         : type >= SDL_EVENT_KEY_DOWN           ? "keyboard"
+                         : type >= SDL_EVENT_WINDOW_FIRST       ? "window"
+                         : type >= SDL_EVENT_DISPLAY_FIRST      ? "display"
+                                                                : "app";
+    char buf[48];
+    std::snprintf(buf, sizeof(buf), "%s event 0x%x", family, static_cast<unsigned>(type));
+    return buf;
+}
+
 // The most GPU passes a frame hands to the benchmark report (the renderer times at most 384 zones).
 constexpr size_t kMaxBenchGpuPasses = 64;
 
@@ -1495,6 +1518,9 @@ void Application::run() {
         if (m_bench) {
             if (benchFrameOpen) {
                 m_bench->addStage(BenchRecorder::Events, msSince(benchIdleEnd, benchNow));
+                const Window::PumpTimes& pump = m_window.pumpTimes();
+                m_bench->setEventsParts({ pump.padsMs, pump.systemMs, pump.handlingMs,
+                                          pump.events ? sdlEventKind(pump.slowestEventType) : std::string(), pump.slowestEventMs });
                 double rss = 0.0;
                 if (msSince(benchLastRss, benchNow) >= 250.0) {
                     rss = platform::residentMemoryMb();

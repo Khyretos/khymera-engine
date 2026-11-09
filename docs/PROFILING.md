@@ -126,6 +126,15 @@ and the numbers put side by side. The benchmark report
   `light probes`, `pass setup` (the passes' setup and the lighting
   buffers), `ray scene build`, `developer UI`. They also show in the
   Performance panel and a capture as `engine: <name>`;
+- `events: pads`, `events: system`, `events: handling`: the frame's
+  "events" stage in its three parts (Window::pollEvents, `PumpTimes`):
+  SDL reading every joystick and gamepad and looking for new ones
+  (`SDL_UpdateJoysticks`; the engine turns SDL's own call inside the
+  pump off with `SDL_HINT_AUTO_UPDATE_JOYSTICKS` so it is timed apart),
+  the window system with D-Bus and udev (`SDL_PumpEvents`), and handing
+  each event to the modules. A hitch in that stage names the part
+  ("events took 14.2 ms, mostly pads ...") and, for handling, the
+  slowest single event;
 - `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
   pass"), averaged over the measured frames.
 

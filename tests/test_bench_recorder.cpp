@@ -1,6 +1,9 @@
 #include "kke/BenchRecorder.h"
 
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <string>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 using kke::BenchRecorder;
@@ -84,6 +87,41 @@ TEST(BenchRecorder, AHitchIsFoundWithItsCause) {
     EXPECT_EQ(j["hitches"][0]["events"][0], "window lost focus");
     EXPECT_EQ(j["broken_modules"][0], "Physics update(): boom");
     EXPECT_EQ(j["events"].size(), 1u);
+}
+
+// PF6b: an events-stage hitch says which part of the pump took it, and the
+// parts are ranked as sections.
+TEST(BenchRecorder, AnEventsHitchNamesThePartOfThePump) {
+    BenchRecorder r = make(10.0, 0.0);
+    double t = feed(r, 100, 10.0, 0.0);
+    auto slow = [&](BenchRecorder::EventsParts parts) {
+        r.beginFrame(t, 1.7e12);
+        r.addStage(BenchRecorder::Events, parts.padsMs + parts.systemMs + parts.handlingMs);
+        r.setEventsParts(std::move(parts));
+        r.addStage(BenchRecorder::Update, 2.5);
+        r.addStage(BenchRecorder::Record, 5.0);
+        r.addStage(BenchRecorder::Present, 2.5);
+        r.setFrameInfo(2.0, 1, 2);
+        r.endFrame(25.0, 100.0);
+        t += 0.025;
+        t = feed(r, 100, 10.0, t);
+    };
+    slow({ 14.0, 0.5, 0.5, "", 0.0 });
+    slow({ 0.2, 14.5, 0.3, "", 0.0 });
+    slow({ 0.2, 0.3, 14.5, "joystick event 0x602", 14.0 });
+    slow({ 5.0, 5.0, 5.0, "", 0.0 }); // no part took most of it
+    ASSERT_EQ(r.hitchCount(), 4);
+    EXPECT_NE(r.hitches()[0].cause.find("events took 15.0 ms"), std::string::npos) << r.hitches()[0].cause;
+    EXPECT_NE(r.hitches()[0].cause.find("mostly pads"), std::string::npos) << r.hitches()[0].cause;
+    EXPECT_NE(r.hitches()[1].cause.find("mostly system"), std::string::npos) << r.hitches()[1].cause;
+    EXPECT_NE(r.hitches()[2].cause.find("slowest: joystick event 0x602 14.0 ms"), std::string::npos) << r.hitches()[2].cause;
+    EXPECT_EQ(r.hitches()[3].cause.find("mostly"), std::string::npos) << r.hitches()[3].cause;
+    const nlohmann::json j = r.toJson({}, {}, {});
+    std::vector<std::string> names;
+    for (const auto& s : j["sections"]) names.push_back(s["name"]);
+    EXPECT_NE(std::find(names.begin(), names.end(), "events: pads"), names.end());
+    EXPECT_NE(std::find(names.begin(), names.end(), "events: system"), names.end());
+    EXPECT_NE(std::find(names.begin(), names.end(), "events: handling"), names.end());
 }
 
 TEST(BenchRecorder, SteadySlowFramesAreNotHitchesButFallingBehindIsCounted) {

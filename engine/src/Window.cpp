@@ -9,6 +9,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -98,6 +99,8 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     // Tests and demos (KKE_FULL_SPEED_IN_BACKGROUND, see Application): a
     // window without the focus still hears its (virtual) pads.
     if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    // pollEvents() reads the pads itself, timed apart from the window system.
+    SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
     // KKE_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
     m_pin = windowPinFrom(std::getenv("KKE_WINDOW"));
     if (m_pin.pinned()) {
@@ -237,8 +240,27 @@ bool Window::pollEvents(const EventCallback& onEvent) {
     m_mouseState.deltaY = 0.0f;
     m_mouseState.scrollDelta = 0.0f;
 
+    // One pump, in timed parts (PumpTimes), then the events it queued.
+    // SDL_PollEvent would pump on its own; SDL_PeepEvents doesn't, so the
+    // parts are measured once each. The joysticks are read here and not
+    // inside SDL_PumpEvents (SDL_HINT_AUTO_UPDATE_JOYSTICKS is off, see the
+    // constructor), so a slow pad shows as "pads", not as the window.
+    using Clock = std::chrono::steady_clock;
+    auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+    m_pumpTimes = {};
+    const Clock::time_point t0 = Clock::now();
+    if (SDL_WasInit(SDL_INIT_JOYSTICK)) SDL_UpdateJoysticks();
+    const Clock::time_point t1 = Clock::now();
+    SDL_PumpEvents();
+    const Clock::time_point t2 = Clock::now();
+    m_pumpTimes.padsMs = ms(t0, t1);
+    m_pumpTimes.systemMs = ms(t1, t2);
+    // Only what is queued now: an event a handler pushes waits for the next
+    // frame, as with SDL_PollEvent.
+    const int queued = SDL_PeepEvents(nullptr, 0, SDL_PEEKEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST);
     SDL_Event event;
-    while (SDL_PollEvent(&event)) {
+    Clock::time_point before = t2;
+    for (int n = 0; n < queued && SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) == 1; ++n) {
         if (onEvent) onEvent(event);
 
         switch (event.type) {
@@ -276,7 +298,15 @@ bool Window::pollEvents(const EventCallback& onEvent) {
             default:
                 break;
         }
+        const Clock::time_point after = Clock::now();
+        if (const double e = ms(before, after); e > m_pumpTimes.slowestEventMs) {
+            m_pumpTimes.slowestEventMs = e;
+            m_pumpTimes.slowestEventType = event.type;
+        }
+        before = after;
+        ++m_pumpTimes.events;
     }
+    m_pumpTimes.handlingMs = ms(t2, before);
     return !m_shouldClose;
 }
 

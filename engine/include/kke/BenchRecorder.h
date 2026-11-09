@@ -97,6 +97,17 @@ public:
     // one ("window lost focus", "module Physics disabled", ...), and in
     // the report's event list either way.
     void addEvent(const std::string& what);
+    // The "events" stage in parts (Window::PumpTimes): a hitch there then
+    // says which part took it ("mostly pads ..."), and the report's
+    // `sections` rank "events: pads", "events: system" and "events:
+    // handling" like any other engine work. slowestEvent: a name for the
+    // slowest single event handled ("" = none).
+    struct EventsParts {
+        double padsMs = 0.0, systemMs = 0.0, handlingMs = 0.0;
+        std::string slowestEvent;
+        double slowestEventMs = 0.0;
+    };
+    void setEventsParts(EventsParts parts);
     // gpuMs < 0 = unknown. fixedSteps: fixedUpdate ticks this frame
     // (hitting maxFixedSteps means the simulation can't keep up).
     void setFrameInfo(double gpuMs, int fixedSteps, int maxFixedSteps);
@@ -170,6 +181,7 @@ private:
         std::vector<std::string> events;
         double gpuMs = -1.0;
         int fixedSteps = 0, maxFixedSteps = 0;
+        EventsParts eventsParts;
     };
     double rollingMedian() const;
 
