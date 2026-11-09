@@ -10,9 +10,13 @@
 #include "kke/VulkanDevice.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/Random.h"
+#include "kke/BenchRecorder.h"
+#include "kke/DevTools.h"
+#include "kke/Profiler.h"
 
 #include <imgui.h>
 #include <AMD_FEMFX.h>
+#include <cstdio>
 #include <cstdlib>
 #include <iterator>
 #include <stdexcept>
@@ -21,7 +25,9 @@
 #include <thread>
 #include <mutex>
 #include <condition_variable>
-#include <queue>
+#include <cstring>
+#include <deque>
+#include <atomic>
 #include <functional>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -31,6 +37,9 @@
 #include <map>
 #include <chrono>
 #include <SDL3/SDL.h>
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
+#include <immintrin.h> // _mm_pause
+#endif
 #include "kke/ImGuiPlacement.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/GlFrame.h" // tierShader
@@ -85,9 +94,28 @@ double nowSeconds() {
 // Fixed by falling back to synchronous inline execution specifically
 // when numWorkers<=1, matching the exact behavior the old stand-in
 // always had for that case.
+//
+// PF2c: hand-over latency. A tennis step is ~20 small parallel-fors one
+// after another, so how fast an idle thread notices new work counts as
+// much as the work. Three changes, all switched off by KKE_FEMFX_POOL=0
+// (the old pool, to compare):
+//   - a task is four plain values in the queue, not a std::function (no
+//     allocation per task);
+//   - while a step runs, a worker that finds the queue empty keeps
+//     looking for a short while (kSpinUs) before it sleeps, and a sleeper
+//     is only signalled if one is asleep;
+//   - the thread that waits for the step (FmUpdateSceneAsync's caller,
+//     worker index 0) runs queued tasks itself instead of sleeping.
+// Between steps every worker sleeps: nothing spins while the game runs.
 class ThreadPool {
 public:
-    explicit ThreadPool(int totalWorkers) : m_numWorkers(totalWorkers) {
+    struct Task {
+        AMD::FmTaskFuncCallback func = nullptr;
+        void* data = nullptr;
+        int32_t begin = 0, end = 0;
+    };
+
+    ThreadPool(int totalWorkers, bool fast) : m_numWorkers(totalWorkers), m_fast(fast) {
         tl_workerIndex = 0; // main thread claims index 0, permanently
         for (int i = 1; i < totalWorkers; ++i) {
             m_threads.emplace_back([this, i] {
@@ -107,44 +135,96 @@ public:
     }
 
     int numWorkers() const { return m_numWorkers; }
+    bool fast() const { return m_fast; }
 
-    void submit(std::function<void()> task) {
+    void submit(const Task& task) {
         if (m_numWorkers <= 1) {
             // See the class comment — this is the deadlock fix, not
             // an optimization: with zero pool threads, queuing would
             // starve forever.
-            task();
+            task.func(task.data, task.begin, task.end);
             return;
         }
         {
             std::lock_guard<std::mutex> lock(m_mutex);
-            m_tasks.push(std::move(task));
+            m_tasks.push_back(task);
+            m_queued.fetch_add(1, std::memory_order_release);
         }
-        m_cv.notify_one();
+        // A worker that is spinning sees m_queued; only a sleeper needs the
+        // (slow) signal. A worker counts itself asleep under the mutex
+        // before it waits, so this can't miss one.
+        if (!m_fast || m_sleepers.load(std::memory_order_acquire) > 0) m_cv.notify_one();
     }
 
+    // Runs one queued task on the calling thread; false if none was queued.
+    bool tryRunOne() {
+        if (m_queued.load(std::memory_order_acquire) == 0) return false;
+        Task task;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_tasks.empty()) return false;
+            task = m_tasks.front();
+            m_tasks.pop_front();
+            m_queued.fetch_sub(1, std::memory_order_relaxed);
+        }
+        task.func(task.data, task.begin, task.end);
+        return true;
+    }
+
+    bool hasQueued() const { return m_queued.load(std::memory_order_acquire) > 0; }
+
+    // A step is running: idle workers look for work a little before sleeping.
+    void setStepActive(bool on) { m_stepActive.store(on, std::memory_order_release); }
+
     static thread_local int tl_workerIndex;
+    static constexpr double kSpinUs = 40.0;
 
 private:
     void workerLoop() {
         while (true) {
-            std::function<void()> task;
-            {
-                std::unique_lock<std::mutex> lock(m_mutex);
-                m_cv.wait(lock, [this] { return m_stopping || !m_tasks.empty(); });
-                if (m_stopping && m_tasks.empty()) return;
-                task = std::move(m_tasks.front());
-                m_tasks.pop();
+            if (tryRunOne()) continue;
+            if (m_fast && m_stepActive.load(std::memory_order_acquire)) {
+                const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double, std::micro>(kSpinUs); // determinism: ok (how long an idle thread looks for work, not simulation)
+                bool found = false;
+                while (!found && std::chrono::steady_clock::now() < until) { // determinism: ok (how long an idle thread looks for work, not simulation)
+                    for (int k = 0; k < 32 && !found; ++k) {
+                        cpuRelax();
+                        found = m_queued.load(std::memory_order_acquire) > 0;
+                    }
+                }
+                if (found) continue;
             }
-            task();
+            std::unique_lock<std::mutex> lock(m_mutex);
+            if (m_stopping && m_tasks.empty()) return;
+            if (!m_tasks.empty()) continue;
+            m_sleepers.fetch_add(1, std::memory_order_acq_rel);
+            m_cv.wait(lock, [this] { return m_stopping || !m_tasks.empty(); });
+            m_sleepers.fetch_sub(1, std::memory_order_acq_rel);
+            if (m_stopping && m_tasks.empty()) return;
         }
     }
 
+public:
+    static void cpuRelax() {
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
+        _mm_pause();
+#elif defined(__aarch64__)
+        asm volatile("yield");
+#else
+        std::this_thread::yield();
+#endif
+    }
+
+private:
     int m_numWorkers;
+    bool m_fast;
     std::vector<std::thread> m_threads;
-    std::queue<std::function<void()>> m_tasks;
+    std::deque<Task> m_tasks;
     std::mutex m_mutex;
     std::condition_variable m_cv;
+    std::atomic<int> m_queued{ 0 };
+    std::atomic<int> m_sleepers{ 0 };
+    std::atomic<bool> m_stepActive{ false };
     bool m_stopping = false;
 };
 thread_local int ThreadPool::tl_workerIndex = -1;
@@ -159,7 +239,7 @@ std::unique_ptr<ThreadPool> g_poolOwner; // actual owner — see PhysicsModule::
 struct SyncEvent {
     std::mutex mutex;
     std::condition_variable cv;
-    bool triggered = false;
+    std::atomic<bool> triggered{ false };
 };
 
 int GetTaskSystemNumThreads() { return g_pool->numWorkers(); }
@@ -167,7 +247,7 @@ int GetTaskSystemWorkerIndex() { return ThreadPool::tl_workerIndex; }
 
 void SubmitAsyncTask(const char* /*name*/, AMD::FmTaskFuncCallback func, void* data,
                       int32_t begin, int32_t end) {
-    g_pool->submit([func, data, begin, end] { func(data, begin, end); });
+    g_pool->submit({ func, data, begin, end });
 }
 
 AMD::FmSyncEvent* CreateSyncEvent() {
@@ -180,15 +260,28 @@ void DestroySyncEvent(AMD::FmSyncEvent* event) {
 
 void WaitForSyncEvent(AMD::FmSyncEvent* event) {
     auto* e = reinterpret_cast<SyncEvent*>(event);
+    if (g_pool->fast()) {
+        // Help: run the step's tasks here until it is done. When nothing is
+        // queued, look again for a moment, then sleep until the trigger.
+        auto idleSince = std::chrono::steady_clock::now(); // determinism: ok (how long an idle thread looks for work, not simulation)
+        while (!e->triggered.load(std::memory_order_acquire)) {
+            if (g_pool->tryRunOne()) {
+                idleSince = std::chrono::steady_clock::now(); // determinism: ok (how long an idle thread looks for work, not simulation)
+                continue;
+            }
+            for (int k = 0; k < 32; ++k) ThreadPool::cpuRelax();
+            if (std::chrono::steady_clock::now() - idleSince > std::chrono::duration<double, std::micro>(ThreadPool::kSpinUs)) break; // determinism: ok (how long an idle thread looks for work, not simulation)
+        }
+    }
     std::unique_lock<std::mutex> lock(e->mutex);
-    e->cv.wait(lock, [e] { return e->triggered; });
+    e->cv.wait(lock, [e] { return e->triggered.load(std::memory_order_acquire); });
 }
 
 void TriggerSyncEvent(AMD::FmSyncEvent* event) {
     auto* e = reinterpret_cast<SyncEvent*>(event);
     {
         std::lock_guard<std::mutex> lock(e->mutex);
-        e->triggered = true;
+        e->triggered.store(true, std::memory_order_release);
     }
     e->cv.notify_all();
 }
@@ -340,9 +433,11 @@ void PhysicsModule::init(Application& app) {
         if (n > 0) numWorkers = n;
     }
     m_workerThreads = numWorkers;
-    g_poolOwner = std::make_unique<ThreadPool>(numWorkers);
+    const char* poolSwitch = dev::env("KKE_FEMFX_POOL");
+    const bool fastPool = !(poolSwitch && std::strcmp(poolSwitch, "0") == 0);
+    g_poolOwner = std::make_unique<ThreadPool>(numWorkers, fastPool);
     g_pool = g_poolOwner.get();
-    log::get(name())->info("Task system: {} worker(s) ({} usable cores)", numWorkers, hwThreads);
+    log::get(name())->info("Task system: {} worker(s) ({} usable cores), {} hand-over", numWorkers, hwThreads, fastPool ? "fast" : "old (KKE_FEMFX_POOL=0)");
 
     // Sized for kMaxObjects (see PhysicsModule.h) plus the one ground
     // rigid body — generous-but-modest numbers, not derived from first
@@ -404,6 +499,12 @@ void PhysicsModule::init(Application& app) {
     // with the kinematic proxies of Jolt bodies (PhysicsBridgeModule).
     AMD::FmSetGroupsCanCollide(m_scene, 0, kRagdollCollisionGroup, true);
     AMD::FmSetGroupsCanCollide(m_scene, 0, kExternalCollisionGroup, true);
+    // The proxies are all kinematic, and FEMFX never collides two kinematic
+    // bodies; with their group paired with itself (FEMFX's default) the
+    // broad phase still listed every touching wall, roof and net step as a
+    // pair each step only to drop it (PF2c: 620 pairs a step in tennis
+    // doubles, 45 of them real).
+    AMD::FmSetGroupsCanCollide(m_scene, kExternalCollisionGroup, kExternalCollisionGroup, false);
 
     // Contacts for impact sounds (frameImpacts): one per object pair per
     // step, only ones approaching faster than ~1 m/s.
@@ -589,6 +690,7 @@ void PhysicsModule::init(Application& app) {
     log::get(name())->info("FEMFX scene created (ground + {} object(s), cap={})", m_objects.size(), kMaxObjects);
 
     m_timingWindowStart = nowSeconds();
+    m_stepTiming.log = dev::flag("KKE_PHYSICS_TIMING");
     if (const char* bench = std::getenv("KKE_PHYSICS_BENCH")) {
         m_benchTicks = std::strtoull(bench, nullptr, 10);
         if (m_benchTicks) log::get(name())->info("BENCH: scripted benchmark enabled, {} ticks", m_benchTicks);
@@ -1500,14 +1602,37 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     }
 
     double stepStart = nowSeconds();
-    sampleExternalContacts();
+    std::array<double, PartCount> own{};
+    Stopwatch lap;
+    {
+        KKE_PROFILE_SCOPE("Physics.bridge");
+        sampleExternalContacts();
+    }
+    own[PartBridge] = lap.lapMs();
+    const double femfxStartUs = Profiler::get().nowUs();
+    g_pool->setStepActive(true);
     AMD::FmUpdateScene(m_scene, ctx.fixedDt);
-    measureExternalContacts(ctx.fixedDt);
+    g_pool->setStepActive(false);
+    lap.lapMs(); // FEMFX's stages time themselves
+    {
+        KKE_PROFILE_SCOPE("Physics.bridge");
+        measureExternalContacts(ctx.fixedDt);
+    }
+    own[PartBridge] += lap.lapMs();
     ++m_physicsTick;
-    collectImpacts(ctx.fixedDt);
-    updateBreakables();
-    enforceDebrisBudget();
+    {
+        KKE_PROFILE_SCOPE("Physics.impacts");
+        collectImpacts(ctx.fixedDt);
+    }
+    own[PartImpacts] = lap.lapMs();
+    {
+        KKE_PROFILE_SCOPE("Physics.breakables");
+        updateBreakables();
+        enforceDebrisBudget();
+    }
+    own[PartBreakables] = lap.lapMs();
     double stepMs = (nowSeconds() - stepStart) * 1000.0;
+    KKE_PROFILE_SCOPE("Physics.arming"); // and the once-a-second checks below
     for (auto& [handle, obj] : m_objects) {
         if (!obj->armPending) continue;
         ++obj->armAge;
@@ -1534,6 +1659,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
         log::get(name())->info("object {} armed after {} ticks ({}): settling stress max {:.0f}, base threshold {:.0f}", handle, obj->armAge,
                                settled ? "settled" : "deadline", restMax, obj->armedParams.fractureStressThreshold);
     }
+    own[PartArming] = lap.lapMs();
     m_timing.ticks++;
     m_timing.stepMsTotal += stepMs;
     m_timing.stepMsMax = std::max(m_timing.stepMsMax, stepMs);
@@ -1598,6 +1724,74 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
             removeObject(h);
         }
     }
+    own[PartHousekeeping] = lap.lapMs();
+    recordStepParts(femfxStartUs, own, stepMs + own[PartArming] + own[PartHousekeeping]);
+}
+
+void PhysicsModule::recordStepParts(double femfxStartUs, const std::array<double, PartCount>& ownMs, double stepMs) {
+    // Zone, report part and log names, in StepPart order.
+    static constexpr const char* kParts[PartCount] = {
+        "Physics: femfx handoff", "Physics: femfx components", "Physics: femfx implicit", "Physics: femfx contacts",
+        "Physics: femfx wake",    "Physics: femfx islands",    "Physics: femfx solve",    "Physics: femfx return",
+        "Physics: bridge",        "Physics: impacts",          "Physics: breakables",     "Physics: arming",
+        "Physics: once a second",
+    };
+    static const std::array<uint32_t, PartReturn + 1> kZones = [] {
+        static constexpr const char* kZoneNames[PartReturn + 1] = {
+            "Physics.femfx.handoff", "Physics.femfx.components", "Physics.femfx.implicit", "Physics.femfx.contacts",
+            "Physics.femfx.wake",    "Physics.femfx.islands",    "Physics.femfx.solve",    "Physics.femfx.return",
+        };
+        std::array<uint32_t, PartReturn + 1> ids{};
+        for (size_t i = 0; i < ids.size(); ++i) ids[i] = Profiler::get().intern(kZoneNames[i]);
+        return ids;
+    }();
+    const AMD::FmStepStageTimes& st = AMD::FmGetSceneStepStageTimes(*m_scene);
+    std::array<double, PartCount> ms = ownMs;
+    Profiler& profiler = Profiler::get();
+    double prevUs = 0.0;
+    for (int p = PartHandoff; p <= PartReturn; ++p) {
+        const double endUs = st.endUs[p];
+        ms[static_cast<size_t>(p)] = std::max(0.0, endUs - prevUs) / 1000.0;
+        if (profiler.capturing()) profiler.zone(kZones[static_cast<size_t>(p)], femfxStartUs + prevUs, std::max(0.0, endUs - prevUs));
+        prevUs = std::max(prevUs, endUs);
+    }
+    if (BenchRecorder* bench = m_app->benchmark())
+        for (size_t p = 0; p < ms.size(); ++p) bench->addPart(kParts[p], ms[p]);
+
+    StepTiming& t = m_stepTiming;
+    if (!t.log) return;
+    ++t.steps;
+    t.stepMs += stepMs;
+    t.stepMax = std::max(t.stepMax, stepMs);
+    if (stepMs > 2.0) ++t.over2ms;
+    for (size_t p = 0; p < ms.size(); ++p) {
+        t.ms[p] += ms[p];
+        t.max[p] = std::max(t.max[p], ms[p]);
+    }
+    t.awakeMeshes += st.numAwakeTetMeshes;
+    t.sleepingMeshes += st.numSleepingTetMeshes;
+    t.awakeBodies += st.numAwakeRigidBodies;
+    t.sleepingBodies += st.numSleepingRigidBodies;
+    t.pairs += st.numBroadPhasePairs;
+    t.islands += st.numConstraintIslands;
+    t.contacts += st.numDistanceContacts;
+    if (t.steps < 300) return;
+    const double n = t.steps;
+    std::string parts;
+    for (size_t p = 0; p < ms.size(); ++p) {
+        if (t.max[p] < 0.005) continue;
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), " | %s %.3f/%.2f", kParts[p] + 9, t.ms[p] / n, t.max[p]); // without "Physics: "
+        parts += buf;
+    }
+    log::get(name())->info("step timing ({} steps, avg/max ms): step {:.3f}/{:.2f}, {} over 2 ms{}; awake meshes {:.1f} (asleep {:.1f}), "
+                           "rigid bodies {:.1f} (asleep {:.1f}), broad-phase pairs {:.1f}, islands {:.1f}, contacts {:.1f}, threads {}",
+                           t.steps, t.stepMs / n, t.stepMax, t.over2ms, parts, double(t.awakeMeshes) / n, double(t.sleepingMeshes) / n,
+                           double(t.awakeBodies) / n, double(t.sleepingBodies) / n, double(t.pairs) / n, double(t.islands) / n,
+                           double(t.contacts) / n, m_workerThreads);
+    const bool keep = t.log;
+    t = StepTiming{};
+    t.log = keep;
 }
 
 // The exterior faces of every piece of `obj`, in world render units,

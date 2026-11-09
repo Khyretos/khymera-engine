@@ -159,6 +159,20 @@ void BenchRecorder::addSection(const char* name, double ms) { namedTotal(m_secti
 
 void BenchRecorder::addGpuPass(const std::string& name, double ms) { namedTotal(m_gpuPasses, name).frameMs += ms; }
 
+void BenchRecorder::addPart(const char* name, double ms) {
+    for (PartTotal& p : m_parts)
+        if (p.name == name) {
+            p.frameMs += ms;
+            return;
+        }
+    // A part seen first part-way through counts 0 ms in the frames before.
+    const size_t before = m_parts.empty() ? 0 : m_parts.front().frames.size();
+    m_parts.push_back({});
+    m_parts.back().name = name;
+    m_parts.back().frames.assign(before, 0.0);
+    m_parts.back().frameMs = ms;
+}
+
 // Ends a frame for the sections or the GPU passes: a measured frame adds to
 // the totals; every frame clears its scratch.
 void BenchRecorder::foldNamed(std::vector<NamedTotal>& list, bool measured) {
@@ -298,6 +312,10 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
     }
     foldNamed(m_sections, measured);
     foldNamed(m_gpuPasses, measured);
+    for (PartTotal& p : m_parts) {
+        if (measured) p.frames.push_back(p.frameMs);
+        p.frameMs = 0.0;
+    }
     if (excluded) {
         m_lastResidentMb = residentMb;
         return; // a screenshot frame says nothing about the game's usual pace
@@ -476,6 +494,10 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     // The engine's own CPU work outside module calls, and the GPU per pass.
     j["sections"] = namedJson(m_sections, frames);
     j["gpu_passes"] = namedJson(m_gpuPasses, frames);
+    // Parts of module calls (addPart): ms a frame, inside their module's time.
+    json parts = json::array();
+    for (const PartTotal& p : m_parts) parts.push_back({ { "name", p.name }, { "ms_per_frame", stats(p.frames) } });
+    j["parts"] = parts;
 
     // --- Per second ------------------------------------------------------------
     json cols = { "t_s", "fps", "frame_avg_ms", "frame_max_ms", "gpu_avg_ms" };

@@ -49,7 +49,13 @@ void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
                 continue;
             }
         }
-        if (m_external.size() >= kMaxExternalBoxes) continue;
+        if (m_external.size() >= kMaxExternalBoxes) {
+            if (!m_warnedExternalCap) {
+                m_warnedExternalCap = true;
+                log::get(name())->warn("external boxes: more than {}; the rest are left out of FEMFX", kMaxExternalBoxes);
+            }
+            continue;
+        }
         AMD::FmRigidBodySetupParams params;
         params.state = st;
         params.halfDimX = b.halfExtents.x;

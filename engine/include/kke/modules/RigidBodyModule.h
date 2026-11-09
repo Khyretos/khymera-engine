@@ -66,6 +66,7 @@ private:
     std::vector<RigidWorld::Contact> m_frameContacts;
     std::vector<std::function<void()>> m_beforeStep;
     double m_msAvg = 0.0, m_msMax = 0.0;
+    Application* m_app = nullptr; // the benchmark report's parts (fixedUpdate)
 };
 
 } // namespace kke

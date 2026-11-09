@@ -455,6 +455,13 @@ public:
 
     void step(float dt);
     double lastStepMs() const;
+    // The last step in parts (PF2c): characters moved, Jolt's own update
+    // (broad phase, contacts, solver over its threads), vehicles' tyres.
+    struct StepParts {
+        double charactersMs = 0.0, updateMs = 0.0, vehiclesMs = 0.0;
+        size_t characters = 0, awakeBodies = 0;
+    };
+    StepParts lastStepParts() const;
     // Seconds simulated by step() so far. Code that runs per rendered frame
     // measures motion against this: between steps nothing has moved.
     double simulatedTime() const;

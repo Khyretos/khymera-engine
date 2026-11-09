@@ -88,6 +88,12 @@ public:
     // The report's `sections` list them like `modules`, so the engine's own
     // work is ranked next to the modules' (docs/PROFILING.md "Ranking").
     void addSection(const char* name, double ms);
+    // A part of one module's call ("Physics: femfx solve"), already inside
+    // that module's time: the report's `parts` give each its ms a frame
+    // (avg, p50, p95, p99, max), to show where a module's time and its
+    // spikes go. Not counted again anywhere (rank_systems.py leaves them
+    // out). `name` is a string literal.
+    void addPart(const char* name, double ms);
     // One GPU pass's time this frame ("sun shadows", "Water.render"), as
     // the renderer's timestamps reported it (a few frames late, so a
     // frame's passes belong to a frame a little earlier: averages are
@@ -221,6 +227,12 @@ private:
     static void foldNamed(std::vector<NamedTotal>& list, bool measured);
     static nlohmann::json namedJson(const std::vector<NamedTotal>& list, double frames);
     std::vector<NamedTotal> m_sections, m_gpuPasses;
+    struct PartTotal {
+        std::string name;
+        std::vector<double> frames; // ms in each measured frame
+        double frameMs = 0.0;       // this frame's (scratch)
+    };
+    std::vector<PartTotal> m_parts;
     std::vector<ModuleTotal> m_moduleTotals;
     std::vector<double> m_moduleFrameMs; // this frame's per-module sum (scratch)
     std::vector<double> m_moduleFramePeak; // worst per-frame sum per module

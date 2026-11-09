@@ -159,6 +159,31 @@ TEST(BenchRecorder, ModuleCostIsPerFrameAndItsWorstCallIsNamed) {
     EXPECT_EQ(ui["worst_call"], "renderOverlay");
 }
 
+// PF2c: parts of a module's call (FEMFX's stages) get ms a frame with their
+// spikes, and a part first seen late counts 0 in the frames before it.
+TEST(BenchRecorder, PartsGiveMsPerFrameWithTheirSpikes) {
+    BenchRecorder r = make(10.0, 0.0);
+    double t = 0.0;
+    for (int i = 0; i < 100; ++i) {
+        r.beginFrame(t, 0.0);
+        r.addPart("Physics: femfx solve", 0.5);
+        r.addPart("Physics: femfx solve", i == 99 ? 9.5 : 0.5); // two steps in a frame add up
+        if (i >= 50) r.addPart("Physics: femfx contacts", 2.0);
+        r.endFrame(10.0, 0.0);
+        t += 0.01;
+    }
+    const nlohmann::json j = r.toJson({}, {}, {});
+    ASSERT_EQ(j["parts"].size(), 2u);
+    const nlohmann::json& solve = j["parts"][0];
+    EXPECT_EQ(solve["name"], "Physics: femfx solve");
+    EXPECT_NEAR(solve["ms_per_frame"]["p50"].get<double>(), 1.0, 1e-9);
+    EXPECT_NEAR(solve["ms_per_frame"]["max"].get<double>(), 10.0, 1e-9);
+    const nlohmann::json& contacts = j["parts"][1];
+    EXPECT_NEAR(contacts["ms_per_frame"]["avg"].get<double>(), 1.0, 1e-9); // 0 in the first 50 frames
+    // Parts are inside their module's time: not sections, not ranked again.
+    EXPECT_TRUE(j["sections"].empty());
+}
+
 TEST(BenchRecorder, PicksTheMomentsWorthAScreenshot) {
     BenchRecorder r = make(10.0, 0.0);
     double t = feed(r, 300, 10.0, 0.0); // 3 s at 100 fps

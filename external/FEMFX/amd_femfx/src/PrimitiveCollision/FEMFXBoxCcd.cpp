@@ -2194,17 +2194,34 @@ namespace AMD
 
     FmAabb FmComputeBoxAabb(const FmBox& box, float deltaTime, float padding)
     {
-        (void)deltaTime;
-
         // Compute FmAabb bounding the oriented box for the entire step.
-        // For simplicity using radius of enclosing sphere. TODO: tighter fit.
-
+        // KKE change (PF2c): upstream used the enclosing sphere's radius on
+        // every axis ("TODO: tighter fit"), so a long thin box (a wall, a
+        // roof, a net) had a box-sized cube round it: a tennis court's
+        // invisible walls reached across the whole court and the next one,
+        // and every ball paid the narrow phase against all of them each
+        // step. Now: the oriented box's own extent on each world axis
+        // (|R| h), plus how far its corners can turn in the step
+        // (|angVel| dt r), never more than the sphere. Movement along the
+        // velocity is swept by vmin/vmax as before. Still a bound on the
+        // box over the step, so the same pairs that can touch are found.
         float radius = sqrtf(
             box.halfWidths[0] * box.halfWidths[0] +
             box.halfWidths[1] * box.halfWidths[1] +
-            box.halfWidths[2] * box.halfWidths[2]) + padding;
+            box.halfWidths[2] * box.halfWidths[2]);
 
-        FmVector3 vradius = FmInitVector3(radius);
+        FmMatrix3 rot = FmInitMatrix3(box.state.quat);
+        FmVector3 axisX = mul(rot, FmInitVector3(box.halfWidths[0], 0.0f, 0.0f));
+        FmVector3 axisY = mul(rot, FmInitVector3(0.0f, box.halfWidths[1], 0.0f));
+        FmVector3 axisZ = mul(rot, FmInitVector3(0.0f, 0.0f, box.halfWidths[2]));
+        float turn = length(box.state.angVel) * deltaTime * radius;
+        float ex = fabsf(axisX.x) + fabsf(axisY.x) + fabsf(axisZ.x) + turn;
+        float ey = fabsf(axisX.y) + fabsf(axisY.y) + fabsf(axisZ.y) + turn;
+        float ez = fabsf(axisX.z) + fabsf(axisY.z) + fabsf(axisZ.z) + turn;
+        FmVector3 vradius = FmInitVector3(
+            FmMinFloat(ex, radius) + padding,
+            FmMinFloat(ey, radius) + padding,
+            FmMinFloat(ez, radius) + padding);
 
         FmAabb aabb;
         aabb.pmin = box.state.pos - vradius;

@@ -1045,6 +1045,38 @@ namespace AMD
     // 0 if fracture isn't enabled for the mesh.
     float FmGetTetMaxStress(const FmTetMesh& tetMesh, uint tetId);
 
+    // KKE addition: where the time of the last FmUpdateScene() went, stage by
+    // stage (PF2c). The async step is a chain of stages, one after the other
+    // (only the work inside a stage runs on many threads), so a timestamp at
+    // each hand-over splits the step without any locking. Times are
+    // microseconds from the step's start on the calling thread.
+    //   HANDOFF     the calling thread queued the step; a worker picked it up
+    //   COMPONENTS  islands woken between steps, fracture pieces, id lists
+    //   IMPLICIT    each awake mesh's implicit velocity step and BVH rebuild
+    //   CONTACTS    broad phase and mesh contacts
+    //   WAKE        islands woken by those contacts, and their contacts
+    //   ISLANDS     constraint islands built
+    //   SOLVE       constraint solve and stabilization, sleeping tested
+    //   RETURN      the last worker finished; the calling thread woke up
+    enum FmStepStage
+    {
+        FM_STEP_STAGE_HANDOFF, FM_STEP_STAGE_COMPONENTS, FM_STEP_STAGE_IMPLICIT, FM_STEP_STAGE_CONTACTS,
+        FM_STEP_STAGE_WAKE, FM_STEP_STAGE_ISLANDS, FM_STEP_STAGE_SOLVE, FM_STEP_STAGE_RETURN,
+        FM_STEP_STAGE_COUNT
+    };
+    struct FmStepStageTimes
+    {
+        double endUs[FM_STEP_STAGE_COUNT];  // when each stage ended, from the step's start
+        uint numAwakeTetMeshes;             // simulated this step
+        uint numSleepingTetMeshes;
+        uint numAwakeRigidBodies;           // kinematic boxes count too
+        uint numSleepingRigidBodies;
+        uint numBroadPhasePairs;            // mesh and rigid body pairs whose boxes overlap
+        uint numConstraintIslands;
+        uint numDistanceContacts;
+    };
+    const FmStepStageTimes& FmGetSceneStepStageTimes(const FmScene& scene);
+
     // Get the tet id and face id (0..3) for the exterior face in a tet mesh.
     // Use FmGetNumExteriorFaces() to get number.
     void FmGetExteriorFace(uint* tetId, uint* faceId, const FmTetMesh& tetMesh, uint extFaceIdx);

@@ -1,4 +1,5 @@
 #include "kke/RigidWorld.h"
+#include "kke/Profiler.h"
 #include "kke/Platform.h"
 
 #include "ClothSystem.h"
@@ -238,6 +239,7 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     std::mutex contactMutex;
     std::vector<Contact> contacts;
     double stepMs = 0.0;
+    RigidWorld::StepParts stepParts;
     double simulatedTime = 0.0;
     float lastDt = 1.0f / 60.0f; // the last step (a wheel's load is its suspension impulse over it)
     std::unique_ptr<detail::ClothSystem> cloth; // made on the first addCloth (it adds a step listener)
@@ -1396,22 +1398,39 @@ void RigidWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
 void RigidWorld::step(float dt) {
     if (dt <= 0.0f) return;
     auto t0 = std::chrono::steady_clock::now();
-    for (auto& [id, rd] : m->ragdolls) m->applyAssist(rd, dt);
-    for (auto& [id, c] : m->characters) {
-        if (c.manual) continue;
-        const JPH::RVec3 p = c.ch->GetPosition();
-        c.drawFrom = glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
-        m->stepCharacter(c, dt);
+    Stopwatch lap;
+    StepParts& parts = m->stepParts;
+    parts = {};
+    {
+        KKE_PROFILE_SCOPE("Jolt.characters");
+        for (auto& [id, rd] : m->ragdolls) m->applyAssist(rd, dt);
+        for (auto& [id, c] : m->characters) {
+            if (c.manual) continue;
+            const JPH::RVec3 p = c.ch->GetPosition();
+            c.drawFrom = glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
+            m->stepCharacter(c, dt);
+            ++parts.characters;
+        }
     }
-    // One collision step per 1/60 s (more for bigger steps), cut in
-    // sub-steps while cloth is being kept from going through cloth
-    // (ClothSystem::beginStep).
-    int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f)));
-    if (m->cloth) collisionSteps *= m->cloth->beginStep();
-    m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
-    if (m->cloth) m->cloth->endStep();
+    parts.charactersMs = lap.lapMs();
+    {
+        KKE_PROFILE_SCOPE("Jolt.update");
+        // One collision step per 1/60 s (more for bigger steps), cut in
+        // sub-steps while cloth is being kept from going through cloth
+        // (ClothSystem::beginStep).
+        int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f)));
+        if (m->cloth) collisionSteps *= m->cloth->beginStep();
+        m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        if (m->cloth) m->cloth->endStep();
+    }
+    parts.updateMs = lap.lapMs();
     m->lastDt = dt;
-    for (auto& [id, v] : m->vehicles) m->updateTyres(v, dt);
+    {
+        KKE_PROFILE_SCOPE("Jolt.vehicles");
+        for (auto& [id, v] : m->vehicles) m->updateTyres(v, dt);
+    }
+    parts.vehiclesMs = lap.lapMs();
+    parts.awakeBodies = m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
     m->simulatedTime += static_cast<double>(dt);
     m->stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
@@ -1789,6 +1808,7 @@ void RigidWorld::resetVehicle(VehicleId id) {
 }
 
 double RigidWorld::lastStepMs() const { return m->stepMs; }
+RigidWorld::StepParts RigidWorld::lastStepParts() const { return m->stepParts; }
 
 RigidWorld::ClothId RigidWorld::addCloth(const ClothDesc& desc) { return m->clothSystem().add(desc); }
 void RigidWorld::removeCloth(ClothId id) {

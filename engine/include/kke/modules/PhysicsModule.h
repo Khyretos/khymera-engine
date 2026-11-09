@@ -813,7 +813,9 @@ private:
     RagdollHandle m_nextRagdoll = 1;
     static constexpr uint32_t kRagdollCollisionGroup = 3;
     static constexpr uint32_t kMaxRigidBodies = 256;
-    static constexpr uint32_t kMaxExternalBoxes = 96; // of kMaxRigidBodies
+    // Of kMaxRigidBodies. Tennis needs 120 (12 a court: walls, roof, net
+    // steps); at 96 the last two courts had none (PF2c).
+    static constexpr uint32_t kMaxExternalBoxes = 160;
     static constexpr uint32_t kExternalCollisionGroup = 4;
     struct ExternalProxy {
         AMD::FmRigidBody* body = nullptr;
@@ -830,6 +832,7 @@ private:
     };
     std::vector<std::vector<ExternalSample>> m_externalSamples; // per movable proxy, in m_externalOrder
     std::vector<uint64_t> m_externalOrder;
+    bool m_warnedExternalCap = false;
     void sampleExternalContacts();
     void measureExternalContacts(float dt);
     void destroyExternalProxies();
@@ -854,6 +857,27 @@ private:
     float m_lastTicksPerSecond = 0.0f;
     float m_lastFramesPerSecond = 0.0f;
     void publishTimingWindow(double nowSeconds);
+
+    // Where the step's time goes (PF2c): FEMFX's own stages
+    // (AMD::FmGetSceneStepStageTimes) and the module's work round it, as
+    // profiler zones ("Physics.femfx.solve", ...), benchmark report parts
+    // ("Physics: femfx solve", ...) and, with KKE_PHYSICS_TIMING=1, a log
+    // line every 300 steps: average and worst ms of each part, what was
+    // awake, and how many steps went over 2 ms.
+    enum StepPart {
+        PartHandoff, PartComponents, PartImplicit, PartContacts, PartWake, PartIslands, PartSolve, PartReturn, // FEMFX's stages, in order
+        PartBridge, PartImpacts, PartBreakables, PartArming, PartHousekeeping,                                  // the module's own
+        PartCount
+    };
+    struct StepTiming {
+        bool log = false; // KKE_PHYSICS_TIMING=1
+        int steps = 0, over2ms = 0;
+        double stepMs = 0.0, stepMax = 0.0;
+        std::array<double, PartCount> ms{}, max{};
+        uint64_t awakeMeshes = 0, sleepingMeshes = 0, awakeBodies = 0, sleepingBodies = 0, pairs = 0, islands = 0, contacts = 0;
+    };
+    StepTiming m_stepTiming;
+    void recordStepParts(double femfxStartUs, const std::array<double, PartCount>& ownMs, double stepMs);
 
     // Scripted benchmark — set KKE_PHYSICS_BENCH=<ticks> in the
     // environment and physics_demo spawns a fixed sequence of scenes on

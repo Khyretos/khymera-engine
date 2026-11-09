@@ -4,6 +4,8 @@
 #endif
 
 #include "kke/Application.h"
+#include "kke/BenchRecorder.h"
+#include "kke/Profiler.h"
 #include "kke/ClothGpu.h"
 #include "kke/Log.h"
 #include "kke/PhysicsBridge.h"
@@ -35,6 +37,7 @@ std::vector<ModuleDependency> RigidBodyModule::dependencies() const {
 }
 
 void RigidBodyModule::init(Application& app) {
+    m_app = &app;
     // Threads from the resource governor (Jolt's pool plus the calling
     // thread), unless the game set a count. KKE_RIGID_THREADS overrides
     // both (0 = run on the calling thread only).
@@ -59,8 +62,21 @@ void RigidBodyModule::frameStart(const UpdateContext&) { m_frameContacts.clear()
 
 void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     if (paused) return;
-    for (const auto& fn : m_beforeStep) fn();
+    Stopwatch lap;
+    {
+        KKE_PROFILE_SCOPE("Jolt.beforeStep");
+        for (const auto& fn : m_beforeStep) fn();
+    }
+    const double beforeMs = lap.lapMs();
     m_world->step(ctx.fixedDt);
+    // Where the step went (PF2c), in the benchmark report's parts.
+    if (BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) {
+        const RigidWorld::StepParts p = m_world->lastStepParts();
+        bench->addPart("Jolt: before step", beforeMs);
+        bench->addPart("Jolt: characters", p.charactersMs);
+        bench->addPart("Jolt: update", p.updateMs);
+        bench->addPart("Jolt: vehicles", p.vehiclesMs);
+    }
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
     m_frameContacts.insert(m_frameContacts.end(), c.begin(), c.end());
     const double ms = m_world->lastStepMs();

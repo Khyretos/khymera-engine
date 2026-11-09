@@ -100,6 +100,10 @@ namespace AMD
         FmCollisionReport          collisionReport;            // Set buffers and parameters here to enable reporting of contacts
         FmFractureReport           fractureReport;             // Set buffers and parameters here to enable reporting of fractured objects
         FmWarningsReport           warningsReport;
+
+        // KKE addition: stage times of the last step (FmGetSceneStepStageTimes).
+        FmStepStageTimes           stepStageTimes;
+        double                     stepStartUs;                // the step's start, steady clock
     };
 
     // Initialize empty scene
@@ -145,6 +149,8 @@ namespace AMD
         scene->collisionReport = FmCollisionReport();
         scene->fractureReport = FmFractureReport();
         scene->warningsReport = FmWarningsReport();
+        scene->stepStageTimes = FmStepStageTimes();
+        scene->stepStartUs = 0.0;
     }
 
     // Get total bytes needed for scene struct and its arrays.

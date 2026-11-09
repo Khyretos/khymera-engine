@@ -139,6 +139,21 @@ and the numbers put side by side. The benchmark report
   happens on that thread, and `KKE_PAD_THREAD=0` brings it back for A/B;
 - `gpu_passes`: the GPU ms a frame of every pass above ("GPU time per
   pass"), averaged over the measured frames.
+- `parts`: pieces of one module's call, already inside that module's
+  time (`BenchRecorder::addPart`; rank_systems.py doesn't count them
+  again), each with its ms a frame as avg, p50, p95, p99 and max, so a
+  module's spikes have a name. The FEMFX step gives `Physics: femfx
+  handoff`, `components`, `implicit`, `contacts`, `wake`, `islands`,
+  `solve`, `return` (AMD::FmGetSceneStepStageTimes: hand-over to a
+  worker, fracture pieces, each awake mesh's implicit step, broad and
+  narrow phase, woken islands, islands, the constraint solve, the waiting
+  thread waking up) and the module's own `bridge`, `impacts`,
+  `breakables`, `arming`, `once a second`; Jolt gives `Jolt: before
+  step`, `characters`, `update`, `vehicles`. The same parts are capture
+  zones (`Physics.femfx.solve`, `Jolt.update`, ...), and
+  `KKE_PHYSICS_TIMING=1` logs them every 300 FEMFX steps with what was
+  awake, the broad-phase pairs, islands, contacts and the steps over
+  2 ms.
 
 `benchmarks/profile.sh` runs the demos of `benchmarks/profile_suite.yaml`
 (the friends' suite plus the demos it leaves out), one per call, at a
