@@ -51,6 +51,7 @@ KKE_BENCHMARK=1 ./cloth_demo                              # tours every scene an
 | `KKE_CLOTH_COUNT`, `KKE_CLOTH_RES` | Stress scene: sheets, vertices per side (default 16, 24) |
 | `KKE_HAIR_GUIDES`, `KKE_HAIR_PER_GUIDE` | Hair scene: guide strands per head, hairs drawn per guide (default 160, and 0 = as the style draws) |
 | `KKE_CLOTH_FOCUS=0\|1` | Between sub-steps search only near recent contacts (1, default) or everywhere (0); also the "Sub-steps only where it matters" toggle |
+| `KKE_CLOTH_REST_SUBSTEPS=0..3` | Sub-steps once all the cloth lies still (default 0 = all of them; 3 is the count to try). While it is set it wins over the "Sub-steps while layers only rest" slider, which then only shows it (docs/CLOTH.md, "Fewer sub-steps at rest") |
 | `KKE_HAIR_MOTION=0..1` | Hair scene: hair physics, 1 natural (default), 0 solid (no simulation) |
 | `KKE_HAIR_HEAD_MOTION=0..2` | Hair scene: how much the heads turn and nod (default 1; 0 = still, to watch hair come to rest; set `KKE_CLOTH_WIND=0` too) |
 | `KKE_HAIR_VOLUME=0..1`, `KKE_HAIR_COHESION=0..1` | Hair scene: the Volume and Cohesion sliders' start (default 0) |

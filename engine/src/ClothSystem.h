@@ -60,6 +60,7 @@ public:
     void setHairVolume(uint32_t id, float volume, float cohesion); // RigidWorld::setHairVolume
     void setFocus(bool on) { m_focus = on; }       // RigidWorld::setClothSubstepFocus
     void setSubsteps(int n);                       // RigidWorld::setClothSubsteps
+    void setRestSubsteps(int n);                   // RigidWorld::setClothRestSubsteps
     float hairMotion(uint32_t id) const;
     void resetHair(uint32_t id);
     void removeHair(uint32_t id);
@@ -285,6 +286,17 @@ private:
     bool m_protectedAfterStep = false; // endStep() ran the pass: the next step's first OnStep needn't
     int m_substeps = 1;        // while undoing crossings (RigidWorld::Settings::clothSubsteps)
     int m_sub = 1;             // sub-steps per collision step this update (beginStep)
+    // Fewer sub-steps while layers only rest on each other (RigidWorld::
+    // Settings::clothRestSubsteps; 0: always m_substeps).
+    int m_restSubsteps = 0;
+    bool m_restFixed = false;  // KKE_CLOTH_REST_SUBSTEPS set it: setRestSubsteps() leaves it
+    bool m_restFailed = false; // a crossing got through at the rest count: m_substeps until every cloth has slept, or kCalmMost updates
+    uint32_t m_restFailedFor = 0; // updates since
+    bool m_atRest = false;     // this update takes the rest count (beginStep)
+    uint32_t m_still = 0;      // updates in a row with nothing undone and nothing moving (kRestMotion); a new cloth starts it again
+    float m_moved = 0.0f;      // this update: the most an awake vertex moved between two passes, times the sub-steps (so metres an update)
+    float m_thinnest = 0.0f;   // this update: the thinnest cloth in the pass
+    bool m_awake = false;      // this update: a cloth in the pass was awake
     bool m_skipCreases = true; // untangle() leaves a crease folding through its own neighbours (KKE_CLOTH_UNTANGLE_CREASES=1: those too)
     bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
     bool m_untangleLook = true; // untangle() looks on threads first (KKE_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
@@ -302,6 +314,7 @@ private:
     ClothStepParts m_parts, m_lastParts; // this update's stages so far, and the last whole update's
     // KKE_CLOTH_TIMING: the stages summed over m_timingEvery updates, then logged.
     uint32_t m_timingEvery = 0, m_timingCount = 0, m_timingSubsteps = 0, m_timingSearches = 0, m_timingGpuSearches = 0, m_timingPasses = 0;
+    uint32_t m_timingUndone = 0, m_timingAtRest = 0; // crossings undone; updates at the rest sub-steps
     double m_timingSlowestSearch = 0.0;
     uint64_t m_timingPairs = 0, m_timingEdgePairs = 0;
     std::array<double, 10> m_timingSum{}, m_timingMax{}; // the stages, then the whole pass

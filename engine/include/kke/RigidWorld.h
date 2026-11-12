@@ -98,6 +98,17 @@ public:
         // between sub-steps too (docs/CLOTH.md, "Sub-steps where it matters").
         // KKE_CLOTH_FOCUS=0/1 overrides it.
         bool clothSubstepFocus = true;
+        // Fewer sub-steps than clothSubsteps once all the cloth lies still
+        // (a quarter second with nothing undone and nothing moving more
+        // than half the thinnest cloth's thickness between two passes): 3
+        // is the count to try, 2 lets a shirt's armpit cross again. Cloth
+        // falling, landing or blown about keeps all the sub-steps, and the
+        // first crossing at this count ends it until the cloth has slept
+        // or half a minute has passed. 0 (the default) or more than half
+        // of clothSubsteps = always clothSubsteps: it saves about a tenth
+        // on a bed and is a trade (docs/CLOTH.md, "Fewer sub-steps at
+        // rest"). KKE_CLOTH_REST_SUBSTEPS overrides it.
+        int clothRestSubsteps = 0;
     };
 
     struct RayHit {
@@ -423,6 +434,9 @@ public:
     // slower machines. 6 keeps pressed layers apart; 3 is cheaper on the
     // worst frames (a cape's p95 about a third lower) and lets more through.
     void setClothSubsteps(int substeps);
+    // Settings::clothRestSubsteps at run time (0, or more than half of
+    // clothSubsteps = always clothSubsteps).
+    void setClothRestSubsteps(int substeps);
     float hairMotion(HairId id) const;
     HairStats hairStats(HairId id) const;
 

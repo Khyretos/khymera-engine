@@ -151,6 +151,7 @@ private:
     float m_hairVolume = 0.0f, m_hairCohesion = 0.0f; // RigidWorld::setHairVolume (0 = off, as the styles ship)
     bool m_clothFocus = true;                    // RigidWorld::setClothSubstepFocus
     int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
+    int m_clothRestSubsteps = 0;                 // RigidWorld::setClothRestSubsteps (0: off)
     int m_clothSmooth = 2;                       // drawn: each triangle as n x n (kke::clothSmooth; 1 = as simulated, KKE_CLOTH_SMOOTH)
     std::unique_ptr<kke::TaskPool> m_pool;
     std::vector<Piece*> m_surfaces;              // this frame's sheets and garments, updateMeshes() scratch       // smooths the cloths' drawn meshes in parallel

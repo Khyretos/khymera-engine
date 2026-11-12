@@ -193,7 +193,9 @@ step that starts after any crossing is undone: on the cape a single fold
 flipping through is enough (cloud, per step: about 5 ms before, 30-80 ms
 for the next few updates). Starting them later or with fewer sub-steps
 was tried and lets layers through (three sheets over a ball: 92 edges
-through each other became 336-522), so the default stays.
+through each other became 336-522), so the default stays. Fewer of them
+only once the layers lie still is an option: "Fewer sub-steps at rest"
+below.
 `RigidWorld::setClothSubsteps()` (the demo's "Sub-steps while undoing
 crossings") is the game setting for slower machines: at 3 the cape's p95
 step is about a third lower. Sub-steps now also stop as soon as nothing
@@ -201,6 +203,99 @@ touches anything (a sheet thrown up again), instead of after half a
 second: there a 64 x 64 sheet's step went from about 8 ms back to 2.6 ms
 in the cloud. Making each pass cheaper (the cape's search looks at about
 16 grid entries for every pair it keeps) is the next lever.
+
+### Fewer sub-steps at rest
+
+A made bed is the costliest scene by far, and not because much goes
+wrong in it: in its first 14 s the pass undoes 13 crossings. But every
+one of them turns all six sub-steps on for the next half second or
+longer (longer each time it happens again soon after), so the bed takes
+six passes a step in three of every four updates it is awake. Sub-steps
+are there for cloth that is *pressed* through cloth while it moves: a
+throw landing, sheets draped over a ball. Layers that lie still need
+fewer.
+
+`RigidWorld::Settings::clothRestSubsteps` (0 = off, the default; 3 is
+the count to try) is that: once all the cloth has been still for a
+quarter second (`kRestAfter`, 15 updates), a step is cut in that many
+sub-steps instead of `clothSubsteps` (6). Still means that nothing was
+undone, and that no awake vertex moved more than half the thinnest
+cloth's thickness between two passes at the rest count (`kRestMotion`).
+Anything falling, landing or blown about is not still and gets all six
+from the next update on. A new cloth starts the quarter second again.
+And if a crossing is undone at the rest count, that count is not used
+again until the cloth has slept or half a minute has gone by, so a scene
+it does not suit pays for it once, or once every half minute while its
+cloth stays awake. Only counts up to half of `clothSubsteps` are taken
+(1 to 3 of 6); a higher one is the same as 0.
+
+Measured in the cloud (4 threads, CPU search; the cloth pass per update
+over a scene's first 14 s (Hair: 4 s), against the 16.7 ms of a 60 fps
+frame; "crossings undone" is what the pass put back, off / 3 at rest):
+
+| Scene | Off | 3 at rest | Updates at 3 | Crossings undone |
+| --- | --- | --- | --- | --- |
+| Bed (3 layers, all touching) | 12.9 ms | 11.1 ms | 58 | 13 / 15 |
+| Tailor (a T-shirt on a mannequin) | 2.4 ms | 2.3 ms | 14 | 5 / 5 |
+| Fabrics, Cape, Stress, Nets, Hair | 5.2, 1.2, 4.9, 0.9, 0.4 ms | the same | 0 | the same cloth, bit for bit |
+
+The other five never get there: their cloth is moving, or nothing is being
+undone and they take no sub-steps at all. In 79 more runs (second
+throws from 0.1 to 1 m at many delays, a ball dropped on the layers, a
+ball rising under them, heaps, a slope, wind, a box dragged over them)
+no scene that stays apart without it clipped with 3 at rest. The scenes
+that clip anyway (the box, one heap, one second denim throw) clip as
+much either way, within their run-to-run scatter. It saved 2% of the
+passes over all; two second throws from a metre cost 14 to 16% more,
+because a crossing at the rest count starts the half second of all the
+sub-steps again. The numbers to go by are soucouyant's
+(`benchmarks/profile.sh` with and without `KKE_CLOTH_REST_SUBSTEPS=3`).
+
+It is off by default because it is a trade and a small one. What was
+tried on the way (cloud):
+
+- **A looser "still"** (a quarter second after the last crossing, and
+  nothing moving more than its own thickness between two passes) made the
+  bed a third cheaper (11.9 to 7.9 ms) and the shirt nearly half. But it
+  lets a second throw land at 3 sub-steps: a wool throw (16 mm) dropped
+  from 0.4 m on a throw that had landed a third of a second before went
+  through the layers for good (1,480 edges through in that one update,
+  none at 6). Wool falling at two of its own thicknesses an update is
+  eight of the silk sheet's (4 mm) under it, which is why the thinnest
+  cloth is the measure. A bed is rarely that still while it settles, so
+  most of the gain went with it.
+- **4 or 5 at rest.** Nothing crosses at the rest count, so nothing ends
+  it. The layers are only pressed closer, and go through each other in
+  the update the sub-steps stop: a second denim throw from a metre left
+  2,200 edges through at 5 where 6 and 3 left none. So counts above half
+  are not taken.
+- **2 at rest.** No better than 3 (measured with the looser rule): a
+  shirt's armpit crosses after two updates at it and goes back to all
+  six, and the bed costs the same as at 3.
+- **No quarter second's wait.** The shirt crossed at 3 right after a
+  crossing was undone: what was just put back has not settled yet.
+- **Looking only where a crossing was undone** between sub-steps (instead
+  of everywhere the pass moved something lately): the bed's 13 crossings
+  became 1,739. Resting contact has to be looked at every pass.
+
+`KKE_CLOTH_REST_SUBSTEPS=3` turns it on without a rebuild (in the demo
+the "Sub-steps while layers only rest" slider does too; the variable
+wins while it is set). With 0 nothing changes: every scene's
+`KKE_CLOTH_CHECKSUM` is that of the build before it. `KKE_CLOTH_TIMING=1`
+says how many updates ran at the rest count and how many crossings were
+undone, which is how to check a scene of your own: fewer passes and
+about as many crossings undone (the bed's 13 against 15 is scatter;
+layers let through show as thousands) means it suits it. The tests are
+`Cloth.LayersAtRestTakeFewerSubstepsAndStayApart`,
+`Cloth.AThrowLandingOnLayersAtRestGetsAllTheSubsteps`,
+`Cloth.ACrossingAtTheRestCountEndsIt` and
+`Cloth.RestSubstepsAboveHalfOfThemAllAreOff`.
+
+**Known, and not from this option:** a second throw landing on a throw
+that has not settled can go through the layers for good, with all six
+sub-steps (denim from a metre, let go 10 to 18 updates after the first:
+1,500 to 2,400 edges through). `Cloth.DISABLED_ASecondThrowOnAThrowStillLandingStaysApart`
+shows it.
 
 ### Coming to rest
 
@@ -412,11 +507,12 @@ zone (`Cloth.narrow`; broad, search and narrow sit inside
 | `corners` | triangles lifted off solids' corners |
 
 `KKE_CLOTH_TIMING=1` logs each part's mean and worst every 60 updates
-(`=N`: every N), with sub-steps, searches and pairs, and the worst
-update's own parts:
+(`=N`: every N), with sub-steps (and how many updates took the rest
+count), crossings undone, searches and pairs, and the worst update's own
+parts:
 
 ```
-[Cloth] timing over 60 updates (ms mean/max): pass 12.19/54.83; broad 1.57/... search 4.88/... narrow 4.88/...
+[Cloth] timing over 60 updates (ms mean/max): pass 12.19/54.83; broad 1.57/... search 4.88/... narrow 4.88/...; sub-steps 4.1 (38 updates at the rest count), crossings undone 2, searches ...
 ```
 
 A window in which every cloth and hair slept is not logged, so average
@@ -452,7 +548,8 @@ stress scene (16 sheets) in about 6 ms, and the bed's worst step, the
 throw landing on the silk, went from 94 ms to 60 ms. The bed (3 layers,
 3,624 vertices, all touching) is always undoing something, so it runs in
 sub-steps all the time: about 2.9 times its cost with `clothSubsteps = 1`
-(1.6 times with 2).
+(1.6 times with 2). `clothRestSubsteps` lets it take fewer once its layers
+lie still ("Fewer sub-steps at rest").
 
 Nearly all of Full's cost is finding which parts are near which (the
 fixing itself is under 5%). What keeps that down:
@@ -513,7 +610,8 @@ Rules of thumb:
   times for cloth folding onto itself all the time (a flapping cape, a
   heap). A cloth lying alone costs little more than Basic.
 - Heaps and layers pressed together cost up to 3 times more again while
-  they run in sub-steps. `clothSubsteps` trades that against clipping.
+  they run in sub-steps. `clothSubsteps` trades that against clipping;
+  `clothRestSubsteps` is how many they take once they lie still.
 - Cloth that stops moving falls asleep and costs almost nothing (it still
   stops other cloth as an obstacle). Under Full protection it sleeps once
   it has stayed put for a second (on average under 12 mm/s, no vertex

@@ -131,6 +131,7 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
     if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(std::atof(e));
     if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(std::atoi(e), 1, 4);
+    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(std::atoi(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
     if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(std::atoi(e), 1, 400);
     if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(std::atoi(e), 4, 128);
     if (const char* e = std::getenv("KKE_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, std::atoi(e));
@@ -189,6 +190,7 @@ void ClothDemoModule::clear() {
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
     m_world->setClothSubstepFocus(m_clothFocus);
     m_world->setClothSubsteps(m_clothSubsteps);
+    m_world->setClothRestSubsteps(m_clothRestSubsteps);
     kke::RigidWorld::BodyDesc g;
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
@@ -1171,6 +1173,8 @@ void ClothDemoModule::buildPanel() {
         .showIf([this] { return m_scene != Scene::Hair && m_protection == kke::ClothProtection::Full; });
     top.slider("Sub-steps while undoing crossings", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothSubsteps; }), 1, 6,
                [this] { m_world->setClothSubsteps(m_clothSubsteps); });
+    top.slider("Sub-steps while layers only rest (0 = all)", Panel::Ref<int>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothRestSubsteps; }), 0, 3,
+               [this] { m_world->setClothRestSubsteps(m_clothRestSubsteps); });
     top.slider("Drawn smoothness (1 = as simulated)", Panel::Ref<int>([this] { return m_scene == Scene::Hair ? nullptr : &m_clothSmooth; }), 1, 4);
     top.note("Each cloth triangle drawn as smoothness x smoothness small ones, curved through its corners: round folds over a table's edge, no simulation cost.")
         .showIf([this] { return m_scene != Scene::Hair; });

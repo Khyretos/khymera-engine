@@ -62,6 +62,18 @@ constexpr float kFlatEnough = 1.5f;
 constexpr uint32_t kCalmUpdates = 30; // updates with no crossing undone before sub-steps stop
 constexpr uint32_t kRecrossWithin = 8; // updates after the sub-steps stop in which a crossing again keeps them on longer
 constexpr uint32_t kCalmMost = 1920;   // updates: the longest that can be (32 s)
+// Fewer sub-steps while layers only rest (Settings::clothRestSubsteps,
+// beginStep). "Rest" is kRestAfter updates in a row in which nothing was
+// undone and no awake vertex moved more than kRestMotion of the thinnest
+// cloth's thickness between two passes at the rest count. Half a thickness
+// is where a patch counts as moving for the focus too (kBusyMotion). The
+// thinnest cloth, not the mover's own: a wool throw (16 mm) falling at two
+// of its thicknesses an update is eight of the silk sheet's (4 mm) under
+// it, and landing at 3 sub-steps it went through the layers for good
+// (1,480 edges in one update, none at 6). The wait: taking over at once, a shirt's
+// armpit crossed again right after it was put back.
+constexpr float kRestMotion = 0.5f;
+constexpr uint32_t kRestAfter = 15;
 // A cloth under Full protection is put to sleep once it has stayed put
 // for a second: over each half second, on average it moved less than
 // kSettledMean and no vertex more than kSettledMost (net, so a vertex
@@ -305,6 +317,10 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) {
+        m_restSubsteps = std::clamp(std::atoi(e), 0, 16);
+        m_restFixed = true;
+    }
     if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
     if (const char* e = std::getenv("KKE_CLOTH_TIMING")) m_timingEvery = uint32_t(std::max(0, std::atoi(e) == 1 ? 60 : std::atoi(e)));
     m_system.AddStepListener(this);
@@ -513,6 +529,7 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
     c.stats.triangles = uint32_t(c.tris.size() / 3);
 
     auto& stored = m_cloths.emplace(id, std::move(c)).first->second;
+    m_still = 0; // a new cloth: nothing is known to be at rest (beginStep)
     // Jolt needs a skinned pose before the first step, and a hard one:
     // its previous skinned positions start out as NaN.
     if (stored.skinned) setJoints(id, stored.bindPose, true);
@@ -839,6 +856,7 @@ void ClothSystem::setProtection(uint32_t id, ClothProtection level) {
     if (c.hair) return; // hair has one level (kke/Hair.h)
     c.level = level;
     c.prevValid = false;
+    m_still = 0;
     // The vertex radius is live; the tethers and back-stops are built in
     // (Jolt keeps constraints in shared settings): Off turns off what it can.
     JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), c.body);
@@ -2307,7 +2325,30 @@ int ClothSystem::beginStep() {
         c.stats.untangled = 0;
     }
     m_touched = false;
-    const int sub = m_calm < m_calmNeeded ? m_substeps : 1;
+    // While crossings are being undone, all the sub-steps. Layers that
+    // only lie on each other need fewer to stay apart (PF3: the bed takes
+    // all six in three of every four updates it is awake; by this rule
+    // about a fifth of those are at rest), so once all has been still for
+    // kRestAfter updates (endStep), the rest count will do. Cloth falling,
+    // landing or blown about is not still and keeps them all. Should a
+    // crossing get through at the rest count, that ends it until the
+    // cloth has slept or half a minute has passed. Only counts up to half
+    // of them all: at 5 of 6 (and 4) nothing crosses at the rest count,
+    // the layers are only pressed closer, and then go through each other
+    // in the update the sub-steps stop (a second denim throw from a metre:
+    // 2,200 edges through, none at 6 or at 3).
+    int sub = 1;
+    m_atRest = false;
+    if (m_calm < m_calmNeeded) {
+        sub = m_substeps;
+        if (m_restSubsteps > 0 && m_restSubsteps * 2 <= m_substeps && !m_restFailed && m_still >= kRestAfter) {
+            sub = m_restSubsteps;
+            m_atRest = true;
+        }
+    }
+    m_moved = 0.0f;
+    m_thinnest = FLT_MAX;
+    m_awake = false;
     if (sub != m_sub) {
             m_sub = sub;
         setIterations();
@@ -2316,6 +2357,10 @@ int ClothSystem::beginStep() {
 }
 
 void ClothSystem::setSubsteps(int n) { m_substeps = std::clamp(n, 1, 16); } // the next update picks it up
+
+void ClothSystem::setRestSubsteps(int n) {
+    if (!m_restFixed) m_restSubsteps = std::clamp(n, 0, 16);
+}
 
 bool ClothSystem::tangledAt(uint8_t streak) const { return m_substeps == 1 && streak >= kTangledSteps; }
 
@@ -2360,8 +2405,22 @@ void ClothSystem::endStep() {
         // every half second, and the whole shirt shook from it: each time
         // that happens the sub-steps stay on twice as long, up to half a
         // minute, and back to kCalmUpdates once all has been quiet that long.
-        if (m_undid && m_sub == 1 && m_calm < m_calmNeeded + kRecrossWithin) m_calmNeeded = std::min(m_calmNeeded * 2u, kCalmMost);
+        if (m_undid && m_sub == 1 && !m_atRest && m_calm < m_calmNeeded + kRecrossWithin) m_calmNeeded = std::min(m_calmNeeded * 2u, kCalmMost);
         else if (m_calm >= m_calmNeeded + kCalmMost) m_calmNeeded = kCalmUpdates;
+        // The rest sub-steps let a crossing through: these layers are
+        // pressed together, not just lying on each other. All the
+        // sub-steps from here on, until every cloth has slept (what wakes
+        // them is something new) or kCalmMost updates have gone by.
+        if (m_undid && m_atRest) {
+            m_restFailed = true;
+            m_restFailedFor = 0;
+        } else if (m_restFailed && (!m_awake || ++m_restFailedFor >= kCalmMost)) {
+            m_restFailed = false;
+        }
+        // Still: nothing undone, and nothing awake moved more between two
+        // passes at the rest count than kRestMotion of the thinnest cloth.
+        const bool still = !m_undid && (!m_awake || m_moved <= kRestMotion * m_thinnest * float(std::max(m_restSubsteps, 1)));
+        m_still = still ? std::min(m_still + 1u, 1u << 20) : 0u;
         m_calm = m_undid ? 0u : !m_touched ? std::max(m_calm, m_calmNeeded) : std::min(m_calm + 1u, 1u << 20);
         m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
@@ -2385,6 +2444,8 @@ void ClothSystem::logTiming() {
     m_timingSum[9] += total;
     m_timingSubsteps += p.substeps;
     m_timingPasses += m_passes;
+    for (const auto& [id, cloth] : m_cloths) m_timingUndone += cloth.stats.crossingsUndone;
+    if (m_atRest) ++m_timingAtRest;
     m_timingSearches += p.searches;
     m_timingGpuSearches += p.gpuSearches;
     m_timingSlowestSearch = std::max(m_timingSlowestSearch, p.slowestSearch);
@@ -2407,17 +2468,17 @@ void ClothSystem::logTiming() {
     const ClothStepParts& w = m_timingWorst;
     // (Nothing to say of updates with every cloth and hair asleep.)
     if (m_timingPasses > 0 || m_timingMax[1] >= 0.005)
-        log::get("Cloth")->info("timing over {} updates (ms mean/max): pass {:.2f}/{:.2f};{}; sub-steps {:.1f}, searches {:.1f} ({:.1f} on the GPU, slowest {:.2f} ms; "
+        log::get("Cloth")->info("timing over {} updates (ms mean/max): pass {:.2f}/{:.2f};{}; sub-steps {:.1f} ({} updates at the rest count), crossings undone {}, searches {:.1f} ({:.1f} on the GPU, slowest {:.2f} ms; "
                                 "averages GPU {:.2f} CPU {:.2f} ms), pairs {:.0f} vertex-triangle and {:.0f} edge-edge an update; "
                                 "worst: setup {:.2f} broad {:.2f} search {:.2f} narrow {:.2f} ({} passes) untangle {:.2f} after {:.2f} corners {:.2f}, {} sub-steps",
-                                m_timingCount, m_timingSum[9] / n, m_timingMax[9], line, double(m_timingSubsteps) / n, double(m_timingSearches) / n,
+                                m_timingCount, m_timingSum[9] / n, m_timingMax[9], line, double(m_timingSubsteps) / n, m_timingAtRest, m_timingUndone, double(m_timingSearches) / n,
                                 double(m_timingGpuSearches) / n, m_timingSlowestSearch, m_gpuSearchMs, m_cpuSearchMs, double(m_timingPairs) / n,
                                 double(m_timingEdgePairs) / n, w.setup, w.broad, w.search, w.narrow, w.narrowPasses, w.untangle, w.after, w.corners, w.substeps);
     m_timingSum = {};
     m_timingMax = {};
     m_timingWorst = {};
     m_timingCount = 0;
-    m_timingSubsteps = m_timingSearches = m_timingGpuSearches = m_timingPasses = 0;
+    m_timingSubsteps = m_timingSearches = m_timingGpuSearches = m_timingPasses = m_timingUndone = m_timingAtRest = 0;
     m_timingSlowestSearch = 0.0;
     m_timingPairs = m_timingEdgePairs = 0;
 }
@@ -2468,6 +2529,20 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
         c.solved = c.pos;
         c.motion.resize(c.pos.size());
         for (size_t i = 0; i < c.pos.size(); ++i) c.motion[i] = glm::length(c.pos[i] - c.prev[i]);
+        if (!c.hair) {
+            // For endStep: is all of it still? The thinnest cloth in the
+            // pass (asleep ones are in the way too), and how far the
+            // fastest awake vertex goes in an update (hair lies on cloth
+            // and pushes none of it through).
+            m_thinnest = std::min(m_thinnest, c.thickness);
+            if (c.stepBody) {
+                m_awake = true;
+                float most = 0.0f;
+                for (size_t i = 0; i < c.pos.size(); ++i)
+                    if (c.invMass[i] > 0.0f) most = std::max(most, c.motion[i]);
+                m_moved = std::max(m_moved, most * float(m_sub));
+            }
+        }
         c.reach = c.motion;
         c.nearOther.assign(c.pos.size(), 0);
         c.undoneStreak.resize(c.pos.size(), 0);

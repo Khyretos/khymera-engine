@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
+#include <string>
 
 namespace {
 
@@ -52,15 +54,28 @@ bool segmentThroughTriangle(const glm::vec3& p, const glm::vec3& q, const glm::v
 }
 
 // Clipping, measured exactly: how many edges of one sheet pass through
-// triangles of the other (both ways round).
+// triangles of the other (both ways round). (Each triangle's bounds
+// first: an edge outside them cannot go through it.)
 int crossings(const kke::ClothMesh& ma, const std::vector<glm::vec3>& pa, const kke::ClothMesh& mb, const std::vector<glm::vec3>& pb) {
     int n = 0;
-    auto oneWay = [&n](const kke::ClothMesh& me, const std::vector<glm::vec3>& pe, const kke::ClothMesh& mt, const std::vector<glm::vec3>& pt) {
+    std::vector<glm::vec3> lo, hi;
+    auto oneWay = [&](const kke::ClothMesh& me, const std::vector<glm::vec3>& pe, const kke::ClothMesh& mt, const std::vector<glm::vec3>& pt) {
+        const float room = 1e-4f;
+        lo.clear();
+        hi.clear();
+        for (size_t j = 0; j + 2 < mt.indices.size(); j += 3) {
+            const glm::vec3 &a = pt[mt.indices[j]], &b = pt[mt.indices[j + 1]], &c = pt[mt.indices[j + 2]];
+            lo.push_back(glm::min(a, glm::min(b, c)) - room);
+            hi.push_back(glm::max(a, glm::max(b, c)) + room);
+        }
         for (size_t i = 0; i + 2 < me.indices.size(); i += 3)
             for (size_t k = 0; k < 3; ++k) {
                 const glm::vec3 &p = pe[me.indices[i + k]], &q = pe[me.indices[i + (k + 1) % 3]];
-                for (size_t j = 0; j + 2 < mt.indices.size(); j += 3)
+                const glm::vec3 elo = glm::min(p, q), ehi = glm::max(p, q);
+                for (size_t j = 0, t = 0; j + 2 < mt.indices.size(); j += 3, ++t) {
+                    if (elo.x > hi[t].x || ehi.x < lo[t].x || elo.y > hi[t].y || ehi.y < lo[t].y || elo.z > hi[t].z || ehi.z < lo[t].z) continue;
                     if (segmentThroughTriangle(p, q, pt[mt.indices[j]], pt[mt.indices[j + 1]], pt[mt.indices[j + 2]])) ++n;
+                }
             }
     };
     oneWay(ma, pa, mb, pb);
@@ -368,6 +383,183 @@ TEST(Cloth, AThrowLandingOnASheetOnABlanketNeverGoesThrough) {
     }
     EXPECT_EQ(worst, 0) << "the throw went through the sheet";
     EXPECT_GT(lowest(pt), lowest(ps)) << "the throw should lie on the sheet";
+}
+
+namespace {
+
+// PF3, fewer sub-steps at rest (Settings::clothRestSubsteps): a wool
+// blanket and a silk sheet at rest on the floor, a denim throw dropped on
+// them from a metre and, `second` updates later (0: never; -1: in the
+// first update at the rest count), a second throw. Counts the updates at
+// each sub-step count, the crossings undone, and the edges through any
+// other cloth (every 5th update).
+struct RestRun {
+    int atRest = 0, atFull = 0, passes = 0, worst = 0;
+    uint32_t undone = 0;
+    int failedAt = -1;     // the first update at the rest count that undid a crossing
+    int restAfterFail = 0; // updates at the rest count after that one
+    int addedAt = -1;      // the update the second throw came in
+    int restAfterAdd = 0;  // updates at the rest count in the quarter second after it
+};
+enum class RestBy { Settings, Setter, Environment };
+
+RestRun landOnLayers(int rest, int second = 0, RestBy by = RestBy::Settings, const char* fabric = "wool", float height = 0.4f) {
+    // (One thread and no clock in it: a run asked for again is the same run.)
+    static std::map<std::string, RestRun> done;
+    const std::string key = std::to_string(rest) + ' ' + std::to_string(second) + ' ' + std::to_string(int(by)) + ' ' + fabric + ' ' + std::to_string(height);
+    if (const auto it = done.find(key); it != done.end()) return it->second;
+    // The variable is read when the world gets its first cloth and wins
+    // over the setting: one set by whoever runs the tests would make every
+    // run here the same. Put back as it was for the tests after this one.
+    const char* was = std::getenv("KKE_CLOTH_REST_SUBSTEPS");
+    const std::string before = was ? was : "";
+    setEnv("KKE_CLOTH_REST_SUBSTEPS", by == RestBy::Environment ? std::to_string(rest).c_str() : "");
+    kke::RigidWorld::Settings st = single();
+    if (by == RestBy::Settings) st.clothRestSubsteps = rest;
+    kke::RigidWorld w(st);
+    ground(w);
+    std::vector<kke::ClothDesc> descs;
+    std::vector<kke::RigidWorld::ClothId> ids;
+    auto add = [&](const char* name, const glm::vec3& at, float size, int n, float turn) {
+        kke::ClothDesc d;
+        d.mesh = kke::clothGrid(at, size, size, n, n, glm::vec3(std::cos(turn), 0, std::sin(turn)), glm::vec3(-std::sin(turn), 0, std::cos(turn)));
+        d.fabric = kke::clothFabric(name);
+        ids.push_back(w.addCloth(d));
+        descs.push_back(d);
+    };
+    add("wool", glm::vec3(0, 0.01f, 0), 1.6f, 24, 0.0f);
+    setEnv("KKE_CLOTH_REST_SUBSTEPS", before.c_str());
+    run(w, 0.5f);
+    add("silk", glm::vec3(0, 0.06f, 0), 1.2f, 20, 0.0f);
+    run(w, 0.5f);
+    if (by == RestBy::Setter) w.setClothRestSubsteps(rest);
+    add("denim", glm::vec3(0.03f, 1.0f, 0.02f), 0.8f, 14, -0.4636f);
+    RestRun r;
+    std::vector<std::vector<glm::vec3>> p(4);
+    bool wasAtRest = false;
+    for (int i = 0; i < (second != 0 ? 200 : 300); ++i) {
+        if (r.addedAt < 0 && (second > 0 ? i == second : second < 0 && wasAtRest)) {
+            add(fabric, glm::vec3(-0.05f, height, 0.04f), 0.9f, 16, 0.5f);
+            r.addedAt = i;
+        }
+        w.step(1.0f / 60.0f);
+        const uint32_t sub = w.lastClothParts().substeps;
+        wasAtRest = sub > 1 && sub < uint32_t(st.clothSubsteps);
+        uint32_t undone = 0;
+        for (const auto id : ids) undone += w.clothStats(id).crossingsUndone;
+        r.undone += undone;
+        r.passes += int(sub);
+        if (sub == uint32_t(st.clothSubsteps)) ++r.atFull;
+        if (wasAtRest) {
+            ++r.atRest;
+            if (r.failedAt >= 0) ++r.restAfterFail;
+            else if (undone > 0) r.failedAt = i;
+            if (r.addedAt >= 0 && i < r.addedAt + 15) ++r.restAfterAdd;
+        }
+        if (i % 5 != 0) continue;
+        for (size_t k = 0; k < ids.size(); ++k) w.clothPositions(ids[k], p[k]);
+        int through = 0;
+        for (size_t a = 0; a < ids.size(); ++a)
+            for (size_t b = a + 1; b < ids.size(); ++b) through += crossings(descs[a].mesh, p[a], descs[b].mesh, p[b]);
+        r.worst = std::max(r.worst, through);
+    }
+    done[key] = r;
+    return r;
+}
+
+} // namespace
+
+TEST(Cloth, LayersAtRestTakeFewerSubstepsAndStayApart) {
+    const RestRun all = landOnLayers(0), rest = landOnLayers(3);
+    std::printf("[ sub-steps ] always all: %d updates at 6, %d passes, %u crossings undone; rest count 3: %d at 6, %d at 3, %d passes, %u undone\n", all.atFull,
+                all.passes, all.undone, rest.atFull, rest.atRest, rest.passes, rest.undone);
+    EXPECT_EQ(all.atRest, 0) << "0 is off";
+    EXPECT_GT(all.atFull, 0) << "the throw's landing never needed sub-steps: the test no longer tests it";
+    EXPECT_GT(rest.atRest, 0) << "the layers came to rest and the rest count was never used";
+    EXPECT_GT(rest.atFull, 0) << "the throw landed at the rest count";
+    EXPECT_LT(rest.passes, all.passes);
+    EXPECT_EQ(all.worst, 0);
+    EXPECT_EQ(rest.worst, 0) << "cloth went through cloth at the rest count";
+    // (Chaotic: a few more or fewer on another compiler. Layers let
+    // through show as thousands.)
+    EXPECT_LE(rest.undone, 2 * all.undone + 20) << "more crossings to undo at the rest count";
+}
+
+TEST(Cloth, RestSubstepsFromTheSetterAndTheEnvironment) {
+    const RestRun settings = landOnLayers(3), setter = landOnLayers(3, 0, RestBy::Setter), environment = landOnLayers(3, 0, RestBy::Environment);
+    EXPECT_GT(setter.atRest, 0) << "RigidWorld::setClothRestSubsteps() did nothing";
+    EXPECT_EQ(setter.worst, 0);
+    // KKE_CLOTH_REST_SUBSTEPS=3 with the setting left at 0: the same run
+    // as the setting at 3, to the pass.
+    EXPECT_GT(environment.atRest, 0) << "KKE_CLOTH_REST_SUBSTEPS did nothing";
+    EXPECT_EQ(environment.passes, settings.passes);
+    EXPECT_EQ(environment.undone, settings.undone);
+    EXPECT_EQ(environment.worst, 0);
+}
+
+TEST(Cloth, RestSubstepsAboveHalfOfThemAllAreOff) {
+    // At 5 of 6 nothing crosses at the rest count, so nothing ends it:
+    // the layers are pressed closer and go through each other when the
+    // sub-steps stop (a second denim throw from a metre: 2,200 edges
+    // through at 5 where 6 and 3 had none). Counts above half are not
+    // taken: the same run as with 0, to the pass.
+    const RestRun all = landOnLayers(0), five = landOnLayers(5), four = landOnLayers(4);
+    EXPECT_EQ(five.atRest, 0);
+    EXPECT_EQ(five.passes, all.passes);
+    EXPECT_EQ(five.undone, all.undone);
+    EXPECT_EQ(four.atRest, 0);
+    EXPECT_EQ(four.passes, all.passes);
+}
+
+TEST(Cloth, AThrowLandingOnLayersAtRestGetsAllTheSubsteps) {
+    // A second throw, landing a third of a second after the first, when
+    // the layers under it look at rest. With "at rest" as only "nothing
+    // undone lately and nothing moving more than its own thickness", it
+    // landed at 3 sub-steps and went through the layers for good (1,480
+    // edges in that one update, 130,000 crossings undone after it; none
+    // at 6).
+    for (const int second : { 33, 35 }) {
+        const RestRun all = landOnLayers(0, second), rest = landOnLayers(3, second);
+        std::printf("[ sub-steps ] second throw after %d updates: always all %u crossings undone, %d edges through; rest count 3: %d updates at 3, %u undone, %d through\n",
+                    second, all.undone, all.worst, rest.atRest, rest.undone, rest.worst);
+        EXPECT_EQ(all.worst, 0) << second;
+        EXPECT_EQ(rest.worst, 0) << "the second throw went through the layers, " << second << " updates after the first";
+        EXPECT_LE(rest.undone, 2 * all.undone + 20) << second;
+    }
+    // And one that comes in while the layers are at the rest count: all
+    // the sub-steps from the next update on, for a quarter second at
+    // least (a new cloth is not known to be still: it has not moved yet).
+    const RestRun during = landOnLayers(3, -1);
+    ASSERT_GE(during.addedAt, 0) << "the layers never took the rest count: the test no longer tests it";
+    EXPECT_EQ(during.restAfterAdd, 0) << "at the rest count with a throw just let go above the layers";
+    EXPECT_EQ(during.worst, 0);
+}
+
+TEST(Cloth, ACrossingAtTheRestCountEndsIt) {
+    // A second denim throw from a metre, let go 8 updates after the first,
+    // lands on a throw that has not settled: here a crossing is undone in
+    // an update at the rest count. From then on all the sub-steps, while
+    // the cloth is awake.
+    const RestRun rest = landOnLayers(3, 8, RestBy::Settings, "denim", 1.0f);
+    std::printf("[ sub-steps ] a crossing at the rest count in update %d: %d updates at the rest count after it, %u crossings undone, %d edges through\n", rest.failedAt,
+                rest.restAfterFail, rest.undone, rest.worst);
+    // (Which update crosses is chaotic: with another compiler none may at
+    // the rest count, and then this run says nothing.)
+    if (rest.failedAt < 0) GTEST_SKIP() << "nothing crossed at the rest count in this build";
+    EXPECT_EQ(rest.restAfterFail, 0);
+}
+
+// A KNOWN BUG, found by PF3's review, here whatever clothRestSubsteps is:
+// a second throw landing on a throw that has not settled goes through the
+// layers for good (denim from a metre, 10 to 18 updates after the first:
+// 1,500 to 2,400 edges through, over 100,000 crossings undone and never
+// clean again; at 8 and 20 updates all stays apart). Enable it with the fix.
+TEST(Cloth, DISABLED_ASecondThrowOnAThrowStillLandingStaysApart) {
+    for (const int second : { 10, 14, 18 }) {
+        const RestRun all = landOnLayers(0, second, RestBy::Settings, "denim", 1.0f);
+        std::printf("[ sub-steps ] second denim throw after %d updates: %u crossings undone, %d edges through\n", second, all.undone, all.worst);
+        EXPECT_EQ(all.worst, 0) << second;
+    }
 }
 
 TEST(Cloth, SheetsDrapedTogetherOverABallStayApart) {
