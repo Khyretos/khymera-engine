@@ -1287,9 +1287,13 @@ endif()
 # ---------------------------------------------------------------------------
 # Box2D (MIT): 2D rigid bodies for the 2D toolkit (kke::RigidWorld2D,
 # twod.rigid; docs/TWO_D.md). Version 3, written in C17, single-threaded
-# here. AVX2 stays off on purpose: Box2D's solver width follows the SIMD
-# level, so every x86 build (and ARM's NEON, also 4 wide) steps the same
-# and 2D replays verify on any machine (docs/DETERMINISM.md).
+# here. Since v3.2 Box2D picks its AVX2 contact solver (8 wide) when the
+# program starts, on CPUs that have it, and gives bit for bit what the
+# SSE2/NEON one (4 wide) gives, so 2D replays still verify on any machine
+# (docs/DETERMINISM.md; tests RigidWorld2D.TheWideAndTheNarrowSolverAgree
+# and .APinnedWorldHashesTheSameOnEveryMachine hold it to that). Before
+# v3.2 the width was a build option that changed the result, and kke kept
+# AVX2 off.
 # ---------------------------------------------------------------------------
 set(BOX2D_SAMPLES OFF CACHE BOOL "" FORCE)
 set(BOX2D_BENCHMARKS OFF CACHE BOOL "" FORCE)
@@ -1297,11 +1301,10 @@ set(BOX2D_DOCS OFF CACHE BOOL "" FORCE)
 set(BOX2D_PROFILE OFF CACHE BOOL "" FORCE)
 set(BOX2D_VALIDATE OFF CACHE BOOL "" FORCE)
 set(BOX2D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
-set(BOX2D_AVX2 OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     box2d
     GIT_REPOSITORY https://github.com/erincatto/box2d.git
-    GIT_TAG        v3.1.1
+    GIT_TAG        v3.2.0
     GIT_SHALLOW    TRUE
 )
 set(KKE_SAVED_SHARED ${BUILD_SHARED_LIBS})

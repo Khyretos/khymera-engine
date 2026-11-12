@@ -97,7 +97,7 @@ shown. "Key" is the name the dependency check looks for.
 | Recast & Detour (recastnavigation) | `recastnavigation` | v1.6.0 | Navigation meshes and path finding for the AI core (`kke::ai::NavMesh`, [AI.md](AI.md)) | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | genann | `genann` | v1.1.1 | The small neural network behind teaching animals by example (`kke::ai::LearnedPolicy`, [AI.md](AI.md)) | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | Poly Haven sky images | `polyhaven-skies` | 2K "pure sky" HDRIs, pinned by SHA-256 in `cmake/skies.cmake` | The moods' image skies (`clear_day`, `sunset`, `night`, ...; [MOODS.md](MOODS.md)). Downloaded at configure time (`KKE_FETCH_SKIES`, on), copied to `assets/skies/`, not in the repository | CC0 (public domain) | Nothing (credited in each mood file and in [MOODS.md](MOODS.md)) |
-| Box2D | `box2d` | v3.1.1 | 2D rigid bodies, joints and contacts for the 2D toolkit (`twod.rigid`, docs/TWO_D.md) | MIT | Keep the copyright notice |
+| Box2D | `box2d` | v3.2.0 | 2D rigid bodies, joints and contacts for the 2D toolkit (`twod.rigid`, docs/TWO_D.md). Used through one file, engine/src/RigidWorld2D.cpp. Built with its own CMake as it comes (no local changes): single-threaded, the AVX2 solver picked at run time | MIT | Keep the copyright notice |
 | Jolt Physics | `JoltPhysics` | v5.6.0 | Rigid bodies, collision, character controller, ragdolls (`KKE_ENABLE_JOLT`, on by default) | MIT | Keep the copyright notice |
 
 ## Optional modules

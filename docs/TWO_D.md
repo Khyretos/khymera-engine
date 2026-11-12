@@ -265,6 +265,10 @@ bullet, color}` → id.
   `{sensor, visitor, begin}` as things enter (`begin = true`) and leave.
 - `bullet = true` for small fast things (a cannon ball) that must not
   pass through other bodies.
+- One-way platforms and fast bodies: a body moving more than its own
+  size in one tick is swept along its path so it cannot skip a wall. The
+  sweep treats a one-way platform like every contact does: coming down
+  onto it counts, going up through it does not, at any speed.
 
 Moving them: `twod.where(id [, pos, angle])` → pos, angle (with a pos it
 teleports); `twod.speed(id [, Vec])`, `twod.spin(id [, radians per

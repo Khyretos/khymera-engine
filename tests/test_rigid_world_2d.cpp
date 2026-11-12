@@ -293,9 +293,9 @@ TEST(RigidWorld2D, TheSameInputsGiveTheSameWorldBitForBit) {
     EXPECT_NE(a, c);
 }
 
-// ---- What a Box2D update may change without a compile error (joint frames and axes, contact
-// events, how resting contacts are kept). Each test says what a game sees, in world units, so
-// it holds for any Box2D.
+// ---- What a Box2D update may change without a compile error (task 102: v3.2 moved joints to
+// local frames, changed the wheel joint's axis, reuses resting contacts). Each test says what a
+// game sees, in world units, so it holds for any Box2D.
 
 namespace {
 
@@ -488,6 +488,49 @@ TEST(RigidWorld2D, AOneWayLedgeHoldsWhatTurnsAroundJustAboveItAndKeepsHoldingIt)
     EXPECT_TRUE(rigid.position(next).y > 6.25f || std::abs(rigid.position(next).y - 1.3f) < 0.03f) << rigid.position(next).y;
 }
 
+TEST(RigidWorld2D, AFastThingGoesUpThroughAOneWayLedgeWithoutStalling) {
+    const Tilemap m = room();
+    World2D chars;
+    RigidWorld2D rigid;
+    // 90 units a second is 1.5 a step, more than the ledge is thick: Box2D sweeps such a body
+    // so it cannot skip a wall, and asks us separately whether the ledge counts for the sweep.
+    RigidWorld2D::BodyDef thrown = at(7.5f, 1.4f);
+    thrown.velocity = glm::vec2(0.0f, 90.0f);
+    const int up = rigid.add(thrown, box(0.3f, 0.3f));
+    for (int i = 0; i < 4; ++i) tick(chars, rigid, m);
+    EXPECT_NEAR(rigid.position(up).y, 1.4f + 4.0f * 1.5f - 0.07f, 0.05f); // free flight: 7.33 (stalled under the ledge: about 5)
+    // And the same body coming down that fast is caught by it.
+    rigid.setTransform(up, glm::vec2(6.5f, 7.6f), 0.0f);
+    rigid.setVelocity(up, glm::vec2(0.0f, -90.0f));
+    for (int i = 0; i < 60; ++i) tick(chars, rigid, m);
+    EXPECT_NEAR(rigid.position(up).y, 6.15f, 0.03f);
+}
+
+TEST(RigidWorld2D, ACapsuleAsShortAsItIsThickIsStillABody) {
+    // Box2D 3.1 turned such a capsule into a circle; 3.2 makes no shape for it, which would
+    // leave a body nothing can touch, falling through the floor.
+    const Tilemap m = room();
+    World2D chars;
+    RigidWorld2D rigid;
+    RigidWorld2D::ShapeDef pill;
+    pill.type = RigidWorld2D::ShapeDef::Type::Capsule;
+    pill.size = glm::vec2(0.5f, 0.5f); // end to end the same as its thickness: round
+    const int round = rigid.add(at(3.5f, 3.0f), pill);
+    pill.size = glm::vec2(0.502f, 0.5f); // 2 mm longer than round: under Box2D's smallest length
+    const int nearly = rigid.add(at(5.5f, 3.0f), pill);
+    pill.size = glm::vec2(1.0f, 0.5f);
+    const int longer = rigid.add(at(17.0f, 3.0f), pill);
+    ASSERT_NE(round, 0);
+    ASSERT_NE(nearly, 0);
+    ASSERT_NE(longer, 0);
+    for (int i = 0; i < 180; ++i) tick(chars, rigid, m);
+    EXPECT_NEAR(rigid.position(round).y, 1.25f, 0.02f); // resting on the floor, not through it
+    EXPECT_NEAR(rigid.position(nearly).y, 1.25f, 0.02f);
+    EXPECT_NEAR(rigid.position(longer).y, 1.25f, 0.02f);
+    EXPECT_NEAR(rigid.mass(round), 3.14159265f * 0.25f * 0.25f, 1e-3f); // a circle of radius 0.25
+    EXPECT_GT(rigid.mass(longer), rigid.mass(round) * 1.5f);
+}
+
 TEST(RigidWorld2D, AContactSaysWhereAndWhichWay) {
     const Tilemap m = room();
     World2D chars;
@@ -549,6 +592,82 @@ TEST(RigidWorld2D, AMovingPlatformWakesTheSleepingCrateOnIt) {
     }
     EXPECT_NEAR(rigid.position(platform).y, 4.0f, 0.01f);
     EXPECT_NEAR(rigid.position(crate).y, 4.6f, 0.05f); // carried up, not left behind or sunk in
+}
+
+namespace {
+
+// A pile with joints, built only from numbers a float holds exactly (eighths), so no compiler
+// can round the inputs differently: 120 crates and balls in a pit, a hinged chain across it,
+// a cart on sprung wheels.
+uint64_t pinnedWorld(bool narrow, int steps) {
+    RigidWorld2D rigid;
+    rigid.forceNarrowSolver(narrow);
+    auto fixed = [&](float x, float y, float w, float h) {
+        RigidWorld2D::BodyDef b = at(x, y);
+        b.kind = RigidWorld2D::Kind::Static;
+        return rigid.add(b, box(w, h));
+    };
+    fixed(0.0f, -0.5f, 40.0f, 1.0f);
+    fixed(-8.5f, 10.0f, 1.0f, 20.0f);
+    fixed(8.5f, 10.0f, 1.0f, 20.0f);
+    for (int i = 0; i < 120; ++i) {
+        RigidWorld2D::BodyDef b = at(float((i * 37) % 97 - 48) * 0.125f, float(16 + i * 3) * 0.125f);
+        b.angle = float(i % 16) * 0.125f;
+        RigidWorld2D::ShapeDef s = box(float(3 + i % 4) * 0.125f, float(3 + (i / 4) % 3) * 0.125f);
+        if (i % 3 == 0) {
+            s.type = RigidWorld2D::ShapeDef::Type::Circle;
+            s.radius = float(2 + i % 3) * 0.125f;
+        }
+        rigid.add(b, s);
+    }
+    int previous = 0;
+    for (int i = 0; i < 16; ++i) {
+        const int plank = rigid.add(at(-7.5f + float(i), 6.0f), box(1.0f, 0.125f));
+        RigidWorld2D::JointDef hinge;
+        hinge.a = previous;
+        hinge.b = plank;
+        hinge.anchor = glm::vec2(-8.0f + float(i), 6.0f);
+        rigid.joint(hinge);
+        previous = plank;
+    }
+    RigidWorld2D::JointDef end;
+    end.a = previous;
+    end.anchor = glm::vec2(8.0f, 6.0f);
+    rigid.joint(end);
+    const int chassis = rigid.add(at(0.0f, 1.0f), box(2.0f, 0.5f));
+    for (const float dx : { -0.75f, 0.75f }) {
+        RigidWorld2D::ShapeDef disc;
+        disc.type = RigidWorld2D::ShapeDef::Type::Circle;
+        disc.radius = 0.375f;
+        RigidWorld2D::JointDef axle;
+        axle.type = RigidWorld2D::JointType::Wheel;
+        axle.a = chassis;
+        axle.b = rigid.add(at(dx, 0.5f), disc);
+        axle.anchor = glm::vec2(dx, 0.5f);
+        axle.axis = glm::vec2(0.0f, 1.0f);
+        axle.motor = true;
+        axle.motorSpeed = -4.0f;
+        axle.maxMotor = 16.0f;
+        rigid.joint(axle);
+    }
+    for (int i = 0; i < steps; ++i) rigid.step(1.0f / 64.0f);
+    return rigid.stateHash();
+}
+
+} // namespace
+
+TEST(RigidWorld2D, TheWideAndTheNarrowSolverAgree) {
+    // On a CPU with AVX2 this compares Box2D's 8-wide solver with its 4-wide one; on any other
+    // it compares the 4-wide one with itself (and the next test still pins the number).
+    for (const int steps : { 30, 120, 400 }) EXPECT_EQ(pinnedWorld(false, steps), pinnedWorld(true, steps)) << steps << " steps";
+}
+
+TEST(RigidWorld2D, APinnedWorldHashesTheSameOnEveryMachine) {
+    // One number for every CPU, compiler and system kke builds for: what lets a 2D replay made
+    // on one machine verify on another (docs/DETERMINISM.md). It changes when Box2D is updated
+    // or when RigidWorld2D sets a body up differently; then it is replaced, on purpose, in the
+    // commit that says why. A different number on ONE machine is a real finding: report it.
+    EXPECT_EQ(pinnedWorld(false, 400), 0x50eb8f49d5acc27bull) << std::hex << pinnedWorld(false, 400); // Box2D v3.2.0
 }
 
 // The Lua side: twod.rigid and friends (kke::ScriptTwoD), without drawing.

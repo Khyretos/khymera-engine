@@ -13,7 +13,7 @@ namespace kke {
 
 // 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid
 // bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels,
-// all on Box2D v3 (MIT). The world collides with the tilemaps (slopes and
+// all on Box2D v3.2 (MIT). The world collides with the tilemaps (slopes and
 // one-way platforms too) and with the kinematic characters of a
 // kke::World2D: characters stand on, ride and push rigid bodies, and rigid
 // bodies land on characters. Stepped on the engine's fixed tick, single-
@@ -140,6 +140,10 @@ public:
 
     // Positions, angles and velocities of every body, bit for bit (replays).
     uint64_t stateHash() const;
+    // Box2D solves contacts 8 at a time where the CPU has AVX2 and 4 at a time elsewhere
+    // (chosen when the program starts), and promises the same result either way. This makes
+    // this world use 4 even with AVX2, so a test can hold it to that promise on one machine.
+    void forceNarrowSolver(bool on);
 
 private:
     struct Impl;

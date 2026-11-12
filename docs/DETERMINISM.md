@@ -162,6 +162,19 @@ This is the base for checking a player's run on a server: run their
 replay headless and compare the hashes (docs/ANTI_CHEAT.md, the
 anticheat plan). Same build and same data, as for every replay.
 
+The 2D rigid bodies (`twod.rigid`, Box2D) go one step further: they give
+the same numbers on every CPU, compiler and system, not only on the same
+build. Box2D is written for that (its own sine and cosine, no fused
+multiply-add), and since v3.2 that includes its two contact solvers: 8
+contacts at a time on a CPU with AVX2, 4 at a time elsewhere, picked when
+the program starts, the same result bit for bit. Two tests hold it to
+that: `RigidWorld2D.TheWideAndTheNarrowSolverAgree` runs one world on
+both solvers, and `RigidWorld2D.APinnedWorldHashesTheSameOnEveryMachine`
+compares a pile with joints against one number that every build machine
+must reach. `RigidWorld2D` hands Box2D its joint frames as a cosine and
+sine taken from the bodies, never through `atan2` or `cos`, so no maths
+library gets to round them its own way.
+
 ## Verifying a run
 
 A game claims its results on the replay, and a verifier plays the replay

@@ -31,14 +31,27 @@ int idOf(b2BodyId body) { return int(reinterpret_cast<intptr_t>(b2Body_GetUserDa
 int idOfShape(b2ShapeId shape) { return idOf(b2Shape_GetBody(shape)); }
 
 // One-way tiles: only things coming down onto them from above touch them.
-bool preSolve(b2ShapeId a, b2ShapeId b, b2Manifold* manifold, void*) {
+bool oneWayTouches(b2ShapeId a, b2ShapeId b, b2Vec2 normal) {
     const bool aOneWay = b2Shape_GetUserData(a) == &kOneWayMark, bOneWay = b2Shape_GetUserData(b) == &kOneWayMark;
     if (!aOneWay && !bOneWay) return true;
     // Box2D's normal points from A to B: make it point from the platform up to the other.
-    const b2Vec2 n = aOneWay ? manifold->normal : b2Vec2{ -manifold->normal.x, -manifold->normal.y };
+    const b2Vec2 n = aOneWay ? normal : b2Vec2{ -normal.x, -normal.y };
     if (n.y < 0.7f) return false;
     const b2BodyId other = b2Shape_GetBody(aOneWay ? b : a);
     return b2Body_GetLinearVelocity(other).y <= 0.5f; // still rising through it: not yet
+}
+// Box2D asks twice since v3.2: for the contact it is about to solve (no points = no contact
+// this step), and for a fast body it would otherwise stop at the first thing in its way.
+void preSolve(b2ShapeId a, b2ShapeId b, b2Manifold* manifold, void*) {
+    if (!oneWayTouches(a, b, manifold->normal)) manifold->pointCount = 0;
+}
+bool preContinuous(b2ShapeId a, b2ShapeId b, b2Pos, b2Vec2 normal, void*) { return oneWayTouches(a, b, normal); }
+
+// Joints since Box2D v3.2: each body carries a frame (a point and a direction) and the joint
+// works between the two frames. Ours are given in the world: the same world point and the same
+// world direction on both bodies, so every joint reads zero as it was made.
+b2Transform frameOn(b2BodyId body, const b2Vec2& worldPoint, const b2Rot& worldDirection) {
+    return b2Transform{ b2Body_GetLocalPoint(body, worldPoint), b2InvMulRot(b2Body_GetRotation(body), worldDirection) };
 }
 
 std::vector<glm::vec2> roundOutline(const glm::vec2& c1, const glm::vec2& c2, float r) {
@@ -131,10 +144,12 @@ RigidWorld2D::RigidWorld2D() : m(std::make_unique<Impl>()) {
     def.gravity = b2Vec2{ 0.0f, -30.0f }; // the same as World2D's: platformer gravity, world units
     def.workerCount = 1;                  // one thread: the same steps everywhere
     m->world = b2CreateWorld(&def);
-    b2World_SetPreSolveCallback(m->world, preSolve, nullptr);
+    b2World_SetPreSolveCallback(m->world, preSolve, preContinuous, nullptr);
     b2BodyDef ground = b2DefaultBodyDef();
     m->ground = b2CreateBody(m->world, &ground);
 }
+
+void RigidWorld2D::forceNarrowSolver(bool on) { b2World_EnableSSE2Fallback(m->world, on); }
 
 RigidWorld2D::~RigidWorld2D() {
     if (b2World_IsValid(m->world)) b2DestroyWorld(m->world);
@@ -160,20 +175,23 @@ bool makeShape(b2BodyId body, const RigidWorld2D::ShapeDef& s, bool character = 
     case RigidWorld2D::ShapeDef::Type::Box: {
         const glm::vec2 half = glm::max(s.size * 0.5f, glm::vec2(0.005f));
         const b2Polygon p = b2MakeOffsetBox(half.x, half.y, v(s.offset), b2MakeRot(s.angle));
-        b2CreatePolygonShape(body, &def, &p);
-        return true;
+        return b2Shape_IsValid(b2CreatePolygonShape(body, &def, &p));
     }
     case RigidWorld2D::ShapeDef::Type::Circle: {
         const b2Circle c{ v(s.offset), std::max(s.radius, 0.005f) };
-        b2CreateCircleShape(body, &def, &c);
-        return true;
+        return b2Shape_IsValid(b2CreateCircleShape(body, &def, &c));
     }
     case RigidWorld2D::ShapeDef::Type::Capsule: {
         const float r = std::max(s.size.y * 0.5f, 0.005f), half = std::max(s.size.x * 0.5f - r, 0.001f);
+        // A capsule no longer than it is thick is a circle. Box2D up to v3.1 made that circle
+        // itself; v3.2 makes no shape at all for a capsule under half a centimetre long.
+        if (half <= 0.005f) {
+            const b2Circle round{ v(s.offset), r };
+            return b2Shape_IsValid(b2CreateCircleShape(body, &def, &round));
+        }
         const b2Vec2 dir{ std::cos(s.angle), std::sin(s.angle) };
         const b2Capsule c{ b2Vec2{ s.offset.x - dir.x * half, s.offset.y - dir.y * half }, b2Vec2{ s.offset.x + dir.x * half, s.offset.y + dir.y * half }, r };
-        b2CreateCapsuleShape(body, &def, &c);
-        return true;
+        return b2Shape_IsValid(b2CreateCapsuleShape(body, &def, &c));
     }
     case RigidWorld2D::ShapeDef::Type::Polygon: {
         if (s.points.size() < 3 || s.points.size() > size_t(B2_MAX_POLYGON_VERTICES)) return false;
@@ -183,8 +201,7 @@ bool makeShape(b2BodyId body, const RigidWorld2D::ShapeDef& s, bool character = 
         const b2Hull hull = b2ComputeHull(pts.data(), int(pts.size()));
         if (hull.count < 3) return false;
         const b2Polygon p = b2MakePolygon(&hull, 0.0f);
-        b2CreatePolygonShape(body, &def, &p);
-        return true;
+        return b2Shape_IsValid(b2CreatePolygonShape(body, &def, &p));
     }
     }
     return false;
@@ -211,7 +228,7 @@ int RigidWorld2D::add(const BodyDef& body, const ShapeDef& shape) {
     def.gravityScale = body.gravityScale;
     def.linearDamping = std::max(body.linearDamping, 0.0f);
     def.angularDamping = std::max(body.angularDamping, 0.0f);
-    def.fixedRotation = body.fixedRotation;
+    def.motionLocks.angularZ = body.fixedRotation;
     def.isBullet = body.bullet;
     int id = body.id > 0 ? body.id : m->next;
     if (b2Body_IsValid(m->find(id))) {
@@ -219,7 +236,10 @@ int RigidWorld2D::add(const BodyDef& body, const ShapeDef& shape) {
         while (b2Body_IsValid(m->find(id))) ++id;
     }
     def.userData = std::bit_cast<void*>(static_cast<intptr_t>(id)); // the id itself, not an address
+    // Box2D v3.2 refuses what it cannot simulate (and says so in the log) where it used to stop
+    // the program: no body, or no shape, comes back.
     const b2BodyId b = b2CreateBody(m->world, &def);
+    if (!b2Body_IsValid(b)) return 0;
     if (!makeShape(b, shape)) {
         b2DestroyBody(b);
         return 0;
@@ -301,7 +321,7 @@ void RigidWorld2D::setSpin(int id, float spin) {
 void RigidWorld2D::moveTo(int id, const glm::vec2& position, float angle, float dt) {
     if (!ok(position) || !ok(angle)) return;
     const b2BodyId b = m->find(id);
-    if (b2Body_IsValid(b) && dt > 0.0f) b2Body_SetTargetTransform(b, b2Transform{ v(position), b2MakeRot(angle) }, dt);
+    if (b2Body_IsValid(b) && dt > 0.0f) b2Body_SetTargetTransform(b, b2Transform{ v(position), b2MakeRot(angle) }, dt, true);
 }
 void RigidWorld2D::impulse(int id, const glm::vec2& impulse) {
     if (!ok(impulse)) return;
@@ -352,17 +372,23 @@ int RigidWorld2D::joint(const JointDef& in) {
     d.hertz = std::max(d.hertz, 0.0f);
     d.damping = std::max(d.damping, 0.0f);
     d.maxMotor = std::max(d.maxMotor, 0.0f);
-    const float angleA = b2Rot_GetAngle(b2Body_GetRotation(a)), angleB = b2Rot_GetAngle(b2Body_GetRotation(b));
     const glm::vec2 axis = glm::length(d.axis) > 1e-6f ? glm::normalize(d.axis) : glm::vec2(1.0f, 0.0f);
+    // The frames' direction, as a cosine and sine (no trigonometry, so no maths library can
+    // round it its own way): slider and wheel, their x axis is the axis; hinge and weld, as
+    // body a is turned; the distance joint does not use it.
+    const b2Rot alongAxis{ axis.x, axis.y }, asBodyA = b2Body_GetRotation(a);
     b2JointId j = b2_nullJointId;
+    auto base = [&](b2JointDef& def, const glm::vec2& pointA, const glm::vec2& pointB, const b2Rot& direction) {
+        def.bodyIdA = a;
+        def.bodyIdB = b;
+        def.localFrameA = frameOn(a, v(pointA), direction);
+        def.localFrameB = frameOn(b, v(pointB), direction);
+        def.collideConnected = d.collide;
+    };
     switch (d.type) {
     case JointType::Hinge: {
         b2RevoluteJointDef def = b2DefaultRevoluteJointDef();
-        def.bodyIdA = a;
-        def.bodyIdB = b;
-        def.localAnchorA = b2Body_GetLocalPoint(a, v(d.anchor));
-        def.localAnchorB = b2Body_GetLocalPoint(b, v(d.anchor));
-        def.referenceAngle = angleB - angleA;
+        base(def.base, d.anchor, d.anchor, asBodyA);
         def.enableLimit = d.limit;
         def.lowerAngle = d.lower;
         def.upperAngle = d.upper;
@@ -372,16 +398,12 @@ int RigidWorld2D::joint(const JointDef& in) {
         def.enableSpring = d.hertz > 0.0f;
         def.hertz = d.hertz;
         def.dampingRatio = d.damping;
-        def.collideConnected = d.collide;
         j = b2CreateRevoluteJoint(m->world, &def);
         break;
     }
     case JointType::Distance: {
         b2DistanceJointDef def = b2DefaultDistanceJointDef();
-        def.bodyIdA = a;
-        def.bodyIdB = b;
-        def.localAnchorA = b2Body_GetLocalPoint(a, v(d.anchor));
-        def.localAnchorB = b2Body_GetLocalPoint(b, v(d.anchorB));
+        base(def.base, d.anchor, d.anchorB, b2Rot_identity);
         def.length = std::max(d.length >= 0.0f ? d.length : glm::length(d.anchorB - d.anchor), 0.01f);
         def.enableSpring = d.hertz > 0.0f;
         def.hertz = d.hertz;
@@ -392,31 +414,20 @@ int RigidWorld2D::joint(const JointDef& in) {
         def.enableMotor = d.motor;
         def.motorSpeed = d.motorSpeed;
         def.maxMotorForce = d.maxMotor;
-        def.collideConnected = d.collide;
         j = b2CreateDistanceJoint(m->world, &def);
         break;
     }
     case JointType::Weld: {
         b2WeldJointDef def = b2DefaultWeldJointDef();
-        def.bodyIdA = a;
-        def.bodyIdB = b;
-        def.localAnchorA = b2Body_GetLocalPoint(a, v(d.anchor));
-        def.localAnchorB = b2Body_GetLocalPoint(b, v(d.anchor));
-        def.referenceAngle = angleB - angleA;
+        base(def.base, d.anchor, d.anchor, asBodyA);
         def.linearHertz = def.angularHertz = d.hertz;
         def.linearDampingRatio = def.angularDampingRatio = d.damping;
-        def.collideConnected = d.collide;
         j = b2CreateWeldJoint(m->world, &def);
         break;
     }
     case JointType::Slider: {
         b2PrismaticJointDef def = b2DefaultPrismaticJointDef();
-        def.bodyIdA = a;
-        def.bodyIdB = b;
-        def.localAnchorA = b2Body_GetLocalPoint(a, v(d.anchor));
-        def.localAnchorB = b2Body_GetLocalPoint(b, v(d.anchor));
-        def.localAxisA = b2Body_GetLocalVector(a, v(axis));
-        def.referenceAngle = angleB - angleA;
+        base(def.base, d.anchor, d.anchor, alongAxis);
         def.enableLimit = d.limit;
         def.lowerTranslation = d.lower;
         def.upperTranslation = d.upper;
@@ -426,17 +437,12 @@ int RigidWorld2D::joint(const JointDef& in) {
         def.enableSpring = d.hertz > 0.0f;
         def.hertz = d.hertz;
         def.dampingRatio = d.damping;
-        def.collideConnected = d.collide;
         j = b2CreatePrismaticJoint(m->world, &def);
         break;
     }
     case JointType::Wheel: {
         b2WheelJointDef def = b2DefaultWheelJointDef();
-        def.bodyIdA = a;
-        def.bodyIdB = b;
-        def.localAnchorA = b2Body_GetLocalPoint(a, v(d.anchor));
-        def.localAnchorB = b2Body_GetLocalPoint(b, v(d.anchor));
-        def.localAxisA = b2Body_GetLocalVector(a, v(axis));
+        base(def.base, d.anchor, d.anchor, alongAxis);
         def.enableSpring = true;
         def.hertz = d.hertz > 0.0f ? d.hertz : 4.0f;
         def.dampingRatio = d.hertz > 0.0f ? d.damping : 0.7f;
@@ -446,7 +452,6 @@ int RigidWorld2D::joint(const JointDef& in) {
         def.enableMotor = d.motor;
         def.motorSpeed = d.motorSpeed;
         def.maxMotorTorque = d.maxMotor;
-        def.collideConnected = d.collide;
         j = b2CreateWheelJoint(m->world, &def);
         break;
     }
@@ -477,22 +482,22 @@ void RigidWorld2D::setMotor(int id, float speed, float maxMotor) {
     switch (j->type) {
     case JointType::Hinge:
         b2RevoluteJoint_EnableMotor(j->joint, true);
-        b2RevoluteJoint_SetMotorSpeed(j->joint, speed);
+        b2RevoluteJoint_SetTargetMotorSpeed(j->joint, speed);
         if (maxMotor >= 0.0f) b2RevoluteJoint_SetMaxMotorTorque(j->joint, maxMotor);
         break;
     case JointType::Slider:
         b2PrismaticJoint_EnableMotor(j->joint, true);
-        b2PrismaticJoint_SetMotorSpeed(j->joint, speed);
+        b2PrismaticJoint_SetTargetMotorSpeed(j->joint, speed);
         if (maxMotor >= 0.0f) b2PrismaticJoint_SetMaxMotorForce(j->joint, maxMotor);
         break;
     case JointType::Wheel:
         b2WheelJoint_EnableMotor(j->joint, true);
-        b2WheelJoint_SetMotorSpeed(j->joint, speed);
+        b2WheelJoint_SetTargetMotorSpeed(j->joint, speed);
         if (maxMotor >= 0.0f) b2WheelJoint_SetMaxMotorTorque(j->joint, maxMotor);
         break;
     case JointType::Distance:
         b2DistanceJoint_EnableMotor(j->joint, true);
-        b2DistanceJoint_SetMotorSpeed(j->joint, speed);
+        b2DistanceJoint_SetTargetMotorSpeed(j->joint, speed);
         if (maxMotor >= 0.0f) b2DistanceJoint_SetMaxMotorForce(j->joint, maxMotor);
         break;
     case JointType::Weld:
@@ -503,13 +508,13 @@ void RigidWorld2D::setMotor(int id, float speed, float maxMotor) {
 
 float RigidWorld2D::jointAngle(int id) const {
     const Impl::Joint* j = m->joint(id);
-    return j && b2Joint_IsValid(j->joint) && j->type == JointType::Hinge ? b2RevoluteJoint_GetAngle(j->joint) : 0.0f;
+    return j && b2Joint_IsValid(j->joint) && j->type == JointType::Hinge ? b2RevoluteJoint_GetCurrentAngle(j->joint) : 0.0f;
 }
 
 float RigidWorld2D::jointSpeed(int id) const {
     const Impl::Joint* j = m->joint(id);
     if (!j || !b2Joint_IsValid(j->joint)) return 0.0f;
-    if (j->type == JointType::Slider) return b2PrismaticJoint_GetSpeed(j->joint);
+    if (j->type == JointType::Slider) return b2PrismaticJoint_GetCurrentSpeed(j->joint);
     if (j->type == JointType::Hinge || j->type == JointType::Wheel)
         return b2Body_GetAngularVelocity(b2Joint_GetBodyB(j->joint)) - b2Body_GetAngularVelocity(b2Joint_GetBodyA(j->joint));
     return 0.0f;
@@ -559,6 +564,10 @@ void RigidWorld2D::syncCharacters(const World2D& characters, float dt) {
             def.type = b2_kinematicBody;
             def.position = v(c.position);
             def.userData = std::bit_cast<void*>(static_cast<intptr_t>(-c.id));
+            // Box2D v3.2 reuses a touching contact until the pair has moved about 5 cm. Its own
+            // advice is to switch that off for characters: a crate must let go of a character the
+            // step it walks away, not 5 cm later.
+            def.enableContactRecycling = false;
             Impl::Character k{ c.id, b2CreateBody(m->world, &def), c.half };
             ShapeDef box;
             box.size = c.half * 2.0f;
@@ -567,7 +576,7 @@ void RigidWorld2D::syncCharacters(const World2D& characters, float dt) {
             kept.push_back(k);
             continue;
         }
-        if (dt > 0.0f) b2Body_SetTargetTransform(found->body, b2Transform{ v(c.position), b2Rot_identity }, dt);
+        if (dt > 0.0f) b2Body_SetTargetTransform(found->body, b2Transform{ v(c.position), b2Rot_identity }, dt, true);
         else b2Body_SetTransform(found->body, v(c.position), b2Rot_identity);
         kept.push_back(*found);
     }
@@ -601,7 +610,7 @@ void RigidWorld2D::obstacles(std::vector<World2D::Obstacle>& out) const {
             o.points = shapeOutline(s);
             if (o.points.size() < 3) continue;
             o.id = body.id;
-            o.centre = g(b2Body_GetWorldCenterOfMass(body.body));
+            o.centre = g(b2Body_GetWorldCenter(body.body));
             o.velocity = g(b2Body_GetLinearVelocity(body.body));
             o.spin = b2Body_GetAngularVelocity(body.body);
             o.dynamic = b2Body_GetType(body.body) == b2_dynamicBody;
@@ -627,8 +636,13 @@ void RigidWorld2D::step(float dt, int subSteps) {
         Contact c;
         c.a = idOfShape(e.shapeIdA);
         c.b = idOfShape(e.shapeIdB);
-        c.normal = g(e.manifold.normal);
-        if (e.manifold.pointCount > 0) c.point = g(e.manifold.points[0].point);
+        // Since Box2D v3.2 the event names the contact; where and which way is read from it. A
+        // manifold point is kept relative to body A's centre.
+        if (b2Contact_IsValid(e.contactId)) {
+            const b2Manifold manifold = b2Contact_GetData(e.contactId).manifold;
+            c.normal = g(manifold.normal);
+            if (manifold.pointCount > 0) c.point = g(b2Body_GetWorldCenter(b2Shape_GetBody(e.shapeIdA))) + g(manifold.points[0].anchorA);
+        }
         const b2Vec2 va = b2Body_GetWorldPointVelocity(b2Shape_GetBody(e.shapeIdA), v(c.point));
         const b2Vec2 vb = b2Body_GetWorldPointVelocity(b2Shape_GetBody(e.shapeIdB), v(c.point));
         c.speed = std::abs(glm::dot(g(vb) - g(va), c.normal));
@@ -672,7 +686,7 @@ std::vector<int> RigidWorld2D::at(const glm::vec2& point) const {
     filter.maskBits = kBodies;
     const b2AABB box{ b2Vec2{ point.x - 1e-4f, point.y - 1e-4f }, b2Vec2{ point.x + 1e-4f, point.y + 1e-4f } };
     b2World_OverlapAABB(
-        m->world, box, filter,
+        m->world, b2Pos_zero, box, filter,
         [](b2ShapeId s, void* ctx) {
             Query& qq = *static_cast<Query*>(ctx);
             if (b2Shape_TestPoint(s, qq.p)) {
