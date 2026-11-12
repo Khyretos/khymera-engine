@@ -18,6 +18,7 @@
 #include "kke/Decals.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
+#include "kke/GroundMist.h"
 #include "kke/VolumetricFog.h"
 #include "kke/Taa.h"
 #include "kke/ShadowRays.h"
@@ -410,6 +411,23 @@ public:
     // Off by default; the graphics setting "volumetricFog" or KKE_VOLUMETRIC_FOG=1
     // turn it on. One view only, and only while the fog is on.
     void setVolumetricFog(bool on) { m_volumetricFogOn = on || m_volumetricFogEnv; }
+    // Ground mist that parts round things (kke/GroundMist.h; Lua `mist.*`):
+    // a game turns it on with its numbers, pushes it each frame
+    // (groundMist()->push) and the engine steps it, keeps it centred on the
+    // camera (or on setGroundMistFocus's point) and draws it in the fog
+    // grid, which it turns on for as long as there is mist to draw. It
+    // needs fog (a mood with fog, or Lighting::fog) and the Vulkan renderer.
+    // The player's "Ground mist" setting (graphics.groundMist, 0..1) scales
+    // how thick it is drawn, never the map a game reads.
+    GroundMist& enableGroundMist(const GroundMistSettings& settings = {});
+    void disableGroundMist() { m_groundMist.reset(); }
+    GroundMist* groundMist() { return m_groundMist.get(); }
+    void setGroundMistFocus(const glm::vec3& focus) { m_groundMistFocus = focus, m_groundMistFocusSet = true; }
+    void clearGroundMistFocus() { m_groundMistFocusSet = false; }
+    void setGroundMistAmount(float amount) { m_groundMistAmount = glm::clamp(amount, 0.0f, 1.0f); }
+    float groundMistAmount() const { return m_groundMistAmount; }
+    // Milliseconds the last frame's mist step took on the CPU (0 without mist).
+    float groundMistMs() const { return m_groundMistMs; }
     // Morphological anti-aliasing (ENG-F05, Renderer::setSmaa): the graphics
     // setting "smaa"; KKE_SMAA=1 or 0 wins over it.
     void setSmaa(bool on);
@@ -856,6 +874,11 @@ private:
     std::unique_ptr<VolumetricFogPass> m_volumetricFog; // made the first time volumetric fog is on
     VolumetricFogSettings m_volumetricFogSettings;
     bool m_volumetricFogOn = false, m_volumetricFogEnv = false; // KKE_VOLUMETRIC_FOG=1 keeps it on
+    std::unique_ptr<GroundMist> m_groundMist; // made by enableGroundMist
+    glm::vec3 m_groundMistFocus{0.0f};
+    bool m_groundMistFocusSet = false;
+    float m_groundMistAmount = 1.0f; // the player's setting
+    float m_groundMistMs = 0.0f;
     std::optional<bool> m_smaaEnv;                              // KKE_SMAA
     std::optional<bool> m_taaEnv;                               // KKE_TAA
     std::optional<bool> m_dofEnv;                               // KKE_DOF

@@ -2213,6 +2213,70 @@ void ScriptModule::bindWindow() {
         lua_pushboolean(L, m_app->lightProbeVisibility());
         return 1;
     });
+
+    // ---------------------------------------------------------- ground mist
+    // mist.set{...} -> true: low mist that parts round whatever pushes it (kke/GroundMist.h). Fields
+    // left out keep their value (the defaults the first time): size (cells per side), extent (metres
+    // per side), thickness (metres), density (per metre), coverage (0..1), patchSize (metres),
+    // drift (m/s), refill (per second), drag (per second), push (strength), base (ground height).
+    vm.registerFunction("mist", "set", [this](lua_State* L) {
+        GroundMistSettings s = m_app->groundMist() ? m_app->groundMist()->settings() : GroundMistSettings{};
+        if (lua_istable(L, 1)) {
+            s.size = static_cast<uint32_t>(std::clamp(ScriptVM::fieldNumber(L, 1, "size", static_cast<float>(s.size)), 16.0f, 512.0f));
+            s.extent = std::clamp(ScriptVM::fieldNumber(L, 1, "extent", s.extent), 4.0f, 1024.0f);
+            s.thickness = std::clamp(ScriptVM::fieldNumber(L, 1, "thickness", s.thickness), 0.05f, 50.0f);
+            s.density = std::clamp(ScriptVM::fieldNumber(L, 1, "density", s.density), 0.0f, 10.0f);
+            s.coverage = std::clamp(ScriptVM::fieldNumber(L, 1, "coverage", s.coverage), 0.0f, 1.0f);
+            s.patchSize = std::clamp(ScriptVM::fieldNumber(L, 1, "patchSize", s.patchSize), 0.5f, 500.0f);
+            s.drift = std::clamp(ScriptVM::fieldNumber(L, 1, "drift", s.drift), -20.0f, 20.0f);
+            s.refill = std::clamp(ScriptVM::fieldNumber(L, 1, "refill", s.refill), 0.0f, 20.0f);
+            s.drag = std::clamp(ScriptVM::fieldNumber(L, 1, "drag", s.drag), 0.0f, 20.0f);
+            s.pushStrength = std::clamp(ScriptVM::fieldNumber(L, 1, "push", s.pushStrength), 0.0f, 10.0f);
+            s.baseHeight = ScriptVM::fieldNumber(L, 1, "base", s.baseHeight);
+        }
+        m_app->enableGroundMist(s);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // mist.off(): no more mist.
+    vm.registerFunction("mist", "off", [this](lua_State*) {
+        m_app->disableGroundMist();
+        return 0;
+    });
+    // mist.push(pos, radius [, velocity]): something is there this frame and shoves the mist aside
+    // (call it every frame for as long as it is). Nothing happens without mist.
+    vm.registerFunction("mist", "push", [this](lua_State* L) {
+        if (GroundMist* m = m_app->groundMist())
+            m->push(ScriptVM::toVec3(L, 1), static_cast<float>(luaL_optnumber(L, 2, 0.5)), ScriptVM::toVec3(L, 3));
+        return 0;
+    });
+    // mist.at(pos) -> 0..1: how much mist stands there (0 without mist): "is the player hidden?".
+    vm.registerFunction("mist", "at", [this](lua_State* L) {
+        const glm::vec3 p = ScriptVM::toVec3(L, 1);
+        lua_pushnumber(L, m_app->groundMist() ? static_cast<lua_Number>(m_app->groundMist()->mistAt(p.x, p.z)) : 0.0);
+        return 1;
+    });
+    // mist.focus([pos]): the mist's square stays centred on pos (the player, in a game whose camera
+    // looks from far away); without pos it follows the camera again.
+    vm.registerFunction("mist", "focus", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) m_app->clearGroundMistFocus();
+        else m_app->setGroundMistFocus(ScriptVM::toVec3(L, 1));
+        return 0;
+    });
+    // mist.info() -> {on, ms, size, extent}: ms is the last frame's cost on the CPU.
+    vm.registerFunction("mist", "info", [this](lua_State* L) {
+        const GroundMist* m = m_app->groundMist();
+        lua_createtable(L, 0, 4);
+        lua_pushboolean(L, m != nullptr);
+        lua_setfield(L, -2, "on");
+        lua_pushnumber(L, static_cast<lua_Number>(m_app->groundMistMs()));
+        lua_setfield(L, -2, "ms");
+        lua_pushinteger(L, m ? static_cast<lua_Integer>(m->settings().size) : 0);
+        lua_setfield(L, -2, "size");
+        lua_pushnumber(L, m ? static_cast<lua_Number>(m->settings().extent) : 0.0);
+        lua_setfield(L, -2, "extent");
+        return 1;
+    });
     // probes.glow([scale]) -> scale: how much glowing materials light the probes (1 as they are, 0 not
     // at all, up to 16), times the player's "Light from glowing things" setting (graphics.glowLight).
     vm.registerFunction("probes", "glow", [this](lua_State* L) {

@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-64 examples call 219 of the engine's 562 Lua functions, from 51 of its 51 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+65 examples call 223 of the engine's 568 Lua functions, from 52 of its 52 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -63,6 +63,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
 | [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
+| [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, curls behind you and closes again, and balls thrown through it leave their own trails | intermediate | `Vec`, `camera.forward`, `camera.position`, `hook.Add`, `input.define`, `input.pressed` ... |
 | [natural_light.lua](cookbook/recipes/natural_light.lua) | Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe's sun share, the bounce light too) | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [rays.lua](cookbook/recipes/rays.lua) | ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |
@@ -193,7 +194,7 @@ so the gaps are plain to see.
 | `audio` | [explosion.lua](cookbook/recipes/explosion.lua), [sounds.lua](cookbook/recipes/sounds.lua) |
 | `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |
 | `bt` | [sentry.lua](cookbook/recipes/sentry.lua) |
-| `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
+| `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [mist.lua](cookbook/recipes/mist.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) ... |
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
 | `decal` | [decals.lua](cookbook/recipes/decals.lua) |
@@ -206,8 +207,9 @@ so the gaps are plain to see.
 | `kke` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |
+| `mist` | [mist.lua](cookbook/recipes/mist.lua) |
 | `models` | [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua), [editing.lua](cookbook/recipes/editing.lua) |
-| `mood` | [moods.lua](cookbook/recipes/moods.lua) |
+| `mood` | [mist.lua](cookbook/recipes/mist.lua), [moods.lua](cookbook/recipes/moods.lua) |
 | `music` | [score.lua](cookbook/recipes/score.lua) |
 | `nav` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua) |
 | `net` | [scores.lua](cookbook/recipes/net_scores/scores.lua), [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) |
@@ -230,7 +232,7 @@ so the gaps are plain to see.
 | `subtitles` | [languages.lua](cookbook/recipes/languages.lua), [talking_head.lua](cookbook/recipes/talking_head.lua) |
 | `terrain` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |
-| `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [shooter.lua](cookbook/recipes/shooter.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua), [compass.lua](cookbook/recipes/compass.lua), [endless_field.lua](cookbook/recipes/endless_field.lua) ... |
+| `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua), [compass.lua](cookbook/recipes/compass.lua) ... |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
 | `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
 | `water` | [pond.lua](cookbook/recipes/pond.lua) |

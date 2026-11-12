@@ -1,13 +1,17 @@
 #pragma once
 
+#include "kke/Buffer.h"
 #include "kke/Renderer.h"
 #include "kke/VolumetricFog.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
+#include <memory>
+
 namespace kke {
 
+class GroundMist;
 class VulkanDevice;
 
 // Volumetric fog (ENG-F03, kke/VolumetricFog.h): two compute dispatches
@@ -26,6 +30,11 @@ public:
 
     // Makes the grid's images for `settings` (a new size waits for the GPU).
     void prepare(const VolumetricFogSettings& settings);
+    // Ground mist (kke/GroundMist.h) for this frame, added to the grid's
+    // fog: the map is copied to the GPU (a few tens of kilobytes) and
+    // `amount` (0..1) scales how thick it is drawn. nullptr or 0: none.
+    // Call before record().
+    void setMist(const GroundMist* mist, float amount);
     // Records both steps into cmd, outside a render pass, after the shadow
     // pass: `lighting` is this frame's lighting set, `invViewProj` the camera's.
     void record(VkCommandBuffer cmd, VkDescriptorSet lighting, VkDescriptorSet shadow, const glm::mat4& invViewProj);
@@ -52,6 +61,13 @@ private:
     Image m_cells, m_volume;
     VolumetricFogSettings m_settings;
     bool m_fresh = true; // the images are UNDEFINED: no reads to wait for
+    // The mist map as the scatter step reads it: two copies in one buffer, written in turn, so the
+    // frame the GPU may still be reading is never the one being written.
+    std::unique_ptr<Buffer> m_mistBuffer;
+    uint32_t m_mistCells = 0;  // cells per side the buffer was made for
+    uint32_t m_mistSlot = 0;   // which copy this frame's dispatch reads
+    glm::vec4 m_mistGrid{0.0f};  // x, z = the map's corner (world), z = cells per metre, w = cells per side (0 = no mist)
+    glm::vec4 m_mistShape{0.0f}; // x = metres of mist where the map is 1, y = extinction per metre there, z = first cell in the buffer
 };
 
 } // namespace kke

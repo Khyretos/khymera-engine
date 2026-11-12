@@ -1,11 +1,13 @@
 #include "VolumetricFogPass.h"
 
+#include "kke/GroundMist.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <array>
+#include <cstring>
 #include <vector>
 
 namespace kke {
@@ -15,7 +17,12 @@ namespace {
 struct FogPush {
     glm::mat4 invViewProj;
     glm::vec4 grid; // near distance, far distance, slices
+    glm::vec4 mistGrid;  // ground mist (kke/GroundMist.h): the map's corner x, z, cells per metre, cells per side (0 = none)
+    glm::vec4 mistShape; // metres of mist at 1, extinction per metre at 1, first cell in the buffer
 };
+
+// What the scatter step reads when there is no mist: one empty cell.
+constexpr uint32_t kNoMistCells = 1;
 static_assert(sizeof(FogPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
 } // namespace
@@ -38,7 +45,18 @@ VolumetricFogPass::VolumetricFogPass(VulkanDevice& device, VkDescriptorSetLayout
         li.pBindings = b.data();
         VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &out));
     };
-    makeLayout(1, m_cellLayout);
+    {
+        // The scatter step: the cells it writes, and the ground mist's map it reads.
+        const std::array<VkDescriptorSetLayoutBinding, 2> b{ {
+            { 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+            { 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+        } };
+        VkDescriptorSetLayoutCreateInfo li{};
+        li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        li.bindingCount = static_cast<uint32_t>(b.size());
+        li.pBindings = b.data();
+        VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_cellLayout));
+    }
     makeLayout(2, m_integrateLayout);
 
     VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(FogPush) };
@@ -56,12 +74,12 @@ VolumetricFogPass::VolumetricFogPass(VulkanDevice& device, VkDescriptorSetLayout
     m_scatter = makePipeline("shaders/volumetric_scatter.comp.spv", m_scatterPipelineLayout);
     m_integrate = makePipeline("shaders/volumetric_integrate.comp.spv", m_integratePipelineLayout);
 
-    const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3 };
+    const std::array<VkDescriptorPoolSize, 2> sizes{ { { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3 }, { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1 } } };
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = 2;
-    pi.poolSizeCount = 1;
-    pi.pPoolSizes = &size;
+    pi.poolSizeCount = static_cast<uint32_t>(sizes.size());
+    pi.pPoolSizes = sizes.data();
     VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_pool));
     const std::array<VkDescriptorSetLayout, 2> layouts{ m_cellLayout, m_integrateLayout };
     std::array<VkDescriptorSet, 2> sets{};
@@ -73,6 +91,7 @@ VolumetricFogPass::VolumetricFogPass(VulkanDevice& device, VkDescriptorSetLayout
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, sets.data()));
     m_cellSet = sets[0];
     m_integrateSet = sets[1];
+    setMist(nullptr, 0.0f); // binding 1 always points at a buffer
 }
 
 VolumetricFogPass::~VolumetricFogPass() {
@@ -111,6 +130,40 @@ void VolumetricFogPass::destroyImages() {
         if (i->image) vmaDestroyImage(m_device.allocator(), i->image, i->alloc);
         *i = Image{};
     }
+}
+
+void VolumetricFogPass::setMist(const GroundMist* mist, float amount) {
+    const uint32_t cells = mist && amount > 0.0f ? mist->settings().size : kNoMistCells;
+    const VkDeviceSize copyBytes = static_cast<VkDeviceSize>(cells) * cells * sizeof(GroundMist::Cell);
+    if (!m_mistBuffer || cells != m_mistCells) {
+        // A new size: the frame in flight may still read the old buffer.
+        if (m_mistBuffer) vkDeviceWaitIdle(m_device.device());
+        m_mistBuffer = std::make_unique<Buffer>(m_device, copyBytes * 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        m_mistCells = cells;
+        m_mistSlot = 0;
+        const VkDescriptorBufferInfo info{ m_mistBuffer->handle(), 0, VK_WHOLE_SIZE };
+        VkWriteDescriptorSet w{};
+        w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        w.dstSet = m_cellSet;
+        w.dstBinding = 1;
+        w.descriptorCount = 1;
+        w.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        w.pBufferInfo = &info;
+        vkUpdateDescriptorSets(m_device.device(), 1, &w, 0, nullptr);
+        const std::array<GroundMist::Cell, 2> empty{};
+        m_mistBuffer->upload(empty.data(), std::min<VkDeviceSize>(copyBytes * 2, sizeof(empty)));
+    }
+    if (!mist || amount <= 0.0f) {
+        m_mistGrid = m_mistShape = glm::vec4(0.0f);
+        return;
+    }
+    static_assert(sizeof(GroundMist::Cell) == 2 * sizeof(float), "shaders/volumetric_scatter.comp reads each cell as a vec2");
+    m_mistSlot ^= 1u;
+    m_mistBuffer->uploadAt(copyBytes * m_mistSlot, mist->cells().data(), copyBytes);
+    const glm::vec2 origin = mist->origin();
+    const GroundMistSettings& s = mist->settings();
+    m_mistGrid = glm::vec4(origin.x, origin.y, 1.0f / mist->cellSize(), static_cast<float>(cells));
+    m_mistShape = glm::vec4(s.thickness, s.density * amount, static_cast<float>(cells * cells * m_mistSlot), 0.0f);
 }
 
 void VolumetricFogPass::prepare(const VolumetricFogSettings& settings) {
@@ -197,7 +250,8 @@ void VolumetricFogPass::record(VkCommandBuffer cmd, VkDescriptorSet lighting, Vk
                          VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &depth, 0, nullptr, static_cast<uint32_t>(before.size()), before.data());
     m_fresh = false;
 
-    const FogPush push{ invViewProj, glm::vec4(m_settings.nearDistance, m_settings.farDistance, static_cast<float>(m_settings.slices), 0.0f) };
+    const FogPush push{ invViewProj, glm::vec4(m_settings.nearDistance, m_settings.farDistance, static_cast<float>(m_settings.slices), 0.0f),
+                        m_mistGrid, m_mistShape };
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_scatter);
     const std::array<VkDescriptorSet, 3> sets{ lighting, shadow, m_cellSet };
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_scatterPipelineLayout, 0, 3, sets.data(), 0, nullptr);

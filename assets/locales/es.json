@@ -195,6 +195,8 @@
     "Puddles, wet shine and snow lying on the ground.": "Charcos, brillo mojado y nieve en el suelo.",
     "Clouds": "Nubes",
     "How many weather clouds are drawn.": "Cuántas nubes del tiempo se dibujan.",
+    "Ground mist": "Niebla baja",
+    "How thick the low mist that parts round you is drawn (0 = none).": "Qué espesa se dibuja la niebla baja que se aparta a tu paso (0 = nada).",
     "WATER": "AGUA",
     "Shore foam": "Espuma en la orilla",
     "Foam where water meets the land.": "Espuma donde el agua toca la tierra.",

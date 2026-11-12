@@ -258,6 +258,7 @@ set(ENGINE_SOURCES
     src/ReverbZones.cpp
     src/WindSway.cpp
     src/Taa.cpp
+    src/GroundMist.cpp
     src/VolumetricFog.cpp
     src/BehindPass.cpp
     src/BloomPass.cpp

@@ -239,6 +239,7 @@ add_executable(kke_tests
     test_software_bvh.cpp
     test_vulkan_library.cpp
     test_taa.cpp
+    test_ground_mist.cpp
     test_volumetric_fog.cpp
     test_sky.cpp
     test_cloud_noise.cpp

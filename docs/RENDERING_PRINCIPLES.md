@@ -636,6 +636,37 @@ misty-morning mood, 1328 x 682 with 4x MSAA: 0.331 ms off, 0.377 on
 (+0.05; the grid's cost does not grow with the resolution). On lavapipe it
 costs too much for a PC without a GPU, so it stays off there.
 
+<a id="ground-mist"></a>
+**Ground mist (2026-11-11).** Low mist that parts round whoever walks or
+swings through it (`mist.*` in Lua, kke/GroundMist.h; the idea is from
+Hector VFX's breakdown of the Kokiri Forest fog in the Ocarina of Time
+remake). A true 3D fluid would be far too dear, and it isn't needed: mist
+hugs the ground, so the simulation is one flat map seen from above, 128 x
+128 cells over a 64 m square that follows the camera in whole cells. Each
+cell holds how much mist stands there. The third dimension comes back when
+it is drawn: a cell with more mist is both thicker and taller (up to
+`thickness` metres), so the flat map reads as banks and hollows. The map
+is a small fluid (Stam 1999, "Stable Fluids"): pushes move the air, twelve
+pressure sweeps make it flow round instead of piling up, the air carries
+the mist, and the mist grows back towards a slowly drifting patchy
+pattern. Only the rectangle where air moves is solved, in fixed 1/60 s
+steps on one core, so the same pushes give the same mist on every
+machine. It is drawn by the volumetric fog's scatter step (the map goes up
+as a 128 KB buffer; four reads per cell of the grid), so the sun's shafts
+and lamp halos light it like the rest of the fog, with no jitter and
+nothing carried between frames. A layer a metre or two thick is thinner
+than the grid's far cells are deep, which showed as rings on the ground
+seen from above; two things remove them without noise: each cell takes
+the layer's exact average over its stretch of the view ray (the layer's
+height curve has a closed integral), and the grid has twice the slices
+(96) while there is mist to draw. Mist to draw turns the fog grid on by
+itself. The player's "Ground mist" setting (`graphics.groundMist`, 0..1)
+scales how thick it is drawn and never the map a game reads (`mist.at`).
+Measured on one core of the cloud build machine (4 vCPUs, the build
+running beside it): 0.05 ms a frame at rest and 0.14 ms with a walker
+ploughing through it, against 16.7 ms. Not yet: the GL renderer (no fog
+grid there), and mist that pours down slopes.
+
 **Bloom (ENG-F10, 2026-10-18).** The graphics setting `bloom` (on by
 default at a 4% share; `KKE_BLOOM=0` or `1` wins; off on the software-GPU
 target) follows Call of Duty: Advanced Warfare (Jimenez 2014): no

@@ -120,6 +120,22 @@ Settings; elsewhere it is simply off ([RENDERING_PRINCIPLES.md](../RENDERING_PRI
 
 [Download shading_rate.lua](recipes/shading_rate.lua){ .md-button }
 
+## Mist that moves out of your way
+
+Low mist lies over the ground. Walk into it and it parts round you, curls
+behind you and slowly closes again; a thrown ball cuts a thin trail of its
+own. `mist.set{...}` turns it on, `mist.push(pos, radius, velocity)` is
+"something is here this frame", and `mist.at(pos)` tells a game how hidden
+a spot is. How it works, and why it is cheap, is in
+[RENDERING_PRINCIPLES.md](../RENDERING_PRINCIPLES.md#ground-mist). It
+needs a mood with fog and the Vulkan renderer.
+
+```lua title="mist.lua"
+--8<-- "docs/cookbook/recipes/mist.lua"
+```
+
+[Download mist.lua](recipes/mist.lua){ .md-button }
+
 ## A living sky
 
 Twinkling stars of every brightness and colour, the Milky Way, a shooting

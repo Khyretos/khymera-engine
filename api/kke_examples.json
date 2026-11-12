@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 64,
-  "functions_shown": 219,
-  "functions": 562,
-  "tables_shown": 51,
-  "tables": 51
+  "examples": 65,
+  "functions_shown": 223,
+  "functions": 568,
+  "tables_shown": 52,
+  "tables": 52
  },
  "chapters": [
   {
@@ -689,6 +689,48 @@
     "sky",
     "terrain",
     "weather"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/mist",
+   "file": "docs/cookbook/recipes/mist.lua",
+   "title": "Low mist that parts round you, curls behind you and closes again, and balls thrown through it leave their own trails",
+   "summary": "(docs/cookbook/gameplay.md \"Mist that moves out of your way\") M   more or less mist (a blanket, patches, wisps) B   throw a ball through it",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 66,
+   "functions": [
+    "Vec",
+    "camera.forward",
+    "camera.position",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "mist.at",
+    "mist.info",
+    "mist.push",
+    "mist.set",
+    "mood.set",
+    "physics.position",
+    "physics.remove",
+    "physics.sphere",
+    "physics.velocity",
+    "timer.Create"
+   ],
+   "tables": [
+    "Vec",
+    "camera",
+    "hook",
+    "input",
+    "mist",
+    "mood",
+    "physics",
+    "timer"
    ],
    "hooks": [
     "Think"
@@ -2202,6 +2244,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
@@ -2267,6 +2310,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/shading_rate",
@@ -2321,6 +2365,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
@@ -2377,6 +2422,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
@@ -2428,6 +2474,9 @@
   "loc": [
    "example:cookbook/recipes/languages"
   ],
+  "mist": [
+   "example:cookbook/recipes/mist"
+  ],
   "models": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
@@ -2439,6 +2488,7 @@
    "example:cookbook/recipes/editing"
   ],
   "mood": [
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/moods"
   ],
   "music": [
@@ -2475,6 +2525,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
@@ -2563,6 +2614,7 @@
    "example:cookbook/recipes/rain",
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
@@ -2616,6 +2668,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
@@ -2755,6 +2808,7 @@
   "camera.forward": [
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/roll_ball",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/compass",
    "example:cookbook/recipes/glass",
@@ -2773,6 +2827,7 @@
   ],
   "camera.position": [
    "example:cookbook/recipes/throw",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/sounds",
@@ -2899,6 +2954,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/living_sky",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
@@ -2962,6 +3018,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
    "example:cookbook/recipes/valley",
@@ -3004,6 +3061,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
@@ -3096,6 +3154,18 @@
   "loc.tr": [
    "example:cookbook/recipes/languages"
   ],
+  "mist.at": [
+   "example:cookbook/recipes/mist"
+  ],
+  "mist.info": [
+   "example:cookbook/recipes/mist"
+  ],
+  "mist.push": [
+   "example:cookbook/recipes/mist"
+  ],
+  "mist.set": [
+   "example:cookbook/recipes/mist"
+  ],
   "models.clips": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/stroll",
@@ -3144,6 +3214,7 @@
    "example:cookbook/recipes/moods"
   ],
   "mood.set": [
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/moods"
   ],
   "music.bar": [
@@ -3258,6 +3329,7 @@
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
@@ -3279,6 +3351,7 @@
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/zone_door",
@@ -3316,6 +3389,7 @@
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/bounce",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
@@ -3331,6 +3405,7 @@
    "example:cookbook/recipes/pet",
    "example:cookbook/recipes/roll_ball",
    "example:cookbook/recipes/explosion",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/pond"
@@ -3545,6 +3620,7 @@
   "timer.Create": [
    "example:cookbook/recipes/rain",
    "example:cookbook/recipes/launch_pad",
+   "example:cookbook/recipes/mist",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/compass",

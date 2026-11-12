@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 562,
+  "functions": 568,
   "documented": 562,
   "draft": 0,
-  "missing": 0
+  "missing": 6
  },
  "tables": [
   {
@@ -459,8 +459,8 @@
        "line": 61
       },
       {
-       "path": "docs/cookbook/recipes/rain.lua",
-       "line": 8
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 62
       }
      ]
     },
@@ -782,7 +782,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2441"
+      "engine/src/modules/ScriptBindings.cpp:2505"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -861,7 +861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2457"
+      "engine/src/modules/ScriptBindings.cpp:2521"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -3950,16 +3950,16 @@
        "line": 19
       },
       {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 48
+      },
+      {
        "path": "docs/cookbook/recipes/roll_ball.lua",
        "line": 17
       },
       {
        "path": "docs/cookbook/recipes/shooter.lua",
        "line": 25
-      },
-      {
-       "path": "docs/cookbook/recipes/sounds.lua",
-       "line": 38
       }
      ]
     },
@@ -4172,6 +4172,10 @@
       {
        "path": "docs/cookbook/recipes/glass.lua",
        "line": 19
+      },
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 27
       },
       {
        "path": "docs/cookbook/recipes/shooter.lua",
@@ -8249,6 +8253,135 @@
    ]
   },
   {
+   "id": "lua-table:mist",
+   "name": "mist",
+   "module": "",
+   "tip": "",
+   "doc": "",
+   "functions": [
+    {
+     "id": "lua:mist.at",
+     "name": "at",
+     "qualified": "mist.at",
+     "signature": "mist.at()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2254"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 65
+      }
+     ],
+     "review": "missing"
+    },
+    {
+     "id": "lua:mist.focus",
+     "name": "focus",
+     "qualified": "mist.focus",
+     "signature": "mist.focus()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2261"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    },
+    {
+     "id": "lua:mist.info",
+     "name": "info",
+     "qualified": "mist.info",
+     "signature": "mist.info()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2267"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 63
+      }
+     ],
+     "review": "missing"
+    },
+    {
+     "id": "lua:mist.off",
+     "name": "off",
+     "qualified": "mist.off",
+     "signature": "mist.off()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2242"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    },
+    {
+     "id": "lua:mist.push",
+     "name": "push",
+     "qualified": "mist.push",
+     "signature": "mist.push()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2248"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 25
+      }
+     ],
+     "review": "missing"
+    },
+    {
+     "id": "lua:mist.set",
+     "name": "set",
+     "qualified": "mist.set",
+     "signature": "mist.set()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2222"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 10
+      }
+     ],
+     "review": "missing"
+    }
+   ]
+  },
+  {
    "id": "lua-table:models",
    "name": "models",
    "module": "ScriptBindings",
@@ -9268,6 +9401,10 @@
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 8
+      },
       {
        "path": "docs/cookbook/recipes/moods.lua",
        "line": 17
@@ -12173,8 +12310,8 @@
        "line": 14
       },
       {
-       "path": "docs/cookbook/recipes/patrol.lua",
-       "line": 18
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 38
       }
      ]
     }
@@ -13027,7 +13164,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2259"
+      "engine/src/modules/ScriptBindings.cpp:2323"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -13066,7 +13203,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2303"
+      "engine/src/modules/ScriptBindings.cpp:2367"
      ],
      "stability": "stable",
      "examples": [
@@ -13093,7 +13230,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2294"
+      "engine/src/modules/ScriptBindings.cpp:2358"
      ],
      "stability": "stable",
      "errors": [
@@ -13246,7 +13383,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2223"
+      "engine/src/modules/ScriptBindings.cpp:2287"
      ],
      "stability": "stable"
     },
@@ -13274,7 +13411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2218"
+      "engine/src/modules/ScriptBindings.cpp:2282"
      ],
      "stability": "stable"
     },
@@ -13416,7 +13553,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2241"
+      "engine/src/modules/ScriptBindings.cpp:2305"
      ],
      "stability": "stable"
     },
@@ -13469,7 +13606,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2228"
+      "engine/src/modules/ScriptBindings.cpp:2292"
      ],
      "stability": "stable"
     },
@@ -13954,7 +14091,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2337"
+      "engine/src/modules/ScriptBindings.cpp:2401"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -13982,7 +14119,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2353"
+      "engine/src/modules/ScriptBindings.cpp:2417"
      ],
      "stability": "stable",
      "examples": [
@@ -14009,7 +14146,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2327"
+      "engine/src/modules/ScriptBindings.cpp:2391"
      ],
      "stability": "stable"
     },
@@ -14030,7 +14167,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2323"
+      "engine/src/modules/ScriptBindings.cpp:2387"
      ],
      "stability": "stable",
      "examples": [
@@ -14057,7 +14194,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2366"
+      "engine/src/modules/ScriptBindings.cpp:2430"
      ],
      "stability": "stable",
      "examples": [
@@ -14095,7 +14232,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2310"
+      "engine/src/modules/ScriptBindings.cpp:2374"
      ],
      "stability": "stable",
      "errors": [
@@ -22351,7 +22488,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2370"
+      "engine/src/modules/ScriptBindings.cpp:2434"
      ],
      "stability": "stable",
      "examples": [

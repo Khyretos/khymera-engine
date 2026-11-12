@@ -311,6 +311,7 @@ std::vector<SettingInfo> build() {
     amount(b, "graphics.weatherParticles", "Rain and snow", "How much falling rain and snow is drawn (0 = none).", KKE_FIELD(graphics.weatherParticles));
     amount(b, "graphics.weatherSurfaces", "Wet and snowy ground", "Puddles, wet shine and snow lying on the ground.", KKE_FIELD(graphics.weatherSurfaces));
     amount(b, "graphics.weatherClouds", "Clouds", "How many weather clouds are drawn.", KKE_FIELD(graphics.weatherClouds));
+    amount(b, "graphics.groundMist", "Ground mist", "How thick the low mist that parts round you is drawn (0 = none).", KKE_FIELD(graphics.groundMist));
     b.group("WATER");
     amount(b, "graphics.waterFoam", "Shore foam", "Foam where water meets the land.", KKE_FIELD(graphics.waterFoam));
     amount(b, "graphics.waterShore", "Wet banks and shallows", "Darker wet banks and see-through shallows.", KKE_FIELD(graphics.waterShore));
