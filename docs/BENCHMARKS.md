@@ -147,6 +147,7 @@ deterministic, and that's a bug.
 | `probes_instant_update_moving_lamp` | The same with one lamp carried about (its shadows tested again each frame) |
 | `fracture_bake_cube` | Voxelizing a 1 m cube at 10 cm and baking a Voronoi fracture (what spawning a breakable costs) |
 | `particle_fluid_2000` | One step of 2000 Position Based Fluids particles (the melt and lava budget) |
+| `voice_clean_noise_20ms` | The microphone cleaner's noise suppression (RNNoise) on one 20 ms frame; under 20 ms is real time, one microphone per player |
 | `audio_mix_32_voices` | 10 ms of output with 32 spatial voices and reverb; under 10 ms is real time |
 | `impact_synth_8_materials` | Synthesizing one impact sound for each default material |
 | `lua_think_50_hooks` | One `Think` hook fanned out to 50 Lua handlers |

@@ -21,6 +21,10 @@
 
 #include "kke/AudioMixer.h"
 #include "kke/RoomAcoustics.h"
+#if KKE_ENABLE_VOICE
+#include "kke/voice/VoiceCleaner.h"
+#include "kke/voice/VoiceCodec.h"
+#endif
 #if KKE_ENABLE_STEAM_AUDIO
 #include "kke/SteamAudioSpatializer.h"
 #endif
@@ -801,6 +805,28 @@ std::vector<Case> makeCases() {
             return double((*out)[0]);
         });
     } });
+
+#if KKE_ENABLE_VOICE
+    // The microphone cleaner's noise suppression alone (RNNoise): one 20 ms
+    // microphone frame, a fan's hum with a tone on top half of the time.
+    // Under 20 ms is real time; there is one microphone per player.
+    cases.push_back({ "voice_clean_noise_20ms", "Voice chat: noise suppression (RNNoise) on one 20 ms microphone frame", 400, [] {
+        kke::voice::VoiceCleaner::Settings settings;
+        settings.echoCancellation = false;
+        auto cleaner = std::make_shared<kke::voice::VoiceCleaner>(settings);
+        auto frame = std::make_shared<std::vector<float>>(size_t(kke::voice::kFrameSamples));
+        auto state = std::make_shared<std::pair<Lcg, int>>(Lcg{ 11u }, 0);
+        auto hum = std::make_shared<float>(0.0f);
+        return std::function<double()>([cleaner, frame, state, hum] {
+            const bool tone = (state->second++ / 50) % 2 == 1; // 1 s without, 1 s with
+            for (size_t i = 0; i < frame->size(); ++i) {
+                *hum = 0.9f * *hum + 0.03f * (state->first.next() * 2.0f - 1.0f);
+                (*frame)[i] = 0.25f * *hum + (tone ? 0.2f * std::sin(float(i) * 0.03f) : 0.0f);
+            }
+            return double(cleaner->process(frame->data(), nullptr));
+        });
+    } });
+#endif
 
 #if KKE_ENABLE_STEAM_AUDIO
     // The full path with Steam Audio's HRTF in place of the built-in
