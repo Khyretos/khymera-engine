@@ -199,7 +199,7 @@ just "it compiles."
 | Game UI      | [RmlUi](https://github.com/mikke89/RmlUi) 6.3 + FreeType | HTML/CSS-inspired UI; real Vulkan rendering incl. text/glyph textures — image-file textures (`<img>`) still stubbed |
 | Default fonts | [Noto Sans + Noto Color Emoji](https://github.com/googlei18n/noto-fonts) (OFL-1.1), bundled at `assets/fonts/` | fallback every game gets even without loading its own, including verified-working color emoji; see "Default fonts" section |
 | Data/manifests | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | `game.json` manifests, the marketplace index — see "Game folder convention & marketplace" |
-| Testing | [GoogleTest](https://github.com/google/googletest) 1.15.2 | unit tests for pure-logic code — see "Test suite & coverage" |
+| Testing | [GoogleTest](https://github.com/google/googletest) 1.18.0 | unit tests for pure-logic code — see "Test suite & coverage" |
 | Logging | [spdlog](https://github.com/gabime/spdlog) 1.17.0 | async, non-blocking, colored, formatted logging — see "Logging" |
 | Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `external/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KKE_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
 | Images       | [stb](https://github.com/nothings/stb)      | fetched, not consumed yet — no texture loading until there's a texture |

@@ -699,7 +699,7 @@ if(KKE_ENABLE_TESTS)
     FetchContent_Declare(
         googletest
         GIT_REPOSITORY https://github.com/google/googletest.git
-        GIT_TAG        v1.15.2
+        GIT_TAG        v1.18.0
         GIT_SHALLOW    TRUE
     )
     # Static, whatever RmlUi's BUILD_SHARED_LIBS=ON cache option says:
