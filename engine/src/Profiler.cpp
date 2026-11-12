@@ -200,11 +200,11 @@ const ___tracy_source_location_data* tracyLocation(const Profiler& p, uint32_t i
 Profiler::TracyZone Profiler::tracyBegin(uint32_t id) {
     if (this != &get()) return {};
     const TracyCZoneCtx ctx = ___tracy_emit_zone_begin(tracyLocation(*this, id), 1);
-    return { ctx.id, ctx.active };
+    return { ctx.id, ctx.active, ctx.connectionId };
 }
 
 void Profiler::tracyEnd(TracyZone zone) {
-    if (zone.active) ___tracy_emit_zone_end(TracyCZoneCtx{ zone.id, zone.active });
+    if (zone.active) ___tracy_emit_zone_end(TracyCZoneCtx{ zone.id, zone.active, zone.connection });
 }
 #else
 Profiler::TracyZone Profiler::tracyBegin(uint32_t) { return {}; }

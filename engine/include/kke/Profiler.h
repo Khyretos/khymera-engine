@@ -67,6 +67,9 @@ public:
     struct TracyZone {
         uint32_t id = 0;
         int32_t active = 0;
+        // Which viewer connection the zone began under (Tracy 0.15, on-demand
+        // mode): Tracy drops a zone end whose number is not the current one.
+        uint64_t connection = 0;
     };
     // A zone named after `id`, on the calling thread. Only the process-wide
     // profiler sends; other instances (tests) return an inactive zone.

@@ -216,9 +216,9 @@ counter covers VMA.
 ## Tracy: a live view (development builds)
 
 [Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in
-external/tracy, v0.11.1) is a second view of the same data while the game
+external/tracy, v0.15.0) is a second view of the same data while the game
 runs. Build with `-DKKE_ENABLE_TRACY=ON`, start the game, and connect Tracy's
-own viewer, version 0.11.1 (client and viewer must match), to localhost.
+own viewer, version 0.15.0 (client and viewer must match), to localhost.
 
 What it gets:
 
@@ -233,6 +233,12 @@ connects) and `TRACY_ONLY_LOCALHOST`. The option is off by default, and the
 build stops if it is on together with `KKE_SHIPPING`: a shipped game never
 opens Tracy's port. Without the option the hooks are `if constexpr` branches
 that compile to nothing.
+
+No CI job builds with the option on, so after a Tracy update check by hand:
+build with it on, connect the viewer (or `tracy-capture`, built from the same
+Tracy tag) and see that zones arrive, not only frames. Tracy 0.15 added a
+connection number to every zone handle; a handle that does not carry it
+compiles (as a warning) and connects, and every zone is silently dropped.
 
 Not sent to Tracy: its own GPU timeline (it needs a second query pool; the
 plots and our Perfetto GPU track cover it) and per-pointer memory events (our
