@@ -5,6 +5,8 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <cstring>
+#include <type_traits>
 #include <vector>
 
 // Plain shapes for kke_demo's level and props, vertex-coloured (the
@@ -23,5 +25,39 @@ void appendCylinder(const glm::mat4& m, float radius, float halfHeight, const gl
                     std::vector<uint32_t>& idx, bool bands = false);
 // The points of that cylinder's outline (for a convex hull body).
 std::vector<glm::vec3> cylinderPoints(float radius, float halfHeight, int sides = 12);
+
+// What a batch (one mesh of many loose things) was last built from, to
+// skip building it again while nothing it shows has moved (PF4: the
+// supply table's items cost 0.26 ms a frame lying still; the cars' mesh
+// can't use this, their wheels never quite come to rest). Add everything the mesh depends on (where each thing is, its
+// size and colour, which mesh it uses), then ask unchanged():
+//
+//   m_itemInputs.begin();
+//   for (...) m_itemInputs.add(w.transform(it.body));
+//   if (m_itemInputs.unchanged()) return; // the mesh on the GPU is still right
+//
+// Compared bit for bit, so anything that moved at all rebuilds.
+class BatchInputs {
+public:
+    void begin() { m_now.clear(); }
+    template <typename T> void add(const T& value) {
+        static_assert(std::is_trivially_copyable_v<T>, "BatchInputs::add: plain values only");
+        const size_t at = m_now.size();
+        m_now.resize(at + sizeof(T));
+        std::memcpy(m_now.data() + at, &value, sizeof(T));
+    }
+    // True when this is what the last call saw too. Remembers it either way.
+    bool unchanged() {
+        const bool same = m_built && m_now == m_last;
+        m_last.swap(m_now);
+        m_built = true;
+        return same;
+    }
+    void forget() { m_built = false; } // the next unchanged() says no
+
+private:
+    std::vector<unsigned char> m_now, m_last;
+    bool m_built = false;
+};
 
 } // namespace kke_showcase

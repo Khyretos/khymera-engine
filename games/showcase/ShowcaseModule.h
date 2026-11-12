@@ -14,6 +14,7 @@
 #include "kke/Buoyancy.h"
 #include "kke/Locomotion.h"
 #include "Flight.h" // games/flying_demo: the plane's flight model
+#include "Geometry.h"
 #include "LavaStation.h"
 #include "Layout.h"
 #include "kke/Ocean.h"
@@ -378,6 +379,7 @@ private:
     kke::ItemCatalog m_items;
     kke::Inventory m_inv{10, 6, 30.0f};
     std::map<std::string, ItemLook> m_looks;
+    BatchInputs m_itemInputs; // what batchItems() last built from
     std::vector<WorldItem> m_worldItems;
     kke::Equipment m_equipment;
     bool m_equipmentBuilt = false;

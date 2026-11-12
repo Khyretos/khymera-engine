@@ -159,6 +159,16 @@ and the numbers put side by side. The benchmark report
   "Where the time goes"; zones `Cloth.<part>` for all but `solve`), from `RigidBodyModule`
   and from a game with its own world (`RigidWorld::reportClothParts`);
   `KKE_CLOTH_TIMING=1` logs them every 60 updates.
+  kke_demo gives its own parts (PF4, `KKE_SHOWCASE_PART` in
+  `games/showcase/Parts.h`): `Showcase: lava step`, `carry`, `vehicles
+  step`, `fuses`, `floating bodies` (fixedUpdate) and `batch crates`,
+  `batch props`, `batch items`, `batch range`, `batch vehicles`,
+  `nature`, `dummies and effects`, `lava mesh`, `hud`, `menus and
+  actions`, `locomotion`, `animation`, `avatars`, `body IK`, `camera`,
+  `local players` (update), each also a capture zone (`Showcase.lava
+  step`, ...). `Showcase: lava, on its thread` is the lava station's
+  step on its own thread: not main-thread time, and not inside the
+  module's total.
 
 `benchmarks/profile.sh` runs the demos of `benchmarks/profile_suite.yaml`
 (the friends' suite plus the demos it leaves out), one per call, at a

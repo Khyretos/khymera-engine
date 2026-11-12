@@ -373,9 +373,20 @@ void ShowcaseModule::drawEquipped(kke::Pose& pose, const glm::mat4& toWorld) {
 void ShowcaseModule::batchItems() {
     static std::vector<kke::Vertex> v;
     static std::vector<uint32_t> idx;
+    const kke::RigidWorld& w = m_rigid->world();
+    // Nothing on the table or the ground moved since the last frame (the
+    // usual case): the mesh is still right.
+    m_itemInputs.begin();
+    for (const WorldItem& it : m_worldItems) {
+        const auto look = m_looks.find(it.id);
+        if (look == m_looks.end()) continue;
+        m_itemInputs.add(&look->second); // which mesh (m_looks never moves an entry)
+        m_itemInputs.add(look->second.v.size());
+        m_itemInputs.add(w.transform(it.body));
+    }
+    if (m_itemInputs.unchanged()) return;
     v.clear();
     idx.clear();
-    const kke::RigidWorld& w = m_rigid->world();
     for (const WorldItem& it : m_worldItems) {
         const auto look = m_looks.find(it.id);
         if (look == m_looks.end()) continue;

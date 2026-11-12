@@ -6,12 +6,18 @@
 
 #include "ShowcaseModule.h"
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/Picking.h"
+#include "kke/Renderer.h"
+#include "kke/Viewports.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/XrModule.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <exception>
 #include <string>
@@ -117,11 +123,36 @@ void ShowcaseModule::buildLava(std::vector<kke::Vertex>& v, std::vector<uint32_t
     m_lava = std::make_unique<LavaStation>(*m_app, kLavaCenter);
 }
 
+// The lava runs while someone is near AND has the basin in view (PF4:
+// from the spot the game starts at, the station is 14 m behind the
+// camera, and it cost 3.5 of the frame's 7.3 ms there for something not
+// on screen). Out of view it waits as it does out of range, and carries
+// on from where it was when a camera turns back to it. A headset (the
+// head turns on its own) and KKE_LAVA_UNSEEN=1 keep it running whenever
+// someone is near, as before.
 bool ShowcaseModule::lavaWatched() const {
-    auto near = [](const glm::vec3& p) { return glm::length(glm::vec2(p.x - kLavaCenter.x, p.z - kLavaCenter.z)) < kLavaWatchDistance; };
-    if (m_app->views().empty()) return near(m_app->camera().position);
+    static const bool unseenToo = [] {
+        const char* e = kke::dev::env("KKE_LAVA_UNSEEN");
+        return e && *e && *e != '0';
+    }();
+    bool anyView = unseenToo;
+    for (const kke::Module* m : m_app->modules())
+        if (const auto* xr = dynamic_cast<const kke::XrModule*>(m); xr && xr->active()) anyView = true;
+    // The basin, the block, the spout and the stream, with half a metre to spare.
+    const glm::vec3 lo = kLavaCenter + glm::vec3(-LavaStation::kHalf - 1.0f, -0.5f, -LavaStation::kHalf - 1.0f);
+    const glm::vec3 hi = kLavaCenter + glm::vec3(LavaStation::kHalf + 1.0f, 2.7f, LavaStation::kHalf + 1.5f);
+    const float windowAspect = m_app->renderer().aspectRatio();
+    auto watching = [&](const kke::Camera& c, const kke::ViewRect& rect) {
+        if (glm::length(glm::vec2(c.position.x - kLavaCenter.x, c.position.z - kLavaCenter.z)) >= kLavaWatchDistance) return false;
+        if (anyView) return true;
+        const float aspect = rect.h > 0.0f ? windowAspect * rect.w / rect.h : windowAspect;
+        // Culling only needs the planes: the engine's flipped Y would swap top and bottom, no more.
+        const glm::mat4 proj = glm::perspective(glm::radians(c.fovDegrees), std::max(aspect, 0.1f), c.nearPlane, c.farPlane);
+        return kke::Frustum::fromViewProj(proj * glm::lookAt(c.position, c.target, c.up)).intersectsAabb(lo, hi);
+    };
+    if (m_app->views().empty()) return watching(m_app->camera(), kke::ViewRect{});
     for (const kke::Application::View& view : m_app->views())
-        if (near(view.camera.position)) return true;
+        if (watching(view.camera, view.rect)) return true;
     return false;
 }
 

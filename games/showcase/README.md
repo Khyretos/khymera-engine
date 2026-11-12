@@ -71,6 +71,8 @@ are read in `ShowcaseModule::init` unless noted:
 | `KKE_CHARACTER=SK_Character_...` | Play as a Synty character, retargeted |
 | `KKE_LEFT_HANDED=1` | Mirror the keyboard bindings across the G/H line |
 | `KKE_STRESS_TEST=1` | Runs the 36 s stress test at start and quits when done |
+| `KKE_LAVA_THREAD=0` | The lava station steps inside the frame, not on its own thread (to compare; `=1` forces the thread) |
+| `KKE_LAVA_UNSEEN=1` | The lava station also runs while it is near but out of view |
 | `KKE_BENCH_DIR=dir` | Where the stress report goes (default `benchmark/`) |
 | `KKE_NET=host` / `KKE_NET=join:ADDRESS` | Host or join (read by `NetModule`) |
 | `KKE_DEMO_ONLINE=1` | Run it on a host and a guest: the host spawns a barrel; the guest asks for a crate, walks to it, lifts it, carries it, throws it and clears. Both log what they see (`online demo (host)`, `online: player 1 picked up body ...`) |
@@ -404,9 +406,9 @@ Each frame the engine calls, in this order:
 
 - `frameStart`: follows the game shell's menu (open or closed) and lets
   go of the mouse when it opens. It runs even while the game is paused.
-- `fixedUpdate` (60 Hz): the lava station, the moving platform and the
-  pool's buoyancy.
-- `update`: stress test, crate batch, lava mesh, HUD, crouch, input, the
+- `fixedUpdate` (60 Hz): the lava station (it hands the step to the
+  station's own thread), the moving platform and the pool's buoyancy.
+- `update`: stress test, crate batch, lava mesh upload, HUD, crouch, input, the
   scripted demos, `Locomotion::update`, animation, network state, other
   players' avatars, the model transform and IK, the camera, the split
   screen players, and the sun from the Lighting panel.
@@ -699,10 +701,25 @@ With one view, `kke::FluidSurfaceRenderer` draws a smooth screen-space
 surface. In split screen it draws `SphereImpostorRenderer` spheres
 instead, because the smooth surface is "made for the one main view".
 
-Two cost rules. The station only simulates while a camera is within 18 m
-(`lavaWatched`, checks every split-screen view): "a station nobody looks
-at costs nothing". And the lava runs locally on every machine, not over
-the network: "what it looks like isn't gameplay state".
+Three cost rules. The station only simulates while a camera is within
+18 m and has the basin in view (`lavaWatched`, checks every split-screen
+view): "a station nobody looks at costs nothing". Turn your back and it
+waits; look again and it carries on from where it was. (From the spot the
+game starts at it is 14 m behind you: before this rule it took 3.5 of the
+frame's 7.3 ms there, unseen.) `KKE_LAVA_UNSEEN=1`, or a VR headset,
+keeps it running whenever someone is near.
+
+It steps on its own thread, one fixed step behind the picture:
+`fixedUpdate` takes over the step the thread finished (a `Frame`: the
+particles and the block's mesh, copied out), notes what is in the basin
+now and sends the thread off on the next step. The game's frame never
+waits for the lava unless a frame is shorter than a lava step. One step
+(1/60 s) later is not visible, and nothing else in the game reads the
+lava. With one worker thread, on the web, or with `KKE_LAVA_THREAD=0` it
+steps inside `fixedUpdate` as before.
+
+And the lava runs locally on every machine, not over the network: "what
+it looks like isn't gameplay state".
 
 ### Course art and scenes
 
@@ -901,7 +918,7 @@ source folder to edit live. API: [SCRIPTING.md](../../docs/SCRIPTING.md).
   of two per crate. The comment on `batchCrates`: "~0.1 ms for 300 crates
   on one core; far cheaper than 600 draws".
 - **The lava costs nothing when nobody looks.** It simulates only within
-  18 m of a camera, uses 700 particles ("a quarter of melt_demo's: one
+  18 m of a camera that has it in view, on its own thread, uses 700 particles ("a quarter of melt_demo's: one
   station of many", citing [OPTIMIZATION.md](../../docs/OPTIMIZATION.md)
   rule 5) and coarser 4 cm particles.
 - **Lava is local, crates are the host's.** The lava's look is not

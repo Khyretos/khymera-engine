@@ -1,6 +1,7 @@
 #include "ShowcaseModule.h"
 #include "Geometry.h"
 #include "NetEvents.h"
+#include "Parts.h"
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
@@ -1110,11 +1111,23 @@ void ShowcaseModule::onNetEvent(uint16_t kind, uint8_t from, const std::vector<u
 void ShowcaseModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     // Local only: every machine runs its own lava (what it looks like
     // isn't gameplay state).
-    if (m_lava) m_lava->fixedUpdate(ctx.fixedDt, m_rigid->world(), lavaWatched());
-    carryStep(ctx.fixedDt);
-    stepRemoteCarries(ctx.fixedDt); // hosting: what the other players carry
-    stepVehicles(ctx.fixedDt);
-    tickFuses(ctx.fixedDt); // grenades and barrels (each machine its own range for now)
+    if (m_lava) {
+        KKE_SHOWCASE_PART(m_app, "lava step");
+        m_lava->fixedUpdate(ctx.fixedDt, m_rigid->world(), lavaWatched());
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "carry");
+        carryStep(ctx.fixedDt);
+        stepRemoteCarries(ctx.fixedDt); // hosting: what the other players carry
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "vehicles step");
+        stepVehicles(ctx.fixedDt);
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "fuses");
+        tickFuses(ctx.fixedDt); // grenades and barrels (each machine its own range for now)
+    }
     // Platform: back and forth, up and down.
     m_platformTime += ctx.fixedDt;
 #if KKE_ENABLE_NET
@@ -1122,6 +1135,7 @@ void ShowcaseModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
 #endif
     glm::vec3 p(-14.0f + 5.0f * std::sin(m_platformTime * 0.5f), 0.6f + 1.2f * (0.5f + 0.5f * std::sin(m_platformTime * 0.35f)), 6.0f);
     m_rigid->world().moveKinematic(m_platform, p, glm::quat(1, 0, 0, 0), ctx.fixedDt);
+    KKE_SHOWCASE_PART(m_app, "floating bodies");
     floatBodies(ctx.fixedDt);
 }
 
@@ -1129,17 +1143,32 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     m_fps = m_fps * 0.95f + (dt > 0.0f ? 1.0f / dt : 0.0f) * 0.05f;
     updateStressTest(dt);
-    batchCrates();
-    batchProps();
-    batchItems();
-    batchRange();
-    batchVehicles();
-    updateNature(dt);
-    batchNature();
-    updateDummies();
-    updateEffects(dt);
-    if (m_lava) m_lava->update();
-    updateHud();
+    {
+        // The loose things' meshes, rebuilt from where their bodies are.
+        { KKE_SHOWCASE_PART(m_app, "batch crates"); batchCrates(); }
+        { KKE_SHOWCASE_PART(m_app, "batch props"); batchProps(); }
+        { KKE_SHOWCASE_PART(m_app, "batch items"); batchItems(); }
+        { KKE_SHOWCASE_PART(m_app, "batch range"); batchRange(); }
+        { KKE_SHOWCASE_PART(m_app, "batch vehicles"); batchVehicles(); }
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "nature");
+        updateNature(dt);
+        batchNature();
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "dummies and effects");
+        updateDummies();
+        updateEffects(dt);
+    }
+    if (m_lava) {
+        KKE_SHOWCASE_PART(m_app, "lava mesh");
+        m_lava->update();
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "hud");
+        updateHud();
+    }
     kke::RigidWorld& w = m_rigid->world();
 
     // Crouch: a 1.0 m capsule. Standing up waits until there's headroom.
@@ -1150,12 +1179,15 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     m_rig.settings.pivotHeight += (target - m_rig.settings.pivotHeight) * std::min(1.0f, 10.0f * dt);
     m_rig.settings.eyeHeight = m_rig.settings.pivotHeight + 0.15f;
 
-    updateSpawnMenu(dt);
-    updateInventory(dt);
-    updateMap(dt);
-    readActions(dt);
-    if (m_toastTime > 0.0f && kke::tickDown(m_toastTime, dt)) toast("");
-    updateEngineSound(dt);
+    {
+        KKE_SHOWCASE_PART(m_app, "menus and actions");
+        updateSpawnMenu(dt);
+        updateInventory(dt);
+        updateMap(dt);
+        readActions(dt);
+        if (m_toastTime > 0.0f && kke::tickDown(m_toastTime, dt)) toast("");
+        updateEngineSound(dt);
+    }
     if (m_ride != Ride::None) {
         // Riding: no walking; the camera chases the car or the plane.
         updateRide(dt);
@@ -1285,7 +1317,10 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     // First person, or aiming: the body turns with the view.
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson || m_aimWanted) m_loco->setFacing(m_rig.forward());
     const kke::Locomotion::State before = m_loco->state();
-    if (!stepNetPlayer(in, dt)) m_loco->update(in, m_demoParkourFrozen ? 0.0f : dt);
+    {
+        KKE_SHOWCASE_PART(m_app, "locomotion");
+        if (!stepNetPlayer(in, dt)) m_loco->update(in, m_demoParkourFrozen ? 0.0f : dt);
+    }
     if (m_autopilot && m_loco->state() != before &&
         (m_loco->state() == kke::Locomotion::State::Vault || m_loco->state() == kke::Locomotion::State::Climb)) {
         const kke::Locomotion::Obstacle& o = m_loco->lastObstacle();
@@ -1311,10 +1346,17 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     m_facing = m_rig.mode == kke::CameraRig::Mode::FirstPerson || m_aimWanted ? m_rig.yaw : m_loco->facingYaw();
     if (feet.y < -20.0f) m_loco->teleport(m_spawn); // fell out of the world
 
-    updateAnimation(dt);
+    {
+        KKE_SHOWCASE_PART(m_app, "animation");
+        updateAnimation(dt);
+    }
     sendNetState(feet);
-    updateAvatars(dt);
+    {
+        KKE_SHOWCASE_PART(m_app, "avatars");
+        updateAvatars(dt);
+    }
     if (m_charInstance) {
+        KKE_SHOWCASE_PART(m_app, "body IK");
         // Turn the model so it faces -Z (UAL's mannequin already does;
         // Synty characters face +Z), then like the rig at yaw 0.
         glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), drawFeet), glm::radians(m_modelYaw - m_facing), glm::vec3(0, 1, 0));
@@ -1336,10 +1378,13 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         float& cur = m_rig.settings.shoulderOffset;
         cur += (shoulder - cur) * (1.0f - std::exp(-8.0f * dt));
     }
-    m_rig.update(dt, drawFeet, [&w](const glm::vec3& from, const glm::vec3& d, float maxD) {
-        auto h = w.raycast(from, d, maxD);
-        return h.hit ? h.distance : maxD;
-    }, m_app->camera());
+    {
+        KKE_SHOWCASE_PART(m_app, "camera");
+        m_rig.update(dt, drawFeet, [&w](const glm::vec3& from, const glm::vec3& d, float maxD) {
+            auto h = w.raycast(from, d, maxD);
+            return h.hit ? h.distance : maxD;
+        }, m_app->camera());
+    }
     if (m_shake > 0.01f) {
         // A blast nearby shakes the view (a few cm, fast).
         kke::Camera& cam = m_app->camera();
@@ -1348,6 +1393,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         cam.position += j;
         cam.target += j * 0.5f;
     }
+    KKE_SHOWCASE_PART(m_app, "local players");
     updateLocalPlayers(dt);
     applyLighting();
 }
@@ -1760,7 +1806,8 @@ void ShowcaseModule::renderUi() {
     }
     if (m_lava && ImGui::CollapsingHeader("Lava")) {
         ImGui::Text("Block: %s, %.0f %% left", m_lava->blockName(), static_cast<double>(m_lava->blockLeft() * 100.0f));
-        ImGui::Text("Liquid: %zu / %zu particles, %.2f ms a step", m_lava->particles(), m_lava->budget(), m_lava->stepMs());
+        ImGui::Text("Liquid: %zu / %zu particles, %.2f ms a step (%s)", m_lava->particles(), m_lava->budget(), m_lava->stepMs(),
+                    m_lava->threaded() ? "on its own thread" : "inside the frame");
         if (ImGui::Button("Next block")) m_lava->next();
         ImGui::TextDisabled("Runs only while a camera is within 18 m.");
     }

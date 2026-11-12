@@ -186,6 +186,10 @@ private:
     glm::vec3 center(int x, int y, int z) const { return m_origin + (glm::vec3(x, y, z) + 0.5f) * m_cell; }
     float at(const std::vector<float>& f, int x, int y, int z) const;
     float trilinear(const std::vector<float>& f, const glm::vec3& p) const;
+    // The outward normal at `p` (grid space) from the distance field;
+    // false (and straight up) outside the grid. signedDistance() without
+    // the distance: the mesh only wants the normal.
+    bool distanceNormal(const glm::vec3& p, glm::vec3& normal) const;
 
     glm::ivec3 m_dims;
     glm::vec3 m_origin;
@@ -230,6 +234,11 @@ private:
     std::vector<glm::vec3> m_meshPos, m_meshNrm;
     std::vector<float> m_meshGlow;
     std::vector<uint32_t> m_meshIdx;
+    // rebuildMesh()'s working memory, kept between rebuilds: the density
+    // padded by one empty sample a side, the vertex on each lattice edge
+    // (7 edge directions a lattice point) and the edge of each vertex.
+    std::vector<float> m_meshField;
+    std::vector<uint32_t> m_meshEdge, m_meshEdgeOf;
 };
 
 } // namespace kke

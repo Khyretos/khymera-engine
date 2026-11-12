@@ -97,10 +97,18 @@ void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std:
     m_lo = glm::vec3(1e30f);
     m_hi = glm::vec3(-1e30f);
     glm::vec3 sum(0.0f);
+    // Runs of vertices share a colour (a crate's side, a cold block): the
+    // three pow() are worked out once a run, a third of this loop's time
+    // for the lava station's block (PF4). Same sum, same order.
+    glm::vec3 lastColor(-1.0f), lastLinear(0.0f);
     for (const Vertex& v : vertices) {
         m_lo = glm::min(m_lo, v.position);
         m_hi = glm::max(m_hi, v.position);
-        sum += glm::pow(glm::max(v.color, glm::vec3(0.0f)), glm::vec3(2.2f)); // sRGB vertex colours
+        if (v.color != lastColor) {
+            lastColor = v.color;
+            lastLinear = glm::pow(glm::max(v.color, glm::vec3(0.0f)), glm::vec3(2.2f)); // sRGB vertex colours
+        }
+        sum += lastLinear;
     }
     m_color = vertices.empty() ? glm::vec3(1.0f) : sum / static_cast<float>(vertices.size());
     if (vertices.empty()) m_lo = m_hi = glm::vec3(0.0f);

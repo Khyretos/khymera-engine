@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <unordered_map>
 
 namespace kke {
 
@@ -103,10 +102,30 @@ float MeltVolume::trilinear(const std::vector<float>& f, const glm::vec3& p) con
     glm::vec3 g = (p - m_origin) / m_cell - 0.5f; // voxel-centre lattice coordinates
     glm::ivec3 i = glm::ivec3(glm::floor(g));
     glm::vec3 t = g - glm::vec3(i);
-    float c000 = at(f, i.x, i.y, i.z), c100 = at(f, i.x + 1, i.y, i.z);
-    float c010 = at(f, i.x, i.y + 1, i.z), c110 = at(f, i.x + 1, i.y + 1, i.z);
-    float c001 = at(f, i.x, i.y, i.z + 1), c101 = at(f, i.x + 1, i.y, i.z + 1);
-    float c011 = at(f, i.x, i.y + 1, i.z + 1), c111 = at(f, i.x + 1, i.y + 1, i.z + 1);
+    float c000, c100, c010, c110, c001, c101, c011, c111;
+    if (i.x >= 0 && i.y >= 0 && i.z >= 0 && i.x + 1 < m_dims.x && i.y + 1 < m_dims.y && i.z + 1 < m_dims.z) {
+        // All eight samples inside the grid (nearly every call): read them
+        // straight from two rows of two layers, no bounds test each (PF4).
+        const size_t sy = static_cast<size_t>(m_dims.x), sz = sy * static_cast<size_t>(m_dims.y);
+        const float* c = f.data() + idx(i.x, i.y, i.z);
+        c000 = c[0];
+        c100 = c[1];
+        c010 = c[sy];
+        c110 = c[sy + 1];
+        c001 = c[sz];
+        c101 = c[sz + 1];
+        c011 = c[sz + sy];
+        c111 = c[sz + sy + 1];
+    } else {
+        c000 = at(f, i.x, i.y, i.z);
+        c100 = at(f, i.x + 1, i.y, i.z);
+        c010 = at(f, i.x, i.y + 1, i.z);
+        c110 = at(f, i.x + 1, i.y + 1, i.z);
+        c001 = at(f, i.x, i.y, i.z + 1);
+        c101 = at(f, i.x + 1, i.y, i.z + 1);
+        c011 = at(f, i.x, i.y + 1, i.z + 1);
+        c111 = at(f, i.x + 1, i.y + 1, i.z + 1);
+    }
     float x00 = c000 + (c100 - c000) * t.x, x10 = c010 + (c110 - c010) * t.x;
     float x01 = c001 + (c101 - c001) * t.x, x11 = c011 + (c111 - c011) * t.x;
     float y0 = x00 + (x10 - x00) * t.y, y1 = x01 + (x11 - x01) * t.y;
@@ -264,13 +283,12 @@ void MeltVolume::rebuildDistance() {
     m_distanceDirty = false;
 }
 
-float MeltVolume::signedDistance(const glm::vec3& world, glm::vec3& normal) const {
-    const glm::vec3 p = toLocal(world);
+bool MeltVolume::distanceNormal(const glm::vec3& p, glm::vec3& normal) const {
     // Cheap reject outside the grid (plus a cell of margin).
     glm::vec3 lo = m_origin - m_cell, hi = m_origin + glm::vec3(m_dims) * m_cell + m_cell;
     if (glm::any(glm::lessThan(p, lo)) || glm::any(glm::greaterThan(p, hi)) || m_distance.empty()) {
         normal = glm::vec3(0, 1, 0);
-        return 1e9f;
+        return false;
     }
     const float e = m_cell * 0.5f;
     glm::vec3 grad(trilinear(m_distance, p + glm::vec3(e, 0, 0)) - trilinear(m_distance, p - glm::vec3(e, 0, 0)),
@@ -279,7 +297,12 @@ float MeltVolume::signedDistance(const glm::vec3& world, glm::vec3& normal) cons
     float len = glm::length(grad);
     normal = len > 1e-6f ? grad / len : glm::vec3(0, 1, 0);
     if (m_posed) normal = glm::normalize(glm::mat3(m_toWorld) * normal);
-    return trilinear(m_distance, p);
+    return true;
+}
+
+float MeltVolume::signedDistance(const glm::vec3& world, glm::vec3& normal) const {
+    const glm::vec3 p = toLocal(world);
+    return distanceNormal(p, normal) ? trilinear(m_distance, p) : 1e9f;
 }
 
 size_t MeltVolume::step(float dt, ParticleFluid& fluid) {
@@ -846,31 +869,57 @@ bool MeltVolume::rebuildMesh() {
     m_meshNrm.clear();
     m_meshGlow.clear();
     m_meshIdx.clear();
+    m_meshEdgeOf.clear();
     const float iso = 0.5f;
     // Sample lattice = voxel centres, padded by one empty sample each side
     // so the surface closes. Lattice point (i,j,k) in [-1, dims].
+    //
+    // PF4 (same mesh, vertex for vertex, as before; 2.3x faster, see
+    // docs/OPTIMIZATION.md entry 65):
+    //  - The density is copied once into a padded grid (m_meshField), so
+    //    a cell's eight corners are eight plain reads, and a cell with no
+    //    surface (most of them) is left after those.
+    //  - The vertex on an edge is found in a flat table, not a hash map:
+    //    one slot per lattice point and edge direction. The split of a
+    //    cube into six tetrahedra below only has edges along +x, +y, +z,
+    //    the three face diagonals and the body diagonal, all from the
+    //    lower point: 7 directions, numbered dx + 2 dy + 4 dz - 1. A slot
+    //    is valid when the vertex it names says it sits on that edge
+    //    (m_meshEdgeOf), so the table is never cleared (the "sparse set"
+    //    of Briggs and Torczon, "An efficient representation for sparse
+    //    sets", 1993).
+    //  - The normal reads the distance field directly (distanceNormal),
+    //    without the distance itself, which nothing here used.
     const glm::ivec3 L = m_dims + 2;
-    auto lid = [&](int x, int y, int z) { return (static_cast<uint64_t>(z + 1) * static_cast<uint64_t>(L.y) + (static_cast<uint64_t>(y + 1))) * static_cast<uint64_t>(L.x) + (static_cast<uint64_t>(x + 1)); };
-    std::unordered_map<uint64_t, uint32_t> edgeVert;
-    edgeVert.reserve(4096);
+    const size_t lx = static_cast<size_t>(L.x), lxy = lx * static_cast<size_t>(L.y);
+    const size_t points = lxy * static_cast<size_t>(L.z);
+    auto lid = [&](int x, int y, int z) { return static_cast<uint32_t>(static_cast<size_t>(z + 1) * lxy + static_cast<size_t>(y + 1) * lx + static_cast<size_t>(x + 1)); };
+    m_meshField.assign(points, 0.0f);
+    for (int z = 0; z < m_dims.z; ++z)
+        for (int y = 0; y < m_dims.y; ++y) std::copy_n(m_density.data() + idx(0, y, z), m_dims.x, m_meshField.data() + lid(0, y, z));
+    constexpr size_t kEdgeDirections = 7;
+    if (m_meshEdge.size() != points * kEdgeDirections) m_meshEdge.assign(points * kEdgeDirections, 0);
+    const float* field = m_meshField.data();
     const float meltSpan = std::max(1.0f, m_material.meltingPoint - m_startTemperature);
-    auto vertexOnEdge = [&](const glm::ivec3& a, const glm::ivec3& b) -> uint32_t {
-        uint64_t ka = lid(a.x, a.y, a.z), kb = lid(b.x, b.y, b.z);
-        uint64_t key = ka < kb ? (ka << 32) | kb : (kb << 32) | ka;
-        auto it = edgeVert.find(key);
-        if (it != edgeVert.end()) return it->second;
-        float fa = at(m_density, a.x, a.y, a.z), fb = at(m_density, b.x, b.y, b.z);
+    // a, b: lattice points (as cells, -1 .. dims); ka, kb: the same as lid().
+    auto vertexOnEdge = [&](const glm::ivec3& a, uint32_t ka, const glm::ivec3& b, uint32_t kb) -> uint32_t {
+        const glm::ivec3 d = ka < kb ? b - a : a - b; // from the lower point: 0 or 1 each
+        const size_t slot = static_cast<size_t>(std::min(ka, kb)) * kEdgeDirections + static_cast<size_t>(d.x + 2 * d.y + 4 * d.z - 1);
+        const uint32_t seen = m_meshEdge[slot];
+        if (seen < m_meshEdgeOf.size() && m_meshEdgeOf[seen] == slot) return seen;
+        float fa = field[ka], fb = field[kb];
         float t = std::fabs(fb - fa) > 1e-6f ? (iso - fa) / (fb - fa) : 0.5f;
         glm::vec3 pa = center(a.x, a.y, a.z), pb = center(b.x, b.y, b.z);
         glm::vec3 p = pa + (pb - pa) * std::clamp(t, 0.0f, 1.0f);
         glm::vec3 n;
-        signedDistance(p, n);
+        distanceNormal(toLocal(p), n);
         uint32_t id = static_cast<uint32_t>(m_meshPos.size());
         m_meshPos.push_back(p);
         m_meshNrm.push_back(n);
         float temp = std::max(at(m_temp, a.x, a.y, a.z), at(m_temp, b.x, b.y, b.z));
         m_meshGlow.push_back(std::clamp((temp - m_startTemperature) / meltSpan, 0.0f, 1.0f));
-        edgeVert.emplace(key, id);
+        m_meshEdge[slot] = id;
+        m_meshEdgeOf.push_back(static_cast<uint32_t>(slot));
         return id;
     };
     auto emitTri = [&](uint32_t a, uint32_t b, uint32_t c, const glm::vec3& outward) {
@@ -880,18 +929,26 @@ bool MeltVolume::rebuildMesh() {
     };
     static const int kCorner[8][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { 1, 0, 1 }, { 1, 1, 1 }, { 0, 1, 1 } };
     static const int kTets[6][4] = { { 0, 1, 2, 6 }, { 0, 2, 3, 6 }, { 0, 3, 7, 6 }, { 0, 7, 4, 6 }, { 0, 4, 5, 6 }, { 0, 5, 1, 6 } };
+    uint32_t cornerStep[8]; // from a cell's first corner to each of its eight, in the padded grid
+    for (int k = 0; k < 8; ++k) cornerStep[k] = static_cast<uint32_t>(static_cast<size_t>(kCorner[k][2]) * lxy + static_cast<size_t>(kCorner[k][1]) * lx + static_cast<size_t>(kCorner[k][0]));
     for (int z = -1; z < m_dims.z; ++z)
-        for (int y = -1; y < m_dims.y; ++y)
-            for (int x = -1; x < m_dims.x; ++x) {
+        for (int y = -1; y < m_dims.y; ++y) {
+            uint32_t base = lid(-1, y, z);
+            for (int x = -1; x < m_dims.x; ++x, ++base) {
                 float f[8];
-                glm::ivec3 c[8];
                 int inside = 0;
                 for (int k = 0; k < 8; ++k) {
-                    c[k] = glm::ivec3(x + kCorner[k][0], y + kCorner[k][1], z + kCorner[k][2]);
-                    f[k] = at(m_density, c[k].x, c[k].y, c[k].z);
+                    f[k] = field[base + cornerStep[k]];
                     inside += f[k] > iso;
                 }
                 if (inside == 0 || inside == 8) continue;
+                glm::ivec3 c[8];
+                uint32_t id[8];
+                for (int k = 0; k < 8; ++k) {
+                    c[k] = glm::ivec3(x + kCorner[k][0], y + kCorner[k][1], z + kCorner[k][2]);
+                    id[k] = base + cornerStep[k];
+                }
+                auto edge = [&](int a, int b) { return vertexOnEdge(c[a], id[a], c[b], id[b]); };
                 for (const auto& tet : kTets) {
                     int in[4], out[4], ni = 0, no = 0;
                     for (int k = 0; k < 4; ++k) (f[tet[k]] > iso ? in[ni++] : out[no++]) = tet[k];
@@ -903,15 +960,23 @@ bool MeltVolume::rebuildMesh() {
                     if (ni == 1 || ni == 3) {
                         int apex = ni == 1 ? in[0] : out[0];
                         const int* others = ni == 1 ? out : in;
-                        emitTri(vertexOnEdge(c[apex], c[others[0]]), vertexOnEdge(c[apex], c[others[1]]), vertexOnEdge(c[apex], c[others[2]]), outward);
+                        // One at a time, last first: a new vertex's number is its
+                        // place in the list, and this is the order GCC made them in
+                        // when all three were arguments of one call (any order was
+                        // allowed there; now every compiler numbers them alike).
+                        const uint32_t vc = edge(apex, others[2]);
+                        const uint32_t vb = edge(apex, others[1]);
+                        const uint32_t va = edge(apex, others[0]);
+                        emitTri(va, vb, vc, outward);
                     } else {
-                        uint32_t a = vertexOnEdge(c[in[0]], c[out[0]]), b = vertexOnEdge(c[in[0]], c[out[1]]);
-                        uint32_t d = vertexOnEdge(c[in[1]], c[out[1]]), e = vertexOnEdge(c[in[1]], c[out[0]]);
+                        uint32_t a = edge(in[0], out[0]), b = edge(in[0], out[1]);
+                        uint32_t d = edge(in[1], out[1]), e = edge(in[1], out[0]);
                         emitTri(a, b, d, outward);
                         emitTri(a, d, e, outward);
                     }
                 }
             }
+        }
     return true;
 }
 

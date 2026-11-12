@@ -1,6 +1,8 @@
 #include "LavaStation.h"
 
 #include "kke/Application.h"
+#include "kke/BenchRecorder.h"
+#include "kke/DevTools.h"
 #include "kke/Profiler.h"
 
 #include <algorithm>
@@ -63,22 +65,99 @@ float boxDistance(const kke::RigidWorld::BodyBox& b, const glm::vec3& p, glm::ve
 } // namespace
 
 LavaStation::LavaStation(kke::Application& app, const glm::vec3& center) : m_app(app), m_center(center) {
-    m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);
     m_surface->settings().blurWorldRadius = kRadius * 2.5f;
     m_surface->settings().depthFalloff = kRadius * 2.0f;
     m_blockMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
     reset();
+    fillFrame();
+    show();
+    // Its own thread when the PC has cores to spare (the governor's
+    // share, docs/RESOURCES.md); KKE_LAVA_THREAD=0 or 1 says so by hand.
+    bool own = app.resourceBudget().workerThreads >= 2;
+#ifdef __EMSCRIPTEN__
+    own = false; // the web build has one thread
+#endif
+    if (const char* e = kke::dev::env("KKE_LAVA_THREAD"); e && *e) own = *e != '0';
+    if (own) m_thread = std::thread([this] { threadLoop(); });
 }
 
-LavaStation::~LavaStation() = default;
+LavaStation::~LavaStation() {
+    if (!m_thread.joinable()) return;
+    {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_stop = true;
+    }
+    m_wake.notify_one();
+    m_thread.join();
+}
 
-const char* LavaStation::blockName() const { return kPresets[m_preset].name; }
+const char* LavaStation::blockName() const { return kPresets[m_shown.preset].name; }
+size_t LavaStation::budget() const { return kMaxParticles; }
 
 void LavaStation::next() {
+    waitForStep();
+    m_stepWaiting = false; // a step of the block that is going away
     m_preset = (m_preset + 1) % kPresetCount;
     reset();
+    fillFrame();
+    show();
+}
+
+void LavaStation::threadLoop() {
+    std::unique_lock<std::mutex> lock(m_mutex);
+    for (;;) {
+        m_wake.wait(lock, [this] { return m_stepping || m_stop; });
+        if (m_stop) return;
+        const float dt = m_stepDt;
+        lock.unlock();
+        simulate(dt);
+        lock.lock();
+        m_stepping = false;
+        m_finished.notify_one();
+    }
+}
+
+void LavaStation::waitForStep() {
+    if (!m_thread.joinable()) return;
+    std::unique_lock<std::mutex> lock(m_mutex);
+    m_finished.wait(lock, [this] { return !m_stepping; });
+}
+
+// What the drawing needs of the liquid and the block, copied out (the
+// next step changes them while this one is on screen).
+void LavaStation::fillFrame() {
+    Frame& f = m_next;
+    f.positions = m_fluid->positions();
+    f.temperatures = m_fluid->temperatures();
+    f.materials = m_fluid->materials();
+    f.preset = m_preset;
+    f.blockLeft = m_block->solidFraction();
+    f.meshChanged = m_block->rebuildMesh();
+    if (!f.meshChanged) return;
+    const Preset& p = kPresets[m_preset];
+    const auto& pos = m_block->meshPositions();
+    const auto& nrm = m_block->meshNormals();
+    const auto& glow = m_block->meshGlow();
+    f.vertices.resize(pos.size());
+    for (size_t i = 0; i < pos.size(); ++i) {
+        // Near melting: metal glows, everything else looks wet.
+        const glm::vec3 color = p.incandescent ? p.solidColor : glm::mix(p.solidColor, p.liquidColor, glow[i] * 0.6f);
+        f.vertices[i] = kke::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
+    }
+    f.indices = m_block->meshIndices();
+}
+
+void LavaStation::show() {
+    const bool keepMesh = !m_next.meshChanged; // no new mesh this step: the one shown stays
+    if (keepMesh) {
+        m_next.vertices.swap(m_shown.vertices);
+        m_next.indices.swap(m_shown.indices);
+    }
+    std::swap(m_shown, m_next);
+    if (m_shown.meshChanged) m_uploadMesh = true;
+    m_stepMs = m_stepMs * 0.9 + m_shown.stepMs * 0.1;
 }
 
 void LavaStation::reset() {
@@ -94,7 +173,10 @@ void LavaStation::reset() {
     fp.friction = 0.02f;
     fp.substeps = 2; // the 1.5 m drop reaches ~6 m/s: 120 Hz keeps it from tunnelling
     m_fluid = std::make_unique<kke::ParticleFluid>(fp, kMaxParticles);
-    m_fluid->setTaskPool(m_pool.get());
+    // No task pool: 700 particles are too few to share out. Handing each
+    // pass's 350-particle halves to other threads cost more than it saved
+    // (0.74-0.83 ms a step on four cloud cores against 0.60 on one, PF4),
+    // and gives the same liquid bit for bit.
     kke::FluidMaterial lava;
     lava.viscosityHot = 0.03f;
     lava.viscosityCold = 0.15f;
@@ -141,8 +223,15 @@ void LavaStation::reset() {
 }
 
 void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near) {
+    // The step sent off last time: done long ago unless the frame was
+    // shorter than the step (then this waits for the rest of it).
+    waitForStep();
+    if (m_stepWaiting) {
+        m_stepWaiting = false;
+        show();
+        if (kke::BenchRecorder* bench = m_app.benchmark()) bench->addPart("Showcase: lava, on its thread", m_shown.stepMs);
+    }
     if (!near) return; // frozen until someone comes to look
-    const kke::Stopwatch sw;
 
     // What's in the basin this step (colliders read these).
     m_bodies.clear();
@@ -157,6 +246,22 @@ void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near)
         m_characters.push_back({ feet + glm::vec3(0.0f, r, 0.0f), feet + glm::vec3(0.0f, std::max(r, h - r), 0.0f), r });
     }
 
+    if (m_thread.joinable()) {
+        {
+            const std::lock_guard<std::mutex> lock(m_mutex);
+            m_stepDt = dt;
+            m_stepping = true;
+        }
+        m_stepWaiting = true;
+        m_wake.notify_one();
+        return;
+    }
+    simulate(dt);
+    show();
+}
+
+void LavaStation::simulate(float dt) {
+    const kke::Stopwatch sw;
     const bool full = m_fluid->size() >= m_fluid->capacity();
     if (!full && m_doneFor <= 0.0f) {
         // A stream ~8 cm wide from a spout 1.5 m up, off to one side of
@@ -176,32 +281,27 @@ void LavaStation::fixedUpdate(float dt, const kke::RigidWorld& world, bool near)
     // next block.
     if (full || m_block->solidFraction() < 0.03f) {
         m_doneFor += dt;
-        if (m_doneFor > kNextAfter) next();
+        if (m_doneFor > kNextAfter) {
+            m_preset = (m_preset + 1) % kPresetCount;
+            reset();
+        }
     }
-    m_stepMs = m_stepMs * 0.9 + sw.ms() * 0.1;
+    fillFrame();
+    m_next.stepMs = sw.ms();
 }
 
 void LavaStation::update() {
-    if (!m_block->rebuildMesh()) return;
-    const Preset& p = kPresets[m_preset];
-    const auto& pos = m_block->meshPositions();
-    const auto& nrm = m_block->meshNormals();
-    const auto& glow = m_block->meshGlow();
-    std::vector<kke::Vertex> v(pos.size());
-    for (size_t i = 0; i < pos.size(); ++i) {
-        // Near melting: metal glows, everything else looks wet.
-        const glm::vec3 color = p.incandescent ? p.solidColor : glm::mix(p.solidColor, p.liquidColor, glow[i] * 0.6f);
-        v[i] = kke::Vertex{ pos[i], color, nrm[i], glm::vec2(p.incandescent ? glow[i] * 0.8f : 0.0f, 0.0f) };
-    }
-    m_blockMesh->upload(v, m_block->meshIndices());
+    if (!m_uploadMesh) return;
+    m_uploadMesh = false;
+    m_blockMesh->upload(m_shown.vertices, m_shown.indices);
 }
 
 // Particle colours from material and temperature (both drawing paths).
 void LavaStation::prepass(const kke::PrepassContext& ctx) {
-    const Preset& p = kPresets[m_preset];
-    const auto& pos = m_fluid->positions();
-    const auto& temp = m_fluid->temperatures();
-    const auto& mat = m_fluid->materials();
+    const Preset& p = kPresets[m_shown.preset];
+    const auto& pos = m_shown.positions;
+    const auto& temp = m_shown.temperatures;
+    const auto& mat = m_shown.materials;
     m_sphereScratch.resize(pos.size());
     for (size_t i = 0; i < pos.size(); ++i) {
         kke::SphereImpostorRenderer::Sphere& s = m_sphereScratch[i];
@@ -228,7 +328,7 @@ void LavaStation::prepass(const kke::PrepassContext& ctx) {
 }
 
 void LavaStation::render(const kke::RenderContext& ctx) {
-    const Preset& p = kPresets[m_preset];
+    const Preset& p = kPresets[m_shown.preset];
     m_blockMesh->draw(ctx, glm::mat4(1.0f), p.incandescent ? 0.8f : 0.0f, p.incandescent ? 0.35f : 0.25f);
     // The smooth surface is screen-space, made for the one main view;
     // split screen draws the particles as spheres.
