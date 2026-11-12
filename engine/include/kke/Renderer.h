@@ -404,6 +404,9 @@ public:
     void enableCapture();
     bool canCapture() const;
     void requestCapture(uint64_t tag);
+    // The seconds beginFrame() spent copying finished captures out of GPU memory since the
+    // last call (0 when none arrived): the frame-rate readout leaves them out (kke/FpsCounter.h).
+    double takeCaptureSeconds() { return std::exchange(m_captureSeconds, 0.0); }
     // VR (kke/modules/XrModule.h): with a size set, the frame is no longer
     // drawn at the window's size. The 3D scene and its tone map go into an
     // image of `extent` (both eyes side by side, at the headset's own
@@ -614,6 +617,7 @@ private:
     void recordFrameGeneration(VkCommandBuffer cmd);
     void pacePresent(); // between the generated picture's present and this frame's
     std::vector<FrameCapture> m_captured;
+    double m_captureSeconds = 0.0;
     void recordCapture(VkCommandBuffer cmd);
     void collectCapture(uint32_t frame);
     float m_lastGpuFrameTimeMs = -1.0f;

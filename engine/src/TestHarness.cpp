@@ -1,6 +1,9 @@
 #include "kke/TestHarness.h"
 
+#include "kke/Log.h"
+
 #include <nlohmann/json.hpp>
+#include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
 
 #include <algorithm>
 #include <bit>
@@ -367,6 +370,84 @@ std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std:
     }
     std::stable_sort(plan.begin(), plan.end(), [](const ShotPlan& a, const ShotPlan& b) { return a.frame < b.frame; });
     return plan;
+}
+
+ShotWriter::ShotWriter(int threads) : m_threadCount(std::clamp(threads, 0, 16)) {}
+
+ShotWriter::~ShotWriter() { finish(); }
+
+int ShotWriter::defaultThreads(unsigned cores) { return static_cast<int>(std::clamp(cores / 4u, 1u, 4u)); }
+
+void ShotWriter::pack(const Shot& shot) {
+    const std::filesystem::path path(shot.path);
+    std::error_code ec;
+    if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), ec);
+    const int w = static_cast<int>(shot.width), h = static_cast<int>(shot.height);
+    const bool ok = shot.rgba.size() >= static_cast<size_t>(shot.width) * shot.height * 4 && w > 0 && h > 0 &&
+                    stbi_write_png(path.string().c_str(), w, h, 4, shot.rgba.data(), w * 4) != 0;
+    if (ok) log::get("TestHarness")->info("frame {}: screenshot {} ({}x{})", shot.frame, path.generic_string(), w, h);
+    else log::get("TestHarness")->error("frame {}: can't write {}", shot.frame, path.generic_string());
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    ++(ok ? m_saved : m_failed);
+}
+
+void ShotWriter::write(Shot shot) {
+    if (m_threadCount == 0) {
+        pack(shot);
+        return;
+    }
+    std::unique_lock<std::mutex> lock(m_mutex);
+    if (m_threads.empty()) {
+        m_stop = false;
+        m_threads.reserve(static_cast<size_t>(m_threadCount));
+        for (int i = 0; i < m_threadCount; ++i) m_threads.emplace_back([this] { run(); });
+    }
+    const size_t limit = static_cast<size_t>(m_threadCount) * kWaitingPerThread;
+    m_room.wait(lock, [&] { return m_waiting.size() < limit; });
+    m_waiting.push_back(std::move(shot));
+    lock.unlock();
+    m_work.notify_one();
+}
+
+void ShotWriter::run() {
+    for (;;) {
+        Shot shot;
+        {
+            std::unique_lock<std::mutex> lock(m_mutex);
+            m_work.wait(lock, [&] { return m_stop || !m_waiting.empty(); });
+            if (m_waiting.empty()) return; // stopping, and nothing left
+            shot = std::move(m_waiting.front());
+            m_waiting.pop_front();
+            ++m_packing;
+        }
+        m_room.notify_one();
+        pack(shot);
+        {
+            const std::lock_guard<std::mutex> lock(m_mutex);
+            --m_packing;
+        }
+    }
+}
+
+void ShotWriter::finish() {
+    std::vector<std::thread> threads;
+    {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_stop = true; // the threads empty the queue first
+        threads.swap(m_threads);
+    }
+    m_work.notify_all();
+    for (std::thread& t : threads) t.join();
+}
+
+size_t ShotWriter::saved() const {
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    return m_saved;
+}
+
+size_t ShotWriter::failed() const {
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    return m_failed;
 }
 
 std::optional<float> parseFixedDt(const std::string& spec) {

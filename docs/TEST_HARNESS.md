@@ -55,11 +55,42 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in; mouse motion also moves the real pointer there (ImGui reads it), so leave the mouse alone while it plays |
 | `KKE_FPS=0`, `1` or `2` | The big frame-rate readout off, on, or with the frame time (over the settings; docs/GAME_SHELL.md) |
 | `KKE_SHOTS=120:a.png,300:b.png` | Screenshots (PNG, what the player sees, UI included) at those frames |
+| `KKE_SHOT_THREADS=2` | How many threads pack the PNG files (default: a quarter of the cores, 1 to 4). `0` packs each file on the game's thread before the frame goes on, as before 2026-11-12 |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |
 | `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed 64 probes a frame: for benchmarks, at the cost of the same lighting every run |
 | `KKE_OPTION_<NAME>=text` | What the game's scripts read with `kke.option("name")` (nil when unset): a run's own switches, e.g. which level to start in |
 
 `check_game --frames/--record/--replay/--shots/--expect` sets them for you.
+
+## Frame rate in a recording
+
+A video is a screenshot every frame or every second frame (`KKE_SHOTS` with
+a long list, `KKE_FIXED_DT=60`, then ffmpeg). Saving a picture costs time
+that the game does not cost: the copy out of GPU memory, and packing the
+PNG. The frame-rate readout (`KKE_FPS=1` or `2`, kke/FpsCounter.h) used to
+count that time, so a scene the benchmark measured at 163 frames a second
+showed 36 to 53 in its own video. Now:
+
+- The PNG files are packed on writer threads (`KKE_SHOT_THREADS`), so the
+  game's thread only copies the picture and hands it over. When the writers
+  fall behind (4 pictures waiting for each), the hand-over waits for them.
+- The copy, the hand-over and any such wait are timed and left out of the
+  frame they fell in. The big number, the milliseconds and "low" are the
+  game's own; a line under them says what the rate was with the saving,
+  for example `47 with frame saving`. Without `KKE_SHOTS` nothing is timed
+  and the line is not there.
+- When the run ends the log has one line to hold against a benchmark:
+  `recording: 1800 frame(s) after the first 120, 960 picture(s), 4 writer
+  thread(s): 6.13 ms a frame without frame saving (163 fps, what the
+  readout shows), 9.80 ms with it (102 fps)`.
+
+What is not taken out, because it can't be timed from the game's thread:
+the GPU's own copy of the picture (a fraction of a millisecond at 1280x720),
+and the cores the writer threads use. On a machine with few cores, or in a
+scene that uses every core, the number can read a little under the
+benchmark's; `KKE_SHOT_THREADS=1` leaves the game more cores, at a slower
+recording. The benchmark (`--benchmark`) stays the measurement; the readout
+in a video is there so a before/after can be seen.
 
 ## Tapes
 

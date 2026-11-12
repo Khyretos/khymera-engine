@@ -75,6 +75,9 @@ public:
     void setFpsCounter(int mode);
     int fpsCounter() const { return m_fpsMode; }
     const FpsCounter& fps() const { return m_fps; }
+    // Seconds the frame loop spent saving pictures for a recording (KKE_SHOTS): the readout
+    // leaves them out of the frame they fell in, so a video shows the game's own frame rate.
+    void addFrameSaving(double seconds) { m_savingPending += seconds; }
     // Where the readout's box ends, as a fraction of the window's height (0 when it's off):
     // what a panel in the top left corner keeps under (DemoPanelModule).
     float fpsBoxBottom() const { return m_fpsMode > 0 ? m_fpsBottom : 0.0f; }
@@ -90,6 +93,8 @@ private:
     int m_fpsMode = 0;
     int m_fpsEnv = -1;        // KKE_FPS, -1 when unset
     float m_fpsBottom = 0.0f;
+    double m_savingPending = 0.0; // added since ImGui last read its clock
+    float m_savingFrame = 0.0f;   // the part inside this frame's io.DeltaTime
     std::function<void()> m_menuBar;
     unsigned m_dockId = 0;
     std::string m_pendingLayout;

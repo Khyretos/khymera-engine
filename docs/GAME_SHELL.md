@@ -34,7 +34,9 @@ same with a **controller**, the **keyboard** and the **mouse**.
   ("low"). Off by default for players; a demo can turn it on
   (`app.debugUi().setFpsCounter(1)`; the crowd demo does), and
   `KKE_FPS=0/1/2` overrides both. A demo panel on the left moves down
-  under it.
+  under it. While a video is recorded (`KKE_SHOTS`) the number leaves the
+  cost of saving the pictures out and a line under it says so
+  (docs/TEST_HARNESS.md "Frame rate in a recording").
 - Settings are saved in `settings.json` next to the game, shared by every
   game (the same file `kke::SettingsModule` uses). Remapped buttons are
   saved in the game's input file; "Reset to defaults" puts them back.

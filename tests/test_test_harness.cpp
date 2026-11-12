@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -189,6 +190,78 @@ TEST(TestHarness, ShotPlans) {
     EXPECT_FALSE(parseShotPlan("12x:a.png", &error));
     EXPECT_FALSE(parseShotPlan("12:", &error));
     EXPECT_TRUE(kke::test::must(parseShotPlan("")).empty());
+}
+
+// The PNG writer of a recording (KKE_SHOTS): pictures are packed on its own threads.
+namespace {
+ShotWriter::Shot testShot(const std::filesystem::path& dir, int i, uint32_t size = 16) {
+    ShotWriter::Shot s;
+    s.frame = static_cast<uint64_t>(i);
+    s.path = (dir / ("f" + std::to_string(i) + ".png")).string();
+    s.width = s.height = size;
+    s.rgba.assign(static_cast<size_t>(size) * size * 4, static_cast<uint8_t>(40 + i));
+    return s;
+}
+} // namespace
+
+TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
+    for (int threads : { 0, 1, 3 }) {
+        const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("kke_shot_writer_" + std::to_string(threads));
+        std::filesystem::remove_all(dir);
+        ShotWriter w(threads);
+        EXPECT_EQ(w.threads(), threads);
+        // More pictures than may wait (kWaitingPerThread a thread): write() holds the caller, none is dropped.
+        const int count = 40;
+        for (int i = 0; i < count; ++i) w.write(testShot(dir, i));
+        w.finish();
+        EXPECT_EQ(w.saved(), static_cast<size_t>(count)) << threads << " thread(s)";
+        EXPECT_EQ(w.failed(), 0u);
+        for (int i = 0; i < count; ++i) {
+            const std::filesystem::path file = dir / ("f" + std::to_string(i) + ".png");
+            ASSERT_TRUE(std::filesystem::exists(file)) << file;
+            EXPECT_GT(std::filesystem::file_size(file), 60u); // a whole PNG, not a started one
+        }
+        std::filesystem::remove_all(dir);
+    }
+}
+
+TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
+    // One large picture takes the writer tens of milliseconds; handing it over must not.
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_shot_writer_hand";
+    std::filesystem::remove_all(dir);
+    ShotWriter w(1);
+    ShotWriter::Shot big = testShot(dir, 0, 1024);
+    for (size_t i = 0; i < big.rgba.size(); ++i) big.rgba[i] = static_cast<uint8_t>((i * 2654435761u) >> 13); // noise: slow to pack
+    const auto before = std::chrono::steady_clock::now(); // determinism: ok (a test timing the hand-over)
+    w.write(std::move(big));
+    const double handMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - before).count();
+    const auto packStart = std::chrono::steady_clock::now(); // determinism: ok (a test timing the writer)
+    w.finish();
+    const double packMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - packStart).count();
+    EXPECT_EQ(w.saved(), 1u);
+    EXPECT_LT(handMs, packMs) << "hand-over " << handMs << " ms, packing " << packMs << " ms";
+    std::filesystem::remove_all(dir);
+}
+
+TEST(TestHarness, ShotWriterCountsAFileItCannotWrite) {
+    ShotWriter w(1);
+    ShotWriter::Shot s = testShot("/proc/kke-no-such-dir", 0);
+    w.write(std::move(s));
+    ShotWriter::Shot empty;
+    empty.path = (std::filesystem::temp_directory_path() / "kke_shot_writer_empty.png").string();
+    w.write(std::move(empty)); // no pixels
+    w.finish();
+    EXPECT_EQ(w.saved(), 0u);
+    EXPECT_EQ(w.failed(), 2u);
+    w.finish(); // twice is fine
+}
+
+TEST(TestHarness, ShotWriterThreadsFollowTheCores) {
+    EXPECT_EQ(ShotWriter::defaultThreads(0), 1); // unknown
+    EXPECT_EQ(ShotWriter::defaultThreads(4), 1);
+    EXPECT_EQ(ShotWriter::defaultThreads(8), 2);
+    EXPECT_EQ(ShotWriter::defaultThreads(16), 4);
+    EXPECT_EQ(ShotWriter::defaultThreads(64), 4);
 }
 
 TEST(TestHarness, FixedFrameTime) {

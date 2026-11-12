@@ -862,7 +862,14 @@ struct Application::Harness {
     harness::InputTape playback; // being played
     bool recording = false, playing = false;
     std::vector<harness::ShotPlan> shots;
-    size_t nextShot = 0, savedShots = 0;
+    size_t nextShot = 0;
+    size_t handedShots = 0; // pictures given to the writer (the quit waits for these, not for the files: the same frame count every run)
+    std::unique_ptr<harness::ShotWriter> writer; // KKE_SHOTS: packs the PNG files (KKE_SHOT_THREADS)
+    // What the frame-rate readout shows in a recording, summed from frame kSettleFrames on for the closing log line.
+    static constexpr uint64_t kSettleFrames = 120;
+    double pendingSaving = 0.0; // spent on pictures since the loop last read its clock
+    double loopSeconds = 0.0, savingSeconds = 0.0;
+    uint64_t loopFrames = 0;
     uint64_t quitAt = 0;
     uint64_t frame = 0; // frames run so far (the one running now)
 
@@ -895,6 +902,9 @@ struct Application::Harness {
             std::string error;
             if (auto plan = harness::parseShotPlan(v, &error)) h->shots = std::move(*plan);
             else logger->error("KKE_SHOTS: {}", error);
+            int threads = harness::ShotWriter::defaultThreads(std::thread::hardware_concurrency());
+            if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = std::atoi(t);
+            h->writer = std::make_unique<harness::ShotWriter>(threads);
             any = true;
         }
         if (const char* v = dev::env("KKE_QUIT_AT_FRAME"); v && *v) {
@@ -917,19 +927,20 @@ struct Application::Harness {
         }
     }
 
-    void save(const Renderer::FrameCapture& c) {
+    void save(Renderer::FrameCapture&& c) {
         const size_t index = static_cast<size_t>(c.tag & ~kTag);
-        if (index >= shots.size()) return;
-        const std::filesystem::path path(shots[index].path);
-        std::error_code ec;
-        if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), ec);
-        const int w = static_cast<int>(c.width), hgt = static_cast<int>(c.height);
-        if (stbi_write_png(path.string().c_str(), w, hgt, 4, c.rgba.data(), w * 4)) {
-            ++savedShots;
-            log::get("TestHarness")->info("frame {}: screenshot {} ({}x{})", shots[index].frame, path.generic_string(), w, hgt);
-        } else {
-            log::get("TestHarness")->error("frame {}: can't write {}", shots[index].frame, path.generic_string());
-        }
+        if (index >= shots.size() || !writer) return;
+        writer->write({ shots[index].frame, shots[index].path, c.width, c.height, std::move(c.rgba) });
+        ++handedShots;
+    }
+
+    // One frame of the loop took `seconds`, `saving` of them for the recording's pictures.
+    void count(double seconds) {
+        const double saving = std::exchange(pendingSaving, 0.0);
+        if (shots.empty() || frame < kSettleFrames) return;
+        loopSeconds += seconds;
+        savingSeconds += std::min(saving, seconds);
+        ++loopFrames;
     }
 };
 
@@ -1465,7 +1476,7 @@ void Application::run() {
             ++m_harness->frame;
             m_harness->pushDue(m_window.handle());
             // Quit once the frame count is reached and the last screenshot has come back from the GPU.
-            const bool shotsDone = m_harness->savedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
+            const bool shotsDone = m_harness->handedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
             if (m_harness->quitAt && m_harness->frame >= m_harness->quitAt && shotsDone) {
                 SDL_Event quit;
                 SDL_zero(quit);
@@ -1494,6 +1505,7 @@ void Application::run() {
     })) {
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
+        if (m_harness) m_harness->count(static_cast<double>(dt)); // before KKE_FIXED_DT replaces it
         float totalTime = std::chrono::duration<float>(now - startTime).count();
         if (m_harness && m_harness->fixedDt) { // repeatable runs: frame time from the frame count
             dt = *m_harness->fixedDt;
@@ -1868,11 +1880,19 @@ void Application::run() {
         if (m_benchShots || m_harness) {
             // beginFrame() read back an earlier frame's screenshot: this
             // frame paid for the copy, so it isn't measured either.
+            const auto handOver = BenchClock::now();
             std::vector<Renderer::FrameCapture> captures = m_renderer->takeCaptures();
             if (m_bench && !captures.empty()) m_bench->excludeFrame();
             for (Renderer::FrameCapture& c : captures) {
-                if (m_harness && (c.tag & Harness::kTag)) m_harness->save(c);
+                if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
                 else if (m_benchShots) m_benchShots->keep(c.tag, std::move(c));
+            }
+            // The frame-rate readout leaves the copy and the hand-over out (kke/FpsCounter.h): a
+            // recorded video shows the game's frame rate, not the recording's.
+            if (!captures.empty()) {
+                const double saving = m_renderer->takeCaptureSeconds() + std::chrono::duration<double>(BenchClock::now() - handOver).count();
+                m_debugUi->addFrameSaving(saving);
+                if (m_harness) m_harness->pendingSaving += saving;
             }
         }
         const auto benchAfterBegin = BenchClock::now();
@@ -2314,8 +2334,19 @@ void Application::run() {
             else
                 logger->error("can't write input tape {}", m_harness->recordPath);
         }
-        if (m_harness->savedShots < m_harness->shots.size())
-            logger->warn("{} of {} screenshot(s) not taken (the game quit first?)", m_harness->shots.size() - m_harness->savedShots, m_harness->shots.size());
+        if (m_harness->writer) {
+            Harness& h = *m_harness;
+            h.writer->finish(); // the last files are still being packed
+            const size_t saved = h.writer->saved();
+            if (saved < h.shots.size()) logger->warn("{} of {} screenshot(s) not taken (the game quit first?)", h.shots.size() - saved, h.shots.size());
+            // A recording (many pictures): what the frame-rate readout showed, as one line to hold against a benchmark.
+            if (h.loopFrames > 0 && h.savingSeconds > 0.0 && h.loopSeconds > h.savingSeconds) {
+                const double frames = static_cast<double>(h.loopFrames);
+                const double game = (h.loopSeconds - h.savingSeconds) / frames, all = h.loopSeconds / frames;
+                logger->info("recording: {} frame(s) after the first {}, {} picture(s), {} writer thread(s): {:.2f} ms a frame without frame saving ({:.0f} fps, what the readout shows), {:.2f} ms with it ({:.0f} fps)",
+                             h.loopFrames, Harness::kSettleFrames, saved, h.writer->threads(), game * 1000.0, 1.0 / game, all * 1000.0, 1.0 / all);
+            }
+        }
     }
     if (Profiler::get().capturing()) {
         std::string error;
@@ -3341,9 +3372,13 @@ void Application::drawGlFrame(float time) {
     for (Module* m : m_initOrder) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
     m_debugUi->renderGl();
     gl.restoreState();
-    std::vector<uint8_t> pixels;
-    const bool capture = !m_glShots.empty();
-    m_glFrame->swap(capture ? &pixels : nullptr);
+    if (m_glShots.empty()) {
+        m_glFrame->swap(nullptr);
+        return;
+    }
+    // A screenshot: read the window back before the swap. The frame-rate readout leaves this out, as on Vulkan.
+    const auto readBack = std::chrono::steady_clock::now(); // determinism: ok (times the read-back for the frame-rate readout)
+    const std::vector<uint8_t> pixels = m_glFrame->device().readWindow(m_glFrame->windowWidth(), m_glFrame->windowHeight());
     for (uint64_t tag : m_glShots) {
         if (!m_harness || !(tag & Harness::kTag)) continue;
         Renderer::FrameCapture shot;
@@ -3351,9 +3386,13 @@ void Application::drawGlFrame(float time) {
         shot.width = m_glFrame->windowWidth();
         shot.height = m_glFrame->windowHeight();
         shot.rgba = pixels;
-        m_harness->save(shot);
+        m_harness->save(std::move(shot));
     }
     m_glShots.clear();
+    const double saving = std::chrono::duration<double>(std::chrono::steady_clock::now() - readBack).count();
+    m_debugUi->addFrameSaving(saving);
+    if (m_harness) m_harness->pendingSaving += saving;
+    m_glFrame->swap(nullptr);
 }
 
 } // namespace kke

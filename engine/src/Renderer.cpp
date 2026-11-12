@@ -292,6 +292,7 @@ void Renderer::collectCapture(uint32_t frame) {
     if (!slot.pending) return;
     slot.pending = false;
     if (!capturableFormat(slot.format)) return;
+    const auto started = std::chrono::steady_clock::now(); // determinism: ok (times the copy for the frame-rate readout)
     FrameCapture c;
     c.tag = slot.tag;
     c.width = slot.extent.width;
@@ -301,6 +302,7 @@ void Renderer::collectCapture(uint32_t frame) {
     c.rgba.resize(raw.size());
     captureToRgba8(raw.data(), size_t(c.width) * c.height, slot.format, c.rgba.data());
     m_captured.push_back(std::move(c));
+    m_captureSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 }
 
 void Renderer::setVSync(bool vsync) {

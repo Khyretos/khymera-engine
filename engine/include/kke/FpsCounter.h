@@ -12,6 +12,13 @@
 // The number is the average over the last half second, refreshed twice a
 // second, so it can be read rather than flickering every frame; "low" is the
 // slowest frame of the last two seconds as frames a second, so a hitch shows.
+//
+// While a video is recorded (KKE_SHOTS, docs/TEST_HARNESS.md "Frame rate in a
+// recording") every saved frame also pays for reading the picture back and
+// handing it to the PNG writers. That is the recording's cost, not the
+// game's: frame() takes it as a second number and leaves it out, so the
+// readout in the video is the frame rate the game has without recording.
+// withSavingFps() keeps the rate as it really ran, and noteText() says so.
 
 #include <cstdint>
 #include <deque>
@@ -29,8 +36,9 @@ public:
     static constexpr float kWindow = 0.5f;    // seconds averaged for the number
     static constexpr float kLowWindow = 2.0f; // seconds the slowest frame is taken from
 
-    // A drawn frame took `seconds` (wall clock: the real rate, also under KKE_FIXED_DT).
-    void frame(float seconds);
+    // A drawn frame took `seconds` (wall clock: the real rate, also under KKE_FIXED_DT),
+    // `savingSeconds` of them spent saving pictures for a recording (not counted).
+    void frame(float seconds, float savingSeconds = 0.0f);
 
     float fps() const { return m_fps; }         // 0 until half a second has passed
     float ms() const { return m_ms; }           // the average frame, milliseconds
@@ -45,11 +53,20 @@ public:
     // "16.7 ms  low 52"
     std::string detailText() const;
 
+    // The newest half second as it really ran, frame saving included; equal to fps() when nothing was saved.
+    float withSavingFps() const { return m_withSavingFps; }
+    bool saving() const { return m_saving; } // frames of the newest half second saved pictures
+    // "38 with frame saving" while saving() (drawn under the number), else empty.
+    std::string noteText() const;
+
     static Mode modeFrom(int value); // clamps 0..2
 
 private:
-    std::deque<float> m_frames; // the last kLowWindow seconds, oldest first
-    float m_sum = 0.0f;         // their total
+    std::deque<float> m_frames; // the last kLowWindow seconds, oldest first (without frame saving)
+    std::deque<float> m_saved;  // what frame saving added to each of them
+    float m_sum = 0.0f;         // m_frames' total
+    float m_withSavingFps = 0.0f;
+    bool m_saving = false;
     float m_sinceRefresh = 0.0f;
     float m_fps = 0.0f, m_ms = 0.0f, m_lowFps = 0.0f;
 };

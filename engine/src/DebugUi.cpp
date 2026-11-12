@@ -150,7 +150,8 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     }
     if (m_device) ImGui_ImplVulkan_NewFrame();
     else ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplSDL3_NewFrame();
+    ImGui_ImplSDL3_NewFrame(); // reads the clock: io.DeltaTime is the time since the last call
+    m_savingFrame = static_cast<float>(std::exchange(m_savingPending, 0.0));
     ImGui::NewFrame();
     // The safe area as work-area insets, in ImGui's points. NewFrame() just
     // reset the insets being built, so this is the whole of this frame's
@@ -210,7 +211,7 @@ void DebugUi::setFpsCounter(int mode) {
 // every panel). The colour band is the number's: 60 and up, 30 and up, under.
 void DebugUi::drawFps() {
     const ImGuiIO& io = ImGui::GetIO();
-    m_fps.frame(io.DeltaTime);
+    m_fps.frame(io.DeltaTime, m_savingFrame);
     if (m_fpsMode <= 0) return;
     auto lin = [this](float r, float g, float b, float a) {
         auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
@@ -233,8 +234,10 @@ void DebugUi::drawFps() {
     float w = n.x + gap + u.x, h = n.y;
     std::string detail;
     ImVec2 d(0.0f, 0.0f);
-    if (m_fpsMode >= 2 && m_fps.fps() > 0.0f) {
-        detail = m_fps.detailText();
+    if (m_fps.fps() > 0.0f && (m_fpsMode >= 2 || m_fps.saving())) {
+        // While a video records, the second line also says what the number leaves out.
+        if (m_fpsMode >= 2) detail = m_fps.detailText();
+        if (m_fps.saving()) detail += (detail.empty() ? "" : "\n") + m_fps.noteText();
         d = text->CalcTextSizeA(text->FontSize, 1e9f, 0.0f, detail.c_str());
         w = std::max(w, d.x);
         h += d.y;

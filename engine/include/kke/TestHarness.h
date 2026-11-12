@@ -20,9 +20,14 @@
 
 #include <SDL3/SDL.h>
 
+#include <condition_variable>
+#include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace kke::harness {
@@ -106,6 +111,52 @@ struct ShotPlan {
     std::string path;
 };
 std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std::string* error = nullptr);
+
+// Writes a run's screenshots as PNG files on threads of its own, so the
+// game's thread only hands the pixels over. A video is a screenshot every
+// frame or two (docs/TEST_HARNESS.md "Frame rate in a recording"): packing
+// one 1280x720 PNG takes longer than most frames, and done on the game's
+// thread it held the next frame back and left the GPU idle meanwhile.
+// With 0 threads write() packs the file itself before it returns (the old
+// way, KKE_SHOT_THREADS=0). No thread starts before the first write().
+class ShotWriter {
+public:
+    struct Shot {
+        uint64_t frame = 0; // for the log line
+        std::string path;
+        uint32_t width = 0, height = 0;
+        std::vector<uint8_t> rgba; // width * height * 4
+    };
+    // How many pictures may wait for each writer before write() holds the caller: bounds
+    // the memory (3.7 MB a 720p picture) when the game draws faster than the files pack.
+    static constexpr size_t kWaitingPerThread = 4;
+
+    explicit ShotWriter(int threads);
+    ~ShotWriter(); // finish()
+    ShotWriter(const ShotWriter&) = delete;
+    ShotWriter& operator=(const ShotWriter&) = delete;
+
+    void write(Shot shot);
+    // Returns once every picture handed over is on disk (or failed), and stops the threads.
+    void finish();
+    size_t saved() const;
+    size_t failed() const;
+    int threads() const { return m_threadCount; }
+
+    // KKE_SHOT_THREADS unset: a quarter of the cores, 1 to 4 (the game keeps the rest).
+    static int defaultThreads(unsigned cores);
+
+private:
+    void run();
+    void pack(const Shot& shot);
+    int m_threadCount = 0;
+    mutable std::mutex m_mutex;
+    std::condition_variable m_work, m_room;
+    std::deque<Shot> m_waiting;
+    std::vector<std::thread> m_threads;
+    size_t m_packing = 0, m_saved = 0, m_failed = 0;
+    bool m_stop = false;
+};
 
 // KKE_FIXED_DT: "60" (frames a second, anything above 1) or "0.0166"
 // (seconds). nullopt for nonsense, zero or negative values.
