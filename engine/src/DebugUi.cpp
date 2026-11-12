@@ -113,11 +113,12 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     setupContext(window, targetEncoded);
 
     VkInstance instance = device.instance();
-    ImGui_ImplVulkan_LoadFunctions(imguiVulkanLoader, reinterpret_cast<void*>(&instance));
+    ImGui_ImplVulkan_LoadFunctions(VulkanDevice::kApiVersion, imguiVulkanLoader, reinterpret_cast<void*>(&instance));
 
     ImGui_ImplSDL3_InitForVulkan(window.handle());
 
     ImGui_ImplVulkan_InitInfo initInfo{};
+    initInfo.ApiVersion = VulkanDevice::kApiVersion;
     initInfo.Instance = device.instance();
     initInfo.PhysicalDevice = device.physicalDevice();
     initInfo.Device = device.device();

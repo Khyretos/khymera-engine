@@ -99,7 +99,7 @@ The concept: **opening a project is playing it.**
 - **Panels**: every panel can be docked, torn off, tabbed or moved to any
   side in one drag, and layouts are saved per project. This combines
   Godot's docks with Visual Studio's tab groups. Dear ImGui's docking
-  branch (MIT; we use 1.91.6, which has a `-docking` tag) gives this
+  branch (MIT; we use 1.91.9b, which has a `-docking` tag) gives this
   without building it ourselves.
 - **Look**: a custom kk theme on ImGui (purple primary, orange secondary,
   white text), with our own widgets for curves, colour, timelines and the

@@ -216,7 +216,7 @@ void VulkanDevice::createInstance(bool enableValidation) {
     appInfo.applicationVersion = VK_MAKE_VERSION(0, 1, 0);
     appInfo.pEngineName = "3dco-engine";
     appInfo.engineVersion = VK_MAKE_VERSION(0, 1, 0);
-    appInfo.apiVersion = VK_API_VERSION_1_2;
+    appInfo.apiVersion = kApiVersion;
 
     auto extensions = m_window.getRequiredInstanceExtensions();
     if (enableValidation) {

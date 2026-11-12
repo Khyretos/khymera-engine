@@ -64,6 +64,10 @@ public:
     VulkanDevice(const VulkanDevice&) = delete;
     VulkanDevice& operator=(const VulkanDevice&) = delete;
 
+    // The Vulkan version the instance is created for (VkApplicationInfo::apiVersion).
+    // Libraries that load their own function pointers ask for it (ImGui's backend).
+    static constexpr uint32_t kApiVersion = VK_API_VERSION_1_2;
+
     VkInstance instance() const { return m_instance; }
     VkPhysicalDevice physicalDevice() const { return m_physicalDevice; }
     VkDevice device() const { return m_device; }
