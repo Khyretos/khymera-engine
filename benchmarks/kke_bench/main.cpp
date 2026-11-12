@@ -32,6 +32,7 @@
 #include "kke/MpmWater.h"
 #include "kke/ParticleFluid.h"
 #include "kke/ResourceGovernor.h"
+#include "kke/RigidWorld2D.h"
 #include "kke/TaskPool.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
@@ -526,6 +527,129 @@ std::vector<Case> makeCases() {
         });
     } });
 #endif
+
+    // 2D rigid bodies (kke/RigidWorld2D.h on Box2D): the numbers to compare when Box2D is updated.
+    // 400 crates and balls dropped into a pit: one sample = one 60 Hz step while they fall and pile up.
+    auto pit2d = [](int count, uint32_t seed) {
+        auto w = std::make_shared<kke::RigidWorld2D>();
+        auto wall = [&](glm::vec2 centre, glm::vec2 size) {
+            kke::RigidWorld2D::BodyDef b;
+            b.kind = kke::RigidWorld2D::Kind::Static;
+            b.position = centre;
+            kke::RigidWorld2D::ShapeDef s;
+            s.size = size;
+            w->add(b, s);
+        };
+        wall({ 0.0f, -0.5f }, { 40.0f, 1.0f });
+        wall({ -10.5f, 20.0f }, { 1.0f, 40.0f });
+        wall({ 10.5f, 20.0f }, { 1.0f, 40.0f });
+        Lcg r{ seed };
+        for (int i = 0; i < count; ++i) {
+            kke::RigidWorld2D::BodyDef b;
+            b.position = glm::vec2((r.next() - 0.5f) * 18.0f, 1.0f + float(i) * 0.12f);
+            b.angle = r.next() * 6.2832f;
+            kke::RigidWorld2D::ShapeDef s;
+            if (i % 3 == 0) {
+                s.type = kke::RigidWorld2D::ShapeDef::Type::Circle;
+                s.radius = 0.2f + 0.15f * r.next();
+            } else {
+                s.size = glm::vec2(0.4f + 0.4f * r.next(), 0.4f + 0.4f * r.next());
+            }
+            w->add(b, s);
+        }
+        return w;
+    };
+    cases.push_back({ "rigid2d_crates_400", "Box2D: one 60 Hz step of 400 falling, piling crates and balls", 240, [pit2d] {
+        auto w = pit2d(400, 2468u);
+        return std::function<double()>([w] {
+            w->step(1.0f / 60.0f);
+            return double(w->count());
+        });
+    } });
+    // Joints: a rope bridge of 120 hinged planks with 40 crates dropped on it, and 10 carts on
+    // sprung wheels with motors driving under it.
+    cases.push_back({ "rigid2d_bridge_and_carts", "Box2D: one 60 Hz step of a 120-plank hinged bridge under 40 crates and 10 motor carts", 240, [] {
+        auto w = std::make_shared<kke::RigidWorld2D>();
+        kke::RigidWorld2D::BodyDef ground;
+        ground.kind = kke::RigidWorld2D::Kind::Static;
+        ground.position = glm::vec2(0.0f, -0.5f);
+        kke::RigidWorld2D::ShapeDef slab;
+        slab.size = glm::vec2(200.0f, 1.0f);
+        w->add(ground, slab);
+        int previous = 0;
+        for (int i = 0; i < 120; ++i) {
+            kke::RigidWorld2D::BodyDef b;
+            b.position = glm::vec2(-29.75f + 0.5f * float(i), 12.0f);
+            kke::RigidWorld2D::ShapeDef plank;
+            plank.size = glm::vec2(0.5f, 0.12f);
+            plank.density = 4.0f;
+            const int id = w->add(b, plank);
+            kke::RigidWorld2D::JointDef hinge;
+            hinge.a = previous;
+            hinge.b = id;
+            hinge.anchor = glm::vec2(-30.0f + 0.5f * float(i), 12.0f);
+            w->joint(hinge);
+            previous = id;
+        }
+        kke::RigidWorld2D::JointDef last;
+        last.a = previous;
+        last.b = 0;
+        last.anchor = glm::vec2(30.0f, 12.0f);
+        w->joint(last);
+        Lcg r{ 1357u };
+        for (int i = 0; i < 40; ++i) {
+            kke::RigidWorld2D::BodyDef b;
+            b.position = glm::vec2((r.next() - 0.5f) * 40.0f, 14.0f + float(i) * 0.3f);
+            kke::RigidWorld2D::ShapeDef s;
+            s.size = glm::vec2(0.5f);
+            w->add(b, s);
+        }
+        for (int i = 0; i < 10; ++i) {
+            const float x = -27.0f + 6.0f * float(i);
+            kke::RigidWorld2D::BodyDef b;
+            b.position = glm::vec2(x, 1.0f);
+            kke::RigidWorld2D::ShapeDef body;
+            body.size = glm::vec2(2.0f, 0.5f);
+            const int chassis = w->add(b, body);
+            for (const float dx : { -0.7f, 0.7f }) {
+                kke::RigidWorld2D::BodyDef wb;
+                wb.position = glm::vec2(x + dx, 0.45f);
+                kke::RigidWorld2D::ShapeDef disc;
+                disc.type = kke::RigidWorld2D::ShapeDef::Type::Circle;
+                disc.radius = 0.4f;
+                disc.friction = 1.0f;
+                const int wheel = w->add(wb, disc);
+                kke::RigidWorld2D::JointDef axle;
+                axle.type = kke::RigidWorld2D::JointType::Wheel;
+                axle.a = chassis;
+                axle.b = wheel;
+                axle.anchor = wb.position;
+                axle.axis = glm::vec2(0.0f, 1.0f);
+                axle.motor = true;
+                axle.motorSpeed = i % 2 == 0 ? -4.0f : 4.0f;
+                axle.maxMotor = 20.0f;
+                w->joint(axle);
+            }
+        }
+        return std::function<double()>([w] {
+            w->step(1.0f / 60.0f);
+            return double(w->count());
+        });
+    } });
+    cases.push_back({ "rigid2d_raycast_1000", "Box2D: 1000 raycasts into a settled pile of 400 crates and balls", 200, [pit2d] {
+        auto w = pit2d(400, 8642u);
+        for (int i = 0; i < 400; ++i) w->step(1.0f / 60.0f);
+        return std::function<double()>([w] {
+            Lcg q{ 99u };
+            double sum = 0.0;
+            for (int i = 0; i < 1000; ++i) {
+                const glm::vec2 from((q.next() - 0.5f) * 20.0f, 30.0f);
+                kke::RigidWorld2D::RayHit hit;
+                if (w->raycast(from, from + glm::vec2((q.next() - 0.5f) * 12.0f, -32.0f), hit)) sum += double(hit.fraction);
+            }
+            return sum;
+        });
+    } });
 
     // Pre-fracturing a 1 m cube (10 cm voxel tets) into Voronoi pieces:
     // what a breakable prop costs when it's spawned.

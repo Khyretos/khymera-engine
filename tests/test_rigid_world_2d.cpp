@@ -293,6 +293,264 @@ TEST(RigidWorld2D, TheSameInputsGiveTheSameWorldBitForBit) {
     EXPECT_NE(a, c);
 }
 
+// ---- What a Box2D update may change without a compile error (joint frames and axes, contact
+// events, how resting contacts are kept). Each test says what a game sees, in world units, so
+// it holds for any Box2D.
+
+namespace {
+
+RigidWorld2D::BodyDef floating(float x, float y, float angle = 0.0f) {
+    RigidWorld2D::BodyDef b = at(x, y);
+    b.angle = angle;
+    b.gravityScale = 0.0f;
+    return b;
+}
+
+float wrapAngle(float a) {
+    while (a > 3.14159265f) a -= 6.2831853f;
+    while (a < -3.14159265f) a += 6.2831853f;
+    return a;
+}
+
+} // namespace
+
+TEST(RigidWorld2D, AWheelSpringsAlongItsAxisAndNowhereElse) {
+    // The axis is given in the world; the chassis is made turned, so a wrong local frame shows.
+    struct Case { glm::vec2 axis; float chassisAngle; };
+    for (const Case c : { Case{ { 0.0f, 1.0f }, 0.0f }, Case{ { 1.0f, 0.0f }, 0.0f }, Case{ { 0.0f, 1.0f }, 1.5707963f }, Case{ { 0.6f, 0.8f }, 0.4f } }) {
+        RigidWorld2D rigid;
+        RigidWorld2D::BodyDef chassisDef = floating(5.0f, 5.0f, c.chassisAngle);
+        chassisDef.fixedRotation = true;
+        const int chassis = rigid.add(chassisDef, box(2.0f, 0.5f, 200.0f));
+        RigidWorld2D::ShapeDef disc;
+        disc.type = RigidWorld2D::ShapeDef::Type::Circle;
+        disc.radius = 0.4f;
+        const int wheel = rigid.add(floating(5.0f, 4.0f), disc);
+        RigidWorld2D::JointDef j;
+        j.type = RigidWorld2D::JointType::Wheel;
+        j.a = chassis;
+        j.b = wheel;
+        j.anchor = glm::vec2(5.0f, 4.0f);
+        j.axis = c.axis;
+        j.hertz = 2.0f;
+        j.damping = 0.1f;
+        ASSERT_NE(rigid.joint(j), 0);
+        const glm::vec2 side(-c.axis.y, c.axis.x);
+        rigid.impulse(wheel, 0.5f * (c.axis + side)); // a knock half along the axis, half across it
+        float along = 0.0f, across = 0.0f;
+        for (int i = 0; i < 40; ++i) {
+            rigid.step(kDt);
+            const glm::vec2 rel = rigid.position(wheel) - rigid.position(chassis) - glm::vec2(0.0f, -1.0f);
+            along = std::max(along, std::abs(glm::dot(rel, c.axis)));
+            across = std::max(across, std::abs(glm::dot(rel, side)));
+        }
+        EXPECT_GT(along, 0.03f) << "axis " << c.axis.x << "," << c.axis.y << " chassis angle " << c.chassisAngle;
+        EXPECT_LT(across, 0.01f) << "axis " << c.axis.x << "," << c.axis.y << " chassis angle " << c.chassisAngle;
+    }
+}
+
+TEST(RigidWorld2D, AHingeReadsZeroAsMadeAndStopsAtItsLimits) {
+    RigidWorld2D rigid;
+    const int a = rigid.add(floating(4.0f, 4.0f, 0.7f), box(1.0f, 1.0f, 500.0f));
+    const int b = rigid.add(floating(5.0f, 4.0f, -0.4f), box(1.0f, 0.2f));
+    RigidWorld2D::JointDef hinge;
+    hinge.a = a;
+    hinge.b = b;
+    hinge.anchor = glm::vec2(4.5f, 4.0f);
+    hinge.limit = true;
+    hinge.lower = -0.5f;
+    hinge.upper = 0.8f;
+    const int j = rigid.joint(hinge);
+    ASSERT_NE(j, 0);
+    EXPECT_NEAR(rigid.jointAngle(j), 0.0f, 1e-4f); // however the two bodies were turned when it was made
+    for (int i = 0; i < 90; ++i) {
+        rigid.torque(b, 5.0f); // counter-clockwise
+        rigid.step(kDt);
+    }
+    EXPECT_NEAR(rigid.jointAngle(j), 0.8f, 0.03f); // b turned counter-clockwise against a: positive, up to the upper limit
+    EXPECT_NEAR(wrapAngle(rigid.angle(b) - rigid.angle(a)), -1.1f + 0.8f, 0.03f);
+    for (int i = 0; i < 120; ++i) {
+        rigid.torque(b, -5.0f);
+        rigid.step(kDt);
+    }
+    EXPECT_NEAR(rigid.jointAngle(j), -0.5f, 0.03f);
+    // The hinge point stays one point on both bodies.
+    const glm::vec2 onA = rigid.position(a) + glm::vec2(std::cos(rigid.angle(a) - 0.7f), std::sin(rigid.angle(a) - 0.7f)) * 0.5f;
+    EXPECT_NEAR(glm::length(rigid.position(b) - onA), 0.5f, 0.02f);
+}
+
+TEST(RigidWorld2D, ASliderMovesAlongItsWorldAxisAndStopsAtItsLimits) {
+    const glm::vec2 axis = glm::normalize(glm::vec2(1.0f, 1.0f)), side(-axis.y, axis.x);
+    for (const bool onABody : { false, true }) {
+        RigidWorld2D rigid;
+        const int base = onABody ? rigid.add(floating(2.0f, 2.0f, 1.2f), box(1.0f, 1.0f, 5000.0f)) : 0; // a turned, heavy body, or the world
+        const glm::vec2 start(4.0f, 4.0f);
+        const int b = rigid.add(floating(start.x, start.y, 0.3f), box(0.5f, 0.5f));
+        RigidWorld2D::JointDef slider;
+        slider.type = RigidWorld2D::JointType::Slider;
+        slider.a = base;
+        slider.b = b;
+        slider.anchor = start;
+        slider.axis = axis;
+        slider.limit = true;
+        slider.lower = -1.0f;
+        slider.upper = 2.0f;
+        slider.motor = true;
+        slider.motorSpeed = 1.5f;
+        slider.maxMotor = 1000.0f;
+        const int j = rigid.joint(slider);
+        ASSERT_NE(j, 0);
+        for (int i = 0; i < 30; ++i) rigid.step(kDt);
+        EXPECT_NEAR(rigid.jointSpeed(j), 1.5f, 0.05f) << "on a body " << onABody;
+        EXPECT_NEAR(glm::dot(rigid.position(b) - start, axis), 0.75f, 0.05f) << "on a body " << onABody; // half a second at 1.5
+        EXPECT_NEAR(glm::dot(rigid.position(b) - start, side), 0.0f, 0.01f) << "on a body " << onABody;
+        EXPECT_NEAR(rigid.angle(b), 0.3f, 0.01f); // it slides, it does not turn
+        for (int i = 0; i < 120; ++i) rigid.step(kDt);
+        EXPECT_NEAR(glm::dot(rigid.position(b) - start, axis), 2.0f, 0.03f) << "on a body " << onABody; // the upper limit
+        rigid.setMotor(j, -1.5f);
+        for (int i = 0; i < 240; ++i) rigid.step(kDt);
+        EXPECT_NEAR(glm::dot(rigid.position(b) - start, axis), -1.0f, 0.03f) << "on a body " << onABody; // the lower limit
+    }
+}
+
+TEST(RigidWorld2D, AWeldKeepsThePlaceAndAngleItWasMadeAt) {
+    RigidWorld2D rigid;
+    const int a = rigid.add(floating(4.0f, 4.0f, 0.5f), box(1.0f, 0.4f));
+    const int b = rigid.add(floating(5.0f, 4.5f, -0.8f), box(0.6f, 0.6f));
+    RigidWorld2D::JointDef weld;
+    weld.type = RigidWorld2D::JointType::Weld;
+    weld.a = a;
+    weld.b = b;
+    weld.anchor = glm::vec2(4.5f, 4.2f);
+    ASSERT_NE(rigid.joint(weld), 0);
+    auto inA = [&] { // b's centre as a sees it
+        const glm::vec2 d = rigid.position(b) - rigid.position(a);
+        const float c = std::cos(-rigid.angle(a)), s = std::sin(-rigid.angle(a));
+        return glm::vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+    };
+    const glm::vec2 before = inA();
+    rigid.impulseAt(b, glm::vec2(0.5f, 1.0f), glm::vec2(5.3f, 4.5f)); // off centre: the pair drifts and turns
+    for (int i = 0; i < 120; ++i) rigid.step(kDt);
+    EXPECT_GT(std::abs(wrapAngle(rigid.angle(a) - 0.5f)), 0.2f); // it did turn
+    EXPECT_NEAR(wrapAngle(rigid.angle(b) - rigid.angle(a)), -1.3f, 0.02f);
+    EXPECT_NEAR(glm::length(inA() - before), 0.0f, 0.02f);
+}
+
+TEST(RigidWorld2D, ARopeWithLimitsStaysBetweenThem) {
+    RigidWorld2D rigid;
+    const glm::vec2 hook(5.0f, 10.0f);
+    const int bob = rigid.add(at(6.5f, 10.0f), box(0.3f, 0.3f));
+    RigidWorld2D::JointDef rope;
+    rope.type = RigidWorld2D::JointType::Distance;
+    rope.b = bob;
+    rope.anchor = hook;
+    rope.anchorB = glm::vec2(6.5f, 10.0f);
+    rope.hertz = 1.0f; // a soft spring between the limits
+    rope.damping = 0.2f;
+    rope.limit = true;
+    rope.lower = 1.0f;
+    rope.upper = 3.0f;
+    ASSERT_NE(rigid.joint(rope), 0);
+    float longest = 0.0f, shortest = 99.0f;
+    for (int i = 0; i < 300; ++i) {
+        if (i == 150) rigid.setVelocity(bob, 12.0f * glm::normalize(hook - rigid.position(bob))); // thrown at the hook
+        rigid.step(kDt);
+        const float d = glm::length(rigid.position(bob) - hook);
+        longest = std::max(longest, d);
+        shortest = std::min(shortest, d);
+    }
+    EXPECT_GT(longest, 2.9f); // gravity stretched the spring to the upper limit
+    EXPECT_LT(longest, 3.05f);
+    EXPECT_GT(shortest, 0.95f);
+    EXPECT_LT(shortest, 1.2f); // and the throw reached the lower one
+}
+
+TEST(RigidWorld2D, AOneWayLedgeHoldsWhatTurnsAroundJustAboveItAndKeepsHoldingIt) {
+    const Tilemap m = room();
+    World2D chars;
+    RigidWorld2D rigid;
+    // The ledge's top is y = 6. A 0.6 box from the floor: this speed turns it around with its
+    // bottom 0.15 above the ledge, so it comes down onto it slowly, the case a reused contact
+    // could get wrong.
+    RigidWorld2D::BodyDef thrown = at(7.5f, 1.4f);
+    thrown.velocity = glm::vec2(0.0f, std::sqrt(2.0f * 30.0f * 5.05f));
+    const int up = rigid.add(thrown, box(0.6f, 0.6f));
+    for (int i = 0; i < 180; ++i) tick(chars, rigid, m);
+    EXPECT_NEAR(rigid.position(up).y, 6.3f, 0.03f);
+    for (int i = 0; i < 600; ++i) tick(chars, rigid, m); // ten more seconds, long asleep
+    EXPECT_NEAR(rigid.position(up).y, 6.3f, 0.03f);
+    // A second box thrown up under it passes the ledge and lifts or joins the first: both end above the ledge.
+    RigidWorld2D::BodyDef second = at(7.5f, 1.4f);
+    second.velocity = glm::vec2(0.0f, 20.0f);
+    const int next = rigid.add(second, box(0.6f, 0.6f));
+    for (int i = 0; i < 300; ++i) tick(chars, rigid, m);
+    EXPECT_GT(rigid.position(up).y, 6.25f);
+    EXPECT_TRUE(rigid.position(next).y > 6.25f || std::abs(rigid.position(next).y - 1.3f) < 0.03f) << rigid.position(next).y;
+}
+
+TEST(RigidWorld2D, AContactSaysWhereAndWhichWay) {
+    const Tilemap m = room();
+    World2D chars;
+    RigidWorld2D rigid;
+    const int crate = rigid.add(at(3.5f, 4.0f), box(0.8f, 0.8f));
+    bool seen = false;
+    for (int i = 0; i < 120 && !seen; ++i) {
+        tick(chars, rigid, m);
+        for (const auto& c : rigid.contacts()) {
+            if (c.a != crate && c.b != crate) continue;
+            seen = true;
+            EXPECT_NEAR(std::abs(c.normal.y), 1.0f, 0.01f); // straight up or down
+            EXPECT_NEAR(c.normal.x, 0.0f, 0.01f);
+            EXPECT_NEAR(c.point.y, 1.0f, 0.05f); // on the floor's top
+            EXPECT_GT(c.point.x, 3.05f);
+            EXPECT_LT(c.point.x, 3.95f); // under the crate
+            EXPECT_NEAR(c.speed, std::sqrt(2.0f * 30.0f * 2.6f), 1.0f); // fell 2.6 units
+        }
+    }
+    EXPECT_TRUE(seen);
+}
+
+TEST(RigidWorld2D, ABodyWithFixedRotationNeverTurns) {
+    const Tilemap m = room();
+    World2D chars;
+    RigidWorld2D rigid;
+    RigidWorld2D::BodyDef def = at(3.5f, 3.0f);
+    def.fixedRotation = true;
+    const int crate = rigid.add(def, box(0.8f, 0.8f));
+    const int free = rigid.add(at(12.0f, 3.0f), box(0.8f, 0.8f));
+    for (int i = 0; i < 120; ++i) {
+        if (i % 20 == 0) {
+            rigid.impulseAt(crate, glm::vec2(0.6f, 1.0f), rigid.position(crate) + glm::vec2(0.4f, -0.4f)); // on a corner
+            rigid.impulseAt(free, glm::vec2(0.6f, 1.0f), rigid.position(free) + glm::vec2(0.4f, -0.4f));
+        }
+        tick(chars, rigid, m);
+        EXPECT_EQ(rigid.angle(crate), 0.0f);
+        EXPECT_EQ(rigid.spin(crate), 0.0f);
+    }
+    EXPECT_GT(rigid.position(crate).x, 3.6f);          // it does move
+    EXPECT_GT(std::abs(rigid.angle(free)), 0.05f);     // and the same knocks turn a free crate
+}
+
+TEST(RigidWorld2D, AMovingPlatformWakesTheSleepingCrateOnIt) {
+    RigidWorld2D rigid;
+    RigidWorld2D::BodyDef lift = at(5.0f, 2.0f);
+    lift.kind = RigidWorld2D::Kind::Kinematic;
+    const int platform = rigid.add(lift, box(3.0f, 0.4f));
+    const int crate = rigid.add(at(5.0f, 2.6f), box(0.8f, 0.8f));
+    int steps = 0;
+    while (rigid.awake(crate) && steps < 600) {
+        rigid.step(kDt);
+        ++steps;
+    }
+    ASSERT_FALSE(rigid.awake(crate)) << "the crate never fell asleep";
+    for (int i = 0; i < 60; ++i) {
+        rigid.moveTo(platform, glm::vec2(5.0f, 2.0f + 2.0f * float(i + 1) / 60.0f), 0.0f, kDt);
+        rigid.step(kDt);
+    }
+    EXPECT_NEAR(rigid.position(platform).y, 4.0f, 0.01f);
+    EXPECT_NEAR(rigid.position(crate).y, 4.6f, 0.05f); // carried up, not left behind or sunk in
+}
+
 // The Lua side: twod.rigid and friends (kke::ScriptTwoD), without drawing.
 #include "kke/ScriptTwoD.h"
 #include "kke/ScriptVM.h"

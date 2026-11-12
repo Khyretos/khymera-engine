@@ -138,6 +138,9 @@ deterministic, and that's a bug.
 |---|---|
 | `rigid_crates_400` | One 60 Hz Jolt step while 400 crates fall and pile up |
 | `rigid_raycast_1000` | 1000 raycasts into a settled pile (picking, audio occlusion, camera arm) |
+| `rigid2d_crates_400` | One 60 Hz Box2D step while 400 crates and balls fall into a pit and pile up (2D rigid bodies, `twod.rigid`). With the two below: the numbers to compare when Box2D is updated |
+| `rigid2d_bridge_and_carts` | One 60 Hz Box2D step of joints at work: a 120-plank hinged bridge under 40 crates, and 10 carts on sprung, motor-driven wheels |
+| `rigid2d_raycast_1000` | 1000 Box2D raycasts into a settled pile of 400 crates and balls (`twod.hit`) |
 | `probes_live_sweep_house` | One live sweep of 2000 light probes x 256 rays through a two-storey house of 8 rooms (8 lamps and the sun) |
 | `probes_instant_build_house` | Building instant bounce for the same grid (once per level, a slice a frame) |
 | `probes_instant_update` | One full instant-bounce relight of those 2000 probes, lamps changing brightness (no shadow rays) |
