@@ -59,7 +59,9 @@ KKE_BENCHMARK=1 ./cloth_demo                              # tours every scene an
 | `KKE_HAIR_STYLES=4c,afro` | Hair scene: exactly these heads, from `hairStyleNames()` and `hairstyleNames()` |
 | `KKE_CLOTH_GPU=0\|shared` | Search for cloth pairs on the CPU only, or on the graphics queue (docs/CLOTH.md, "On the GPU") |
 | `KKE_CLOTH_GPU_CHECK=1` | Search on the GPU and the CPU and log any difference |
-| `KKE_CLOTH_TOUR=1` | Visit every scene for 14 s each (on by itself under `KKE_BENCHMARK`) |
+| `KKE_CLOTH_TOUR=1` | Visit every scene for 14 s each (on by itself under `KKE_BENCHMARK`; the stress scene's drop every 5 s no longer keeps it there) |
+| `KKE_CLOTH_TIMING=1` | Log where the cloth time goes every 60 updates (docs/CLOTH.md, "Where the time goes") |
+| `KKE_CLOTH_CHECKSUM=60` | Log a hash of every cloth and hair vertex every 60 steps: two builds with the same hashes from the same `KKE_SEED` simulate the same, bit for bit |
 
 Rebindings are saved to `cloth_demo_input.json` (the name passed to
 `InputModule` in [main.cpp](main.cpp)).

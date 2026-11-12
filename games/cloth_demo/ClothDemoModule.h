@@ -66,6 +66,8 @@ private:
         kke::ClothDrawMesh smoothed;               // drawSmooth() scratch, its own so cloths smooth in parallel
         std::vector<glm::vec3> drawPos, drawNrm;   // a garment's drawn corners, scratch
         bool upload = false;                       // verts (and smoothed.indices or idx) ready to upload
+        std::vector<glm::vec3> builtPos;           // the positions its drawn mesh was last built from,
+        int builtSmooth = 0;                       // and at which smoothness (0: not yet)
     };
     struct Solid {
         std::unique_ptr<kke::DynamicMeshRenderer> mesh;
@@ -99,6 +101,12 @@ private:
     void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx) const;
     void buildSurface(Piece& p) const;
     void logCost(float dt);
+    // KKE_CLOTH_CHECKSUM=N: every N steps, a hash of every cloth and hair
+    // vertex's position bits in the log. Two builds that log the same
+    // hashes from the same seed simulate the same, bit for bit (a speed-up
+    // that must not change the look, PF3).
+    void logChecksum();
+    int m_checksumEvery = 0, m_checksumSteps = 0;
     void setScene(Scene s);
     void clear();
     Piece& addCloth(const kke::ClothDesc& desc, const std::string& label);
@@ -164,6 +172,7 @@ private:
     kke::ClothProtection m_protection = kke::ClothProtection::Full;
 
     float m_time = 0.0f, m_sceneTime = 0.0f, m_ballTimer = 0.0f;
+    float m_tourTime = 0.0f; // since the scene was built (the tour's clock; m_sceneTime restarts on a drop)
     float m_windSpeed = 4.0f, m_windYaw = 0.35f;
     bool m_gusts = true, m_tour = false, m_rain = true, m_showThreads = true;
     int m_stressCount = 16, m_stressRes = 24;

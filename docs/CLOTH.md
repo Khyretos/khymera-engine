@@ -220,6 +220,27 @@ sharp crease at the mesh's resolution, not a tangle: pushed out, it folds
 back again. `KKE_CLOTH_UNTANGLE_CREASES=1` undoes those too, and
 `KKE_CLOTH_UNTANGLE=0` turns untangling off.
 
+Untangling looks at every edge against the triangles near it, so in a
+scene with many cloths it was the biggest single cost, all of it every
+fourth update (the stress scene's 16 sheets: 12 ms in one update, then
+nothing for three; the cloth_tour hitches, PF3). It now runs on every
+thread and gives the same cloth, bit for bit: the threads only look for
+edges through a triangle, against the cloth as it is (few are); then,
+one after another as before, those are put back, and so is any edge that
+what an earlier one moved could have changed (one of its ends moved, or
+it reaches the cells of a triangle that moved). Every other edge would
+only see what its thread saw, so it is passed over. Each triangle's
+normal and bounds are worked out once for the threads, and a triangle
+whose bounds are a millimetre clear of the edge's is skipped (a
+triangle squeezed nearly into a line is not: its arithmetic is rounding
+noise, so only the real test may judge it).
+`KKE_CLOTH_UNTANGLE_LOOK=0` skips the look and puts every edge to the
+real test on one thread, as before: the check that both give the same
+cloth (`Cloth.UntangleLookMissesNoEdge`). In the
+stress scene that took untangling from 2.95 to 0.89 ms an update on
+average and the pass's worst update from 26 to 10 ms (cloud VM, 4
+threads); the nets scene's pass went from 1.79 to 0.83 ms.
+
 Layers that cross again as soon as the sub-steps stop (a shirt's armpit,
 pinched between the arm and the side) used to get snapped back every half
 second, which shook the whole shirt. Each time that happens, the sub-steps
@@ -368,6 +389,47 @@ protection and the sleeves pressed to the sides it is the costliest cloth
 in the demo (see "What it costs"), Basic is the cheap setting.
 
 ## What it costs
+
+### Where the time goes
+
+Every update's cloth and hair time comes in parts (`kke::ClothStepParts`,
+`RigidWorld::lastClothParts()`), each a part of the benchmark report
+(`Cloth: narrow`, docs/PROFILING.md) and, all but `solve`, a profiler
+zone (`Cloth.narrow`; broad, search and narrow sit inside
+`Cloth.protect`):
+
+| Part | What |
+| --- | --- |
+| `solve` | the rest of Jolt's update: its soft-body solve, and the world's rigid bodies with it (Jolt times neither apart; 0 with no cloth awake) |
+| `air` | wind and air drag on every awake cloth |
+| `hair` | hair as a whole (volume, cohesion, its head) |
+| `setup` | the protection pass reading the cloths from Jolt |
+| `broad` | patches, swept bounds, the triangles' grid |
+| `search` | vertex-triangle and edge-edge pairs (CPU or GPU) |
+| `narrow` | the pairs tested and pushed apart, pass after pass |
+| `untangle` | cloth already through cloth, put back (every 4th update) |
+| `after` | clamps, settling, sleep, the cloths written back to Jolt |
+| `corners` | triangles lifted off solids' corners |
+
+`KKE_CLOTH_TIMING=1` logs each part's mean and worst every 60 updates
+(`=N`: every N), with sub-steps, searches and pairs, and the worst
+update's own parts:
+
+```
+[Cloth] timing over 60 updates (ms mean/max): pass 12.19/54.83; broad 1.57/... search 4.88/... narrow 4.88/...
+```
+
+A window in which every cloth and hair slept is not logged, so average
+over the updates run, not over the lines.
+
+A speed-up that must not change the look is checked with the demo's
+`KKE_CLOTH_CHECKSUM=60`: a hash of every cloth and hair vertex every 60
+steps. The same seed and the same hashes mean the same simulation, bit for
+bit. Configure both builds with `-DKKE_CLOTH_STRICT_FP=ON` for that check
+(`src/ClothSystem.cpp` with `-ffp-contract=off`): with FMA on, the
+compiler fuses multiply-adds wherever it likes, so moving code around
+changes the last bit of a few results even when the arithmetic is the
+same, and cloth being chaotic, the hashes part ways within a second.
 
 `kke_bench --filter cloth_` (one thread, the solver's 6 sub-steps, 60 steps a
 second; this sandbox's 4-core VM, so a desktop is faster; medians over 4 s):

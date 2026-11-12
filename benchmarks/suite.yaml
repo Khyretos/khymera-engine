@@ -116,10 +116,11 @@ demos:
 
   - id: cloth_tour
     exe: cloth_demo
-    title: "Cloth and hair: all six scenes (14 s each)"
-    # The demo tours its scenes by itself under the benchmark, 14 s per
-    # scene from start-up; 84 s measured covers all six.
-    seconds: 84
+    title: "Cloth and hair: all seven scenes (14 s each)"
+    # The demo tours its scenes by itself under the benchmark, 14 s of
+    # game time per scene from start-up. Game time is wall time here, so
+    # all seven take 98 s: the 2 s of warm-up and 96 s measured.
+    seconds: 96
     warmup: 2
     quick: false
 

@@ -133,6 +133,7 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(std::atoi(e), 1, 4);
     if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(std::atoi(e), 1, 400);
     if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(std::atoi(e), 4, 128);
+    if (const char* e = std::getenv("KKE_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, std::atoi(e));
     if (const char* e = std::getenv("KKE_HAIR_GUIDES")) m_hairGuides = std::clamp(std::atoi(e), 8, 4000);
     // Phones draw half the hairs (each wider, so it looks as full): the
     // hair page is GPU-bound there (9 fps on an Adreno 730 with all drawn).
@@ -260,6 +261,7 @@ void ClothDemoModule::dropBall(const glm::vec3& at, const glm::vec3& velocity, f
 void ClothDemoModule::setScene(Scene s) {
     m_scene = s;
     m_sceneTime = 0.0f;
+    m_tourTime = 0.0f;
     m_ballTimer = 0.0f;
     clear();
     // Each windy scene's own breeze (KKE_CLOTH_WIND overrides): the cape
@@ -806,7 +808,10 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     const float dt = ctx.fixedDt;
     m_time += dt;
     m_sceneTime += dt;
-    if (m_tour && m_sceneTime > kTourSeconds) {
+    // (Its own clock: the stress scene's drop again every 5 s starts
+    // m_sceneTime over, and the tour stayed there for good.)
+    m_tourTime += dt;
+    if (m_tour && m_tourTime > kTourSeconds) {
         setScene(Scene((int(m_scene) + 1) % kSceneCount));
         return;
     }
@@ -859,6 +864,8 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     if (m_scene == Scene::Tailor) stepTailor(dt);
     stepHeads(dt);
     m_world->step(dt);
+    // Where the step went, by stage (PF3): the benchmark report's parts.
+    if (kke::BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) m_world->reportClothParts(*bench);
     if (m_runner && std::getenv("DBGCAPE")) {
         std::string line;
         for (auto& pc : m_cloth) {
@@ -879,6 +886,25 @@ void ClothDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     m_stepMs = m_stepMs * 0.95 + m_world->lastStepMs() * 0.05;
     m_protectMs = m_protectMs * 0.95 + m_world->lastClothMs() * 0.05;
     logCost(dt);
+    if (m_checksumEvery > 0 && ++m_checksumSteps % m_checksumEvery == 0) logChecksum();
+}
+
+void ClothDemoModule::logChecksum() {
+    uint64_t hash = 1469598103934665603ull; // FNV-1a over the position bits
+    auto add = [&hash](const std::vector<glm::vec3>& points) {
+        for (const glm::vec3& p : points)
+            for (int k = 0; k < 3; ++k) {
+                uint32_t bits = 0;
+                std::memcpy(&bits, &p[k], sizeof bits);
+                hash = (hash ^ bits) * 1099511628211ull;
+            }
+    };
+    std::vector<glm::vec3> points;
+    for (const auto& p : m_cloth)
+        if (m_world->clothPositions(p->id, points)) add(points);
+    for (const auto& h : m_heads)
+        if (m_world->hairPositions(h->hair, points)) add(points);
+    kke::log::get(name())->info("checksum at step {}: {:016x}", m_checksumSteps, hash);
 }
 
 // The Cost panel's lines to the console every 5 s (the hair scene logs its own).
@@ -941,6 +967,13 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
         p.upload = false;
         if (p.mesh.indices.empty() || !p.mesh.lines.empty()) continue;
         if (!m_world->clothPositions(p.id, p.pos)) continue;
+        // As it was drawn last (asleep, or a frame between two physics
+        // steps): its mesh is already built and uploaded (PF3).
+        if (p.builtSmooth == m_clothSmooth && p.builtPos.size() == p.pos.size() &&
+            (p.pos.empty() || std::memcmp(p.builtPos.data(), p.pos.data(), p.pos.size() * sizeof(glm::vec3)) == 0))
+            continue;
+        p.builtPos = p.pos;
+        p.builtSmooth = m_clothSmooth;
         m_surfaces.push_back(&p);
     }
     if (m_pool && m_surfaces.size() > 1)

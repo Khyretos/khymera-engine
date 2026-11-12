@@ -7,6 +7,8 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace {
 
@@ -172,6 +174,168 @@ TEST(Cloth, FullProtectionKeepsClothOnTopOfCloth) {
         }
     }
 }
+
+// PF3: where an update's cloth time goes, by part (docs/CLOTH.md "Where
+// the time goes"): two sheets landing on each other use every stage of the
+// protection pass, and the parts add up to the pass's own time.
+TEST(Cloth, StepPartsSayWhereTheTimeWent) {
+    kke::RigidWorld w;
+    ground(w);
+    kke::ClothDesc bottom;
+    bottom.mesh = kke::clothGrid(glm::vec3(0, 0.02f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    bottom.fabric = kke::clothFabric("cotton");
+    kke::ClothDesc top = bottom;
+    top.mesh = kke::clothGrid(glm::vec3(0.03f, 0.3f, 0.02f), 0.8f, 0.8f, 13, 13, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    w.addCloth(bottom);
+    w.addCloth(top);
+    kke::ClothStepParts most;
+    double mostOurs = 0.0;
+    for (int i = 0; i < 60; ++i) {
+        w.step(1.0f / 60.0f);
+        const kke::ClothStepParts p = w.lastClothParts();
+        for (double ms : { p.solve, p.air, p.hair, p.setup, p.broad, p.search, p.narrow, p.untangle, p.after, p.corners }) EXPECT_GE(ms, 0.0);
+        const double ours = p.air + p.hair + p.setup + p.broad + p.search + p.narrow + p.untangle + p.after + p.corners;
+        // The parts are inside the pass's own time (lastClothMs), never more.
+        EXPECT_LE(ours, w.lastClothMs() * 1.01 + 0.01);
+        if (p.vtPairs + p.eePairs > most.vtPairs + most.eePairs) {
+            most = p;
+            mostOurs = ours;
+        }
+    }
+    ASSERT_GT(most.vtPairs + most.eePairs, 0u) << "the sheets never came near each other";
+    EXPECT_GE(most.searches, 1u);
+    EXPECT_GE(most.narrowPasses, 1u);
+    EXPECT_GE(most.substeps, 1u);
+    EXPECT_GT(most.broad + most.search + most.narrow, 0.0);
+    EXPECT_GT(mostOurs, 0.0);
+}
+
+namespace {
+
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
+void setEnv(const char* name, const char* value) {
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    if (*value) setenv(name, value, 1);
+    else unsetenv(name);
+#endif
+}
+
+// PF3: a sheet laid right through another (crossed from the start, as a
+// garment can be put on), run for a second and a half. `look` false: every
+// edge is put to untangle()'s real test on one thread, as before PF3.
+std::vector<glm::vec3> runCrossedSheets(int threads, bool look, uint32_t& untangled) {
+    kke::RigidWorld::Settings settings;
+    settings.threads = threads;
+    kke::RigidWorld w(settings);
+    ground(w);
+    kke::ClothDesc flat;
+    flat.mesh = kke::clothGrid(glm::vec3(0, 0.3f, 0), 1.0f, 1.0f, 20, 20, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    flat.fabric = kke::clothFabric("cotton");
+    // Tilted 20 degrees through the middle of the first.
+    kke::ClothDesc through = flat;
+    through.mesh = kke::clothGrid(glm::vec3(0.05f, 0.3f, 0.03f), 0.8f, 0.8f, 16, 16, glm::normalize(glm::vec3(1, 0.36f, 0)), glm::vec3(0, 0, 1));
+    if (!look) setEnv("KKE_CLOTH_UNTANGLE_LOOK", "0"); // (read when the world gets its first cloth)
+    const auto a = w.addCloth(flat);
+    setEnv("KKE_CLOTH_UNTANGLE_LOOK", "");
+    const auto b = w.addCloth(through);
+    untangled = 0;
+    for (int i = 0; i < 90; ++i) {
+        w.step(1.0f / 60.0f);
+        untangled += w.clothStats(a).untangled + w.clothStats(b).untangled;
+    }
+    std::vector<glm::vec3> pa, pb;
+    w.clothPositions(a, pa);
+    w.clothPositions(b, pb);
+    pa.insert(pa.end(), pb.begin(), pb.end());
+    return pa;
+}
+
+size_t placedDifferently(const std::vector<glm::vec3>& a, const std::vector<glm::vec3>& b) {
+    if (a.size() != b.size()) return std::max(a.size(), b.size());
+    size_t differ = 0;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i] != b[i]) ++differ;
+    return differ;
+}
+
+} // namespace
+
+// PF3: untangle() looks for edges through cloth on every thread, then puts
+// them back one after another: the same cloth, bit for bit, as on one
+// thread.
+TEST(Cloth, UntangleOnThreadsGivesTheSameClothAsOneThread) {
+    uint32_t one = 0, four = 0;
+    const std::vector<glm::vec3> single = runCrossedSheets(0, true, one), threaded = runCrossedSheets(4, true, four);
+    EXPECT_GT(one, 0u) << "nothing was untangled: the test no longer tests it";
+    EXPECT_EQ(one, four);
+    EXPECT_EQ(placedDifferently(single, threaded), 0u) << "vertices placed differently on 4 threads than on 1";
+}
+
+// PF3: the look on threads may take an edge for crossed that isn't, never
+// the other way round. Without the look every edge gets the real test (as
+// before PF3); with it only those the look found, and what they moved. The
+// same cloth, bit for bit, or the look missed one.
+TEST(Cloth, UntangleLookMissesNoEdge) {
+    uint32_t with = 0, without = 0;
+    const std::vector<glm::vec3> looked = runCrossedSheets(4, true, with), all = runCrossedSheets(4, false, without);
+    EXPECT_GT(without, 0u) << "nothing was untangled: the test no longer tests it";
+    EXPECT_EQ(with, without);
+    EXPECT_EQ(placedDifferently(looked, all), 0u) << "vertices placed differently with the look than with every edge tested";
+}
+
+// PF3: an awake sheet laid right through one asleep. The sleeper hangs
+// by its border in the air (near a floor, the floor would push the awake
+// sheet's lower half out before untangle() saw it). `basicFirst`: the
+// sleeper falls asleep under Basic protection and is raised to Full while
+// it sleeps, so it joins the pass without untangle() ever having seen it
+// awake (its side tables are set up asleep).
+static void untangleFromASleeper(bool basicFirst) {
+    kke::RigidWorld w;
+    kke::ClothDesc flat;
+    flat.mesh = kke::clothGrid(glm::vec3(0, 0.5f, 0), 1.0f, 1.0f, 16, 16, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    flat.fabric = kke::clothFabric("denim");
+    for (int x = 0; x < flat.mesh.columns; ++x)
+        for (int y = 0; y < flat.mesh.rows; ++y)
+            if (x == 0 || y == 0 || x == flat.mesh.columns - 1 || y == flat.mesh.rows - 1) flat.pinned.push_back(kke::clothGridIndex(flat.mesh, x, y));
+    if (basicFirst) flat.protection = kke::ClothProtection::Basic;
+    const auto asleep = w.addCloth(flat);
+    bool slept = false;
+    for (int i = 0; i < 30 * 60 && !slept; ++i) {
+        w.step(1.0f / 60.0f);
+        slept = w.clothStats(asleep).sleeping;
+    }
+    ASSERT_TRUE(slept) << "a sheet held by its border should fall asleep";
+    std::vector<glm::vec3> before;
+    w.clothPositions(asleep, before);
+    if (basicFirst) w.setClothProtection(asleep, kke::ClothProtection::Full);
+    // A second sheet, tilted through the middle of the first where it hangs.
+    const glm::vec3 middle = before[kke::clothGridIndex(flat.mesh, flat.mesh.columns / 2, flat.mesh.rows / 2)];
+    kke::ClothDesc through;
+    through.fabric = flat.fabric;
+    through.mesh = kke::clothGrid(middle + glm::vec3(0.02f, 0.0f, 0.03f), 0.5f, 0.5f, 12, 12, glm::normalize(glm::vec3(1, 0.5f, 0)), glm::vec3(0, 0, 1));
+    ASSERT_GT(crossings(flat.mesh, before, through.mesh, through.mesh.positions), 0) << "the second sheet isn't through the first: the test no longer tests it";
+    const auto awake = w.addCloth(through);
+    uint32_t untangled = 0;
+    for (int i = 0; i < 24; ++i) {
+        w.step(1.0f / 60.0f);
+        untangled += w.clothStats(awake).untangled;
+    }
+    EXPECT_GT(untangled, 0u) << "no edge of the awake sheet was put back to its side of the sleeper";
+    std::vector<glm::vec3> after;
+    w.clothPositions(awake, after);
+    for (const glm::vec3& v : after) EXPECT_TRUE(std::isfinite(v.x + v.y + v.z));
+    EXPECT_TRUE(w.clothStats(asleep).sleeping) << "untangling the awake sheet woke the sleeper";
+    w.clothPositions(asleep, after);
+    ASSERT_EQ(after.size(), before.size());
+    EXPECT_EQ(std::memcmp(after.data(), before.data(), before.size() * sizeof(glm::vec3)), 0) << "the sleeper moved";
+}
+
+TEST(Cloth, UntanglesAnAwakeClothFromOneAsleep) { untangleFromASleeper(false); }
+
+// (The case that crashed in PF3's first version: fails there, passes now.)
+TEST(Cloth, UntanglesFromASheetThatJoinedThePassAsleep) { untangleFromASleeper(true); }
 
 TEST(Cloth, AThrowLandingOnASheetOnABlanketNeverGoesThrough) {
     // Three layers, the top one thrown from a metre up: at 4 m/s it moves

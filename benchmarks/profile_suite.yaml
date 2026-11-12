@@ -105,9 +105,13 @@ demos:
 
   - id: cloth_tour
     exe: cloth_demo
-    title: "Cloth and hair: all six scenes (14 s each)"
-    # The demo tours its scenes by itself under the benchmark, 14 s per
-    # scene from start-up; 84 s measured covers all six.
+    title: "Cloth and hair: all seven scenes (14 s each)"
+    # The demo tours its scenes by itself under the benchmark, 14 s of
+    # game time per scene from start-up (98 s for all seven). At the
+    # fixed frame time a frame is a 60th of a second of it, so the tour
+    # is 5880 frames: 84 s measured goes round about twice at 150 fps,
+    # and under 68 fps it stops before the last scene is through (each
+    # scene has its own id below for that).
     seconds: 84
     warmup: 2
     quick: false
@@ -247,3 +251,35 @@ demos:
     exe: kke_demo
     title: "First Lua game"
     env: { KKE_SCRIPTS_DIR: "@REPO@/games/first_lua_game/scripts" }
+
+  # Each cloth scene on its own (PF3), from its start: what each costs
+  # while its cloth lands and settles, before and after a change.
+  - id: cloth_fabrics
+    exe: cloth_demo
+    title: "Cloth: six fabrics in the wind"
+    warmup: 1
+    env: { KKE_CLOTH_SCENE: "fabrics", KKE_CLOTH_TOUR: "0" }
+
+  - id: cloth_bed
+    exe: cloth_demo
+    title: "Cloth: a blanket, a silk sheet and a throw on a bed"
+    warmup: 1
+    env: { KKE_CLOTH_SCENE: "bed", KKE_CLOTH_TOUR: "0" }
+
+  - id: cloth_nets
+    exe: cloth_demo
+    title: "Cloth: a hammock and a tennis net catching balls"
+    warmup: 1
+    env: { KKE_CLOTH_SCENE: "nets", KKE_CLOTH_TOUR: "0" }
+
+  - id: cloth_cape
+    exe: cloth_demo
+    title: "Cloth: a cape on a runner through a curtain"
+    warmup: 1
+    env: { KKE_CLOTH_SCENE: "cape", KKE_CLOTH_TOUR: "0" }
+
+  - id: cloth_tailor
+    exe: cloth_demo
+    title: "Cloth: a T-shirt sewn on a mannequin, then worn"
+    warmup: 1
+    env: { KKE_CLOTH_SCENE: "tailor", KKE_CLOTH_TOUR: "0" }

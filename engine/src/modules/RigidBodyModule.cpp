@@ -76,6 +76,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
         bench->addPart("Jolt: characters", p.charactersMs);
         bench->addPart("Jolt: update", p.updateMs);
         bench->addPart("Jolt: vehicles", p.vehiclesMs);
+        m_world->reportClothParts(*bench);
     }
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
     m_frameContacts.insert(m_frameContacts.end(), c.begin(), c.end());

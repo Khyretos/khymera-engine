@@ -15,6 +15,7 @@
 
 namespace kke {
 
+class BenchRecorder;
 class ClothGpu;
 struct RagdollDesc;
 struct RagdollDrive;
@@ -387,6 +388,11 @@ public:
     glm::vec3 wind() const;
     double lastClothMs() const;            // the engine's protection pass, last step (Jolt's own cloth solve is in lastStepMs)
     uint32_t lastClothPasses() const;      // cloths that pass worked on, last step: 0 while every cloth sleeps
+    ClothStepParts lastClothParts() const; // the last step's cloth and hair time by stage (Jolt's solve included)
+    // Those stages as the benchmark report's parts ("Cloth: narrow", ...),
+    // for a game that steps a world with cloth or hair in it. Nothing
+    // while the world has none.
+    void reportClothParts(BenchRecorder& bench) const;
     // Full protection's pair search on the GPU (kke/ClothGpu.h;
     // ClothGpu::create(app.device()), null = the CPU, the default).
     void setClothGpu(std::shared_ptr<ClothGpu> gpu);

@@ -161,6 +161,27 @@ struct ClothStats {
     uint32_t solidCorners = 0;       // triangles lifted off a solid's corner or edge poking through them
 };
 
+// Where one physics update's cloth and hair time went (RigidWorld::
+// lastClothParts, PF3), in ms summed over the update's sub-steps. The
+// benchmark report shows each as a part ("Cloth: narrow"), and a
+// profiler capture has a zone of the same name (Cloth.narrow) for each
+// but `solve`, which is what is left of Jolt's update.
+struct ClothStepParts {
+    double solve = 0.0;    // the rest of Jolt's update: its soft-body solve, and the world's rigid bodies with it (0 with no cloth awake)
+    double air = 0.0;      // wind and air drag on every awake cloth
+    double hair = 0.0;     // hair as a whole (volume, cohesion, its head)
+    double setup = 0.0;    // the protection pass: cloths read from Jolt, swept motion
+    double broad = 0.0;    // patches, swept boxes, the triangle hash
+    double search = 0.0;   // vertex-triangle and edge-edge pairs (CPU or GPU)
+    double narrow = 0.0;   // the pairs tested and pushed apart, pass after pass
+    double untangle = 0.0; // cloth found already through cloth, put back
+    double after = 0.0;    // clamps, settling, sleep, cloths written back to Jolt
+    double corners = 0.0;  // triangles lifted off solids' corners (after the update)
+    uint32_t substeps = 0, searches = 0, vtPairs = 0, eePairs = 0, narrowPasses = 0;
+    uint32_t gpuSearches = 0;    // of `searches`, those the GPU answered (kke/ClothGpu.h)
+    double slowestSearch = 0.0;  // ms: the update's slowest single search
+};
+
 // Smooth per-vertex normals of a triangle list (for drawing).
 void clothNormals(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<glm::vec3>& normals);
 

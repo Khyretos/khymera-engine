@@ -1,5 +1,6 @@
 #include "kke/RigidWorld.h"
 #include "kke/Profiler.h"
+#include "kke/BenchRecorder.h"
 #include "kke/Platform.h"
 
 #include "ClothSystem.h"
@@ -1837,6 +1838,31 @@ void RigidWorld::setWind(const glm::vec3& velocity) { m->clothSystem().setWind(v
 glm::vec3 RigidWorld::wind() const { return m->cloth ? m->cloth->wind() : glm::vec3(0.0f); }
 double RigidWorld::lastClothMs() const { return m->cloth ? m->cloth->lastMs() : 0.0; }
 uint32_t RigidWorld::lastClothPasses() const { return m->cloth ? m->cloth->lastPasses() : 0u; }
+ClothStepParts RigidWorld::lastClothParts() const {
+    if (!m->cloth) return {};
+    ClothStepParts p = m->cloth->lastParts();
+    // The update's time less the pass's own: Jolt's soft-body solve, and
+    // its rigid bodies with it (Jolt times neither apart). Nothing when
+    // every cloth slept: that update was all rigid bodies.
+    const double ours = p.air + p.hair + p.setup + p.broad + p.search + p.narrow + p.untangle + p.after + p.corners;
+    p.solve = m->cloth->anyAwake() ? std::max(0.0, m->stepParts.updateMs - ours) : 0.0;
+    return p;
+}
+
+void RigidWorld::reportClothParts(BenchRecorder& bench) const {
+    if (!m->cloth || m->cloth->count() == 0) return;
+    const ClothStepParts p = lastClothParts();
+    bench.addPart("Cloth: solve", p.solve);
+    bench.addPart("Cloth: air", p.air);
+    bench.addPart("Cloth: hair", p.hair);
+    bench.addPart("Cloth: setup", p.setup);
+    bench.addPart("Cloth: broad", p.broad);
+    bench.addPart("Cloth: search", p.search);
+    bench.addPart("Cloth: narrow", p.narrow);
+    bench.addPart("Cloth: untangle", p.untangle);
+    bench.addPart("Cloth: after", p.after);
+    bench.addPart("Cloth: corners", p.corners);
+}
 void RigidWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) {
     m->clothGpu = std::move(gpu);
     if (m->cloth) m->cloth->setGpu(m->clothGpu);

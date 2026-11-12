@@ -916,3 +916,12 @@ if(NOT MSVC)
     set_source_files_properties(src/Sky.cpp src/CloudNoise.cpp src/EnvMap.cpp src/Texture.cpp src/TextureMips.cpp src/TextureCache.cpp src/ModelCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/ClothSystem.cpp
         PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>")
 endif()
+
+# KKE_CLOTH_STRICT_FP=ON: the cloth pass without fused multiply-adds, so
+# two builds of it that do the same arithmetic give the same cloth bit for
+# bit (cloth_demo's KKE_CLOTH_CHECKSUM, docs/CLOTH.md "Where the time
+# goes"). Only for checking a speed-up; off, the compiler fuses as it likes.
+option(KKE_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to compare two builds bit for bit (docs/CLOTH.md)" OFF)
+if(KKE_CLOTH_STRICT_FP AND NOT MSVC)
+    set_property(SOURCE src/ClothSystem.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
+endif()

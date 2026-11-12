@@ -20,6 +20,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -77,8 +78,11 @@ public:
     // Full protection's pair search on the GPU (null: the CPU).
     void setGpu(std::shared_ptr<ClothGpu> gpu) { m_gpu = std::move(gpu); }
     double lastMs() const { return m_lastMs; }
+    // The last update's time by stage (solve is left 0: RigidWorld fills it in).
+    const ClothStepParts& lastParts() const { return m_lastParts; }
     // Cloths the engine's pass worked on last step (air, lifting, protection): 0 while every cloth sleeps.
     uint32_t lastPasses() const { return m_lastPasses; }
+    bool anyAwake() const; // a cloth or hair Jolt is simulating now
     // Called by RigidWorld::step before Jolt's update. Returns how many
     // sub-steps to cut each collision step into: more than one while the
     // protection pass is undoing crossings (RigidWorld::Settings::clothSubsteps).
@@ -119,6 +123,10 @@ private:
         // sub-steps they are kept apart instead, and nothing is let go.
         std::vector<uint8_t> undoneStreak, undoneNow;
         std::vector<uint16_t> movedIn;       // scratch: the protection pass (1-based) that last moved it, 0 = none
+        // untangle(): each vertex's triangles (CSR, rest topology), the
+        // untangle() that last moved it, and its first triangle's index there.
+        std::vector<uint32_t> vertTriStart, vertTris, untangleStamp;
+        uint32_t untangleBase = 0;
         std::vector<glm::vec3> solved;       // scratch: pos as the solver left it, before protect()
         std::vector<uint8_t> nearOther;      // scratch: within an edge of a triangle not its own neighbourhood
         std::vector<float> motion, reach;    // scratch: how far each vertex moved this step; the most it or anything it touched moved
@@ -223,7 +231,37 @@ private:
     void protect();
     void untangle(); // cloth already through cloth, every few updates
     uint32_t m_untangleClock = 0;
-    std::unordered_map<uint64_t, std::vector<uint32_t>> m_untangleGrid; // scratch
+    // untangle()'s scratch: every triangle, its cells, and their hash.
+    struct UntangleRef {
+        Cloth* c;
+        uint32_t tri;
+    };
+    std::vector<UntangleRef> m_untangleTris;
+    std::vector<CellBox> m_untangleBoxes;
+    Grid m_untangleGrid;
+    struct UntangleEdge {
+        Cloth* c;
+        uint32_t e; // its first vertex's index in c->edges
+    };
+    struct UntangleMoved {
+        Cloth* c = nullptr;
+        uint32_t v = 0;
+        Cloth* o = nullptr;
+        uint32_t t0 = 0, t1 = 0, t2 = 0;
+    };
+    struct UntangleShape {
+        glm::vec3 n{0.0f}, lo{0.0f}, hi{0.0f};
+        bool flat = false; // has a normal (not a sliver)
+        bool thin = false; // nearly a line: the normal is not to be trusted
+    };
+    std::vector<UntangleShape> m_untangleShapes; // per triangle, as untangle() began
+    std::vector<UntangleEdge> m_untangleEdges;
+    std::vector<uint8_t> m_untangleFound;   // per edge: through a triangle, as untangle() began
+    std::vector<CellBox> m_untangleDirty;   // cells of triangles an edge put back moved, this untangle()
+    uint32_t m_untangleStampNow = 0;
+    float m_untangleInv = 1.0f;
+    static void untangleCells(float inv, const glm::vec3& lo, const glm::vec3& hi, CellBox& box);
+    bool untangleEdge(Cloth& c, uint32_t e, bool apply, UntangleMoved* moved);
     void shapeTriangles(); // triN, triNPrev, triSphere of every active cloth
     bool nearInTopology(const Cloth& c, uint32_t v, uint32_t tri) const;
     bool edgesNear(const Cloth& c, uint32_t e, uint32_t f) const;
@@ -232,6 +270,7 @@ private:
     // Both return true when they undid a crossing.
     bool testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tri);
     bool testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f);
+    bool narrowPair(uint32_t i);
 
     JPH::PhysicsSystem& m_system;
     JPH::ObjectLayer m_layer;
@@ -248,6 +287,7 @@ private:
     int m_sub = 1;             // sub-steps per collision step this update (beginStep)
     bool m_skipCreases = true; // untangle() leaves a crease folding through its own neighbours (KKE_CLOTH_UNTANGLE_CREASES=1: those too)
     bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
+    bool m_untangleLook = true; // untangle() looks on threads first (KKE_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
@@ -259,6 +299,14 @@ private:
     void setIterations();
     bool tangledAt(uint8_t streak) const;
     double m_stepMs = 0.0, m_lastMs = 0.0;
+    ClothStepParts m_parts, m_lastParts; // this update's stages so far, and the last whole update's
+    // KKE_CLOTH_TIMING: the stages summed over m_timingEvery updates, then logged.
+    uint32_t m_timingEvery = 0, m_timingCount = 0, m_timingSubsteps = 0, m_timingSearches = 0, m_timingGpuSearches = 0, m_timingPasses = 0;
+    double m_timingSlowestSearch = 0.0;
+    uint64_t m_timingPairs = 0, m_timingEdgePairs = 0;
+    std::array<double, 10> m_timingSum{}, m_timingMax{}; // the stages, then the whole pass
+    ClothStepParts m_timingWorst;
+    void logTiming();
     uint32_t m_passes = 0, m_lastPasses = 0;
     // Protection scratch, reused.
     std::vector<CellBox> m_triBox, m_edgeBox;

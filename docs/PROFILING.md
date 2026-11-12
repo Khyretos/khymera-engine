@@ -154,6 +154,11 @@ and the numbers put side by side. The benchmark report
   `KKE_PHYSICS_TIMING=1` logs them every 300 FEMFX steps with what was
   awake, the broad-phase pairs, islands, contacts and the steps over
   2 ms.
+  Cloth and hair give `Cloth: solve`, `air`, `hair`, `setup`, `broad`,
+  `search`, `narrow`, `untangle`, `after`, `corners` (docs/CLOTH.md
+  "Where the time goes"; zones `Cloth.<part>` for all but `solve`), from `RigidBodyModule`
+  and from a game with its own world (`RigidWorld::reportClothParts`);
+  `KKE_CLOTH_TIMING=1` logs them every 60 updates.
 
 `benchmarks/profile.sh` runs the demos of `benchmarks/profile_suite.yaml`
 (the friends' suite plus the demos it leaves out), one per call, at a
