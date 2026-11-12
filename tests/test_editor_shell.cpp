@@ -69,6 +69,8 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     editor::Prefs p;
     EXPECT_EQ(p.textFace, editor::Prefs::TextFace::Inter); // easy to read by default
     EXPECT_NEAR(p.budgetMs, 16.67f, 0.01f);
+    EXPECT_EQ(p.theme, "kk"); // the engine's own look by default
+    p.theme = "retro";
     p.textFace = editor::Prefs::TextFace::FiraCode;
     p.strict = true;
     p.pauseOnError = true;
@@ -84,6 +86,7 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     editor::Prefs back;
     ASSERT_TRUE(editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_EQ(back.textFace, editor::Prefs::TextFace::FiraCode);
+    EXPECT_EQ(back.theme, "retro");
     EXPECT_TRUE(back.strict);
     EXPECT_TRUE(back.pauseOnError);
     EXPECT_NEAR(back.budgetMs, 8.3f, 1e-4f);
@@ -97,11 +100,12 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.flySpeed, 20.0f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.
     editor::Prefs partial;
-    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "snapAngle": 0, "flySpeed": 1e9})", partial));
+    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "theme": 5, "snapAngle": 0, "flySpeed": 1e9})", partial));
     EXPECT_FALSE(partial.strict);
     EXPECT_FLOAT_EQ(partial.budgetMs, 1.0f);
     EXPECT_EQ(partial.activity, 15);
     EXPECT_EQ(partial.textFace, editor::Prefs::TextFace::NotoSans);
+    EXPECT_EQ(partial.theme, "kk"); // a number is no theme
     EXPECT_FLOAT_EQ(partial.snapAngle, 0.1f);
     EXPECT_FLOAT_EQ(partial.flySpeed, 400.0f);
     EXPECT_TRUE(partial.grid); // missing: the default

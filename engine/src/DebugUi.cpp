@@ -72,13 +72,12 @@ void setupContext(Window& window, bool targetEncoded) {
         ui::setTextFace(face == editor::Prefs::TextFace::NotoSans ? ui::TextFace::NotoSans
                         : face == editor::Prefs::TextFace::FiraCode ? ui::TextFace::FiraCode
                                                                      : ui::TextFace::Inter);
+        // And the theme; KKE_EDITOR_THEME=<id> picks one for this run only
+        // (pictures of every theme without touching the settings).
+        const char* forced = dev::env("KKE_EDITOR_THEME");
+        ui::setTheme(ui::themeFromId(forced && *forced ? std::string_view(forced) : std::string_view(editor::loadPrefs().theme)));
     }
-    ui::setup(std::max(scale, 1.0f), !targetEncoded);
-    for (ImVec4& c : ImGui::GetStyle().Colors) {
-        if (targetEncoded) continue;
-        auto toLinear = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
-        c = ImVec4(toLinear(c.x), toLinear(c.y), toLinear(c.z), c.w);
-    }
+    ui::setup(std::max(scale, 1.0f), !targetEncoded); // converts the style's colours too
 }
 
 } // namespace

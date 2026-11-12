@@ -25,6 +25,7 @@ int fuzzyScore(std::string_view query, std::string_view text);
 struct Prefs {
     enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
     TextFace textFace = TextFace::Inter; // the panels' text font (applies at the next start); code is always Fira Code
+    std::string theme = "kk"; // the look: a ui::themeId (kke/EditorUi.h); an unknown one shows as Kreative Kompas
     bool strict = false;        // warnings count as errors: the status bar goes red on any problem
     bool pauseOnError = false;  // a new error pauses the game, so it can be looked at
     float budgetMs = 1000.0f / 60.0f; // the frame time the status bar compares against (16.7 ms: 60 fps)

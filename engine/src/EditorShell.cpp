@@ -69,6 +69,7 @@ int fuzzyScore(std::string_view query, std::string_view text) {
 std::string Prefs::toJson() const {
     nlohmann::json j;
     j["textFace"] = textFace == TextFace::Inter ? "Inter" : textFace == TextFace::FiraCode ? "FiraCode" : "NotoSans";
+    j["theme"] = theme;
     j["strict"] = strict;
     j["pauseOnError"] = pauseOnError;
     j["budgetMs"] = budgetMs;
@@ -107,6 +108,7 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
         const std::string face = it->get<std::string>();
         p.textFace = face == "NotoSans" ? TextFace::NotoSans : face == "FiraCode" ? TextFace::FiraCode : TextFace::Inter;
     }
+    if (auto it = j.find("theme"); it != j.end() && it->is_string()) p.theme = it->get<std::string>();
     get("strict", p.strict);
     get("pauseOnError", p.pauseOnError);
     get("budgetMs", p.budgetMs);

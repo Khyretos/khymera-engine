@@ -180,6 +180,32 @@ means the same thing everywhere:
 Icons take their colour from `ui::pushIconTint` and `ui::popIconTint`,
 and disabled icons fade.
 
+### Themes
+
+Settings has a **Theme** row. It changes the look at once and the editor
+remembers it (`theme` in `prefs.json`).
+
+| Theme | Id | What it is |
+|---|---|---|
+| Kreative Kompas | `kk` | The engine's own look: night and plum, violet, orange icons. The default. |
+| Kreative Kompas Light | `kk-light` | The same violets on lavender-white panels. |
+| Standard Light | `light` | Neutral light greys and one blue, as most programs ship. |
+| Standard Dark | `dark` | Neutral dark greys and the same blue. |
+| Retro | `retro` | One grey, white fields, square corners, a line with a light edge around every button: a 1990s desktop. |
+
+`KKE_EDITOR_THEME=<id>` picks a theme for one run without changing the
+setting (for pictures of each).
+
+A theme is one row of `kLooks` in `engine/src/EditorUi.cpp`: the colour
+tokens, a few shades and its shape. The tokens keep their meaning in
+every theme (in a light theme "Night" is light and "Mist" is dark), so
+panels that ask for `ui::colour(...)` follow the theme with no code of
+their own. All text is one colour, so every fill has to read under it:
+`tests/test_editor_ui.cpp` measures the contrast of each theme (7:1 for
+text on panels, 4.5:1 on buttons, fields, selected rows and tabs, 3:1 for
+status and kind colours). The themes change the editor and the
+developer UI only; a game's own menus keep the look the game gives them.
+
 ### Phases
 
 1. **The shell** (this page): the layout, the tree, tabs, Problems,

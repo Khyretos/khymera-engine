@@ -1647,6 +1647,25 @@ void EditorModule::settingsPage() {
             ImGui::SameLine();
             ImGui::TextColored(colourVec(ui::Colour::Info), "restart the game to see it");
         }
+        row("Theme", "The editor's colours and shape. Kreative Kompas is the engine's own look. The others are there for anyone who would rather "
+                     "have something else: the same look on a light background, the plain light and dark greys most programs use, and a square "
+                     "grey one like a 1990s desktop. Changes at once.");
+        {
+            const ui::Theme now = ui::theme(); // what is on screen (KKE_EDITOR_THEME may differ from the saved one)
+            ImGui::SetNextItemWidth(fs * 16.0f);
+            if (ImGui::BeginCombo("##theme", ui::themeName(now))) {
+                for (int k = 0; k < int(ui::Theme::Count); ++k) {
+                    const ui::Theme t = ui::Theme(k);
+                    if (ImGui::Selectable(ui::themeName(t), t == now) && t != now) {
+                        m_prefs.theme = ui::themeId(t);
+                        ui::setTheme(t);
+                        changed = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ui::tip("Pick the editor's look.");
+        }
         row("Strict mode", "Warnings count as errors: they show red, and the status bar turns red while any problem is listed. Zero warnings is the engine's rule.");
         {
             const Tint t(ui::Colour::Lilac);

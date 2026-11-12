@@ -31,6 +31,155 @@ TEST(EditorUi, StatusAndKindColoursAreDistinct) {
             EXPECT_NE(ui::colour(ui::Colour(a)), ui::colour(ui::Colour(b))) << a << " and " << b;
 }
 
+namespace {
+
+// WCAG contrast between two sRGB colours (0xRRGGBB): 1 (the same) to 21
+// (black on white). 4.5 is the mark for body text, 3 for icons and large text.
+double luminance(uint32_t hex) {
+    auto channel = [](uint32_t v) {
+        const double c = double(v & 0xff) / 255.0;
+        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(hex >> 16) + 0.7152 * channel(hex >> 8) + 0.0722 * channel(hex);
+}
+double contrast(uint32_t a, uint32_t b) {
+    const double la = luminance(a), lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+uint32_t hexOf(const ImVec4& c) {
+    auto b = [](float v) { return uint32_t(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+    return (b(c.x) << 16) | (b(c.y) << 8) | b(c.z);
+}
+// `top` at its alpha over `under`, as the screen shows it.
+uint32_t over(const ImVec4& top, uint32_t under) {
+    auto mix = [&](float t, uint32_t u) { return uint32_t(std::lround((t * top.w + float(u & 0xff) / 255.0f * (1.0f - top.w)) * 255.0f)); };
+    return (mix(top.x, under >> 16) << 16) | (mix(top.y, under >> 8) << 8) | mix(top.z, under);
+}
+
+} // namespace
+
+TEST(EditorUi, ThemeIdsRoundTripAndUnknownIsTheDefault) {
+    for (int k = 0; k < int(ui::Theme::Count); ++k) {
+        const ui::Theme t = ui::Theme(k);
+        EXPECT_EQ(ui::themeFromId(ui::themeId(t)), t) << ui::themeName(t);
+        for (int other = k + 1; other < int(ui::Theme::Count); ++other) EXPECT_STRNE(ui::themeName(t), ui::themeName(ui::Theme(other)));
+    }
+    EXPECT_STREQ(ui::themeId(ui::Theme::KreativeKompas), "kk");
+    EXPECT_STREQ(ui::themeName(ui::Theme::Retro), "Retro");
+    EXPECT_EQ(ui::themeFromId("no such theme"), ui::Theme::KreativeKompas);
+    EXPECT_EQ(ui::themeFromId(""), ui::Theme::KreativeKompas);
+}
+
+// Every theme keeps the promises the widgets rely on: text reads on every
+// background, and each status and kind colour is its own and shows on a panel.
+TEST(EditorUi, EveryThemeReadsOnItsBackgrounds) {
+    using C = ui::Colour;
+    for (int k = 0; k < int(ui::Theme::Count); ++k) {
+        const ui::Theme t = ui::Theme(k);
+        SCOPED_TRACE(ui::themeName(t));
+        auto hex = [&](C c) { return ui::themeHex(t, c); };
+        for (C bg : { C::Night, C::Plum, C::Panel }) {
+            EXPECT_GE(contrast(hex(C::Mist), hex(bg)), 7.0) << "text on background " << int(bg);
+            EXPECT_GE(contrast(hex(C::Muted), hex(bg)), 4.5) << "dimmed text on background " << int(bg);
+            EXPECT_GE(contrast(hex(C::Lilac), hex(bg)), 4.5) << "highlight on background " << int(bg);
+        }
+        EXPECT_GE(contrast(hex(C::Mist), hex(C::Violet)), 4.5) << "text on a fill";
+        for (int c = int(C::Neon); c < int(C::Count); ++c) {
+            if (C(c) == C::Mist || C(c) == C::Muted) continue;
+            EXPECT_GE(contrast(hex(C(c)), hex(C::Plum)), 3.0) << "colour " << c << " on a panel";
+        }
+        for (int a = 0; a < int(C::Count); ++a)
+            for (int b = a + 1; b < int(C::Count); ++b) EXPECT_NE(hex(C(a)), hex(C(b))) << a << " and " << b;
+    }
+    // The light themes are light and the dark ones dark.
+    EXPECT_LT(luminance(ui::themeHex(ui::Theme::KreativeKompas, C::Plum)), 0.05);
+    EXPECT_LT(luminance(ui::themeHex(ui::Theme::StandardDark, C::Plum)), 0.05);
+    EXPECT_GT(luminance(ui::themeHex(ui::Theme::KreativeKompasLight, C::Plum)), 0.8);
+    EXPECT_GT(luminance(ui::themeHex(ui::Theme::StandardLight, C::Plum)), 0.8);
+    // The standard themes have no colour of their own in the panels: grey.
+    for (ui::Theme t : { ui::Theme::StandardLight, ui::Theme::StandardDark, ui::Theme::Retro }) {
+        const uint32_t p = ui::themeHex(t, C::Plum);
+        const int r = int((p >> 16) & 0xff), g = int((p >> 8) & 0xff), b = int(p & 0xff);
+        EXPECT_LE(std::max({ r, g, b }) - std::min({ r, g, b }), 4) << ui::themeName(t);
+    }
+}
+
+// A theme applies while the editor runs, the style's colours read too (what
+// ImGui itself draws: buttons, fields, selected rows, tabs), and going back
+// to a theme gives exactly the style it had.
+TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
+    ImGui::CreateContext();
+    ui::setTheme(ui::Theme::KreativeKompas);
+    ui::setup(1.5f, false);
+    const ImGuiStyle first = ImGui::GetStyle();
+    EXPECT_GT(first.FrameRounding, 0.0f);
+    EXPECT_FLOAT_EQ(first.FrameBorderSize, 0.0f);
+    const uint32_t kkText = ui::colour(ui::Colour::Mist);
+
+    for (int k = 0; k < int(ui::Theme::Count); ++k) {
+        const ui::Theme t = ui::Theme(k);
+        SCOPED_TRACE(ui::themeName(t));
+        ui::setTheme(t);
+        EXPECT_EQ(ui::theme(), t);
+        const ImGuiStyle& s = ImGui::GetStyle();
+        const uint32_t text = hexOf(s.Colors[ImGuiCol_Text]), window = hexOf(s.Colors[ImGuiCol_WindowBg]);
+        EXPECT_EQ(text, ui::themeHex(t, ui::Colour::Mist));
+        EXPECT_EQ(ui::colour(ui::Colour::Mist), ImGui::ColorConvertFloat4ToU32(s.Colors[ImGuiCol_Text])); // tokens follow the theme
+        EXPECT_GE(contrast(text, window), 7.0);
+        EXPECT_GE(contrast(hexOf(s.Colors[ImGuiCol_TextDisabled]), window), 4.5);
+        // Text on everything ImGui fills behind it (see-through fills are laid over the panel).
+        for (ImGuiCol fill : { ImGuiCol_PopupBg, ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered, ImGuiCol_FrameBgActive, ImGuiCol_TitleBg, ImGuiCol_TitleBgActive,
+                               ImGuiCol_MenuBarBg, ImGuiCol_Button, ImGuiCol_ButtonHovered, ImGuiCol_ButtonActive, ImGuiCol_Header, ImGuiCol_HeaderHovered,
+                               ImGuiCol_HeaderActive, ImGuiCol_Tab, ImGuiCol_TabHovered, ImGuiCol_TabSelected, ImGuiCol_TabDimmed, ImGuiCol_TabDimmedSelected,
+                               ImGuiCol_TableHeaderBg, ImGuiCol_TextSelectedBg })
+            EXPECT_GE(contrast(text, over(s.Colors[fill], window)), 4.5) << "text on " << ImGui::GetStyleColorName(fill);
+        // The marks show on a field, and a field stands out from nothing less than its border or its fill.
+        const uint32_t field = hexOf(s.Colors[ImGuiCol_FrameBg]);
+        EXPECT_GE(contrast(hexOf(s.Colors[ImGuiCol_CheckMark]), field), 4.5);
+        EXPECT_GE(contrast(over(s.Colors[ImGuiCol_SliderGrab], field), field), 3.0);
+        // A field shows against the panel: a darker fill is enough on a dark
+        // panel; a white field on a light one needs a line around it (seen
+        // in the first pictures: the check boxes were gone).
+        if (luminance(window) > 0.5) EXPECT_GE(s.FrameBorderSize, 1.0f) << "a field is lost on the light panel";
+        else EXPECT_GE(contrast(field, window), 1.09) << "a field is lost on the panel";
+        // Sizes follow the content scale in every theme.
+        EXPECT_FLOAT_EQ(s.WindowPadding.x, 15.0f);
+        EXPECT_FLOAT_EQ(s.ScrollbarSize, 18.0f);
+    }
+    // Retro is square, with a line and a light edge around fields and buttons.
+    ui::setTheme(ui::Theme::Retro);
+    const ImGuiStyle& retro = ImGui::GetStyle();
+    for (float r : { retro.WindowRounding, retro.ChildRounding, retro.FrameRounding, retro.PopupRounding, retro.ScrollbarRounding, retro.GrabRounding,
+                     retro.TabRounding })
+        EXPECT_FLOAT_EQ(r, 0.0f);
+    EXPECT_GE(retro.FrameBorderSize, 1.0f);
+    EXPECT_GT(retro.Colors[ImGuiCol_BorderShadow].w, 0.9f);
+    EXPECT_GE(contrast(hexOf(retro.Colors[ImGuiCol_BorderShadow]), hexOf(retro.Colors[ImGuiCol_Border])), 3.0);
+    EXPECT_NE(ui::colour(ui::Colour::Mist), kkText);
+
+    // Back to the first: the same style, to the bit (nothing of Retro left).
+    ui::setTheme(ui::Theme::KreativeKompas);
+    const ImGuiStyle& again = ImGui::GetStyle();
+    for (int c = 0; c < ImGuiCol_COUNT; ++c) {
+        EXPECT_EQ(ImGui::ColorConvertFloat4ToU32(again.Colors[c]), ImGui::ColorConvertFloat4ToU32(first.Colors[c])) << ImGui::GetStyleColorName(c);
+    }
+    EXPECT_FLOAT_EQ(again.FrameRounding, first.FrameRounding);
+    EXPECT_FLOAT_EQ(again.FrameBorderSize, first.FrameBorderSize);
+    EXPECT_FLOAT_EQ(again.TabBorderSize, first.TabBorderSize);
+    EXPECT_FLOAT_EQ(again.WindowRounding, first.WindowRounding);
+    EXPECT_FLOAT_EQ(again.FramePadding.x, first.FramePadding.x);
+    EXPECT_EQ(ui::colour(ui::Colour::Mist), kkText);
+
+    // An sRGB swapchain: the style and the tokens are converted the same way.
+    ui::setup(1.0f, true);
+    ui::setTheme(ui::Theme::StandardLight);
+    EXPECT_EQ(ImGui::ColorConvertFloat4ToU32(ImGui::GetStyle().Colors[ImGuiCol_Text]), ui::colour(ui::Colour::Mist));
+    EXPECT_LT(ImGui::GetStyle().Colors[ImGuiCol_WindowBg].x, 0.92f); // 0xf3 is 0.95 as sRGB, 0.90 linear
+    ui::setup(1.0f, false);
+    ui::setTheme(ui::Theme::KreativeKompas);
+    ImGui::DestroyContext();
+}
+
 // ui::rgba packs as ImGui does (IM_COL32), checked against ImGui's own
 // converter rather than the macro, which has C casts in it.
 TEST(EditorUi, RgbaPacksAsImGuiDoes) {

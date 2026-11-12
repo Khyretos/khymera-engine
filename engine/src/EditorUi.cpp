@@ -12,6 +12,7 @@
 #include <cmath>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace kke::ui {
@@ -21,31 +22,64 @@ namespace {
 std::array<ImFont*, size_t(Font::Count)> g_fonts{};
 bool g_linear = false;
 
-// The brand, as sRGB hex (kk palette: night, plum, violet, lilac, neon,
-// orange, mist). Text is mist on night and plum; violet is for fills with
-// white text on them, lilac for small highlights (checks, grabs, the
-// selected tab's line), orange for icons only, never for text.
-constexpr std::array<uint32_t, size_t(Colour::Count)> kHex = {
-    0x0c0917, // Night
-    0x1c1329, // Plum
-    0x251a36, // Panel (raised: headers, hovered frames)
-    0x5c398e, // Violet
-    0xcca9ff, // Lilac
-    0xbf4eff, // Neon
-    0xf3941f, // Orange
-    0xf4eefc, // Mist
-    0xa89fb8, // Muted (dimmed text, 6.8:1 on plum)
-    0x7ddc9a, // Good
-    0xff7a8a, // Bad (errors)
-    0xffc53d, // Warn (warnings: amber, kept apart from the brand orange)
-    0x6cb6ff, // Info
-    0x4fd1e8, // Cyan
-    0xf472d0, // Magenta
-    0x2ec4b6, // Teal
-    0xb8e986, // Lime
-    0x9fb0ff, // Periwinkle
-    0xa8b3c7, // Slate
+// A theme: the colour tokens as sRGB hex, the few shades that are not a
+// token, and its shape. The tokens keep their meaning in every theme (Night,
+// Plum, Panel: backgrounds from the bars to raised; Violet: fills that carry
+// text; Lilac: small highlights; Mist, Muted: text), so a light theme has
+// light "Night" and dark "Mist". All text is Mist, so every fill a theme
+// names has to read under it (tests/test_editor_ui.cpp measures that).
+struct Look {
+    const char* name; // as the settings show it
+    const char* id;   // as prefs.json and KKE_EDITOR_THEME spell it
+    std::array<uint32_t, size_t(Colour::Count)> hex;
+    uint32_t frame, frameHovered, frameActive; // fields: text boxes, sliders, check boxes
+    uint32_t popup, titleActive;
+    uint32_t button, buttonHovered, buttonActive;
+    float buttonAlpha;    // the resting button's fill over the panel
+    float rowAlt;         // how much Mist every second table row gets
+    bool square;          // no rounded corners
+    bool line;            // a line around every field and button (a white field on a light panel needs one)
+    bool bevel;           // and a light edge beside that line
 };
+
+// Status and kind colours for the two kinds of background.
+#define KKE_ON_DARK 0x7ddc9a, 0xff7a8a, 0xffc53d, 0x6cb6ff, 0x4fd1e8, 0xf472d0, 0x2ec4b6, 0xb8e986, 0x9fb0ff, 0xa8b3c7
+#define KKE_ON_LIGHT 0x157a3f, 0xc42138, 0x8a5a00, 0x1a62b8, 0x0b6f85, 0xa82a8c, 0x0c7069, 0x44700f, 0x4052c4, 0x4f5a6e
+
+constexpr std::array<Look, size_t(Theme::Count)> kLooks = { {
+    // The brand (kk palette: night, plum, violet, lilac, neon, orange,
+    // mist). Text is mist on night and plum; violet is for fills with
+    // text on them, lilac for small highlights (checks, grabs, the
+    // selected tab's line), orange for icons only, never for text.
+    { "Kreative Kompas", "kk",
+      { 0x0c0917, 0x1c1329, 0x251a36, 0x5c398e, 0xcca9ff, 0xbf4eff, 0xf3941f, 0xf4eefc,
+        0xa89fb8, // Muted (dimmed text, 6.8:1 on plum)
+        KKE_ON_DARK }, // Warn is amber, kept apart from the brand orange
+      0x0c0917, 0x2a1d3e, 0x3a2856, 0x140e20, 0x2a1a45, 0x5c398e, 0x5c398e, 0x6f45ab, 0.55f, 0.03f, false, false, false },
+    // The brand on paper: the same violets, lavender-white panels.
+    { "Kreative Kompas Light", "kk-light",
+      { 0xe6dff3, 0xf6f2fc, 0xece5f8, 0xc3a6ee, 0x6a3fb0, 0x9a2be0, 0xb45f00, 0x1c1329, 0x5a5070, KKE_ON_LIGHT },
+      0xffffff, 0xf0e8fb, 0xe2d4f7, 0xfbf9fe, 0xd3bff2, 0xc3a6ee, 0xc3a6ee, 0xab86e4, 0.6f, 0.04f, false, true, false },
+    // What most programs ship: neutral greys and one blue.
+    { "Standard Light", "light",
+      { 0xe2e2e2, 0xf3f3f3, 0xe9e9e9, 0x9cc3ee, 0x0f56a8, 0x0a58ca, 0xa85f00, 0x1a1a1a, 0x595959, KKE_ON_LIGHT },
+      0xffffff, 0xeaf2fb, 0xd6e6f8, 0xfafafa, 0xc9d9ea, 0xd4d4d4, 0xb9d5f3, 0x9cc3ee, 1.0f, 0.04f, false, true, false },
+    { "Standard Dark", "dark",
+      { 0x18181a, 0x252527, 0x303033, 0x2f5f9e, 0x7ab8ff, 0x3d9bff, 0xe0a040, 0xe8e8e8, 0xa0a0a0, KKE_ON_DARK },
+      0x18181a, 0x2c2f36, 0x343a45, 0x1e1e20, 0x2a3f5c, 0x3c3c40, 0x4a4a50, 0x2f5f9e, 1.0f, 0.03f, false, false, false },
+    // The desktops of the 1990s: one grey, white fields, square corners,
+    // a dark line with a light edge around everything, navy for the marks.
+    { "Retro", "retro",
+      { 0xa9a9a9, 0xc0c0c0, 0xcdcdcd, 0x93a9dc, 0x000080, 0x1010c0, 0x7a4a00, 0x000000, 0x383838,
+        0x006400, 0xa00000, 0x6a4a00, 0x0000a0, 0x005f6f, 0x800080, 0x00605a, 0x3c5f00, 0x30309a, 0x3a4250 },
+      0xffffff, 0xf2f2f2, 0xe2e6f2, 0xd4d0c8, 0x93a9dc, 0xc0c0c0, 0xd0d0d0, 0xa9a9a9, 1.0f, 0.05f, true, true, true },
+} };
+#undef KKE_ON_DARK
+#undef KKE_ON_LIGHT
+
+Theme g_theme = Theme::KreativeKompas;
+float g_scale = 0.0f; // 0 until setup(): no ImGui style to write yet
+const Look& look() { return kLooks[size_t(g_theme)]; }
 
 float toLinear(float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); }
 
@@ -165,8 +199,12 @@ ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
     return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
-void theme(float scale) {
+// Writes the theme into ImGui's style, from a fresh style each time so a
+// change of theme while the editor runs leaves nothing of the last one.
+void applyTheme() {
+    const Look& l = look();
     ImGuiStyle& s = ImGui::GetStyle();
+    s = ImGuiStyle();
     s.WindowPadding = ImVec2(10, 8);
     s.FramePadding = ImVec2(8, 4);
     s.CellPadding = ImVec2(6, 3);
@@ -196,22 +234,25 @@ void theme(float scale) {
     s.DockingSeparatorSize = 2;
     s.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     s.SeparatorTextBorderSize = 2;
-    s.ScaleAllSizes(scale);
+    if (l.square) s.WindowRounding = s.ChildRounding = s.FrameRounding = s.PopupRounding = s.ScrollbarRounding = s.GrabRounding = s.TabRounding = 0;
+    if (l.line) s.FrameBorderSize = 1;
+    if (l.bevel) s.TabBorderSize = 1;
+    s.ScaleAllSizes(g_scale);
 
-    const uint32_t night = kHex[0], plum = kHex[1], panel = kHex[2], violet = kHex[3], lilac = kHex[4], orange = kHex[6], mist = kHex[7], muted = kHex[8];
+    const uint32_t night = l.hex[0], plum = l.hex[1], panel = l.hex[2], violet = l.hex[3], lilac = l.hex[4], orange = l.hex[6], mist = l.hex[7], muted = l.hex[8];
     ImVec4* c = s.Colors;
     c[ImGuiCol_Text] = rgba(mist);
     c[ImGuiCol_TextDisabled] = rgba(muted);
     c[ImGuiCol_WindowBg] = rgba(plum, 0.97f);
     c[ImGuiCol_ChildBg] = rgba(plum, 0.0f);
-    c[ImGuiCol_PopupBg] = rgba(0x140e20, 0.98f);
-    c[ImGuiCol_Border] = rgba(violet, 0.55f);
-    c[ImGuiCol_BorderShadow] = rgba(night, 0.0f);
-    c[ImGuiCol_FrameBg] = rgba(night);
-    c[ImGuiCol_FrameBgHovered] = rgba(0x2a1d3e);
-    c[ImGuiCol_FrameBgActive] = rgba(0x3a2856);
+    c[ImGuiCol_PopupBg] = rgba(l.popup, 0.98f);
+    c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : rgba(violet, 0.55f);
+    c[ImGuiCol_BorderShadow] = l.bevel ? rgba(0xffffff) : rgba(night, 0.0f); // drawn one pixel down and right of the border
+    c[ImGuiCol_FrameBg] = rgba(l.frame);
+    c[ImGuiCol_FrameBgHovered] = rgba(l.frameHovered);
+    c[ImGuiCol_FrameBgActive] = rgba(l.frameActive);
     c[ImGuiCol_TitleBg] = rgba(night);
-    c[ImGuiCol_TitleBgActive] = rgba(0x2a1a45);
+    c[ImGuiCol_TitleBgActive] = rgba(l.titleActive);
     c[ImGuiCol_TitleBgCollapsed] = rgba(night, 0.8f);
     c[ImGuiCol_MenuBarBg] = rgba(night);
     c[ImGuiCol_ScrollbarBg] = rgba(night, 0.0f);
@@ -221,9 +262,9 @@ void theme(float scale) {
     c[ImGuiCol_CheckMark] = rgba(lilac);
     c[ImGuiCol_SliderGrab] = rgba(lilac, 0.85f);
     c[ImGuiCol_SliderGrabActive] = rgba(lilac);
-    c[ImGuiCol_Button] = rgba(violet, 0.55f);
-    c[ImGuiCol_ButtonHovered] = rgba(violet);
-    c[ImGuiCol_ButtonActive] = rgba(0x6f45ab);
+    c[ImGuiCol_Button] = rgba(l.button, l.buttonAlpha);
+    c[ImGuiCol_ButtonHovered] = rgba(l.buttonHovered);
+    c[ImGuiCol_ButtonActive] = rgba(l.buttonActive);
     c[ImGuiCol_Header] = rgba(violet, 0.75f);
     c[ImGuiCol_HeaderHovered] = rgba(violet, 0.45f);
     c[ImGuiCol_HeaderActive] = rgba(violet);
@@ -250,7 +291,7 @@ void theme(float scale) {
     c[ImGuiCol_TableBorderStrong] = rgba(violet, 0.6f);
     c[ImGuiCol_TableBorderLight] = rgba(violet, 0.3f);
     c[ImGuiCol_TableRowBg] = rgba(night, 0.0f);
-    c[ImGuiCol_TableRowBgAlt] = rgba(mist, 0.03f);
+    c[ImGuiCol_TableRowBgAlt] = rgba(mist, l.rowAlt);
     c[ImGuiCol_TextLink] = rgba(lilac);
     c[ImGuiCol_TextSelectedBg] = rgba(violet, 0.65f);
     c[ImGuiCol_DragDropTarget] = rgba(orange);
@@ -258,6 +299,10 @@ void theme(float scale) {
     c[ImGuiCol_NavWindowingHighlight] = rgba(lilac, 0.7f);
     c[ImGuiCol_NavWindowingDimBg] = rgba(night, 0.5f);
     c[ImGuiCol_ModalWindowDimBg] = rgba(night, 0.6f);
+    // ImGui's Vulkan backend writes these unconverted into an sRGB
+    // swapchain, which encodes them a second time (see DebugUi.cpp).
+    if (g_linear)
+        for (ImVec4& v : s.Colors) v = ImVec4(toLinear(v.x), toLinear(v.y), toLinear(v.z), v.w);
 }
 
 // Draws an icon and a label over the item just submitted (an empty-labelled
@@ -296,8 +341,23 @@ void setTextFace(TextFace face) { g_face = face; }
 float barIconSize() { return g_barIconPx; }
 TextFace textFace() { return g_face; }
 
+void setTheme(Theme t) {
+    g_theme = t < Theme::Count ? t : Theme::KreativeKompas;
+    if (g_scale > 0.0f && ImGui::GetCurrentContext()) applyTheme();
+}
+Theme theme() { return g_theme; }
+const char* themeName(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::KreativeKompas)].name; }
+const char* themeId(Theme t) { return kLooks[size_t(t < Theme::Count ? t : Theme::KreativeKompas)].id; }
+Theme themeFromId(std::string_view id) {
+    for (size_t k = 0; k < kLooks.size(); ++k)
+        if (id == kLooks[k].id) return Theme(k);
+    return Theme::KreativeKompas;
+}
+uint32_t themeHex(Theme t, Colour c) { return kLooks[size_t(t)].hex[size_t(c)]; }
+
 void setup(float scale, bool linear) {
     g_linear = linear;
+    g_scale = scale;
     g_fonts.fill(nullptr);
     const float px = std::round(15.0f * scale);
     // The text face first; Noto Sans merged after fills what it lacks
@@ -335,7 +395,7 @@ void setup(float scale, bool linear) {
         fallback.SizePixels = std::round(13.0f * scale);
         ImGui::GetIO().Fonts->AddFontDefault(&fallback);
     }
-    theme(scale);
+    applyTheme();
 }
 
 ImFont* font(Font f) {
@@ -365,7 +425,7 @@ ImFont* fontFor(IconSet set) {
 }
 
 uint32_t colour(Colour c, float alpha) {
-    ImVec4 v = rgba(kHex[size_t(c)], alpha);
+    ImVec4 v = rgba(look().hex[size_t(c)], alpha);
     if (g_linear) v = ImVec4(toLinear(v.x), toLinear(v.y), toLinear(v.z), v.w);
     return ImGui::ColorConvertFloat4ToU32(v);
 }

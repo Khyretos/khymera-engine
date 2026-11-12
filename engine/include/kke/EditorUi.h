@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 struct ImFont;
 struct ImDrawList;
@@ -10,7 +11,7 @@ struct ImVec2;
 namespace kke::ui {
 
 // The look of the developer UI and the live editor (ED4, docs/EDITOR.md):
-// the kk theme (night and plum panels, violet fills, lilac highlights,
+// the kk theme and four more to choose from (Theme below; night and plum panels, violet fills, lilac highlights,
 // colourful icons, white text), Inter for text and Fira Code for code (other
 // text faces in setTextFace),
 // and four icon fonts (Font Awesome Free solid and regular, Material
@@ -18,6 +19,8 @@ namespace kke::ui {
 // and kke/EditorIconsNerd.h. The widgets below take an icon and a tooltip
 // for every control: an editor where each button says what it does when
 // the mouse rests on it.
+
+enum class Colour : uint8_t; // below
 
 enum class IconSet : uint8_t { Solid, Regular, Material, Nerd };
 struct Icon {
@@ -53,6 +56,23 @@ enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
 void setTextFace(TextFace face);
 TextFace textFace();
 
+// The editor's colours and shape. Kreative Kompas is the engine's own look
+// (the default); the others are for people who would rather have something
+// else: the same look on a light background, the neutral light and dark
+// greys most programs ship, and a square grey one like a 1990s desktop.
+// Every Colour below keeps its meaning in every theme, so code that asks for
+// ui::colour(...) follows the theme without knowing about it. setTheme
+// applies at once when the editor is running; the editor's settings keep the
+// choice (kke/EditorShell.h) and KKE_EDITOR_THEME=<id> overrides it for a run.
+enum class Theme : uint8_t { KreativeKompas, KreativeKompasLight, StandardLight, StandardDark, Retro, Count };
+void setTheme(Theme which);
+Theme theme();
+const char* themeName(Theme which); // "Standard Dark"
+const char* themeId(Theme which);   // "kk", "kk-light", "light", "dark", "retro"
+Theme themeFromId(std::string_view id); // an unknown id is Kreative Kompas
+// A theme's colour as sRGB hex (0xRRGGBB), whichever theme is in use.
+uint32_t themeHex(Theme which, Colour token);
+
 // Called by DebugUi when the ImGui context is made, before the font atlas
 // is built. `scale` is the content scale (the 15 px text and every size
 // with it). `linear`: the swapchain encodes sRGB, so colours are
@@ -81,7 +101,8 @@ void line(ImDrawList* dl, const ImVec2& a, const ImVec2& b, uint32_t colour, flo
 //
 // Colour has one meaning each (docs/EDITOR.md "Colours"), and colour is
 // never the only sign: an icon or a word says the same.
-//   Night, Plum, Panel        backgrounds, darkest to raised
+//   Night, Plum, Panel        backgrounds: bars, panels, raised (dark in the
+//                             dark themes, light in the light ones)
 //   Violet, Lilac, Neon       the accent: fills, highlights, focus
 //   Orange                    the brand's icon colour (an icon with no kind)
 //   Mist, Muted               text, normal and dimmed
