@@ -225,8 +225,8 @@ motion; depth of field and motion blur are skipped while FSR 2 runs.
 that runs here; `"fsr3"`, `"fsr2"`, `"fsr1"` and `"bilinear"` ask for one.
 
 **FSR 3.1 (ENG-F14, 2026-10-31).** `upscaler = "fsr3"` uses the upscaler
-from AMD's FidelityFX SDK 1.1.4 (MIT, vendored in external/fidelityfx-fsr3:
-the upscaler and the SDK's Vulkan backend, no frame generation). Same
+from AMD's FSR SDK 2.4.0 (FSR 3.1.6; MIT, vendored in external/fidelityfx-fsr3:
+the upscaler and the SDK's Vulkan backend; until 2026-11-12 SDK 1.1.4). Same
 inputs, jitter and motion vectors as FSR 2 (Fsr2Pass makes them and hands
 them to engine/src/Fsr3Upscaler.cpp), a newer algorithm: less ghosting on
 thin and moving things (the Look Check clip shows the running character's
@@ -234,16 +234,19 @@ arm). Its shaders are built by `tools/fsr3/gen_permutations.py`. It needs
 `shaderStorageImageWriteWithoutFormat` (VulkanDevice turns it on where the
 GPU has it); where it can't start it falls back to FSR 2. FSR 2 and the SDK
 ship Vulkan helpers with the same names, so kke's FSR 3.1 build renames its
-copies (external/fidelityfx-fsr3/kke_names.h). Six small fixes to AMD's
+copies (external/fidelityfx-fsr3/kke_names.h). The small fixes to AMD's
 files for Linux and for drivers without a hidden VRAM heap are marked
-`kke:` (KKE_VENDORED.md). Frame generation, FSR 3's other half, is below.
+`kke:` (KKE_VENDORED.md). Since SDK 2.x AMD publishes these shaders as HLSL
+only, so the GLSL side (external/fidelityfx-fsr3/sdk/glsl) is kke's to keep
+in step; KKE_VENDORED.md says how. FSR 4, the SDK's newest upscaler, comes
+only as a signed Windows DLL for DirectX 12: kke cannot use it. Frame generation, FSR 3's other half, is below.
 
 **Frame generation (ENG-F14, 2026-11-01).** While FSR 3.1 upscales (render
 scale below 1, no MSAA), the setting `frameGeneration` (or
 `KKE_FRAME_GENERATION=1`) also makes a picture halfway between the last
 frame and this one and shows it first, so twice the pictures reach the
 screen for one rendered frame. AMD's frame interpolation and optical flow
-(FidelityFX SDK 1.1.4, the same tag as the upscaler) run on the finished,
+(FSR SDK 2.4.0, the same tag as the upscaler) run on the finished,
 tone-mapped picture without the HUD and on the upscaler's own dilated depth,
 dilated motion and reconstructed previous depth (engine/src/Fsr3FrameGen.cpp).
 AMD's frame generation swapchain is Win32-only, so kke presents the

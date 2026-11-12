@@ -8,8 +8,8 @@
 
 #if KKE_HAS_FSR3
 #include <kke_names.h> // before the SDK: FSR 3.1's copies of the names FSR 2 also has
-#include <FidelityFX/host/backends/vk/ffx_vk.h>
-#include <FidelityFX/host/ffx_fsr3upscaler.h>
+#include <sdk/backend/vk/ffx_vk.h>
+#include <sdk/upscalers/fsr3/include/ffx_fsr3upscaler.h>
 #endif
 
 namespace kke {
@@ -62,7 +62,7 @@ struct Fsr3Upscaler::Impl {
         shared = {};
     }
 
-    FfxResource resource(const Image& img, const wchar_t* name, FfxResourceStates state) const {
+    FfxApiResource resource(const Image& img, const wchar_t* name, FfxApiResourceState state) const {
         VkImageCreateInfo ci{};
         ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
         ci.imageType = VK_IMAGE_TYPE_2D;
@@ -72,7 +72,7 @@ struct Fsr3Upscaler::Impl {
         ci.arrayLayers = 1;
         ci.samples = VK_SAMPLE_COUNT_1_BIT;
         ci.usage = img.usage;
-        const FfxResourceUsage extra = state == FFX_RESOURCE_STATE_UNORDERED_ACCESS ? FFX_RESOURCE_USAGE_UAV : FFX_RESOURCE_USAGE_READ_ONLY;
+        const FfxApiResourceUsage extra = state == FFX_API_RESOURCE_STATE_UNORDERED_ACCESS ? FFX_API_RESOURCE_USAGE_UAV : FFX_API_RESOURCE_USAGE_READ_ONLY;
         return ffxGetResourceVK(reinterpret_cast<void*>(img.image), ffxGetImageResourceDescriptionVK(img.image, ci, extra), name, state);
     }
 };
@@ -154,16 +154,16 @@ bool Fsr3Upscaler::dispatch(VkCommandBuffer cmd, const Dispatch& in) {
     }
     FfxFsr3UpscalerDispatchDescription d{};
     d.commandList = ffxGetCommandListVK(cmd);
-    d.color = m->resource(in.color, L"kke color", FFX_RESOURCE_STATE_COMPUTE_READ);
-    d.depth = m->resource(in.depth, L"kke depth", FFX_RESOURCE_STATE_COMPUTE_READ);
-    d.motionVectors = m->resource(in.motion, L"kke motion", FFX_RESOURCE_STATE_COMPUTE_READ);
-    d.output = m->resource(in.output, L"kke upscaled", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.color = m->resource(in.color, L"kke color", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.depth = m->resource(in.depth, L"kke depth", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.motionVectors = m->resource(in.motion, L"kke motion", FFX_API_RESOURCE_STATE_COMPUTE_READ);
+    d.output = m->resource(in.output, L"kke upscaled", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     const Image sharedImg[3] = { { m->shared[0].image, Impl::kSharedFormats[0], m->render, Impl::kSharedUsage },
                                  { m->shared[1].image, Impl::kSharedFormats[1], m->render, Impl::kSharedUsage },
                                  { m->shared[2].image, Impl::kSharedFormats[2], m->render, Impl::kSharedUsage } };
-    d.dilatedDepth = m->resource(sharedImg[0], L"kke dilated depth", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
-    d.dilatedMotionVectors = m->resource(sharedImg[1], L"kke dilated motion", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
-    d.reconstructedPrevNearestDepth = m->resource(sharedImg[2], L"kke previous depth", FFX_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.dilatedDepth = m->resource(sharedImg[0], L"kke dilated depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.dilatedMotionVectors = m->resource(sharedImg[1], L"kke dilated motion", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+    d.reconstructedPrevNearestDepth = m->resource(sharedImg[2], L"kke previous depth", FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
     d.jitterOffset = { in.jitterX, in.jitterY };
     d.motionVectorScale = { static_cast<float>(in.color.extent.width), static_cast<float>(in.color.extent.height) }; // ours are in uv
     d.renderSize = { in.color.extent.width, in.color.extent.height };

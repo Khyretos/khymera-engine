@@ -6,6 +6,11 @@
 // A new clash shows as a duplicate in:
 //   comm -12 <(nm -g --defined-only libkke_fsr2.a | ...) <(... libkke_fsr3.a ...)
 #pragma once
+// SDK 2.x: its API header marks functions __declspec(dllexport); a no-op off MSVC
+// (here, because this header is what the engine includes before the SDK's).
+#if !defined(_MSC_VER) && !defined(__declspec)
+#define __declspec(x)
+#endif
 #define ffxAssertReport kkeFfx3AssertReport
 #define ffxAssertSetPrintingCallback kkeFfx3AssertSetPrintingCallback
 #define ffxGetCommandListVK kkeFfx3GetCommandListVK

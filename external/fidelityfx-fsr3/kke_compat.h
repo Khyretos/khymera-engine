@@ -7,6 +7,18 @@
 #include <wchar.h>
 #include <volk.h>
 
+// SDK 2.x: the API header exports with __declspec, and one helper truncates with strncpy_s.
+#ifndef _MSC_VER
+#ifndef __declspec
+#define __declspec(x)
+#endif
+#ifndef _TRUNCATE
+#define _TRUNCATE ((size_t)-1)
+#endif
+#endif
+#ifndef UNREFERENCED_PARAMETER
+#define UNREFERENCED_PARAMETER(p) (void)(p)
+#endif
 #ifndef _countof
 #define _countof(a) (sizeof(a) / sizeof((a)[0]))
 #endif
@@ -30,6 +42,15 @@ inline int wcscpy_s(wchar_t* dest, size_t n, const wchar_t* src) {
     dest[n - 1] = L'\0';
     return 0;
 }
+inline int strncpy_s(char* dest, size_t n, const char* src, size_t count) {
+    if (n == 0) return 1;
+    size_t len = strlen(src);
+    if (count != _TRUNCATE && len > count) len = count;
+    if (len > n - 1) len = n - 1;
+    memcpy(dest, src, len);
+    dest[len] = '\0';
+    return 0;
+}
 inline int strcpy_s(char* dest, size_t n, const char* src) {
     if (n == 0) return 1;
     strncpy(dest, src, n - 1);
@@ -47,4 +68,4 @@ inline int sprintf_s(char* dest, size_t n, const char* fmt, A... args) {
 #endif
 #endif
 #include "kke_names.h"
-#include <FidelityFX/host/ffx_util.h> // FFX_UNUSED, which ffx_message.cpp uses without including
+#include <sdk/api/internal/ffx_util.h> // FFX_UNUSED, which ffx_message.cpp uses without including

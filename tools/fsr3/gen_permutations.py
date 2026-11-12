@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Builds FSR 3.1's Vulkan shader permutations (ENG-F14, external/fidelityfx-fsr3).
 
-The FidelityFX SDK 1.1 generates <pass>[_wave64][_16bit]_permutations.h
-with FidelityFX_SC, a Windows-only tool. This does the same job with
+AMD's SDK generates <pass>[_wave64][_16bit]_permutations.h with
+FidelityFX_SC, a Windows-only tool, from HLSL (since SDK 2.x HLSL is all it
+ships; the GLSL passes are kke's, external/fidelityfx-fsr3/sdk/glsl). This does the same job with
 glslangValidator or glslc and a small SPIR-V reader: for each pass and each
 permutation kke uses it compiles the GLSL, reads which constant buffers,
 sampled images, storage images and storage buffers the SPIR-V binds (name,
 binding, array count, descriptor set, as the SDK's Vulkan backend looks
 them up) and writes the headers ffx_fsr3upscaler_shaderblobs.cpp includes.
 
-    gen_permutations.py COMPILER SHADER_DIR INCLUDE_DIR OUT_DIR [EFFECT]
+    gen_permutations.py COMPILER SHADER_DIR SDK_DIR OUT_DIR [EFFECT]
 
 EFFECT is fsr3upscaler (the default), frameinterpolation or opticalflow
 (FSR 3 frame generation): each has its own passes and permutation options.
@@ -168,6 +169,24 @@ def reflect(spirv):
     return out
 
 
+# Resources a pass must bind, checked on the compiled SPIR-V. SDK 2.4.0 moved frame
+# interpolation's inpainting weight out of the output's alpha into its own image; a GLSL pass
+# left on the old alpha still compiles and runs, and paints white dots into generated frames.
+MUST_BIND = {
+    "ffx_frameinterpolation_pass": ["rw_inpainting_mask"],
+    "ffx_frameinterpolation_compute_inpainting_pyramid_pass": ["r_inpainting_mask"],
+    "ffx_frameinterpolation_inpainting_pass": ["rw_inpainting_mask"],
+}
+
+
+def check_must_bind(name, spirv):
+    bound = {r[0] for kind in reflect(spirv).values() for r in kind}
+    missing = [r for r in MUST_BIND.get(name, []) if r not in bound]
+    if missing:
+        sys.exit(f"gen_permutations: {name}.glsl does not bind {', '.join(missing)} "
+                 f"(see external/fidelityfx-fsr3/KKE_VENDORED.md, \"Ours\")")
+
+
 def c_array(values):
     return "{ " + ", ".join(values) + " }" if values else "{ 0 }"
 
@@ -180,7 +199,7 @@ def write_header(path, p, tag, variants, free, options=OPTIONS):
     lines += [f"        uint32_t {o} : 1;" for o in options]
     lines += ["    };", "    uint32_t index;", f"}} {p}_PermutationKey;", "",
               f"typedef struct {p}_PermutationInfo {{",
-              "    const uint32_t blobSize; const unsigned char* blobData;"]
+              "    const uint32_t blobSize; const unsigned char* blobData; const char* entryName;"]  # entryName: SDK 2.x
     for k in KINDS:
         lines.append(f"    const uint32_t num{k}s;")
     for k in KINDS:
@@ -195,7 +214,7 @@ def write_header(path, p, tag, variants, free, options=OPTIONS):
         for k in range(0, len(blob), 24):
             lines.append("    " + ", ".join(f"0x{b:02x}" for b in blob[k:k + 24]) + ",")
         lines.append("};")
-        fields = [str(len(blob)), f"{g}_data"] + [str(len(res[k])) for k in KINDS]
+        fields = [str(len(blob)), f"{g}_data", '"main"'] + [str(len(res[k])) for k in KINDS]
         for k in KINDS:
             items = res[k]
             lines.append(f"static const char* {g}_{k}Names[] = {c_array([chr(34) + n + chr(34) for n, _, _, _ in items])};")
@@ -231,7 +250,10 @@ def main():
         sys.exit(f"gen_permutations: unknown effect {effect} (one of {', '.join(EFFECTS)})")
     e = EFFECTS[effect]
     os.makedirs(out_dir, exist_ok=True)
-    includes = [include_dir, os.path.join(include_dir, effect)]
+    # Since the SDK 2.x layout: SDK_DIR is external/fidelityfx-fsr3/sdk. AMD's shared GPU headers
+    # sit in three places; the GLSL side (sdk/glsl, kept by kke since the SDK went HLSL-only) in one.
+    includes = [os.path.join(include_dir, d) for d in
+                ("glsl", "api/internal/gpu", "upscalers/fsr3/include/gpu", "framegeneration/fsr3/include/gpu")]
     with tempfile.TemporaryDirectory() as tmp:
         for p in e["passes"]:
             name = p.replace("__", "_")  # the interpolation pass itself is ffx_frameinterpolation_pass
@@ -246,6 +268,7 @@ def main():
                     compile_spirv(compiler, src, includes, {**e["base"], **d, "FFX_HALF": half}, spv)
                     with open(spv, "rb") as f:
                         variants.append((d, f.read()))
+                    check_must_bind(name, variants[-1][1])
                 write_header(os.path.join(out_dir, f"{name}{suffix}_permutations.h"), name, name + suffix, variants, e["free"], e["options"])
                 write_alias(os.path.join(out_dir, f"{name}_wave64{suffix}_permutations.h"), name, f"{name}_wave64{suffix}", name + suffix)
             print(f"{name}: {2 << len(e['free'])} permutation(s)")
