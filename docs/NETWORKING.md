@@ -832,11 +832,25 @@ default), with nothing to sign up for:
     subtracts it, then a residual echo suppressor takes out what's left.
     The panel shows how many dB it took out. Needs the audio output at
     48 kHz (the default).
-  - *Noise suppression* (RNNoise 0.1.1, BSD; its model is in the source,
-    416 KB): a small neural network trained on speech takes out fans,
-    keyboards, traffic and hiss, which also keeps the voice gate from
-    opening on noise.
-  - In the tests: steady noise 29 dB quieter; a speaker echo 25 ms late
+  - *Noise suppression* (RNNoise 0.2, BSD): a neural network trained on
+    speech takes out fans, keyboards, traffic and hiss, which also keeps
+    the voice gate from opening on noise. Its trained model is a separate
+    download at build time (pinned by hash) with two sizes; the build
+    option `KKE_RNNOISE_MODEL` picks one:
+
+    | | RNNoise 0.1.1 (before) | 0.2 `little` (default) | 0.2 `regular` |
+    |---|---|---|---|
+    | A fan's hum, in the test | 51 to 57 dB quieter | 71 to 84 dB | 67 to 87 dB |
+    | CPU for one 20 ms microphone frame (`kke_bench` `voice_clean_noise_20ms`, cloud VM) | 0.22 ms | 0.29 ms | 0.69 ms |
+    | Added to the program | 0.1 MB | 2.9 MB | 5.6 MB |
+
+    All far under the 20 ms a frame lasts, and there is one microphone per
+    player. `little` is the default because on steady noise it does what
+    `regular` does at less than half the cost; how each sounds on a real
+    voice is for ears to judge (`-DKKE_RNNOISE_MODEL=regular` to compare).
+    On x86 the fast code paths (SSE4.1, AVX2) are picked when the game
+    starts, so one build runs on an old CPU too.
+  - In the tests: the echo canceller: a speaker echo 25 ms late
     with a reflection 21 dB quieter after 4 s of learning.
 - `KKE_VOICE=off` keeps the microphone closed; `KKE_VOICE_NOISE=off` /
   `KKE_VOICE_ECHO=off` switch the cleaning off; `KKE_VOICE_TONE=440`

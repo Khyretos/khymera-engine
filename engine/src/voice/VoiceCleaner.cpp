@@ -37,7 +37,7 @@ VoiceCleaner::VoiceCleaner() : VoiceCleaner(Settings{}) {}
 VoiceCleaner::VoiceCleaner(const Settings& s)
     : noiseSuppression(s.noiseSuppression), echoCancellation(s.echoCancellation), m_echoWasOn(s.echoCancellation),
       m_tailMs(std::clamp(s.echoTailMs, 20, 1000)) {
-    m_denoise = rnnoise_create(nullptr); // the model built into RNNoise 0.1.1
+    m_denoise = rnnoise_create(nullptr); // the model compiled in (KKE_RNNOISE_MODEL, CMakeLists.txt)
     const int tail = m_tailMs * kSampleRate / 1000;
     m_echo = speex_echo_state_init(kSubFrame, tail);
     int rate = kSampleRate;

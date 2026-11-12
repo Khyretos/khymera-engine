@@ -911,9 +911,10 @@ endif()
 # ---------------------------------------------------------------------------
 # Cleaning up the microphone for voice chat (kke::voice::VoiceCleaner):
 #   RNNoise (BSD-3, Xiph, https://github.com/xiph/rnnoise): noise
-#   suppression by a small neural network. v0.1.1 carries its model in
-#   the source (rnn_data.c, 416 KB), where later versions download a much
-#   bigger one at build time.
+#   suppression by a neural network. Since v0.2 the trained model is not
+#   in the source: it is a separate download from Xiph (22 MB, pinned by
+#   SHA-512 below). It holds two models of the same layout: the regular
+#   one and a "little" one of half the size (KKE_RNNOISE_MODEL).
 #   SpeexDSP (BSD-3, Xiph, https://github.com/xiph/speexdsp): the echo
 #   canceller (MDF) and its residual echo suppressor.
 # Both are autotools projects; the few C files we need are compiled here
@@ -923,8 +924,20 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
     FetchContent_Declare(
         rnnoise
         GIT_REPOSITORY https://github.com/xiph/rnnoise.git
-        GIT_TAG        v0.1.1
+        GIT_TAG        v0.2
         GIT_SHALLOW    TRUE
+        SOURCE_SUBDIR  kke-no-cmake
+    )
+    # The model that belongs to v0.2 (its model_version file says 0b50c45):
+    # src/rnnoise_data.c (regular), src/rnnoise_data_little.c, and the
+    # header both share. The SHA-512 is the one Alpine Linux and NetBSD
+    # record for this file. A build without access to media.xiph.org can
+    # point FETCHCONTENT_SOURCE_DIR_RNNOISE_MODEL at an unpacked copy.
+    FetchContent_Declare(
+        rnnoise_model
+        URL      https://media.xiph.org/rnnoise/models/rnnoise_data-0b50c45.tar.gz
+        URL_HASH SHA512=c15fef7c88d86264a29a3dab14d94bde769da68f255d131d135f6a40d94037b1ffe521f9e0a26339114750dbdd7cf774c3185ba40279c74200fb32732f57db8b
+        DOWNLOAD_EXTRACT_TIMESTAMP FALSE
         SOURCE_SUBDIR  kke-no-cmake
     )
     FetchContent_Declare(
@@ -934,23 +947,49 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
         GIT_SHALLOW    TRUE
         SOURCE_SUBDIR  kke-no-cmake
     )
-    FetchContent_MakeAvailable(rnnoise speexdsp)
-    # rnn.c stops on an unknown layer type by writing through a null
-    # pointer (*(int*)0=0), which clang rightly reports: the optimiser may
-    # delete it rather than trap. The compiled copy calls abort() instead,
-    # the same intent spelled so it always happens.
-    file(READ ${rnnoise_SOURCE_DIR}/src/rnn.c _kke_rnn_c)
-    string(REPLACE "*(int*)0=0;" "abort();" _kke_rnn_c "${_kke_rnn_c}")
-    set(KKE_RNN_C ${CMAKE_BINARY_DIR}/rnnoise-patched/rnn.c)
-    file(WRITE ${KKE_RNN_C}.new "#include <stdlib.h>\n${_kke_rnn_c}")
-    configure_file(${KKE_RNN_C}.new ${KKE_RNN_C} COPYONLY)
+    FetchContent_MakeAvailable(rnnoise rnnoise_model speexdsp)
+    # Which model is compiled in. "little": half the weights, about the CPU
+    # cost RNNoise 0.1.1 had. "regular": Xiph's default, about three times
+    # that. Numbers and how to compare them: docs/NETWORKING.md "Voice".
+    set(KKE_RNNOISE_MODEL "little" CACHE STRING "RNNoise model compiled into voice chat: little or regular")
+    set_property(CACHE KKE_RNNOISE_MODEL PROPERTY STRINGS little regular)
+    if(KKE_RNNOISE_MODEL STREQUAL "regular")
+        set(_kke_rnn_model ${rnnoise_model_SOURCE_DIR}/src/rnnoise_data.c)
+    elseif(KKE_RNNOISE_MODEL STREQUAL "little")
+        set(_kke_rnn_model ${rnnoise_model_SOURCE_DIR}/src/rnnoise_data_little.c)
+    else()
+        message(FATAL_ERROR "KKE_RNNOISE_MODEL must be little or regular, not '${KKE_RNNOISE_MODEL}'")
+    endif()
+    if(NOT EXISTS ${_kke_rnn_model})
+        message(FATAL_ERROR "RNNoise: ${_kke_rnn_model} is missing from the model archive")
+    endif()
+    set(_kke_rnn ${rnnoise_SOURCE_DIR}/src)
     add_library(kke_rnnoise STATIC
-        ${rnnoise_SOURCE_DIR}/src/denoise.c ${KKE_RNN_C} ${rnnoise_SOURCE_DIR}/src/rnn_data.c
-        ${rnnoise_SOURCE_DIR}/src/pitch.c ${rnnoise_SOURCE_DIR}/src/kiss_fft.c ${rnnoise_SOURCE_DIR}/src/celt_lpc.c)
+        ${_kke_rnn}/denoise.c ${_kke_rnn}/rnn.c ${_kke_rnn}/pitch.c ${_kke_rnn}/kiss_fft.c ${_kke_rnn}/celt_lpc.c
+        ${_kke_rnn}/nnet.c ${_kke_rnn}/nnet_default.c ${_kke_rnn}/parse_lpcnet_weights.c ${_kke_rnn}/rnnoise_tables.c
+        ${_kke_rnn_model})
     target_include_directories(kke_rnnoise SYSTEM PUBLIC ${rnnoise_SOURCE_DIR}/include)
-    target_include_directories(kke_rnnoise PRIVATE ${rnnoise_SOURCE_DIR}/src) # for the patched rnn.c
+    target_include_directories(kke_rnnoise PRIVATE ${_kke_rnn} ${rnnoise_model_SOURCE_DIR}/src)
+    # x86: SSE4.1 and AVX2 versions of the network's inner loops, picked when
+    # the program starts (what RNNoise's configure calls --enable-x86-rtcd),
+    # so one build runs on an old CPU and is fast on a new one. Each of the
+    # two files is compiled with its own instruction set; nothing else is.
+    # ARM uses NEON through the headers alone.
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86|x86)$" AND NOT EMSCRIPTEN)
+        target_sources(kke_rnnoise PRIVATE ${_kke_rnn}/x86/x86_dnn_map.c ${_kke_rnn}/x86/x86cpu.c
+                       ${_kke_rnn}/x86/nnet_sse4_1.c ${_kke_rnn}/x86/nnet_avx2.c)
+        target_compile_definitions(kke_rnnoise PRIVATE RNN_ENABLE_X86_RTCD CPU_INFO_BY_ASM)
+        if(MSVC)
+            set_source_files_properties(${_kke_rnn}/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+        else()
+            set_source_files_properties(${_kke_rnn}/x86/nnet_sse4_1.c PROPERTIES COMPILE_OPTIONS "-msse4.1")
+            set_source_files_properties(${_kke_rnn}/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+        endif()
+    endif()
     set_target_properties(kke_rnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON)
-    target_compile_options(kke_rnnoise PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+    if(NOT MSVC)
+        target_compile_options(kke_rnnoise PRIVATE -w $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+    endif()
     if(NOT WIN32)
         target_link_libraries(kke_rnnoise PRIVATE m)
     endif()
