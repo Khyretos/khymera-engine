@@ -128,7 +128,7 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
     ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetColorU32(ImGuiCol_Text, 0.12f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImGui::GetColorU32(ImGuiCol_Text, 0.2f));
-    ImGui::PushFont(ui::fontFor(icon.set));
+    ui::pushFont(ui::fontFor(icon.set));
     const ImGuiStyle& st = ImGui::GetStyle();
     const ui::Utf8 g = ui::utf8(icon);
     const float fs = ImGui::GetFontSize();
@@ -613,7 +613,7 @@ void EditorModule::problemsPanel() {
             const bool red = !warn || m_prefs.strict;
             ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : ui::Colour::Warn));
             ImGui::TableNextColumn();
-            ImGui::PushFont(ui::font(ui::Font::Code));
+            ui::pushFont(ui::font(ui::Font::Code));
             ImGui::Selectable(p.text.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
             ImGui::PopFont();
             char when[160];
@@ -638,7 +638,7 @@ void EditorModule::problemsPanel() {
             ImGui::TextDisabled("%s", p.module.c_str());
             ImGui::TableNextColumn();
             if (!p.file.empty()) {
-                ImGui::PushFont(ui::font(ui::Font::Code));
+                ui::pushFont(ui::font(ui::Font::Code));
                 ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s:%d", p.file.c_str(), p.line);
                 ImGui::PopFont();
                 ui::explain("Where it came from", "The file and line named in the message. The code editor (a later phase) will open it on a click.");
@@ -697,7 +697,7 @@ void EditorModule::outputPanel() {
     ImGui::SameLine();
     if (ui::iconButton(nf::CodClearAll, "clear", "Empty this panel. The messages stay in the log file and the terminal.")) runCommand("output.clear");
     ImGui::BeginChild("lines", ImVec2(0, 0), ImGuiChildFlags_None, m_outputWrap ? 0 : ImGuiWindowFlags_HorizontalScrollbar);
-    ImGui::PushFont(ui::font(ui::Font::Code));
+    ui::pushFont(ui::font(ui::Font::Code));
     const std::string filter = lowerCase(m_outputFilter);
     for (const log::Entry& e : m_output) {
         if (int(e.level) < m_outputLevel) continue;
@@ -1015,7 +1015,7 @@ void EditorModule::statusBar() {
         const char* renderer = app.glTier() ? "OpenGL" : "Vulkan";
         const ImGuiStyle& st = ImGui::GetStyle();
         auto width = [&](ui::Icon ic, const char* t) {
-            ImGui::PushFont(ui::fontFor(ic.set));
+            ui::pushFont(ui::fontFor(ic.set));
             const float w = ImGui::CalcTextSize(ui::utf8(ic).s).x + st.ItemInnerSpacing.x + ImGui::CalcTextSize(t).x + st.FramePadding.x * 2.0f + st.ItemSpacing.x;
             ImGui::PopFont();
             return w;
@@ -1162,7 +1162,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (item && item->kind == Kind::Model && models) {
             const bool shown = models->instanceVisible(item->id);
             const float side = ImGui::GetFrameHeight();
-            ImGui::SameLine(ImGui::GetContentRegionMax().x - side);
+            ImGui::SameLine(ui::contentRight() - side);
             ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
             const bool scriptPlaced = m_app->getModule<ScriptModule>() && !m_app->getModule<ScriptModule>()->placedKey(item->id).empty();
             ImGui::BeginDisabled(!scriptPlaced);
@@ -1223,10 +1223,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             for (int c : kids) {
                 const float childMid = draw(c, path);
                 const float childIconX = start.x + float(nodes[size_t(c)].depth) * indent + fs * 0.9f;
-                dl->AddLine(ImVec2(lineX, childMid), ImVec2(childIconX, childMid), lineCol);
+                ui::line(dl, ImVec2(lineX, childMid), ImVec2(childIconX, childMid), lineCol);
                 lastMid = childMid;
             }
-            dl->AddLine(ImVec2(lineX, topY), ImVec2(lineX, lastMid), lineCol);
+            ui::line(dl, ImVec2(lineX, topY), ImVec2(lineX, lastMid), lineCol);
         }
         return midY;
     };
@@ -1243,7 +1243,7 @@ void EditorModule::filesView() {
     }
     ImGui::TextDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight());
+    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight());
     if (ui::iconButton(nf::CodRefresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
     ImGui::Separator();
     ImGui::BeginChild("files");
@@ -1380,7 +1380,7 @@ void EditorModule::systemsView() {
         }
         const auto found = perModule.find(m->name());
         const float side = ImGui::GetFrameHeight();
-        float right = ImGui::GetContentRegionMax().x - side;
+        float right = ui::contentRight() - side;
         if (m != this) {
             ImGui::SameLine(right);
             bool shown = m->uiVisible();
@@ -1520,7 +1520,7 @@ void EditorModule::centre() {
 
 void EditorModule::welcomePage() {
     const float fs = ImGui::GetFontSize();
-    ImGui::PushFont(ui::font(ui::Font::Heading));
+    ui::pushFont(ui::font(ui::Font::Heading));
     ImGui::TextUnformatted("Kreative Kompas Editor");
     ImGui::PopFont();
     ImGui::TextDisabled("Phase 2: the scene view and the inspector. Opening a project is playing it; the editor sits around the running game.");
@@ -1584,7 +1584,7 @@ void EditorModule::welcomePage() {
             for (const auto& k : keys) {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::PushFont(ui::font(ui::Font::Code));
+                ui::pushFont(ui::font(ui::Font::Code));
                 ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s", k[0]);
                 ImGui::PopFont();
                 ImGui::TableNextColumn();
@@ -1783,7 +1783,7 @@ void EditorModule::palette(const std::vector<Item>& items) {
             const Tint t(r.tint);
             if (ui::selectable(r.icon, r.text.c_str(), k == m_paletteRow, r.tip.c_str()) && r.enabled) chosen = r.run;
             if (!r.right.empty()) {
-                ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(r.right.c_str()).x);
+                ImGui::SameLine(ui::contentRight() - ImGui::CalcTextSize(r.right.c_str()).x);
                 ImGui::TextDisabled("%s", r.right.c_str());
             }
             ImGui::EndDisabled();

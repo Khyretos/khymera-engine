@@ -222,7 +222,7 @@ void showThree(const glm::vec3& v, bool colour) {
     const float swatch = colour ? ImGui::GetFrameHeight() + gap : 0.0f;
     const float w = std::max(20.0f, (avail - swatch - gap * 2.0f) / 3.0f), h = ImGui::GetFrameHeight();
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    ImGui::PushFont(ui::font(ui::Font::Code));
+    ui::pushFont(ui::font(ui::Font::Code));
     for (int k = 0; k < 3; ++k) {
         if (k) ImGui::SameLine(0.0f, gap);
         const ImVec2 at = ImGui::GetCursorScreenPos();
@@ -774,7 +774,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     showThree(std::get<glm::vec3>(now), p.kind == PropKind::Colour || p.kind == PropKind::ColourHdr);
                     ui::explain(p.name.c_str(), why.c_str());
                 } else if (!p.editable()) {
-                    ImGui::PushFont(ui::font(ui::Font::Code));
+                    ui::pushFont(ui::font(ui::Font::Code));
                     ImGui::PushTextWrapPos(0.0f);
                     ImGui::AlignTextToFramePadding();
                     ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());

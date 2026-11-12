@@ -118,7 +118,7 @@ void bar(ImDrawList* dl, glm::vec2 lo, glm::vec2 hi, float fill, uint32_t tint, 
     if (fill > 0.0f) dl->AddRectFilled(iv(lo), ImVec2(lo.x + (hi.x - lo.x) * fill, hi.y), tint, r);
     if (mark >= 0.0f) {
         const float x = lo.x + (hi.x - lo.x) * std::clamp(mark, 0.0f, 1.0f);
-        dl->AddLine(ImVec2(x, lo.y - 1.0f), ImVec2(x, hi.y + 1.0f), markTint ? markTint : ui::colour(ui::Colour::Mist), 2.0f);
+        ui::line(dl, ImVec2(x, lo.y - 1.0f), ImVec2(x, hi.y + 1.0f), markTint ? markTint : ui::colour(ui::Colour::Mist), 2.0f);
     }
     dl->AddRect(iv(lo), iv(hi), ui::colour(ui::Colour::Slate, 0.6f), r);
     if (text && *text) {
@@ -339,7 +339,7 @@ void EditorModule::animationPanel() {
         ImGui::TextColored(colourVec(ui::Colour::Muted), "%d layer%s, %zu state%s, %zu clips", int(layers.size()), layers.size() == 1 ? "" : "s", states,
                            states == 1 ? "" : "s", p.set().clipCount());
     }
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight());
+    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight());
     bool tall = m_tallPanel;
     if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##tall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
@@ -540,7 +540,7 @@ void EditorModule::animList(float height) {
                 }
                 if (r.endTime < 1.0f) {
                     const float x = lo.x + (hi.x - lo.x) * r.endTime;
-                    dl->AddLine(ImVec2(x, lo.y), ImVec2(x, hi.y), ui::colour(ui::Colour::Muted), 1.5f);
+                    ui::line(dl, ImVec2(x, lo.y), ImVec2(x, hi.y), ui::colour(ui::Colour::Muted), 1.5f);
                 }
                 ImGui::InvisibleButton("##time", ImVec2(w, ImGui::GetFrameHeight()));
                 if (ImGui::IsItemActive() && a.frozen && r.depth == 0)
@@ -612,13 +612,13 @@ void EditorModule::animSide() {
                 const bool active = ImGui::IsItemActive();
                 const float axisY = lo.y + plotH * 0.55f;
                 dl->AddRectFilled(iv(lo - glm::vec2(fs * 0.6f, 0.0f)), ImVec2(lo.x + w + fs * 0.6f, lo.y + plotH), ui::colour(ui::Colour::Night, 0.8f), 4.0f);
-                dl->AddLine(ImVec2(lo.x, axisY), ImVec2(lo.x + w, axisY), ui::colour(ui::Colour::Slate), 2.0f);
+                ui::line(dl, ImVec2(lo.x, axisY), ImVec2(lo.x + w, axisY), ui::colour(ui::Colour::Slate), 2.0f);
                 const float barMax = plotH * 0.42f;
                 for (size_t i = 0; i < kids.size(); ++i) {
                     const float x = lo.x + w * axis.at(kids[i]->threshold);
                     const float bh = barMax * kids[i]->mix;
                     dl->AddRectFilled(ImVec2(x - fs * 0.35f, axisY - bh), ImVec2(x + fs * 0.35f, axisY), ui::colour(ui::Colour::Lime, 0.75f), 2.0f);
-                    dl->AddLine(ImVec2(x, axisY - 3.0f), ImVec2(x, axisY + 4.0f), ui::colour(ui::Colour::Mist), 2.0f);
+                    ui::line(dl, ImVec2(x, axisY - 3.0f), ImVec2(x, axisY + 4.0f), ui::colour(ui::Colour::Mist), 2.0f);
                     const std::string name = shortClip(kids[i]->clip.empty() ? kids[i]->label : kids[i]->clip);
                     char t[96];
                     std::snprintf(t, sizeof t, "%s %g", name.c_str(), double(kids[i]->threshold));
@@ -627,7 +627,7 @@ void EditorModule::animSide() {
                     dl->AddText(ImVec2(tx, axisY + 6.0f + float(i % 2) * ts.y), ui::colour(kids[i]->mix > 0.01f ? ui::Colour::Mist : ui::Colour::Muted), t);
                 }
                 const float px = lo.x + w * axis.at(param);
-                dl->AddLine(ImVec2(px, lo.y + 4.0f), ImVec2(px, axisY + 2.0f), ui::colour(ui::Colour::Orange), 2.0f);
+                ui::line(dl, ImVec2(px, lo.y + 4.0f), ImVec2(px, axisY + 2.0f), ui::colour(ui::Colour::Orange), 2.0f);
                 dl->AddTriangleFilled(ImVec2(px - 6.0f, lo.y + 2.0f), ImVec2(px + 6.0f, lo.y + 2.0f), ImVec2(px, lo.y + 11.0f), ui::colour(ui::Colour::Orange));
                 char pt[48];
                 std::snprintf(pt, sizeof pt, "%.2f", double(param));
@@ -652,8 +652,8 @@ void EditorModule::animSide() {
                     return lo + glm::vec2(t.x, 1.0f - t.y) * side;
                 };
                 const glm::vec2 o = toScreen(glm::vec2(0.0f));
-                dl->AddLine(ImVec2(lo.x, o.y), ImVec2(lo.x + side, o.y), ui::colour(ui::Colour::Slate, 0.7f));
-                dl->AddLine(ImVec2(o.x, lo.y), ImVec2(o.x, lo.y + side), ui::colour(ui::Colour::Slate, 0.7f));
+                ui::line(dl, ImVec2(lo.x, o.y), ImVec2(lo.x + side, o.y), ui::colour(ui::Colour::Slate, 0.7f));
+                ui::line(dl, ImVec2(o.x, lo.y), ImVec2(o.x, lo.y + side), ui::colour(ui::Colour::Slate, 0.7f));
                 for (const editor::AnimRow* k : kids) {
                     const glm::vec2 s = toScreen(k->at);
                     dl->AddCircleFilled(iv(s), 3.0f + fs * 0.6f * std::sqrt(k->mix), ui::colour(ui::Colour::Cyan, 0.35f + 0.6f * k->mix));

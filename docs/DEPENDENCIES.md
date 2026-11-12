@@ -63,7 +63,7 @@ shown. "Key" is the name the dependency check looks for.
 | SDL 3 | `SDL3` | release-3.4.16 | Windows, input, gamepads, audio devices | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | GLM | `glm` | 1.0.3 | Vector and matrix maths | MIT (or the "Happy Bunny" MIT variant) | Keep the copyright notice |
 | stb | `stb` | commit 2c980bb (2026-08-01) | Image loading (`stb_image`), and its zlib decoder for compressed Tiled maps | MIT or public domain (Unlicense) | Nothing under the public-domain option |
-| Dear ImGui | `imgui` | v1.91.9b | Developer debug panels | MIT | Keep the copyright notice |
+| Dear ImGui | `imgui` | v1.93.0 | Developer debug panels | MIT | Keep the copyright notice |
 | FreeType | `freetype`, `Freetype` | VER-2-14-3 when fetched; the system's on Linux | Font rendering for RmlUi | FreeType License (FTL), chosen over its GPL-2 option | Credit "portions copyright The FreeType Project" in the documentation (done at the top of `THIRD_PARTY_LICENSES.txt`) |
 | RmlUi | `rmlui` | 6.3 | Game UI (HTML/CSS-like menus and HUD) | MIT | Keep the copyright notice |
 | HarfBuzz | `harfbuzz` (vendored in external/harfbuzz: its `src/`) | 11.2.1 | Text shaping for the game UI: Devanagari conjuncts, Thai marks, kerning (docs/LOCALIZATION.md "Fonts") | MIT ("Old MIT") | Keep the copyright notice (external/harfbuzz/COPYING) |

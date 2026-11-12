@@ -195,7 +195,7 @@ just "it compiles."
 | Vulkan loader | [volk](https://github.com/zeux/volk)        | loads Vulkan function pointers, no libvulkan linkage needed |
 | GPU memory   | [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | buffer/image allocation |
 | Math         | [GLM](https://github.com/g-truc/glm)        | vectors, matrices, transforms          |
-| Debug UI     | [Dear ImGui](https://github.com/ocornut/imgui) v1.91.9b | performance overlay, per-module debug panels |
+| Debug UI     | [Dear ImGui](https://github.com/ocornut/imgui) v1.93.0 | performance overlay, per-module debug panels |
 | Game UI      | [RmlUi](https://github.com/mikke89/RmlUi) 6.3 + FreeType | HTML/CSS-inspired UI; real Vulkan rendering incl. text/glyph textures — image-file textures (`<img>`) still stubbed |
 | Default fonts | [Noto Sans + Noto Color Emoji](https://github.com/googlei18n/noto-fonts) (OFL-1.1), bundled at `assets/fonts/` | fallback every game gets even without loading its own, including verified-working color emoji; see "Default fonts" section |
 | Data/manifests | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | `game.json` manifests, the marketplace index — see "Game folder convention & marketplace" |

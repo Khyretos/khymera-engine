@@ -516,8 +516,8 @@ void EditorModule::graphPage() {
     ImGui::EndGroup();
     ImGui::SetCursorPosX(0.0f);
     ImGui::Dummy(ImVec2(0.0f, fs * 0.1f));
-    ImGui::GetWindowDrawList()->AddLine(ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x, ImGui::GetCursorScreenPos().y),
-                                        ui::colour(ui::Colour::Panel), 1.0f);
+    ui::line(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x, ImGui::GetCursorScreenPos().y),
+             ui::colour(ui::Colour::Panel), 1.0f);
 
     if (!g.has) {
         // Nothing open yet: what can be.
@@ -703,7 +703,7 @@ void EditorModule::graphToolbar() {
         hue = errors > 0 || m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn;
     }
     const float w = ImGui::CalcTextSize(verdict).x + fs * 2.0f;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + fs, ImGui::GetWindowContentRegionMax().x - w - fs * 0.5f));
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + fs, ui::contentRight() - w - fs * 0.5f));
     ImGui::AlignTextToFramePadding();
     ui::icon(icon, ui::colour(hue));
     ImGui::SameLine();
@@ -999,9 +999,9 @@ void EditorModule::graphCanvas() {
             const uint32_t col = ui::colour(ui::Colour::Panel, pass == 0 ? 0.55f : 1.0f);
             const glm::vec2 first = cv.toCanvas(origin, origin);
             for (float x = std::floor(first.x / s) * s; cv.toScreen({ x, 0.0f }, origin).x < origin.x + size.x; x += s)
-                dl->AddLine(ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y), ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y + size.y), col);
+                ui::line(dl, ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y), ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y + size.y), col);
             for (float y = std::floor(first.y / s) * s; cv.toScreen({ 0.0f, y }, origin).y < origin.y + size.y; y += s)
-                dl->AddLine(ImVec2(origin.x, cv.toScreen({ 0.0f, y }, origin).y), ImVec2(origin.x + size.x, cv.toScreen({ 0.0f, y }, origin).y), col);
+                ui::line(dl, ImVec2(origin.x, cv.toScreen({ 0.0f, y }, origin).y), ImVec2(origin.x + size.x, cv.toScreen({ 0.0f, y }, origin).y), col);
         }
     }
 
@@ -1059,8 +1059,8 @@ void EditorModule::graphCanvas() {
         const auto mk = marks.find(l.node);
         dl->AddRectFilled(iv(p0 + glm::vec2(3.0f * z)), iv(p1 + glm::vec2(4.0f * z)), ui::rgba(0, 0, 0, 90), r);
         dl->AddRectFilled(iv(p0), iv(p1), ui::colour(ui::Colour::Panel), r);
-        dl->AddRectFilled(iv(p0), ImVec2(p1.x, headerB), ui::colour(hue, 0.30f), r, ImDrawFlags_RoundCornersTop);
-        dl->AddLine(ImVec2(p0.x + 1.0f, headerB), ImVec2(p1.x - 1.0f, headerB), ui::colour(hue, 0.85f), std::max(1.0f, 1.5f * z));
+        dl->AddRectFilled(iv(p0), ImVec2(p1.x, headerB), ui::colour(hue, 0.30f), r, ImDrawFlags_RoundTop);
+        ui::line(dl, ImVec2(p0.x + 1.0f, headerB), ImVec2(p1.x - 1.0f, headerB), ui::colour(hue, 0.85f), std::max(1.0f, 1.5f * z));
         // The border says what is going on: picked, a finding, the Lua panel's line.
         uint32_t border = ui::colour(ui::Colour::Violet, 0.6f);
         float bw = 1.0f;
@@ -1080,7 +1080,7 @@ void EditorModule::graphCanvas() {
             border = ui::colour(ui::Colour::Lilac);
             bw = 2.5f;
         }
-        dl->AddRect(iv(p0), iv(p1), border, r, 0, bw);
+        dl->AddRect(iv(p0), iv(p1), border, r, bw);
         // Title with its kind's icon.
         const std::string title = def ? def->title : n->type;
         const float ty = p0.y + (l.header * z - text) * 0.5f;
@@ -1191,7 +1191,7 @@ void EditorModule::graphCanvas() {
             if (def && !def->doc.empty()) ImGui::TextUnformatted(def->doc.c_str());
             if (!def) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\". It is kept, but the graph can't run it.", n->type.c_str());
             if (def && !def->function.empty()) {
-                ImGui::PushFont(ui::font(ui::Font::Code));
+                ui::pushFont(ui::font(ui::Font::Code));
                 ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
                 ImGui::PopFont();
             }
@@ -1394,7 +1394,7 @@ void EditorModule::graphCanvas() {
             g.addJustOpened = false;
         }
         ImGui::SetNextItemWidth(fs * 14.0f);
-        ImGui::PushFont(ui::font(ui::Font::Code));
+        ui::pushFont(ui::font(ui::Font::Code));
         const bool enter = ImGui::InputText("##v", g.editText, sizeof g.editText, ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::PopFont();
         std::string lua;
@@ -1433,7 +1433,7 @@ void EditorModule::graphLuaPanel(float) {
                 auto it = marked.find(r.line);
                 if (it == marked.end() || int(d.severity) < int(it->second)) marked[r.line] = d.severity;
             }
-    ImGui::PushFont(ui::font(ui::Font::Code));
+    ui::pushFont(ui::font(ui::Font::Code));
     ImGui::BeginChild("##lua", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
     const float lineH = ImGui::GetTextLineHeightWithSpacing();
     const float gutter = ImGui::CalcTextSize("0000").x + fs * 1.2f;
@@ -1483,9 +1483,9 @@ void EditorModule::graphLuaPanel(float) {
                 if (lit && !hot) dl->AddRectFilled(ImVec2(x, at.y), ImVec2(x + cw * float(len), at.y + lineH), ui::colour(ui::Colour::Violet, 0.35f));
                 dl->AddText(ImVec2(x, at.y), ui::colour(tokenHue(t->kind)), text.c_str() + from, text.c_str() + from + len);
                 if (t->kind == LuaTokenKind::Deprecated)
-                    dl->AddLine(ImVec2(x, at.y + lineH * 0.5f), ImVec2(x + cw * float(len), at.y + lineH * 0.5f), ui::colour(ui::Colour::Muted));
+                    ui::line(dl, ImVec2(x, at.y + lineH * 0.5f), ImVec2(x + cw * float(len), at.y + lineH * 0.5f), ui::colour(ui::Colour::Muted));
                 if (t->kind == LuaTokenKind::Unknown || t->kind == LuaTokenKind::Error)
-                    dl->AddLine(ImVec2(x, at.y + lineH - 2.0f), ImVec2(x + cw * float(len), at.y + lineH - 2.0f), ui::colour(ui::Colour::Bad), 1.5f);
+                    ui::line(dl, ImVec2(x, at.y + lineH - 2.0f), ImVec2(x + cw * float(len), at.y + lineH - 2.0f), ui::colour(ui::Colour::Bad), 1.5f);
             }
         }
     }
@@ -1524,7 +1524,7 @@ void EditorModule::graphIssueStrip() {
         drawIcon(dl, severityIcon(d.severity), fs, { at.x + fs * 0.2f, ty }, ui::colour(hue));
         float x = at.x + fs * 1.6f;
         if (!d.code.empty()) {
-            ImGui::PushFont(ui::font(ui::Font::Code));
+            ui::pushFont(ui::font(ui::Font::Code));
             dl->AddText(ImVec2(x, ty), ui::colour(hue), d.code.c_str());
             x += ImGui::CalcTextSize(d.code.c_str()).x + fs * 0.7f;
             ImGui::PopFont();
@@ -1609,7 +1609,7 @@ bool EditorModule::graphInspector() {
     const NodeDef* def = graph.nodeDef(g.library, *n);
     ui::icon(kindIcon(def, *n), ui::colour(kindHue(def, *n)));
     ImGui::SameLine();
-    ImGui::PushFont(ui::font(ui::Font::Heading));
+    ui::pushFont(ui::font(ui::Font::Heading));
     ImGui::TextUnformatted(def ? def->title.c_str() : n->type.c_str());
     ImGui::PopFont();
     ImGui::TextDisabled("%s", kindName(def, *n));
@@ -1619,7 +1619,7 @@ bool EditorModule::graphInspector() {
     if (!def) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\".", n->type.c_str());
     ImGui::PopTextWrapPos();
     if (def && !def->function.empty()) {
-        ImGui::PushFont(ui::font(ui::Font::Code));
+        ui::pushFont(ui::font(ui::Font::Code));
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
         ImGui::PopFont();
         ImGui::SetItemTooltip("The Lua function this node calls.");
@@ -1666,7 +1666,7 @@ bool EditorModule::graphInspector() {
                     const auto v = n->values.find(p.name);
                     std::snprintf(buf, sizeof buf, "%s", v != n->values.end() ? v->second.c_str() : "");
                     ImGui::SetNextItemWidth(-1.0f);
-                    ImGui::PushFont(ui::font(ui::Font::Code));
+                    ui::pushFont(ui::font(ui::Font::Code));
                     const bool edited = ImGui::InputTextWithHint("##v", p.fallback.empty() ? "needed" : p.fallback.c_str(), buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue);
                     ImGui::PopFont();
                     std::string lua;

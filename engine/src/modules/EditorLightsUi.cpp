@@ -389,7 +389,7 @@ void EditorModule::giPanel() {
     auto heading = [&](ui::Icon icon, ui::Colour tint, const char* name, const char* what, const char* why) {
         ui::icon(icon, ui::colour(tint));
         ImGui::SameLine();
-        ImGui::PushFont(ui::font(ui::Font::Heading));
+        ui::pushFont(ui::font(ui::Font::Heading));
         ImGui::TextUnformatted(name);
         ImGui::PopFont();
         ui::explain(what, why);
@@ -661,7 +661,7 @@ void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
     Application* app = m_app;
     auto line = [&](const glm::vec3& a, const glm::vec3& b, ImU32 colour, float width) {
         glm::vec2 pa, pb;
-        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
+        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
     };
     auto box = [&](const glm::vec3& lo, const glm::vec3& hi, ImU32 colour, float width) {
         for (const auto& e : editor::boxEdges()) line(editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), colour, width);

@@ -413,7 +413,7 @@ void EditorModule::lookPanel() {
     if (ImGui::BeginTabBar("##lookviews")) {
         auto view = [&](int i, ui::Icon icon, const char* name, const char* tip) {
             const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###lookview" + std::to_string(i);
-            ImGui::PushFont(ui::font(ui::Font::Nerd)); // the weather's glyphs are in the Nerd font only
+            ui::pushFont(ui::font(ui::Font::Nerd)); // the weather's glyphs are in the Nerd font only
             // Its width from this font, or the bar measures it with another and cuts the name short.
             ImGui::SetNextItemWidth(ImGui::CalcTextSize(label.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f + 2.0f);
             const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, c.viewWant == i ? ImGuiTabItemFlags_SetSelected : 0);
@@ -756,7 +756,7 @@ void EditorModule::lookDome() {
             dl->PathLineTo(centre);
             for (int k = 0; k <= 12; ++k) dl->PathLineTo(domePoint(centre, R, az - half + 2.0f * half * float(k) / 12.0f, 0.0f));
             dl->PathFillConvex(ui::colour(ui::Colour::Lilac, 0.16f));
-            dl->AddLine(centre, domePoint(centre, R, az, 0.0f), ui::colour(ui::Colour::Lilac, 0.6f), 1.5f);
+            ui::line(dl, centre, domePoint(centre, R, az, 0.0f), ui::colour(ui::Colour::Lilac, 0.6f), 1.5f);
             const ImVec2 tip = domePoint(centre, R * 0.55f, az, 0.0f);
             dl->AddText(ImVec2(tip.x + 3.0f, tip.y), ui::colour(ui::Colour::Lilac, 0.85f), "camera");
         }
@@ -783,7 +783,7 @@ void EditorModule::lookDome() {
         dl->AddCircleFilled(sun, fs * 0.5f, ui::srgb(linearToSrgb(k.r), linearToSrgb(k.g), linearToSrgb(k.b)), 32);
         dl->AddCircle(sun, fs * 0.5f, ui::colour(c.sunDrag ? ui::Colour::Neon : ui::Colour::Orange), 32, 2.0f);
         // Its shadow's direction: from the middle, away from the sun.
-        dl->AddLine(centre, ImVec2(centre.x - (sun.x - centre.x) * 0.35f, centre.y - (sun.y - centre.y) * 0.35f), ui::colour(ui::Colour::Night, 0.55f), 3.0f);
+        ui::line(dl, centre, ImVec2(centre.x - (sun.x - centre.x) * 0.35f, centre.y - (sun.y - centre.y) * 0.35f), ui::colour(ui::Colour::Night, 0.55f), 3.0f);
     }
     // Drag the sun (the mood's; the clock moves it when it runs).
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
@@ -887,8 +887,8 @@ void EditorModule::lookSun() {
     const float w = ImGui::GetContentRegionAvail().x, hh = fs * 1.3f;
     const glm::vec3 lit = l.lights[0].color * l.lights[0].intensity * std::max(0.0f, towards.y) * 0.18f / 3.14159f + l.ambientColor * 0.18f;
     const glm::vec3 shade = l.ambientColor * 0.18f;
-    dl->AddRectFilled(at, ImVec2(at.x + w * 0.5f, at.y + hh), shownColour(lit, post, l.lut.get()), 3.0f, ImDrawFlags_RoundCornersLeft);
-    dl->AddRectFilled(ImVec2(at.x + w * 0.5f, at.y), ImVec2(at.x + w, at.y + hh), shownColour(shade, post, l.lut.get()), 3.0f, ImDrawFlags_RoundCornersRight);
+    dl->AddRectFilled(at, ImVec2(at.x + w * 0.5f, at.y + hh), shownColour(lit, post, l.lut.get()), 3.0f, ImDrawFlags_RoundLeft);
+    dl->AddRectFilled(ImVec2(at.x + w * 0.5f, at.y), ImVec2(at.x + w, at.y + hh), shownColour(shade, post, l.lut.get()), 3.0f, ImDrawFlags_RoundRight);
     dl->AddText(ImVec2(at.x + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Night), "grey in sun");
     dl->AddText(ImVec2(at.x + w * 0.5f + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Mist), "in shade");
     ImGui::Dummy(ImVec2(w, hh));
@@ -928,7 +928,7 @@ void EditorModule::lookDay() {
         changed = true;
     }
     ImGui::SameLine();
-    ImGui::PushFont(ui::font(ui::Font::Heading));
+    ui::pushFont(ui::font(ui::Font::Heading));
     ImGui::TextColored(colourVec(active ? ui::Colour::Orange : ui::Colour::Muted), "%s", hourText(d.hour).c_str());
     ImGui::PopFont();
     ui::explain("The hour", "What time it is on the clock. Drag on the strip below to set it.");
@@ -983,29 +983,29 @@ void EditorModule::lookDay() {
         dl->AddRectFilled(ImVec2(a, y0), ImVec2(b + 0.5f, y1), c.dayShown[i]);
     }
     if (!active) dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), ui::colour(ui::Colour::Night, 0.45f));
-    dl->AddLine(ImVec2(x0, mid), ImVec2(x1, mid), ui::colour(ui::Colour::Night, 0.6f), 1.0f); // the horizon
+    ui::line(dl, ImVec2(x0, mid), ImVec2(x1, mid), ui::colour(ui::Colour::Night, 0.6f), 1.0f); // the horizon
     // The sun's height through the day: yellow above the horizon, periwinkle (the moon's time) below.
     for (size_t i = 0; i + 1 < c.day.size(); ++i) {
         const ImVec2 p(xOf(c.day[i].hour), yOf(c.day[i].sunElevation)), q(xOf(c.day[i + 1].hour), yOf(c.day[i + 1].sunElevation));
         const bool up = c.day[i].sunElevation > 0.0f;
-        dl->AddLine(p, q, ui::colour(up ? ui::Colour::Warn : ui::Colour::Periwinkle, active ? 1.0f : 0.6f), 2.0f);
+        ui::line(dl, p, q, ui::colour(up ? ui::Colour::Warn : ui::Colour::Periwinkle, active ? 1.0f : 0.6f), 2.0f);
     }
     // Sunrise and sunset, and the hours.
     for (float hr : { d.sunrise, d.sunset }) {
-        dl->AddLine(ImVec2(xOf(hr), y0), ImVec2(xOf(hr), y1), ui::colour(ui::Colour::Orange, 0.6f), 1.0f);
+        ui::line(dl, ImVec2(xOf(hr), y0), ImVec2(xOf(hr), y1), ui::colour(ui::Colour::Orange, 0.6f), 1.0f);
         const ui::Utf8 icon = ui::utf8(hr == d.sunrise ? nf::WeatherSunrise : nf::WeatherSunset);
         dl->AddText(ui::font(ui::Font::Nerd), fs, ImVec2(xOf(hr) + 3.0f, y0 + 2.0f), ui::colour(ui::Colour::Orange), icon.s);
     }
     for (int hr = 0; hr <= 24; hr += 3) {
         const float x = std::clamp(xOf(float(hr)), x0, x1 - fs * 1.2f);
-        dl->AddLine(ImVec2(xOf(float(hr)), y1), ImVec2(xOf(float(hr)), y1 + 4.0f), ui::colour(ui::Colour::Muted));
+        ui::line(dl, ImVec2(xOf(float(hr)), y1), ImVec2(xOf(float(hr)), y1 + 4.0f), ui::colour(ui::Colour::Muted));
         dl->AddText(ImVec2(hr == 0 ? x0 : x - fs * 0.35f, y1 + 3.0f), ui::colour(ui::Colour::Muted), std::to_string(hr).c_str());
     }
     // The hour now.
     if (active) {
         const float x = xOf(d.hour);
-        dl->AddLine(ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Night, 0.7f), 4.0f);
-        dl->AddLine(ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Orange), 2.0f);
+        ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Night, 0.7f), 4.0f);
+        ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Orange), 2.0f);
         dl->AddTriangleFilled(ImVec2(x - 6.0f, y0), ImVec2(x + 6.0f, y0), ImVec2(x, y0 + 8.0f), ui::colour(ui::Colour::Orange));
         dl->AddCircleFilled(ImVec2(x, yOf(c.day.empty() ? 0.0f : d.sunElevationAt(d.hour))), 4.5f, ui::colour(ui::Colour::Orange));
     } else {
@@ -1169,7 +1169,7 @@ void EditorModule::lookSide() {
                 dl->AddRectFilled(ImVec2(a, r.Min.y), ImVec2(b + 0.5f, r.Max.y), shownColour(light, post, l.lut.get()));
             }
             const float hx = r.Min.x + r.GetWidth() * 10.0f / 100.0f;
-            dl->AddLine(ImVec2(hx, r.Min.y), ImVec2(hx, r.Max.y), ui::colour(ui::Colour::Night, 0.6f), 1.0f);
+            ui::line(dl, ImVec2(hx, r.Min.y), ImVec2(hx, r.Max.y), ui::colour(ui::Colour::Night, 0.6f), 1.0f);
             dl->AddText(ImVec2(hx + 3.0f, r.Min.y), ui::colour(ui::Colour::Night, 0.8f), "horizon");
             const ImVec2 sz = ImGui::CalcTextSize("overhead");
             dl->AddText(ImVec2(r.Max.x - sz.x - 3.0f, r.Min.y), ui::colour(ui::Colour::Night, 0.8f), "overhead");
@@ -1242,15 +1242,15 @@ void EditorModule::lookSide() {
                         const float dist = range * float(i) / 80.0f;
                         const float a = editor::fogAmount(fog, eye, dir, dist);
                         const ImVec2 p(r.Min.x + r.GetWidth() * float(i) / 80.0f, r.Max.y - r.GetHeight() * a);
-                        if (i) dl->AddLine(prev, p, ui::colour(k == 0 ? ui::Colour::Cyan : ui::Colour::Lime), 2.0f);
+                        if (i) ui::line(dl, prev, p, ui::colour(k == 0 ? ui::Colour::Cyan : ui::Colour::Lime), 2.0f);
                         prev = p;
                     }
                 }
                 const float capY = r.Max.y - r.GetHeight() * std::clamp(fog.maxOpacity, 0.0f, 1.0f);
-                for (float x = r.Min.x; x < r.Max.x; x += 8.0f) dl->AddLine(ImVec2(x, capY), ImVec2(std::min(x + 4.0f, r.Max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
+                for (float x = r.Min.x; x < r.Max.x; x += 8.0f) ui::line(dl, ImVec2(x, capY), ImVec2(std::min(x + 4.0f, r.Max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
                 if (see > 0.0f) {
                     const float sx = r.Min.x + r.GetWidth() * see / range;
-                    dl->AddLine(ImVec2(sx, r.Min.y), ImVec2(sx, r.Max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);
+                    ui::line(dl, ImVec2(sx, r.Min.y), ImVec2(sx, r.Max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);
                 }
                 char t1[32];
                 std::snprintf(t1, sizeof t1, "%.0f m", double(range));
@@ -1267,14 +1267,14 @@ void EditorModule::lookSide() {
                     const float y = lo + (hi - lo) * float(i) / 60.0f;
                     const float dd = most > 0.0f ? editor::fogDensityAt(fog, y) / most : 0.0f;
                     const ImVec2 p(h.Min.x + h.GetWidth() * dd, h.Max.y - h.GetHeight() * float(i) / 60.0f);
-                    if (i) dl->AddLine(prev, p, ui::colour(ui::Colour::Teal), 2.0f);
+                    if (i) ui::line(dl, prev, p, ui::colour(ui::Colour::Teal), 2.0f);
                     prev = p;
                 }
                 const float camY = h.Max.y - h.GetHeight() * std::clamp((eye.y - lo) / (hi - lo), 0.0f, 1.0f);
-                dl->AddLine(ImVec2(h.Min.x, camY), ImVec2(h.Max.x, camY), ui::colour(ui::Colour::Orange, 0.8f), 1.0f);
+                ui::line(dl, ImVec2(h.Min.x, camY), ImVec2(h.Max.x, camY), ui::colour(ui::Colour::Orange, 0.8f), 1.0f);
                 dl->AddText(ImVec2(h.Max.x - ImGui::CalcTextSize("camera").x, camY - fs), ui::colour(ui::Colour::Orange), "camera");
                 const float baseY = h.Max.y - h.GetHeight() * 20.0f / (hi - lo);
-                dl->AddLine(ImVec2(h.Min.x, baseY), ImVec2(h.Max.x, baseY), ui::colour(ui::Colour::Muted, 0.6f), 1.0f);
+                ui::line(dl, ImVec2(h.Min.x, baseY), ImVec2(h.Max.x, baseY), ui::colour(ui::Colour::Muted, 0.6f), 1.0f);
             }
         }
         ImGui::EndChild();
@@ -1330,7 +1330,7 @@ void EditorModule::lookSide() {
                     const float x = at.x + 4.0f + sw * float(k % 4), y = at.y + 3.0f + float(k / 4) * fs * 0.7f;
                     dl->AddRectFilled(ImVec2(x, y), ImVec2(x + sw, y + fs * 0.7f), shownColour(kChart[k], pp, l.lut.get()));
                 }
-                if (picked) dl->AddRect(at, ImVec2(at.x + pw, at.y + fs * 2.7f), ui::colour(ui::Colour::Neon), 4.0f, 0, 2.0f);
+                if (picked) dl->AddRect(at, ImVec2(at.x + pw, at.y + fs * 2.7f), ui::colour(ui::Colour::Neon), 4.0f, 2.0f);
                 const ImVec2 sz = ImGui::CalcTextSize(kPresets[i]);
                 dl->AddText(ImVec2(at.x + (pw - sz.x) * 0.5f, at.y + fs * 1.55f), ui::colour(picked ? ui::Colour::Neon : ui::Colour::Mist), kPresets[i]);
                 ImGui::PopID();
@@ -1403,11 +1403,11 @@ void EditorModule::lookSide() {
                 without[size_t(i)] = editor::displayColour(grey, plain, nullptr);
             }
             auto pt = [&](int i, float v) { return ImVec2(r.Min.x + r.GetWidth() * float(i) / float(n), r.Max.y - r.GetHeight() * v); };
-            for (int i = 0; i < n; i += 2) dl->AddLine(pt(i, without[size_t(i)].g), pt(i + 1, without[size_t(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
+            for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[size_t(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
             for (int ch = 0; ch < 3; ++ch)
-                for (int i = 0; i < n; ++i) dl->AddLine(pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[size_t(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
+                for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[size_t(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
             const float midX = r.Min.x + r.GetWidth() * 6.0f / 11.0f;
-            dl->AddLine(ImVec2(midX, r.Min.y), ImVec2(midX, r.Max.y), ui::colour(ui::Colour::Slate), 1.0f);
+            ui::line(dl, ImVec2(midX, r.Min.y), ImVec2(midX, r.Max.y), ui::colour(ui::Colour::Slate), 1.0f);
             dl->AddText(ImVec2(midX + 3.0f, r.Max.y - fs), ui::colour(ui::Colour::Muted), "mid grey");
             // A chart: each colour without the look (top) and with it (bottom).
             ImGui::Spacing();
@@ -1415,8 +1415,8 @@ void EditorModule::lookSide() {
             const float cw = ch.GetWidth() / 8.0f, midY = (ch.Min.y + ch.Max.y) * 0.5f;
             for (int k = 0; k < 8; ++k) {
                 const float a = ch.Min.x + cw * float(k), b = a + cw - 2.0f;
-                dl->AddRectFilled(ImVec2(a, ch.Min.y), ImVec2(b, midY), shownColour(kChart[k], plain, nullptr), 2.0f, ImDrawFlags_RoundCornersTop);
-                dl->AddRectFilled(ImVec2(a, midY), ImVec2(b, ch.Max.y), shownColour(kChart[k], post, l.lut.get()), 2.0f, ImDrawFlags_RoundCornersBottom);
+                dl->AddRectFilled(ImVec2(a, ch.Min.y), ImVec2(b, midY), shownColour(kChart[k], plain, nullptr), 2.0f, ImDrawFlags_RoundTop);
+                dl->AddRectFilled(ImVec2(a, midY), ImVec2(b, ch.Max.y), shownColour(kChart[k], post, l.lut.get()), 2.0f, ImDrawFlags_RoundBottom);
             }
         }
         ImGui::EndChild();

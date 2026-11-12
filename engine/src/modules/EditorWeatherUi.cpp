@@ -262,7 +262,7 @@ void EditorModule::weatherPanel() {
         if (ui::button(nf::CodPlay, "Start it here", "Runs the weather in this session from here, starting clear: pick a type on the left. "
                                                      "Live only; Stop gives the light back.")) sw.start(kEditorOwner);
     } else {
-        ImGui::PushFont(ui::font(ui::Font::Heading));
+        ui::pushFont(ui::font(ui::Font::Heading));
         ImGui::TextUnformatted(titleOf(w.current()).c_str());
         ImGui::PopFont();
         ImGui::SameLine();
@@ -290,7 +290,7 @@ void EditorModule::weatherPanel() {
     // Random weather, on the right of the line.
     {
         bool random = w.random();
-        ImGui::SameLine(ImGui::GetContentRegionMax().x - fs * 7.5f);
+        ImGui::SameLine(ui::contentRight() - fs * 7.5f);
         ui::pushIconTint(ui::colour(random ? ui::Colour::Good : ui::Colour::Muted));
         if (ui::toggle(nf::CodSync, "Random", &random, "Weather that changes by itself",
                        "After a random wait between the two times set on the left it picks what follows by the transitions (clear clouds over, rain "
@@ -336,7 +336,7 @@ void EditorModule::weatherPanel() {
             const bool picked = n == (c.selected.empty() ? w.current() : c.selected);
             const ImVec2 to(at.x + cw, at.y + cardH);
             dl->AddRectFilled(at, to, ui::colour(picked ? ui::Colour::Plum : ui::Colour::Panel, hovered ? 1.0f : 0.8f), 5.0f);
-            if (current) dl->AddRect(at, to, ui::colour(ui::Colour::Neon), 5.0f, 0, 2.0f);
+            if (current) dl->AddRect(at, to, ui::colour(ui::Colour::Neon), 5.0f, 2.0f);
             const float big = fs * 1.6f;
             dl->AddText(ui::font(ui::Font::Nerd), big, ImVec2(at.x + fs * 0.45f, at.y + (cardH - big) * 0.5f), ui::colour(weatherTint(t)),
                         ui::utf8(weatherIcon(n, t)).s);
@@ -430,7 +430,7 @@ void EditorModule::weatherPanel() {
             const float zeroAt = g.channel == editor::WeatherHistory::Temperature ? scaleOf(g, lo, hi, 0.0f) : -1.0f;
             if (zeroAt > 0.0f && zeroAt < 1.0f) {
                 const float zy = y1 - 2.0f - zeroAt * (rowH - 4.0f);
-                dl->AddLine(ImVec2(px0, zy), ImVec2(px1, zy), ui::colour(ui::Colour::Info, 0.35f), 1.0f);
+                ui::line(dl, ImVec2(px0, zy), ImVec2(px1, zy), ui::colour(ui::Colour::Info, 0.35f), 1.0f);
             }
             const uint32_t line = ui::colour(g.colour), fill = ui::colour(g.colour, 0.22f);
             ImVec2 prev;
@@ -440,16 +440,16 @@ void EditorModule::weatherPanel() {
                 const float s = scaleOf(g, lo, hi, hist.at(g.channel, i));
                 const ImVec2 p(x, y1 - 2.0f - s * (rowH - 4.0f));
                 if (g.bars) {
-                    if (s > 0.01f) dl->AddLine(ImVec2(x, y1 - 2.0f), p, line, std::max(1.5f, samplePx));
+                    if (s > 0.01f) ui::line(dl, ImVec2(x, y1 - 2.0f), p, line, std::max(1.5f, samplePx));
                     continue;
                 }
-                dl->AddLine(ImVec2(x, y1 - 2.0f), p, fill, std::max(1.0f, samplePx + 0.5f));
-                if (i > 0 && prev.x >= px0) dl->AddLine(prev, p, line, 1.5f);
+                ui::line(dl, ImVec2(x, y1 - 2.0f), p, fill, std::max(1.0f, samplePx + 0.5f));
+                if (i > 0 && prev.x >= px0) ui::line(dl, prev, p, line, 1.5f);
                 prev = p;
             }
             if (hoverSample >= 0) {
                 const float x = px1 - float(long(n) - 1 - hoverSample) * samplePx;
-                dl->AddLine(ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Mist, 0.5f), 1.0f);
+                ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Mist, 0.5f), 1.0f);
             }
         }
         // The time under them.
@@ -457,7 +457,7 @@ void EditorModule::weatherPanel() {
         float leftmost = FLT_MAX; // labels go from "now" leftwards, each only where it fits
         for (int s = 0; s <= int(span); s += 30) {
             const float x = px1 - (px1 - px0) * float(s) / span;
-            dl->AddLine(ImVec2(x, ay), ImVec2(x, ay + 3.0f), ui::colour(ui::Colour::Muted), 1.0f);
+            ui::line(dl, ImVec2(x, ay), ImVec2(x, ay + 3.0f), ui::colour(ui::Colour::Muted), 1.0f);
             char t[32];
             if (s == 0) std::snprintf(t, sizeof t, "now");
             else std::snprintf(t, sizeof t, "%d s ago", s);
@@ -554,7 +554,7 @@ void EditorModule::weatherSide() {
         const float share = std::clamp(s.windSpeed / 20.0f, 0.12f, 1.0f);
         const ImVec2 tip = mapPoint(mc, radius, s.windDirection, share);
         const ImVec2 tail = mapPoint(mc, radius, s.windDirection + 180.0f, share * 0.35f);
-        dl->AddLine(tail, tip, ui::colour(ui::Colour::Cyan), 3.0f);
+        ui::line(dl, tail, tip, ui::colour(ui::Colour::Cyan), 3.0f);
         const float a = glm::radians(s.windDirection);
         const ImVec2 dir(std::sin(a), std::cos(a)), side(-dir.y, dir.x);
         const float head = fs * 0.55f;
@@ -649,7 +649,7 @@ void EditorModule::weatherSide() {
     ImGui::BeginChild("##weathertype");
     ui::icon(weatherIcon(name, type), ui::colour(weatherTint(type)));
     ImGui::SameLine();
-    ImGui::PushFont(ui::font(ui::Font::Heading));
+    ui::pushFont(ui::font(ui::Font::Heading));
     ImGui::TextUnformatted(titleOf(name).c_str());
     ImGui::PopFont();
     ImGui::SameLine();

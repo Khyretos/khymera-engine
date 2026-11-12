@@ -238,7 +238,7 @@ target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})
 FetchContent_Declare(
     imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG        v1.91.9b-docking
+    GIT_TAG        v1.93.0-docking
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(imgui)
@@ -252,6 +252,7 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp # the GL tier's developer UI (kke/DebugUi.h)
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_null.cpp    # no window, no GPU: the unit tests' ImGui (tests/test_editor_ui.cpp)
 )
 target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}
@@ -265,6 +266,9 @@ endif()
 target_compile_definitions(imgui PUBLIC
     VK_NO_PROTOTYPES
     IMGUI_IMPL_VULKAN_NO_PROTOTYPES
+    # Calls ImGui has renamed or replaced do not compile at all, so the next
+    # ImGui update shows every one of them instead of quietly redirecting.
+    IMGUI_DISABLE_OBSOLETE_FUNCTIONS
 )
 
 # ---------------------------------------------------------------------------

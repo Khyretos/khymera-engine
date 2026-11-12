@@ -862,6 +862,19 @@ ImGui::Checkbox("Paused", &paused);
 ui::tip("Stop the simulation; the game keeps drawing."); // after any plain ImGui control
 ```
 
+Three helpers stand in for plain ImGui calls (Dear ImGui 1.92 and 1.93
+changed what those calls mean):
+
+| Use | Not | Why |
+|---|---|---|
+| `ui::pushFont(ui::Font::Code)` ... `ImGui::PopFont()` | `ImGui::PushFont(font)` | Since 1.92 a font has no size of its own and `PushFont` asks for one. The helper pushes the font at the size the editor loaded it for. |
+| `ui::line(dl, a, b, colour, thickness)` | `dl->AddLine(a, b, ...)` | Since 1.93 `AddLine` draws between pixels when given whole numbers (a blurred, two-pixel line). The helper keeps "whole numbers name a pixel", the same rule rectangles follow. |
+| `ImGui::SameLine(ui::contentRight() - width)` | `ImGui::GetContentRegionMax()` | Removed from ImGui (obsolete since 1.90.9). |
+
+The build sets `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`, so a call ImGui has
+renamed or replaced is a compile error that names its replacement, never a
+quiet redirect.
+
 The fonts are copied next to every game at build time. After updating a
 font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke`. The
 licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and

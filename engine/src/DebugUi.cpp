@@ -94,14 +94,20 @@ DebugUi::DebugUi(Window& window, Gl gl) {
 
 DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded)
     : m_device(&device) {
-    std::array<VkDescriptorPoolSize, 1> poolSizes = {
-        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 64 }
+    // ImGui's Vulkan backend (1.92.8+) binds an image and a sampler apart:
+    // one sampled-image set per texture (its font atlas pages, and every
+    // ImGui_ImplVulkan_AddTexture) and two sampler sets (linear, nearest).
+    constexpr uint32_t kImages = 64;
+    static_assert(kImages >= IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE);
+    std::array<VkDescriptorPoolSize, 2> poolSizes = {
+        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kImages },
+        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_SAMPLER, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE }
     };
 
     VkDescriptorPoolCreateInfo poolInfo{};
     poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    poolInfo.maxSets = 64;
+    poolInfo.maxSets = kImages + IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE;
     poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
     poolInfo.pPoolSizes = poolSizes.data();
 
@@ -125,10 +131,10 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     initInfo.QueueFamily = device.queueFamilies().graphicsFamily();
     initInfo.Queue = device.graphicsQueue();
     initInfo.DescriptorPool = m_descriptorPool;
-    initInfo.RenderPass = renderPass;
+    initInfo.PipelineInfoMain.RenderPass = renderPass;
     initInfo.MinImageCount = imageCount;
     initInfo.ImageCount = imageCount;
-    initInfo.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+    initInfo.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
 
     ImGui_ImplVulkan_Init(&initInfo);
 }
@@ -228,7 +234,8 @@ void DebugUi::drawFps() {
     ImFont* small = ui::font(ui::Font::Heading);
     ImFont* text = ui::font(ui::Font::Ui);
     const std::string number = m_fps.fps() > 0.0f ? m_fps.fpsText() : "--";
-    const float bigSize = big->FontSize, smallSize = small->FontSize;
+    // Each font at the size it was loaded for (ImGui 1.92+ fonts have no size of their own).
+    const float bigSize = big->LegacySize, smallSize = small->LegacySize, textSize = text->LegacySize;
     const ImVec2 n = big->CalcTextSizeA(bigSize, 1e9f, 0.0f, number.c_str());
     const ImVec2 u = small->CalcTextSizeA(smallSize, 1e9f, 0.0f, "FPS");
     const float pad = std::round(bigSize * 0.22f), gap = std::round(bigSize * 0.15f);
@@ -239,7 +246,7 @@ void DebugUi::drawFps() {
         // While a video records, the second line also says what the number leaves out.
         if (m_fpsMode >= 2) detail = m_fps.detailText();
         if (m_fps.saving()) detail += (detail.empty() ? "" : "\n") + m_fps.noteText();
-        d = text->CalcTextSizeA(text->FontSize, 1e9f, 0.0f, detail.c_str());
+        d = text->CalcTextSizeA(textSize, 1e9f, 0.0f, detail.c_str());
         w = std::max(w, d.x);
         h += d.y;
     }
@@ -251,8 +258,8 @@ void DebugUi::drawFps() {
     const ImVec2 p(at.x + pad, at.y + pad * 0.7f);
     dl->AddText(big, bigSize, p, colour, number.c_str());
     // "FPS" on the number's baseline.
-    dl->AddText(small, smallSize, ImVec2(p.x + n.x + gap, p.y + (big->Ascent - small->Ascent * smallSize / small->FontSize)), lin(0.85f, 0.88f, 0.93f, 1.0f), "FPS");
-    if (!detail.empty()) dl->AddText(text, text->FontSize, ImVec2(p.x, p.y + n.y), lin(0.80f, 0.84f, 0.90f, 1.0f), detail.c_str());
+    dl->AddText(small, smallSize, ImVec2(p.x + n.x + gap, p.y + (big->GetFontBaked(bigSize)->Ascent - small->GetFontBaked(smallSize)->Ascent)), lin(0.85f, 0.88f, 0.93f, 1.0f), "FPS");
+    if (!detail.empty()) dl->AddText(text, textSize, ImVec2(p.x, p.y + n.y), lin(0.80f, 0.84f, 0.90f, 1.0f), detail.c_str());
 }
 
 // The panels are hidden but the readout isn't: draw ImGui's foreground list alone.
@@ -262,7 +269,6 @@ void DebugUi::renderForegroundOnly(VkCommandBuffer cmd) {
     if (!all || !fg || fg->CmdBuffer.empty() || fg->VtxBuffer.Size == 0) return;
     ImDrawData only;
     only.Valid = true;
-    only.CmdListsCount = 1;
     only.CmdLists.push_back(fg);
     only.TotalVtxCount = fg->VtxBuffer.Size;
     only.TotalIdxCount = fg->IdxBuffer.Size;
@@ -270,6 +276,9 @@ void DebugUi::renderForegroundOnly(VkCommandBuffer cmd) {
     only.DisplaySize = all->DisplaySize;
     only.FramebufferScale = all->FramebufferScale;
     only.OwnerViewport = all->OwnerViewport;
+    // The backend creates and updates the font texture from this list (ImGui 1.92+):
+    // without it the readout's glyphs, loaded as they are first drawn, never reach the GPU.
+    only.Textures = all->Textures;
     if (m_device) ImGui_ImplVulkan_RenderDrawData(&only, cmd);
     else ImGui_ImplOpenGL3_RenderDrawData(&only);
 }

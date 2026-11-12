@@ -530,7 +530,7 @@ void EditorModule::sceneOverlay() {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     auto line = [&](const glm::vec3& a, const glm::vec3& b, ImU32 colour, float width) {
         glm::vec2 pa, pb;
-        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
+        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
     };
     auto box = [&](const glm::vec3& lo, const glm::vec3& hi, ImU32 colour, float width) {
         for (const auto& e : editor::boxEdges()) line(editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), colour, width);
@@ -617,7 +617,12 @@ void EditorModule::sceneOverlay() {
         const glm::mat4 before = target.matrix;
         glm::mat4 m = target.matrix;
         const ImGuizmo::MODE mode = m_local || op == kScale ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+        // ImGuizmo's drawing was written for ImGui before 1.93 (lines and
+        // circles with the hidden half-pixel shift): draw it that way until
+        // ImGuizmo itself moves on.
+        dl->PushDrawFlag(ImDrawFlags_StrokeLegacy, true);
         const bool changed = ImGuizmo::Manipulate(&view[0][0], &glProj[0][0], ImGuizmo::OPERATION(op), mode, &m[0][0], nullptr, snap ? steps : nullptr);
+        dl->PopDrawFlag();
         const bool using_ = ImGuizmo::IsUsing();
         if (using_ && !m_gizmoWasUsing) {
             m_gizmoBefore = before;

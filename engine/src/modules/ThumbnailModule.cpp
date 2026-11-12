@@ -130,15 +130,9 @@ void ThumbnailModule::createGpu() {
     fb.layers = 1;
     VK_CHECK(vkCreateFramebuffer(dev, &fb, nullptr, &m_framebuffer));
 
-    VkSamplerCreateInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    si.magFilter = VK_FILTER_LINEAR;
-    si.minFilter = VK_FILTER_LINEAR;
-    si.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-    si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    si.maxLod = 0.0f;
-    VK_CHECK(vkCreateSampler(dev, &si, nullptr, &m_sampler));
-    m_imguiSet = ImGui_ImplVulkan_AddTexture(m_sampler, m_atlas.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    // ImGui's Vulkan backend samples with its own sampler since 1.92.8
+    // (linear, clamped: what the atlas had of its own before).
+    m_imguiSet = ImGui_ImplVulkan_AddTexture(m_atlas.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     m_atlasReady = false;
 
     // A small studio: a warm key light from the upper left, a cool fill
@@ -175,8 +169,6 @@ void ThumbnailModule::destroyGpu() {
     VkDevice dev = device.device();
     if (m_imguiSet) ImGui_ImplVulkan_RemoveTexture(m_imguiSet);
     m_imguiSet = VK_NULL_HANDLE;
-    if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
-    m_sampler = VK_NULL_HANDLE;
     if (m_framebuffer) vkDestroyFramebuffer(dev, m_framebuffer, nullptr);
     m_framebuffer = VK_NULL_HANDLE;
     for (Image* img : { &m_atlas, &m_scratchColor, &m_scratchDepth, &m_scratchMsaa }) {

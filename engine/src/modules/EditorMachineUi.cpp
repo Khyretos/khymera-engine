@@ -110,7 +110,7 @@ void dashed(ImDrawList* dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thick,
     const float len = glm::length(b - a);
     if (len < 1e-3f) return;
     const glm::vec2 d = (b - a) / len;
-    for (float t = 0.0f; t < len; t += dash * 2.0f) dl->AddLine(iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
+    for (float t = 0.0f; t < len; t += dash * 2.0f) ui::line(dl, iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
 }
 
 } // namespace
@@ -239,7 +239,7 @@ void EditorModule::machinePanel() {
                            static_cast<unsigned long long>(sm.transitionsTaken()), sm.stackDepth() ? ", pushed" : "");
         ui::explain("Time and changes", "Seconds in the (first) active state, and how many transitions it has taken since it started.");
     }
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x);
+    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x);
     if (ui::iconButton(nf::CodScreenNormal, "##fit", "Fit", "Fits the whole machine in the view.", "F")) v.fitPending = true;
     ImGui::SameLine();
     bool tall = m_tallPanel;
@@ -396,7 +396,7 @@ void EditorModule::machineCanvas(float) {
         const glm::vec2 tip = S(ib.pos + glm::vec2(fs * 0.15f, fs * 0.15f));
         const glm::vec2 dot = S(ib.pos - glm::vec2(fs * 0.75f, fs * 0.75f));
         dl->AddCircleFilled(iv(dot), std::max(2.5f, fs * 0.25f * z), ui::colour(ui::Colour::Mist));
-        dl->AddLine(iv(dot), iv(tip), ui::colour(ui::Colour::Mist), thin);
+        ui::line(dl, iv(dot), iv(tip), ui::colour(ui::Colour::Mist), thin);
         arrowHead(dl, tip, tip - dot, fs * 0.4f * z, ui::colour(ui::Colour::Mist));
     };
     // Boxes, parents first (depth order: a state's index comes after its parent's).
@@ -416,7 +416,7 @@ void EditorModule::machineCanvas(float) {
         if (!leaf) {
             const glm::vec2 bandHi = S(b.pos + glm::vec2(b.size.x, b.header));
             dl->AddRectFilled(iv(lo), ImVec2(hi.x, bandHi.y), ui::colour(on ? ui::Colour::Good : ui::Colour::Violet, on ? 0.28f : 0.7f), r,
-                              ImDrawFlags_RoundCornersTop);
+                              ImDrawFlags_RoundTop);
         }
         ui::Colour border = on ? ui::Colour::Good : ui::Colour::Slate;
         float bw = on ? 2.0f * std::max(1.0f, z) : thin;
@@ -425,7 +425,7 @@ void EditorModule::machineCanvas(float) {
             border = ui::Colour::Orange;
             bw = 2.5f * std::max(1.0f, z);
         }
-        dl->AddRect(iv(lo), iv(hi), ui::colour(border), r, 0, bw);
+        dl->AddRect(iv(lo), iv(hi), ui::colour(border), r, bw);
         // Its title (in the band for a compound or parallel state), with what kind it is.
         if (z > 0.3f) {
             const ui::Icon icon = st.kind == fsm::Kind::Parallel ? nf::CodSplitHorizontal : leaf ? nf::CodCircleSmallFilled : nf::CodTypeHierarchySub;
@@ -513,7 +513,7 @@ void EditorModule::machineCanvas(float) {
             dl->AddBezierQuadratic(iv(A), iv(C), iv(B), col, w);
             arrowHead(dl, B, B - C, head, col);
         } else {
-            dl->AddLine(iv(A), iv(B - glm::normalize(B - A + glm::vec2(1e-5f)) * head * 0.6f), col, w);
+            ui::line(dl, iv(A), iv(B - glm::normalize(B - A + glm::vec2(1e-5f)) * head * 0.6f), col, w);
             arrowHead(dl, B, B - A, head, col);
             if (a.shape == editor::MachineArrow::Shape::Anywhere) dl->AddText(iv(A - glm::vec2(fs * 0.3f, fs * 1.0f) ), col, "*");
         }
@@ -539,7 +539,7 @@ void EditorModule::machineCanvas(float) {
         const ui::Colour cols[] = { ui::Colour::Info, ui::Colour::Orange, ui::Colour::Teal, ui::Colour::Magenta };
         glm::vec2 at = origin + glm::vec2(fs * 0.6f, size.y - fs * 1.5f);
         for (int i = 0; i < 4; ++i) {
-            dl->AddLine(iv(at + glm::vec2(0.0f, fs * 0.5f)), iv(at + glm::vec2(fs * 1.2f, fs * 0.5f)), ui::colour(cols[i]), 2.0f);
+            ui::line(dl, iv(at + glm::vec2(0.0f, fs * 0.5f)), iv(at + glm::vec2(fs * 1.2f, fs * 0.5f)), ui::colour(cols[i]), 2.0f);
             dl->AddText(iv(at + glm::vec2(fs * 1.5f, 0.0f)), ui::colour(ui::Colour::Muted), keys[i]);
             at.x += fs * 1.9f + ImGui::CalcTextSize(keys[i]).x;
         }

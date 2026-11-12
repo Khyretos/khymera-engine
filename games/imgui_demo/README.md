@@ -235,7 +235,7 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| ImGui backend (SDL3 + Vulkan), overlay visibility | [kke/DebugUi.h](../../engine/include/kke/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.91.9b, MIT) |
+| ImGui backend (SDL3 + Vulkan), overlay visibility | [kke/DebugUi.h](../../engine/include/kke/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.93.0, MIT) |
 | `renderUi()` panels, `setUiVisible()` | [kke/Module.h](../../engine/include/kke/Module.h) | [skills/cpp-module](../../skills/cpp-module/SKILL.md) |
 | Developer tools compiled out of shipping builds | [kke/DevTools.h](../../engine/include/kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
 | Reference grid | `GridModule` ([kke/modules/GridModule.h](../../engine/include/kke/modules/GridModule.h)) | |
@@ -250,7 +250,7 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
 - ImGui uses its built-in font; no font files are copied.
 - Shaders: `grid.vert` / `grid.frag` ([CMakeLists.txt](CMakeLists.txt)).
 - Mood: `assets/moods/studio.yaml`.
-- Dear ImGui itself is fetched by CMake (v1.91.9b, MIT licence, keep the
+- Dear ImGui itself is fetched by CMake (v1.93.0, MIT licence, keep the
   copyright notice; [docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)).
 
 ## Make a game like this

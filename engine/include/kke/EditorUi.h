@@ -4,6 +4,8 @@
 #include <string>
 
 struct ImFont;
+struct ImDrawList;
+struct ImVec2;
 
 namespace kke::ui {
 
@@ -59,6 +61,20 @@ TextFace textFace();
 void setup(float scale, bool linear);
 ImFont* font(Font f);
 ImFont* fontFor(IconSet set);
+// ImGui::PushFont at the size the font was loaded for (pair with ImGui::PopFont).
+// Since ImGui 1.92 a font has no size of its own and PushFont asks for one.
+void pushFont(ImFont* f);
+inline void pushFont(Font f) { pushFont(font(f)); }
+// The right edge of the space widgets fill, in the units ImGui::SameLine(x)
+// takes: SameLine(contentRight() - w) puts a w-wide item against that edge.
+float contentRight();
+// A stroked line the way the editor's drawings mean it: whole-number
+// coordinates name a pixel, as they do for rectangles. A level or upright
+// line is drawn on whole pixels (sharp at any thickness, the extra
+// thickness shared over both sides); a slanted one runs through pixel
+// centres. ImGui 1.93 took the hidden half-pixel shift out of
+// ImDrawList::AddLine, so custom drawing goes through this instead.
+void line(ImDrawList* dl, const ImVec2& a, const ImVec2& b, uint32_t colour, float thickness = 1.0f);
 
 // The brand colours as ImGui colours (ImU32), already converted when the
 // swapchain needs it: pass them to draw lists and PushStyleColor.

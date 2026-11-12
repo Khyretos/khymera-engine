@@ -139,7 +139,6 @@ private:
     Image m_scratchMsaa; // with MSAA: the multisampled colour, resolved into m_scratchColor
     uint32_t m_samples = 1;
     VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
-    VkSampler m_sampler = VK_NULL_HANDLE;
     VkDescriptorSet m_imguiSet = VK_NULL_HANDLE;
     bool m_atlasReady = false;         // cleared and in shader-read layout
     std::unique_ptr<LightingBuffer> m_lighting;

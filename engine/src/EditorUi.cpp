@@ -83,26 +83,56 @@ bool exists(const char* file) {
     return std::filesystem::is_regular_file(std::string(kDir) + file, ec);
 }
 
+// "This font gives these ranges and nothing else", for ImGui 1.92 and later:
+// glyphs are loaded when first drawn and come from the first merged font
+// that has them, so a font's wanted ranges are said the other way round, as
+// the ranges it must not give (ImFontConfig::GlyphExcludeRanges, which
+// ImGui copies). Without it a text font's own private-use glyphs would
+// replace icons, and an icon font's stray letters could fill text gaps.
+// `ranges`: sorted pairs, zero-terminated, like the old glyph ranges.
+struct Excluded {
+    std::array<ImWchar, 34> v{}; // up to 16 wanted ranges
+};
+Excluded allBut(const ImWchar* ranges) {
+    Excluded out;
+    size_t n = 0;
+    uint32_t next = 1; // 0 ends the list, so it can't start a range
+    for (const ImWchar* r = ranges; r[0] != 0 && n + 4 < out.v.size(); r += 2) {
+        if (r[0] > next) {
+            out.v[n++] = ImWchar(next);
+            out.v[n++] = ImWchar(r[0] - 1);
+        }
+        next = uint32_t(r[1]) + 1;
+    }
+    if (next <= IM_UNICODE_CODEPOINT_MAX) {
+        out.v[n++] = ImWchar(next);
+        out.v[n++] = ImWchar(IM_UNICODE_CODEPOINT_MAX);
+    }
+    return out;
+}
+
 ImFont* addText(const char* file, float px, const ImWchar* ranges) {
     if (!exists(file)) {
         log::get("DebugUi")->warn("'{}{}' not found next to the executable: the developer UI uses ImGui's built-in font", kDir, file);
         return nullptr;
     }
+    const Excluded not_ = allBut(ranges);
     ImFontConfig cfg;
-    cfg.OversampleH = 2;
-    cfg.PixelSnapH = true;
-    return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, ranges);
+    cfg.PixelSnapH = true; // whole-pixel advances; oversampling stays automatic (1 with pixel snap)
+    cfg.GlyphExcludeRanges = not_.v.data();
+    return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
 // Merges a second text font into the one added just before it, for the
 // letters the first one lacks.
 void mergeText(const char* file, float px) {
     if (!exists(file)) return;
+    const Excluded not_ = allBut(kTextRanges);
     ImFontConfig cfg;
     cfg.MergeMode = true;
-    cfg.OversampleH = 2;
     cfg.PixelSnapH = true;
-    ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, kTextRanges);
+    cfg.GlyphExcludeRanges = not_.v.data();
+    ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
 // Merges an icon font into the font added just before it: icons a little
@@ -112,23 +142,27 @@ void mergeIcons(const char* file, float px, const ImWchar* ranges, float sizeSca
         log::get("DebugUi")->warn("'{}{}' not found next to the executable: its icons draw as '?'", kDir, file);
         return;
     }
+    const Excluded not_ = allBut(ranges);
     ImFontConfig cfg;
     cfg.MergeMode = true;
     cfg.OversampleH = 1;
     cfg.PixelSnapH = true;
     cfg.GlyphMinAdvanceX = std::round(px * 1.25f);
     cfg.GlyphOffset = ImVec2(0.0f, std::round(px * offsetY));
-    ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), std::round(px * sizeScale), &cfg, ranges);
+    cfg.GlyphExcludeRanges = not_.v.data();
+    ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), std::round(px * sizeScale), &cfg);
 }
 
 // An icon font on its own (no text), baked at the one size it is drawn at.
 ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
     if (!exists(file)) return nullptr;
+    const Excluded not_ = allBut(ranges);
     ImFontConfig cfg;
     cfg.OversampleH = 1;
     cfg.OversampleV = 1;
     cfg.PixelSnapH = true;
-    return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg, ranges);
+    cfg.GlyphExcludeRanges = not_.v.data();
+    return ImGui::GetIO().Fonts->AddFontFromFileTTF((std::string(kDir) + file).c_str(), px, &cfg);
 }
 
 void theme(float scale) {
@@ -140,6 +174,7 @@ void theme(float scale) {
     s.ItemInnerSpacing = ImVec2(6, 4);
     s.IndentSpacing = 18;
     s.ScrollbarSize = 12;
+    s.ScrollbarPadding = 3; // the thin grab ImGui drew before 1.92.3 made this a setting (its default is 2)
     s.GrabMinSize = 10;
     s.WindowBorderSize = 1;
     s.ChildBorderSize = 1;
@@ -154,6 +189,10 @@ void theme(float scale) {
     s.GrabRounding = 4;
     s.TabRounding = 4;
     s.TabBarOverlineSize = 2;
+    // A tab shows its close cross when the mouse is on it, selected or not
+    // (ImGui 1.91.9 made a selected tab's cross always show; a docked group
+    // already has one cross at its right end for the tab in front).
+    s.TabCloseButtonMinWidthSelected = 0.0f;
     s.DockingSeparatorSize = 2;
     s.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     s.SeparatorTextBorderSize = 2;
@@ -304,6 +343,17 @@ ImFont* font(Font f) {
     return got ? got : ImGui::GetFont();
 }
 
+void pushFont(ImFont* f) { ImGui::PushFont(f, f ? f->LegacySize : 0.0f); }
+
+float contentRight() { return ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x; }
+
+void line(ImDrawList* dl, const ImVec2& a, const ImVec2& b, uint32_t colour, float thickness) {
+    // Exactly equal on purpose: call sites pass the same expression twice for an axis-aligned line.
+    if (a.x == b.x) dl->AddLineV(a.x, std::min(a.y, b.y), std::max(a.y, b.y), colour, thickness, ImDrawFlags_StrokeCenterBiased);
+    else if (a.y == b.y) dl->AddLineH(std::min(a.x, b.x), std::max(a.x, b.x), a.y, colour, thickness, ImDrawFlags_StrokeCenterBiased);
+    else dl->AddLine(ImVec2(a.x + 0.5f, a.y + 0.5f), ImVec2(b.x + 0.5f, b.y + 0.5f), colour, thickness);
+}
+
 ImFont* fontFor(IconSet set) {
     switch (set) {
     case IconSet::Solid: return font(Font::Ui);
@@ -361,7 +411,7 @@ void popIconTint() {
 }
 
 void icon(Icon ic, uint32_t tint) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     ImGui::PushStyleColor(ImGuiCol_Text, tint ? tint : iconTint());
     ImGui::TextUnformatted(utf8(ic).s);
     ImGui::PopStyleColor();
@@ -398,7 +448,7 @@ void explain(const char* what, const char* explanation, const char* shortcut) {
 }
 
 bool button(Icon ic, const char* label, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
     const ImVec2 inner = contentSize(ic, label);
     ImGui::PushID(label);
@@ -411,7 +461,7 @@ bool button(Icon ic, const char* label, const char* tooltip) {
 }
 
 bool iconButton(Icon ic, const char* id, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     const float side = ImGui::GetFrameHeight();
     ImGui::PushID(id);
     const bool pressed = ImGui::Button("##icon", ImVec2(side, side));
@@ -452,7 +502,7 @@ bool iconButton(Icon ic, const char* id, const char* what, const char* why, cons
 }
 
 bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     ImGui::PushID(label);
     const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, ImGui::GetFontSize()));
     ImGui::PopID();
@@ -463,7 +513,7 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
 }
 
 bool treeNode(Icon ic, const char* label, bool defaultOpen, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
     ImGui::PushID(label);
     const bool open = ImGui::TreeNodeEx("##node", (defaultOpen ? ImGuiTreeNodeFlags_DefaultOpen : 0) | ImGuiTreeNodeFlags_SpanAvailWidth);
@@ -494,7 +544,7 @@ void drawMenuIcon(Icon ic, ImVec2 itemMin, float itemHeight) {
 } // namespace
 
 bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     float w = 0.0f;
     const std::string text = roomForIcon(ic, label, &w);
     const bool pressed = ImGui::MenuItem(text.c_str(), shortcut, selected);
@@ -505,7 +555,7 @@ bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, c
 }
 
 bool beginMenu(Icon ic, const char* label, const char* tooltip) {
-    ImGui::PushFont(fontFor(ic.set));
+    pushFont(fontFor(ic.set));
     float w = 0.0f;
     const std::string text = roomForIcon(ic, label, &w);
     const bool open = ImGui::BeginMenu(text.c_str());
@@ -516,7 +566,7 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
 }
 
 void heading(Icon ic, const char* text) {
-    ImGui::PushFont(font(Font::Heading));
+    pushFont(font(Font::Heading));
     if (ic.code) {
         // The heading font has the solid icons in it at its own size.
         if (ic.set == IconSet::Solid) {
@@ -536,7 +586,7 @@ void field(const char* name, const char* value, const char* tooltip) {
     ImGui::TextDisabled("%s", name);
     tip(tooltip);
     ImGui::SameLine();
-    ImGui::PushFont(font(Font::Code));
+    pushFont(font(Font::Code));
     ImGui::TextUnformatted(value);
     ImGui::PopFont();
 }

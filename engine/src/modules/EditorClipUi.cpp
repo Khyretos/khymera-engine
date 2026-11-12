@@ -200,7 +200,7 @@ void limitBar(float value, float limit, const char* text) {
     const ui::Colour c = value > limit ? ui::Colour::Bad : value > limit * 0.9f ? ui::Colour::Warn : ui::Colour::Good;
     dl->AddRectFilled(at, ImVec2(at.x + w * std::min(1.0f, value / top), at.y + h), ui::colour(c, 0.75f), 3.0f);
     const float lx = at.x + w * (limit / top);
-    dl->AddLine(ImVec2(lx, at.y), ImVec2(lx, at.y + h), ui::colour(ui::Colour::Mist), 2.0f);
+    ui::line(dl, ImVec2(lx, at.y), ImVec2(lx, at.y + h), ui::colour(ui::Colour::Mist), 2.0f);
     const ImVec2 sz = ImGui::CalcTextSize(text);
     dl->AddText(ImVec2(at.x + 6.0f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Mist), text);
 }
@@ -573,7 +573,7 @@ void EditorModule::clipPanel() {
         clipEditStep("Clip edits: back to saved", before);
     }
     ImGui::EndDisabled();
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::GetFrameHeight());
+    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight());
     bool tall = m_tallPanel;
     if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##cliptall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
@@ -759,7 +759,7 @@ void EditorModule::clipTimeline() {
     {
         char text[32];
         std::snprintf(text, sizeof text, "%d / %d", int(std::floor(c.frame + 0.5f)), last);
-        ImGui::PushFont(ui::font(ui::Font::Heading));
+        ui::pushFont(ui::font(ui::Font::Heading));
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored(colourVec(ui::Colour::Orange), "%s", text);
         ImGui::PopFont();
@@ -845,7 +845,7 @@ void EditorModule::clipTimeline() {
         const bool major = f % step == 0;
         const float tick = major ? rulerH * 0.45f : rulerH * 0.18f;
         if (!major && (x1 - x0) / float(last) < 3.0f) continue;
-        dl->AddLine(ImVec2(x, ry + rulerH - tick), ImVec2(x, ry + rulerH), ui::colour(ui::Colour::Muted, major ? 0.9f : 0.45f), 1.0f);
+        ui::line(dl, ImVec2(x, ry + rulerH - tick), ImVec2(x, ry + rulerH), ui::colour(ui::Colour::Muted, major ? 0.9f : 0.45f), 1.0f);
         if (major) {
             char t[12];
             std::snprintf(t, sizeof t, "%d", f);
@@ -860,7 +860,7 @@ void EditorModule::clipTimeline() {
     auto handle = [&](float f, bool start) { // at the ruler's foot, pointing in, clear of the numbers
         const float x = xOf(f), foot = ry + rulerH;
         const ImVec2 a(x, foot), b(x + (start ? fs * 0.6f : -fs * 0.6f), foot), d(x, foot - fs * 0.7f);
-        dl->AddLine(ImVec2(x, ry + rulerH * 0.5f), ImVec2(x, yBottom), ui::colour(ui::Colour::Teal, 0.8f), 1.5f);
+        ui::line(dl, ImVec2(x, ry + rulerH * 0.5f), ImVec2(x, yBottom), ui::colour(ui::Colour::Teal, 0.8f), 1.5f);
         dl->AddTriangleFilled(a, b, d, ui::colour(ui::Colour::Teal));
     };
     handle(trimA, true);
@@ -881,7 +881,7 @@ void EditorModule::clipTimeline() {
             const float x = xOf(m.frame);
             const ui::Colour col = m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle;
             const bool sel = c.pick == ClipViewState::Pick::Mark && c.mark == int(i);
-            dl->AddLine(ImVec2(x, my + 2.0f), ImVec2(x, my + markH - 2.0f), ui::colour(col), sel ? 2.5f : 1.5f);
+            ui::line(dl, ImVec2(x, my + 2.0f), ImVec2(x, my + markH - 2.0f), ui::colour(col), sel ? 2.5f : 1.5f);
             dl->AddTriangleFilled(ImVec2(x, my + 2.0f), ImVec2(x + fs * 0.9f, my + 2.0f + fs * 0.4f), ImVec2(x, my + 2.0f + fs * 0.8f), ui::colour(col));
             // Its text beside it, as far as the next note.
             float room = x1 - x;
@@ -914,7 +914,7 @@ void EditorModule::clipTimeline() {
             dl->AddQuadFilled(ImVec2(ea, bot), ImVec2(a, top), ImVec2(a, bot), ImVec2(ea, bot), ui::colour(col, 0.35f));
             dl->AddQuadFilled(ImVec2(b, top), ImVec2(eb, bot), ImVec2(b, bot), ImVec2(b, bot), ui::colour(col, 0.35f));
             dl->AddRectFilled(ImVec2(a, top), ImVec2(std::max(b, a + 2.0f), bot), ui::colour(col, sel ? 0.95f : 0.7f), 2.0f);
-            if (sel) dl->AddRect(ImVec2(a, top), ImVec2(std::max(b, a + 2.0f), bot), ui::colour(ui::Colour::Orange), 2.0f, 0, 2.0f);
+            if (sel) dl->AddRect(ImVec2(a, top), ImVec2(std::max(b, a + 2.0f), bot), ui::colour(ui::Colour::Orange), 2.0f, 2.0f);
             if (hovered && mouse.x >= ea - 3.0f && mouse.x <= eb + 3.0f && mouse.y >= top && mouse.y <= bot) hoverFix = int(i);
         }
     }
@@ -966,11 +966,11 @@ void EditorModule::clipTimeline() {
                 }
         auto dashed = [&](float v, ui::Colour col) {
             const float y = yOf(v);
-            for (float x = x0; x < x1; x += 9.0f) dl->AddLine(ImVec2(x, y), ImVec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
+            for (float x = x0; x < x1; x += 9.0f) ui::line(dl, ImVec2(x, y), ImVec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
         };
         auto curveLine = [&](const std::vector<float>& v, ui::Colour col) {
             for (int f = 1; f <= last; ++f)
-                dl->AddLine(ImVec2(xOf(float(f - 1)), yOf(v[size_t(f - 1)])), ImVec2(xOf(float(f)), yOf(v[size_t(f)])), ui::colour(col), 2.0f);
+                ui::line(dl, ImVec2(xOf(float(f - 1)), yOf(v[size_t(f - 1)])), ImVec2(xOf(float(f)), yOf(v[size_t(f)])), ui::colour(col), 2.0f);
         };
         if (boneCurve) {
             if (swingIn) dashed(lim.swing, ui::Colour::Lime);
@@ -1004,7 +1004,7 @@ void EditorModule::clipTimeline() {
     // The playhead.
     {
         const float x = xOf(c.frame);
-        dl->AddLine(ImVec2(x, ry), ImVec2(x, yBottom), ui::colour(ui::Colour::Orange), 2.0f);
+        ui::line(dl, ImVec2(x, ry), ImVec2(x, yBottom), ui::colour(ui::Colour::Orange), 2.0f);
         dl->AddTriangleFilled(ImVec2(x - fs * 0.4f, ry), ImVec2(x + fs * 0.4f, ry), ImVec2(x, ry + fs * 0.5f), ui::colour(ui::Colour::Orange));
     }
     // Clicks and drags: a trim handle, a note, a fix, else the playhead.
@@ -1572,8 +1572,8 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         glm::vec2 a, d;
         if (!editor::projectSegment(viewProj, rect, at[size_t(p)], at[b], a, d)) continue;
         const float w = int(b) == c.bone ? 3.5f : 2.0f;
-        dl->AddLine(ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.7f), w + 2.0f);
-        dl->AddLine(ImVec2(a.x, a.y), ImVec2(d.x, d.y), colourOf(b), w);
+        ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.7f), w + 2.0f);
+        ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), colourOf(b), w);
     }
     for (size_t b = 0; b < n; ++b) {
         const glm::vec2 j = c.joints[b];
@@ -1593,7 +1593,7 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         for (int k = 0; k < 3; ++k) {
             glm::vec2 a, d;
             const glm::vec3 dir = glm::normalize(glm::vec3(world[k]));
-            if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) dl->AddLine(ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
+            if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
         }
         const glm::vec2 j = c.joints[b];
         if (!std::isnan(j.x)) {
