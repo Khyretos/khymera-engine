@@ -519,25 +519,26 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         lines.push_back(line);
     }
     std::string err;
-    const std::optional<Mood> original = loadMood(edited.file.string(), &err);
-    if (!original) return fail(err);
+    const std::optional<Mood> loaded = loadMood(edited.file.string(), &err);
+    if (!loaded) return fail(err);
+    const Mood& original = *loaded; // the file as it is now: only what differs from it gets written
     auto differs = [](float a, float b) { return std::abs(a - b) > 1e-4f; };
-    if (differs(edited.exposure, original->exposure)) setYaml(lines, "", "exposure", number(edited.exposure));
-    if (differs(edited.sunAzimuthDegrees, original->sunAzimuthDegrees)) setYaml(lines, "sun", "azimuth", number(edited.sunAzimuthDegrees));
-    if (edited.sunElevationDegrees && (!original->sunElevationDegrees || differs(*edited.sunElevationDegrees, *original->sunElevationDegrees)))
+    if (differs(edited.exposure, original.exposure)) setYaml(lines, "", "exposure", number(edited.exposure));
+    if (differs(edited.sunAzimuthDegrees, original.sunAzimuthDegrees)) setYaml(lines, "sun", "azimuth", number(edited.sunAzimuthDegrees));
+    if (edited.sunElevationDegrees && (!original.sunElevationDegrees || differs(*edited.sunElevationDegrees, *original.sunElevationDegrees)))
         setYaml(lines, "sun", "elevation", number(*edited.sunElevationDegrees));
-    if (differs(edited.sunIntensity, original->sunIntensity)) setYaml(lines, "sun", "intensity", number(edited.sunIntensity));
-    if (differs(edited.fillIntensity, original->fillIntensity)) setYaml(lines, "fill", "intensity", number(edited.fillIntensity));
+    if (differs(edited.sunIntensity, original.sunIntensity)) setYaml(lines, "sun", "intensity", number(edited.sunIntensity));
+    if (differs(edited.fillIntensity, original.fillIntensity)) setYaml(lines, "fill", "intensity", number(edited.fillIntensity));
     // Colours: 8-bit sRGB in the file, so a change smaller than that is no change.
     auto colourDiffers = [](const glm::vec3& a, const glm::vec3& b) { return glm::any(glm::greaterThan(glm::abs(a - b), glm::vec3(1.0f / 512.0f))); };
-    if (edited.sunColor && (!original->sunColor || colourDiffers(*edited.sunColor, *original->sunColor)))
+    if (edited.sunColor && (!original.sunColor || colourDiffers(*edited.sunColor, *original.sunColor)))
         setYaml(lines, "sun", "color", colourText(*edited.sunColor));
-    if (colourDiffers(edited.fillColor, original->fillColor)) setYaml(lines, "fill", "color", colourText(edited.fillColor));
-    if (edited.title != original->title) setYaml(lines, "", "title", yamlText(edited.title));
-    if (edited.description != original->description) setYaml(lines, "", "description", yamlText(edited.description));
+    if (colourDiffers(edited.fillColor, original.fillColor)) setYaml(lines, "fill", "color", colourText(edited.fillColor));
+    if (edited.title != original.title) setYaml(lines, "", "title", yamlText(edited.title));
+    if (edited.description != original.description) setYaml(lines, "", "description", yamlText(edited.description));
     // The sky: an image or the gradient's colours, and how it lights the scene.
     const Sky& sky = edited.sky;
-    const Sky& wasSky = original->sky;
+    const Sky& wasSky = original.sky;
     const fs::path moodDir = edited.file.parent_path();
     if (sky.kind != Sky::Kind::None) {
         const bool kindChanged = sky.kind != wasSky.kind;
@@ -562,9 +563,9 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         if (sky.lightsScene != wasSky.lightsScene) setYaml(lines, "sky", "lightsScene", sky.lightsScene ? "true" : "false");
     }
     // Fog off: a mood has fog while its density is above 0.
-    if (!edited.fog.enabled && original->fog.enabled) setYaml(lines, "fog", "density", "0");
-    if (edited.fog.enabled && (edited.fog.colorFromSky != original->fog.colorFromSky ||
-                               (!edited.fog.colorFromSky && colourDiffers(edited.fog.color, original->fog.color))))
+    if (!edited.fog.enabled && original.fog.enabled) setYaml(lines, "fog", "density", "0");
+    if (edited.fog.enabled && (edited.fog.colorFromSky != original.fog.colorFromSky ||
+                               (!edited.fog.colorFromSky && colourDiffers(edited.fog.color, original.fog.color))))
         setYaml(lines, "fog", "color", edited.fog.colorFromSky ? std::string("sky") : colourText(edited.fog.color));
     // The look: a preset's name, or its four numbers.
     auto gradeDiffers = [&](const ColorGrade& a, const ColorGrade& b) {
@@ -572,7 +573,7 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
                glm::any(glm::greaterThan(glm::abs(a.offset - b.offset), glm::vec3(1e-4f))) ||
                glm::any(glm::greaterThan(glm::abs(a.power - b.power), glm::vec3(1e-4f))) || differs(a.saturation, b.saturation);
     };
-    if (gradeDiffers(edited.grade, original->grade)) {
+    if (gradeDiffers(edited.grade, original.grade)) {
         const std::string preset = gradePresetName(edited.grade);
         if (!preset.empty())
             replaceTop(lines, "look", { "look: " + preset });
@@ -580,14 +581,14 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
             replaceTop(lines, "look", { "look:", "  slope: " + vecText(edited.grade.slope), "  offset: " + vecText(edited.grade.offset),
                                         "  power: " + vecText(edited.grade.power), "  saturation: " + number(edited.grade.saturation) });
     }
-    if (edited.lutName != original->lutName) {
+    if (edited.lutName != original.lutName) {
         if (edited.lutName.empty())
             removeYaml(lines, "", "lut");
         else
             setYaml(lines, "", "lut", yamlText(edited.lutName));
     }
     if (edited.fog.enabled) {
-        const Fog& was = original->fog;
+        const Fog& was = original.fog;
         const bool fresh = !was.enabled;
         if (fresh || differs(edited.fog.density, was.density)) setYaml(lines, "fog", "density", number(edited.fog.density));
         if (fresh || differs(edited.fog.heightFalloff, was.heightFalloff)) setYaml(lines, "fog", "heightFalloff", number(edited.fog.heightFalloff));

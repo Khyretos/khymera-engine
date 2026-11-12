@@ -63,6 +63,8 @@ Every check is on except one: `bugprone-easily-swappable-parameters`, which flag
 | an `int` sum cast to `size_t` as an index (`y * w + x`) | `kke::toIndex(y * w + x)` (kke/Index.h), which also asserts it isn't negative |
 | a product widened after it was worked out (`n * 4` as a `size_t`) | `size_t{ n } * 4` |
 | `std::optional` read after gtest's `ASSERT_TRUE` | `KKE_ASSERT_HAS_VALUE(x)` or `kke::test::must(x)` (tests/TestOptional.h) |
+| a `std::optional` checked once at the top, then read with `->` all through a long function (the check loses the test after a loop) | bind it right after the test: `if (!loaded) return fail(err); const Mood& original = *loaded;` (Mood.cpp `saveMoodChanges`) |
+| an optional inside an optional (`back->sunColor->r`) in a test | `KKE_ASSERT_HAS_VALUE(back->sunColor); const glm::vec3 sun = *back->sunColor;` |
 | a timer counted down inside a condition | `kke::tickDown(timer, dt)` (kke/Timers.h) |
 | strings joined with `+` | `kke::concat(...)`, `kke::append(out, ...)` (kke/Concat.h) |
 | an enum the size of an `int` | `enum class X : uint8_t` |

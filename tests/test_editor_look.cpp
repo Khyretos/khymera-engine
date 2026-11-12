@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include "TestOptional.h"
+
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -170,7 +172,7 @@ TEST(EditorLook, MoodSavesSkyFogColourLookAndLut) {
     std::ofstream(from) << "# stays\ntitle: Test\nsky:\n  zenith: \"#203040\"\n  horizon: \"#8090a0\"   # the haze\nlook: golden\nexposure: 1\n";
     std::string error;
     std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
-    ASSERT_TRUE(m) << error;
+    KKE_ASSERT_HAS_VALUE(m) << error;
     EXPECT_EQ(kke::gradePresetName(m->grade), "golden");
     // Change the sky's colours and shape, give it fog with a colour of its own, a hand look and a LUT.
     m->title = "Test: edited";
@@ -200,7 +202,7 @@ TEST(EditorLook, MoodSavesSkyFogColourLookAndLut) {
     fs::create_directories(dir.path / "game" / "luts");
     fs::copy_file(dir.path / "luts" / "warm.cube", dir.path / "game" / "luts" / "warm.cube");
     std::optional<kke::Mood> back = kke::loadMood(to.string(), &error);
-    ASSERT_TRUE(back) << error << "\n" << text;
+    KKE_ASSERT_HAS_VALUE(back) << error << "\n" << text;
     EXPECT_EQ(back->title, "Test: edited");
     EXPECT_NEAR(back->sky.zenith.b, 0.5f, 0.01f);
     EXPECT_FLOAT_EQ(back->sky.horizonFalloff, 3.5f);
@@ -224,7 +226,7 @@ TEST(EditorLook, MoodSavesSkyFogColourLookAndLut) {
     EXPECT_EQ(again.find("slope:"), std::string::npos) << again;
     EXPECT_EQ(again.find("lut:"), std::string::npos) << again;
     std::optional<kke::Mood> last = kke::loadMood(to.string(), &error);
-    ASSERT_TRUE(last) << error;
+    KKE_ASSERT_HAS_VALUE(last) << error;
     EXPECT_FALSE(last->fog.enabled);
     EXPECT_EQ(kke::gradePresetName(last->grade), "cool");
     EXPECT_TRUE(last->lutName.empty());
@@ -248,13 +250,13 @@ TEST(EditorLook, MoodSkyImageAndListsByName) {
     std::ofstream(from) << "sky:\n  zenith: \"#203040\"\n  horizonFalloff: 2\n";
     std::string error;
     std::optional<kke::Mood> m = kke::loadMood(from.string(), &error);
-    ASSERT_TRUE(m) << error;
+    KKE_ASSERT_HAS_VALUE(m) << error;
     m->sky.kind = kke::Sky::Kind::Image;
     m->sky.image = path;
     ASSERT_TRUE(kke::saveMoodChanges(*m, from, &error)) << error;
     EXPECT_NE(readAll(from).find("image: dawn"), std::string::npos) << readAll(from);
     std::optional<kke::Mood> back = kke::loadMood(from.string(), &error);
-    ASSERT_TRUE(back) << error;
+    KKE_ASSERT_HAS_VALUE(back) << error;
     EXPECT_EQ(back->sky.kind, kke::Sky::Kind::Image);
     back->sky.kind = kke::Sky::Kind::Gradient;
     ASSERT_TRUE(kke::saveMoodChanges(*back, from, &error)) << error;
