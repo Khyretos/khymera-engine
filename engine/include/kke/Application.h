@@ -422,7 +422,10 @@ public:
     GroundMist& enableGroundMist(const GroundMistSettings& settings = {});
     void disableGroundMist() { m_groundMist.reset(); }
     GroundMist* groundMist() { return m_groundMist.get(); }
-    void setGroundMistFocus(const glm::vec3& focus) { m_groundMistFocus = focus, m_groundMistFocusSet = true; }
+    void setGroundMistFocus(const glm::vec3& focus) {
+        m_groundMistFocus = focus;
+        m_groundMistFocusSet = true;
+    }
     void clearGroundMistFocus() { m_groundMistFocusSet = false; }
     void setGroundMistAmount(float amount) { m_groundMistAmount = glm::clamp(amount, 0.0f, 1.0f); }
     float groundMistAmount() const { return m_groundMistAmount; }

@@ -6,6 +6,7 @@
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <vector>
