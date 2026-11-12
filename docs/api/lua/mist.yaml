@@ -1,0 +1,74 @@
+table: mist
+module: ScriptModule
+tip: Ground mist - low mist that parts round whatever moves through it (task 94b).
+doc: |
+  Ground mist (kke/GroundMist.h): a low layer of fog over a square that follows the camera. It is
+  one flat map seen from above; things push it aside (mist.push), it curls behind them and slowly
+  flows back. It is drawn in the fog, so the mood needs fog, and only by the Vulkan renderer. The
+  player's "Ground mist" setting scales how thick it is drawn, never what mist.at reads.
+page: docs/RENDERING_PRINCIPLES.md
+functions:
+- name: at
+  tip: How much mist stands at a point, 0..1 (0 without mist).
+  doc: Reads the mist map at the point's x and z; the height is not looked at. For gameplay such as "is the player hidden?".
+  params: [{name: pos, type: Vec, doc: "A world point"}]
+  returns: [{name: amount, type: number, doc: "0 = none, 1 = full"}]
+  example: |
+    if mist.at(camera.position()) > 0.6 then print("hidden") end
+- name: focus
+  tip: Keeps the mist's square centred on a point; without one it follows the camera again.
+  doc: For a game whose camera looks from far away, give the player's position every frame or whenever it moves. The square moves in whole cells, so the mist never swims.
+  params: [{name: pos, type: Vec, optional: true, doc: "The centre; leave out to follow the camera"}]
+  returns: []
+- name: info
+  tip: Whether there is mist, its map size and what its last step cost on the CPU.
+  doc: A table about the mist as it is now.
+  params: []
+  returns:
+  - name: info
+    type: table
+    doc: "The mist now"
+    fields:
+    - {name: "on", type: boolean, doc: "true while there is mist"}
+    - {name: ms, type: number, doc: "Milliseconds the last frame's mist step took on the CPU"}
+    - {name: size, type: integer, doc: "Cells along each side of the map (0 without mist)"}
+    - {name: extent, type: number, doc: "Metres along each side (0 without mist)"}
+- name: "off"
+  tip: No more mist.
+  doc: Takes the mist away. mist.set brings it back from its resting pattern.
+  params: []
+  returns: []
+- name: push
+  tip: Something is at a point this frame and shoves the mist aside.
+  doc: Call it every frame for as long as the thing is there. The point must be inside the mist's height (up to the mist's thickness plus the radius above the ground), or nothing happens; so push at the feet or hips of a character, not at a camera above it. Nothing happens without mist.
+  params:
+  - {name: pos, type: Vec, doc: "Where the thing is"}
+  - {name: radius, type: number, optional: true, default: "0.5", doc: "Metres"}
+  - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Metres per second: a fast thing drags the mist along"}
+  returns: []
+  example: |
+    hook.Add("Think", "ball.mist", function() mist.push(physics.position(ball), 0.3, physics.velocity(ball)) end)
+- name: set
+  tip: Turns the mist on, or changes it; fields left out keep their value.
+  doc: The first call starts the mist with the defaults for every field left out. A new size starts the map again from the resting pattern.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: "The mist"
+    fields:
+    - {name: size, type: integer, optional: true, default: "128", doc: "Cells along each side of the map (16..512)"}
+    - {name: extent, type: number, optional: true, default: "64", doc: "Metres along each side (4..1024)"}
+    - {name: thickness, type: number, optional: true, default: "1.4", doc: "Metres of mist above the ground where it is full"}
+    - {name: density, type: number, optional: true, default: "0.55", doc: "How hard it is to see through, per metre (0..10)"}
+    - {name: coverage, type: number, optional: true, default: "0.75", doc: "0 = thin wisps, 1 = a full blanket"}
+    - {name: patchSize, type: number, optional: true, default: "9", doc: "Metres across one patch of the resting pattern"}
+    - {name: drift, type: number, optional: true, default: "0.35", doc: "Metres per second the resting pattern creeps"}
+    - {name: refill, type: number, optional: true, default: "0.12", doc: "Per second: how fast a path closes again"}
+    - {name: drag, type: number, optional: true, default: "1.1", doc: "Per second: how fast stirred air comes to rest"}
+    - {name: push, type: number, optional: true, default: "1", doc: "Scales every push (0 = the mist ignores everything)"}
+    - {name: base, type: number, optional: true, default: "0", doc: "World height of the ground under the mist"}
+  returns: [{name: ok, type: boolean, doc: "Always true"}]
+  example: |
+    mood.set("misty_morning")
+    mist.set{coverage = 0.75, thickness = 1.4}
