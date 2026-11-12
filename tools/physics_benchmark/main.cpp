@@ -259,22 +259,22 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
     }
 
     FmSceneSetupParams sceneParams;
-    sceneParams.maxTetMeshBuffers = static_cast<JPH::uint>(numTetObjects);
-    sceneParams.maxTetMeshes = static_cast<JPH::uint>(numTetObjects);
+    sceneParams.maxTetMeshBuffers = static_cast<uint>(numTetObjects);
+    sceneParams.maxTetMeshes = static_cast<uint>(numTetObjects);
     sceneParams.maxRigidBodies = 1;
-    sceneParams.maxDistanceContacts = static_cast<JPH::uint>(numTetObjects) * 16;
-    sceneParams.maxVolumeContacts = static_cast<JPH::uint>(numTetObjects) * 16;
-    sceneParams.maxVolumeContactVerts = static_cast<JPH::uint>(numTetObjects) * 16;
-    sceneParams.maxDeformationConstraints = static_cast<JPH::uint>(numTetObjects) * 16;
+    sceneParams.maxDistanceContacts = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxVolumeContacts = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxVolumeContactVerts = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxDeformationConstraints = static_cast<uint>(numTetObjects) * 16;
     sceneParams.maxGlueConstraints = 0;
     sceneParams.maxPlaneConstraints = 0;
     sceneParams.maxRigidBodyAngleConstraints = 0;
-    sceneParams.maxBroadPhasePairs = static_cast<JPH::uint>(numTetObjects) * 16;
-    sceneParams.maxRigidBodyBroadPhasePairs = static_cast<JPH::uint>(numTetObjects) * 16;
-    sceneParams.maxSceneVerts = static_cast<JPH::uint>(numTetObjects) * 4 + 16;
-    sceneParams.maxTetMeshBufferFeatures = static_cast<JPH::uint>(numTetObjects) * 256;
+    sceneParams.maxBroadPhasePairs = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxRigidBodyBroadPhasePairs = static_cast<uint>(numTetObjects) * 16;
+    sceneParams.maxSceneVerts = static_cast<uint>(numTetObjects) * 4 + 16;
+    sceneParams.maxTetMeshBufferFeatures = static_cast<uint>(numTetObjects) * 256;
     sceneParams.maxConstraintSolverDataSize = 1 << 24;
-    sceneParams.numWorkerThreads = numWorkers;
+    sceneParams.numWorkerThreads = static_cast<uint>(numWorkers);
     sceneParams.rigidBodiesExternal = false;
 
     FmScene* scene = FmCreateScene(sceneParams);
@@ -299,7 +299,7 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
         float x = static_cast<float>(i % 4) * 3.0f;
         float z = static_cast<float>(i / 4) * 3.0f;
         FmTetMeshBuffer* buf = nullptr;
-        FmTetMesh* t = spawnOneTet(scene, x, 5.0f + i * 0.5f, z, &buf);
+        FmTetMesh* t = spawnOneTet(scene, x, 5.0f + static_cast<float>(i) * 0.5f, z, &buf);
         if (!t) { printf("Failed to spawn tet %d\n", i); return result; }
         tets.push_back(t);
         tetMeshBuffers.push_back(buf);
@@ -346,18 +346,18 @@ int main(int argc, char** argv) {
     BenchmarkResult single = runBenchmark(1, numTets, numSteps);
     if (!single.ok) { printf("1-worker run failed\n"); return 1; }
     printf("  %.2f ms total (%.4f ms/step), final height %.4f, %zu distinct thread(s) used\n\n",
-           single.totalMs, single.totalMs / numSteps, single.finalHeight, single.distinctThreadsUsed);
+           single.totalMs, single.totalMs / numSteps, static_cast<double>(single.finalHeight), single.distinctThreadsUsed);
 
     printf("--- %d workers (real thread pool) ---\n", multiWorkers);
     BenchmarkResult multi = runBenchmark(multiWorkers, numTets, numSteps);
     if (!multi.ok) { printf("%d-worker run failed\n", multiWorkers); return 1; }
     printf("  %.2f ms total (%.4f ms/step), final height %.4f, %zu distinct thread(s) used\n\n",
-           multi.totalMs, multi.totalMs / numSteps, multi.finalHeight, multi.distinctThreadsUsed);
+           multi.totalMs, multi.totalMs / numSteps, static_cast<double>(multi.finalHeight), multi.distinctThreadsUsed);
 
     printf("=== Summary ===\n");
     printf("Correctness: final heights %s (single=%.4f, multi=%.4f)\n",
            (std::abs(single.finalHeight - multi.finalHeight) < 0.0001f) ? "MATCH" : "DIFFER -- investigate before trusting either result",
-           single.finalHeight, multi.finalHeight);
+           static_cast<double>(single.finalHeight), static_cast<double>(multi.finalHeight));
     if (multiWorkers > 1) {
         double speedup = single.totalMs / multi.totalMs;
         printf("Speed: %.2fx (%s than single-threaded)\n", speedup, speedup > 1.0 ? "faster" : "SLOWER");

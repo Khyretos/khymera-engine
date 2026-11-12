@@ -156,7 +156,7 @@ bool PhysicsModule::convertToRubble(ObjectHandle piece) {
         const AMD::FmTetVertIds ids = AMD::FmGetTetVertIds(mesh, t);
         glm::vec3 x[4];
         for (int k = 0; k < 4; ++k) x[k] = toG(AMD::FmGetVertPosition(mesh, ids.ids[k])) * m_renderScale;
-        for (int k = 0; k < 4; ++k) r.tetCorners[t][k] = x[k] - centre;
+        for (int k = 0; k < 4; ++k) r.tetCorners[t][static_cast<size_t>(k)] = x[k] - centre;
         const glm::mat3 f = glm::mat3(x[1] - x[0], x[2] - x[0], x[3] - x[0]) * b.restInverse[part.bakedTetOf[t]];
         r.tetNormal[t] = std::fabs(glm::determinant(f)) > 1e-12f ? glm::transpose(glm::inverse(f)) : glm::mat3(1.0f);
     }

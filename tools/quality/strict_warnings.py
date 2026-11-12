@@ -5,7 +5,8 @@ The build itself uses -Wall -Wextra (with -Werror in CI). This adds the
 stricter clang warnings that catch real mistakes, runs them with
 -fsyntax-only over every file in compile_commands.json under engine/,
 games/, tools/, tests/ and benchmarks/ (never external/ or _deps/), and prints the
-count per warning. Exit 1 when any is found.
+count per warning. Exit 1 when any is found, or when a file doesn't compile:
+a file that stops at an error is not checked, so it can't count as clean.
 
     tools/quality/strict_warnings.py build            # a clang build dir with compile_commands.json
     tools/quality/strict_warnings.py build -j 8 --only engine/src/
@@ -37,6 +38,7 @@ STRICT = [
 ]
 DROP = {"-c", "-MD", "-Werror"}
 WARN = re.compile(r"(/[^:]+):(\d+):(\d+): warning: (.*) \[(-W[^\]]+)\]")
+ERROR = re.compile(r"(/[^:]+):(\d+):(\d+): (?:fatal )?error: (.*)")
 
 
 def ours_file(path):
@@ -81,11 +83,17 @@ def main():
         return 2
 
     def run(e):
-        return subprocess.run(command(e, STRICT + [f for f in a.extra.split(",") if f]), cwd=e["directory"], capture_output=True, text=True).stderr
+        r = subprocess.run(command(e, STRICT + [f for f in a.extra.split(",") if f]), cwd=e["directory"], capture_output=True, text=True)
+        return r.returncode, r.stderr
 
     found = collections.OrderedDict()
+    broken = []  # (file, the first error): files clang gave up on
     with cf.ThreadPoolExecutor(a.j) as ex:
-        for err in ex.map(run, entries):
+        for e, (code, err) in zip(entries, ex.map(run, entries)):
+            if code != 0:
+                first = next((m for m in map(ERROR.match, err.splitlines()) if m), None)
+                where = f"{os.path.relpath(first.group(1), ROOT)}:{first.group(2)}: {first.group(4)}" if first else f"clang exit {code}"
+                broken.append((os.path.relpath(e["file"], ROOT), where))
             for line in err.splitlines():
                 m = WARN.match(line)
                 if m and ours_file(m.group(1)):
@@ -97,7 +105,11 @@ def main():
     if a.list:
         for (f, line, flag), msg in sorted(found.items()):
             print(f"{f}:{line}: {msg} [{flag}]")
-    return 1 if found else 0
+    if broken:
+        print(f"{len(broken)} files did not compile, so they were not checked:")
+        for f, where in sorted(broken):
+            print(f"  {f}: {where}")
+    return 1 if found or broken else 0
 
 
 if __name__ == "__main__":

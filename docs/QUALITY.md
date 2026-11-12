@@ -43,6 +43,10 @@ The conversion flags found 1,020 places where a value changed type without the c
 
 The count is 0 and stays 0: the nightly job fails on one.
 
+The script checks only what the build directory compiles. FEMFX is off by default, so `PhysicsModule.cpp`, `physics_demo`, `kke_physics_lab` and `kke_physics_benchmark` are checked only in a build configured with `-DKKE_ENABLE_FEMFX=ON`; that build is at 0 too (930 files). A file that stops at a compile error is listed and fails the run, because clang gives up on it before it has looked for warnings and it would otherwise count as clean.
+
+In code where speed matters, the conversion is written at the spot where it already happened (`tets[t][static_cast<size_t>(k)]` with `k` still an `int`), not by changing a variable's type: the compiler then produces the same machine code as before. `tools/quality/same_code.py build <files>` proves it: it compiles each file as it was at `HEAD` (or `--rev`) and as it is now, at `-O2` with the build's flags, and fails when the disassembly differs (`--compiler g++` for GCC).
+
 ## Static analysis
 
 `.clang-tidy` at the root holds the checks. They are bug finders only, no style rules:

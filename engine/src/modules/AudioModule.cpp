@@ -551,7 +551,7 @@ void AudioModule::handleSoftImpacts() {
         // Soft-body pairs have their own key space (bit 63) next to Jolt's.
         const uint64_t key = e->pair | (1ull << 63);
         auto it = m_pairLastSound.find(key);
-        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < settings.pairCooldown)) {
+        if (played >= settings.maxImpactsPerFrame || (it != m_pairLastSound.end() && m_time - it->second < static_cast<double>(settings.pairCooldown))) {
             ++m_impactsSkipped;
             continue;
         }
@@ -583,8 +583,8 @@ void AudioModule::handleBreaks() {
         playImpact(e.position, mat, 1.0f, seed, 1.0f);
         const int extra = int(std::min<uint32_t>(e.newPieces, 3));
         for (int k = 0; k < extra; ++k) {
-            const glm::vec3 off(float(int((seed + k * 7) % 5)) * 0.05f - 0.1f, 0.0f, float(int((seed + k * 3) % 5)) * 0.05f - 0.1f);
-            playImpact(e.position + off * std::max(0.2f, e.size), mat, 0.45f, seed + 11 + k, 0.6f);
+            const glm::vec3 off(float(int((seed + static_cast<uint32_t>(k * 7)) % 5)) * 0.05f - 0.1f, 0.0f, float(int((seed + static_cast<uint32_t>(k * 3)) % 5)) * 0.05f - 0.1f);
+            playImpact(e.position + off * std::max(0.2f, e.size), mat, 0.45f, seed + 11 + static_cast<uint32_t>(k), 0.6f);
         }
         ++m_breaksPlayed;
     }

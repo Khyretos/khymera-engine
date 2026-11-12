@@ -345,7 +345,7 @@ AMD::FmTetMaterialParams toFemfx(const Material& material) {
 struct Rng01 {
     uint32_t s;
     explicit Rng01(uint32_t seed) : s(seed ? seed : 1u) {}
-    float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s >> 8) * (1.0f / 16777216.0f); }
+    float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return static_cast<float>(s >> 8) * (1.0f / 16777216.0f); }
 };
 } // namespace
 
@@ -368,7 +368,7 @@ TetMeshData PhysicsModule::buildGridBox(int cellsX, int cellsY, int cellsZ, floa
     // new scene's shape needs.
     TetMeshData box;
     int dimX = cellsX + 1, dimY = cellsY + 1, dimZ = cellsZ + 1;
-    auto vertIndex = [&](int x, int y, int z) { return (z * dimY + y) * dimX + x; };
+    auto vertIndex = [&](int x, int y, int z) { return static_cast<uint32_t>((z * dimY + y) * dimX + x); };
     for (int z = 0; z < dimZ; ++z) {
         for (int y = 0; y < dimY; ++y) {
             for (int x = 0; x < dimX; ++x) {
@@ -380,9 +380,9 @@ TetMeshData PhysicsModule::buildGridBox(int cellsX, int cellsY, int cellsZ, floa
                 // around later (e.g. the car scene orienting it toward
                 // a wall).
                 box.vertices.push_back({
-                    (static_cast<float>(x) / cellsX - 0.5f) * sizeX,
-                    (static_cast<float>(y) / cellsY - 0.5f) * sizeY,
-                    (static_cast<float>(z) / cellsZ - 0.5f) * sizeZ,
+                    (static_cast<float>(x) / static_cast<float>(cellsX) - 0.5f) * sizeX,
+                    (static_cast<float>(y) / static_cast<float>(cellsY) - 0.5f) * sizeY,
+                    (static_cast<float>(z) / static_cast<float>(cellsZ) - 0.5f) * sizeZ,
                 });
             }
         }
@@ -471,10 +471,10 @@ void PhysicsModule::init(Application& app) {
     sceneParams.maxRigidBodyBroadPhasePairs = 4096;
     sceneParams.maxSceneVerts = 65536;
     sceneParams.maxTetMeshBufferFeatures = 4096;
-    sceneParams.numWorkerThreads = numWorkers;
+    sceneParams.numWorkerThreads = static_cast<AMD::uint>(numWorkers);
     sceneParams.rigidBodiesExternal = false;
     sceneParams.maxConstraintSolverDataSize = AMD::FmEstimateSceneConstraintSolverDataSize(sceneParams);
-    log::get(name())->info("FEMFX constraint solver memory: {:.1f} MB", sceneParams.maxConstraintSolverDataSize / (1024.0 * 1024.0));
+    log::get(name())->info("FEMFX constraint solver memory: {:.1f} MB", static_cast<double>(sceneParams.maxConstraintSolverDataSize) / (1024.0 * 1024.0));
 
     m_scene = AMD::FmCreateScene(sceneParams);
     if (!m_scene) {
@@ -613,7 +613,7 @@ void PhysicsModule::init(Application& app) {
 
         // 0: Wood -- horizontal brown grain bands with irregular edges.
         makeTexture([&](uint32_t x, uint32_t y) {
-            float band = std::sin((y + hash(x, 0) * 6.0f) * 0.9f) * 0.5f + 0.5f;
+            float band = std::sin((static_cast<float>(y) + hash(x, 0) * 6.0f) * 0.9f) * 0.5f + 0.5f;
             float grain = hash(x, y) * 0.15f;
             float v = 0.35f + band * 0.25f + grain;
             return glm::vec3(v, v * 0.55f, v * 0.25f);
@@ -681,9 +681,9 @@ void PhysicsModule::init(Application& app) {
     woodMaterial.fractureStressThreshold = 1.0e8f; // high — this one isn't meant to fracture
 
     for (int i = 0; i < m_initialObjectCount; ++i) {
-        float x = (i % 3 - 1) * 2.5f;
-        float z = (i / 3) * 2.5f;
-        float y = 5.0f + i * 1.5f; // staggered heights so they don't all land at once
+        float x = static_cast<float>(i % 3 - 1) * 2.5f;
+        float z = static_cast<float>(i / 3) * 2.5f;
+        float y = 5.0f + static_cast<float>(i) * 1.5f; // staggered heights so they don't all land at once
         spawnTetrahedron(glm::vec3(x, y, z), woodMaterial);
     }
 
@@ -827,10 +827,10 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnBreakablePart(ObjectHandle bh, c
     for (uint32_t t : tets) {
         std::array<uint32_t, 4> ids{};
         for (int k = 0; k < 4; ++k) {
-            uint32_t v = b.mesh.tets[t][k];
+            uint32_t v = b.mesh.tets[t][static_cast<size_t>(k)];
             auto [it, fresh] = local.emplace(v, static_cast<uint32_t>(sub.vertices.size()));
             if (fresh) { sub.vertices.push_back(b.mesh.vertices[v]); bakedVert.push_back(v); }
-            ids[k] = it->second;
+            ids[static_cast<size_t>(k)] = it->second;
         }
         sub.tets.push_back(ids);
     }
@@ -1075,7 +1075,7 @@ void PhysicsModule::updateBreakables() {
             std::vector<float> sorted;
             for (size_t t = 0; t < b.settleStress.size(); ++t) if (b.graph.isBorderTet(static_cast<uint32_t>(t))) sorted.push_back(b.settleStress[t]);
             std::sort(sorted.begin(), sorted.end());
-            auto pct = [&](float q) { return sorted.empty() ? 0.0f : sorted[std::min(sorted.size() - 1, static_cast<size_t>(q * sorted.size()))]; };
+            auto pct = [&](float q) { return sorted.empty() ? 0.0f : sorted[std::min(sorted.size() - 1, static_cast<size_t>(q * static_cast<float>(sorted.size())))]; };
             b.armPending = false;
             b.settleStress = {};
             log::get(name())->info("breakable {} armed after {} ticks: border resting stress median {:.0f}, p90 {:.0f}, max {:.0f}; base threshold {:.0f}", bh,
@@ -1322,7 +1322,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
         auto key = [&](uint32_t t, int f) {
             std::array<uint32_t, 3> k{};
             int j = 0;
-            for (int i = 0; i < 4; ++i) if (i != f) k[j++] = mesh.tets[t][i];
+            for (int i = 0; i < 4; ++i) if (i != f) k[static_cast<size_t>(j++)] = mesh.tets[t][static_cast<size_t>(i)];
             std::sort(k.begin(), k.end());
             return k;
         };
@@ -1427,7 +1427,7 @@ bool PhysicsModule::deformEmbedded(ObjectHandle handle, const TetEmbedding& embe
                     const glm::mat3 rot = glm::mat3_cast(r.rotation);
                     const glm::vec3 at = r.position * m_renderScale;
                     const uint32_t lt = b.localOfTet[t];
-                    for (int k = 0; k < 4; ++k) c.x[k] = at + rot * r.tetCorners[lt][k];
+                    for (int k = 0; k < 4; ++k) c.x[k] = at + rot * r.tetCorners[lt][static_cast<size_t>(k)];
                     c.normal = rot * r.tetNormal[lt];
                 } else if (pit == m_objects.end()) {
                     for (auto& v : c.x) v = glm::vec3(0.0f);
@@ -2013,7 +2013,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
         if (textureOverride) {
             textureSet = textureOverride;
         } else if (material.textureId >= 0 && material.textureId < static_cast<int>(m_materialTextures.size())) {
-            textureSet = m_materialTextures[material.textureId].descriptorSet;
+            textureSet = m_materialTextures[static_cast<size_t>(material.textureId)].descriptorSet;
         }
         ctx.list->bindGroups(*m_pipeline, 2, rhi::VulkanCommandList::groups(&textureSet, 1));
     };
@@ -2149,15 +2149,15 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
         return 0;
     }
     auto bodySpace = [&](int body, glm::vec3 worldPoint) {
-        const glm::mat4& t = desc.bodies[body].transform;
+        const glm::mat4& t = desc.bodies[static_cast<size_t>(body)].transform;
         return glm::transpose(glm::mat3(t)) * (worldPoint - glm::vec3(t[3]));
     };
     for (const RagdollJoint& j : desc.joints) {
         // Ball joint: pin the same world point on both bodies. Settings
         // follow AMD's own car sample (TestScenes.cpp): full correction.
         AMD::FmGlueConstraintSetupParams glue;
-        glue.bufferIdA = rd.bodyIds[j.bodyA];
-        glue.bufferIdB = rd.bodyIds[j.bodyB];
+        glue.bufferIdA = rd.bodyIds[static_cast<size_t>(j.bodyA)];
+        glue.bufferIdB = rd.bodyIds[static_cast<size_t>(j.bodyB)];
         glm::vec3 a = bodySpace(j.bodyA, j.anchor), b = bodySpace(j.bodyB, j.anchor);
         glue.posBodySpaceA[0] = a.x; glue.posBodySpaceA[1] = a.y; glue.posBodySpaceA[2] = a.z; glue.posBodySpaceA[3] = 1.0f;
         glue.posBodySpaceB[0] = b.x; glue.posBodySpaceB[1] = b.y; glue.posBodySpaceB[2] = b.z; glue.posBodySpaceB[3] = 1.0f;
@@ -2166,10 +2166,10 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
         rd.glueIds.push_back(AMD::FmAddGlueConstraintToScene(m_scene, glue));
         if (j.hinge) {
             AMD::FmRigidBodyAngleConstraintSetupParams hinge;
-            hinge.objectIdA = rd.bodyIds[j.bodyA];
-            hinge.objectIdB = rd.bodyIds[j.bodyB];
-            glm::vec3 axA = glm::transpose(glm::mat3(desc.bodies[j.bodyA].transform)) * j.hingeAxis;
-            glm::vec3 axB = glm::transpose(glm::mat3(desc.bodies[j.bodyB].transform)) * j.hingeAxis;
+            hinge.objectIdA = rd.bodyIds[static_cast<size_t>(j.bodyA)];
+            hinge.objectIdB = rd.bodyIds[static_cast<size_t>(j.bodyB)];
+            glm::vec3 axA = glm::transpose(glm::mat3(desc.bodies[static_cast<size_t>(j.bodyA)].transform)) * j.hingeAxis;
+            glm::vec3 axB = glm::transpose(glm::mat3(desc.bodies[static_cast<size_t>(j.bodyB)].transform)) * j.hingeAxis;
             hinge.axisBodySpaceA = AMD::FmInitVector3(axA.x, axA.y, axA.z);
             hinge.axisBodySpaceB = AMD::FmInitVector3(axB.x, axB.y, axB.z);
             hinge.kVelCorrection = 1.0f;
@@ -2214,7 +2214,7 @@ bool PhysicsModule::ragdollBodyTransforms(RagdollHandle handle, std::vector<glm:
 void PhysicsModule::pushRagdollBody(RagdollHandle handle, int body, const glm::vec3& dv) {
     auto it = m_ragdolls.find(handle);
     if (it == m_ragdolls.end() || body < 0 || body >= static_cast<int>(it->second.bodies.size())) return;
-    AMD::FmRigidBody* rb = it->second.bodies[body];
+    AMD::FmRigidBody* rb = it->second.bodies[static_cast<size_t>(body)];
     AMD::FmVector3 v = AMD::FmGetVelocity(*rb);
     AMD::FmSetVelocity(m_scene, rb, AMD::FmInitVector3(v.x + dv.x, v.y + dv.y, v.z + dv.z));
 }
@@ -2236,7 +2236,7 @@ void PhysicsModule::publishTimingWindow(double now) {
         m_lastWarningFlags = 0;
     }
     if (m_benchTicks && !m_benchDone && m_benchStartSeconds > 0.0) {
-        m_benchWindows.push_back({ now - m_benchStartSeconds, m_lastFramesPerSecond, m_lastTicksPerSecond, m_lastStepMsAvg,
+        m_benchWindows.push_back({ now - m_benchStartSeconds, static_cast<double>(m_lastFramesPerSecond), static_cast<double>(m_lastTicksPerSecond), m_lastStepMsAvg,
                                    m_lastStepMsMax, m_lastRenderPrepMsAvg, static_cast<double>(m_totalPieces),
                                    static_cast<double>(m_awakePieces) });
     }
@@ -2277,9 +2277,9 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
     log::get(name())->info(
         "BENCH RESULT: {} ticks in {:.2f} s wall ({:.2f}x realtime), {} frames ({:.1f} fps avg), "
         "step avg {:.2f} ms max {:.2f} ms, render prep avg {:.2f} ms, {} objects / {} pieces / {} tets",
-        m_benchTicks, wall, (m_benchTicks / 60.0) / wall, m_benchFrames, m_benchFrames / wall,
-        m_benchStepMsTotal / m_benchTicks, m_benchStepMsMax,
-        m_benchFrames ? m_benchRenderPrepMsTotal / m_benchFrames : 0.0,
+        m_benchTicks, wall, (static_cast<double>(m_benchTicks) / 60.0) / wall, m_benchFrames, static_cast<double>(m_benchFrames) / wall,
+        m_benchStepMsTotal / static_cast<double>(m_benchTicks), m_benchStepMsMax,
+        m_benchFrames ? m_benchRenderPrepMsTotal / static_cast<double>(m_benchFrames) : 0.0,
         m_objects.size(), pieces, totalTets);
     writeBenchReport(wall, pieces, totalTets);
     SDL_Event quit;
@@ -2307,18 +2307,18 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
     };
     r.sampleColumns = { "t_s", "fps", "ticks_per_s", "step_avg_ms", "step_max_ms", "render_prep_ms", "pieces", "awake_pieces" };
     r.samples = m_benchWindows;
-    double stepAvg = m_benchTicks ? m_benchStepMsTotal / m_benchTicks : 0.0;
+    double stepAvg = m_benchTicks ? m_benchStepMsTotal / static_cast<double>(m_benchTicks) : 0.0;
     r.results = {
         { "wall_s", wall },
-        { "realtime_factor", (m_benchTicks / 60.0) / wall },
+        { "realtime_factor", (static_cast<double>(m_benchTicks) / 60.0) / wall },
         { "frames", static_cast<double>(m_benchFrames) },
-        { "fps_avg", m_benchFrames / wall },
+        { "fps_avg", static_cast<double>(m_benchFrames) / wall },
         { "step_avg_ms", stepAvg },
         { "step_p50_ms", percentile(m_benchStepSamples, 50) },
         { "step_p95_ms", percentile(m_benchStepSamples, 95) },
         { "step_p99_ms", percentile(m_benchStepSamples, 99) },
         { "step_max_ms", m_benchStepMsMax },
-        { "render_prep_avg_ms", m_benchFrames ? m_benchRenderPrepMsTotal / m_benchFrames : 0.0 },
+        { "render_prep_avg_ms", m_benchFrames ? m_benchRenderPrepMsTotal / static_cast<double>(m_benchFrames) : 0.0 },
         { "objects", static_cast<double>(m_objects.size()) },
         { "pieces", static_cast<double>(pieces) },
         { "tets", static_cast<double>(totalTets) },
@@ -2733,8 +2733,8 @@ void PhysicsModule::renderUi() {
         ui::tip("How many loose broken pieces are kept; the oldest go first.");
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Most broken pieces kept at once (0 = no limit). Past it the oldest\nsleeping piece is removed. Each awake piece costs ~0.2 ms per step\non one core. Removed so far: %u", m_debrisRemoved);
     }
-    ImGui::Text("Physics step: %.2f ms avg, %.2f ms max (%.0f ticks/s)", m_lastStepMsAvg, m_lastStepMsMax, m_lastTicksPerSecond);
-    ImGui::Text("Render prep: %.2f ms  |  %.0f fps", m_lastRenderPrepMsAvg, m_lastFramesPerSecond);
+    ImGui::Text("Physics step: %.2f ms avg, %.2f ms max (%.0f ticks/s)", m_lastStepMsAvg, m_lastStepMsMax, static_cast<double>(m_lastTicksPerSecond));
+    ImGui::Text("Render prep: %.2f ms  |  %.0f fps", m_lastRenderPrepMsAvg, static_cast<double>(m_lastFramesPerSecond));
     ImGui::Text("Pieces: %u (%u awake)  |  faces drawn: %u", m_totalPieces, m_awakePieces, m_renderedFaces);
     if (!m_ragdolls.empty()) {
         ImGui::Text("Ragdolls: %zu", m_ragdolls.size());

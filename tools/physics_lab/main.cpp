@@ -145,7 +145,7 @@ FmScene* makeScene(int threads, uint maxObjects, uint maxPieces) {
     p.maxRigidBodyBroadPhasePairs = 4096;
     p.maxSceneVerts = 131072;
     p.maxTetMeshBufferFeatures = 8192;
-    p.numWorkerThreads = threads;
+    p.numWorkerThreads = static_cast<uint>(threads);
     p.rigidBodiesExternal = false;
     p.maxConstraintSolverDataSize = FmEstimateSceneConstraintSolverDataSize(p);
     FmScene* scene = FmCreateScene(p);
@@ -154,9 +154,9 @@ FmScene* makeScene(int threads, uint maxObjects, uint maxPieces) {
     FmSetSceneTaskSystemCallbacks(scene, cb);
     FmSceneControlParams control = FmGetSceneControlParams(*scene);
     control.collisionPlanes.minY = 0.0f; // the ground, as in PhysicsModule
-    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = std::atof(e);
-    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = std::atof(e);
-    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = std::atoi(e);
+    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = static_cast<float>(std::atof(e));
+    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = static_cast<float>(std::atof(e));
+    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = static_cast<uint>(std::atoi(e));
     FmSetSceneControlParams(scene, control);
     if (std::getenv("LAB_NOSELF")) FmSetGroupsCanCollide(scene, 1, 1, false);
     return scene;
@@ -186,14 +186,14 @@ const Mat kWood{ 600.0f, 1.0e7f, 0.3f, 1500.0f };
 Object* spawn(FmScene* scene, const kke::TetMeshData& m, const glm::vec3& pos, const Mat& mat, const std::vector<uint16_t>& flags,
               const std::vector<float>& strength, const glm::vec3& vel) {
     auto* o = new Object();
-    const uint nv = static_cast<JPH::uint>(m.vertices.size()), nt = static_cast<JPH::uint>(m.tets.size());
+    const uint nv = static_cast<uint>(m.vertices.size()), nt = static_cast<uint>(m.tets.size());
     std::vector<FmVector3> rest(nv);
     for (uint i = 0; i < nv; ++i) rest[i] = FmInitVector3(pos.x + m.vertices[i].x, pos.y + m.vertices[i].y, pos.z + m.vertices[i].z);
     o->tetVertIds.resize(nt);
     o->incident.resize(nv);
     for (uint t = 0; t < nt; ++t) {
-        for (int j = 0; j < 4; ++j) o->tetVertIds[t].ids[j] = m.tets[t][j];
-        for (int j = 0; j < 4; ++j) o->incident[m.tets[t][j]].Add(t);
+        for (int j = 0; j < 4; ++j) o->tetVertIds[t].ids[j] = m.tets[t][static_cast<size_t>(j)];
+        for (int j = 0; j < 4; ++j) o->incident[m.tets[t][static_cast<size_t>(j)]].Add(t);
     }
     o->groupCounts.resize(nt);
     o->groupIds.resize(nt);
@@ -224,7 +224,7 @@ Object* spawn(FmScene* scene, const kke::TetMeshData& m, const glm::vec3& pos, c
     FmInitTetState(o->mesh, o->tetVertIds.data(), mp);
     FmComputeMeshConstantMatrices(o->mesh);
     std::vector<FmArray<uint>> conn(nv);
-    for (uint t = 0; t < nt; ++t) for (int j = 0; j < 4; ++j) conn[m.tets[t][j]].Add(t);
+    for (uint t = 0; t < nt; ++t) for (int j = 0; j < 4; ++j) conn[m.tets[t][static_cast<size_t>(j)]].Add(t);
     if (!FmInitConnectivity(o->mesh, conn.data())) { std::printf("FmInitConnectivity failed\n"); std::exit(1); }
     FmSetMassesFromRestDensities(o->mesh, 0.0f);
     if (FmFinishTetMeshInit(o->mesh) != 0) { std::printf("FmFinishTetMeshInit failed\n"); std::exit(1); }
@@ -308,9 +308,9 @@ Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& 
     for (uint32_t t : tets) {
         std::array<uint32_t, 4> ids{};
         for (int k = 0; k < 4; ++k) {
-            uint32_t v = b.mesh.tets[t][k];
+            uint32_t v = b.mesh.tets[t][static_cast<size_t>(k)];
             if (localOfVert[v] == UINT32_MAX) { localOfVert[v] = static_cast<uint32_t>(sub.vertices.size()); sub.vertices.push_back(b.mesh.vertices[v]); bakedVert.push_back(v); }
-            ids[k] = localOfVert[v];
+            ids[static_cast<size_t>(k)] = localOfVert[v];
         }
         sub.tets.push_back(ids);
     }
@@ -396,8 +396,8 @@ int runFracture(const std::string& which, int seeds, int threads) {
             bakedTotal += b.pieces;
             const Mat& mat = pane ? kGlass : (pattern == kke::FracturePattern::Splinters ? kWood : kStone);
             Mat m2 = mat;
-            if (std::getenv("LAB_TOUGH")) m2.fracture *= std::atof(std::getenv("LAB_TOUGH"));
-            float vy = std::getenv("LAB_VY") ? std::atof(std::getenv("LAB_VY")) : -20.0f;
+            if (std::getenv("LAB_TOUGH")) { const double tough = std::atof(std::getenv("LAB_TOUGH")); m2.fracture = static_cast<float>(static_cast<double>(m2.fracture) * tough); }
+            float vy = static_cast<float>(std::getenv("LAB_VY") ? std::atof(std::getenv("LAB_VY")) : -20.0);
             const bool femfxFracture = std::getenv("LAB_FEMFX") != nullptr; // the old way, for comparison
             Object* obj = nullptr;
             LabBreakable lb;
@@ -419,20 +419,20 @@ int runFracture(const std::string& which, int seeds, int threads) {
             for (int step = 0; step < 240; ++step) {
                 double t0 = nowMs();
                 int sub = std::getenv("LAB_SUB") ? std::atoi(std::getenv("LAB_SUB")) : 1;
-                for (int k = 0; k < sub; ++k) FmUpdateScene(scene, 1.0f / (60.0f * sub));
+                for (int k = 0; k < sub; ++k) FmUpdateScene(scene, 1.0f / (60.0f * static_cast<float>(sub)));
                 if (!femfxFracture) updateBreakable(scene, lb);
                 double dt = nowMs() - t0;
                 stepTotal += dt;
                 stepMax = std::max(stepMax, dt);
                 worst = std::max(worst, femfxFracture ? extent(*obj) : extent(lb));
                 if (std::getenv("LAB_TRACE") && s == 1 && step % 5 == 0)
-                    std::printf("    step %d pieces %zu extent %.2f\n", step, femfxFracture ? size_t(FmGetNumTetMeshes(*obj->buffer)) : lb.parts.size(), femfxFracture ? extent(*obj) : extent(lb));
+                    std::printf("    step %d pieces %zu extent %.2f\n", step, femfxFracture ? size_t(FmGetNumTetMeshes(*obj->buffer)) : lb.parts.size(), static_cast<double>(femfxFracture ? extent(*obj) : extent(lb)));
             }
-            uint pieces = femfxFracture ? FmGetNumTetMeshes(*obj->buffer) : static_cast<JPH::uint>(lb.parts.size());
+            uint pieces = femfxFracture ? FmGetNumTetMeshes(*obj->buffer) : static_cast<uint>(lb.parts.size());
             piecesTotal += pieces;
             if (worst > 100.0f) {
                 ++exploded;
-                std::printf("  %s seed %d: EXPLODED (extent %.3g m), %u pieces of %zu baked\n", kke::fracturePatternName(pattern), s, worst, pieces, b.pieces);
+                std::printf("  %s seed %d: EXPLODED (extent %.3g m), %u pieces of %zu baked\n", kke::fracturePatternName(pattern), s, static_cast<double>(worst), pieces, b.pieces);
             }
             if (obj) destroy(scene, obj);
             for (Object* p : lb.parts) destroy(scene, p);
@@ -470,7 +470,7 @@ int runRest(int seeds) {
                     if (st > peak) { peak = st; peakTet = t; }
                 }
             }
-            std::printf("seed %d %s: peak resting stress %.0f (tet %u)\n", s, snapped ? "snapped" : "grid   ", peak, peakTet);
+            std::printf("seed %d %s: peak resting stress %.0f (tet %u)\n", s, snapped ? "snapped" : "grid   ", static_cast<double>(peak), peakTet);
             destroy(scene, obj);
             FmDestroyScene(scene);
         }
@@ -498,7 +498,7 @@ int runShoot(const std::string& which, float speed) {
     std::vector<float> bases = { 1e4f, 3e4f, 1e5f, 3e5f, 1e6f, 3e6f };
     if (const char* e = std::getenv("LAB_BASES")) { bases.clear(); for (const char* c = e; *c;) { bases.push_back(std::strtof(c, const_cast<char**>(&c))); if (*c == ',') ++c; } }
     kke::FracturePattern pattern = parsePattern(which);
-    std::printf("%s crate, ball at %.0f m/s:\n", kke::fracturePatternName(pattern), speed);
+    std::printf("%s crate, ball at %.0f m/s:\n", kke::fracturePatternName(pattern), static_cast<double>(speed));
     for (float base : bases) {
         ThreadPool pool(1);
         g_pool = &pool;
@@ -541,7 +541,7 @@ int runShoot(const std::string& which, float speed) {
                     if (lb.graph.isBorderTet(p->bakedTet[t])) peak = std::max(peak, FmGetTetMaxStress(*p->mesh, t));
             updateBreakable(scene, lb);
         }
-        std::printf("  base %8.0f: %2zu pieces of %zu (rest max %.0f, peak border stress %.0f)\n", base, lb.parts.size(), b.pieces, restMax, peak);
+        std::printf("  base %8.0f: %2zu pieces of %zu (rest max %.0f, peak border stress %.0f)\n", static_cast<double>(base), lb.parts.size(), b.pieces, static_cast<double>(restMax), static_cast<double>(peak));
         if (ball) destroy(scene, ball);
         for (Object* p : lb.parts) destroy(scene, p);
         FmDestroyScene(scene);
@@ -566,13 +566,13 @@ int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCo
     fp.substeps = 1;
     kke::ParticleFluid lava(fp, static_cast<size_t>(std::max(1, lavaCount)));
     uint32_t rng = 12345;
-    auto rnd = [&] { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng >> 8) * (1.0f / 16777216.0f); };
+    auto rnd = [&] { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return static_cast<float>(rng >> 8) * (1.0f / 16777216.0f); };
     float spawnAccum = 0.0f;
     const int steps = static_cast<int>(seconds * 60.0f);
     std::vector<double> window;
     double fluidMs = 0.0, physMs = 0.0, worstStep = 0.0;
     size_t thrown = 0, removed = 0;
-    std::printf("volcano: %.0f s, %d thread(s), %.1f boulders/s, body budget %d, lava %d particles\n", seconds, threads, rate, maxBodies, lavaCount);
+    std::printf("volcano: %.0f s, %d thread(s), %.1f boulders/s, body budget %d, lava %d particles\n", static_cast<double>(seconds), threads, static_cast<double>(rate), maxBodies, lavaCount);
     std::printf("   t  bodies  awake  step avg  step max  lava ms\n");
     for (int step = 0; step < steps; ++step) {
         spawnAccum += rate / 60.0f;
@@ -644,7 +644,7 @@ int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCo
                 for (Object* p : b.parts) { ++bodies; awake += !FmIsTetMeshSleeping(*p->mesh); }
             double sum = 0.0, mx = 0.0;
             for (double w : window) { sum += w; mx = std::max(mx, w); }
-            std::printf("%4d  %6zu  %5zu  %6.2f ms  %6.2f ms  %5.2f\n", (step + 1) / 60, bodies, awake, sum / window.size(), mx, fluidMs / 60.0);
+            std::printf("%4d  %6zu  %5zu  %6.2f ms  %6.2f ms  %5.2f\n", (step + 1) / 60, bodies, awake, sum / static_cast<double>(window.size()), mx, fluidMs / 60.0);
             window.clear();
             fluidMs = 0.0;
         }
@@ -666,9 +666,9 @@ int main(int argc, char** argv) {
         return runFracture(pattern, seeds, threads);
     }
     if (mode == "volcano")
-        return runVolcano(argc > 2 ? std::atof(argv[2]) : 30.0f, argc > 3 ? std::atoi(argv[3]) : 1, argc > 4 ? std::atof(argv[4]) : 2.0f,
+        return runVolcano(static_cast<float>(argc > 2 ? std::atof(argv[2]) : 30.0), argc > 3 ? std::atoi(argv[3]) : 1, static_cast<float>(argc > 4 ? std::atof(argv[4]) : 2.0),
                           argc > 5 ? std::atoi(argv[5]) : 150, argc > 6 ? std::atoi(argv[6]) : 0);
-    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", argc > 3 ? std::atof(argv[3]) : 18.0f);
+    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? std::atof(argv[3]) : 18.0));
     if (mode == "freefall") {
         ThreadPool pool(1);
         g_pool = &pool;
@@ -680,7 +680,7 @@ int main(int argc, char** argv) {
         for (int step = 0; step < 30; ++step) {
             float mx = 0.0f;
             for (uint t = 0; t < FmGetNumTets(*o->mesh); ++t) mx = std::max(mx, FmGetTetMaxStress(*o->mesh, t));
-            std::printf("step %d y %.2f max stress %.1f\n", step, FmGetVertPosition(*o->mesh, 0).y, mx);
+            std::printf("step %d y %.2f max stress %.1f\n", step, static_cast<double>(FmGetVertPosition(*o->mesh, 0).y), static_cast<double>(mx));
             FmUpdateScene(scene, 1.0f / 60.0f);
         }
         return 0;
