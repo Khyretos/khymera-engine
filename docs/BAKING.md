@@ -72,7 +72,7 @@ a few GB for Android); later bakes reuse them.
    is exactly the `.tar.gz`'s folder, so the same demos and art.
 6. **Windows**: MinGW-w64 cross build in `docker/windows.Dockerfile`, then
    `package.sh`.
-7. **Android**: NDK r28c in `docker/android.Dockerfile`, then
+7. **Android**: NDK r29 in `docker/android.Dockerfile`, then
    `android/build_apk.py` for the demos APK and the benchmark APK
    ([ANDROID.md](ANDROID.md)).
 

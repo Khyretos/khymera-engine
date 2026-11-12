@@ -4,7 +4,7 @@
 # clang 18 and clang-tidy 18 (the static-analysis job, docs/QUALITY.md),
 # Vulkan (headers, lavapipe, validation layers), the X11/Wayland/audio dev
 # headers, Xvfb for the headless demo runs, lcov, MinGW-w64 + Wine for the
-# Windows package, and the Android SDK with NDK r28c. Node is there because
+# Windows package, and the Android SDK with NDK r29. Node is there because
 # Forgejo's actions (checkout, cache, upload-artifact) run on it.
 #
 # Job containers on soucouyant have no Docker daemon, so this image is built
@@ -46,21 +46,20 @@ RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/${NODE_VERSION}/node-
     && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --exclude='*/CHANGELOG.md' --exclude='*/README.md' \
     && rm /tmp/node.tar.xz && node --version
 
-# The same SDK packages the workflows used to install per run. NDK r28c only:
-# r27c's toolchain files ask for CMake < 3.10, which CMake 4 warns about, and
-# r29's clang 21 could not compile the fmt inside spdlog 1.14. spdlog is 1.17
-# (fmt 12.1) since 2026-11-12, so r29 can be tried: that is the next step of
-# task 102, with a new image.
+# The same SDK packages the workflows used to install per run. NDK r29
+# (clang 21). It was held at r28c while spdlog was 1.14: r29's clang could
+# not compile the fmt inside it. Image kke-ci:2 was built before this change
+# and still carries r28c; the next image tag gets r29.
 # SDK_PROXY_ARGS: only for a test build behind a proxy (sdkmanager's Java
 # ignores HTTPS_PROXY), e.g. --proxy=http --proxy_host=HOST --proxy_port=PORT.
 ARG SDK_PROXY_ARGS=""
 ENV ANDROID_HOME=/opt/android-sdk
 ENV ANDROID_SDK_ROOT=/opt/android-sdk
-ENV ANDROID_NDK_HOME=/opt/android-sdk/ndk/28.2.13676358
+ENV ANDROID_NDK_HOME=/opt/android-sdk/ndk/29.0.14206865
 RUN curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
     && mkdir -p $ANDROID_HOME/cmdline-tools && unzip -q /tmp/clt.zip -d $ANDROID_HOME/cmdline-tools \
     && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest && rm /tmp/clt.zip \
     && (yes || true) | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager $SDK_PROXY_ARGS --licenses > /dev/null \
     && $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager $SDK_PROXY_ARGS --install \
-        "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0" > /dev/null \
+        "ndk;29.0.14206865" "platforms;android-35" "build-tools;35.0.0" > /dev/null \
     && test -f $ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake

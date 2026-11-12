@@ -6,7 +6,8 @@
 # - Runs nightly on main and by hand.
 # - Jobs run on any free worker (ubuntu-latest) inside the CI
 #   toolchain image built from docker/ci.Dockerfile, which already has the
-#   compilers, Vulkan, Xvfb, lcov and the Android SDK with NDK r28c, so no job
+#   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r28c in
+#   kke-ci:2, r29 from the next image tag), so no job
 #   installs packages. Changing the toolchain = edit that file, push a new
 #   image tag, then bump the `image:` lines here and in release.yml.
 # - KKE_JOBS caps parallel compiles. The heavy builds set it to 3, so they

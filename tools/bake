@@ -20,7 +20,7 @@
 #   linux     Ubuntu 24.04 container: runs on any distribution with glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+)
 #   appimage  the Linux download as one file (docker/appimage.Dockerfile)
 #   windows   MinGW-w64 cross build
-#   android   NDK r28c, the demos APK and the benchmark APK
+#   android   NDK r29, the demos APK and the benchmark APK
 # With art, a short benchmark run on this PC (needs a screen) records which art
 # files the demos open; kke_cook encrypts exactly those with this bake's key.
 # Everything lands in dist/; the last lines list the files.
