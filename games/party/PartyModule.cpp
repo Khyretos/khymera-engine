@@ -17,6 +17,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/VoiceModule.h"
+#include <spdlog/fmt/ranges.h> // fmt::join (its own header since fmt 11)
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>

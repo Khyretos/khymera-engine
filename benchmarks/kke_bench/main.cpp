@@ -47,6 +47,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <spdlog/async.h>
+#include <spdlog/fmt/fmt.h>
+#include <spdlog/sinks/null_sink.h>
+#include <spdlog/spdlog.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -907,6 +912,30 @@ std::vector<Case> makeCases() {
         });
     } });
 #endif
+
+    // Logging (spdlog with its bundled fmt): the numbers to compare when spdlog is updated.
+    // What the calling thread pays for 1000 log lines the way kke::log sets loggers up (async,
+    // the oldest line dropped when the queue is full), into a sink that throws them away...
+    cases.push_back({ "log_1000_lines", "spdlog: 1000 formatted log lines pushed to the async queue (the caller's cost)", 400, [] {
+        auto pool = std::make_shared<spdlog::details::thread_pool>(8192, 1);
+        auto logger = std::make_shared<spdlog::async_logger>("bench", std::make_shared<spdlog::sinks::null_sink_mt>(), pool,
+                                                             spdlog::async_overflow_policy::overrun_oldest);
+        logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e][engine][%n][bench][%^%l%$]: %v");
+        return std::function<double()>([pool, logger] {
+            for (int i = 0; i < 1000; ++i)
+                logger->info("body {} at {:.3f}, {:.3f} speed {:.2f} ({})", i, 1.5f * float(i), 0.25f * float(i), 3.75, "crate");
+            return 1000.0;
+        });
+    } });
+    // ...and the formatting alone, without the queue or the second thread (steadier).
+    cases.push_back({ "fmt_format_1000", "fmt: 1000 lines formatted (an int, three floats, a string each)", 400, [] {
+        return std::function<double()>([] {
+            size_t total = 0;
+            for (int i = 0; i < 1000; ++i)
+                total += fmt::format("body {} at {:.3f}, {:.3f} speed {:.2f} ({})", i, 1.5f * float(i), 0.25f * float(i), 3.75, "crate").size();
+            return double(total);
+        });
+    } });
 
     // A network snapshot of 256 bodies (position, rotation, velocity),
     // written and read back: the host pays the write per client per tick.

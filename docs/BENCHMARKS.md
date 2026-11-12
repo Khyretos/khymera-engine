@@ -151,6 +151,8 @@ deterministic, and that's a bug.
 | `impact_synth_8_materials` | Synthesizing one impact sound for each default material |
 | `lua_think_50_hooks` | One `Think` hook fanned out to 50 Lua handlers |
 | `lua_script_work` | The Lua interpreter on everyday script work: 300 things with fields stepped through a method, sorted, counted and written into a line of text, in one hook. The number to compare when Lua is updated |
+| `log_1000_lines` | What the calling thread pays for 1000 log lines: formatting and the push onto spdlog's async queue, as `kke::log` sets it up, into a sink that drops them. Swings with the machine's thread scheduling; compare several runs |
+| `fmt_format_1000` | Formatting those 1000 lines alone (fmt, bundled with spdlog). With the one above: the numbers to compare when spdlog is updated |
 | `net_snapshot_256_bodies` | Bit-packing and unpacking a 256-body network snapshot |
 
 Cases for code that needs Jolt or Lua are left out of builds without them.

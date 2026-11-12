@@ -14,6 +14,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include <spdlog/fmt/ranges.h> // fmt::join (its own header since fmt 11)
 
 #include <algorithm>
 #include <cmath>
