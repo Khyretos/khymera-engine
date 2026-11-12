@@ -84,8 +84,7 @@ hb_face_count (hb_blob_t *blob)
 
   hb_sanitize_context_t c (blob);
 
-  const char *start = hb_blob_get_data (blob, nullptr);
-  auto *ot = reinterpret_cast<OT::OpenTypeFontFile *> (const_cast<char *> (start));
+  auto *ot = blob->as<OT::OpenTypeFontFile> ();
   if (unlikely (!ot->sanitize (&c)))
     return 0;
 
@@ -291,7 +290,7 @@ hb_face_create_or_fail (hb_blob_t    *blob,
 			unsigned int  index)
 {
   unsigned num_faces = hb_face_count (blob);
-  if (index >= num_faces)
+  if ((index & 0xFFFFu) >= num_faces)
     return nullptr;
 
   hb_face_t *face = hb_face_create (blob, index);
@@ -329,7 +328,7 @@ hb_face_create_from_file_or_fail (const char   *file_name,
   return face;
 }
 
-static struct supported_face_loaders_t {
+static const struct supported_face_loaders_t {
 	char name[16];
 	hb_face_t * (*from_file) (const char *font_file, unsigned face_index);
 	hb_face_t * (*from_blob) (hb_blob_t *blob, unsigned face_index);
@@ -363,19 +362,44 @@ static struct supported_face_loaders_t {
 #endif
 };
 
+static inline void free_static_default_loader_name ();
+
+static struct hb_default_loader_name_lazy_loader_t : hb_lazy_loader_t<char,
+								      hb_default_loader_name_lazy_loader_t>
+{
+  static char *create ()
+  {
+    const char *env = getenv ("HB_FACE_LOADER");
+    if (!env || !env[0])
+      return nullptr;
+
+    /* Duplicate the value and hold onto it: the environment storage is owned
+     * by the C runtime or the caller and may change or be freed after this
+     * lookup. */
+    size_t len = strlen (env) + 1;
+    char *loader_name = (char *) hb_malloc (len);
+    if (unlikely (!loader_name))
+      return nullptr;
+    hb_memcpy (loader_name, env, len);
+
+    hb_atexit (free_static_default_loader_name);
+
+    return loader_name;
+  }
+  static void destroy (char *p)
+  { hb_free (p); }
+  static const char *get_null ()
+  { return ""; }
+} static_default_loader_name;
+
+static inline void free_static_default_loader_name ()
+{
+  static_default_loader_name.free_instance ();
+}
+
 static const char *get_default_loader_name ()
 {
-  static hb_atomic_t<const char *> static_loader_name;
-  const char *loader_name = static_loader_name.get_acquire ();
-  if (!loader_name)
-  {
-    loader_name = getenv ("HB_FACE_LOADER");
-    if (!loader_name)
-      loader_name = "";
-    if (!static_loader_name.cmpexch (nullptr, loader_name))
-      loader_name = static_loader_name.get_acquire ();
-  }
-  return loader_name;
+  return static_default_loader_name.get ();
 }
 
 /**
@@ -746,7 +770,9 @@ hb_face_reference_blob (hb_face_t *face)
         }
       }
 
-      blob = hb_face_reference_blob (builder);
+      // Serialize the builder directly; going through hb_face_reference_blob()
+      // again would recurse if the builder cannot produce a blob either.
+      blob = builder->reference_table (HB_TAG_NONE);
       hb_face_destroy (builder);
     }
   }
@@ -910,7 +936,7 @@ hb_face_set_get_table_tags_func (hb_face_t *face,
  * @start_offset: The index of first table tag to retrieve
  * @table_count: (inout): Input = the maximum number of table tags to return;
  *                Output = the actual number of table tags returned (may be zero)
- * @table_tags: (out) (array length=table_count): The array of table tags found
+ * @table_tags: (out) (array length=table_count) (nullable): The array of table tags found
  *
  * Fetches a list of all table tags for a face, if possible. The list returned will
  * begin at the offset provided

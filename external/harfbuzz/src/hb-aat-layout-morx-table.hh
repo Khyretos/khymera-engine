@@ -84,6 +84,7 @@ struct RearrangementSubtable
 	table (table_),
 	start (0), end (0) {}
 
+    HB_AAT_TRANSITION_INLINE
     void transition (hb_buffer_t *buffer,
 		     StateTableDriver<Types, EntryData, Flags> *driver,
 		     const Entry<EntryData> &entry)
@@ -200,10 +201,12 @@ struct ContextualSubtable
 
   struct EntryData
   {
-    HBUINT16	markIndex;	/* Index of the substitution table for the
-				 * marked glyph (use 0xFFFF for none). */
-    HBUINT16	currentIndex;	/* Index of the substitution table for the
-				 * current glyph (use 0xFFFF for none). */
+    typedef typename std::conditional<Types::extended, HBUINT16, HBINT16>::type OffsetType;
+
+    OffsetType	markIndex;	/* Index/offset of the substitution table for the
+				 * marked glyph. */
+    OffsetType	currentIndex;	/* Index/offset of the substitution table for the
+				 * current glyph. */
     public:
     DEFINE_SIZE_STATIC (4);
   };
@@ -222,7 +225,10 @@ struct ContextualSubtable
   }
   bool is_actionable (const Entry<EntryData> &entry) const
   {
-    return entry.data.markIndex != 0xFFFF || entry.data.currentIndex != 0xFFFF;
+    if (Types::extended)
+      return entry.data.markIndex != 0xFFFF || entry.data.currentIndex != 0xFFFF;
+    else
+      return entry.data.markIndex || entry.data.currentIndex;
   }
 
   struct driver_context_t
@@ -238,6 +244,7 @@ struct ContextualSubtable
 	mark (0),
 	subs (table+table->substitutionTables) {}
 
+    HB_AAT_TRANSITION_INLINE
     void transition (hb_buffer_t *buffer,
 		     StateTableDriver<Types, EntryData, Flags> *driver,
 		     const Entry<EntryData> &entry)
@@ -260,13 +267,16 @@ struct ContextualSubtable
       }
       else
       {
-	unsigned int offset = entry.data.markIndex + buffer->info[mark].codepoint;
-	const UnsizedArrayOf<HBGlyphID16> &subs_old = (const UnsizedArrayOf<HBGlyphID16> &) subs;
-	replacement = &subs_old[Types::wordOffsetToIndex (offset, table, subs_old.arrayZ)];
-	if (!(replacement->sanitize (&c->sanitizer) &&
-	      hb_barrier () &&
-	      *replacement))
-	  replacement = nullptr;
+	if (entry.data.markIndex)
+	{
+	  int offset = (int) entry.data.markIndex + buffer->info[mark].codepoint;
+	  const UnsizedArrayOf<HBGlyphID16> &subs_old = (const UnsizedArrayOf<HBGlyphID16> &) subs;
+	  replacement = &subs_old[Types::wordOffsetToIndex (offset, table, subs_old.arrayZ)];
+	  if (!(replacement->sanitize (&c->sanitizer) &&
+		hb_barrier () &&
+		*replacement))
+	    replacement = nullptr;
+	}
       }
       if (replacement)
       {
@@ -287,13 +297,16 @@ struct ContextualSubtable
       }
       else
       {
-	unsigned int offset = entry.data.currentIndex + buffer->info[idx].codepoint;
-	const UnsizedArrayOf<HBGlyphID16> &subs_old = (const UnsizedArrayOf<HBGlyphID16> &) subs;
-	replacement = &subs_old[Types::wordOffsetToIndex (offset, table, subs_old.arrayZ)];
-	if (!(replacement->sanitize (&c->sanitizer) &&
-	      hb_barrier () &&
-	      *replacement))
-	  replacement = nullptr;
+	if (entry.data.currentIndex)
+	{
+	  int offset = (int) entry.data.currentIndex + buffer->info[idx].codepoint;
+	  const UnsizedArrayOf<HBGlyphID16> &subs_old = (const UnsizedArrayOf<HBGlyphID16> &) subs;
+	  replacement = &subs_old[Types::wordOffsetToIndex (offset, table, subs_old.arrayZ)];
+	  if (!(replacement->sanitize (&c->sanitizer) &&
+		hb_barrier () &&
+		*replacement))
+	    replacement = nullptr;
+	}
       }
       if (replacement)
       {
@@ -479,6 +492,7 @@ struct LigatureSubtable
 	ligature (table+table->ligature),
 	match_length (0) {}
 
+    HB_AAT_TRANSITION_INLINE
     void transition (hb_buffer_t *buffer,
 		     StateTableDriver<Types, EntryData, Flags> *driver,
 		     const Entry<EntryData> &entry)
@@ -487,7 +501,7 @@ struct LigatureSubtable
       if (entry.flags & LigatureEntryT::SetComponent)
       {
 	/* Never mark same index twice, in case DontAdvance was used... */
-	if (match_length && match_positions[(match_length - 1u) % ARRAY_LENGTH (match_positions)] == buffer->out_len)
+	if (unlikely (match_length && match_positions[(match_length - 1u) % ARRAY_LENGTH (match_positions)] == buffer->out_len))
 	  match_length--;
 
 	match_positions[match_length++ % ARRAY_LENGTH (match_positions)] = buffer->out_len;
@@ -640,7 +654,7 @@ struct NoncontextualSubtable
     for (unsigned int i = 0; i < count; i++)
     {
       /* This block copied from StateTableDriver::drive. Keep in sync. */
-      if (last_range)
+      if (unlikely (last_range))
       {
 	auto *range = last_range;
 	{
@@ -776,6 +790,7 @@ struct InsertionSubtable
 	mark (0),
 	insertionAction (table+table->insertionAction) {}
 
+    HB_AAT_TRANSITION_INLINE
     void transition (hb_buffer_t *buffer,
 		     StateTableDriver<Types, EntryData, Flags> *driver,
 		     const Entry<EntryData> &entry)
@@ -961,7 +976,7 @@ struct hb_accelerate_subtables_context_t :
   template <typename T>
   return_t dispatch (const T &obj)
   {
-    hb_applicable_t *entry = &array[i++];
+    hb_applicable_t *entry = &array[i];
 
     entry->init (obj, num_glyphs);
 
@@ -977,7 +992,7 @@ struct hb_accelerate_subtables_context_t :
 
   hb_applicable_t *array;
   unsigned num_glyphs;
-  unsigned i = 0;
+  unsigned i = 0; /* Index of the subtable being accelerated; set by Chain::accelerate(). */
 };
 
 struct hb_aat_layout_chain_accelerator_t
@@ -987,9 +1002,16 @@ struct hb_aat_layout_chain_accelerator_t
   {
     unsigned count = chain.get_subtable_count ();
 
-    unsigned size = sizeof (hb_aat_layout_chain_accelerator_t) -
-		    HB_VAR_ARRAY * sizeof (hb_accelerate_subtables_context_t::hb_applicable_t) +
-		    count * sizeof (hb_accelerate_subtables_context_t::hb_applicable_t);
+    unsigned product;
+    if (unlikely (hb_unsigned_mul_overflows (count,
+        sizeof (hb_accelerate_subtables_context_t::hb_applicable_t), &product)))
+      return nullptr;
+
+    unsigned size;
+    if (unlikely (hb_unsigned_add_overflows (sizeof (hb_aat_layout_chain_accelerator_t) -
+        HB_VAR_ARRAY * sizeof (hb_accelerate_subtables_context_t::hb_applicable_t), product, &size))) {
+      return nullptr;
+    }
 
     /* The following is a calloc because when we are collecting subtables,
      * some of them might be invalid and hence not collect; as a result,
@@ -1003,7 +1025,7 @@ struct hb_aat_layout_chain_accelerator_t
     thiz->count = count;
 
     hb_accelerate_subtables_context_t c_accelerate_subtables (thiz->subtables, num_glyphs);
-    chain.dispatch (&c_accelerate_subtables);
+    chain.accelerate (&c_accelerate_subtables);
 
     return thiz;
   }
@@ -1026,7 +1048,7 @@ struct ChainSubtable
   template <typename T>
   friend struct Chain;
 
-  unsigned int get_size () const     { return length; }
+  size_t get_size () const     { return length; }
   unsigned int get_type () const     { return coverage & 0xFF; }
   unsigned int get_coverage () const { return coverage >> (sizeof (HBUINT) * 8 - 8); }
 
@@ -1060,11 +1082,11 @@ struct ChainSubtable
     unsigned int subtable_type = get_type ();
     TRACE_DISPATCH (this, subtable_type);
     switch (subtable_type) {
-    case Rearrangement:		return_trace (c->dispatch (u.rearrangement, std::forward<Ts> (ds)...));
-    case Contextual:		return_trace (c->dispatch (u.contextual, std::forward<Ts> (ds)...));
-    case Ligature:		return_trace (c->dispatch (u.ligature, std::forward<Ts> (ds)...));
-    case Noncontextual:		return_trace (c->dispatch (u.noncontextual, std::forward<Ts> (ds)...));
-    case Insertion:		return_trace (c->dispatch (u.insertion, std::forward<Ts> (ds)...));
+    case Rearrangement:		hb_barrier (); return_trace (c->dispatch (u.rearrangement, std::forward<Ts> (ds)...));
+    case Contextual:		hb_barrier (); return_trace (c->dispatch (u.contextual, std::forward<Ts> (ds)...));
+    case Ligature:		hb_barrier (); return_trace (c->dispatch (u.ligature, std::forward<Ts> (ds)...));
+    case Noncontextual:		hb_barrier (); return_trace (c->dispatch (u.noncontextual, std::forward<Ts> (ds)...));
+    case Insertion:		hb_barrier (); return_trace (c->dispatch (u.insertion, std::forward<Ts> (ds)...));
     default:			return_trace (c->default_return_value ());
     }
   }
@@ -1118,6 +1140,9 @@ struct Chain
     hb_mask_t flags = defaultFlags;
     {
       unsigned int count = featureCount;
+      /* Charge the chain and its feature records; the map builder stops
+       * compiling further ranges once its budget is exhausted. */
+      hb_budget_spend (map->budget, HB_BUDGET_1, 1 + count);
       for (unsigned i = 0; i < count; i++)
       {
 	const Feature &feature = featureZ[i];
@@ -1142,7 +1167,7 @@ struct Chain
 #ifndef HB_NO_AAT
 	else if (type == HB_AAT_LAYOUT_FEATURE_TYPE_LANGUAGE_TAG_TYPE && setting &&
 		 /* TODO: Rudimentary language matching. */
-		 hb_language_matches (map->face->table.ltag->get_language (setting - 1), map->props.language))
+		 map->face->table.ltag->matches_language (setting - 1, map->props.language))
 	{
 	  flags &= feature.disableFlags;
 	  flags |= feature.enableFlags;
@@ -1169,14 +1194,14 @@ struct Chain
 		   hb_map ([subtable_flags] (const hb_aat_map_t::range_flags_t _) -> bool { return subtable_flags & (_.flags); })))
 	goto skip;
 
-      c->subtable_flags = subtable_flags;
-      c->machine_glyph_set = accel ? &accel->subtables[i].glyph_set : &Null(hb_bit_set_t);
-      c->machine_class_cache = accel ? &accel->subtables[i].class_cache : nullptr;
-
       if (!(coverage & ChainSubtable<Types>::AllDirections) &&
 	  HB_DIRECTION_IS_VERTICAL (c->buffer->props.direction) !=
 	  bool (coverage & ChainSubtable<Types>::Vertical))
 	goto skip;
+
+      c->subtable_flags = subtable_flags;
+      c->first_set = accel ? &accel->subtables[i].glyph_set : &Null(hb_bit_set_t);
+      c->machine_class_cache = accel ? &accel->subtables[i].class_cache : nullptr;
 
       if (!c->buffer_intersects_machine ())
       {
@@ -1216,28 +1241,46 @@ struct Chain
 		bool (coverage & ChainSubtable<Types>::Backwards) !=
 		HB_DIRECTION_IS_BACKWARD (c->buffer->props.direction);
 
+      if (unlikely (!c->charge_buffer_pass ()))
+	break;
+
       if (!c->buffer->message (c->font, "start chainsubtable %u", c->lookup_index))
 	goto skip;
 
-      if (reverse)
-	c->buffer->reverse ();
+      if (reverse != c->buffer_is_reversed)
+        c->reverse_buffer ();
 
       subtable->apply (c);
 
-      if (reverse)
-	c->buffer->reverse ();
-
       (void) c->buffer->message (c->font, "end chainsubtable %u", c->lookup_index);
 
-      if (unlikely (!c->buffer->successful)) return;
+      if (unlikely (!c->buffer->successful)) break;
 
     skip:
       subtable = &StructAfter<ChainSubtable<Types>> (*subtable);
       c->set_lookup_index (c->lookup_index + 1);
     }
+    if (c->buffer_is_reversed)
+      c->reverse_buffer ();
   }
 
-  unsigned int get_size () const { return length; }
+  size_t get_size () const { return length; }
+
+  /* Fills one accelerator entry per subtable, indexed by subtable position
+   * so that apply() can look them up by position.  Subtables of unknown
+   * type are skipped by ChainSubtable::dispatch() and keep their zeroed
+   * entry, which is fine since apply() does not run them either. */
+  void accelerate (hb_accelerate_subtables_context_t *c) const
+  {
+    const ChainSubtable<Types> *subtable = &StructAfter<ChainSubtable<Types>> (featureZ.as_array (featureCount));
+    unsigned int count = subtableCount;
+    for (unsigned int i = 0; i < count; i++)
+    {
+      c->i = i;
+      subtable->dispatch (c);
+      subtable = &StructAfter<ChainSubtable<Types>> (*subtable);
+    }
+  }
 
   template <typename context_t, typename ...Ts>
   typename context_t::return_t dispatch (context_t *c, Ts&&... ds) const
@@ -1364,6 +1407,7 @@ struct mortmorx
 
 	if (unlikely (!accels[chain_index].cmpexch (nullptr, accel)))
 	{
+	  accel->destroy ();
 	  hb_free (accel);
 	  goto retry;
 	}
@@ -1388,9 +1432,22 @@ struct mortmorx
       return;
     for (unsigned int i = 0; i < count; i++)
     {
-      map->chain_flags[i].push (hb_aat_map_t::range_flags_t {chain->compile_flags (mapper),
-							     mapper->range_first,
-							     mapper->range_last});
+      hb_mask_t flags = chain->compile_flags (mapper);
+      auto &ranges = map->chain_flags[i];
+      /* Ranges are compiled in order and are contiguous.  Extend the last
+       * one instead of starting a new one if this chain does not tell the
+       * two apart; the map would otherwise hold one entry per chain per
+       * range, a product the font and the caller's features do not bound. */
+      if (ranges.length && ranges.tail ().flags == flags)
+	ranges.tail ().cluster_last = mapper->range_last;
+      else
+      {
+	/* Stored ranges cost memory; charge them more than visited ones. */
+	hb_budget_spend (mapper->budget, HB_BUDGET_16);
+	ranges.push (hb_aat_map_t::range_flags_t {flags,
+						  mapper->range_first,
+						  mapper->range_last});
+      }
       chain = &StructAfter<Chain<Types>> (*chain);
     }
   }
@@ -1433,11 +1490,16 @@ struct mortmorx
 
     const Chain<Types> *chain = &firstChain;
     unsigned int count = chainCount;
+    unsigned int subtable_count = 0;
     for (unsigned int i = 0; i < count; i++)
     {
       if (!chain->sanitize (c, version))
 	return_trace (false);
       hb_barrier ();
+      /* The accelerator keeps a glyph set per subtable. */
+      subtable_count += chain->get_subtable_count ();
+      if (unlikely (subtable_count > HB_AAT_MAX_SUBTABLES))
+	return_trace (false);
       chain = &StructAfter<Chain<Types>> (*chain);
     }
 

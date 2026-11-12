@@ -432,7 +432,7 @@ if(KKE_ENABLE_XR)
     add_subdirectory(external/openxr)
 endif()
 
-# HarfBuzz 11.2.1 — text shaping for the game UI (ENG-F84): Devanagari and the
+# HarfBuzz 15.1.0 — text shaping for the game UI (ENG-F84): Devanagari and the
 # other Indic scripts, Thai, combining marks. MIT ("Old MIT"); vendored in
 # external/harfbuzz (its src/ only, built as one unit: harfbuzz.cc), so CI
 # needs no new pull mirror. With FreeType, for hb-ft.
