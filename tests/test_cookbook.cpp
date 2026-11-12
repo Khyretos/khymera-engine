@@ -10,6 +10,7 @@
 #include "FakePlayWorld.h"
 #include "cookbook_recipes.h"
 
+#include "kke/GroundMist.h"
 #include "kke/InputMap.h"
 #include "kke/LuaAux.h"
 #include "kke/PlayScript.h"
@@ -212,3 +213,71 @@ TEST(Cookbook, CrateLandsWhereTheRaySaysTheGroundIs) {
     EXPECT_NEAR(world.position(crate).y, 2.3f, 0.05f); // resting on the floor
 }
 #endif
+
+// mist.lua in a game with a third-person camera and no player.position()
+// (kke_demo before 2026-11-12): the recipe used to push the mist at the
+// camera, which floats behind and above the character, over the mist's
+// top, so the mist never moved. It pushes where the camera looks, on the
+// mist's floor, and the mist parts there.
+TEST(Cookbook, MistRecipePartsTheMistUnderAThirdPersonCamera) {
+    const char* lua = recipe("mist.lua");
+    ASSERT_NE(lua, nullptr);
+    kke::ScriptVM vm;
+    kke::GroundMistSettings settings;
+    kke::GroundMist mist(settings);
+    mist.follow(glm::vec3(0.0f));
+    glm::vec3 character(-8.0f, 0.0f, 0.0f); // feet
+    auto cameraAt = [&] { return character + glm::vec3(0.0f, 4.5f, 6.0f); }; // behind and above
+    vm.registerFunction("mood", "set", [](lua_State*) { return 0; });
+    vm.registerFunction("input", "define", [](lua_State*) { return 0; });
+    vm.registerFunction("input", "pressed", [](lua_State* L) {
+        lua_pushboolean(L, 0);
+        return 1;
+    });
+    vm.registerFunction("camera", "position", [&](lua_State* L) {
+        kke::ScriptVM::pushVec3(L, cameraAt());
+        return 1;
+    });
+    vm.registerFunction("camera", "target", [&](lua_State* L) {
+        kke::ScriptVM::pushVec3(L, character + glm::vec3(0.0f, 1.5f, 0.0f));
+        return 1;
+    });
+    vm.registerFunction("mist", "set", [&](lua_State* L) {
+        kke::GroundMistSettings s = mist.settings();
+        s.coverage = 1.0f; // a blanket, so "less here" means a push did it
+        s.thickness = kke::ScriptVM::fieldNumber(L, 1, "thickness", s.thickness);
+        mist.configure(s);
+        return 0;
+    });
+    vm.registerFunction("mist", "push", [&](lua_State* L) {
+        mist.push(kke::ScriptVM::toVec3(L, 1), static_cast<float>(lua_tonumber(L, 2)), kke::ScriptVM::toVec3(L, 3));
+        return 0;
+    });
+    vm.registerFunction("mist", "at", [&](lua_State* L) {
+        const glm::vec3 p = kke::ScriptVM::toVec3(L, 1);
+        lua_pushnumber(L, static_cast<lua_Number>(mist.mistAt(p.x, p.z)));
+        return 1;
+    });
+    vm.registerFunction("mist", "info", [&](lua_State* L) {
+        lua_createtable(L, 0, 2);
+        lua_pushnumber(L, 0.0);
+        lua_setfield(L, -2, "ms");
+        lua_pushinteger(L, static_cast<lua_Integer>(mist.pushesLanded()));
+        lua_setfield(L, -2, "pushes");
+        return 1;
+    });
+    ASSERT_TRUE(vm.runString(lua, "mist.lua")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    const float before = mist.mistAt(4.0f, 0.0f);
+    ASSERT_GT(before, 0.4f);
+    uint32_t landed = 0;
+    for (int f = 0; f < 180; ++f) { // 3 s at 4 m/s along +x: ends at x = 4
+        character.x += 4.0f / 60.0f;
+        vm.callHook("Think", 1.0 / 60.0);
+        mist.update(1.0f / 60.0f);
+        landed += mist.pushesLanded();
+    }
+    EXPECT_TRUE(vm.errors().empty()) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_GT(landed, 150u);                               // nearly every frame's push reached the mist
+    EXPECT_LT(mist.mistAt(4.0f, 0.0f), before * 0.25f);    // it parted where the character is
+    EXPECT_GT(mist.mistAt(cameraAt().x, cameraAt().z), 0.4f); // 6 m to the side of the path, under the camera, nothing happened
+}

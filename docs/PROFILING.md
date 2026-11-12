@@ -163,7 +163,7 @@ and the numbers put side by side. The benchmark report
   `games/showcase/Parts.h`): `Showcase: lava step`, `carry`, `vehicles
   step`, `fuses`, `floating bodies` (fixedUpdate) and `batch crates`,
   `batch props`, `batch items`, `batch range`, `batch vehicles`,
-  `nature`, `dummies and effects`, `lava mesh`, `hud`, `menus and
+  `nature`, `dummies and effects`, `weather and mist`, `lava mesh`, `hud`, `menus and
   actions`, `locomotion`, `animation`, `avatars`, `body IK`, `camera`,
   `local players` (update), each also a capture zone (`Showcase.lava
   step`, ...). `Showcase: lava, on its thread` is the lava station's

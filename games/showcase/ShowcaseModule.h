@@ -8,6 +8,7 @@
 #include "kke/CharacterIk.h"
 #include "kke/FrameStats.h"
 #include "kke/Footsteps.h"
+#include "kke/GroundMist.h"
 #include "kke/Equipment.h"
 #include "kke/Inventory.h"
 #include "kke/ResourceGovernor.h"
@@ -157,6 +158,7 @@ private:
         std::unique_ptr<kke::Animator> anim;
         int lastState = -1;
         float stateTime = 0.0f;
+        glm::vec3 at{0.0f}, mistLast{0.0f}; // where it is drawn; where it was when it last pushed the mist
     };
     kke::NetModule* m_net = nullptr;
     std::map<uint8_t, Avatar> m_avatars;
@@ -658,6 +660,27 @@ private:
     bool m_invHeavy = false;
     Rml::ElementDocument* m_invDoc = nullptr;
     Rml::DataModelHandle m_invModel;
+
+    // Weather and ground mist (Weather.cpp): the pause menu's Weather row (the day it starts with,
+    // cloud, rain, storm, fog, Mist) and its Mist amount; players, thrown things, cars and falling
+    // trees push the mist, which lies on the terrain.
+    static kke::GroundMistSettings mistSettings(float amount); // Mist amount 0..1 -> coverage, thickness, density
+    void initWeather();
+    void buildWeatherRows();
+    void applyWeather();
+    void updateMist(float dt);
+    void updateMistDemo(float dt, bool& chop); // KKE_DEMO_MIST=1
+    glm::vec3 chopBlockAt() const;             // the nature park's chopping block (Nature.cpp)
+    int m_weatherChoice = 0;       // index into Weather.cpp's kWeathers: the day the demo starts with
+    int m_weatherApplied = 0;      // the weather the sky shows now
+    float m_mistAmount = 0.75f;    // the Mist amount row, 0..1
+    bool m_weatherPending = false; // applied on the next frame the scripts' weather is there
+    bool m_mistOn = false;         // this module turned the ground mist on
+    bool m_luaPlayer = false;      // Lua's player.* is registered
+    float m_demoMist = -1.0f;      // KKE_DEMO_MIST: seconds into the walk, -1 = off
+    float m_demoMistArm = 3.5f;    // the camera's arm before the walk
+    int m_demoMistSamples = 0, m_demoMistParted = 0; // checks made, checks where the mist had parted
+    uint32_t m_demoMistPushes = 0; // the most pushes that reached the mist in one frame
 
     // Player.
     kke::RigidWorld::CharacterId m_player = 0;

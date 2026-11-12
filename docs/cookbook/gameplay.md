@@ -130,6 +130,17 @@ a spot is. How it works, and why it is cheap, is in
 [RENDERING_PRINCIPLES.md](../RENDERING_PRINCIPLES.md#ground-mist). It
 needs a mood with fog and the Vulkan renderer.
 
+Push where the thing is, not where the camera is. A push only counts
+inside the mist (its thickness plus the push's radius above the ground),
+and a third-person camera floats above that, so the recipe asks the game
+for the character (`player.position()`) and, in a game without one, takes
+the point the camera looks at. `mist.info().pushes` is how many of the
+last frame's pushes reached the mist: the recipe prints it once a second
+and warns when it stays 0. On hills, `mist.ground(true)` lays the mist on
+the script's terrain, and `mist.at(pos)` gives the ground's height there
+as its second result. To walk through it in a finished scene, run
+kke_demo and pick Weather: Mist in the pause menu.
+
 ```lua title="mist.lua"
 --8<-- "docs/cookbook/recipes/mist.lua"
 ```

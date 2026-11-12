@@ -664,8 +664,19 @@ itself. The player's "Ground mist" setting (`graphics.groundMist`, 0..1)
 scales how thick it is drawn and never the map a game reads (`mist.at`).
 Measured on one core of the cloud build machine (4 vCPUs, the build
 running beside it): 0.05 ms a frame at rest and 0.14 ms with a walker
-ploughing through it, against 16.7 ms. Not yet: the GL renderer (no fog
-grid there), and mist that pours down slopes.
+ploughing through it, against 16.7 ms. On hills the mist lies on the
+ground a game gives it (`GroundMist::setGround` in C++, `mist.ground(true)`
+in Lua for a script's terrain), read once for each cell as it comes into
+the square. A push only counts inside the mist: at most the mist's
+thickness plus the push's radius above the ground there. A push at a
+third-person camera, which floats above the mist, moves nothing; that was
+the first demo's mistake, so `GroundMist::pushesLanded()` (Lua:
+`mist.info().pushes`) says how many of a frame's pushes reached the mist,
+and 0 while you push means they are in the wrong place. kke_demo shows
+it in a real scene: the pause menu's Weather row has Mist, and players,
+thrown things, cars and falling trees push it (games/showcase/Weather.cpp).
+Not yet: the GL renderer (no fog grid there), and mist that pours down
+slopes.
 
 **Bloom (ENG-F10, 2026-10-18).** The graphics setting `bloom` (on by
 default at a 4% share; `KKE_BLOOM=0` or `1` wins; off on the software-GPU

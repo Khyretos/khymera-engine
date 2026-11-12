@@ -2,6 +2,7 @@
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
+#include "kke/GroundMist.h"
 #include "kke/AnimEdits.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
@@ -22,6 +23,8 @@
 #include "kke/ScriptClock.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptTerrain.h"
+#include "kke/Terrain.h"
+#include "kke/TerrainStream.h"
 #include "kke/ScriptWater.h"
 #include "kke/ScriptTwoD.h"
 #endif
@@ -1240,6 +1243,19 @@ void ScriptModule::renderUi() {
     ImGui::End();
 }
 
+// mist.ground(true): where the script's terrain is, the mist lies on it; elsewhere on its flat base.
+std::function<float(float, float)> ScriptModule::mistGround() {
+    return [this](float x, float z) {
+        const GroundMist* mist = m_app ? m_app->groundMist() : nullptr;
+        const float base = mist ? mist->settings().baseHeight : 0.0f;
+        if (!m_terrain) return base;
+        if (const Terrain* t = m_terrain->terrain()) return t->contains(x, z) ? t->heightAt(x, z) : base;
+        float h = base;
+        if (TerrainStream* stream = m_terrain->stream(); stream && stream->heightAt(x, z, h)) return h;
+        return base;
+    };
+}
+
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
@@ -1252,6 +1268,8 @@ void ScriptModule::shutdown() {
     m_water.reset();
     unbindRigidReplication();
     m_rigidBreakables.reset(); // before the physics world goes
+    if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
+    m_mistOnTerrain = false;
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();

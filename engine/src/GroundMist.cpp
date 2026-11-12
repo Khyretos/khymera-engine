@@ -157,7 +157,9 @@ void GroundMist::update(float dt) {
 void GroundMist::applyPushes(float dt) {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
+    m_pushesLanded = 0;
     for (const Push& p : m_pushes) {
+        bool landed = false;
         // A push reaches a little past the thing itself: the air it shoves.
         const float reach = p.radius * 3.0f + c;
         const float gx = p.position.x / c - static_cast<float>(m_originCell.x), gz = p.position.z / c - static_cast<float>(m_originCell.y);
@@ -174,6 +176,7 @@ void GroundMist::applyPushes(float dt) {
                 const glm::vec2 d((static_cast<float>(x) + 0.5f - gx) * c, (static_cast<float>(z) + 0.5f - gz) * c);
                 const float dist = glm::length(d);
                 if (dist >= reach) continue;
+                landed = true;
                 float w = 1.0f - dist / reach;
                 w *= w * m_settings.pushStrength;
                 const glm::vec2 out = dist > 1e-4f ? d / dist : glm::vec2(0.0f);
@@ -183,6 +186,7 @@ void GroundMist::applyPushes(float dt) {
                 // The thing itself leaves no room for mist, and thins it a little further out.
                 cell.mist *= std::max(0.0f, 1.0f - w * dt * (dist < p.radius ? 14.0f : 8.0f));
             }
+        if (landed) ++m_pushesLanded;
     }
 }
 
@@ -299,6 +303,7 @@ void GroundMist::step(float dt) {
     m_time += dt;
     ++m_steps;
     const int n = static_cast<int>(m_settings.size);
+    if (m_pushes.empty()) m_pushesLanded = 0;
     if (findActive()) {
         applyPushes(dt);
         project();
@@ -316,6 +321,14 @@ void GroundMist::step(float dt) {
     // Grows back towards the resting pattern.
     const float grow = 1.0f - std::exp(-m_settings.refill * dt);
     for (size_t i = 0; i < m_cells.size(); ++i) m_cells[i].mist += (m_rest[i] - m_cells[i].mist) * grow;
+}
+
+float GroundMist::groundUnder(float x, float z) const {
+    const int n = static_cast<int>(m_settings.size);
+    const float c = cellSize();
+    const int cx = static_cast<int>(std::floor(x / c)) - m_originCell.x, cz = static_cast<int>(std::floor(z / c)) - m_originCell.y;
+    if (cx < 0 || cz < 0 || cx >= n || cz >= n) return m_settings.baseHeight;
+    return m_cells[at(cx, cz)].ground;
 }
 
 float GroundMist::mistAt(float x, float z) const {

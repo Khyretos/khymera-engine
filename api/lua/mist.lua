@@ -3,36 +3,49 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Ground mist (kke/GroundMist.h): a low layer of fog over a square that follows the camera. It is
---- one flat map seen from above; things push it aside (mist.push), it curls behind them and slowly
---- flows back. It is drawn in the fog, so the mood needs fog, and only by the Vulkan renderer. The
---- player's "Ground mist" setting scales how thick it is drawn, never what mist.at reads.
+--- Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of
+--- mist that opens round whoever walks through it, curls behind them and slowly closes again.
+--- It is a flat map seen from above (128 x 128 cells over 64 m by default) that follows the
+--- camera, costs about a tenth of a millisecond a frame, and gives the same mist for the same
+--- pushes on every machine. It is drawn in the fog, so the mood needs fog, and it needs the
+--- Vulkan renderer. The player's "Ground mist" setting scales how thick it is drawn.
 mist = {}
 
---- Reads the mist map at the point's x and z; the height is not looked at. For gameplay such as "is the player hidden?".
----@param pos Vec A world point
----@return number amount 0 = none, 1 = full
+--- 0 is none and 1 is full; 0 without mist or outside its square. For "is the player hidden?".
+---@param pos Vec A world position (its height is not used)
+---@return number  The mist there, 0..1
+---@return number  The height of the ground the mist lies on there
 function mist.at(pos) end
 
---- For a game whose camera looks from far away, give the player's position every frame or whenever it moves. The square moves in whole cells, so the mist never swims.
----@param pos? Vec The centre; leave out to follow the camera
+--- For a game whose camera looks from far away, pass the player's position every frame. Without a position it follows the camera again.
+---@param pos? Vec The centre; left out, the camera
 function mist.focus(pos) end
 
---- A table about the mist as it is now.
----@return table info The mist now
+--- true: where the terrain is (terrain.create or terrain.stream) the mist lies on its hills and
+--- in its valleys; elsewhere on the flat `base` height. Each cell reads the ground once, as it
+--- comes into the mist's square, so call it again after sculpting the terrain.
+---@param on boolean true for the terrain, false for the flat base height
+function mist.ground(on) end
+
+--- pushes is 0 while you push when the pushes are above the mist or off its square.
+---@return table  The mist now
 function mist.info() end
 
---- Takes the mist away. mist.set brings it back from its resting pattern.
+--- mist.set brings it back from its resting pattern.
 function mist.off() end
 
---- Call it every frame for as long as the thing is there. The point must be inside the mist's height (up to the mist's thickness plus the radius above the ground), or nothing happens; so push at the feet or hips of a character, not at a camera above it. Nothing happens without mist.
+--- Call it every frame for as long as the thing is there, with how fast it moves: a walker at
+--- hip height, a ball where it is. A push only counts inside the mist: at most the mist's
+--- thickness plus the radius above the ground there. A push at the camera of a third-person
+--- game is above that and moves nothing; push at the character (mist.info().pushes says how
+--- many of the last frame's pushes reached the mist).
 ---@param pos Vec Where the thing is
----@param radius? number Metres (default 0.5)
----@param velocity? Vec Metres per second: a fast thing drags the mist along (default Vec(0, 0, 0))
+---@param radius? number Its size in metres (default 0.5)
+---@param velocity? Vec Metres per second; left out, it stands still and clears a hole
 function mist.push(pos, radius, velocity) end
 
---- The first call starts the mist with the defaults for every field left out. A new size starts the map again from the resting pattern.
----@param opts? {size?: integer, extent?: number, thickness?: number, density?: number, coverage?: number, patchSize?: number, drift?: number, refill?: number, drag?: number, push?: number, base?: number} The mist
----@return boolean ok Always true
+--- Fields left out keep their value (the defaults the first time). A new size or extent starts the map again.
+---@param opts? {thickness?: number, density?: number, coverage?: number, refill?: number, patchSize?: number, drift?: number, drag?: number, push?: number, base?: number, size?: number, extent?: number} The mist
+---@return boolean  true
 function mist.set(opts) end
 

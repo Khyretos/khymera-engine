@@ -19,6 +19,7 @@
 #include "kke/AnimRig.h"
 #include "kke/Mocap.h"
 #include "kke/Application.h"
+#include "kke/GroundMist.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
 #include "kke/ParticleLibrary.h"
@@ -42,6 +43,7 @@
 #endif
 
 #include <chrono>
+#include <functional>
 #include <set>
 
 #include <RmlUi/Core/Context.h>
@@ -2234,9 +2236,18 @@ void ScriptModule::bindWindow() {
             s.pushStrength = std::clamp(ScriptVM::fieldNumber(L, 1, "push", s.pushStrength), 0.0f, 10.0f);
             s.baseHeight = ScriptVM::fieldNumber(L, 1, "base", s.baseHeight);
         }
-        m_app->enableGroundMist(s);
+        GroundMist& mist = m_app->enableGroundMist(s);
+        if (m_mistOnTerrain) mist.setGround(mistGround());
         lua_pushboolean(L, 1);
         return 1;
+    });
+    // mist.ground(on): true lays the mist on the terrain's hills and valleys (terrain.create or
+    // terrain.stream) instead of the flat `base` height; false goes back to flat. Call it again
+    // after sculpting: each cell reads the ground once, as it comes into the mist's square.
+    vm.registerFunction("mist", "ground", [this](lua_State* L) {
+        m_mistOnTerrain = lua_toboolean(L, 1) != 0;
+        if (GroundMist* m = m_app->groundMist()) m->setGround(m_mistOnTerrain ? mistGround() : std::function<float(float, float)>());
+        return 0;
     });
     // mist.off(): no more mist.
     vm.registerFunction("mist", "off", [this](lua_State*) {
@@ -2250,11 +2261,14 @@ void ScriptModule::bindWindow() {
             m->push(ScriptVM::toVec3(L, 1), static_cast<float>(luaL_optnumber(L, 2, 0.5)), ScriptVM::toVec3(L, 3));
         return 0;
     });
-    // mist.at(pos) -> 0..1: how much mist stands there (0 without mist): "is the player hidden?".
+    // mist.at(pos) -> 0..1, ground: how much mist stands there (0 without mist): "is the player
+    // hidden?"; and the height of the ground it lies on there (the terrain's after mist.ground(true)).
     vm.registerFunction("mist", "at", [this](lua_State* L) {
         const glm::vec3 p = ScriptVM::toVec3(L, 1);
-        lua_pushnumber(L, m_app->groundMist() ? static_cast<lua_Number>(m_app->groundMist()->mistAt(p.x, p.z)) : 0.0);
-        return 1;
+        const GroundMist* m = m_app->groundMist();
+        lua_pushnumber(L, m ? static_cast<lua_Number>(m->mistAt(p.x, p.z)) : 0.0);
+        lua_pushnumber(L, m ? static_cast<lua_Number>(m->groundUnder(p.x, p.z)) : 0.0);
+        return 2;
     });
     // mist.focus([pos]): the mist's square stays centred on pos (the player, in a game whose camera
     // looks from far away); without pos it follows the camera again.
@@ -2263,12 +2277,16 @@ void ScriptModule::bindWindow() {
         else m_app->setGroundMistFocus(ScriptVM::toVec3(L, 1));
         return 0;
     });
-    // mist.info() -> {on, ms, size, extent}: ms is the last frame's cost on the CPU.
+    // mist.info() -> {on, ms, size, extent, pushes}: ms is the last frame's cost on the CPU; pushes is
+    // how many of the last frame's mist.push calls touched mist (0 while you push: they are above its
+    // top or off its square, so nothing moves).
     vm.registerFunction("mist", "info", [this](lua_State* L) {
         const GroundMist* m = m_app->groundMist();
-        lua_createtable(L, 0, 4);
+        lua_createtable(L, 0, 5);
         lua_pushboolean(L, m != nullptr);
         lua_setfield(L, -2, "on");
+        lua_pushinteger(L, m ? static_cast<lua_Integer>(m->pushesLanded()) : 0);
+        lua_setfield(L, -2, "pushes");
         lua_pushnumber(L, static_cast<lua_Number>(m_app->groundMistMs()));
         lua_setfield(L, -2, "ms");
         lua_pushinteger(L, m ? static_cast<lua_Integer>(m->settings().size) : 0);

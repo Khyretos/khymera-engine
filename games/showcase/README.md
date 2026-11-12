@@ -60,6 +60,8 @@ are read in `ShowcaseModule::init` unless noted:
 | `KKE_DEMO_GUNS=1` | At the firing range: takes the guns off the bench, knocks down plates with the rifle, breaks the glass, the plank and a stone wall, sets off the red barrels, switches to the pistol, throws a grenade. Logs every hit and blast |
 | `KKE_DEMO_DRIVE=1` | At the race track: gets in the red hatch and drives a lap of the oval (logs its progress and the lap time), then flies the plane from the airfield round four waypoints and dives it into the runway (the crash). `=2` skips the car |
 | `KKE_DEMO_NATURE=1` | In the nature park: takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow field and looks back at it |
+| `KKE_DEMO_WEATHER=<name>` | Starts with that weather instead of the clear day: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist`. `KKE_DEMO_MIST_AMOUNT=0..1` is the Mist amount row (0.75) |
+| `KKE_DEMO_MIST=1` | In the nature park's meadow, in the mist: a winding walk with the camera close behind and a little above, three balls thrown through the mist, a circle seen from above, then the axe and a tree felled into it. Twice a second it logs the mist at the character's feet against the mist left alone, and at the end `mist demo: done` or `mist demo: FAILED` (the mist did not part) |
 | `KKE_DEMO_PARKOUR=1` | In the parkour park: runs up the 3.6 m wall and climbs onto it, vaults over a thin wall from a hang, shimmies round the corner of the shimmy wall and leaps the gap, then runs the rooftops. Logs every move. `=2` starts at the hang vault, `=3` the shimmy, `=4` the rooftops |
 | `KKE_DEMO_BRIDGE=1` | Drops an iron ball on the yard glass, then rolls one into a crate, and logs how far the crates moved (FEMFX builds) |
 | `KKE_BRIDGE=0` | Turns the FEMFX-Jolt bridge off, to compare |
@@ -312,6 +314,43 @@ of which only the pressed ones are rebuilt (at most six a frame). Feet
 stamp an oval every stride, left then right; a car's wheels stamp where
 they touch. Snow falls round the camera there. Reset the world for fresh
 snow.
+
+### Weather and mist
+
+[Weather.cpp](Weather.cpp). The pause menu has a **Weather** row: Clear
+day (how the demo starts), Partly cloudy, Overcast, Rain, Storm, Fog and
+Mist. The six after the first are the engine's weather (`kke::Weather`,
+the same as Lua's `weather.set`): rain falls and wets the ground, a storm
+has lightning, and the clouds are the engine's 3D ones
+(`sky.cloudVolume`), drawn on the engine's own sky in the mood's colours.
+Players turn rain, wet ground and clouds down in Settings.
+
+**Mist** is the `misty_morning` mood plus low mist lying on the land
+(`kke::GroundMist`, docs/RENDERING_PRINCIPLES.md "Ground mist"). It opens
+round you as you walk, curls behind you and closes again in about ten
+seconds. The **Mist amount** row under it (0 to 1, 0.75 to start) is how
+much: more ground covered, thicker and harder to see through
+(`mistSettings`); 0 is none.
+
+What pushes the mist, every frame (`updateMist`): each player's body
+(yours, split screen's and the ones online) at the hips, crates and
+whatever you spawn, throw or carry, grenades, the cars at each axle, the
+plane on the ground and a tree coming down, along its trunk. Each is one
+`GroundMist::push(position, radius, velocity)`; things at rest push
+nothing, so the mist lies round a still crate. The mist lies on the
+terrain (`setGround` with `groundHeight`), so it fills the dips of the
+rolling ground. It needs the Vulkan renderer and one view: in split
+screen the fog grid is off, so the mist is not drawn there.
+
+For scripts the demo has Lua's `player.position()`, `player.facing()` and
+`player.teleport(pos)`, as the starter game has, so a recipe that pushes
+the mist where the player is (docs/cookbook/recipes/mist.lua) does so
+here too.
+
+`KKE_DEMO_MIST=1` is the look-check run (see the table at the top): it
+logs, twice a second, the mist at the character's feet against what would
+stand there left alone, and ends with `mist demo: done` when the mist
+parted in at least 8 of every 10 checks, else `mist demo: FAILED`.
 
 ### Spawning and carrying
 
@@ -1084,6 +1123,7 @@ Pitfalls the code shows:
 | [Guns.cpp](Guns.cpp) | Guns, grenades, explosions: firing, hits, synthesized sounds, effects, aiming arms |
 | [Online.cpp](Online.cpp), [NetEvents.h](NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KKE_DEMO_ONLINE` run |
 | [Parkour.cpp](Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KKE_DEMO_PARKOUR` run |
+| [Weather.cpp](Weather.cpp) | The pause menu's Weather and Mist amount rows, the ground mist and what pushes it, Lua's `player.*`, the `KKE_DEMO_MIST` run |
 | [Nature.cpp](Nature.cpp) | The nature park (trees, undergrowth, grass, wind), chopping trees and splitting logs, picking flowers, the snow field and its footprints, the `KKE_DEMO_NATURE` run |
 | [Vehicles.cpp](Vehicles.cpp) | The race track (oval, kerbs, cones, jump), three cars, the plane and its crash, getting in and out, the chase camera, lap times, the engine sound, the `KKE_DEMO_DRIVE` run |
 | [Range.cpp](Range.cpp) | The firing range: bench, plates, barrels, crates, dummies, FEMFX glass and walls, the `KKE_DEMO_GUNS` run |

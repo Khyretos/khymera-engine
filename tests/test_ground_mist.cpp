@@ -71,6 +71,40 @@ TEST(GroundMist, ThingsAboveTheMistDoNotPushIt) {
     EXPECT_NEAR(mist.mistAt(0.0f, 0.0f), before, 0.05f);
 }
 
+// pushesLanded(): how many of a frame's pushes touched mist. A game whose pushes are in the wrong
+// place (above the mist, as a third-person camera is) reads 0 and can say so.
+TEST(GroundMist, CountsThePushesThatReachIt) {
+    kke::GroundMist mist(blanket());
+    mist.follow(glm::vec3(0.0f));
+    mist.update(1.0f / 60.0f);
+    EXPECT_EQ(mist.pushesLanded(), 0u); // nothing pushed
+    mist.push(glm::vec3(0.0f, 0.9f, 0.0f), 0.6f);    // a walker's hips: in the mist
+    mist.push(glm::vec3(3.0f, 4.5f, 6.0f), 0.6f);    // a camera 4.5 m up: over it
+    mist.push(glm::vec3(500.0f, 0.9f, 0.0f), 0.6f);  // off the map
+    mist.update(1.0f / 60.0f);
+    EXPECT_EQ(mist.pushesLanded(), 1u);
+    mist.update(1.0f / 60.0f); // pushes last one frame
+    EXPECT_EQ(mist.pushesLanded(), 0u);
+}
+
+// On a hillside the mist lies on the slope: a walker on the hill parts it, though they are far
+// above the mist's flat base height.
+TEST(GroundMist, PartsOnAHillside) {
+    kke::GroundMist mist(blanket());
+    mist.setGround([](float x, float) { return 0.3f * x; }); // a slope: 3 m up at x = 10
+    mist.follow(glm::vec3(0.0f));
+    const float before = mist.mistAt(10.0f, 0.0f);
+    for (int f = 0; f < 90; ++f) {
+        mist.push(glm::vec3(10.0f, 3.0f + 0.9f, 0.0f), 0.6f); // hips, 0.9 m over the ground there
+        mist.update(1.0f / 60.0f);
+    }
+    EXPECT_EQ(mist.pushesLanded(), 1u);
+    EXPECT_LT(mist.mistAt(10.0f, 0.0f), before * 0.25f);
+    // The ground it lies on, as the game gave it (at the middle of the half-metre cell).
+    EXPECT_NEAR(mist.groundUnder(10.1f, 0.0f), 0.3f * 10.25f, 1e-4f);
+    EXPECT_FLOAT_EQ(mist.groundUnder(900.0f, 0.0f), 0.0f); // off the map: the base height
+}
+
 TEST(GroundMist, StaysInTheWorldWhileItFollows) {
     kke::GroundMist mist(blanket());
     mist.follow(glm::vec3(0.0f));

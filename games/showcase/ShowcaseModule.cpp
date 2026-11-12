@@ -254,6 +254,7 @@ void ShowcaseModule::init(kke::Application& app) {
     }
     if (const char* on = std::getenv("KKE_DEMO_ONLINE"); on && *on && *on != '0') m_demoOnline = 0.0f;
     if (const char* n = std::getenv("KKE_DEMO_NATURE"); n && *n && *n != '0') m_demoNature = 0.0f;
+    initWeather(); // KKE_DEMO_WEATHER, KKE_DEMO_MIST_AMOUNT, KKE_DEMO_MIST (Weather.cpp)
     if (const char* it = std::getenv("KKE_DEMO_ITEMS"); it && *it && *it != '0') {
         m_demoItems = 0.0f;
         m_demoItemsKeepOpen = *it == '2';
@@ -974,6 +975,7 @@ void ShowcaseModule::readActions(float dt) {
     // The axe in the right hand: the trigger swings it (Nature.cpp).
     bool chop = axeInHand() && fireOk && in.pressed("fire");
     if (m_demoNature >= 0.0f) updateNatureDemo(dt, chop);
+    if (m_demoMist >= 0.0f) updateMistDemo(dt, chop);
     if (chop) startChop();
     if (m_held.body != kke::RigidWorld::kNoBody) {
         // Holding something: the trigger throws it.
@@ -1159,6 +1161,14 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     {
         KKE_SHOWCASE_PART(m_app, "dummies and effects");
         updateDummies();
+    }
+    {
+        // The weather row, and whatever moves pushes the ground mist (Weather.cpp).
+        KKE_SHOWCASE_PART(m_app, "weather and mist");
+        updateMist(dt);
+    }
+    {
+        KKE_SHOWCASE_PART(m_app, "dummies and effects");
         updateEffects(dt);
     }
     if (m_lava) {
@@ -1587,6 +1597,7 @@ void ShowcaseModule::updateAvatars(float dt) {
         m.obstacleHeight = s.aux;
         m.wallSide = s.aux;
         animate(*a.anim, m, dt);
+        a.at = s.position;
         m_models->setTransform(a.instance, glm::rotate(glm::translate(glm::mat4(1.0f), s.position), glm::radians(m_modelYaw - s.yaw), glm::vec3(0, 1, 0)));
         if (std::vector<glm::mat4>* locals = m_models->boneLocals(a.instance)) kke::poseToLocals(a.anim->pose(), *locals);
     }

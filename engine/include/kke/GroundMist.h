@@ -82,10 +82,17 @@ public:
     // The mist at a world point, 0..1 (0 outside the map): for gameplay
     // ("is the player hidden?") and tests.
     float mistAt(float x, float z) const;
+    // The ground the mist lies on at a world point (baseHeight outside the map): with mistAt and
+    // thickness, "is their head above the mist?".
+    float groundUnder(float x, float z) const;
     // The resting pattern there at the current time, 0..1.
     float restAt(float x, float z) const;
     // How many fixed steps update() has run (for tests and replays).
     uint64_t steps() const { return m_steps; }
+    // How many of the last update's pushes touched mist (the rest were above
+    // its top, under the ground or off the map): 0 while things are being
+    // pushed means the pushes are in the wrong place.
+    uint32_t pushesLanded() const { return m_pushesLanded; }
 
 private:
     struct Push {
@@ -116,6 +123,7 @@ private:
     std::vector<Push> m_pushes;
     float m_time = 0.0f, m_carry = 0.0f;
     uint64_t m_steps = 0;
+    uint32_t m_pushesLanded = 0;
     bool m_placed = false; // follow() has put the map somewhere
 };
 

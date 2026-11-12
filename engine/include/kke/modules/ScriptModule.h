@@ -27,6 +27,7 @@
 #include "kke/modules/ModelModule.h"
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -375,6 +376,8 @@ private:
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
+    bool m_mistOnTerrain = false;             // mist.ground(true): the ground mist lies on the terrain
+    std::function<float(float, float)> mistGround(); // the terrain's height at (x, z), the mist's base height off it
     std::unique_ptr<ScriptWater> m_water;     // water.*
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)

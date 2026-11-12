@@ -843,6 +843,8 @@ void ShowcaseModule::batchNature() {
     if (!gi.empty()) m_grassBatch->upload(gv, gi);
 }
 
+glm::vec3 ShowcaseModule::chopBlockAt() const { return kChopBlock; }
+
 // KKE_DEMO_NATURE=1: the axe from the chopping block, a tree felled, a log
 // split, three flowers picked, a walk through the snow. Logs each step.
 void ShowcaseModule::updateNatureDemo(float dt, bool& chop) {

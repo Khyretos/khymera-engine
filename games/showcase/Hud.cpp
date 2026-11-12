@@ -85,6 +85,7 @@ void ShowcaseModule::buildPauseRows() {
     });
     m_shell->pauseRows().choice("Players on this screen", &m_playersChoice, { "1", "2", "3", "4" },
                                 [this] { setLocalPlayers(m_playersChoice + 1); });
+    buildWeatherRows(); // Weather, Mist amount (Weather.cpp)
     if (kke::dev::kEnabled)
         m_shell->pauseRows().toggle("Engine panels (F1)", &m_showPanels, [this] {
             for (kke::Module* p : m_panels) p->setUiVisible(m_showPanels);

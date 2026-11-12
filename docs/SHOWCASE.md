@@ -55,6 +55,16 @@ firewood, and pick flowers in the meadow. Up the mountain the **snow
 field** keeps every footprint and tyre track. See
 [games/showcase/README.md](../games/showcase/README.md#the-nature-park-and-the-snow-field).
 
+**Weather and mist.** The pause menu's Weather row changes the sky over
+the whole world: the clear day it starts with, partly cloudy, overcast,
+rain, a storm, fog, or Mist. Mist is low mist lying on the land that
+opens round you as you walk, curls behind you and closes again; balls,
+crates, cars and a falling tree push it too, and the Mist amount row
+under it says how much there is (0 is none). The nature park's meadow is
+a good place to walk in it. Players turn it down in Settings > Graphics
+("Ground mist"). See
+[games/showcase/README.md](../games/showcase/README.md#weather-and-mist).
+
 ## HUD and menu
 
 - The HUD (RmlUi, `ui/showcase_hud.rml`) shows what the character is
@@ -118,6 +128,8 @@ it is, is in [games/showcase/README.md](../games/showcase/README.md).
 | `KKE_DEMO_PARKOUR=1` | Wall climb, hang vault, shimmy round a corner and a leap, then the rooftops, in the parkour park (`=2`, `=3`, `=4` start later; `KKE_DEMO_PARKOUR_FREEZE=wallclimb`, `hangvault` or `shimmy` stops mid-move for a screenshot) |
 | `KKE_DEMO_ONLINE=1` | With `KKE_NET=host` on one copy and `KKE_NET=join:ADDRESS` on another: the guest asks the host for a crate, lifts it, carries it and throws it; both log what they see |
 | `KKE_DEMO_NATURE=1` | Takes the axe, fells a tree, splits a log, picks three flowers, then walks a trail through the snow and looks back at it |
+| `KKE_DEMO_WEATHER=mist` | Starts with that weather: `partly_cloudy`, `overcast`, `rain`, `storm`, `fog` or `mist` (`KKE_DEMO_MIST_AMOUNT=0..1`: how much mist) |
+| `KKE_DEMO_MIST=1` | In the nature park's meadow in the mist: a winding walk seen from close behind, three balls thrown through it, a circle seen from above, then a tree felled into it. Logs how far the mist parted at the character's feet |
 | `KKE_DEMO_BRIDGE=1` | Drops an iron ball on the yard's glass, then rolls one into a crate, and logs how far the crates moved |
 | `KKE_SPLIT=2..4`, `KKE_OVERHEAD=1` | Local split screen, and an overhead picture-in-picture view |
 | `KKE_MAIN_MENU=pause` | Opens the pause menu after 1.5 s (`KKE_MAIN_MENU=0`: no title screen) |
