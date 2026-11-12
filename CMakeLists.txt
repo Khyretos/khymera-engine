@@ -119,7 +119,7 @@ if(NOT Vulkan_FOUND)
     FetchContent_Declare(
         vulkan_headers
         GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
-        GIT_TAG        v1.3.290
+        GIT_TAG        vulkan-sdk-1.4.363.0
         GIT_SHALLOW    TRUE
     )
     FetchContent_MakeAvailable(vulkan_headers)
@@ -136,9 +136,11 @@ endif()
 FetchContent_Declare(
     volk
     GIT_REPOSITORY https://github.com/zeux/volk.git
-    # 1.4.304: first release whose cmake_minimum_required has a policy
-    # range, so CMake 4 doesn't warn "Compatibility with CMake < 3.10".
-    GIT_TAG        vulkan-sdk-1.4.304.0
+    # Same Vulkan SDK tag as Vulkan-Headers above and the vendored
+    # SPIRV-Cross (external/spirv-cross): move the three together.
+    # (Not older than 1.4.304: before it CMake 4 warns about volk's
+    # cmake_minimum_required.)
+    GIT_TAG        vulkan-sdk-1.4.363.0
     GIT_SHALLOW    TRUE
 )
 set(VOLK_STATIC_DEFINES "")
@@ -150,7 +152,7 @@ FetchContent_MakeAvailable(volk)
 FetchContent_Declare(
     vma
     GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
-    GIT_TAG        v3.1.0
+    GIT_TAG        v3.5.0
     GIT_SHALLOW    TRUE
     SYSTEM
 )

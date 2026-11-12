@@ -1,3 +1,6 @@
-SPIRV-Cross (Khronos Group), tag vulkan-sdk-1.4.304.0, commit ebe2aa0cd80f5eb5cd8a605da604cacf72205f3b.
+SPIRV-Cross (Khronos Group), tag vulkan-sdk-1.4.363.0, commit f11ba9f0b21ba8fc15153d50a2a1ae31ab1cf8f7.
 Only the GLSL back end and what it needs. Unchanged.
-Licence: Apache-2.0 (LICENSE); spirv.hpp and GLSL.std.450.h are MIT (LICENSES/MIT.txt).
+Kept on the same Vulkan SDK tag as volk and Vulkan-Headers (CMakeLists.txt).
+To update: copy the files of the same names from the new tag, then check every
+#include "..." in them still has its file here (1.4.363 added NonSemanticShaderDebugInfo100.h).
+Licence: Apache-2.0 (LICENSE); spirv.hpp, GLSL.std.450.h and NonSemanticShaderDebugInfo100.h are MIT (LICENSES/MIT.txt).
