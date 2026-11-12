@@ -63,7 +63,6 @@ private:
     std::vector<float> m_flash;      // per action: seconds of "just fired" highlight left
     bool m_capturing = false;
     std::string m_captureAction, m_captureHint, m_lastInput, m_status;
-    double m_devicesRefreshedAt = -1.0;
 };
 
 } // namespace kke_demo

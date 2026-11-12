@@ -175,7 +175,7 @@ private:
     float m_time = 0.0f, m_sceneTime = 0.0f, m_ballTimer = 0.0f;
     float m_tourTime = 0.0f; // since the scene was built (the tour's clock; m_sceneTime restarts on a drop)
     float m_windSpeed = 4.0f, m_windYaw = 0.35f;
-    bool m_gusts = true, m_tour = false, m_rain = true, m_showThreads = true;
+    bool m_gusts = true, m_tour = false, m_rain = true;
     int m_stressCount = 16, m_stressRes = 24;
     float m_pillowFill = 300.0f; // Pa, the bed's pillows (ClothDesc::fill)
     uint32_t m_rng = 0x2545f491u;

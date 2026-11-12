@@ -16,7 +16,7 @@
 
 namespace command_kit {
 
-HumanoidKit::HumanoidKit(kke::Application& app) : m_app(app) {
+HumanoidKit::HumanoidKit(kke::Application& app) {
     // The fallback body: a torso and a dark visor on the front (-Z).
     std::vector<kke::Vertex> v;
     std::vector<uint32_t> idx;

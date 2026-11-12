@@ -45,7 +45,6 @@ public:
 private:
     kke::ModelModule* m_models = nullptr;
     kke::HandRig m_hands[2];
-    kke::Application& m_app;
     kke::ModelModule::ModelId m_model = 0;
     kke::ModelData m_rig;
     std::unique_ptr<kke::AnimationSet> m_set;

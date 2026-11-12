@@ -155,7 +155,7 @@ private:
     int m_dragSub = 0;
     long m_holdRow = -1;
     Part m_holdPart = Part::Plus;
-    double m_holdSince = 0.0, m_holdNext = 0.0;
+    double m_holdNext = 0.0;
 };
 
 } // namespace kke_sandbox

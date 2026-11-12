@@ -167,7 +167,7 @@ const char* dogActName(DogAct act) {
 }
 
 DogBody::DogBody(kke::Application& app, kke::ModelModule& models, command_kit::Scenery& scenery)
-    : m_app(app), m_models(models), m_scenery(scenery) {
+    : m_models(models), m_scenery(scenery) {
     m_looks.resize(breeds().size());
     // No art: a brown block with a nose (facing +Z).
     std::vector<kke::Vertex> v;

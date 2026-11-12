@@ -130,7 +130,6 @@ private:
     void animatePug(const Frame& f, float dt, kke::Pose& pose);
     glm::mat4 modelMatrix(const Frame& f) const;
 
-    kke::Application& m_app;
     kke::ModelModule& m_models;
     command_kit::Scenery& m_scenery;
     std::vector<Look> m_looks; // by breed, loaded once each
@@ -149,7 +148,6 @@ private:
     int m_toSit = -1, m_fromSit = -1, m_toSleep = -1, m_fromSleep = -1, m_sitIdle = -1, m_sleepIdle = -1;
     int m_sitBark = -1, m_sitWag = -1, m_sitBeg = -1, m_sitYawn = -1;
     bool m_sitClipOnce = false; // the sitting clip playing is a one-off
-    int m_lean[2] = { -1, -1 }; // running round a bend: left, right
     DogAct m_act = DogAct::Move;
     float m_actTime = 0.0f;
     enum class Posture : uint8_t { Stand, Sitting, Sit, Rising, Lying, Lie, Waking } m_posture = Posture::Stand;

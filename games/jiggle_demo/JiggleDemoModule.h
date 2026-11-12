@@ -105,7 +105,6 @@ private:
     float m_jumpY = 0.0f, m_jumpV = 0.0f;
     bool m_airborne = false;
     float m_tourTime = 0.0f;
-    float m_radius = 1.3f;
     bool m_showPoints = false;
     bool m_showTwin = false;
     bool m_follow = true;
