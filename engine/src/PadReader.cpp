@@ -240,6 +240,7 @@ void PadReader::loop() {
         }
         m_readDone.notify_all();
         next += period;
+        // determinism: ok (paces the pad thread's reads; what it read reaches the game through the tick's input)
         const auto now = std::chrono::steady_clock::now();
         if (next < now) next = now; // a slow update: no burst of catch-up reads
         std::this_thread::sleep_until(next);
