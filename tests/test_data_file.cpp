@@ -84,6 +84,31 @@ nested: {a: [1, 2], b: {c: x}}
     EXPECT_EQ(fromYaml, expected) << fromYaml.dump(2);
 }
 
+// Decimal numbers in YAML: a number only when it reads back as written. The
+// same answers on every platform: Android's C++ library reads them through
+// another path (DataFile.cpp, no floating-point from_chars there).
+TEST(DataFile, YamlDecimalNumbersAreTheSameOnEveryPlatform) {
+    const json fromYaml = yaml(R"(
+half: 0.5
+negative: -0.25
+gravity: 9.81
+tiny: 1e-05
+big: 1e+30
+pi: 3.141592653589793
+padded: 2.50         # text: 2.5 would not write back as "2.50"
+bare: .5             # text for the same reason
+thousand: 1e3        # text: written back it would be 1000.0
+version: 1.10.2      # not a number at all
+huge: 1e999          # too big for a double: text
+)");
+    const json expected = json::parse(R"({
+        "half": 0.5, "negative": -0.25, "gravity": 9.81, "tiny": 1e-05, "big": 1e+30, "pi": 3.141592653589793,
+        "padded": "2.50", "bare": ".5", "thousand": "1e3", "version": "1.10.2", "huge": "1e999" })");
+    EXPECT_EQ(fromYaml, expected) << fromYaml.dump(2);
+    EXPECT_TRUE(fromYaml["gravity"].is_number_float());
+    EXPECT_TRUE(fromYaml["huge"].is_string());
+}
+
 TEST(DataFile, RoundTripsThroughBothFormats) {
     const json data = json::parse(R"({"s": "1.2", "t": "true", "e": "", "n": null, "i": -3, "d": 2.5, "b": false,
                                       "a": ["x: y", "- dash", "#hash"], "o": {"123": "key that looks like a number"}})");

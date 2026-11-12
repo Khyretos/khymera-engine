@@ -7,6 +7,7 @@
 #include <cctype>
 #include <charconv>
 #include <fstream>
+#include <locale>
 #include <mutex>
 #include <regex>
 #include <set>
@@ -52,8 +53,18 @@ json plainScalar(const std::string& s) {
     }
     if (std::regex_match(s, real)) {
         double d = 0.0;
+#if defined(__cpp_lib_to_chars) && !defined(KKE_TEST_NO_FLOAT_FROM_CHARS)
         const auto [end, ec] = std::from_chars(first, last, d);
-        if (ec == std::errc() && end == last) {
+        const bool read = ec == std::errc() && end == last;
+#else
+        // Android's libc++ (up to NDK r28) has no floating-point from_chars:
+        // a classic-locale stream instead, as in TiledMap.cpp and NodeGraph.cpp.
+        std::istringstream in(s);
+        in.imbue(std::locale::classic());
+        in >> d;
+        const bool read = !in.fail() && in.peek() == std::char_traits<char>::eof();
+#endif
+        if (read) {
             const json v = d;
             if (v.dump() == s) return v;
         }
