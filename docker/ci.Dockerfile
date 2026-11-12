@@ -48,7 +48,9 @@ RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/${NODE_VERSION}/node-
 
 # The same SDK packages the workflows used to install per run. NDK r28c only:
 # r27c's toolchain files ask for CMake < 3.10, which CMake 4 warns about, and
-# r29's clang 21 can't compile the fmt inside spdlog 1.14.
+# r29's clang 21 could not compile the fmt inside spdlog 1.14. spdlog is 1.17
+# (fmt 12.1) since 2026-11-12, so r29 can be tried: that is the next step of
+# task 102, with a new image.
 # SDK_PROXY_ARGS: only for a test build behind a proxy (sdkmanager's Java
 # ignores HTTPS_PROXY), e.g. --proxy=http --proxy_host=HOST --proxy_port=PORT.
 ARG SDK_PROXY_ARGS=""

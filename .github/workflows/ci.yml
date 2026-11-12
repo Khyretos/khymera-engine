@@ -287,7 +287,8 @@ jobs:
       - uses: actions/checkout@v5
 
       # r28c: r27c's toolchain files ask for CMake < 3.10, which CMake 4
-      # warns about; r29's clang 21 can't compile the fmt inside spdlog 1.14.
+      # warns about; r29's clang 21 could not compile the fmt inside spdlog
+      # 1.14 (spdlog is 1.17 now: r29 is the next step, with a new image).
       - name: Android NDK r28c and SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null

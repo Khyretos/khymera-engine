@@ -200,7 +200,7 @@ just "it compiles."
 | Default fonts | [Noto Sans + Noto Color Emoji](https://github.com/googlei18n/noto-fonts) (OFL-1.1), bundled at `assets/fonts/` | fallback every game gets even without loading its own, including verified-working color emoji; see "Default fonts" section |
 | Data/manifests | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | `game.json` manifests, the marketplace index — see "Game folder convention & marketplace" |
 | Testing | [GoogleTest](https://github.com/google/googletest) 1.15.2 | unit tests for pure-logic code — see "Test suite & coverage" |
-| Logging | [spdlog](https://github.com/gabime/spdlog) 1.14.1 | async, non-blocking, colored, formatted logging — see "Logging" |
+| Logging | [spdlog](https://github.com/gabime/spdlog) 1.17.0 | async, non-blocking, colored, formatted logging — see "Logging" |
 | Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `external/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KKE_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
 | Images       | [stb](https://github.com/nothings/stb)      | fetched, not consumed yet — no texture loading until there's a texture |
 | Scripting    | [Lua](https://www.lua.org) 5.5.1 (MIT), compiled as C++ | gameplay scripts, Garry's Mod-style hooks/timers, hot reload, sandboxed — see [SCRIPTING.md](SCRIPTING.md) |
