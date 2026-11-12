@@ -176,6 +176,7 @@ nav:
       - DLC and mods: MODDING.md
       - Asset folders and naming: ASSETS.md
       - Scenes: SCENES.md
+      - Demo coverage: DEMO_COVERAGE.md
       - The kke_demo showcase: SHOWCASE.md
       - Jiggle physics: JIGGLE.md
       - Auto-rigging a body: AUTO_RIG.md

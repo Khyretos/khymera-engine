@@ -1,0 +1,19 @@
+{
+  "hosted": {
+    "first_lua_game": { "host": "showcase", "with_host_files": true },
+    "two_d_demo": { "host": "template", "with_host_files": false }
+  },
+  "not_demos": {
+    "command_kit": "a library of shared code for platoon and pet_companion, not a program",
+    "cookbook": "the program that runs the docs/cookbook recipes one at a time; each recipe shows one function"
+  },
+  "stand_in": {
+    "audio_demo": { "anim": "the footsteps walker is a plain box (0.4 x 1.8 x 0.3 m) that slides back and forth" },
+    "biomes": { "clouds": "it has weather, but the clouds are the flat painted layer (sky.cloudVolume stays 0)" },
+    "cloth_demo": { "anim": "the Cape scene's runner is a set of capsules moved by code, with no clips" },
+    "racing": { "decals": "skid marks and pressed dents are the game's own strips and creases (Damage.cpp), not the engine's Decals and Dents" },
+    "rollback_fight": { "anim": "the fighters are eleven boxes each, posed from whole-number state so rollback stays exact" },
+    "two_d_demo": { "anim": "the hero is a 2D body moved by code (twod.body), with no clips" }
+  },
+  "not_applicable": {}
+}
