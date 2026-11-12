@@ -97,7 +97,9 @@ def compile_spirv(compiler, src, includes, defines, out):
     defs = [f"-D{k}={v}" for k, v in defines.items()]
     incs = [f"-I{i}" for i in includes]
     if "glslc" in name:
-        cmd = [compiler, "-fshader-stage=comp", "--target-env=vulkan1.2", "-O", *incs, *defs, "-o", out, src]
+        # No -O: glslc's optimizer strips the resource names the backend binds by (every name
+        # came out empty), and it is what glslangValidator below does, so both give the same tables.
+        cmd = [compiler, "-fshader-stage=comp", "--target-env=vulkan1.2", *incs, *defs, "-o", out, src]
     else:
         cmd = [compiler, "-V", "--target-env", "vulkan1.2", "-S", "comp", "-e", "main", *incs, *defs, "-o", out, src]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -111,6 +113,7 @@ def reflect(spirv):
     SDK's binding tables don't know some of those)."""
     words = struct.unpack(f"<{len(spirv) // 4}I", spirv)
     names, bindings, sets, types, consts, ptrs, variables, readonly = {}, {}, {}, {}, {}, {}, [], set()
+    readonly_members = {}  # struct id -> members marked NonWritable
     used, in_function = set(), False
     i = 5
     while i < len(words):
@@ -129,12 +132,14 @@ def reflect(spirv):
             sets[ins[1]] = ins[3]
         elif op == 71 and ins[2] == 24:  # NonWritable
             readonly.add(ins[1])
+        elif op == 72 and ins[3] == 24:  # OpMemberDecorate NonWritable: struct, member
+            readonly_members.setdefault(ins[1], set()).add(ins[2])
         elif op == 25:  # OpTypeImage: id, sampled type, dim, depth, arrayed, ms, sampled
             types[ins[1]] = ("image", ins[7] if ins[3] != 5 else 3)  # dim 5 = Buffer
         elif op == 26:  # OpTypeSampler
             types[ins[1]] = ("sampler", 0)
         elif op == 30:  # OpTypeStruct
-            types[ins[1]] = ("struct", 0)
+            types[ins[1]] = ("struct", count - 2)  # member count
         elif op == 28:  # OpTypeArray: id, element, length id
             types[ins[1]] = ("array", ins[2], ins[3])
         elif op == 29:  # OpTypeRuntimeArray
@@ -161,7 +166,10 @@ def reflect(spirv):
         if cls == 2 and kind[0] == "struct":  # Uniform
             out["ConstantBuffer"].append(entry)
         elif cls == 12 and kind[0] == "struct":  # StorageBuffer
-            out["SRVBuffer" if var in readonly else "UAVBuffer"].append(entry)
+            # A `readonly buffer`: glslang 15 marks the variable, older ones (glslang 14, the
+            # Android NDK's shaderc) mark every member of its block instead.
+            all_members = kind[1] > 0 and len(readonly_members.get(t, ())) == kind[1]
+            out["SRVBuffer" if var in readonly or all_members else "UAVBuffer"].append(entry)
         elif cls == 0 and kind[0] == "image":
             out["UAVTexture" if kind[1] == 2 else "SRVTexture"].append(entry)
         elif cls == 0 and kind[0] == "sampler":
@@ -181,6 +189,8 @@ MUST_BIND = {
 
 def check_must_bind(name, spirv):
     bound = {r[0] for kind in reflect(spirv).values() for r in kind}
+    if "" in bound:  # the backend binds by name: a compiler that strips names gives a pass that binds nothing
+        sys.exit(f"gen_permutations: {name}.glsl: the compiler left resources without a name (optimizing or stripping flags?)")
     missing = [r for r in MUST_BIND.get(name, []) if r not in bound]
     if missing:
         sys.exit(f"gen_permutations: {name}.glsl does not bind {', '.join(missing)} "

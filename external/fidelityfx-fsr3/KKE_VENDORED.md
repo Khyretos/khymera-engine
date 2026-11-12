@@ -36,7 +36,11 @@ radiance cache, DX12, the provider layer (`ffx_api.cpp`, `ffx_provider.h`,
 generation swapchain (Win32 threads and handles: kke presents the generated
 frame itself), the HLSL pass files, the samples and docs, and FidelityFX_SC
 (a Windows-only shader compiler): kke builds the permutation headers with
-glslang (`tools/fsr3/gen_permutations.py`).
+glslang (`tools/fsr3/gen_permutations.py`). Two compilers are
+supported and must give the same binding tables: glslangValidator (desktop,
+CI image) and glslc (the only one in the Android NDK). glslc runs without
+`-O`: its optimizer strips the resource names the backend binds by. The
+generator stops the build when a pass comes out with a nameless resource.
 
 ## Ours
 

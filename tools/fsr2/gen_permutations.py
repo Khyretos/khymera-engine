@@ -55,7 +55,8 @@ def compile_spirv(compiler, src, include, defines, out):
     name = os.path.basename(compiler)
     defs = [f"-D{k}={v}" for k, v in defines.items()]
     if "glslc" in name:
-        cmd = [compiler, "-fshader-stage=comp", "--target-env=vulkan1.1", "-O", "-I", include, *defs, "-o", out, src]
+        # No -O: glslc's optimizer strips the resource names the backend binds by.
+        cmd = [compiler, "-fshader-stage=comp", "--target-env=vulkan1.1", "-I", include, *defs, "-o", out, src]
     else:
         cmd = [compiler, "-V", "--target-env", "vulkan1.1", "-S", "comp", "-e", "main", "-I" + include, *defs, "-o", out, src]
     r = subprocess.run(cmd, capture_output=True, text=True)
