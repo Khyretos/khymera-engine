@@ -57,6 +57,12 @@ A game that wants the same world every time (a daily challenge, a level
 seed shared with friends) can set `ScriptVM::Limits::randomSeed`, or call
 `math.randomseed(levelSeed)` itself.
 
+The order `pairs()` walks a table with string keys follows the same seed
+since Lua 5.5 (the engine hands Lua the seed for its string hashing; Lua 5.4
+made one up from the clock). Same seed, same order. It is still not an order
+to build a simulation on: a different seed, or keys that are tables or
+userdata, change it. Where the order matters, keep a list or sort the keys.
+
 ## C++: kke::Rng
 
 `kke::Rng` (PCG32) is the generator for simulation code. It gives the same

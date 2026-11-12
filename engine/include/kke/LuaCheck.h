@@ -17,7 +17,7 @@ namespace kke {
 // script before it runs, for the editor (squiggles, Problems, hover tips),
 // for tools/lua_check and for CI.
 //
-// - Syntax, with Lua 5.4's own parser, so "it checks" means "it loads".
+// - Syntax, with Lua 5.5's own parser, so "it checks" means "it loads".
 // - The engine API from the documented index (api/kke_lua_api.json, made by
 //   tools/api_index/lua_index.py): unknown tables and functions (with "did
 //   you mean"), too few or too many arguments, unknown hook names,

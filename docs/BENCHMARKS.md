@@ -147,6 +147,7 @@ deterministic, and that's a bug.
 | `audio_mix_32_voices` | 10 ms of output with 32 spatial voices and reverb; under 10 ms is real time |
 | `impact_synth_8_materials` | Synthesizing one impact sound for each default material |
 | `lua_think_50_hooks` | One `Think` hook fanned out to 50 Lua handlers |
+| `lua_script_work` | The Lua interpreter on everyday script work: 300 things with fields stepped through a method, sorted, counted and written into a line of text, in one hook. The number to compare when Lua is updated |
 | `net_snapshot_256_bodies` | Bit-packing and unpacking a 256-body network snapshot |
 
 Cases for code that needs Jolt or Lua are left out of builds without them.

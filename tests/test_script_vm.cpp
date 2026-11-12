@@ -862,6 +862,49 @@ TEST(ScriptVM, MathRandomRepeatsForTheSameSeed) {
     EXPECT_NE(first, randomDraws(c, kTenDraws));
 }
 
+TEST(ScriptVM, RunsLua55) {
+    ScriptVM vm;
+    ASSERT_TRUE(vm.runString("version = _VERSION\n"
+                             "global function sum(...parts)\n"
+                             "    local <const> n = #parts\n"
+                             "    local s = 0\n"
+                             "    for i = 1, n do s = s + parts[i] end\n"
+                             "    return s\n"
+                             "end\n"
+                             "global six = sum(1, 2, 3)\n"))
+        << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(globalString(vm, "version"), "Lua 5.5");
+    EXPECT_EQ(globalNumber(vm, "six"), 6.0);
+    // After a declaration, a name that was not declared is refused at load: a typo never runs.
+    EXPECT_FALSE(vm.runString("global lives = 3\nlivs = 2", "typo.lua"));
+    ASSERT_FALSE(vm.errors().empty());
+    EXPECT_NE(vm.errors().back().message.find("'livs' not declared"), std::string::npos) << vm.errors().back().message;
+    // The loop variable is read-only since 5.5: the script does not load.
+    EXPECT_FALSE(vm.runString("for i = 1, 3 do i = i + 1 end", "loop.lua"));
+    ASSERT_FALSE(vm.errors().empty());
+    EXPECT_NE(vm.errors().back().message.find("const variable 'i'"), std::string::npos) << vm.errors().back().message;
+    // `global` is still an ordinary name where it does not start a declaration.
+    EXPECT_TRUE(vm.runString("local global = 5\nfive = global"));
+    EXPECT_EQ(globalNumber(vm, "five"), 5.0);
+}
+
+TEST(ScriptVM, PairsOrderOverStringKeysRepeatsForTheSameSeed) {
+    // Lua 5.5 takes the seed of its string hashing from the host: ours comes
+    // from the engine seed, so the walk order is the same run after run.
+    const char* code = "local t = {}\n"
+                       "for i = 1, 40 do t['key_' .. i * 7919] = i end\n"
+                       "draws = ''\n"
+                       "for k in pairs(t) do draws = draws .. k .. ',' end";
+    ScriptVM::Limits lim;
+    lim.randomSeed = 42;
+    ScriptVM a(lim), b(lim);
+    ASSERT_TRUE(a.runString(code));
+    ASSERT_TRUE(b.runString(code));
+    const std::string first = globalString(a, "draws");
+    EXPECT_FALSE(first.empty());
+    EXPECT_EQ(first, globalString(b, "draws"));
+}
+
 TEST(ScriptVM, MathRandomFollowsTheSessionSeed) {
     setSessionSeed(1234);
     ScriptVM a, b;

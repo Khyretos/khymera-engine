@@ -301,6 +301,59 @@ TEST(LuaCheck, Tokens) {
     EXPECT_EQ(bad.front().kind, LuaTokenKind::Keyword);
 }
 
+TEST(LuaCheck, ReadsLua55Syntax) {
+    // What Lua 5.5 added: global declarations, an attribute in front of the
+    // names, a named vararg. The checker reads them as Lua does (no K000, the
+    // "checker can't read this" note, and no K001).
+    const char* code = "global score <const>, lives = 0, 3\n"
+                       "global <const> print, select\n"
+                       "global function total(...parts)\n"
+                       "    local <const> a, b = parts[1], select('#', ...)\n"
+                       "    return a + b + score + lives\n"
+                       "end\n"
+                       "print(total(1, 2))\n";
+    auto ds = check(code);
+    EXPECT_EQ(find(ds, "K000"), nullptr) << dump(ds);
+    EXPECT_EQ(find(ds, "K001"), nullptr) << dump(ds);
+    for (const Diagnostic& d : ds) EXPECT_NE(d.severity, Severity::Error) << dump(ds);
+    // The named vararg is a local like any argument: unused, it is reported.
+    ds = check("local function f(...rest) return 1 end\nprint(f())\n");
+    ASSERT_EQ(ds.size(), 1u) << dump(ds);
+    EXPECT_EQ(ds[0].code, "L212");
+    EXPECT_NE(ds[0].message.find("rest"), std::string::npos) << dump(ds);
+    ds = check("local function f(...rest) return rest.n, ... end\nprint(f())\n");
+    EXPECT_TRUE(ds.empty()) << dump(ds);
+    // A typo is still caught after a declaration.
+    ds = check("global lives = 3\nprnt(lives)\n");
+    EXPECT_NE(find(ds, "L113", 2), nullptr) << dump(ds);
+    // `global` stays usable as a name in old scripts (Lua's default build).
+    ds = check("local global = 1\nlocal t = {global = global}\nprint(t.global, global)\n");
+    EXPECT_TRUE(ds.empty()) << dump(ds);
+}
+
+TEST(LuaCheck, Lua55RejectsAssigningToALoopVariable) {
+    // New in Lua 5.5: the loop variable is read-only. Lua's own message, on the line.
+    const auto ds = check("for i = 1, 3 do\n    i = i + 1\n    print(i)\nend\n");
+    const Diagnostic* d = find(ds, "K001");
+    ASSERT_NE(d, nullptr) << dump(ds);
+    EXPECT_EQ(d->range.line, 2);
+    EXPECT_NE(d->message.find("const variable 'i'"), std::string::npos) << d->message;
+}
+
+TEST(LuaCheck, GlobalIsAKeywordOnlyInADeclaration) {
+    const auto toks = luaTokens("global score = 0\nlocal global = score\nprint(global)\n");
+    auto at = [&](int line, int col) -> LuaToken {
+        for (const LuaToken& t : toks)
+            if (t.line == line && t.col == col) return t;
+        ADD_FAILURE() << "no token at " << line << ":" << col;
+        return {};
+    };
+    EXPECT_EQ(at(1, 1).kind, LuaTokenKind::Keyword);
+    EXPECT_EQ(at(1, 8).kind, LuaTokenKind::Global);
+    EXPECT_EQ(at(2, 7).kind, LuaTokenKind::Local);
+    EXPECT_EQ(at(3, 7).kind, LuaTokenKind::Local);
+}
+
 TEST(LuaCheck, HoverTextAndCodes) {
     const std::string h = defaultLuaChecker().hoverText("lua:Vec");
     EXPECT_NE(h.find("Vec("), std::string::npos) << h;

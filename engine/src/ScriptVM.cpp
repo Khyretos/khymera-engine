@@ -314,7 +314,15 @@ int trampoline(lua_State* L) {
 ScriptVM::ScriptVM() : ScriptVM(Limits{}) {}
 
 ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
-    m_L = lua_newstate(allocate, this);
+    // math.random starts from the engine's seed, never Lua's clock-based one.
+    m_randomSeed = m_limits.randomSeed ? *m_limits.randomSeed : deriveSeed(sessionSeed(), "lua");
+    // Lua 5.5 takes the seed of its string hashing from the host (5.4 made one
+    // up from the clock and addresses). It comes from the same series, so the
+    // order pairs() walks string keys in is the same for the same seed, run
+    // after run and in a replay. (Keys that are tables or userdata still hash
+    // by address: sort, or keep a list, where the order matters.)
+    const auto hashSeed = static_cast<unsigned>(splitmix64(m_randomSeed ^ 0x6c75612e68617368ull) >> 32); // "lua.hash"
+    m_L = lua_newstate(allocate, this, hashSeed);
     if (!m_L) return;
 
     // The safe standard libraries only.
@@ -324,8 +332,6 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
         luaL_requiref(m_L, l.name, l.func, 1);
         lua_pop(m_L, 1);
     }
-    // math.random starts from the engine's seed, never Lua's clock-based one.
-    m_randomSeed = m_limits.randomSeed ? *m_limits.randomSeed : deriveSeed(sessionSeed(), "lua");
     lua_getglobal(m_L, LUA_MATHLIBNAME);
     lua_getfield(m_L, -1, "randomseed");
     lua_pushvalue(m_L, -1);

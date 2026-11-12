@@ -744,6 +744,44 @@ std::vector<Case> makeCases() {
             return double(vm->errors().size());
         });
     } });
+
+    // The interpreter itself, on what gameplay scripts do all day: tables
+    // of things with fields, a method call each, a sort, a little text.
+    // This is the number to watch when Lua is updated.
+    cases.push_back({ "lua_script_work", "Lua: 300 scripted things updated, sorted and summed up in one hook", 400, [] {
+        auto vm = std::make_shared<kke::ScriptVM>();
+        vm->runString(R"(
+            local Thing = {}
+            Thing.__index = Thing
+            function Thing:step(dt)
+                self.x = self.x + self.vx * dt
+                self.y = self.y + self.vy * dt
+                if self.x < 0 or self.x > 100 then self.vx = -self.vx end
+                if self.y < 0 or self.y > 100 then self.vy = -self.vy end
+            end
+            local things = {}
+            for i = 1, 300 do
+                things[i] = setmetatable({ x = (i * 37) % 100, y = (i * 61) % 100, vx = (i % 7) - 3, vy = (i % 5) - 2,
+                                           name = "thing" .. i }, Thing)
+            end
+            local function byX(a, b) return a.x < b.x end
+            hook.Add("Think", "work", function(dt)
+                for _, t in ipairs(things) do t:step(dt) end
+                table.sort(things, byX)
+                local near, names = 0, {}
+                for i, t in ipairs(things) do
+                    if t.x * t.x + t.y * t.y < 2500 then near = near + 1 end
+                    if i <= 10 then names[#names + 1] = t.name end
+                end
+                label = string.format("%d near: %s", near, table.concat(names, ","))
+            end)
+        )",
+                      "bench");
+        return std::function<double()>([vm] {
+            vm->callHook("Think", 1.0 / 60.0);
+            return double(vm->errors().size());
+        });
+    } });
 #endif
 
     // A network snapshot of 256 bodies (position, rotation, velocity),

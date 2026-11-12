@@ -830,6 +830,18 @@ tokens_of = function(src, chstate)
          start = next_start
       end
    end
+   -- Lua 5.5: `global` is a keyword only where it starts a declaration
+   -- (`global x`, `global <const> *`, `global function f`); anywhere else it
+   -- is still a name. A use as a variable is in kind_at already.
+   local function starts_global_declaration(prev_token)
+      if prev_token == "." or prev_token == ":" then return false end
+      local l, o = state.line, state.offset
+      local nxt
+      repeat nxt = lexer.next_token(state) until nxt ~= "short_comment" and nxt ~= "long_comment"
+      state.line, state.offset = l, o
+      return nxt == "<" or nxt == "name" or nxt == "*" or nxt == "function"
+   end
+   local prev_token
    while true do
       local token, value, line, offset, err_end = lexer.next_token(state)
       if not token then
@@ -841,6 +853,7 @@ tokens_of = function(src, chstate)
       local kind, id
       if token == "name" then
          kind, id = kind_at[offset] or "name", id_at[offset]
+         if kind == "name" and value == "global" and starts_global_declaration(prev_token) then kind = "keyword" end
       elseif KEYWORD_TOKENS[token] then
          kind = "keyword"
       elseif token == "string" then
@@ -854,7 +867,7 @@ tokens_of = function(src, chstate)
          kind = "operator"
       end
       emit(line, offset, end_offset, kind, id)
-      local _ = value
+      if kind ~= "comment" then prev_token = token end
    end
    return out
 end

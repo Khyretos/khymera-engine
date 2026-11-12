@@ -40,7 +40,7 @@ from there.
 | **Audio** | 3D sound, occlusion, synthesized impact sounds, a sound visualizer for deaf and hard-of-hearing players |
 | **Input** | Rebindable actions for keyboard, mouse, gamepads, HOTAS and twin sticks |
 | **Networking** | Host/join over ENet, LAN discovery, server-authoritative physics |
-| **Scripting** | Lua 5.4, Garry's Mod-style hooks and timers, hot reload, sandboxed |
+| **Scripting** | Lua 5.5, Garry's Mod-style hooks and timers, hot reload, sandboxed |
 
 What is solid, partial or not started yet, system by system, is in the
 [roadmap](../ROADMAP.md); known defects are in [BUGS.md](../BUGS.md).

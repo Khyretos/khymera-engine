@@ -429,7 +429,17 @@ local function parse_function(state, function_range)
          if state.token == "name" then
             args[#args + 1] = parse_id(state)
          elseif state.token == "..." then
-            args[#args + 1] = simple_expressions["..."](state)
+            local dots = simple_expressions["..."](state)
+
+            -- KKE: Lua 5.5 named vararg, `function f(...name)`: the name is one more local.
+            -- The "..." then has no position, like the implicit one of the main chunk: with the
+            -- name there to use, an unused "..." is not worth a warning.
+            if state.token == "name" then
+               args[#args + 1] = parse_id(state)
+               dots = {tag = "Dots", "..."}
+            end
+
+            args[#args + 1] = dots
             break
          else
             parse_error(state, "expected argument")
@@ -798,6 +808,74 @@ statements["function"] = function(state)
    return new_inner_node(start_range, function_node, "Set", {{lhs}, {function_node}})
 end
 
+-- KKE: skips a variable attribute, `<const>` or `<close>`, when there is one.
+local function skip_attribute(state)
+   if state.token == "<" then
+      skip_token(state)
+      check_name(state)
+      skip_token(state)
+      check_and_skip_token(state, ">")
+   end
+end
+
+-- KKE: Lua 5.5 global declarations. `global` is an ordinary name to the lexer, as in Lua built
+-- with LUA_COMPAT_GLOBAL (the default); it starts a declaration when `<`, a name, `*` or `function` follows.
+local function peek_token(state)
+   local lexer_state = state.lexer
+   local line, offset = lexer_state.line, lexer_state.offset
+   local token
+
+   repeat
+      token = lexer.next_token(lexer_state)
+   until token ~= "short_comment" and token ~= "long_comment"
+
+   lexer_state.line, lexer_state.offset = line, offset
+   return token
+end
+
+local global_followers = utils.array_to_set({"<", "name", "*", "function"})
+
+local function at_global_declaration(state)
+   return state.token == "name" and state.token_value == "global" and global_followers[peek_token(state)]
+end
+
+-- Returns a "Set" node for `global function f` and `global a, b = ...`: to the checks they are an
+-- assignment to globals. A declaration without a value (`global a`, `global *`) gives no node.
+local function parse_global(state)
+   local start_range = copy_range(state)
+   -- Skip "global".
+   skip_token(state)
+
+   if state.token == "function" then
+      local function_range = copy_range(state)
+      -- Skip "function".
+      skip_token(state)
+      local var = parse_id(state)
+      local function_node = parse_function(state, function_range)
+      return new_inner_node(start_range, function_node, "Set", {{var}, {function_node}})
+   end
+
+   skip_attribute(state)
+
+   if test_and_skip_token(state, "*") then
+      return nil
+   end
+
+   local lhs = {}
+
+   repeat
+      lhs[#lhs + 1] = parse_id(state)
+      skip_attribute(state)
+   until not test_and_skip_token(state, ",")
+
+   if test_and_skip_token(state, "=") then
+      local rhs = parse_expression_list(state)
+      return new_inner_node(start_range, rhs[#rhs], "Set", {lhs, rhs})
+   end
+
+   return nil
+end
+
 statements["local"] = function(state)
    local start_range = copy_range(state)
    -- Skip "local".
@@ -817,17 +895,13 @@ statements["local"] = function(state)
    local lhs = {}
    local rhs
 
+   -- KKE: Lua 5.5 attribute in front of the names, `local <const> a, b`.
+   skip_attribute(state)
+
    repeat
       lhs[#lhs + 1] = parse_id(state)
-
-      -- Check if a Lua 5.4 attribute is present
-      if state.token == "<" then
-         -- For now, just consume and ignore it.
-         skip_token(state)
-         check_name(state)
-         skip_token(state)
-         check_and_skip_token(state, ">")
-      end
+      -- Check if a Lua 5.4 attribute is present. For now, just consume and ignore it.
+      skip_attribute(state)
    until not test_and_skip_token(state, ",")
 
    if test_and_skip_token(state, "=") then
@@ -941,6 +1015,10 @@ local function parse_expression_statement(state)
 end
 
 local function parse_statement(state)
+   if at_global_declaration(state) then
+      return parse_global(state)
+   end
+
    return (statements[state.token] or parse_expression_statement)(state)
 end
 
@@ -973,9 +1051,10 @@ function parse_block(state, opening_token_range, opening_token, block)
 
          local statement = parse_statement(state)
          after_statement = true
+         -- KKE: a Lua 5.5 global declaration without a value gives no statement.
          block[#block + 1] = statement
 
-         if statement.tag == "Return" then
+         if statement and statement.tag == "Return" then
             -- "return" must be the last statement.
             -- However, one ";" after it is allowed.
             test_and_skip_token(state, ";")

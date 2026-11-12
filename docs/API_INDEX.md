@@ -118,8 +118,10 @@ A table whose docs are still being written has `review: draft`. Draft entries ar
 `api/lua/` is a LuaCATS library. To use it in VS Code or Neovim, point lua-language-server at it:
 
 ```json
-{ "workspace.library": ["<engine>/api/lua"], "runtime.version": "Lua 5.4" }
+{ "workspace.library": ["<engine>/api/lua"], "runtime.version": "Lua 5.5" }
 ```
+
+The engine runs Lua 5.5. A lua-language-server from before it knew 5.5 refuses that value: write `"Lua 5.4"` there, the engine API reads the same.
 
 That gives autocomplete, hover docs, parameter hints and type warnings for every engine table, hook name (`HookName`) and `Vec`.
 

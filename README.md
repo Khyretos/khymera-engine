@@ -39,7 +39,7 @@ running on a single-core minimum spec.
 | **Audio** | miniaudio output, own mixer, 3D sound, occlusion, synthesized impact sounds, a sound visualizer for deaf and hard-of-hearing players |
 | **Input** | Rebindable actions for keyboard, mouse, gamepads (paddles, gyro), HOTAS and twin sticks, with hold/tap/double-tap/toggle triggers and chords |
 | **Networking** | Host/join over ENet, LAN discovery, server-authoritative physics, lag/jitter/loss simulation |
-| **Scripting** | Lua 5.4, Garry's Mod-style hooks and timers, hot reload, sandboxed |
+| **Scripting** | Lua 5.5, Garry's Mod-style hooks and timers, hot reload, sandboxed |
 | **Content** | `game.json` manifests, a marketplace index, level save/load, an asset catalog for Synty-style packs |
 
 What is solid, partial or not started yet, system by system:

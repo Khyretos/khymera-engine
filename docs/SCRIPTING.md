@@ -607,9 +607,39 @@ for _, key in ipairs(store.keys("player.")) do print(key) end   -- names startin
 - **Net messages** are checked on arrival: a damaged or oversized message
   is dropped with a warning, never decoded into something half-built.
 
+## Lua 5.5: what changed for script writers
+
+The engine moved from Lua 5.4 to 5.5 (5.5.1). Scripts written for 5.4 run as
+they are, with one exception that Lua itself now refuses:
+
+- **The loop variable is read-only.** `for i = 1, 10 do i = i + 1 end` no
+  longer loads ("attempt to assign to const variable 'i'"); the checker
+  reports it as K001 on the line. Copy it first: `local n = i`.
+
+New things a script may use:
+
+- **`global` declarations.** `global score = 0`, `global function reset()`,
+  `global <const> print, pairs`. Once a script declares a global, Lua
+  refuses every name it did not declare, so a typo is caught when the
+  script loads, not when the line runs. `global *` switches that back off.
+  A script's globals are still its own (see "Using it"); `shared` is the
+  way to another script.
+- **`global` as a name.** The engine builds Lua the way lua.org ships it
+  (`LUA_COMPAT_GLOBAL` on): `global` is a keyword only where it starts a
+  declaration, so an old script with a variable called `global` still
+  runs. Do not name new things `global`: a later Lua reserves the word.
+- **An attribute for a whole list**: `local <const> a, b = 1, 2`.
+- **A named vararg**: `function f(...args)` gives the extra arguments as
+  the table `args` (`args.n` is the count).
+
+Smaller changes: `collectgarbage("incremental"/"generational")` no longer
+take tuning numbers (use `collectgarbage("param", name, value)`), a chain of
+`__call` metamethods stops at 15, and an error raised with `nil` arrives as
+a string. No engine script or example used any of these.
+
 ## Why it's built this way
 
-- **Lua 5.4** (MIT): small, fast, embeddable, and what Roblox (Luau) and
+- **Lua 5.5** (MIT): small, fast, embeddable, and what Roblox (Luau) and
   Garry's Mod creators already know.
 - **Compiled as C++**, so a Lua error raised inside a C++ binding unwinds
   C++ objects properly instead of `longjmp`-ing over them.

@@ -34,7 +34,7 @@ endif()
 # Options — every "lego piece" can be toggled independently.
 # ---------------------------------------------------------------------------
 option(KKE_ENABLE_VALIDATION "Enable Vulkan validation layers in debug" ON)
-option(ENGINE_ENABLE_LUA "Lua 5.4 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
+option(ENGINE_ENABLE_LUA "Lua 5.5 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
 option(KKE_ENABLE_NET "Networking over ENet (MIT): kke::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 150 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
@@ -722,7 +722,7 @@ if(KKE_ENABLE_TESTS)
 endif()
 
 # ---------------------------------------------------------------------------
-# Lua 5.4 — gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md).
+# Lua 5.5 — gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md).
 # MIT licensed, ~30 C files. Compiled as C++ on purpose: Lua then raises
 # errors as C++ exceptions instead of longjmp, so an error thrown inside
 # an engine binding unwinds its C++ objects properly.
@@ -730,8 +730,8 @@ endif()
 if(ENGINE_ENABLE_LUA)
     FetchContent_Declare(
         lua
-        URL https://www.lua.org/ftp/lua-5.4.7.tar.gz
-        URL_HASH SHA256=9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30
+        URL https://www.lua.org/ftp/lua-5.5.1.tar.gz
+        URL_HASH SHA256=1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     )
     FetchContent_MakeAvailable(lua)

@@ -107,7 +107,7 @@ Names get their kinds from the same scope analysis the checker uses. A local `ph
 
 ## Where the rules come from
 
-- **Syntax** uses Lua 5.4's own parser, so "it checks" means "it loads". luacheck's parser gives the better position and names the block that is not closed.
+- **Syntax** uses Lua 5.5's own parser, so "it checks" means "it loads". luacheck's parser gives the better position and names the block that is not closed. What Lua 5.5 added (`global` declarations, `local <const> a, b`, `function f(...args)`) is read by both; assigning to a `for` loop variable, which 5.5 refuses, is a K001.
 - **The engine API** comes from the documented index, `api/kke_lua_api.json`, which `tools/api_index/lua_index.py` makes from `docs/api/lua/*.yaml` and the bindings themselves (see [API_INDEX.md](API_INDEX.md)). Argument counts are checked only for functions whose docs have been reviewed. Drafts guess their arguments from the C++, and a guess is not enough to call a call wrong.
 - **luacheck** handles the usual slips. It is MIT licensed, by Peter Melnichenko and the lunarmodules contributors, and kept in `external/luacheck` (see [DEPENDENCIES.md](DEPENDENCIES.md)). Its codes keep their numbers with an `L` in front, and its documentation explains each one: <https://luacheck.readthedocs.io/en/stable/warnings.html>.
 - **The engine's own rules** (K codes) live in `engine/src/lua_check/kke_check.lua`. That is Lua, so a new rule is a few lines of Lua plus a test in `tests/test_lua_check.cpp`.
