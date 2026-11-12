@@ -36,7 +36,7 @@ endif()
 option(KKE_ENABLE_VALIDATION "Enable Vulkan validation layers in debug" ON)
 option(ENGINE_ENABLE_LUA "Lua 5.5 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
 option(KKE_ENABLE_NET "Networking over ENet (MIT): kke::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
-option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 150 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
+option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 180 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
 # transport (joining only) and leaves out ENet, servers and the games
 # that need them (docs/WEB.md "Online play").
@@ -1002,14 +1002,16 @@ if(KKE_ENABLE_STEAM_AUDIO)
     endif()
     FetchContent_Declare(
         steamaudio
-        URL      https://github.com/ValveSoftware/steam-audio/releases/download/v4.6.1/steamaudio_4.6.1.zip
-        URL_HASH SHA256=e9c56314f1066f631f193b0cb0ad886bd32daa3a9758b39c25a614ca453149a7
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        URL      https://github.com/ValveSoftware/steam-audio/releases/download/v4.8.1/steamaudio_4.8.1.zip
+        URL_HASH SHA256=4a0aa5ec1176f38f0b0993a37c2259d9e86f27e22d5e24f83ec4c3cb9a1d5449
+        # FALSE: the files get the time of extraction, so a version change
+        # here is seen by the build (the copy of libphonon below, the tests).
+        DOWNLOAD_EXTRACT_TIMESTAMP FALSE
     )
     FetchContent_MakeAvailable(steamaudio)
     set(_kke_sa_license ${steamaudio_SOURCE_DIR}/LICENSE.md)
     if(NOT EXISTS ${_kke_sa_license})
-        file(DOWNLOAD https://raw.githubusercontent.com/ValveSoftware/steam-audio/v4.6.1/LICENSE.md ${_kke_sa_license}
+        file(DOWNLOAD https://raw.githubusercontent.com/ValveSoftware/steam-audio/v4.8.1/LICENSE.md ${_kke_sa_license}
              EXPECTED_HASH SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 STATUS _kke_sa_status)
         list(GET _kke_sa_status 0 _kke_sa_code)
         if(NOT _kke_sa_code EQUAL 0)

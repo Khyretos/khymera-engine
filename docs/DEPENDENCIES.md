@@ -113,7 +113,7 @@ Each one is a CMake option; the default is in brackets.
 | hiredis | `hiredis` | v1.2.0 | `KKE_ENABLE_VALKEY` [on] | Storage on a Valkey/Redis server | BSD-3-Clause | Keep the notice; no endorsement |
 | libpq | `PostgreSQL` | the system's (`libpq-dev`, `libpq5`) | `KKE_ENABLE_POSTGRES` [off] | Storage in PostgreSQL | PostgreSQL License (MIT-like) | Keep the notice. Linked from the system, not bundled |
 | AMD FEMFX (our fork, vendored) | `FEMFX` | v0.1.0 + KKE changes ([KKE_FORK.md](../external/FEMFX/KKE_FORK.md)) | `KKE_ENABLE_FEMFX` [off; on in releases] | Soft bodies, melting, fracture | MIT; contains Sony's vector-maths library under BSD-3-Clause (`NOTICES.txt`) | Keep both notices |
-| Steam Audio | `steamaudio`, `ValveSoftware/steam-audio` | 4.6.1 (prebuilt SDK) | `KKE_ENABLE_STEAM_AUDIO` [off] | Measured-HRTF 3D audio for headphones | Apache-2.0; **the prebuilt library contains Intel IPP under the Intel Simplified Software License** (proprietary, redistribution allowed), plus FFTS, PFFFT, MySOFA (BSD) and Embree (Apache-2.0) | Ship its `LICENSE.md` and `THIRDPARTY.md` (the collector does). See [Things to watch](#things-to-watch) |
+| Steam Audio | `steamaudio`, `ValveSoftware/steam-audio` | 4.8.1 (prebuilt SDK) | `KKE_ENABLE_STEAM_AUDIO` [off] | Measured-HRTF 3D audio for headphones | Apache-2.0; **the prebuilt library contains Intel IPP under the Intel Simplified Software License** (proprietary, redistribution allowed), plus FFTS, PFFFT, MySOFA (BSD) and Embree (Apache-2.0) | Ship its `LICENSE.md` and `THIRDPARTY.md` (the collector does). See [Things to watch](#things-to-watch) |
 
 ## Code, fonts and assets kept in this repository
 

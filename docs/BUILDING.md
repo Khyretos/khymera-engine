@@ -130,7 +130,7 @@ to `OFF`.
 
 Headphone sound with Steam Audio's measured HRTF (docs/AUDIO.md
 "Steam Audio") is its own switch, not in any preset because the SDK is a
-150 MB download (Linux and Windows x64): add `-DKKE_ENABLE_STEAM_AUDIO=ON`.
+180 MB download (Linux and Windows x64): add `-DKKE_ENABLE_STEAM_AUDIO=ON`.
 It puts `libphonon.so` / `phonon.dll` next to the games. See the root `CMakeLists.txt`'s own `option(...)` calls for
 the exact list and what each one gates.
 

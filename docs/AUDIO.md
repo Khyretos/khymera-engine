@@ -449,8 +449,9 @@ the one behind the head. No HRTF data sets, no licences.
 
 ### Steam Audio
 
-Build with `-DKKE_ENABLE_STEAM_AUDIO=ON` (CMake downloads the SDK, v4.6.1,
-pinned by hash, and its licence; `libphonon` goes next to the games).
+Build with `-DKKE_ENABLE_STEAM_AUDIO=ON` (CMake downloads the SDK, v4.8.1,
+pinned by hash, and its licence; `libphonon` goes next to the games: 40 MB
+on Linux and 53 MB on Windows since 4.8, twice what 4.6 was).
 Then the Audio panel's Spatial list has **HRTF (headphones, measured)**,
 the audio demo a "Steam Audio HRTF" button, and `KKE_AUDIO_HRTF=1` starts
 in it (`KKE_AUDIO_HRTF=my_ears.sofa` with your own measured HRTF, from a
