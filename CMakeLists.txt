@@ -732,7 +732,10 @@ if(ENGINE_ENABLE_LUA)
         lua
         URL https://www.lua.org/ftp/lua-5.5.1.tar.gz
         URL_HASH SHA256=1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        # FALSE: the files get the time they were unpacked, not the tarball's old dates. With
+        # the old dates an existing build folder kept the previous Lua's objects after a
+        # version change (5.4 to 5.5: undefined luaopen_ functions at link).
+        DOWNLOAD_EXTRACT_TIMESTAMP FALSE
     )
     FetchContent_MakeAvailable(lua)
     file(GLOB LUA_CORE_SOURCES ${lua_SOURCE_DIR}/src/*.c)
