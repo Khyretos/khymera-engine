@@ -123,8 +123,8 @@ and the numbers put side by side. The benchmark report
   (`calls`: `update`, `fixedUpdate`, `render`...);
 - `sections`: the engine's own CPU work outside module calls, timed like
   a module call (Application.cpp `KKE_ENGINE_SECTION`): `sky prepare`,
-  `light probes`, `pass setup` (the passes' setup and the lighting
-  buffers), `ray scene build`, `developer UI`. They also show in the
+  `light probes`, `ground mist` (only while there is mist), `pass setup`
+  (the passes' setup and the lighting buffers), `ray scene build`, `developer UI`. They also show in the
   Performance panel and a capture as `engine: <name>`;
 - `events: pads`, `events: system`, `events: handling`: the frame's
   "events" stage in its three parts (Window::pollEvents, `PumpTimes`):
