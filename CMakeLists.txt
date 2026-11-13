@@ -858,7 +858,7 @@ if(KKE_ENABLE_VALKEY)
     FetchContent_Declare(
         hiredis
         GIT_REPOSITORY https://github.com/redis/hiredis.git
-        GIT_TAG        v1.2.0
+        GIT_TAG        v1.5.0
         GIT_SHALLOW    TRUE
         SOURCE_SUBDIR  kke-no-cmake
     )
