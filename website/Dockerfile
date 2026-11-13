@@ -5,6 +5,7 @@
 
 # --- The showcase site (Hugo extended, pinned) ---
 FROM debian:trixie-slim AS site
+# renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.+)$
 ARG HUGO_VERSION=0.169.0
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null \
  && curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz" \

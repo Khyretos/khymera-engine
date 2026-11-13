@@ -23,8 +23,10 @@ RUN apk add --no-cache \
     zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc-dev \
     git squashfs-tools desktop-file-utils
 
+# renovate: datasource=github-tags depName=libfuse/libfuse versioning=regex:^fuse-(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
 ARG FUSE_TAG=fuse-3.15.0
 ARG FUSE_COMMIT=6d08472ea47db895748d5ca7d3daf032c3fefcf8
+# renovate: datasource=github-tags depName=vasi/squashfuse
 ARG SQUASHFUSE_TAG=0.5.2
 ARG SQUASHFUSE_COMMIT=775b4cc72ab47641637897f11ce0da15d5c1f115
 # The runtime's newest commit (2026-09-28, "continuous"): one fix after the

@@ -39,6 +39,7 @@ RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-in
 # Ubuntu installs wine64 outside PATH.
 ENV PATH=/usr/lib/wine:$PATH
 
+# renovate: datasource=github-tags depName=nodejs/node
 ARG NODE_VERSION=v22.23.5
 ARG NODE_SHA256=cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8
 RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz \

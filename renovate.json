@@ -1,0 +1,237 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Renovate only opens pull requests here; it never merges. Kees merges by hand.",
+    "docs/RENOVATE.md explains each rule and what a pull request can and cannot update by itself."
+  ],
+  "extends": [
+    "config:recommended"
+  ],
+  "automerge": false,
+  "platformAutomerge": false,
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "labels": [
+    "dependencies"
+  ],
+  "customManagers": [
+    {
+      "description": "CMake FetchContent: GIT_REPOSITORY on GitHub followed by a GIT_TAG that is a version tag",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)CMakeLists\\.txt$/",
+        "/^cmake/.+\\.cmake$/"
+      ],
+      "matchStrings": [
+        "GIT_REPOSITORY\\s+https://github\\.com/(?<depName>[^\\s]+?)(?:\\.git)?\\s+(?:#[^\\n]*\\s+)*GIT_TAG\\s+(?<currentValue>[^\\s]*\\d[.\\-]\\d[^\\s]*)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "loose"
+    },
+    {
+      "description": "CMake FetchContent pinned to a commit of the default branch (stb has no releases)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)CMakeLists\\.txt$/"
+      ],
+      "matchStrings": [
+        "GIT_REPOSITORY\\s+(?<packageName>https://github\\.com/(?<depName>[^\\s]+?)\\.git)\\s+(?:#[^\\n]*\\s+)*GIT_TAG\\s+(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "datasourceTemplate": "git-refs",
+      "currentValueTemplate": "master"
+    },
+    {
+      "description": "Dockerfile ARG lines with a '# renovate: datasource=... depName=...' comment above them",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)Dockerfile$/",
+        "/\\.Dockerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)(?: versioning=(?<versioning>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s+ARG\\s+[A-Z0-9_]+=(?<currentValue>[^\\s]+)"
+      ]
+    },
+    {
+      "description": "Hugo's download line in the docs workflow (the version is in the URL twice)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.forgejo/workflows/docs\\.yml$/"
+      ],
+      "matchStrings": [
+        "gohugoio/hugo/releases/download/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/hugo_extended_\\d+\\.\\d+\\.\\d+_linux-amd64"
+      ],
+      "depNameTemplate": "gohugoio/hugo",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "autoReplaceStringTemplate": "gohugoio/hugo/releases/download/v{{{newValue}}}/hugo_extended_{{{newValue}}}_linux-amd64"
+    },
+    {
+      "description": "Steam Audio SDK zip (URL_HASH has to be updated by hand in the same pull request)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)CMakeLists\\.txt$/"
+      ],
+      "matchStrings": [
+        "ValveSoftware/steam-audio/releases/download/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/steamaudio_\\d+\\.\\d+\\.\\d+\\.zip"
+      ],
+      "depNameTemplate": "ValveSoftware/steam-audio",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "autoReplaceStringTemplate": "ValveSoftware/steam-audio/releases/download/v{{{newValue}}}/steamaudio_{{{newValue}}}.zip"
+    },
+    {
+      "description": "Lua tarball from lua.org; versions are read from the lua/lua mirror's tags (URL_HASH by hand)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)CMakeLists\\.txt$/"
+      ],
+      "matchStrings": [
+        "lua\\.org/ftp/lua-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.tar\\.gz"
+      ],
+      "depNameTemplate": "lua/lua",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "description": "Copies in external/: the version written in each KKE_VENDORED.md. The pull request only changes that note; the files are copied by hand.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^external/[^/]+/KKE_VENDORED\\.md$/"
+      ],
+      "matchStrings": [
+        "github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)>?,?\\s+(?:at\\s+)?tag\\s+`?(?<currentValue>[^\\s`,]+)",
+        "github\\.com/(?<depName>[\\w.-]+/[\\w.-]+),\\s+release\\s+(?<currentValue>[\\d.]+\\d)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "loose"
+    },
+    {
+      "description": "The SPIRV-Cross copy in external/ (same note-only rule)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^external/spirv-cross/README\\.kke$/"
+      ],
+      "matchStrings": [
+        "SPIRV-Cross \\(Khronos Group\\), tag (?<currentValue>[^\\s,]+)"
+      ],
+      "depNameTemplate": "KhronosGroup/SPIRV-Cross",
+      "datasourceTemplate": "github-tags"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Copies in external/: say in the pull request that the files must be copied by hand",
+      "matchFileNames": [
+        "external/**"
+      ],
+      "addLabels": [
+        "vendored"
+      ],
+      "prBodyNotes": [
+        "This pull request only changes the version note. Copy the new files into the folder by the recipe in its KKE_VENDORED.md, then build and test."
+      ]
+    },
+    {
+      "description": "Pins that come with a checksum or commit next to them: the pull request cannot update that part",
+      "matchPackageNames": [
+        "ValveSoftware/steam-audio",
+        "lua/lua",
+        "nodejs/node",
+        "libfuse/libfuse",
+        "vasi/squashfuse"
+      ],
+      "addLabels": [
+        "needs-checksum"
+      ],
+      "prBodyNotes": [
+        "The checksum or commit next to this version must be updated by hand before the build can pass."
+      ]
+    },
+    {
+      "description": "The FSR SDK copy: its tags are the SDK's, and an update is a port (see its KKE_VENDORED.md)",
+      "matchPackageNames": [
+        "GPUOpen-LibrariesAndSDKs/FidelityFX-SDK"
+      ],
+      "addLabels": [
+        "needs-port"
+      ]
+    },
+    {
+      "description": "Dear ImGui: we follow the docking branch's tags",
+      "matchPackageNames": [
+        "ocornut/imgui"
+      ],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?<build>\\d*)[a-z]?-docking$"
+    },
+    {
+      "matchPackageNames": [
+        "libsdl-org/SDL"
+      ],
+      "versioning": "regex:^release-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "matchPackageNames": [
+        "freetype/freetype"
+      ],
+      "versioning": "regex:^VER-(?<major>\\d+)-(?<minor>\\d+)-(?<patch>\\d+)$"
+    },
+    {
+      "description": "The three Khronos parts move together, on Vulkan SDK tags only",
+      "matchPackageNames": [
+        "KhronosGroup/Vulkan-Headers",
+        "zeux/volk",
+        "KhronosGroup/SPIRV-Cross"
+      ],
+      "versioning": "regex:^vulkan-sdk-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$",
+      "groupName": "Vulkan SDK set"
+    },
+    {
+      "matchPackageNames": [
+        "jbeder/yaml-cpp"
+      ],
+      "versioning": "regex:^yaml-cpp-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "matchPackageNames": [
+        "xiph/speexdsp"
+      ],
+      "versioning": "regex:^SpeexDSP-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "matchPackageNames": [
+        "KhronosGroup/OpenXR-SDK"
+      ],
+      "versioning": "regex:^release-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "RmlUi: the library and the two backend copies in external/ move together",
+      "matchPackageNames": [
+        "mikke89/RmlUi"
+      ],
+      "groupName": "RmlUi"
+    },
+    {
+      "description": "Node stays on the 22 line until Forgejo's actions need a newer one",
+      "matchPackageNames": [
+        "nodejs/node"
+      ],
+      "allowedVersions": "/^v22\\./"
+    },
+    {
+      "description": "Lua: a new minor version is a port, not a bump (5.4 to 5.5 was task 102)",
+      "matchPackageNames": [
+        "lua/lua"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "addLabels": [
+        "needs-port"
+      ]
+    }
+  ]
+}
