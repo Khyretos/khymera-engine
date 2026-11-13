@@ -45,8 +45,9 @@ def module_names(tops):
     """Class name -> module name, for every Module under the given folders."""
     names = {}
     for top in tops:
-        for folder, _, files in os.walk(top):
-            for f in files:
+        for folder, dirs, files in os.walk(top):
+            dirs.sort()  # same order on every PC
+            for f in sorted(files):
                 if not f.endswith(".h"):
                     continue
                 with open(os.path.join(folder, f), encoding="utf-8") as h:

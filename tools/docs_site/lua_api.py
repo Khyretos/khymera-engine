@@ -27,7 +27,8 @@ EXAMPLE_SOURCES = ["games/template"]
 def _scan(root, folders):
     found = []  # (table, name, args, path, line)
     for folder in folders:
-        for dirpath, _, names in os.walk(os.path.join(root, folder)):
+        for dirpath, dirs, names in os.walk(os.path.join(root, folder)):
+            dirs.sort()  # the walk order is the file system's: sorted, the page is the same on every PC
             for n in sorted(names):
                 if not n.endswith(".cpp"):
                     continue

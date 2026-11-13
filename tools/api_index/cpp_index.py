@@ -21,10 +21,12 @@ about 6 MB, and the headers are already its source.
 """
 
 import argparse
+import glob
 import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 
@@ -60,6 +62,34 @@ def find_libclang():
             return
 
 
+def resource_dir():
+    """Where clang's own headers (stddef.h, stdarg.h, ...) live, for -resource-dir.
+
+    Only asked when libclang can't find them itself: it looks next to the
+    library it was loaded from, and a copy without them (the pip "libclang"
+    wheel, a distro that puts them in another package) stops every parse at
+    "'stddef.h' file not found". Asks the clang on PATH, then the usual LLVM
+    folders, newest first. None when nothing has them."""
+    cands = []
+    for exe in ("clang", "clang-22", "clang-21", "clang-20", "clang-19", "clang-18"):
+        try:
+            out = subprocess.run([exe, "-print-resource-dir"], capture_output=True, text=True,
+                                 timeout=10, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if out:
+            cands.append(out)
+    def version_key(p):
+        return [int(x) for x in re.findall(r"\d+", p)]
+    for pattern in ("/usr/lib/clang/*", "/usr/lib/llvm-*/lib/clang/*", "/usr/lib64/clang/*",
+                    "/usr/local/lib/clang/*", "/opt/homebrew/opt/llvm/lib/clang/*"):
+        cands += sorted(glob.glob(pattern), key=version_key, reverse=True)
+    for c in cands:
+        if os.path.isfile(os.path.join(c, "include", "stddef.h")):
+            return c
+    return None
+
+
 def compile_flags(build_dir):
     """Defines and include paths of the engine library, from compile_commands.json."""
     db = json.load(open(os.path.join(build_dir, "compile_commands.json"), encoding="utf-8"))
@@ -82,10 +112,17 @@ def compile_flags(build_dir):
     return keep + ["-x", "c++", "-Wno-everything"]
 
 
+def builtin_headers_found(index, flags):
+    """True when this libclang finds its own stddef.h with these flags."""
+    tu = index.parse("probe.cpp", args=flags, unsaved_files=[("probe.cpp", "#include <stddef.h>\n")])
+    return not any(d.severity >= ci.Diagnostic.Error for d in tu.diagnostics)
+
+
 def public_headers():
     out = []
-    for dirpath, _, names in os.walk(os.path.join(INCLUDE_ROOT, "kke")):
-        for n in names:
+    for dirpath, dirs, names in os.walk(os.path.join(INCLUDE_ROOT, "kke")):
+        dirs.sort()  # the walk order is the file system's: sorted, the index is the same on every PC
+        for n in sorted(names):
             if n.endswith((".h", ".hpp")):
                 rel = os.path.relpath(os.path.join(dirpath, n), INCLUDE_ROOT).replace(os.sep, "/")
                 if rel not in SKIP_HEADERS:
@@ -291,6 +328,10 @@ def build(build_dir):
     headers = public_headers()
     src = Source()
     index = ci.Index.create()
+    if not builtin_headers_found(index, flags):
+        res = resource_dir()
+        if res:
+            flags += ["-resource-dir", res]
     entries = {}
     problems = []
 
