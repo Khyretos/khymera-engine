@@ -831,11 +831,11 @@ endif()
 # ---------------------------------------------------------------------------
 FetchContent_Declare(
     sqlite
-    # 3.53.4: its strchr/strrchr results are const-correct, which GCC 15+
+    # 3.53.4 and later: its strchr/strrchr results are const-correct, which GCC 15+
     # (C23 by default, where glibc's strchr keeps the argument's const)
     # needs; 3.50.4 warned with -Wdiscarded-qualifiers there.
-    URL      https://www.sqlite.org/2026/sqlite-amalgamation-3530400.zip
-    URL_HASH SHA256=1e71ddf93849c6a6ecf58b827c0692073d2dd7ee40196158068f7b29f422e87d
+    URL      https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+    URL_HASH SHA256=0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9
     # GCC 16 Release warning in sqlite3ColumnSetColl (BUG-087; see the script).
     PATCH_COMMAND ${CMAKE_COMMAND} -DSQLITE_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch_sqlite.cmake
 )
