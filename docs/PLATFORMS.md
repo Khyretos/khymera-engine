@@ -107,12 +107,48 @@ Every preset is in `CMakePresets.json`; `cmake --list-presets` shows them.
 |---|---|---|
 | `steam-deck` | `-march=znver2` (Zen 2) | Also runs on Zen 2 or newer AMD PCs; not guaranteed on Intel or older AMD |
 | `handheld-pc` | `-march=x86-64-v3` (AVX2) | Any Intel/AMD CPU from about 2015 on |
-| `low-end-pc` | baseline x86-64 | FEMFX off (it needs AVX2); runs on anything 64-bit |
+| `low-end-pc` | baseline x86-64 (SSE2) | Only for CPUs without AVX2, which we don't support otherwise: you build it yourself (see [CPUs without AVX2](#cpus-without-avx2)) |
 | `android-arm64` | arm64-v8a, Android 9+ | Needs the Android NDK in `$ANDROID_NDK_HOME` |
 
-The Downloadable builds on GitHub Releases ([RELEASES.md](RELEASES.md)) are
-generic x86-64 builds that detect the device at startup, so one download
-works on a desktop and a Steam Deck alike.
+The downloadable builds on GitHub Releases ([RELEASES.md](RELEASES.md)) are
+x86-64 builds **that need a CPU with AVX2**. They detect the device at
+startup, so one download works on a desktop and a Steam Deck alike.
+
+### CPUs without AVX2
+
+**The engine needs a CPU with AVX2.** That is every AMD Ryzen, every Intel
+Core from 2013 (Haswell) on, the Steam Deck and the PC handhelds, and the
+current consoles. Some cheap or old chips lack it: Intel Core and AMD CPUs
+from before about 2013 to 2015, and many low-cost Pentium, Celeron and Atom
+chips sold until about 2021. On those, our downloads stop at start with an
+"illegal instruction" error.
+
+This is a choice: we build for the newer instruction sets because that is
+where the speed is (see [Which version we use](DEPENDENCIES.md#which-version-we-use)).
+Supporting every old CPU in the same download would cost every player
+speed. A developer who wants a game to run on such hardware can still have
+it, by building the engine for it:
+
+```sh
+cmake --preset low-end-pc            # baseline x86-64: SSE2 only
+cmake --build --preset low-end-pc
+```
+
+What that preset changes, and what it costs:
+
+| Part | In the normal build | In `low-end-pc` |
+|---|---|---|
+| Jolt (3D physics) | SSE4, AVX, AVX2, FMA, F16C, LZCNT/TZCNT (`USE_*` options, on for every file that includes Jolt) | All off: Jolt's plain SSE2 code, slower |
+| AMD FEMFX (soft bodies, squashy and breakable objects) | On in our release builds; needs AVX2 | Off: `tennis`, the physics demo and the physics tools are not built |
+| Opus, RNNoise, Box2D | Pick their AVX2 code at run time | The same: they check the CPU themselves, so nothing to change |
+| Your own game code | Whatever you write | Don't use AVX2 intrinsics without a CPU check |
+
+The same works for any other part: every library version is a line in
+`CMakeLists.txt` or `external/*/KKE_VENDORED.md`, so a game that has to
+run on old hardware can pin an older version of a library or switch an
+optional part off (`KKE_ENABLE_*`, `cmake -LH` lists them) and rebuild.
+We don't test or ship those builds; `low-end-pc` is the one we check
+compiles.
 
 ---
 

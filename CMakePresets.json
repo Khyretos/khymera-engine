@@ -64,13 +64,21 @@
     {
       "name": "low-end-pc",
       "displayName": "Hardware: low-end PC",
-      "description": "Release build for old or weak PCs: baseline x86-64 (no AVX needed), FEMFX off, starting on the desktop-low hardware target (docs/PLATFORMS.md).",
+      "description": "Rebuild for old PCs without AVX2: baseline x86-64 (SSE2 only), FEMFX off, Jolt's SSE4/AVX/AVX2/FMA paths off, starting on the desktop-low hardware target. Not a download we ship: docs/PLATFORMS.md, \"CPUs without AVX2\".",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-low-end-pc",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "KKE_DEFAULT_TARGET": "desktop-low",
-        "KKE_ENABLE_FEMFX": "OFF"
+        "KKE_ENABLE_FEMFX": "OFF",
+        "USE_SSE4_1": "OFF",
+        "USE_SSE4_2": "OFF",
+        "USE_AVX": "OFF",
+        "USE_AVX2": "OFF",
+        "USE_LZCNT": "OFF",
+        "USE_TZCNT": "OFF",
+        "USE_F16C": "OFF",
+        "USE_FMADD": "OFF"
       }
     },
     {

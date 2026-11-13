@@ -26,6 +26,33 @@ engine and of **games you ship with it**.
   in the repository or a download.
 - **Every new dependency must get a row here.** CI fails otherwise
   ([Adding a dependency](#adding-a-dependency)).
+- **We use the version that gains the most, not simply the newest**
+  ([Which version we use](#which-version-we-use)).
+
+## Which version we use
+
+For every library, compiler and tool the rule is: **the version that gives
+the engine the most**, which is usually but not always the newest.
+
+- **Measured, not assumed.** An update is built, every test runs, the
+  benchmarks (`kke_bench`, `benchmarks/profile.sh`) run before and after on
+  the same machine, and files the library writes are compared byte for
+  byte. An update that is slower or breaks something waits, with the
+  reason written down, until it doesn't.
+- **Newer instruction sets are fine.** We build for CPUs with AVX2 because
+  that is where the speed is. CPUs without it are not supported by our
+  builds; [PLATFORMS.md](PLATFORMS.md#cpus-without-avx2) says how a
+  developer rebuilds the engine for them.
+- **The same for the compiler.** Release builds use the compiler and
+  settings that make the engine fastest. Measured on the same code and
+  machine (45 benchmarks, median of 5 runs each): GCC 16 runs the engine about
+  4% faster than GCC 13, and GCC 16 with link-time optimisation about 8%
+  faster.
+- **Older is a rebuild away.** Every version is pinned in one place
+  (`CMakeLists.txt`, or `KKE_VENDORED.md` for the copies in `external/`),
+  so a game that must run on old hardware or an old system can pin an older
+  version and rebuild. Renovate proposes new versions
+  ([RENOVATE.md](RENOVATE.md)); a person merges them after the checks above.
 
 ## What ships with a game
 
