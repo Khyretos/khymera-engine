@@ -1,8 +1,8 @@
 # Destruction demo
 
-Break things the way they really break. Walk up (WASD, mouse to look,
-first person; V switches to third person) and pick a scene and a tool in
-the panel (F3).
+Break things the way they really break. You walk round in third person
+(V: first person) with the tool in your hands; the bar at the bottom says
+what each button does with it. Scenes and settings: the panel (F3).
 
 | Scene | What's there |
 |---|---|
@@ -10,27 +10,35 @@ the panel (F3).
 | Shooting range | Brick, concrete, planks, glass, two steel plates and light crates. |
 | Wrecking ball crane | A three-floor building with brick walls (steel columns and girders under the floors, "Steel frame building" in the panel; off: the concrete frame) and a tower crane beside it: turn the boom, run the trolley out and in, pay the rope out and swing the 2.5 t ball into it. |
 | Implosion | A four-floor frame with charges on the columns of its two bottom floors: three cuts up each column, the core first, then the outside a moment later, so it drops onto its own footprint. |
-| Jackhammer: street | A stretch of street, asphalt on gravel on packed soil, right in front of you: hold fire and look down to break the asphalt into lumps and dig into the gravel. |
-| Breach: C4 a house | A brick house on steel posts under a steel ring beam and a concrete roof, crates inside, the C4 in hand: stick charges on a wall (up to 4) and press G. The hole is blown into the room, the middle to dust, and is clear to climb through; the steel stays. |
+| Jackhammer: street | A stretch of street, asphalt on gravel on packed soil, right in front of you, the breaker standing on it: hold fire and it pounds the street under its chisel; walk it over what you want broken. Every stone it sits on breaks (tests/test_demolition.cpp). |
+| Breach: C4 a house | A brick house on steel posts under a steel ring beam and a concrete roof, crates inside, the C4 in hand: walk up to a wall, a green charge shows where one would stick; stick up to 4, then the detonator (in your left hand) sets them off after a beep. The hole is blown into the room, the middle to dust, and is clear to climb through; the steel stays. |
 | Stunt car: shopfront | A shop with a glass front 20 m ahead and a car 10 m behind you aimed at it: launch it, the window dices (tempered glass), the car carries on, crumples on the back wall and goes through it. |
 
-| Tool | Key | Pad |
-|---|---|---|
-| Steel ball (thrown) | 1 | d-pad left |
-| Pistol, 9 mm at 380 m/s | 2 | d-pad up |
-| Rifle, 7.62 mm at 850 m/s | 3 | d-pad right |
-| Jackhammer (within 2.5 m): through walls and roads | 4 | d-pad down |
-| .50 rifle, 12.7 mm at 890 m/s: through glass and brick, dents steel deep | 5 | |
-| Grenade (thrown, 2.5 s fuse, 48 shrapnel fragments flown like bullets) | 6 | |
-| C4: stick a charge where you look (up to 4) | 7 | |
-| Set the C4 off | G | Y |
-| Throw / fire | left mouse (hold for the guns) | RB |
-| Rebuild the scene | R | X |
-| Crane: turn | J / L | d-pad left / right (in that scene) |
-| Crane: trolley out / in | I / K | Y / LB |
-| Crane: rope up / down | U / O | d-pad up / down |
-| Set the charges off | G | Y |
-| Launch the car | fire | RB |
+| Tool | In your hands |
+|---|---|
+| Steel ball | Thrown with the throw animation; hold aim to see its arc and where it lands. |
+| Pistol, 9 mm at 380 m/s | Synty POLYGON_BattleRoyale SM_Wep_Pistol_Heavy_01, one shot a press. |
+| Rifle, 7.62 mm at 850 m/s | SM_Wep_Rifle_Assault_01, left hand under the handguard. |
+| .50 rifle, 12.7 mm at 890 m/s | SM_Wep_Sniper_Heavy_01: through glass and brick, dents steel deep, kicks hard. |
+| Jackhammer | Synty POLYGON_Construction SM_Tool_Concrete_Breaker_Jackhammer_01 (and its bit) standing in front of you, both hands on its handles; it lifts and drops onto its chisel with every blow. |
+| Grenade | SM_Wep_Grenade_01, thrown (pin click, throw animation); it beeps faster and faster, then goes off (2.5 s fuse, 48 shrapnel fragments flown like bullets). |
+| C4 | SM_Prop_C4_01, stuck where the green one shows (within reach, up to 4); the detonator (SM_Item_WalkieTalkie_01) sets them off. |
+
+Guns: the muzzle flashes and lights the walls, a spent case flies out of
+the right side and rings on the ground, the camera kicks, and a bright
+streak shows the bullet's whole path each frame (kke::ShotTrails), its
+head a glowing dot. "Game speed (slow motion)" in the panel slows the
+world down so you see the bullets themselves fly. Hits: a hole decal (a
+crack on glass), dust and chips (or sparks off steel) from the particle
+library, and the sound of what was hit. Blasts: a fireball, a flash, a
+boom, the camera shaken and scorch marks round them.
+
+When a pack file is missing, a block of the same size stands in and the
+panel says which (the guns, grenade and C4 come from POLYGON_BattleRoyale,
+the breaker and the walkie-talkie from POLYGON_Construction, both under
+assets/synty). Grips, muzzles, the breaker's handles and chisel tip are
+found on the meshes themselves (kke/HandheldFit.h), so another pack's
+guns are held the same way.
 
 Bullets fly for real (`kke::Projectiles`, docs/BREAKABLES.md "Bullets,
 holes and dents"): they drop, go through planks and glass, stop in brick,
@@ -44,7 +52,8 @@ burst cuts a hole through planks. The piece a bullet hits wears too:
 once it has taken enough (its material's toughness x its size) it
 crumbles into smaller pieces cut from its own shape (one rifle shot or a
 few pistol shots for a brick, the .50 takes the pieces round it too);
-before that every hit takes a little out as dust. Loose pieces that land
+before that every hit takes a little out as dust. A hole on a piece that
+crumbles moves onto what was behind it. Loose pieces that land
 hard (7 m/s, a panel slider) break up again, down to 5 cm. Steel plates dent where they're hit
 (`kke::Dents`). The ball throws dust and chips where it lands.
 
@@ -60,9 +69,9 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Camera closer / further | wheel | d-pad up / down |
 | Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4 | X or Q / Z, keys 1-9 | d-pad right / left |
 | Next / previous scene | Tab / ` (left of 1) | RB / LB |
-| Use the tool: one throw or one shot a press; hold for the jackhammer; place a C4 charge | left click | R2 |
-| Aim (closer, narrower view) | right mouse | L2 |
-| Set the charges off (C4, implosion) | F | X |
+| Use the tool: one throw or one shot a press; hold for the jackhammer; stick a C4 charge | left click | R2 |
+| Aim (closer, narrower view; the throw's arc for the ball and the grenade) | right mouse | L2 |
+| Set the charges off (C4: the detonator beeps, then they go; implosion) | F | X |
 | Get in / out of the crane cab (crane scene); in the cab the left stick turns and reaches, R2 / left click lowers, L2 / right mouse raises | E | Y (a quick press) |
 | Jump | Space | A |
 | Rebuild | R | hold Y |
@@ -78,7 +87,7 @@ Ball speed and mass, bullet damage (x the bonds' wear) and push (x the
 momentum handed over), toggles for chips and holes, and the holes' size. Per scene: the
 wrecking ball's mass and the crane's turn speed; the charges' power, the
 delay between the core and the outside and how many floors are charged;
-the jackhammer's blows per second and power; the grenade's fuse and
+the jackhammer's blows per second (8: you see each one) and power; the game speed (slow motion); the grenade's fuse and
 power; the breach hole's width; the speed at which loose pieces break up
 and how much a piece takes before it crumbles; the car's speed, mass and how
 much it crumples. The stats line
@@ -91,7 +100,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_SCENE=0..6` | Start in that scene (walls, range, crane, implosion, street, car, breach) |
 | `KKE_DESTRUCT_TOOL=0..6` | Ball, pistol, rifle, jackhammer, .50, grenade, C4 (with AUTOFIRE it wins over the tool a scene picks) |
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
-| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, on the street aimed 50 degrees down, elsewhere working round its hole), and log a line every 120 frames |
+| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points), and log a line every 120 frames |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |

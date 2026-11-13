@@ -258,6 +258,22 @@ Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
 through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
 J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
 
+Loose single pieces sit on the physics debris layer, which plain rays
+(and the character) don't see. Bullets and tools that should break them
+too ask for it: `shots.hitsDebris = true`, or
+`RigidWorld::raycastWithDebris` for your own rays (the jackhammer's
+chisel in demos/destruction_demo; without it, lumps it had broken loose
+never broke again: tests/test_ray_debris.cpp, test_demolition.cpp
+"TheJackhammerBreaksEveryStoneItSitsOn"). Each hit carries `from`, where
+that stretch of flight began, for drawing it: `kke::ShotTrails`
+(kke/ShotTrails.h) turns every bullet's flight into a fading streak, the
+whole path it covered each frame (a rifle bullet goes ~14 m a frame at
+60 fps), and builds camera-facing ribbons for a DynamicMeshRenderer.
+Guns' sounds are in kke/WeaponSounds.h (shots, booms, clicks, a breaker's
+blow, beeps); where to hold a gun or breaker model (grip, support hand,
+muzzle, ejection port, chisel tip, handles) is found on its mesh by
+kke/HandheldFit.h.
+
 `kke::Dents` bends a mesh where it's struck (a steel plate, a car door):
 `dent(point, dir, radius, depth)` pushes the vertices round the point
 along the blow, with a smooth falloff and a `maxDepth` it never goes

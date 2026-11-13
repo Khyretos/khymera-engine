@@ -156,6 +156,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     loadTools();
     if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
     if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
+    if (std::getenv("KKE_DESTRUCT_HITSCAN")) m_hitscan = std::atoi(std::getenv("KKE_DESTRUCT_HITSCAN")) != 0;
     if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(std::atof(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -180,7 +181,7 @@ void DestructionDemoModule::defineInput() {
     c.relabel("fire", "Use the tool (throw, shoot, hammer, place)");
     c.relabel(kke::demo_controls::kUse, "Set the charges off");
     c.relabel("interact", "Get in / out of the crane");
-    c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4" }, [this] { return m_tool; },
+    c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
     c.scenes({ "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house" },
              [this] { return m_scene; }, [this](int s) { loadScene(s); });
@@ -189,10 +190,11 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
     c.prompt("fire", "throw the grenade", tool(kGrenade));
-    c.prompt("fire", "stick a charge where the green one shows", [this] { return m_tool == kC4 && m_c4.size() < 4 && m_scene != kCar && !m_inCrane; });
+    c.prompt("fire", "throw the impact grenade (it goes off where it hits)", tool(kImpact));
+    c.prompt("fire", "stick a charge on (close) or throw it: it sticks where it lands", [this] { return m_tool == kC4 && m_c4.size() + m_flyingC4.size() < 4 && m_scene != kCar && !m_inCrane; });
     c.prompt(kke::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
     c.prompt("aim", "aim", [this] { return (gunTool() || m_tool == kBall) && m_scene != kCar && !m_inCrane; });
-    c.prompt("aim", "aim: see where it lands", tool(kGrenade));
+    c.prompt("aim", "aim: see where it lands", [this] { return (grenadeTool() || m_tool == kC4) && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
     c.prompt("interact", "get in the crane", [this] { return m_scene == kCrane && !m_inCrane; });
     c.prompt("move", "turn the crane, trolley out / in", [this] { return m_inCrane; });
@@ -202,7 +204,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt(kke::demo_controls::kReset, "rebuild");
     c.note("The grenade beeps faster and faster, then goes off (fuse in the settings panel).", tool(kGrenade));
     c.note([this] {
-        if (m_c4.empty()) return std::string("Walk up to a wall: a green charge shows where it sticks. Up to 4.");
+        if (m_c4.empty()) return std::string("Close to a wall a green charge shows where it goes; further away you throw it and it sticks where it lands. Up to 4.");
         return std::to_string(m_c4.size()) + " of 4 charges on. Press the detonator button to set them all off.";
     }, tool(kC4));
     c.note("The breaker stands in front of you: walk onto what you want to break.", tool(kJackhammer));
@@ -277,6 +279,8 @@ void DestructionDemoModule::clearScene() {
     for (const Grenade& g : m_grenades) w.remove(g.body);
     m_grenades.clear();
     m_c4.clear();
+    for (const FlyingC4& f : m_flyingC4) w.remove(f.body);
+    m_flyingC4.clear();
     m_detonateIn = -1.0f;
     m_throwIn = -1.0f;
     m_wears.clear();
@@ -761,26 +765,27 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Floors with charges", &m_chargedFloors, 1, 3, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kImplode; });
     // How hard what comes down breaks up where it lands: 0 lands whole (a block a storey lower), more pancakes it.
     s.slider("Crush on landing", &m_landingCrush, 0.0f, 0.02f, "%.3f", [this] { loadScene(m_scene); }, 0.001f).showIf([this] { return m_scene == kImplode || m_scene == kCrane; });
-    s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge" });
+    s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge", "Impact grenade" });
+    s.toggle("Hitscan (bullets hit at once, no flight)", &m_hitscan).showIf([this] { return gunTool(); });
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
-    s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
+    s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return grenadeTool(); });
     s.slider("Breach hole width", &m_breachSize, 0.6f, 2.5f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
     s.slider("Pieces break up when they hit at", &m_crumbleSpeed, 0.0f, 20.0f, "%.0f m/s", {}, 0.5f);
     s.slider("How much a piece takes", &m_toughness, 0.2f, 5.0f, "x%.1f", {}, 0.1f);
     s.slider("Ball speed", &m_ballSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_tool == kBall; });
     s.slider("Ball mass", &m_ballMass, 2.0f, 120.0f, "%.0f kg", {}, 1.0f).showIf([this] { return m_tool == kBall; });
-    s.slider("Bullet damage", &m_damage, 0.1f, 5.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade; });
-    s.slider("Bullet push", &m_push, 0.0f, 10.0f, "x%.1f", [this] { m_shots->pushScale = m_push; }, 0.5f).showIf([this] { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade; });
+    s.slider("Bullet damage", &m_damage, 0.1f, 5.0f, "x%.1f", {}, 0.1f).showIf([this] { return gunTool() || grenadeTool(); });
+    s.slider("Bullet push", &m_push, 0.0f, 10.0f, "x%.1f", [this] { m_shots->pushScale = m_push; }, 0.5f).showIf([this] { return gunTool() || grenadeTool(); });
     s.slider("Game speed (slow motion)", &m_gameSpeed, 0.02f, 1.0f, "x%.2f", {}, 0.01f);
     s.toggle("Chips fly off", &m_chipsOn);
     s.toggle("Bullet holes", &m_marksOn);
-    s.slider("Hole size", &m_holeScale, 0.5f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_marksOn && (m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade); });
+    s.slider("Hole size", &m_holeScale, 0.5f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_marksOn && (gunTool() || grenadeTool()); });
     s.button("Rebuild the scene", [this] { loadScene(m_scene); });
     s.text([this] { return m_arsenal.status(); });
     s.text([this] {
         char buf[200];
-        std::snprintf(buf, sizeof(buf), "%zu pieces broken off, %zu chips, %zu holes, %zu hits, %zu bullets flying. %.2f ms (of 16.7 ms a frame at 60 fps)",
-                      piecesApart(), m_chips.size(), m_marks.size(), m_hits, m_shots ? m_shots->shots().size() : size_t(0), m_ms);
+        std::snprintf(buf, sizeof(buf), "%zu pieces broken off, %zu chips, %zu holes, %zu hits, %zu bullets flying (their flight %.3f ms). %.2f ms (of 16.7 ms a frame at 60 fps)",
+                      piecesApart(), m_chips.size(), m_marks.size(), m_hits, m_shots ? m_shots->shots().size() : size_t(0), m_shotMs, m_ms);
         return std::string(buf);
     });
 }
@@ -1305,8 +1310,11 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     kke::Stopwatch breakSw;
     m_breakables->update(dt, m_rigid->frameContacts());
     const double breakMs = breakSw.ms();
+    kke::Stopwatch shotSw;
     m_shots->step(dt);
+    m_shotMs = std::max(shotSw.ms(), m_shotMs * 0.97);
     m_trails.flown(*m_shots);
+    updateFlyingC4(dt);
     for (const Strike& k : m_strikes) m_breakables->rigid().strike(k.object, k.point, k.push, 0.2f);
     m_strikes.clear();
     {
@@ -1314,9 +1322,15 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         wears.swap(m_wears);
         for (const PendingWear& k : wears) wear(k.object, k.chunk, k.energy, k.point, k.dir, k.normal);
     }
-    // Grenades: their fuses burn, then they go off.
+    // Grenades: their fuses burn, then they go off; an impact grenade goes
+    // off as it hits something (armed after 0.15 s in the air: not the hand).
     for (size_t i = 0; i < m_grenades.size();) {
-        m_grenades[i].fuse -= dt;
+        Grenade& g = m_grenades[i];
+        g.fuse -= dt;
+        g.age += dt;
+        if (g.impact && g.age > 0.15f)
+            for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+                if (c.a == g.body || c.b == g.body) g.fuse = 0.0f;
         if (m_grenades[i].fuse > 0.0f) {
             ++i;
             continue;
@@ -1354,6 +1368,32 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
                     through, rays);
     }
     kke::RigidWorld& w = m_rigid->world();
+    // KKE_DESTRUCT_CONTACTS=1: every second, the contacts loud enough to be
+    // heard (over 0.8 m/s) and the fastest of them (what keeps ringing).
+    static const bool contactLog = std::getenv("KKE_DESTRUCT_CONTACTS") != nullptr;
+    if (contactLog) {
+        static size_t loud = 0;
+        static kke::RigidWorld::Contact top;
+        for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+            if (c.speed > 0.8f) {
+                ++loud;
+                if (c.speed > top.speed) top = c;
+            }
+        if (frame % 60 == 0) {
+            const uint32_t oa = m_breakables->rigid().ownerOf(top.a), ob = m_breakables->rigid().ownerOf(top.b);
+            std::printf("[destruct] frame %d: %zu bodies awake; ", frame, w.lastStepParts().awakeBodies);
+            std::printf("%zu loud contacts this second; fastest %.2f m/s at %.2f %.2f %.2f bodies %u (object %u, %s) and %u (object %u, %s)\n", loud,
+                        double(top.speed), double(top.point.x), double(top.point.y), double(top.point.z), unsigned(top.a), oa,
+                        top.a == kke::RigidWorld::kNoBody ? "-" : (w.mass(top.a) > 0.0f ? "dynamic" : "static/kinematic"), unsigned(top.b), ob,
+                        top.b == kke::RigidWorld::kNoBody ? "-" : (w.mass(top.b) > 0.0f ? "dynamic" : "static/kinematic"));
+            if (top.a != kke::RigidWorld::kNoBody && top.b != kke::RigidWorld::kNoBody)
+                std::printf("[destruct]   their speeds now %.2f and %.2f m/s, spin %.1f and %.1f rad/s, masses %.1f and %.1f kg\n", double(glm::length(w.velocity(top.a))),
+                            double(glm::length(w.velocity(top.b))), double(glm::length(w.angularVelocity(top.a))), double(glm::length(w.angularVelocity(top.b))),
+                            double(w.mass(top.a)), double(w.mass(top.b)));
+            loud = 0;
+            top = {};
+        }
+    }
     // A ball slamming into a wall throws dust and chips off it.
     for (Ball& b : m_balls) dustAt(b.body, b.lastDust, b.age, 1.0f);
     if (m_crane.ball != kke::RigidWorld::kNoBody) dustAt(m_crane.ball, m_crane.lastDust, m_time, 3.0f);
@@ -1412,7 +1452,7 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     drawGlows(ctx);
     // The crosshair only with a gun or a throw in hand, or in first person.
-    if (gunTool() || m_tool == kBall || m_tool == kGrenade || m_tool == kC4 || (m_player && m_player->firstPerson())) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
+    if (gunTool() || thrownTool() || (m_player && m_player->firstPerson())) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
 }
 
 void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {

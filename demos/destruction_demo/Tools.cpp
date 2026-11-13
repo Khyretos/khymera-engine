@@ -144,8 +144,9 @@ int DestructionDemoModule::heldItem() const {
     case kPistol: return Arsenal::Pistol;
     case kRifle: return Arsenal::Rifle;
     case kFifty: return Arsenal::Fifty;
-    case kGrenade: return m_throwIn >= 0.0f && m_throwTool == kGrenade ? Arsenal::Grenade : Arsenal::Grenade;
-    case kC4: return m_c4.size() < 4 ? Arsenal::C4 : -1;
+    case kGrenade:
+    case kImpact: return Arsenal::Grenade;
+    case kC4: return m_c4.size() + m_flyingC4.size() < 4 ? Arsenal::C4 : -1;
     default: return -1;
     }
 }
@@ -217,7 +218,7 @@ void DestructionDemoModule::placeHeld() {
         const glm::mat4& toWorld = body->toWorld();
         const int item = heldItem();
         const kke::HandRig& rh = m_equip.hand(1);
-        const bool throwingOut = m_throwIn < 0.0f && m_cooldown > 0.3f && m_tool == kGrenade; // just thrown: the hand is empty a moment
+        const bool throwingOut = m_throwIn < 0.0f && m_cooldown > 0.3f && (grenadeTool() || (m_tool == kC4 && m_throwTool == kC4)); // just thrown: the hand is empty a moment
         if (item >= 0 && !throwingOut && rh.valid() && size_t(rh.hand) < bones.size() && !m_items[size_t(item)].grips.empty()) {
             m_rightItem = toWorld * bones[size_t(rh.hand)] * m_equip.inHand(1, m_items[size_t(item)], 0);
             m_models->setTransform(m_held[size_t(item)], m_rightItem);
@@ -314,9 +315,19 @@ void DestructionDemoModule::placeHeld() {
         }
         m_models->setVisible(m_c4Models[i], on);
     }
+    // Charges in the air.
+    while (m_c4FlyModels.size() < m_flyingC4.size()) {
+        m_c4FlyModels.push_back(m_models->spawn(cp.model));
+        m_models->setOverlayEnabled(m_c4FlyModels.back(), false);
+    }
+    for (size_t i = 0; i < m_c4FlyModels.size(); ++i) {
+        const bool on = i < m_flyingC4.size();
+        m_models->setVisible(m_c4FlyModels[i], on);
+        if (on) m_models->setTransform(m_c4FlyModels[i], w.transform(m_flyingC4[i].body) * glm::translate(glm::mat4(1.0f), -(cp.lo + cp.hi) * 0.5f));
+    }
     // Where the next charge would go: a green copy there.
     glm::vec3 at, n;
-    const bool ghost = shown && m_tool == kC4 && m_c4.size() < 4 && m_scene != kCar && !m_inCrane && c4Spot(at, n);
+    const bool ghost = shown && m_tool == kC4 && m_c4.size() + m_flyingC4.size() < 4 && m_scene != kCar && !m_inCrane && c4Spot(at, n);
     if (ghost) m_models->setTransform(m_ghost, onWall(at, n));
     m_models->setVisible(m_ghost, ghost);
 }
@@ -341,6 +352,7 @@ glm::vec3 DestructionDemoModule::throwVelocity(const glm::vec3& from) const {
     if (glm::length(dir) < 1e-3f) dir = m_app->camera().target - m_app->camera().position;
     dir = glm::normalize(dir);
     if (m_throwTool == kBall) return dir * m_ballSpeed;
+    if (m_throwTool == kC4) return glm::normalize(dir + kUp * 0.15f) * 11.0f; // a charge: flatter and softer
     return glm::normalize(dir + kUp * 0.25f) * 14.0f; // a grenade is lobbed
 }
 
@@ -360,18 +372,24 @@ bool DestructionDemoModule::c4Spot(glm::vec3& at, glm::vec3& normal) const {
 
 void DestructionDemoModule::fire() {
     PlayerBody* body = m_player ? m_player->body() : nullptr;
-    if (m_tool == kBall || m_tool == kGrenade) {
+    if (m_tool == kC4) {
+        // Within reach of a wall: stuck on by hand where the green one
+        // shows. Further: thrown, and it sticks where it first lands.
+        glm::vec3 at, n;
+        if (m_c4.size() + m_flyingC4.size() >= 4) return;
+        if (c4Spot(at, n)) {
+            placeC4();
+            return;
+        }
+    }
+    if (thrownTool()) {
         if (m_throwIn >= 0.0f) return;
         m_throwTool = m_tool;
         // The throw clip swings the arm; the thing leaves the hand as it comes over.
         m_throwIn = body && !m_player->firstPerson() ? 0.22f : 0.0f;
         if (body) body->playOnce(PlayerBody::Once::Throw);
-        if (m_tool == kGrenade) playSound(m_sndThrow, handPoint(1), 0.5f, 15.0f, 0.7f); // the pin
+        if (grenadeTool()) playSound(m_sndThrow, handPoint(1), 0.5f, 15.0f, 0.7f); // the pin
         m_cooldown = m_tool == kBall ? 0.45f : 0.8f;
-        return;
-    }
-    if (m_tool == kC4) {
-        placeC4();
         return;
     }
     // A gun: from its muzzle to what the crosshair is on.
@@ -398,21 +416,26 @@ void DestructionDemoModule::fire() {
                     double(aim.z));
     float kick = 1.2f, caseSize = 0.019f;
     const kke::SoundHandle* sound = &m_sndPistol;
+    // Hitscan (the panel's option): the same bullet, hitting at once along the aim.
+    auto shoot = [&](float speed, const kke::Projectiles::Type& t) {
+        if (m_hitscan) hitscan(muzzle, aim, speed, t.mass);
+        else m_shots->fire(muzzle, aim * speed, t);
+    };
     if (m_tool == kFifty) {
         // A .50 BMG: 42 g at ~890 m/s, ~17 kJ (a 9 mm has ~0.5 kJ).
-        m_shots->fire(muzzle, aim * 890.0f, kke::Projectiles::Type{ 0.042f, 0.0006f, 60.0f, 4.0f, 10 });
+        shoot(890.0f, kke::Projectiles::Type{ 0.042f, 0.0006f, 60.0f, 4.0f, 10 });
         m_cooldown = 0.6f;
         kick = 4.0f;
         caseSize = 0.1f;
         sound = &m_sndFifty;
     } else if (m_tool == kRifle) {
-        m_shots->fire(muzzle, aim * 850.0f, kke::Projectiles::rifle());
+        shoot(850.0f, kke::Projectiles::rifle());
         m_cooldown = 0.25f;
         kick = 1.6f;
         caseSize = 0.05f;
         sound = &m_sndRifle;
     } else {
-        m_shots->fire(muzzle, aim * 380.0f, kke::Projectiles::pistol());
+        shoot(380.0f, kke::Projectiles::pistol());
         m_cooldown = 0.12f;
     }
     playSound(*sound, muzzle, 1.0f, 120.0f);
@@ -451,6 +474,21 @@ void DestructionDemoModule::spawnThrown(int tool) {
         m_balls.push_back({ w.add(d), 0.0f, -1.0f });
         return;
     }
+    if (tool == kC4) {
+        const Arsenal::Piece& cp = m_arsenal.piece(Arsenal::C4);
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Box;
+        d.halfExtents = glm::max((cp.hi - cp.lo) * 0.5f, glm::vec3(0.01f));
+        d.mass = 0.6f;
+        d.position = from + glm::normalize(v) * 0.15f;
+        d.velocity = v;
+        d.angularVelocity = glm::vec3(m_rng.range(-4.0f, 4.0f), m_rng.range(-4.0f, 4.0f), m_rng.range(-4.0f, 4.0f));
+        d.friction = 0.9f;
+        d.restitution = 0.0f;
+        const auto b = w.add(d);
+        if (b != kke::RigidWorld::kNoBody) m_flyingC4.push_back({ b, 0.0f });
+        return;
+    }
     kke::RigidWorld::BodyDesc d;
     d.shape = kke::RigidWorld::Shape::Sphere;
     d.radius = 0.045f;
@@ -462,7 +500,13 @@ void DestructionDemoModule::spawnThrown(int tool) {
     d.restitution = 0.3f;
     d.material = kke::AudioMaterialTable::Metal;
     const auto b = w.add(d);
-    if (b != kke::RigidWorld::kNoBody) m_grenades.push_back({ b, m_fuse, 0.0f });
+    if (b != kke::RigidWorld::kNoBody) {
+        Grenade g;
+        g.body = b;
+        g.fuse = tool == kImpact ? 8.0f : m_fuse; // an impact grenade: its fuse is only a fallback
+        g.impact = tool == kImpact;
+        m_grenades.push_back(g);
+    }
 }
 
 void DestructionDemoModule::placeC4() {
@@ -681,6 +725,7 @@ void DestructionDemoModule::updateTools(float dt) {
     }
     // Grenades beep as their fuses burn down, faster near the end.
     for (Grenade& g : m_grenades) {
+        if (g.impact) continue; // it goes off when it hits: no countdown
         g.beep -= dt;
         if (g.beep <= 0.0f) {
             g.beep = 0.12f + 0.5f * std::clamp(g.fuse / std::max(m_fuse, 0.1f), 0.0f, 1.0f);
@@ -727,7 +772,9 @@ void DestructionDemoModule::updateTools(float dt) {
             }
             m_glows.push_back({ at + n * 0.07f, 0.01f, glm::vec3(1.0f, 0.1f, 0.05f), 1.0f });
         }
-    if (aiming && (m_tool == kGrenade || m_tool == kBall) && m_scene != kCar && !m_inCrane && m_throwIn < 0.0f) {
+    glm::vec3 reachAt, reachN;
+    const bool byHand = m_tool == kC4 && c4Spot(reachAt, reachN);
+    if (aiming && thrownTool() && !byHand && m_scene != kCar && !m_inCrane && m_throwIn < 0.0f) {
         // Where it would land: its arc, in dots, and a ring where it hits.
         const int keep = m_throwTool;
         m_throwTool = m_tool;
@@ -755,6 +802,69 @@ void DestructionDemoModule::drawGlows(const kke::RenderContext& ctx) {
     spheres.clear();
     for (const Glow& g : m_glows) spheres.push_back({ g.at, g.radius, g.color, g.glow, 0.4f });
     m_glowBalls->draw(ctx, spheres);
+}
+
+// The instant-hit option: one ray along the aim, the bullet's energy
+// handed over where it lands (no flight time, drop, penetration or
+// ricochet; the same marks, chips, wear and sound as a flown bullet).
+void DestructionDemoModule::hitscan(const glm::vec3& muzzle, const glm::vec3& dir, float speed, float mass) {
+    const kke::RigidWorld::RayHit r = m_rigid->world().raycastWithDebris(muzzle, dir, 400.0f);
+    if (!r.hit) return;
+    kke::Projectiles::Hit h;
+    h.body = r.body;
+    h.point = r.point;
+    h.normal = r.normal;
+    h.velocity = dir * speed;
+    h.from = muzzle;
+    h.mass = mass;
+    h.energy = 0.5f * mass * speed * speed;
+    h.stopped = true;
+    onHit(h);
+    if (m_shots->pushScale > 0.0f && m_rigid->world().mass(r.body) > 0.0f)
+        m_rigid->world().addImpulse(r.body, dir * (mass * speed * m_shots->pushScale), r.point);
+}
+
+// Thrown charges: the first thing one touches (after a moment, so not the
+// hand) it sticks to, flat side on.
+void DestructionDemoModule::updateFlyingC4(float dt) {
+    kke::RigidWorld& w = m_rigid->world();
+    for (size_t i = 0; i < m_flyingC4.size();) {
+        FlyingC4& f = m_flyingC4[i];
+        f.age += dt;
+        const kke::RigidWorld::Contact* touch = nullptr;
+        if (f.age > 0.06f)
+            for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
+                if (c.a == f.body || c.b == f.body) {
+                    touch = &c;
+                    break;
+                }
+        const glm::vec3 at = glm::vec3(w.transform(f.body)[3]);
+        if (!touch && f.age < 6.0f && at.y > -5.0f) {
+            ++i;
+            continue;
+        }
+        if (touch) {
+            // Jolt's normal points from a to b: out of the surface it hit, toward the charge.
+            const glm::vec3 n = glm::normalize(touch->a == f.body ? -touch->normal : touch->normal);
+            const kke::RigidWorld::RayHit h = w.raycastWithDebris(at + n * 0.2f, -n, 0.6f, [&](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != f.body; });
+            C4 c;
+            c.at = h.hit ? h.point : touch->point;
+            c.normal = h.hit ? h.normal : n;
+            uint32_t object = 0, chunk = 0;
+            if (h.hit) stuffAt(h.body, h.point, &object, &chunk);
+            if (object) {
+                const glm::mat4 inv = glm::inverse(m_breakables->rigid().chunkTransform(object, chunk));
+                c.object = object;
+                c.chunk = chunk;
+                c.local = glm::vec3(inv * glm::vec4(c.at, 1.0f));
+                c.localNormal = glm::mat3(inv) * c.normal;
+            }
+            m_c4.push_back(c);
+            playSound(m_sndClick, c.at, 0.7f, 20.0f, 0.8f); // it slaps on
+        }
+        w.remove(f.body);
+        m_flyingC4.erase(m_flyingC4.begin() + std::ptrdiff_t(i));
+    }
 }
 
 } // namespace kke_destruct

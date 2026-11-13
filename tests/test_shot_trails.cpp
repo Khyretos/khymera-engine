@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 TEST(ShotTrails, ABulletLeavesAStreakToWhereItHitThatFades) {
     kke::RigidWorld::Settings ws;
     ws.threads = 0;

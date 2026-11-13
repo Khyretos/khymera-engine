@@ -96,7 +96,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
 | crowd_demo | 15 of 40 | 0 | 0 | 25 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, DebugControl, Stats, DemoControls |
-| destruction_demo | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
+| destruction_demo | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
 | duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 28 of 40 | 0 | 0 | 12 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
@@ -156,8 +156,8 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Decals and dents (`decals`) | 1 of 34 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 34 | cars with tyres, engines and gears (kke::Vehicle) |
 | Combat (`combat`) | 3 of 34 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
-| Items in hand (`items`) | 7 of 34 | things a character holds or carries (Equipment, Inventory) |
-| Rooms, steps and engines (`acoustics`) | 9 of 34 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
+| Items in hand (`items`) | 8 of 34 | things a character holds or carries (Equipment, Inventory) |
+| Rooms, steps and engines (`acoustics`) | 10 of 34 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
 | Voice chat (`voice`) | 4 of 34 | players talking to each other (the Voice module) |
 | UI (`ui`) | 33 of 34 | RmlUi screens and HUD (the UI module) |
 | Menus (`menus`) | 28 of 34 | the start, pause and settings menus every game shares (the GameShell module) |
@@ -341,7 +341,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | climb_race | yes | no | yes | no |
 | cloth_demo | no | no | no | no |
 | crowd_demo | no | no | no | no |
-| destruction_demo | yes | no | no | no |
+| destruction_demo | yes | no | yes | no |
 | duel | yes | no | no | no |
 | farm_demo | yes | no | no | no |
 | first_lua_game | yes | no | yes | yes |
@@ -381,7 +381,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | climb_race | no | no | no | yes |
 | cloth_demo | no | no | no | no |
 | crowd_demo | yes | yes | no | no |
-| destruction_demo | no | no | yes | no |
+| destruction_demo | no | no | yes | yes |
 | duel | yes | no | yes | no |
 | farm_demo | yes | no | no | no |
 | first_lua_game | no | no | no | yes |
@@ -486,7 +486,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### destruction_demo
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### duel
 

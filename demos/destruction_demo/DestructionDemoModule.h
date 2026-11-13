@@ -60,7 +60,7 @@ public:
     void shutdown() override;
 
     enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSceneCount };
-    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kToolCount };
+    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kToolCount };
 
     void loadScene(int scene);
     static constexpr size_t kMaxBalls = 12;  // thrown balls kept
@@ -103,6 +103,10 @@ private:
     void scorch(const glm::vec3& at, float size);
     void mark(const glm::vec3& at, const glm::vec3& normal, const std::string& texture, float size, kke::RigidWorld::BodyId body);
     bool gunTool() const { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty; }
+    bool grenadeTool() const { return m_tool == kGrenade || m_tool == kImpact; }
+    bool thrownTool() const { return m_tool == kBall || grenadeTool() || m_tool == kC4; }
+    void hitscan(const glm::vec3& muzzle, const glm::vec3& dir, float speed, float mass); // the instant-hit option
+    void updateFlyingC4(float dt);
     Arsenal::Item gunItem() const { return m_tool == kRifle ? Arsenal::Rifle : m_tool == kFifty ? Arsenal::Fifty : Arsenal::Pistol; }
     void spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size);
     void addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed = false);
@@ -237,6 +241,8 @@ private:
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         float fuse = 0.0f;
         float beep = 0.0f; // s to its next beep (faster as the fuse burns)
+        bool impact = false; // goes off when it hits something (after a moment in the air)
+        float age = 0.0f;
     };
     std::vector<Grenade> m_grenades;
     struct C4 {
@@ -244,6 +250,14 @@ private:
         glm::vec3 local{0.0f}, localNormal{0.0f}, at{0.0f}, normal{0.0f};
     };
     std::vector<C4> m_c4;
+    struct FlyingC4 {
+        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        float age = 0.0f;
+    };
+    std::vector<FlyingC4> m_flyingC4; // thrown charges, stuck where they first touch
+    std::vector<kke::ModelModule::InstanceId> m_c4FlyModels;
+    bool m_hitscan = false;           // guns hit instantly along the aim (no flight, no drop, no ricochet)
+    double m_shotMs = 0.0;            // the bullets' flight this frame (Projectiles::step), smoothed
     struct Ball {
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         float age = 0.0f;
