@@ -168,8 +168,9 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
 // `name` (a file, or a folder such as "mixamo") in the first of
 // findAssetFolders that has it, directly or in a folder under it up to
 // three deep (the UAL2 download unpacks as
-// "Universal Animation Library 2[Source]/Unity/UAL2.fbx"). "" when none has
-// it. Use this, not findAssetFolder + name, for a file that only some of
+// "Universal Animation Library 2[Source]/Unity/UAL2.fbx"; symlinked folders
+// are not entered). "" when none has it. Stops at the first folder that has
+// it; read errors are retried and logged like the catalog's own. Use this, not findAssetFolder + name, for a file that only some of
 // the folders have: a game's own bin/runtime/assets/animations (or
 // play/runtime/...) has UAL1_Standard.fbx only, and must not hide UAL2.fbx
 // and mixamo/ in the kk-engine/assets/animations above it (task 138).

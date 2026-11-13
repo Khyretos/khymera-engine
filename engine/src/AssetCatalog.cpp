@@ -481,11 +481,13 @@ const CatalogAsset* AssetCatalog::findQualified(const std::string& name, std::st
     return nullptr;
 }
 
-std::vector<std::string> findAssetFolders(const std::string& relative, const std::vector<std::string>& envVars,
-                                          const std::string& executableDir, std::vector<std::string>* searched) {
-    const CatalogScanOptions options;
-    std::vector<CatalogScanError> errors; // logged by the walker
-    Walker walker(options, errors);
+namespace {
+// The folders findAssetFolder(s) accept, in order, each once. `visit` gets
+// each new one and returns false to stop the walk (findAssetFolder stops at
+// the first, so its callers pay for one stat as before).
+template <class Visit>
+void eachAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
+                     std::vector<std::string>* searched, Walker& walker, Visit visit) {
     auto consider = [&](const fs::path& p) {
         if (searched) searched->push_back(p.string());
         fs::file_status st;
@@ -499,16 +501,19 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
         fs::path c = fs::weakly_canonical(p, ec);
         return ec ? p.string() : c.string(); // the path as given still names the folder
     };
-    std::vector<std::string> found;
-    auto add = [&](const fs::path& p) {
+    std::vector<std::string> seen;
+    // False when `visit` says stop.
+    auto found = [&](const fs::path& p) {
         std::string c = canonical(p);
-        if (std::find(found.begin(), found.end(), c) == found.end()) found.push_back(std::move(c));
+        if (std::find(seen.begin(), seen.end(), c) != seen.end()) return true;
+        seen.push_back(c);
+        return visit(c);
     };
     std::error_code cwdError;
     fs::path cwd = fs::current_path(cwdError);
     if (cwdError) walker.fail(".", "reading the working directory", cwdError);
     for (const std::string& var : envVars) {
-        if (const char* v = std::getenv(var.c_str()); v && *v && consider(v)) add(v);
+        if (const char* v = std::getenv(var.c_str()); v && *v && consider(v) && !found(v)) return;
     }
     for (fs::path base : { cwd, fs::path(executableDir) }) {
         if (base.empty()) continue;
@@ -520,39 +525,82 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
         // build/bin/runtime -> kk-engine/assets/synty), docs/ASSETS.md.
         for (int up = 0; up <= 5; ++up) {
             const fs::path candidate = base / relative;
-            if (consider(candidate)) add(candidate);
+            if (consider(candidate) && !found(candidate)) return;
             if (!base.has_parent_path() || base.parent_path() == base) break;
             base = base.parent_path();
         }
     }
-    return found;
+}
+
+// `name` in `dir` or in a folder under it, `depth` more levels down
+// (sorted, so the same copy wins every time). Symlinked folders are not
+// entered: a link loop can't trap the search. Errors are retried and logged
+// by the walker, and an unreadable folder doesn't stop its siblings.
+std::string findUnder(Walker& walker, const fs::path& dir, const std::string& name, int depth) {
+    std::vector<fs::directory_entry> entries;
+    if (!walker.list(dir, entries)) return {};
+    std::vector<fs::path> folders;
+    for (const fs::directory_entry& entry : entries) {
+        fs::file_status st;
+        std::error_code ec = walker.retry([&](std::error_code& e, int) { st = entry.symlink_status(e); });
+        if (ec) {
+            walker.fail(entry.path(), "reading file type", ec);
+            continue;
+        }
+        if (entry.path().filename() == name) return entry.path().string();
+        if (depth > 0 && fs::is_directory(st)) folders.push_back(entry.path());
+    }
+    for (const fs::path& folder : folders)
+        if (std::string hit = findUnder(walker, folder, name, depth - 1); !hit.empty()) return hit;
+    return {};
+}
+} // namespace
+
+std::vector<std::string> findAssetFolders(const std::string& relative, const std::vector<std::string>& envVars,
+                                          const std::string& executableDir, std::vector<std::string>* searched) {
+    const CatalogScanOptions options;
+    std::vector<CatalogScanError> errors; // logged by the walker
+    Walker walker(options, errors);
+    std::vector<std::string> folders;
+    eachAssetFolder(relative, envVars, executableDir, searched, walker, [&](const std::string& f) {
+        folders.push_back(f);
+        return true;
+    });
+    return folders;
 }
 
 std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
                             std::vector<std::string>* searched) {
-    std::vector<std::string> folders = findAssetFolders(relative, envVars, executableDir, searched);
-    return folders.empty() ? std::string() : std::move(folders.front());
+    const CatalogScanOptions options;
+    std::vector<CatalogScanError> errors; // logged by the walker
+    Walker walker(options, errors);
+    std::string first;
+    eachAssetFolder(relative, envVars, executableDir, searched, walker, [&](const std::string& f) {
+        first = f;
+        return false; // the nearest is the answer: no need to look further
+    });
+    return first;
 }
 
 std::string findAssetFile(const std::string& relative, const std::string& name, const std::vector<std::string>& envVars,
                           const std::string& executableDir, std::vector<std::string>* searched) {
     if (name.empty()) return {};
-    for (const std::string& folder : findAssetFolders(relative, envVars, executableDir, searched)) {
-        std::error_code ec;
+    const CatalogScanOptions options;
+    std::vector<CatalogScanError> errors; // logged by the walker
+    Walker walker(options, errors);
+    std::string hit;
+    // Folder by folder, nearest first, and done at the first that has it.
+    eachAssetFolder(relative, envVars, executableDir, searched, walker, [&](const std::string& folder) {
         const fs::path direct = fs::path(folder) / name;
-        if (fs::exists(direct, ec)) return direct.string();
-        // A pack folder under it: the nearest folder that has the file wins,
-        // so a deeper copy here still beats a folder further up.
-        fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end;
-        for (; !ec && it != end; it.increment(ec)) {
-            if (it.depth() > 3) {
-                it.disable_recursion_pending();
-                continue;
-            }
-            if (it->path().filename() == name) return it->path().string();
-        }
-    }
-    return {};
+        fs::file_status st;
+        std::error_code ec = walker.retry([&](std::error_code& e, int) { st = fs::status(direct, e); });
+        if (ec && ec != std::errc::no_such_file_or_directory && ec != std::errc::not_a_directory) walker.fail(direct, "checking for the file", ec);
+        if (fs::exists(st)) hit = direct.string();
+        // A pack folder under it, three folders deep (".../Unity/UAL2.fbx").
+        else hit = findUnder(walker, folder, name, 3);
+        return hit.empty();
+    });
+    return hit;
 }
 
 std::string findAnimationFile(const std::string& name, const std::string& executableDir) {

@@ -90,7 +90,8 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     }
     // The three libraries load at once, each on its own core: they are the
     // biggest files the game reads (docs/OPTIMIZATION.md #54).
-    const std::string full = kke::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
+    std::string full = kke::findAnimationFile("UAL1.fbx", exe);
+    if (full.empty()) full = kke::findPackFile("Universal Animation Library", "UAL1.fbx", exe);
     std::string ual2 = kke::findAnimationFile("UAL2.fbx", exe); // on its own: m_animDir may have UAL1 only (task 138)
     if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
     auto clipsOnly = [](const std::string& path) {

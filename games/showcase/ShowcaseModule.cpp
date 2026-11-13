@@ -6,6 +6,7 @@
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
+#include "kke/KnownPacks.h"
 #include "kke/DataFile.h"
 #include "kke/FracturePattern.h"
 #include "kke/Index.h"
@@ -622,7 +623,8 @@ void ShowcaseModule::setupPlayer() {
     // Volume 2 next to it: real vault and climb clips. Only the clips the
     // demo plays are kept (the file has 134). Looked for on its own: `dir`
     // may be a runtime/ folder with UAL1 only (task 138).
-    const std::string file2 = kke::findAnimationFile("UAL2.fbx", base ? base : "");
+    std::string file2 = kke::findAnimationFile("UAL2.fbx", base ? base : "");
+    if (file2.empty()) file2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "");
     if (!file2.empty()) {
         auto ual2 = std::make_unique<kke::ModelData>(kke::loadModel(file2));
         std::erase_if(ual2->animations, [](const kke::ModelAnimation& a) {
@@ -635,7 +637,7 @@ void ShowcaseModule::setupPlayer() {
         ual2->meshes.clear();
         if (!ual2->bones.empty() && !ual2->animations.empty()) m_ual2 = std::move(ual2);
     } else {
-        kke::log::get(name())->info("UAL2.fbx not in any assets/animations (nor KKE_ANIMATIONS_DIR): vault and climb use stand-in poses");
+        kke::log::get(name())->info("UAL2.fbx not found (assets/animations, KKE_ANIMATIONS_DIR, or the 'Universal Animation Library 2' pack): vault and climb use stand-in poses");
     }
     const char* who = std::getenv("KKE_CHARACTER"); // e.g. SK_Character_Father_01
     useCharacter(who ? who : "");

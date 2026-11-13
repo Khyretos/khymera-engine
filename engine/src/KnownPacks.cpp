@@ -201,7 +201,11 @@ std::string findFileInPack(const std::string& root, const std::string& pack, con
 }
 
 std::string findPackFile(const std::string& pack, const std::string& fileName, const std::string& executableDir) {
-    return findFileInPack(findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, executableDir), pack, fileName);
+    // Every assets/synty up the tree, nearest first: a runtime/ copy with
+    // some packs must not hide the pack in kk-engine/assets/synty (task 138).
+    for (const std::string& root : findAssetFolders("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, executableDir))
+        if (std::string file = findFileInPack(root, pack, fileName); !file.empty()) return file;
+    return {};
 }
 
 std::string PackContents::kind() const {

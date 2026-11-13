@@ -1,4 +1,5 @@
 #include "kke/AssetCatalog.h"
+#include "kke/KnownPacks.h"
 
 #include <gtest/gtest.h>
 
@@ -396,7 +397,8 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
 // vault, climb and hang used stand-in poses. The layout is Kees's PC: the
 // repository checkout is kk-engine/ itself, play/ and build-release/ inside it.
 TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
-    const fs::path base = fs::temp_directory_path() / "kke_find_file";
+    // Its own name per run: two test runs at once don't remove each other's.
+    const fs::path base = fs::temp_directory_path() / ("kke_find_file_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     const std::string kName = "assets/kke_find_file_anims"; // no real folder has it (see above)
     fs::remove_all(base);
     const fs::path shared = base / "kk-engine" / kName;
@@ -436,6 +438,10 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     setEnv("KKE_TEST_FIND_FILE", env.string());
     EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2.fbx", { "KKE_TEST_FIND_FILE" }, play.string()), env / "UAL2.fbx"));
     EXPECT_TRUE(same(kke::findAssetFile(kName, "mixamo", { "KKE_TEST_FIND_FILE" }, play.string()), shared / "mixamo"));
+    // findAssetFolder still stops at the first folder: one place looked at.
+    std::vector<std::string> searched;
+    EXPECT_TRUE(same(kke::findAssetFolder(kName, { "KKE_TEST_FIND_FILE" }, play.string(), &searched), env));
+    EXPECT_EQ(searched.size(), 1u);
     setEnv("KKE_TEST_FIND_FILE", "");
 
     // Started from inside play/runtime (working directory = executable
@@ -447,6 +453,29 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     const std::vector<std::string> once = kke::findAssetFolders(kName, {}, play.string());
     fs::current_path(before, ec);
     EXPECT_EQ(once.size(), 2u);
+    fs::remove_all(base);
+}
+
+// findPackFile, the games' fallback for UAL2.fbx: a play/runtime/assets/synty
+// with other packs must not hide the pack in kk-engine/assets/synty (task 138).
+TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
+    const fs::path base = fs::temp_directory_path() / ("kke_find_pack_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::remove_all(base);
+    const fs::path play = base / "kk-engine/play/runtime";
+    touch(play / "assets/synty/Some_Other_Pack/x.fbx");
+    touch(base / "kk-engine/assets/synty/KKE_Test_Find_Pack/Unity/Deep.fbx");
+    // The machine's own asset folder would answer first: out of the way.
+    const char* had = std::getenv("KKE_ASSETS_DIR");
+    const std::string kept = had ? had : "";
+    const char* hadSynty = std::getenv("KKE_SYNTY_DIR");
+    const std::string keptSynty = hadSynty ? hadSynty : "";
+    setEnv("KKE_ASSETS_DIR", "");
+    setEnv("KKE_SYNTY_DIR", "");
+    EXPECT_EQ(fs::path(kke::findPackFile("KKE Test Find Pack", "Deep.fbx", play.string())),
+              fs::weakly_canonical(base / "kk-engine/assets/synty/KKE_Test_Find_Pack/Unity/Deep.fbx"));
+    EXPECT_EQ(kke::findPackFile("KKE Test Find Pack", "nothing.fbx", play.string()), "");
+    setEnv("KKE_ASSETS_DIR", kept);
+    setEnv("KKE_SYNTY_DIR", keptSynty);
     fs::remove_all(base);
 }
 

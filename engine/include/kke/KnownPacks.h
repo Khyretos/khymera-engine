@@ -65,8 +65,9 @@ std::string findPackFolder(const std::string& root, const std::string& pack);
 // "UAL2.fbx"). Empty if the pack or the file isn't there.
 std::string findFileInPack(const std::string& root, const std::string& pack, const std::string& fileName);
 
-// The same, in the asset folder on this machine (KKE_ASSETS_DIR,
-// KKE_SYNTY_DIR, then assets/synty: findAssetFolder()).
+// The same, in the asset folders on this machine (KKE_ASSETS_DIR,
+// KKE_SYNTY_DIR, then every assets/synty up the tree, nearest first:
+// findAssetFolders()); the first that has the pack and the file wins.
 std::string findPackFile(const std::string& pack, const std::string& fileName, const std::string& executableDir = {});
 
 // What a folder of files looks like, for packs the table doesn't know
