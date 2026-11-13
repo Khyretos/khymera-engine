@@ -119,8 +119,19 @@ if [ -n "$cooked" ]; then
 	[ -d "$cooked" ] || die "--cooked folder '$cooked' does not exist"
 	mkdir -p "$stage/runtime/assets"
 	cp -r "$cooked/." "$stage/runtime/assets/"
+	# The sound packs' credit lines (CC BY and the packs that ask for it,
+	# docs/AUDIO.md "Licences and credits"): next to LICENSE.txt, where
+	# players look.
+	if [ -f "$stage/runtime/assets/sounds/SOUND_CREDITS.txt" ]; then
+		mv "$stage/runtime/assets/sounds/SOUND_CREDITS.txt" "$stage/SOUND_CREDITS.txt"
+	elif [ -d "$stage/runtime/assets/sounds" ]; then
+		die "the cooked sound library has no SOUND_CREDITS.txt (kke_cook --sounds writes it)"
+	fi
 fi
+# Sounds from the sound library (runtime/assets/sounds) count as art here:
+# their packs allow them inside a game only, so only cooked ones pass.
 leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
+	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path "./demos/synty_demo$exe" ! -path './runtime/marketplace/synty_demo/game.json' ! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
 	while IFS= read -r f; do [ "$(head -c 8 "$f")" = KKECOOK2 ] || echo "$f"; done)"
@@ -248,8 +259,10 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 	echo "     and pictures of the demos' own windows, nothing else about you."
 	echo
 	echo "Licence: MIT (LICENSE.txt). Bundled libraries: THIRD_PARTY_LICENSES.txt."
+	[ ! -f "$stage/SOUND_CREDITS.txt" ] || echo "Sound effects: SOUND_CREDITS.txt."
 } >"$stage/README.txt"
 [ "$platform" = windows ] && sed -i 's/$/\r/' "$stage/README.txt" "$stage/LICENSE.txt" "$stage/THIRD_PARTY_LICENSES.txt"
+[ "$platform" = windows ] && [ -f "$stage/SOUND_CREDITS.txt" ] && sed -i 's/$/\r/' "$stage/SOUND_CREDITS.txt"
 
 # --- Archive + checksum. ------------------------------------------------
 cd "$out"

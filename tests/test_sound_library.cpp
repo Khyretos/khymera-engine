@@ -1,12 +1,19 @@
+#include "kke/CookedFile.h"
 #include "kke/SoundLibrary.h"
+#include "kke/WavFile.h"
+#include "kke/modules/AudioModule.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
+#include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 #include <string>
+#include <vector>
 
 using namespace kke;
 
@@ -128,4 +135,61 @@ TEST(SoundLibrary, AMappingWithoutEventsIsAnError) {
     EXPECT_FALSE(lib.load(nlohmann::json::parse(R"({"packs": {}})"), "/", &error));
     EXPECT_FALSE(error.empty());
     EXPECT_FALSE(lib.load(nlohmann::json::array(), "/", &error));
+}
+
+TEST(SoundLibrary, CreditsAndFilesForARelease) {
+    const nlohmann::json data = nlohmann::json::parse(R"({
+        "packs": {
+            "lolurio Free Cozy Game UI SFX Pack": { "licence": "CC BY 4.0", "ship": "packed", "credit": "UI Sound Effects by lolurio" },
+            "Essentials_Series_NOX_SOUND": { "licence": "CC0", "ship": "packed" },
+            "Helton Yan's Old-School Shonen SFX": { "licence": "CC BY 4.0", "ship": "packed", "credit": "Old-School Shonen SFX by Helton Yan" }
+        },
+        "events": {
+            "ui.focus": ["lolurio Free Cozy Game UI SFX Pack/WAV/UI SFX_MENU_Hover.wav"],
+            "ui.tick": ["lolurio Free Cozy Game UI SFX Pack/WAV/UI SFX_MENU_Scroll.wav", "lolurio Free Cozy Game UI SFX Pack/WAV/UI SFX_MENU_Hover.wav"],
+            "footstep": { "files": ["Essentials_Series_NOX_SOUND/Footsteps/walk_01.wav"], "heavy": ["Essentials_Series_NOX_SOUND/Footsteps/land_01.wav"] }
+        }
+    })");
+    SoundLibrary lib;
+    ASSERT_TRUE(lib.load(data, "/sounds"));
+    // Helton Yan is in the packs but no event uses it: no credit line.
+    EXPECT_EQ(lib.credits(), std::vector<std::string>{ "UI Sound Effects by lolurio" });
+    EXPECT_EQ(lib.packs().at("lolurio Free Cozy Game UI SFX Pack").ship, "packed");
+    const std::vector<std::string> all = lib.allFiles();
+    EXPECT_EQ(all.size(), 4u); // the hover sound twice in the mapping, once here; heavy files too
+    EXPECT_EQ(SoundLibrary::packOf("Essentials_Series_NOX_SOUND/Footsteps/walk_01.wav"), "Essentials_Series_NOX_SOUND");
+    EXPECT_EQ(SoundLibrary::packOf("loose.wav"), "");
+}
+
+// A release ships the packs cooked (their licences: inside a game only,
+// never files anyone can lift out; Shapeforms says so in as many words).
+// The engine must play a cooked sound like a plain one.
+TEST(SoundLibrary, ACookedSoundPlaysLikeAPlainOne) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_cooked_sound_test";
+    std::filesystem::create_directories(dir);
+    std::vector<float> tone(4800);
+    for (size_t i = 0; i < tone.size(); ++i) tone[i] = 0.5f * std::sin(static_cast<float>(i) * 0.06f);
+    const std::filesystem::path plain = dir / "plain.wav";
+    std::string error;
+    ASSERT_TRUE(writeWav(plain.string(), tone.data(), tone.size(), 1, 48000, &error)) << error;
+    std::vector<uint8_t> bytes, cookedBytes;
+    {
+        std::ifstream in(plain, std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    ASSERT_TRUE(cooked::cook(bytes, cookedBytes, &error)) << error;
+    const std::filesystem::path cookedPath = dir / "cooked.wav";
+    std::ofstream(cookedPath, std::ios::binary).write(reinterpret_cast<const char*>(cookedBytes.data()), static_cast<std::streamsize>(cookedBytes.size()));
+    ASSERT_TRUE(cooked::isCookedFile(cookedPath.string()));
+
+    AudioModule audio;
+    audio.settings.sampleRate = 48000;
+    const SoundHandle a = audio.loadSound(plain.string());
+    const SoundHandle b = audio.loadSound(cookedPath.string());
+    ASSERT_TRUE(a);
+    ASSERT_TRUE(b);
+    EXPECT_EQ(a->samples.size(), tone.size());
+    EXPECT_EQ(a->samples, b->samples);
+    EXPECT_FALSE(audio.loadSound((dir / "missing.wav").string()));
+    std::filesystem::remove_all(dir);
 }

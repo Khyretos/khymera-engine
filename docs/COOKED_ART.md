@@ -56,6 +56,10 @@ in `.gitignore`).
    `synty/`, sprites in `sprites/`); the CC0 animations in
    `assets/animations/` go along too. `kke_cook --check` confirms
    nothing raw slipped through.
+   The sound library (`assets/sounds`, or `KKE_SOUNDS_DIR`) goes the
+   same way: `kke_cook --sounds` cooks every file its events name into
+   `cooked-art/sounds/` and writes `SOUND_CREDITS.txt`
+   ([AUDIO.md](AUDIO.md) "Licences and credits").
 5. **Package.** `tools/packaging/package.sh --cooked build-docker/bake/cooked-art`
    puts the cooked folder in the download's `assets/`. The packager's
    art check refuses any raw model or texture; only cooked files pass.

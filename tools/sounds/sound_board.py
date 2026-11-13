@@ -8,6 +8,19 @@ footsteps.flac, breaks.flac, ui.flac, guns.flac, nature.flac,
 ambience.flac, other.flac): every file of every event in the group, one
 after the other with a short gap (ambience: the first 12 s of each), and
 OUT_DIR/sound_board.txt saying which sound plays when. Needs ffmpeg.
+
+Before and after a change of the mapping (task 145b):
+
+    python3 tools/sounds/sound_board.py --snapshot assets/sounds/sound_events.yaml BEFORE_DIR
+        (before re-running map_sounds.py: the mapping and the files it
+        names, copied, so the old picks can still be heard afterwards)
+    python3 tools/sounds/sound_board.py --compare BEFORE_DIR/sound_events.yaml \
+        assets/sounds/sound_events.yaml OUT_DIR
+
+--compare writes OUT_DIR/compare-<group>.flac: for every event whose
+files changed, its old first file, a second of silence, then
+its new first file (ambience: 10 s each), and OUT_DIR/compare.md, a
+table of what plays when, before and after.
 """
 
 import os
@@ -41,7 +54,97 @@ def seconds(ffprobe, path):
         return 0.0
 
 
+def snapshot(mapping, dest):
+    with open(mapping, encoding="utf-8") as f:
+        events = mapping_events(f.read())
+    root = os.path.dirname(os.path.abspath(mapping))
+    os.makedirs(dest, exist_ok=True)
+    shutil.copyfile(mapping, os.path.join(dest, os.path.basename(mapping)))
+    copied = 0
+    for files in events.values():
+        for rel in files:
+            src, dst = os.path.join(root, rel), os.path.join(dest, rel)
+            if os.path.isfile(src) and not os.path.isfile(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+                copied += 1
+    print("snapshot of %s: %d files in %s" % (mapping, copied, dest))
+    return 0
+
+
+def render(ffmpeg, parts, dest):
+    """parts: [(path, seconds, gap after)] -> one FLAC."""
+    inputs, filters = [], []
+    for k, (path, length, gap) in enumerate(parts):
+        inputs += ["-i", path]
+        filters.append("[%d:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:%.3f,apad=pad_dur=%.2f[a%d]"
+                       % (k, max(0.05, length), gap, k))
+    n = len(parts)
+    graph = ";".join(filters) + ";" + "".join("[a%d]" % i for i in range(n)) + "concat=n=%d:v=0:a=1[out]" % n
+    r = subprocess.run([ffmpeg, "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", dest],
+                       capture_output=True, text=True, check=False)
+    return r.returncode == 0, r.stderr[:300]
+
+
+def compare(before, after, out):
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        print("needs ffmpeg and ffprobe", file=sys.stderr)
+        return 1
+    with open(before, encoding="utf-8") as f:
+        old = mapping_events(f.read())
+    with open(after, encoding="utf-8") as f:
+        new = mapping_events(f.read())
+    old_root, new_root = (os.path.dirname(os.path.abspath(x)) for x in (before, after))
+    os.makedirs(out, exist_ok=True)
+    rows = ["# Sound picks before and after", "",
+            "Each event whose files changed: in `compare-<group>.flac` its old first file plays, then a second of silence, "
+            "then its new first file. Ambience: 10 s of each.", "",
+            "| Group | At | Event | Before | After |", "|---|---|---|---|---|"]
+    groups = {}
+    for ev in sorted(set(old) | set(new)):
+        if old.get(ev, []) != new.get(ev, []):
+            groups.setdefault(group_of(ev), []).append(ev)
+    for name in [g for g, _ in GROUPS] + ["other"]:
+        if name not in groups:
+            continue
+        parts, t = [], 0.0
+        for ev in groups[name]:
+            o = old.get(ev, [])[:1]
+            n = new.get(ev, [])[:1]
+            row = [name, "%.1f s" % t, "`%s`" % ev]
+            for files, root in ((o, old_root), (n, new_root)):
+                if not files:
+                    row.append("(silent)")
+                    continue
+                p = os.path.join(root, files[0])
+                if not os.path.isfile(p):
+                    row.append("missing: %s" % files[0])
+                    continue
+                length = seconds(ffprobe, p)
+                length = min(length, 10.0 if name == "ambience" else 4.0)
+                parts.append((p, length, 1.0))
+                row.append(files[0])
+                t += length + 1.0
+            t += 1.0
+            if parts:
+                parts[-1] = (parts[-1][0], parts[-1][1], 2.0)  # a longer pause before the next event
+            rows.append("| " + " | ".join(row) + " |")
+        if parts:
+            dest = os.path.join(out, "compare-%s.flac" % name)
+            ok, err = render(ffmpeg, parts, dest)
+            print(("wrote %s (%d sounds)" % (dest, len(parts))) if ok else ("FAILED %s: %s" % (dest, err)))
+    with open(os.path.join(out, "compare.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(rows) + "\n")
+    print("wrote " + os.path.join(out, "compare.md"))
+    return 0
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--snapshot":
+        return snapshot(sys.argv[2], sys.argv[3])
+    if len(sys.argv) == 5 and sys.argv[1] == "--compare":
+        return compare(sys.argv[2], sys.argv[3], sys.argv[4])
     if len(sys.argv) != 3:
         print(__doc__)
         return 2

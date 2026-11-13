@@ -11,7 +11,10 @@ It fails when
   - a sound mapping (the local assets/sounds/sound_events.yaml, or one
     named with --mapping) names a file from a SILENT HILL folder: it is a
     rip of a commercial game and must never be used or shipped;
-  - tools/sounds/sound_rules.json would read such a folder;
+  - tools/sounds/sound_rules.json would read such a folder, or the
+    AI-generated free-ambience-loops-audio pack (task 145b);
+  - a mapping names a file from that pack, or from a music pack (an
+    effect or an ambience is a recording, never a music track);
   - code in demos/ or games/ makes its own sounds (synthesizes impacts,
     footsteps, menu sounds or engine notes, or writes samples into a
     SoundBuffer) outside the list below, each with its reason. Sounds are
@@ -30,6 +33,8 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RULES = os.path.join(ROOT, "tools", "sounds", "sound_rules.json")
+sys.path.insert(0, os.path.join(ROOT, "tools", "sounds"))
+import map_sounds  # noqa: E402  (the same word rules and music-pack test as the tool)
 
 # Places that still make their own sound, and why. Task 145 round 2 moves
 # the engine notes to recorded loops once the mixer can change a playing
@@ -46,6 +51,8 @@ ALLOWED = {
 
 GENERATED = re.compile(r"synthesize(Impact|Footstep|Earcon|Ping)\s*\(|\bEngineSound\b|make_shared<(const )?kke::SoundBuffer>")
 FORBIDDEN = "silenthill"
+# Packs whose sounds are AI-generated (their README says so): never used.
+GENERATED_PACKS = ["free-ambience-loops-audio"]
 
 
 def squeeze(s):
@@ -137,6 +144,10 @@ def main():
         rules = json.load(f)
     if not any(FORBIDDEN in squeeze(x) for x in rules.get("excludePacks", [])):
         errors.append("tools/sounds/sound_rules.json: excludePacks must keep \"SILENT HILL\"")
+    # ... nor a pack of AI-generated sounds (Kees wants recordings, task 145b)
+    for g in GENERATED_PACKS:
+        if not any(squeeze(x) == squeeze(g) for x in rules.get("excludePacks", [])):
+            errors.append("tools/sounds/sound_rules.json: excludePacks must keep \"%s\" (AI-generated sounds)" % g)
 
     # 3. no mapping names a Silent Hill file
     mapping = a.mapping or next((os.path.join(ROOT, "assets", "sounds", n) for n in
@@ -156,6 +167,13 @@ def main():
             if FORBIDDEN in squeeze(p):
                 errors.append("%s names %s: the SILENT HILL sounds are ripped from a commercial game and must never be used"
                               % (os.path.relpath(m, ROOT), p))
+            pack = re.split(r"[/\\]", p, maxsplit=1)[0]
+            if any(squeeze(pack) == squeeze(g) for g in GENERATED_PACKS):
+                errors.append("%s names %s: that pack's sounds are AI-generated; re-run tools/sounds/map_sounds.py"
+                              % (os.path.relpath(m, ROOT), p))
+            elif "/" in p and map_sounds.is_music_pack(pack, {}, rules):
+                errors.append("%s names %s from a music pack: effects and ambience are recordings, not tracks; "
+                              "re-run tools/sounds/map_sounds.py" % (os.path.relpath(m, ROOT), p))
         if m == mapping:
             events = mapping_events(text)
             if a.require_files:

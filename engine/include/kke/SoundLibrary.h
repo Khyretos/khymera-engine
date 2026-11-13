@@ -25,7 +25,8 @@ namespace kke {
 //   packs:
 //     Shapeforms Audio Free Sound Effects:
 //       licence: Shapeforms Audio License Agreement.pdf
-//       ship: yes            # yes / no / check: may it go out in a release
+//       ship: packed         # packed / check / no: may it go out in a release
+//       credit: ...          # the line SOUND_CREDITS.txt carries, when the licence asks
 //   events:
 //     impact.metal:
 //       files: [Shapeforms Audio Free Sound Effects/Hit/metal_01.wav, ...]
@@ -57,7 +58,11 @@ public:
     };
     struct Pack {
         std::string licence;  // the licence file or a short note
-        std::string ship;     // "yes", "no" or "check"
+        // "packed" (or "yes"): may go out inside a game, cooked, never as
+        // loose files; "check": say where it came from before a release;
+        // "no": never in a release (kke_cook --sounds leaves it out).
+        std::string ship;
+        std::string credit;   // the line a release's SOUND_CREDITS.txt carries; empty when none is asked
         std::string note;
     };
     struct Pick {
@@ -96,6 +101,15 @@ public:
     const std::string& file() const { return m_file; }
     // Paths the mapping named but isForbidden refused.
     const std::vector<std::string>& refused() const { return m_refused; }
+
+    // Every file the events name (files and heavy), each once, sorted,
+    // relative to root(): what a release cooks (kke_cook --sounds).
+    std::vector<std::string> allFiles() const;
+    // The pack a file belongs to: its first folder ("lolurio .../WAV/x.wav"
+    // -> "lolurio ..."), as tools/sounds/map_sounds.py lays them out.
+    static std::string packOf(std::string_view file);
+    // The credit lines of the packs the events use, sorted, each once.
+    std::vector<std::string> credits() const;
 
     // "Toggle on" -> "toggle_on", "Default" -> "default": material and
     // earcon names as event parts.

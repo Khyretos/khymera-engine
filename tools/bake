@@ -21,7 +21,8 @@
 #   appimage  the Linux download as one file (build-setup/docker/appimage.Dockerfile)
 #   windows   MinGW-w64 cross build
 #   android   NDK r29, the demos APK and the benchmark APK
-# With art, a short benchmark run on this PC (needs a screen) records which art
+# With art, the sound library (assets/sounds, or $KKE_SOUNDS_DIR) is cooked in too,
+# with its SOUND_CREDITS.txt. With art, a short benchmark run on this PC (needs a screen) records which art
 # files the demos open; kke_cook encrypts exactly those with this bake's key.
 # Everything lands in dist/; the last lines list the files.
 set -euo pipefail
@@ -172,6 +173,15 @@ if [ "$with_art" = 1 ]; then
     # check stays simple.
     if ls "$anims"/*.fbx > /dev/null 2>&1; then
         "$bin/tools/kke_cook" --root "$anims" --out "$cooked/animations" --all
+    fi
+    # The sound library (task 145, docs/AUDIO.md "Licences and credits"):
+    # the files its events name, cooked like the art (their licences allow
+    # them inside a game, never as loose files), and SOUND_CREDITS.txt,
+    # which package.sh puts at the top of every download.
+    sounds="${KKE_SOUNDS_DIR:-$repo/assets/sounds}"
+    if [ "$sounds" != off ] && [ -f "$sounds/sound_events.yaml" ]; then
+        step "Your sound library (cooked, with its credits)"
+        "$bin/tools/kke_cook" --sounds "$sounds" --out "$cooked/sounds" || die "cooking the sound library failed"
     fi
     "$bin/tools/kke_cook" --check "$cooked" > /dev/null || die "something in $cooked isn't cooked"
 fi

@@ -4,13 +4,17 @@
 //
 //   kke_cook --root DIR --out DIR --trace FILE   the files a trace lists (KKE_ASSET_TRACE)
 //   kke_cook --root DIR --out DIR --all          every model, texture and .sk file under DIR
-//   kke_cook --check DIR                         fail if DIR holds any art that isn't cooked
+//   kke_cook --check DIR                         fail if DIR holds any art or sound that isn't cooked
+//   kke_cook --sounds DIR --out DIR              the sound library (DIR/sound_events.yaml): every
+//                                                file its events name, cooked, the mapping beside
+//                                                them, and SOUND_CREDITS.txt (docs/AUDIO.md)
 //
 // Files keep their path relative to --root, so a game finds them by name
 // as before: cook into <bin>/assets/synty. --root may be given more than
 // once (a trace can span several pack folders). Exit code 0 = done.
 
 #include "kke/CookedFile.h"
+#include "kke/SoundLibrary.h"
 
 #include <algorithm>
 #include <cctype>
@@ -28,7 +32,10 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const std::set<std::string> kArt = { ".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2" };
+// Sounds too: the sound packs' licences allow them inside a game only
+// (docs/AUDIO.md "Licences and credits"), the same as the art.
+const std::set<std::string> kArt = { ".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2",
+                                     ".wav", ".flac", ".ogg", ".mp3" };
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -45,8 +52,92 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n");
+    std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n"
+                         "  kke_cook --sounds DIR --out DIR\n");
     return 2;
+}
+
+bool writeFile(const fs::path& p, const std::vector<uint8_t>& bytes) {
+    std::error_code ec;
+    fs::create_directories(p.parent_path(), ec);
+    std::ofstream o(p, std::ios::binary | std::ios::trunc);
+    return static_cast<bool>(o.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())));
+}
+
+// The sound library for a release: the files its events name, cooked; the
+// mapping (paths and licence notes only) beside them as it is; and
+// SOUND_CREDITS.txt with the credit lines the packs' licences ask for.
+// A pack marked "ship: no" is left out (its events fall back or go
+// silent); packs marked "check" are listed, since someone must still say
+// where they came from before the download goes public.
+int cookSounds(const fs::path& dir, const fs::path& out) {
+    fs::path mapping;
+    for (const char* name : { "sound_events.yaml", "sound_events.yml", "sound_events.json" })
+        if (fs::is_regular_file(dir / name)) {
+            mapping = dir / name;
+            break;
+        }
+    if (mapping.empty()) {
+        std::fprintf(stderr, "kke_cook: no sound_events.yaml in %s\n", dir.string().c_str());
+        return 1;
+    }
+    kke::SoundLibrary lib;
+    std::string error;
+    if (!lib.loadFile(mapping, &error)) {
+        std::fprintf(stderr, "kke_cook: %s: %s\n", mapping.string().c_str(), error.c_str());
+        return 1;
+    }
+    std::set<std::string> leftOut, toCheck;
+    int cookedCount = 0, failed = 0;
+    uint64_t bytesIn = 0;
+    for (const std::string& rel : lib.allFiles()) {
+        const std::string pack = kke::SoundLibrary::packOf(rel);
+        const auto it = lib.packs().find(pack);
+        const std::string ship = it == lib.packs().end() ? std::string("check") : it->second.ship;
+        if (ship == "no") {
+            leftOut.insert(pack);
+            continue;
+        }
+        if (ship != "packed" && ship != "yes") toCheck.insert(pack);
+        std::vector<uint8_t> plain, cookedBytes;
+        if (!readFile(dir / rel, plain)) {
+            std::fprintf(stderr, "kke_cook: can't read %s (map_sounds.py unpacks it)\n", (dir / rel).string().c_str());
+            ++failed;
+            continue;
+        }
+        if (kke::cooked::isCooked(plain)) cookedBytes = plain;
+        else if (!kke::cooked::cook(plain, cookedBytes, &error)) {
+            std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+            return 1;
+        }
+        if (!writeFile(out / rel, cookedBytes)) {
+            std::fprintf(stderr, "kke_cook: can't write %s\n", (out / rel).string().c_str());
+            ++failed;
+            continue;
+        }
+        bytesIn += plain.size();
+        ++cookedCount;
+    }
+    std::error_code ec;
+    fs::copy_file(mapping, out / mapping.filename(), fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        std::fprintf(stderr, "kke_cook: can't copy %s: %s\n", mapping.string().c_str(), ec.message().c_str());
+        return 1;
+    }
+    std::string credits = "Sound credits\n\nSound effects in this game come from these packs, whose licences ask for credit:\n\n";
+    const std::vector<std::string> lines = lib.credits();
+    for (const std::string& l : lines) credits += "- " + l + "\n";
+    if (lines.empty()) credits += "(none of the packs in use asks for credit)\n";
+    if (!writeFile(out / "SOUND_CREDITS.txt", std::vector<uint8_t>(credits.begin(), credits.end()))) {
+        std::fprintf(stderr, "kke_cook: can't write %s\n", (out / "SOUND_CREDITS.txt").string().c_str());
+        return 1;
+    }
+    for (const std::string& p : leftOut) std::printf("kke_cook: left out '%s' (ship: no)\n", p.c_str());
+    for (const std::string& p : toCheck)
+        std::printf("kke_cook: '%s' is in (ship: check): say which store it came from before this download goes public\n", p.c_str());
+    std::printf("kke_cook: %d sound file(s), %.1f MB, cooked into %s; %zu credit line(s) in SOUND_CREDITS.txt%s\n", cookedCount,
+                static_cast<double>(bytesIn) / (1024.0 * 1024.0), out.string().c_str(), lines.size(), failed ? " (some failed, see above)" : "");
+    return failed ? 1 : 0;
 }
 
 int check(const fs::path& dir) {
@@ -70,7 +161,7 @@ int check(const fs::path& dir) {
 
 int main(int argc, char** argv) {
     std::vector<fs::path> roots;
-    fs::path out, traceFile, checkDir;
+    fs::path out, traceFile, checkDir, soundsDir;
     bool all = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -80,9 +171,11 @@ int main(int argc, char** argv) {
         else if (a == "--trace") traceFile = next();
         else if (a == "--all") all = true;
         else if (a == "--check") checkDir = next();
+        else if (a == "--sounds") soundsDir = next();
         else return usage();
     }
     if (!checkDir.empty()) return check(checkDir);
+    if (!soundsDir.empty()) return out.empty() ? usage() : cookSounds(soundsDir, out);
     if (roots.empty() || out.empty() || (traceFile.empty() == !all)) return usage();
 
     std::error_code ec;

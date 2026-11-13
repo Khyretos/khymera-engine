@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <set>
 
 namespace kke {
 
@@ -84,6 +85,7 @@ bool SoundLibrary::load(const nlohmann::json& data, const std::filesystem::path&
             if (p.is_object()) {
                 pack.licence = datafile::text(p, "licence");
                 pack.ship = datafile::text(p, "ship", "check");
+                pack.credit = datafile::text(p, "credit");
                 pack.note = datafile::text(p, "note");
             }
             m_packs[name] = pack;
@@ -146,6 +148,29 @@ std::string SoundLibrary::findMappingFile(const std::string& executableDir) {
         if (!f.empty() && std::filesystem::is_regular_file(f, ec)) return f;
     }
     return {};
+}
+
+std::vector<std::string> SoundLibrary::allFiles() const {
+    std::set<std::string> all;
+    for (const auto& [name, e] : m_events) {
+        all.insert(e.files.begin(), e.files.end());
+        all.insert(e.heavy.begin(), e.heavy.end());
+    }
+    return { all.begin(), all.end() };
+}
+
+std::string SoundLibrary::packOf(std::string_view file) {
+    const size_t slash = file.find_first_of("/\\");
+    return std::string(slash == std::string_view::npos ? std::string_view{} : file.substr(0, slash));
+}
+
+std::vector<std::string> SoundLibrary::credits() const {
+    std::set<std::string> lines;
+    for (const std::string& f : allFiles()) {
+        const auto it = m_packs.find(packOf(f));
+        if (it != m_packs.end() && !it->second.credit.empty()) lines.insert(it->second.credit);
+    }
+    return { lines.begin(), lines.end() };
 }
 
 const SoundLibrary::Event* SoundLibrary::find(std::string_view event) const {

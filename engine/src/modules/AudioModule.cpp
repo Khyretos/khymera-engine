@@ -5,6 +5,7 @@
 
 #include "kke/Application.h"
 #include "kke/AudioDiffraction.h"
+#include "kke/CookedFile.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -832,10 +833,20 @@ bool AudioModule::stopRecording() {
 }
 
 SoundHandle AudioModule::loadSound(const std::string& path) {
+    // Through the asset reader, like art: a release ships the sound packs
+    // cooked (their licences allow them inside a game, never as files
+    // anyone can lift out: docs/AUDIO.md "Licences and credits"), and
+    // KKE_ASSET_TRACE lists the sounds a run used.
+    std::vector<uint8_t> bytes;
+    std::string why;
+    if (!cooked::readAssetFile(path, bytes, &why)) {
+        log::get(name())->warn("Could not read sound '{}': {}", path, why);
+        return nullptr;
+    }
     ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(settings.sampleRate));
     ma_uint64 frames = 0;
     void* data = nullptr;
-    if (ma_decode_file(path.c_str(), &cfg, &frames, &data) != MA_SUCCESS) {
+    if (ma_decode_memory(bytes.data(), bytes.size(), &cfg, &frames, &data) != MA_SUCCESS) {
         log::get(name())->warn("Could not decode sound '{}'", path);
         return nullptr;
     }

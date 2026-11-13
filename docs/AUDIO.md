@@ -161,8 +161,9 @@ recordings, chosen per event by a data file:
 version: 1
 packs:
   "Shapeforms Audio Free Sound Effects":
-    licence: "Shapeforms Audio License Agreement.pdf"
-    ship: check              # yes / no / check: may it go out in a release
+    licence: "Shapeforms Audio License Agreement"
+    ship: packed             # packed / check / no: may it go out in a release ("Licences and credits")
+    credit: "..."            # when the licence asks for credit: a line of SOUND_CREDITS.txt
 events:
   impact.metal:
     files: ["Shapeforms Audio Free Sound Effects/Impacts/metal_hit_01.wav", "..."]
@@ -188,8 +189,9 @@ events:
   the working folder or the executable, like the Synty packs
   (`KKE_SOUNDS_DIR=off`: no library, for comparing with
   `KKE_GENERATED_SOUNDS=1`). The packs
-  are licensed: `assets/sounds/` is ignored by git and never goes into
-  `play/` or a release until each pack's licence says it may.
+  are licensed: `assets/sounds/` is ignored by git, never goes into
+  `play/`, and a release carries the files only cooked ("Licences and
+  credits" below).
 - **Making the mapping.** `tools/sounds/map_sounds.py --source <folder of
   pack zips> --out assets/sounds` reads the zips (no unpacking of whole
   packs), picks files for every event by the word rules in
@@ -197,17 +199,70 @@ events:
   FLAC: the decoder reads WAV, FLAC and MP3), copies each pack's licence
   into `assets/sounds/licences/`, and writes `sound_events.yaml` and
   `sound_mapping_report.md` (what each event got, the next best, events
-  with nothing). Edit the YAML by hand to taste.
+  with nothing, events borrowing another's files, the music packs it
+  kept out) and `SOUND_CREDITS.txt`. Edit the YAML by hand to taste.
+- **How the rules match (145b).** Whole words only, with common endings:
+  `step` finds "Footsteps", `drip` finds "dripping", `break` finds
+  "Breaking"; `back` never finds "FEEDBACK", `ball` never "Fireball".
+  Capitals split words ("GUNAuto_Assault" is gun, auto, assault). One
+  sound shipped as WAV and OGG, Mono and Stereo, HD and SD counts once.
+  A rule can prefer a pack or a folder in it (`"400 Sounds Pack/UI"`),
+  take only those (`onlyPacks`), ask for its words in the file's own name
+  (`inName`), name files by hand first (`files`, shell patterns), and
+  borrow another event's files when the library has nothing for it
+  (`fallback`, said so in the YAML and the report).
+- **Music never stands in for a sound.** Music packs (a name that says
+  music, tracks, loops, tunes... and not sfx or sounds, one carrying
+  AlkaKrab's music licence, or listed in `musicPacks`) give no effect and
+  no ambience: an ambience is a recording of a place. The first run had
+  picked music tracks for night, wind, town and water.
+- **No generated sounds.** `free-ambience-loops-audio` is excluded: its
+  README says the sounds are AI-generated (ElevenLabs). Duplicate zips
+  (`Interface_Bleeps_OGG (1)`, the SoupTonic ogg zip) are excluded too.
+  An excluded pack's old unpacked files are removed on the next run.
 - **Never.** A path through a `SILENT HILL` folder is refused when the
   mapping loads (`SoundLibrary::isForbidden`, an error in the log) and
   fails `tools/ci/check_sound_events.py`: those sounds are ripped from a
-  commercial game. The same check fails on demo or game code that makes
+  commercial game. The check also fails when the rules stop excluding
+  the AI-generated pack, or a mapping names a file from it or from a
+  music pack; `tools/sounds/test_map_sounds.py` holds the first run's
+  wrong picks to their fix. The same check fails on demo or game code that makes
   its own sounds, except the engine notes it lists (cars, planes: they
   follow the revs, recorded loops are task 145 round 2).
   `--list` prints every event and its file.
 - **Variation.** Each play picks one of the event's files (the same seed
   the same file, for replays) and shifts the pitch a little; softer hits
   play the recording softer.
+
+## Licences and credits
+
+Every pack the mapping uses allows its sounds inside Kees's games, sold
+ones too, and none allows handing the files out. So the sounds never go
+into git or a download as loose files: a release carries them **cooked**,
+like the Synty art ([COOKED_ART.md](COOKED_ART.md)). The engine reads
+every sound through `kke::cooked::readAssetFile` (plain and cooked alike),
+`tools/bake` (with art) runs `kke_cook --sounds assets/sounds --out
+<cooked>/sounds`, and `package.sh` refuses any raw WAV, FLAC, Ogg or MP3
+under `runtime/assets/sounds`. Shapeforms' licence says it in as many
+words: its files must not be extractable from the game.
+
+`ship:` per pack in the YAML (from `packLicences` in the rules):
+
+| ship | Means | Packs |
+|---|---|---|
+| `packed` | in a release, cooked only | NOX Essentials (CC0), ObsydianX interface pack (CC0), Convenience Store (SFX CC0; its music is CC BY-NC: never in a sold game), lolurio, Helton Yan, JDSherbert, Shapeforms |
+| `check` | fine for local demos; before a public release Kees says which store each came from (no licence inside the zip) or it is swapped out. `kke_cook --sounds` lists them | 400 Sounds Pack, Classic Arcade SFX, FreeSFX, Horror SFX Complete, Interface Bleeps, RPG_Essentials_Free, Free Fantasy SFX (TomMusic) |
+| `no` | left out of a release by `kke_cook --sounds` | (none in use) |
+
+**Credits.** `credit:` lines become `SOUND_CREDITS.txt`, written by
+`map_sounds.py` next to the mapping and by `kke_cook --sounds` for a
+release, where `package.sh` puts it beside LICENSE.txt and the README
+names it. Only packs the events use are listed. Today: "UI Sound Effects
+by lolurio" (CC BY 4.0, the wording its licence asks for), "Old-School
+Shonen SFX by Helton Yan" (CC BY 4.0), "Ultimate UI SFX Pack by
+JDSherbert", and "Convenience Store sounds by Tim Reichert" (asked, not
+required). AlkaKrab's music (not used for sounds) needs his permission in
+an open-source game; closed games are fine.
 
 ## Reverb zones
 
