@@ -930,8 +930,9 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_COLLIDE"); v && *v) m_collide = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
+        // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" ? View::Free : s == "shops" ? View::Shops : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1000,6 +1001,9 @@ void CrowdDemoModule::init(kke::Application& app) {
         c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
+        // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
+        if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && std::atoi(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
+            c->setBar(kke::DemoControlsModule::Bar::Hidden);
     }
 }
 

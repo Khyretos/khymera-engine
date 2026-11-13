@@ -206,6 +206,8 @@ private:
         float seconds = 1.0f; // to get here from the stop before
     };
     std::vector<TourStop> m_tour;
+    std::vector<int> m_tourPlaces; // the places it visits (open ones first: their lights on, their staff in)
+    int m_tourStamp = -1;          // the half hour it was picked in (picked again when one of them closes)
     void makeTour();
     bool tourCamera(kke::Camera& camera);
     void dropLamps();

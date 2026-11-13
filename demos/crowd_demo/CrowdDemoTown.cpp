@@ -65,7 +65,11 @@ constexpr glm::vec3 kPlaster(0.86f, 0.84f, 0.80f);
 constexpr glm::vec3 kRoofGrey(0.42f, 0.42f, 0.44f);
 constexpr std::array<glm::vec3, 5> kAwnings{ { { 0.70f, 0.18f, 0.16f }, { 0.16f, 0.42f, 0.30f }, { 0.18f, 0.32f, 0.60f }, { 0.80f, 0.60f, 0.20f }, { 0.45f, 0.25f, 0.50f } } };
 
-// Each light's own colour, brightness and reach before the panel's brightness.
+// Each light's own colour, brightness and reach before the panel's brightness. The engine's point light
+// has no distance falloff, only its range's window ((1 - (d/range)^4)^2): the range draws the pool. A
+// street lamp 6.15 m up with a 9 m range lights a pool about 13 m across under it, and the lamps stand
+// 15 m apart, so the pavement goes light, dark, light (task 133d: at 12 m and 8 the pools ran together
+// into one daylit street once the lamps came on at night).
 struct LampLook {
     glm::vec3 colour;
     float intensity;
@@ -73,7 +77,7 @@ struct LampLook {
 };
 LampLook lampLook(TownLamp::Kind k) {
     switch (k) {
-    case TownLamp::Kind::Street: return { { 1.0f, 0.78f, 0.50f }, 8.0f, 12.0f };
+    case TownLamp::Kind::Street: return { { 1.0f, 0.78f, 0.50f }, 4.0f, 9.0f };
     case TownLamp::Kind::Shop: return { { 1.0f, 0.93f, 0.82f }, 5.0f, 7.0f };
     default: return { { 1.0f, 0.80f, 0.56f }, 3.0f, 5.5f };
     }
@@ -391,23 +395,23 @@ void CrowdDemoModule::updateLamps(float dt) {
     m_lampsDirty = false;
     kke::Lighting& lighting = m_app->lighting();
     if (lighting.manyLights.size() < m_lampFirst + m_lamps.size()) return; // someone else's lights went: ours are gone
-    const kke::Light& sun = lighting.lights[0];
-    const float sunUp = sun.enabled && sun.isDirectional ? -sun.direction.y : 1.0f;
-    const bool dusk = sunUp < 0.17f; // about 10 degrees up and lower
+    // Dark: the sun low, or the moon as the key light (it rides high, so its height says nothing).
+    const bool dusk = townIsDark(lighting.lights[0], lighting.night.keyIsMoon);
     const float hour = clockHour();
     const bool life = m_lifeOn && m_life.size() > 0;
     int lit = 0;
     for (size_t i = 0; i < m_lamps.size(); ++i) {
         const Lamp& l = m_lamps[i];
         bool on = false;
+        float level = 1.0f;
         switch (l.kind) {
         case TownLamp::Kind::Street: on = dusk; break;
         case TownLamp::Kind::Shop: {
             on = true;
+            // Open: full light with the staff in. Closed: the window display in the evening, then dark.
             if (life && l.place >= 0 && static_cast<size_t>(l.place) < m_life.places().size()) {
-                const kke::LifePlace& p = m_life.places()[static_cast<size_t>(l.place)];
-                const float opens = static_cast<float>(p.opens) / 60.0f - 0.5f, closes = static_cast<float>(p.closes) / 60.0f + 0.5f;
-                on = p.opens == p.closes || hourBetween(hour, opens, closes);
+                level = shopLight(m_life.places()[static_cast<size_t>(l.place)], hour);
+                on = level > 0.0f;
             }
             break;
         }
@@ -418,7 +422,7 @@ void CrowdDemoModule::updateLamps(float dt) {
         kke::Light& light = lighting.manyLights[m_lampFirst + i];
         light.enabled = on;
         m_lamps[i].lit = on;
-        light.intensity = lampLook(l.kind).intensity * m_lampBright;
+        light.intensity = lampLook(l.kind).intensity * m_lampBright * (m_lampMode == 1 ? 1.0f : level);
         if (l.bulb) m_models->setVisible(l.bulb, on);
         lit += on ? 1 : 0;
     }
@@ -484,11 +488,16 @@ void CrowdDemoModule::updateLampShadows() {
 
 namespace kke_crowd {
 
-// Two furnished shops of different kinds nearest the plaza: for each, from the pavement a few metres
-// along, up to its door, in to stand before the counter (a look round), and back out to the pavement.
+// Two furnished shops of different kinds nearest the plaza, open ones first (by night the cafes and
+// corner shops: lit, their staff behind the counter): for each, from the pavement a few metres along,
+// up to its door, in to stand before the counter (a look round), and back out to the pavement.
 void CrowdDemoModule::makeTour() {
     m_tour.clear();
-    std::vector<int> picked;
+    std::vector<int>& picked = m_tourPlaces;
+    picked.clear();
+    const float hour = clockHour();
+    const bool life = m_lifeOn && m_life.places().size() >= m_layout.places.size();
+    m_tourStamp = life ? static_cast<int>(hour * 2.0f) : -1; // no life yet: look again on the first frame
     for (int round = 0; round < 2; ++round) {
         int best = -1;
         float bestD = 1e30f;
@@ -496,7 +505,8 @@ void CrowdDemoModule::makeTour() {
             const TownPlace& p = m_layout.places[i];
             if (p.room < 0 || p.post < 0) continue;
             if (!picked.empty() && m_layout.places[static_cast<size_t>(picked[0])].kind == p.kind) continue;
-            const float d = glm::length(glm::vec2(p.door.x - m_layout.plaza.x, p.door.z - m_layout.plaza.z));
+            float d = glm::length(glm::vec2(p.door.x - m_layout.plaza.x, p.door.z - m_layout.plaza.z));
+            if (life && !placeOpen(m_life.places()[i], hour)) d += 1e6f; // closed: only when nothing else is open
             if (d < bestD) {
                 bestD = d;
                 best = static_cast<int>(i);
@@ -531,6 +541,15 @@ void CrowdDemoModule::makeTour() {
 }
 
 bool CrowdDemoModule::tourCamera(kke::Camera& camera) {
+    // The clock moved on and one of the shops closed (or the town's life came up after the tour was
+    // made): pick again, once a half hour at most.
+    if (m_lifeOn && m_life.places().size() >= m_layout.places.size() && static_cast<int>(clockHour() * 2.0f) != m_tourStamp) {
+        const float hour = clockHour();
+        bool closed = m_tourPlaces.empty();
+        for (int i : m_tourPlaces) closed = closed || !placeOpen(m_life.places()[static_cast<size_t>(i)], hour);
+        if (closed) makeTour();
+        m_tourStamp = static_cast<int>(hour * 2.0f);
+    }
     if (m_tour.size() < 2) return false;
     float total = 0.0f;
     for (const TourStop& s : m_tour) total += s.seconds;

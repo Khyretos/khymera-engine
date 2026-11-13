@@ -151,7 +151,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
-| `KKE_CROWD_VIEW=street\|plaza\|free\|drone\|follow` | the camera (the plane starts with the drone) |
+| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops) (the plane starts with the drone) |
 | `KKE_LIFE=0` | no life: people wander the pavements as before |
 | `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |
 | `KKE_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |
@@ -175,6 +175,6 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_SKY=photo` | the light's photo sky (its own fixed clouds; weather and the Clouds choice no longer change the sky) |
 | `KKE_CROWD_LIGHT=<name>` | clear_day, morning, golden_hour or sunset |
 | `KKE_CROWD_SWITCH=<frame>` | the other scene at that frame (what the bench does between its town and plane rows) |
-| `KKE_CROWD_PANEL=0` | start with the panel hidden (videos, screenshots) |
+| `KKE_CROWD_PANEL=0` | start with the panel and the controls bar hidden (videos, screenshots; `KKE_CONTROLS_BAR` still sets the bar) |
 | `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |
 | `KKE_CROWD_BENCH_TOWN=1` | with KKE_CROWD_BENCH: only the town at 3,000 people (one row; to measure a night setting) |

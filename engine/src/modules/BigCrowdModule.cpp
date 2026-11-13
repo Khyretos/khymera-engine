@@ -413,11 +413,17 @@ void BigCrowdModule::buildBodies() {
     }
     m_albedo = makeLayered(images, w, h, true, true, false);
 
-    // Cards: one layer per body, at the first body's size.
+    // Cards: one layer per body, at the largest body's size. Each body's card is stretched to fill its
+    // layer and read back by its own layout (GpuBody::cardLay: views, poses), so a body with fewer poses
+    // (an animal that never sits: 9 instead of 10) only repeats texels, never loses any (task 133d: at
+    // the first body's size a wider card was squeezed, and the town warned about the deer and moose).
     std::vector<std::vector<uint8_t>> normals, uvs;
-    const CrowdBodyBake& first = m_bodies.front().bake;
-    const uint32_t cw = m_allCards ? static_cast<uint32_t>(first.cardWidth()) : 1u;
-    const uint32_t ch = m_allCards ? static_cast<uint32_t>(first.cardHeight()) : 1u;
+    uint32_t cw = 1u, ch = 1u;
+    if (m_allCards)
+        for (const BodyEntry& e : m_bodies) {
+            cw = std::max(cw, static_cast<uint32_t>(e.bake.cardWidth()));
+            ch = std::max(ch, static_cast<uint32_t>(e.bake.cardHeight()));
+        }
     for (const BodyEntry& e : m_bodies) {
         const CrowdBodyBake& k = e.bake;
         if (!m_allCards) {
@@ -426,8 +432,6 @@ void BigCrowdModule::buildBodies() {
             continue;
         }
         const uint32_t kw = static_cast<uint32_t>(k.cardWidth()), kh = static_cast<uint32_t>(k.cardHeight());
-        if (k.cardViews != first.cardViews || k.cardPoses != first.cardPoses)
-            log::get(name())->warn("{}'s card is laid out unlike {}'s: bake every body with the same CrowdBakeOptions", k.name, first.name);
         // Packed values: resampled by the nearest texel only.
         auto nearest = [&](const std::vector<uint8_t>& src) {
             if (kw == cw && kh == ch) return src;

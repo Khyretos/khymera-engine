@@ -104,4 +104,28 @@ TownLife makeTownLife(const TownLayout& layout, const kke::CrowdTown& town, uint
     return out;
 }
 
+bool townIsDark(const kke::Light& key, bool keyIsMoon) {
+    if (keyIsMoon) return true;
+    const float sunUp = key.enabled && key.isDirectional ? -key.direction.y : 1.0f;
+    return sunUp < 0.17f; // about 10 degrees up and lower
+}
+
+namespace {
+
+bool between(float h, float on, float off) { return on <= off ? (h >= on && h < off) : (h >= on || h < off); }
+
+} // namespace
+
+bool placeOpen(const kke::LifePlace& p, float hour) {
+    if (p.opens == p.closes) return true;
+    return between(hour, static_cast<float>(p.opens) / 60.0f - 0.5f, static_cast<float>(p.closes) / 60.0f + 0.5f);
+}
+
+float shopLight(const kke::LifePlace& p, float hour) {
+    if (placeOpen(p, hour)) return 1.0f;
+    // Closed: the window display from closing time to kShopWindowsOff (a shop that closes after it: none).
+    const float closes = static_cast<float>(p.closes) / 60.0f + 0.5f;
+    return closes < kShopWindowsOff && between(hour, closes, kShopWindowsOff) ? kShopWindowLight : 0.0f;
+}
+
 } // namespace kke_crowd

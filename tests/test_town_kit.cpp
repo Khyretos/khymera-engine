@@ -6,8 +6,10 @@
 #include "Interiors.h"
 #include "TownKit.h"
 #include "TownLayout.h"
+#include "TownLife.h"
 
 #include "kke/Application.h"
+#include "kke/DayNight.h"
 
 #include <gtest/gtest.h>
 
@@ -227,4 +229,57 @@ TEST(LivingTown, LightsForTheNight) {
     EXPECT_GT(flat, 100);
     // Room in the engine's many lights for these, the cottages' and a game's own.
     EXPECT_LE(static_cast<int>(t.lamps.size()) + 16, static_cast<int>(kke::Lighting::kMaxManyLights));
+}
+
+// Task 133d: at night the scene's key light is the moon, which rides at 25 degrees and up. Read as a
+// sun, it said "day" all night, and the 200 street lamps (and the flats' evening lights) stayed off.
+TEST(LivingTown, StreetLampsComeOnUnderTheMoon) {
+    kke::DayNight clock;
+    auto darkAt = [&](float hour, bool* oldRule = nullptr) {
+        kke::Lighting lighting;
+        kke::DayNight::apply(clock.lookAt(hour), lighting);
+        const kke::Light& key = lighting.lights[0];
+        if (oldRule) *oldRule = -key.direction.y < 0.17f;
+        return kke_crowd::townIsDark(key, lighting.night.keyIsMoon);
+    };
+    bool oldRule = true;
+    EXPECT_TRUE(darkAt(22.5f, &oldRule));
+    EXPECT_FALSE(oldRule) << "the old rule (the key light's height) is wrong at 22:30, as on soucouyant";
+    EXPECT_TRUE(darkAt(2.0f));
+    EXPECT_TRUE(darkAt(18.6f)); // dusk: the sun under ten degrees
+    EXPECT_FALSE(darkAt(12.0f));
+    EXPECT_FALSE(darkAt(9.0f));
+    // Under clouds the weather dims the moon to almost nothing: still the moon, still dark.
+    kke::Lighting overcast;
+    kke::DayNight::apply(clock.lookAt(22.5f), overcast);
+    overcast.lights[0].intensity *= 0.18f;
+    EXPECT_TRUE(kke_crowd::townIsDark(overcast.lights[0], overcast.night.keyIsMoon));
+}
+
+// Task 133d: a shop is fully lit while open (its staff in), keeps its window display lit in the evening
+// once closed, and is dark in the small hours; the late cafes and corner shops are open at 22:30.
+TEST(LivingTown, ShopLightsFollowTheOpeningHours) {
+    kke::LifePlace shop;
+    shop.opens = 9 * 60;
+    shop.closes = 18 * 60;
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(shop, 12.0f), 1.0f);
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(shop, 18.4f), 1.0f); // closing up, the staff still in
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(shop, 22.5f), kke_crowd::kShopWindowLight);
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(shop, 2.0f), 0.0f);
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(shop, 7.0f), 0.0f);
+    EXPECT_FALSE(kke_crowd::placeOpen(shop, 22.5f));
+    kke::LifePlace cafe;
+    cafe.opens = 7 * 60;
+    cafe.closes = 23 * 60;
+    EXPECT_TRUE(kke_crowd::placeOpen(cafe, 22.5f));
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(cafe, 22.5f), 1.0f);
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(cafe, 23.6f), 0.0f); // closes after the windows go dark: straight off
+    kke::LifePlace always; // no hours
+    EXPECT_FLOAT_EQ(kke_crowd::shopLight(always, 3.0f), 1.0f);
+    // The town has late shops for the night: cafes and corner shops, furnished, with staff till 23:00.
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    int lateFurnished = 0;
+    for (const kke_crowd::TownPlace& p : t.places)
+        if (p.room >= 0 && p.post >= 0 && (p.kind == kke::LifePlaceKind::Cafe || p.kind == kke::LifePlaceKind::CornerShop)) ++lateFurnished;
+    EXPECT_GE(lateFurnished, 2);
 }
