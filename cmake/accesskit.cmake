@@ -29,7 +29,7 @@ if(KKE_ENABLE_ACCESSKIT)
     FetchContent_Declare(
         accesskit_c
         GIT_REPOSITORY https://github.com/AccessKit/accesskit-c.git
-        GIT_TAG        0.23.1
+        GIT_TAG        0.23.2
         GIT_SHALLOW    TRUE
         SOURCE_SUBDIR  kke-no-cmake # only the sources: Corrosion builds the crate below
     )
@@ -47,7 +47,7 @@ if(KKE_ENABLE_ACCESSKIT)
         # What the Rust standard library and AccessKit's Windows adapter call into.
         target_link_libraries(kke_accesskit INTERFACE uiautomationcore oleaut32 ole32 propsys userenv ntdll bcrypt ws2_32 advapi32 user32 kernel32)
     endif()
-    message(STATUS "Screen readers: AccessKit 0.23.1 (cargo: ${KKE_CARGO})")
+    message(STATUS "Screen readers: AccessKit 0.23.2 (cargo: ${KKE_CARGO})")
 else()
     message(STATUS "Screen readers: AccessKit off (focus and captions use the system's speech)")
 endif()
