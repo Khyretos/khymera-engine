@@ -562,6 +562,12 @@ float RigidWorld::mass(BodyId body) const {
 void RigidWorld::setVelocity(BodyId body, const glm::vec3& v) { m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v)); }
 glm::vec3 RigidWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
 void RigidWorld::setAngularVelocity(BodyId body, const glm::vec3& w) { m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w)); }
+void RigidWorld::sleep(BodyId body) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+    m->bodies().DeactivateBody(id);
+}
 void RigidWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
     m->bodies().AddImpulse(JPH::BodyID(body), toJ(impulse), toJR(point));
 }

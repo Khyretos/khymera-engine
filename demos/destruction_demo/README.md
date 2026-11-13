@@ -104,6 +104,8 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
+| `KKE_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |
+| `KKE_DESTRUCT_CONTACTS=1` | Every second: how many bodies are awake and how many contacts were loud enough to be heard (over 0.8 m/s), and the fastest of them (what keeps ringing) |
 | `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
 
 Made from the starter game template (games/template/README.md):

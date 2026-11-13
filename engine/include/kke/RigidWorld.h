@@ -199,6 +199,9 @@ public:
     void setVelocity(BodyId body, const glm::vec3& v);
     glm::vec3 angularVelocity(BodyId body) const; // rad/s, world axes
     void setAngularVelocity(BodyId body, const glm::vec3& w);
+    // Stops it and puts it to sleep now (it wakes again when something
+    // awake touches it or it is pushed).
+    void sleep(BodyId body);
     void addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& worldPoint);
     // A velocity change whatever the mass (blasts, punches); wakes it.
     void addVelocity(BodyId body, const glm::vec3& deltaVelocity);

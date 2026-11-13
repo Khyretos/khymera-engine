@@ -205,3 +205,54 @@ TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
     const int left = stonesLeft(true);
     EXPECT_EQ(left, 0) << "of " << before << " stones bigger than 5 cm in the patch at the start";
 }
+
+// Kees 2026-11-13: an idle scene played 2840 impact sounds in two minutes
+// (1357 voices stolen). The implosion's rubble never went to sleep: 378
+// bodies still awake 30 s after the blast (50 lumps pressed 2-10 cm into
+// the ground under tonnes of slab, the pile shaking and creeping a few cm a
+// second), reporting new contacts (sounds) every second. Once it has come
+// down, the rubble sleeps (RigidBreakables::Options::settleAfter) and goes
+// quiet.
+TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
+    Implosion s(2);
+    ASSERT_NE(s.id, 0u);
+    s.breakables.crumbleSpeed = 7.0f; // as the demo
+    while (s.time < 1.3f) s.step();
+    float since = 0.0f;
+    const bool trace = std::getenv("KKE_DEMOLITION_TRACE") != nullptr;
+    size_t loud = 0;
+    for (int i = 0; i < 60 * 30; ++i) {
+        kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
+        s.world.step(1.0f / 60.0f);
+        const std::vector<kke::RigidWorld::Contact> contacts = s.world.takeContacts();
+        if (i >= 60 * 29)
+            for (const kke::RigidWorld::Contact& c : contacts)
+                if (c.speed > 0.8f) ++loud; // what kke::AudioModule would play (impactThreshold)
+        s.breakables.update(1.0f / 60.0f, contacts);
+        s.time += 1.0f / 60.0f;
+        since += 1.0f / 60.0f;
+        if (trace && i % 120 == 0) {
+            std::printf("t %.0f s: %zu awake, %zu bodies, %zu objects, rubble speed %.3f m/s\n", double(since), s.world.lastStepParts().awakeBodies, s.breakables.rigid().bodyCount(s.id),
+                        s.breakables.ids().size(), double(s.breakables.rigid().rubbleSpeed()));
+        }
+    }
+    const size_t awake = s.world.lastStepParts().awakeBodies;
+    std::printf("30 s after the blast: %zu bodies awake, %zu loud contacts in the last second, put to sleep %zu times\n", awake, loud, s.breakables.rigid().settles());
+    EXPECT_LT(awake, 20u);
+    EXPECT_LT(loud, 3u);
+    // A blast in it wakes it: the pieces round it fly, then it settles again.
+    s.breakables.rigid().blast(glm::vec3(0.0f, 0.5f, 0.0f), 700.0f, 2.0f, 5.0f);
+    float flew = 0.0f;
+    size_t woke = 0;
+    for (int i = 0; i < 60 * 12; ++i) {
+        s.step();
+        if (i == 5) {
+            flew = s.breakables.rigid().rubbleSpeed();
+            woke = s.world.lastStepParts().awakeBodies;
+        }
+    }
+    EXPECT_GT(woke, 20u) << "the blast woke nothing";
+    EXPECT_GT(flew, 0.1f) << "the blast moved nothing";
+    EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u) << "it never settled again";
+    EXPECT_EQ(s.breakables.rigid().settles(), 2u);
+}

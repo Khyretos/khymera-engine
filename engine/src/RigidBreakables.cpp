@@ -294,6 +294,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     // Landing: a heavy falling part stopped hard breaks up where it lands.
     for (auto& [id, o] : m_objects)
         if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
+    settle(dt);
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
     m_stressIterations = 0;
@@ -302,6 +303,48 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         if (o.options.structural && !o.follower && o.age >= o.options.armAfterSeconds) stepStress(id, o);
     m_stressMs = sw.ms();
     trimDebris();
+}
+
+void RigidBreakables::settle(float dt) {
+    // The loose pieces' mass-weighted speed (sqrt(2 x kinetic energy / mass)):
+    // a pile that has come down shakes and creeps on the spot for ever at a
+    // few cm a second (that never drops to Jolt's own sleep threshold);
+    // something still coming down or flying is far faster. Objects with
+    // settling off don't count and aren't touched.
+    double energy = 0.0, mass = 0.0;
+    float fastest = 0.0f, after = 0.0f, below = 0.0f, flying = 0.0f;
+    size_t awake = 0;
+    for (auto& [id, o] : m_objects) {
+        const Options& op = o.options;
+        if (op.settleAfter <= 0.0f) continue;
+        after = std::max(after, op.settleAfter);
+        below = std::max(below, op.settleSpeed);
+        flying = std::max(flying, op.settleFlying);
+        for (const Piece& p : o.bodies) {
+            if (p.fixed || !m_world.isActive(p.body)) continue;
+            ++awake;
+            const float m = m_world.mass(p.body), v = glm::length(m_world.velocity(p.body));
+            energy += 0.5 * double(m) * double(v) * double(v);
+            mass += double(m);
+            fastest = std::max(fastest, v);
+        }
+    }
+    const float speed = mass > 0.0 ? float(std::sqrt(2.0 * energy / mass)) : 0.0f;
+    m_settleSpeedNow = speed;
+    if (!awake || speed > below || fastest > flying) {
+        m_settled = 0.0f;
+        return;
+    }
+    m_settled += dt;
+    if (m_settled < after) return;
+    // Long enough: all of it to sleep at once (one awake piece would wake its neighbours).
+    for (auto& [id, o] : m_objects) {
+        if (o.options.settleAfter <= 0.0f) continue;
+        for (const Piece& p : o.bodies)
+            if (!p.fixed && m_world.isActive(p.body)) m_world.sleep(p.body);
+    }
+    m_settled = 0.0f;
+    ++m_settles;
 }
 
 void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {

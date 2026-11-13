@@ -205,6 +205,24 @@ tests/test_structures.cpp.
 The melt demo's block carries its weight the same way, voxel bricks for
 pieces (demos/melt_demo/README.md "Carrying its weight").
 
+### Coming to rest
+
+A heap of hull pieces does not stop by itself: after an implosion, 50
+lumps lay pressed 2-10 cm into the ground under tonnes of slab, the heap
+shook and crept a few centimetres a second, and 378 bodies were still
+awake 30 s later, each knock a new contact (an impact sound: Kees heard
+2840 in two minutes) and each awake body physics time. Jolt only lets a
+body sleep when everything it touches is still, and here nothing ever
+was. So `RigidBreakables` watches its loose pieces' mass-weighted speed
+(the square root of 2 x their kinetic energy / their mass): once it has
+stayed under `Options::settleSpeed` (0.15 m/s) for `settleAfter` (2 s)
+and no piece moves faster than `settleFlying` (1.5 m/s), all of them are
+put to sleep at once (`RigidWorld::sleep`). A blast, a bullet or anything
+landing on them wakes them as usual, and they settle again. The
+implosion's heap now sleeps 10 s after the charges and costs nothing
+after that. `settleAfter = 0` turns it off. Test:
+tests/test_demolition.cpp "TheRubbleGoesQuietAfterTheImplosion".
+
 ## Crumbling: pieces into smaller pieces
 
 `ScriptBreakables::crumble(id, chunk, pieceSize, spread, push)` breaks

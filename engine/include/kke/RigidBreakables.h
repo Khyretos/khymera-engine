@@ -97,6 +97,19 @@ public:
         size_t crushPieces = 6;       // only parts of at least this many pieces (loose bits are debris)
         float crushKeep = 0.5f;       // share of its falling speed what broke off keeps (it goes on down)
         float crushSpread = 0.6f;     // m/s to the side, at most, each loose part (so stacks topple)
+
+        // Settling (docs/BREAKABLES.md "Coming down"). A pile of hull pieces
+        // shakes and creeps on the spot for ever after it has come down: an
+        // implosion's rubble had 50 lumps pressed 2-10 cm into the ground
+        // under tonnes of slab, 370 bodies awake 30 s on, new contacts (and
+        // impact sounds) every second. When the loose pieces' mass-weighted
+        // speed (sqrt(2 x kinetic energy / mass)) has stayed under
+        // settleSpeed for settleAfter seconds and none is faster than
+        // settleFlying, they are all put to sleep together. A hit or a blast
+        // wakes them; they settle again. settleAfter 0 = off.
+        float settleAfter = 2.0f;     // s
+        float settleSpeed = 0.15f;    // m/s
+        float settleFlying = 1.5f;    // m/s
     };
 
     explicit RigidBreakables(RigidWorld& world);
@@ -206,6 +219,8 @@ public:
     // a fire weakening a beam): x its own limits. Rechecked next step.
     void setStrengthScale(ObjectId object, float scale);
     size_t stressBreaksLastStep() const { return m_stressBreaks; } // bonds that gave under weight
+    size_t settles() const { return m_settles; } // times the rubble was put to sleep (Options::settleAfter)
+    float rubbleSpeed() const { return m_settleSpeedNow; } // m/s, the awake loose pieces' mass-weighted speed
     double stressMsLastStep() const { return m_stressMs; }          // time the solver took
     int stressIterationsLastStep() const { return m_stressIterations; }
 
@@ -235,6 +250,7 @@ private:
         // body split by the very hit it lands with still knows how fast it came down.
         std::vector<glm::vec3> lastVelocity;
     };
+    void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
     void crushOnLanding(ObjectId id, Object& o);
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
     void buildStress(Object& o, const glm::quat& rotation);
@@ -249,7 +265,8 @@ private:
     std::unordered_map<BodyId, ObjectId> m_owner;
     ObjectId m_next = 1;
     double m_time = 0.0;
-    size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0;
+    size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0, m_settles = 0;
+    float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     double m_stressMs = 0.0;
     int m_stressIterations = 0;
 };
