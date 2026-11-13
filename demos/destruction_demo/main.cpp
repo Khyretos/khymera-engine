@@ -36,7 +36,9 @@ int main() {
 
         app.addModule<kke::SettingsModule>("settings.json"); // graphics, audio, accessibility
         app.addModule<kke::InputModule>("destruction_demo_input.json");       // rebindable controls
-        app.addModule<kke::DemoControlsModule>();             // the controls every demo shares, and the bar that shows them
+        // The controls every demo shares, and the bar that shows them. The
+        // player jumps (PlayerModule): a touch button for it, none for crouch (task 131b).
+        app.addModule<kke::DemoControlsModule>().uses("jump");
         app.addModule<kke::RigidBodyModule>();                // Jolt physics
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)

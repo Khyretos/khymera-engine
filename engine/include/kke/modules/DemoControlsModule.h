@@ -97,6 +97,24 @@ public:
     // never on at the same time): audit() does not report them.
     void allowShared(const std::string& a, const std::string& b);
 
+    // The on-screen buttons on a touch screen (task 131b). A demo on the
+    // shared layout gets the buttons of the prompts it shows right now,
+    // then what uses() names, its items and scenes and reset
+    // (demo_controls::touchButtons), and they follow its scene and tool:
+    // never a jump or crouch button nothing reads. A demo that wants its
+    // own list, in its order, says so here (before afterInit); a list
+    // given here is kept as it is. A Layout::Own demo keeps
+    // InputModule::setTouchLayout.
+    void touchButtons(std::vector<std::string> actions);
+    // An action another module reads on this demo's behalf, straight from
+    // the map (the player's jump): it gets a touch button after the
+    // prompts', and the controls report counts that button as used.
+    void uses(std::string action);
+    // The touch buttons that nothing in this demo reads: no shown prompt,
+    // no item or scene list, no pressed()/held() so far, no uses(). The
+    // controls report lists them as problems (tools/ci/check_demo_controls.sh).
+    std::vector<std::string> idleTouchButtons() const;
+
     // The action this frame, for the game (player 1). False while a menu
     // or the settings panel has the controls, and for a mouse click that
     // landed on one.
@@ -159,6 +177,13 @@ private:
     Rml::Element* m_barEl = nullptr;
     std::string m_shown;
     std::vector<float> m_lit; // per prompt: seconds it stays lit after a press
+    void updateTouchButtons();
+    void applyTouchButtons();
+    bool m_touchOwn = false;                // touchButtons() gave the list
+    std::vector<std::string> m_touchShown;  // the list given to InputModule last
+    std::vector<std::string> m_touchNow;    // this frame's (scratch, no allocation once grown)
+    std::vector<std::string> m_uses;        // uses()
+    mutable std::vector<std::string> m_read; // asked through pressed()/held() before the report
     bool m_mouseWasOnUi = false;
     bool m_reported = false;
     int m_frames = 0;

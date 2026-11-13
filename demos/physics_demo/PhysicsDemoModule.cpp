@@ -104,12 +104,13 @@ void PhysicsDemoModule::init(kke::Application& app) {
     }
 
     // A phone: the buttons this demo uses, nothing it doesn't (crouch and
-    // interact do nothing here), so they leave the view free. Before
-    // DemoControlsModule::afterInit commits the defaults.
-    kke::TouchLayoutOptions touch;
-    touch.buttons = { "fire", kke::demo_controls::kUse, "jump", kke::demo_controls::kItemNext, kke::demo_controls::kSceneNext,
-                      kke::demo_controls::kReset };
-    app.getModule<kke::InputModule>()->setTouchLayout(touch);
+    // interact do nothing here), so they leave the view free. Jump is the
+    // mannequin's (PlayerModule reads it).
+    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        c->touchButtons({ "fire", kke::demo_controls::kUse, "jump", kke::demo_controls::kItemNext, kke::demo_controls::kSceneNext,
+                          kke::demo_controls::kReset });
+        c->uses("jump");
+    }
 
     auto* panel = app.getModule<kke::DemoPanelModule>();
     if (!panel) return;

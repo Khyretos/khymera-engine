@@ -2,6 +2,7 @@
 // asked for, one press = one shot, the stick-click sprint, the audit that
 // every demo's controls report runs.
 #include "kke/DemoControls.h"
+#include "kke/TouchControls.h"
 #include "kke/modules/InputModule.h"
 
 #include <SDL3/SDL.h>
@@ -10,7 +11,9 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <string>
 #include <tuple>
+#include <vector>
 
 namespace {
 
@@ -366,4 +369,67 @@ TEST(DemoControls, ASecondCommitKeepsTheFirstDefaults) {
     m.restoreDefaults();
     ASSERT_EQ(m.bindingsFor("jump").size(), 1u);
     EXPECT_EQ(m.bindings()[m.bindingsFor("jump")[0]].source.code, SDL_SCANCODE_SPACE);
+}
+
+// ---- touch buttons (task 131b): a viewer demo shows only what does something
+
+namespace {
+std::vector<std::string> layoutButtons(const kke::InputMap& m, const std::vector<std::string>& buttons) {
+    kke::TouchLayoutOptions o;
+    o.buttons = buttons;
+    o.maxButtons = buttons.empty() ? 0 : o.maxButtons;
+    std::vector<std::string> out;
+    for (const kke::TouchControl& c : kke::TouchControls::autoLayout(m, o))
+        if (c.kind == kke::TouchControl::Kind::Button) out.push_back(c.action);
+    return out;
+}
+} // namespace
+
+TEST(DemoControls, TouchButtonsAreTheShownPromptsNotJumpAndCrouch) {
+    Rig r;
+    // A water-like viewer: fire, use, interact, reset, and a list of items.
+    const auto b = dc::touchButtons(r.m, { "fire", dc::kUse, "interact", dc::kReset }, /*items=*/true, /*scenes=*/false);
+    EXPECT_EQ(b, (std::vector<std::string>{ "fire", dc::kUse, "interact", dc::kItemNext, dc::kReset }));
+    const auto shown = layoutButtons(r.m, b);
+    EXPECT_EQ(shown, b);
+    for (const char* idle : { "jump", "crouch", "aim", "sprint" })
+        EXPECT_EQ(std::count(shown.begin(), shown.end(), std::string(idle)), 0) << idle << " is on screen but does nothing";
+}
+
+TEST(DemoControls, TheGuessShowsJumpSoViewersGiveTheirList) {
+    // Why viewers need their own list: the guess takes every pad action,
+    // jump and crouch too. An empty list with maxButtons 0 shows none.
+    Rig r;
+    std::vector<std::string> guessed;
+    for (const kke::TouchControl& c : kke::TouchControls::autoLayout(r.m))
+        if (c.kind == kke::TouchControl::Kind::Button) guessed.push_back(c.action);
+    EXPECT_NE(std::find(guessed.begin(), guessed.end(), "jump"), guessed.end());
+    EXPECT_TRUE(layoutButtons(r.m, {}).empty());
+}
+
+TEST(DemoControls, TouchButtonsKeepOrderOnceEachAndResetLast) {
+    Rig r;
+    const auto b = dc::touchButtons(r.m, { dc::kReset, "fire", "fire", "interact", dc::kSceneNext, "jump" }, false, false);
+    EXPECT_EQ(b, (std::vector<std::string>{ "fire", "interact", "jump", dc::kSceneNext, dc::kReset }));
+}
+
+TEST(DemoControls, TouchButtonsSkipSticksMenusAndUnknownActions) {
+    Rig r;
+    // "move" is a stick, "look" the mouse, "pause.menu" a menu key, "nope" no action at all.
+    const auto b = dc::touchButtons(r.m, { "move", "look", "look.rate", "nope", "fire" }, false, false);
+    EXPECT_EQ(b, (std::vector<std::string>{ "fire" }));
+}
+
+TEST(DemoControls, TouchButtonsForAViewerWithNothingToPressAreNone) {
+    Rig r;
+    // anim_demo on a phone: only "move" (the stick) and the camera.
+    const auto b = dc::touchButtons(r.m, { "move" }, false, false);
+    EXPECT_TRUE(b.empty());
+    EXPECT_TRUE(layoutButtons(r.m, b).empty());
+}
+
+TEST(DemoControls, TouchButtonsEveryOneHasABinding) {
+    Rig r;
+    const auto b = dc::touchButtons(r.m, { "fire", dc::kUse, "interact", "jump", "aim", dc::kReset }, true, true);
+    for (const std::string& a : b) EXPECT_FALSE(r.m.bindingsFor(a).empty()) << a;
 }

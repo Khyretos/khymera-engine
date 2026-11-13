@@ -1,4 +1,5 @@
 #include "kke/DemoControls.h"
+#include "kke/TouchControls.h"
 
 #include "kke/modules/InputModule.h"
 
@@ -190,6 +191,28 @@ std::vector<std::string> describe(const InputMap& m) {
                       toString(b.trigger));
     }
     std::sort(out.begin(), out.end());
+    return out;
+}
+
+std::vector<std::string> touchButtons(const InputMap& m, const std::vector<std::string>& prompted, bool items, bool scenes) {
+    const std::vector<std::string> pressable = TouchControls::buttonActions(m);
+    auto canPress = [&](const std::string& a) { return std::find(pressable.begin(), pressable.end(), a) != pressable.end(); };
+    std::vector<std::string> out;
+    auto add = [&](const std::string& a) {
+        if (canPress(a) && std::find(out.begin(), out.end(), a) == out.end()) out.push_back(a);
+    };
+    // The lists' buttons and reset go after the demo's own: next only
+    // (it wraps round), so "before" needs no button of its own.
+    bool reset = false;
+    for (const std::string& a : prompted) {
+        if (a == kReset) reset = true;
+        else if (a == kItemNext || a == kItemPrev) items = true;
+        else if (a == kSceneNext || a == kScenePrev) scenes = true;
+        else add(a);
+    }
+    if (items) add(kItemNext);
+    if (scenes) add(kSceneNext);
+    if (reset) add(kReset);
     return out;
 }
 

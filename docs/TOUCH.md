@@ -75,6 +75,10 @@ m_input->setTouchLayout(touch);
 m_input->commitDefaults();
 ```
 
+A demo on `kke::DemoControlsModule` doesn't call this itself: viewer
+demos get the buttons of the prompts they show, or a demo gives its list
+with `DemoControlsModule::touchButtons()` (docs/INPUT.md "Touch buttons").
+
 Use `Look::Stick` when a tap on the world matters (pointing at a spot to
 give an order: `platoon`, `pet_companion`), because the look drag takes
 every free touch. `Look::None` drops looking. For a layout of your own,

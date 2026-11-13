@@ -175,6 +175,18 @@ stick and WASD move the view, the right stick and a right-drag turn it
 (a one-finger drag on a touch screen), the left click stays the demo's.
 A demo whose camera follows something calls `setWalkMoves(false)`.
 
+**Touch buttons** (task 131b). On a phone a demo shows a button only
+for what it does right now: the actions of the prompts on its bar (in
+the order they were added), what it names with `uses("jump")` (an action
+another module reads straight from the map, like destruction_demo's
+player), "next item" when it has items, "next scene" when it has scenes,
+and reset last (`demo_controls::touchButtons`, six at most). They follow
+the scene and the tool: the jiggle demo's jelly shows its jelly buttons,
+the body scene its jump. A viewer with nothing to press (anim_demo)
+shows only the stick and the look drag. A demo that wants its own list
+calls `touchButtons({ ... })` (physics_demo). `Layout::Own` demos keep
+`InputModule::setTouchLayout`.
+
 A vehicle keeps its own layout, the way flight and sailing games do:
 `DemoControlsModule(Layout::Own)` adds no actions and only checks for
 clashes (flying_demo, sea_demo). The sea demo still puts aim, fire,
@@ -189,8 +201,9 @@ actions don't count), and a chord on a key another action holds alone
 left of 1, not Shift+Q and Shift+Tab, and why Y interacts on a quick
 press (a tap) while holding it starts the scene again. A demo lists the pairs it shares on purpose
 with `allowShared("drone.up", "jump")` (`"fly.*"` matches a prefix).
-`KKE_CONTROLS_REPORT=<file>` makes a demo write every binding and the
-findings once it runs; `tools/ci/check_demo_controls.sh` runs every demo
+`KKE_CONTROLS_REPORT=<file>` makes a demo write every binding, its
+touch buttons and the findings once it runs (a touch button that nothing
+reads, no prompt, list, `pressed()`/`held()` or `uses()`, is a finding); `tools/ci/check_demo_controls.sh` runs every demo
 so and fails on a finding, and `tests/test_demo_controls.cpp` checks the
 layout itself (one press one shot, the sprint stopping at rest, hold Y).
 
