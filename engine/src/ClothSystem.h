@@ -59,6 +59,7 @@ public:
     void setHairOnCloth(uint32_t id, bool on);     // RigidWorld::setHairOnCloth
     void setHairVolume(uint32_t id, float volume, float cohesion); // RigidWorld::setHairVolume
     void setFocus(bool on) { m_focus = on; }       // RigidWorld::setClothSubstepFocus
+    void setRestDrawn(bool on);                    // RigidWorld::setClothRestDrawn
     void setSubsteps(int n);                       // RigidWorld::setClothSubsteps
     void setRestSubsteps(int n);                   // RigidWorld::setClothRestSubsteps
     float hairMotion(uint32_t id) const;
@@ -148,8 +149,20 @@ private:
         // (positions()), so an edge never shows through a cloth that moves.
         std::vector<JPH::Vec3> drawLift;     // per vertex (local), zero but at drawLifted
         std::vector<uint32_t> drawLifted;
+        std::vector<uint8_t> drawLiftHold;   // per vertex: updates its draw lift is kept before it sinks back (clearDrawLift())
+        // As drawn, laid down onto what it rests on (restAsDrawn()): a vertex
+        // is simulated a thickness off a solid or another layer (its ball),
+        // but drawn as a sheet with no thickness, so that would show as
+        // daylight between the layers. Per vertex, world space; empty = none.
+        std::vector<glm::vec3> drawRest;
+        std::vector<glm::vec3> solidAt;      // per vertex, this update: the point on the solid it rests on (world), with solidNormal
         std::vector<glm::mat4> bindPose;
         bool skinned = false;                // has Jolt skinned constraints
+        // setJoints() this update: where the joints were and are (world). With
+        // sub-steps, each collision step is skinned a share of the way
+        // (skinBetween()), not the whole update's move in the first one.
+        std::vector<glm::mat4> jointsWere, jointsNow;
+        bool jointsMoved = false;
         // Worn (skinned, free to swing, with a back stop): its triangles'
         // fronts face away from the body. Cloth of the world (a curtain)
         // that gets between it and the body isn't kept there: let through
@@ -228,7 +241,8 @@ private:
     void setHairMotionOf(Cloth& c, float motion);
     bool settle(Cloth& c);                                // has it stayed put long enough to sleep?
     void solidCorners(Cloth& c, JPH::Body& body, bool drawOnly); // lift triangles off the solids' edges and corners
-    static void clearDrawLift(Cloth& c);
+    static void clearDrawLift(Cloth& c, bool awake, bool hold);
+    void restAsDrawn();                                   // drawRest of every awake cloth, after the pass
     void protect();
     void untangle(); // cloth already through cloth, every few updates
     uint32_t m_untangleClock = 0;
@@ -276,6 +290,9 @@ private:
     JPH::PhysicsSystem& m_system;
     JPH::ObjectLayer m_layer;
     JPH::TempAllocator& m_temp;
+    JPH::TempAllocatorMalloc m_skinTemp; // skinBetween(): Jolt's own is in use while it steps
+    int m_collisionStep = 0;             // OnStep: the update's collision step about to run (0-based)
+    void skinBetween(const JPH::BodyLockInterface& locks);
     std::unordered_map<uint32_t, Cloth> m_cloths;
     uint32_t m_next = 1;
     std::unordered_map<uint32_t, std::vector<uint32_t>> m_hairs; // hair id -> its parts (ids in m_cloths)
@@ -301,6 +318,9 @@ private:
     bool m_untangle = true; // a vertex poked through alone goes back to its neighbours' side (KKE_CLOTH_UNTANGLE=0: off)
     bool m_untangleLook = true; // untangle() looks on threads first (KKE_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
+    bool m_restDrawn = false;  // RigidWorld::Settings::clothRestDrawn
+    bool m_liftHold = false;   // KKE_CLOTH_LIFT_HOLD=1: drawn lifts off solids' corners kept, and kept as it falls asleep (task 134, trial)
+    bool m_restDrawnFixed = false; // KKE_CLOTH_REST_DRAWN set: the setting can't change it
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
     void heatPatches(Cloth& c); // after a pass: what it moved makes its patches busy, the rest cool down

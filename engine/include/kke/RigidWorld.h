@@ -109,6 +109,15 @@ public:
         // on a bed and is a trade (docs/CLOTH.md, "Fewer sub-steps at
         // rest"). KKE_CLOTH_REST_SUBSTEPS overrides it.
         int clothRestSubsteps = 0;
+        // TRIAL, off (task 134): as drawn (clothPositions), Full cloth laid
+        // onto what it lies on. Simulated, a vertex keeps its thickness off
+        // a solid or another layer, which shows as a gap between sheets
+        // drawn with no thickness (the bed: 16, 13 and 7 mm). On, the drawn
+        // layers lie 1.5 mm apart and the simulation is the same, but the
+        // drawn layers cross each other where they fold (a bed: 522 edges),
+        // so it stays off until the cloth round that fixes that
+        // (docs/CLOTH.md). KKE_CLOTH_REST_DRAWN=0/1 overrides it.
+        bool clothRestDrawn = false;
     };
 
     struct RayHit {
@@ -430,6 +439,8 @@ public:
     void setHairVolume(HairId id, float volume, float cohesion);
     // Settings::clothSubstepFocus at run time.
     void setClothSubstepFocus(bool on);
+    // Settings::clothRestDrawn at run time.
+    void setClothRestDrawn(bool on);
     // Settings::clothSubsteps at run time (1..16): a game setting for
     // slower machines. 6 keeps pressed layers apart; 3 is cheaper on the
     // worst frames (a cape's p95 about a third lower) and lets more through.
