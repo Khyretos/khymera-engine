@@ -73,7 +73,7 @@ shown. "Key" is the name the dependency check looks for.
 | Corrosion | `Corrosion`, `corrosion` | v0.6.1 | Builds AccessKit's Rust crate from CMake (build time only) | MIT | Nothing ships |
 | nlohmann/json | `nlohmann_json` | v3.12.0 | JSON config and data files | MIT | Keep the copyright notice |
 | spdlog (with its bundled fmt 12.1) | `spdlog` | v1.17.0 | Logging | MIT (fmt: MIT) | Keep both copyright notices |
-| ufbx | `ufbx` | v0.23.0 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
+| ufbx | `ufbx` | v0.23.1 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | cgltf | `cgltf` (vendored in external/cgltf) | v1.15 | glTF 2.0 model and animation import | MIT | Keep its copyright notice (external/cgltf/LICENSE) |
 | yaml-cpp | `yaml_cpp` | yaml-cpp-0.9.0 | YAML versions of every data file (`pack.yml`, `server.yml`, `settings.yml`, ...; kke/DataFile.h, docs/DATA_FILES.md) | MIT | Keep the copyright notice |
 | meshoptimizer | `meshoptimizer` | v1.3 | Crowd LODs: welding and simplifying skinned characters (kke/MeshLod.h, the goblin horde) | MIT | Keep the copyright notice |
