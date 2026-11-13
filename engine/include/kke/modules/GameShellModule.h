@@ -257,6 +257,12 @@ public:
     static bool wideMenu(const std::string& layout, UiProfile profile, float widthDp, float heightDp);
     // The menu document's RML (for the tests).
     static const char* menuRml();
+    // The line at the bottom of the menu: how to use it with what the player holds.
+    // Keyboard and Controller give prompt text ({key:Up}, {ui.accept}: InputModule::promptText
+    // turns it into glyphs); Touch gives plain words, because pad chips ("Up choose, Left
+    // change") mean nothing to a finger and a touch screen draws {ui.*} as tappable buttons.
+    enum class HintDevice : uint8_t { Touch, Keyboard, Controller };
+    static std::string menuHintText(HintDevice device, bool bindings, bool settingsPage, bool canGoBack);
 
 private:
     struct Row {
