@@ -22,13 +22,19 @@ It finds dependencies where they come in, and gives each one a key:
                                                -> <o>/<r>, or the host
   web       <link>/<script> URLs in docs/website/   -> cdnjs library or host
 
+Only files git tracks are checked (untracked asset packs, zips and
+worktrees next to the code are left out); outside a git checkout it walks
+the disk.
+
 A dependency counts as listed when its key appears in DEPENDENCIES.md in
 backticks, e.g. `sdl3`. Adding one? Add its row (docs/DEPENDENCIES.md
 "Adding a dependency").
 """
 
+import functools
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -40,15 +46,60 @@ SKIP_DIRS = {".git", "node_modules", "_deps", "site", "public", "resources"}
 CMAKE_BUILTIN = {"PkgConfig", "Threads", "Git", "Python3", "Python"}
 
 
-def walk(top="."):
-    for base, dirs, files in os.walk(os.path.join(ROOT, top)):
+def keep(rel_dir, d):
+    """Whether walk() goes into folder d inside rel_dir ("." is the top)."""
+    if d in SKIP_DIRS or (d.startswith("build") and d != "build-setup"):
+        return False
+    if rel_dir == "." and d == "dist":
+        return False
+    # Vendored code carries its own build files: it is one entry.
+    return not (rel_dir == "third_party" and d != "LICENSES")
+
+
+@functools.cache
+def tracked_files():
+    """The files git tracks, or None outside a git checkout.
+
+    The repo is also Kees's working folder: untracked asset packs, zips and
+    worktrees sit next to the code (git-ignored or in .git/info/exclude).
+    Only what is committed can ship, so only that is checked. safe.directory:
+    CI containers check the repo out as another user, and listing is read-only."""
+    try:
+        out = subprocess.run(["git", "-c", f"safe.directory={ROOT}", "-C", ROOT,
+                              "ls-files", "-z", "--cached"],
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        if os.path.exists(os.path.join(ROOT, ".git")):
+            print("check_dependencies: git could not list the tracked files; "
+                  "checking every file on disk instead", file=sys.stderr)
+        return None
+    files = []  # a tuple at the end: the cached result must not change
+    for raw in out.split(b"\0"):
+        if not raw:
+            continue
+        rel = os.fsdecode(raw)
+        # Deleted in the work tree but not yet committed: nothing to read.
+        if os.path.isfile(os.path.join(ROOT, rel)):
+            files.append(rel.replace("/", os.sep))
+    return tuple(files)
+
+
+def walk():
+    """Every file to check, relative to ROOT, sorted.
+
+    In a git checkout these are the tracked files; in an unpacked source
+    archive (no .git) it walks the disk with the same folder rules."""
+    files = tracked_files()
+    if files is not None:
+        for rel in sorted(files):
+            parts = rel.split(os.sep)
+            if all(keep(os.sep.join(parts[:i]) or ".", parts[i]) for i in range(len(parts) - 1)):
+                yield rel
+        return
+    for base, dirs, names in os.walk(ROOT):
         rel = os.path.relpath(base, ROOT)
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (d.startswith("build") and d != "build-setup")
-                         and not (rel == "." and d == "dist"))
-        # Vendored code carries its own build files: it is one entry.
-        if rel == "third_party":
-            dirs[:] = [d for d in dirs if d == "LICENSES"]
-        for f in sorted(files):
+        dirs[:] = sorted(d for d in dirs if keep(rel, d))
+        for f in sorted(names):
             yield os.path.relpath(os.path.join(base, f), ROOT)
 
 
@@ -152,7 +203,12 @@ def web(path, text, found):
 
 def main():
     found = {}
-    for path in walk():
+    paths = list(walk())
+    # Pack folders (assets/<dir>/<pack>/ with a LICENSE.txt), from the same list.
+    packs = {os.path.dirname(p) for p in paths
+             if p.split(os.sep)[0] == "assets" and len(p.split(os.sep)) == 4
+             and os.path.basename(p) == "LICENSE.txt"}
+    for path in paths:
         name = os.path.basename(path)
         parts = path.split(os.sep)
         if name == "CMakeLists.txt" or name.endswith(".cmake"):
@@ -173,17 +229,24 @@ def main():
         if parts[0] == "assets" and len(parts) >= 3 and parts[1] not in ("branding", "scenes") \
                 and not re.search(r"(README|LICEN[CS]E)", name, re.I):
             # A pack (hundreds of files under one licence) is one entry.
-            if len(parts) >= 4 and os.path.isfile(os.path.join(ROOT, *parts[:3], "LICENSE.txt")):
+            if len(parts) >= 4 and os.path.join(*parts[:3]) in packs:
                 found.setdefault(parts[2], os.path.join(*parts[:3]))
             else:
                 found.setdefault(name, path)
         if parts[:2] == ["third_party", "LICENSES"] and len(parts) == 3:
             found.setdefault(name, path)
-    external = os.path.join(ROOT, "third_party")
-    if os.path.isdir(external):
-        for d in sorted(os.listdir(external)):
-            if d != "LICENSES" and os.path.isdir(os.path.join(external, d)):
-                found.setdefault(d, os.path.join("third_party", d))
+    # Each vendored folder under third_party/ is one dependency. walk() leaves
+    # their files out, so this asks the same source (git, or the disk).
+    files = tracked_files()
+    if files is not None:
+        vendored = {f.split(os.sep)[1] for f in files
+                    if f.split(os.sep)[0] == "third_party" and len(f.split(os.sep)) >= 3}
+    else:
+        external = os.path.join(ROOT, "third_party")
+        vendored = {d for d in os.listdir(external) if os.path.isdir(os.path.join(external, d))} \
+            if os.path.isdir(external) else set()
+    for d in sorted(vendored - {"LICENSES"}):
+        found.setdefault(d, os.path.join("third_party", d))
 
     try:
         doc = read(os.path.relpath(DOC, ROOT))
