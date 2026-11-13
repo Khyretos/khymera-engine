@@ -137,7 +137,8 @@ clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
 `KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it),
 `KKE_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
 tab (`sky`, `fog`, `colour`, `life`; or a view, `weather`, `lights`,
-`bounce`; `1` for the panel alone),
+`bounce`; `1` for the panel alone; its mood wins over `KKE_MOOD`, which
+only stands in for the game's own moods),
 `KKE_EDITOR_WEATHER=storm` (or `rain:20`, over 20 seconds; `1` for the
 view alone) its Weather view with that weather, started from the editor,
 and `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.

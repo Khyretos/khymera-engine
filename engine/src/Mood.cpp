@@ -461,6 +461,11 @@ void Mood::applyTo(Lighting& lighting) const {
     }
 }
 
+std::string moodToLoad(const std::string& asked, MoodAsker from, const std::string& kkeMood) {
+    if (from == MoodAsker::Game && !kkeMood.empty()) return {};
+    return asked;
+}
+
 std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error) {
     std::error_code ec;
     Mood m;

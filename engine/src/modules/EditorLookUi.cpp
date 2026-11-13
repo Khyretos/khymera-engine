@@ -344,7 +344,7 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
     if (!mood.empty() && mood != m_app->mood().name) {
         std::string error;
         const Mood before = m_app->mood();
-        if (!m_app->setMood(mood, &error)) {
+        if (!m_app->pickMood(mood, &error)) {
             log::get(name())->warn("Lighting panel: {}", error);
             return false;
         }
@@ -353,10 +353,10 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
         const std::string was = before.name, now = mood;
         m_undo.push({ "Lighting: mood " + now,
                       [app, was, before] {
-                          if (!was.empty()) app->setMood(was);
+                          if (!was.empty()) app->pickMood(was);
                           app->setMoodValues(before);
                       },
-                      [app, now] { app->setMood(now); } });
+                      [app, now] { app->pickMood(now); } });
     }
     return true;
 }
@@ -547,7 +547,7 @@ void EditorModule::lookMoodView() {
                 std::string error;
                 if (saveMoodChanges(m, to, &error)) {
                     m_moodEdited = false;
-                    m_app->setMood(name, &error);
+                    m_app->pickMood(name, &error);
                     m_status = "New mood " + to.string();
                     c.scanWanted = true;
                 } else {

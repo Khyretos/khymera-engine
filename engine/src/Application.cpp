@@ -896,9 +896,18 @@ void Application::playIntro() {
 }
 
 bool Application::setMood(const std::string& nameOrPath, std::string* error) {
-    if (!m_moodOverride.empty()) return true; // KKE_MOOD wins (applied in run())
+    return loadMoodFor(nameOrPath, MoodAsker::Game, error);
+}
+
+bool Application::pickMood(const std::string& nameOrPath, std::string* error) {
+    return loadMoodFor(nameOrPath, MoodAsker::Tool, error);
+}
+
+bool Application::loadMoodFor(const std::string& nameOrPath, MoodAsker from, std::string* error) {
+    const std::string name = moodToLoad(nameOrPath, from, m_moodOverride);
+    if (name.empty()) return true; // the game asked, KKE_MOOD wins (applied in run())
     std::string err;
-    std::optional<Mood> mood = loadMood(nameOrPath, &err);
+    std::optional<Mood> mood = loadMood(name, &err);
     if (!mood) {
         log::get("Application")->warn("{}", err);
         if (error) *error = err;
@@ -1370,12 +1379,7 @@ void Application::run() {
         }
     }
     // After init(): a game that picks its mood while starting up is overridden.
-    if (!m_moodOverride.empty()) {
-        std::string name = m_moodOverride;
-        m_moodOverride.clear();
-        setMood(name);
-        m_moodOverride = name;
-    }
+    if (!m_moodOverride.empty()) pickMood(m_moodOverride);
     // KKE_HIDE_UI=1: start with every module's panels hidden (clean
     // screenshots and recordings; modules that toggle panels, e.g. F1 in
     // the sandbox, can still show them).

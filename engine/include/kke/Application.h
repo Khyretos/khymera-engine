@@ -66,6 +66,7 @@ struct ReflectionRays;
 struct SkyEnvironment;
 class DynamicMeshRenderer;
 struct Mood;
+enum class MoodAsker : unsigned char;
 
 // A basic orbit-style camera. Not a module itself — nearly every module
 // wants to read the camera, so it lives on Application directly rather
@@ -392,8 +393,13 @@ public:
     // the game's own moods/ folder, or a path. False (logged, and with
     // `error`) when it can't be found or read; the lighting is unchanged.
     // KKE_MOOD=<name> replaces whatever the game picks, to try moods
-    // on any game without editing it.
+    // on any game without editing it: setMood then keeps KKE_MOOD's mood
+    // (true, nothing changes).
     bool setMood(const std::string& nameOrPath, std::string* error = nullptr);
+    // A tool's pick (the editor: its Lighting panel, KKE_EDITOR_LOOK, undo):
+    // like setMood, but it switches even with KKE_MOOD set, since it is the
+    // person's own choice (kke::moodToLoad has the rule).
+    bool pickMood(const std::string& nameOrPath, std::string* error = nullptr);
     // The mood last set (name empty before any), e.g. for AudioModule's ambience.
     const Mood& mood() const { return *m_mood; }
     // Replaces the mood's values and puts them into the lighting at once (the
@@ -1002,6 +1008,8 @@ private:
     std::unique_ptr<SkyRenderer> m_skyRenderer;
     std::unique_ptr<Mood> m_mood;
     std::string m_moodOverride; // KKE_MOOD
+    // setMood (the game) and pickMood (a tool): kke::moodToLoad decides.
+    bool loadMoodFor(const std::string& nameOrPath, MoodAsker from, std::string* error);
     // Real shadow mapping infrastructure -- see kke::ShadowMap's own
     // class comment for the full scope (single directional light, one
     // shadow-casting pass, no PCF/soft shadows yet). The descriptor set

@@ -76,6 +76,17 @@ bool parseMood(const nlohmann::json& data, const std::filesystem::path& baseDir,
 // doesn't parse.
 std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error = nullptr);
 
+// Who asks for a mood (Application::setMood). The game: its C++ setMood or
+// Lua mood.set. A tool: the editor's Lighting panel, KKE_EDITOR_LOOK, undo.
+enum class MoodAsker : unsigned char { Game, Tool };
+
+// The KKE_MOOD rule (docs/MOODS.md, at the top): KKE_MOOD stands in for
+// every mood the game asks for, at start and later; a tool's pick is the
+// person's own choice, so it always goes through (KKE_EDITOR_LOOK=dusk with
+// KKE_MOOD=night shows dusk). The mood to load for `asked`, or empty to keep
+// the one that is loaded. `kkeMood` is KKE_MOOD (empty when unset).
+std::string moodToLoad(const std::string& asked, MoodAsker from, const std::string& kkeMood);
+
 // The names loadMood() can find, sorted.
 std::vector<std::string> listMoods();
 

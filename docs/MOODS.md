@@ -18,6 +18,12 @@ Try any mood on any game without editing it:
 KKE_MOOD=night ./games/climb_race
 ```
 
+`KKE_MOOD` stands in for every mood the game asks for, at start and later
+(`app.setMood`, `mood.set`). The editor is not the game: a mood you pick
+in its Lighting panel, or one `KKE_EDITOR_LOOK` names, always switches.
+So `KKE_MOOD=night KKE_EDITOR_LOOK=dusk` opens on night and then shows
+dusk ([EDITOR.md](EDITOR.md)).
+
 ## The moods that come with the engine
 
 | Mood | What it looks like | Sky | Sound |
@@ -348,7 +354,8 @@ How much cloud there is stays the weather's (`weather.clouds`, `weatherClouds`).
 ## In C++
 
 `app.setMood(name)` loads and applies a mood; `app.mood()` is the last one
-set. Everything it sets is plain data on `app.lighting()` you can change
+set. Tools use `app.pickMood(name)`, which goes through even with
+`KKE_MOOD` set. Everything it sets is plain data on `app.lighting()` you can change
 yourself, every frame if you like (a day-night cycle is a sun direction
 and a few colours changing over time):
 

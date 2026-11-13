@@ -354,3 +354,19 @@ TEST(EditorLook, MoodRowTitleFollowsTheLoadedMood) {
     const Item sun{ Item::Kind::Light, 0, "Sun" };
     EXPECT_EQ(kke::EditorModule::rowTitle(sun, *golden), "Sun");
 }
+
+// Task 128b: with KKE_MOOD=night and KKE_EDITOR_LOOK=dusk the editor kept
+// night. The rule (docs/MOODS.md): KKE_MOOD stands in for the game's moods,
+// a tool's pick (the editor) always goes through.
+TEST(EditorLook, KkeMoodHoldsTheGameButNotTheEditor) {
+    using kke::MoodAsker;
+    // Nothing set: both get what they ask for.
+    EXPECT_EQ(kke::moodToLoad("golden_hour", MoodAsker::Game, ""), "golden_hour");
+    EXPECT_EQ(kke::moodToLoad("dusk", MoodAsker::Tool, ""), "dusk");
+    // KKE_MOOD set: the game's ask keeps the loaded mood...
+    EXPECT_EQ(kke::moodToLoad("golden_hour", MoodAsker::Game, "night"), "");
+    // ...and the editor (KKE_EDITOR_LOOK, the Lighting panel, undo) switches.
+    EXPECT_EQ(kke::moodToLoad("dusk", MoodAsker::Tool, "night"), "dusk");
+    // KKE_MOOD itself is applied at start as a tool's pick.
+    EXPECT_EQ(kke::moodToLoad("night", MoodAsker::Tool, "night"), "night");
+}
