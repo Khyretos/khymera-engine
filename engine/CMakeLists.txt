@@ -295,6 +295,7 @@ set(ENGINE_SOURCES
     src/FloatingBodies.cpp
     src/OceanRenderer.cpp
     src/FluidSurface.cpp
+    src/FluidSpray.cpp
     src/SystemInfo.cpp
     src/TetMeshAsset.cpp
     src/LightingBuffer.cpp
@@ -518,13 +519,13 @@ endif()
 # particle effects (kke::ParticleEffects: Lua's fx.* works in every game).
 foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_text.vert logo_text.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_p2g_tiled.comp mpm_sort_count.comp mpm_sort_scan.comp mpm_sort_scatter.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp gpu_cull.comp
                rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag xr_mirror.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp clouds.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp shadow_rays_sw.comp shadow_rays_sw_ms.comp sw_refit.comp sw_gather.comp sw_selftest.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp motion_objects.vert motion_objects.frag cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp shading_rate.comp
-               motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag sprite2d.vert sprite2d.frag
+               motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag sprite2d.vert sprite2d.frag
                terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp)
     engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag sprite2d.frag
-               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_trail.frag)
+               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag)
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)

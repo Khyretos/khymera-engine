@@ -106,6 +106,7 @@ struct EngineSettings {
         float waterFoam = 1.0f;
         float waterShore = 1.0f;
         float waterFlow = 1.0f; // how fast rivers run, times the game's (0 = still .. 2 = twice)
+        float waterSpray = 1.0f; // 0..1: how much of a splash's flying spray is drawn (kke::FluidSprayRenderer, task 140); 0 = none
         // A living sky, each 0 (off) .. 1 (all): twinkling and shooting stars (0 for players bothered
         // by flicker), clouds that change shape and catch the light, and their shadows on the ground.
         float skyTwinkle = 1.0f;
