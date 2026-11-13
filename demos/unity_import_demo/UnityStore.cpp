@@ -229,7 +229,21 @@ std::string textureFor(const StorePack& pack, const std::string& modelRelative, 
         for (const auto& [name, texture] : pack.textureByMaterial)
             if (materialKey(name) == want)
                 if (std::string p = existing(texture); !p.empty()) return found(p, "a material named " + name);
-    // 6. What the pack's prefabs dress the whole model in.
+    // 6. What the pack's prefabs dress the whole model in: a prefab of its
+    // own that dresses it whole (a variant: polyperfect's Elephant_Female
+    // dresses SKM_Elephant_Female_Rig.fbx), else the "*" the sidecar gives.
+    if (auto m = pack.looks.find(modelRelative); m != pack.looks.end()) {
+        const std::string stem = lower(fs::path(modelRelative).stem().string());
+        const std::pair<const std::string, std::map<std::string, std::string>>* pick = nullptr;
+        for (const auto& look : m->second) {
+            if (!look.second.count("*")) continue;
+            const std::string name = lower(look.first);
+            auto rank = [&](const std::string& n) { return n == stem ? 0 : contains(n, "default") ? 1 : 2; };
+            if (!pick || rank(name) < rank(lower(pick->first))) pick = &look;
+        }
+        if (pick)
+            if (std::string p = existing(pick->second.at("*")); !p.empty()) return found(p, "the look of prefab " + pick->first);
+    }
     if (auto m = pack.textureByModel.find(modelRelative); m != pack.textureByModel.end())
         if (auto t = m->second.find("*"); t != m->second.end()) return found(existing(t->second), "the prefab's look");
     // polyperfect's skinned animals no prefab names: "SKM_Camel_Dromedary_Animations"
@@ -342,6 +356,20 @@ std::vector<AnimalSpec> findAnimals(const std::vector<StorePack>& packs) {
                     a.pack = pack.name;
                     a.model = f;
                     a.clipFiles.push_back(f);
+                    // What Unity shows: the mesh the animal's prefab draws.
+                    // polyperfect's prefabs mostly draw SKM_<Animal>_Rig.fbx;
+                    // its clip file's own mesh may be another (the elephant's
+                    // has other UVs: the prefab's texture made faces black).
+                    const auto dressedBy = [&](const fs::path& file) {
+                        return pack.looks.count(file.lexically_relative(pack.dir).generic_string()) > 0;
+                    };
+                    if (!dressedBy(f))
+                        for (const fs::path& g : files)
+                            if (lower(g.stem().string()) == lower(kind) + "_rig" && dressedBy(g)) {
+                                a.model = g;
+                                a.clipFileModel = f;
+                                break;
+                            }
                     // "SKM_Wolf_Animations_Howl" adds to the wolf; "SKM_Elephant_Female_Animations" is another animal.
                     for (const fs::path& g : animated)
                         if (g != f && kindOf(g) == kind) a.moreClips.push_back(g);
@@ -408,6 +436,40 @@ ClipRoles pickClipRoles(const std::vector<std::string>& clipNames) {
     if (roles.run < 0) roles.run = best({ "trot" }, variants);
     roles.fly = best({ "fly", "glide" }, { "left", "right", "back", "turn", "start", "stop", "land", "takeoff", "take off" });
     return roles;
+}
+
+bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why) {
+    auto fail = [&](const std::string& reason) {
+        if (why) *why = reason;
+        return false;
+    };
+    if (mesh.bones.empty() || clips.bones.empty()) return fail("no skeleton");
+    std::vector<bool> carries(mesh.bones.size(), false);
+    for (const kke::ModelMesh& m : mesh.meshes)
+        for (const kke::ModelVertex& v : m.vertices)
+            for (int k = 0; k < 4; ++k)
+                if (v.weights[k] > 0.0f && v.joints[k] < carries.size()) carries[v.joints[k]] = true;
+    auto restWorld = [](const kke::ModelData& m) {
+        std::vector<glm::mat4> w(m.bones.size());
+        for (size_t b = 0; b < m.bones.size(); ++b) {
+            const int p = m.bones[b].parent;
+            w[b] = p >= 0 && static_cast<size_t>(p) < b ? w[static_cast<size_t>(p)] * m.bones[b].localRest : m.bones[b].localRest;
+        }
+        return w;
+    };
+    const std::vector<glm::mat4> meshWorld = restWorld(mesh), clipWorld = restWorld(clips);
+    std::map<std::string, size_t> clipBone;
+    for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
+    const float tolerance = std::max(0.01f, 0.02f * glm::length(mesh.boundsMax - mesh.boundsMin));
+    for (size_t b = 0; b < mesh.bones.size(); ++b) {
+        if (!carries[b]) continue;
+        const auto it = clipBone.find(mesh.bones[b].name);
+        if (it == clipBone.end()) return fail("bone '" + mesh.bones[b].name + "' is not in the clip file");
+        if (glm::length(glm::vec3(meshWorld[b][3]) - glm::vec3(clipWorld[it->second][3])) > tolerance)
+            return fail("bone '" + mesh.bones[b].name + "' rests elsewhere in the clip file");
+    }
+    if (why) why->clear();
+    return true;
 }
 
 json prefixEffects(const json& effects, const std::string& prefix) {

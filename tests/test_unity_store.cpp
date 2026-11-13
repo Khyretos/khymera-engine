@@ -578,3 +578,112 @@ TEST(UnityStore, MaterialNamesCompareLikeTheirFiles) {
     EXPECT_EQ(kke_unity::materialKey("03 - Default"), "03default");
     EXPECT_EQ(kke_unity::materialKey(""), "");
 }
+
+// Task 137b: the elephant's clip file has a mesh of its own whose UVs don't
+// fit the texture its prefab gives (faces came out black, read as holes).
+// An animal draws the mesh its prefab draws; the clips come from the clip file.
+TEST(UnityStore, AnAnimalDrawsTheMeshItsPrefabDraws) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_prefab_mesh";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    const fs::path animals = pack / "Assets" / "polyperfect" / "Meshes" / "Animals";
+    touch(animals / "Elephant" / "SKM_Elephant_Animations.fbx");
+    touch(animals / "Elephant" / "SKM_Elephant_Rig.fbx");
+    touch(animals / "Elephant" / "SKM_Elephant_Female_Animations.fbx");
+    touch(animals / "Elephant" / "SKM_Elephant_Female_Rig.fbx");
+    touch(animals / "Beaver" / "SKM_Beaver_Animations.fbx"); // its prefab draws the clip file itself
+    touch(animals / "Beaver" / "SKM_Beaver_Rig.fbx");
+    touch(animals / "Wolf" / "SKM_Wolf_Animations.fbx"); // no prefab dresses either: as before
+    touch(animals / "Wolf" / "SKM_Wolf_Rig.fbx");
+    const std::string a = "Assets/polyperfect/Meshes/Animals/";
+    touch(pack / "kke-materials.json",
+          json{ { "looks",
+                  { { a + "Elephant/SKM_Elephant_Rig.fbx", { { "Elephant_Male", { { "elephant", "T/Grey.png" } } } } },
+                    { a + "Elephant/SKM_Elephant_Female_Rig.fbx", { { "Elephant_Female", { { "*", "T/Female.png" } } } } },
+                    { a + "Beaver/SKM_Beaver_Animations.fbx", { { "Beaver", { { "beaver", "T/Beaver.png" } } } } } } } }
+              .dump());
+    const std::vector<kke_unity::AnimalSpec> found = kke_unity::findAnimals(kke_unity::scanStore(root));
+    std::map<std::string, const kke_unity::AnimalSpec*> by;
+    for (const kke_unity::AnimalSpec& s : found) by[s.label] = &s;
+    ASSERT_EQ(found.size(), 4u);
+    const kke_unity::AnimalSpec* male = by["Elephant (polyperfect)"];
+    ASSERT_NE(male, nullptr);
+    EXPECT_EQ(male->model.filename(), "SKM_Elephant_Rig.fbx");
+    EXPECT_EQ(male->clipFileModel.filename(), "SKM_Elephant_Animations.fbx");
+    ASSERT_EQ(male->clipFiles.size(), 1u);
+    EXPECT_EQ(male->clipFiles[0].filename(), "SKM_Elephant_Animations.fbx");
+    const kke_unity::AnimalSpec* female = by["Elephant Female (polyperfect)"];
+    ASSERT_NE(female, nullptr);
+    EXPECT_EQ(female->model.filename(), "SKM_Elephant_Female_Rig.fbx"); // its own rig, not the male's
+    ASSERT_NE(by["Beaver (polyperfect)"], nullptr);
+    EXPECT_EQ(by["Beaver (polyperfect)"]->model.filename(), "SKM_Beaver_Animations.fbx");
+    EXPECT_TRUE(by["Beaver (polyperfect)"]->clipFileModel.empty());
+    ASSERT_NE(by["Wolf (polyperfect)"], nullptr);
+    EXPECT_EQ(by["Wolf (polyperfect)"]->model.filename(), "SKM_Wolf_Animations.fbx");
+    fs::remove_all(root);
+}
+
+// A prefab variant dresses a model whole: that is its look, not the skin a
+// sidecar handed it from another model in the folder (the female elephant
+// wore the male's texture).
+TEST(UnityStore, APrefabVariantsLookComesBeforeASiblingsSkin) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_variant";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    touch(pack / "Elephant" / "SKM_Elephant_Female_Rig.fbx");
+    for (const char* t : { "Male.png", "Female.png", "Default.png" }) touch(pack / "T" / t);
+    touch(pack / "kke-materials.json",
+          json{ { "byModel", { { "Elephant/SKM_Elephant_Female_Rig.fbx", { { "*", "T/Male.png" } } } } },
+                { "looks",
+                  { { "Elephant/SKM_Elephant_Female_Rig.fbx",
+                      { { "Elephant_Female", { { "*", "T/Female.png" } } }, { "A_Default", { { "*", "T/Default.png" } } } } } } } }
+              .dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    std::string why;
+    // No prefab named like the file: the "default" one, as unity_materials.py picks.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], "Elephant/SKM_Elephant_Female_Rig.fbx", "Elephant_African_Female", &why),
+              (pack / "T" / "Default.png").string());
+    EXPECT_EQ(why, "the look of prefab A_Default");
+    fs::remove_all(root);
+}
+
+namespace {
+// Two bones: a root and a head 2 m up; `weighted` says which bones carry vertices.
+kke::ModelData twoBones(const char* head, float headY, bool headWeighted) {
+    kke::ModelData m;
+    kke::ModelBone root;
+    root.name = "Root_M";
+    kke::ModelBone h;
+    h.name = head;
+    h.parent = 0;
+    h.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, headY, 0.0f));
+    m.bones = { root, h };
+    kke::ModelMesh mesh;
+    kke::ModelVertex v;
+    v.joints = glm::uvec4(headWeighted ? 1u : 0u, 0u, 0u, 0u);
+    v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    mesh.vertices = { v };
+    m.meshes.push_back(mesh);
+    m.boundsMin = glm::vec3(-1.0f, 0.0f, -2.0f);
+    m.boundsMax = glm::vec3(1.0f, 4.0f, 4.0f);
+    return m;
+}
+} // namespace
+
+TEST(UnityStore, ClipsFitAMeshWhenItsBonesAreThereAndInPlace) {
+    const kke::ModelData mesh = twoBones("Head_M", 2.0f, true);
+    std::string why;
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, false), &why)) << why;
+    EXPECT_TRUE(why.empty());
+    // A carrying bone the clip file lacks: the skin would tear.
+    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head", 2.0f, false), &why));
+    EXPECT_EQ(why, "bone 'Head_M' is not in the clip file");
+    // In the clip file, but elsewhere (more than 2% of the mesh's size).
+    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, false), &why));
+    EXPECT_EQ(why, "bone 'Head_M' rests elsewhere in the clip file");
+    // A bone no vertex hangs on may be missing (an end bone).
+    EXPECT_TRUE(kke_unity::clipsFitMesh(twoBones("HeadEnd_M", 2.0f, false), twoBones("Head_M", 2.0f, false)));
+    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, kke::ModelData{}, &why));
+    EXPECT_EQ(why, "no skeleton");
+}

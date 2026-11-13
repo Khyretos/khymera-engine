@@ -141,6 +141,12 @@ def alpha_mode(mat_text):
         return ''
     return 'opaque'
 
+def animal_kind(rel):
+    """'SKM_Elephant_Female' for .../SKM_Elephant_Female_Animations.fbx or ..._Rig.fbx."""
+    stem = os.path.splitext(os.path.basename(rel))[0]
+    return re.sub(r'_(rig|animations?)(_.*)?$', '', stem, flags=re.I).lower()
+
+
 def pack_materials(pack_dir):
     guid_path, mat_files, fbx_metas = {}, [], []
     for dp, _, fs in os.walk(pack_dir):
@@ -220,7 +226,11 @@ def pack_materials(pack_dir):
             if model and texs and model.lower().endswith('.fbx'):
                 rel = os.path.relpath(model, pack_dir)
                 whole.setdefault(rel, []).append((os.path.basename(asset)[:-7], texs[0]))
-                if go in go_name:
+                # A part names one texture only when all its materials show it:
+                # a tree's LOD0 shows bark and leaves, and the bark atlas on
+                # the leaves drew coloured squares (task 137b). Its materials
+                # then find their textures one by one, as Unity does.
+                if go in go_name and len(set(texs)) == 1:
                     dressed_parts.setdefault(rel, {}).setdefault(os.path.basename(asset)[:-7], {})[go_name[go]] = texs[0]
     # Prefabs that place a model as it is with other materials (polyperfect's
     # Bear_Polar from Bear_Grizzly from SKM_Bear_Rig.fbx): a whole-model look.
@@ -257,6 +267,12 @@ def pack_materials(pack_dir):
                 return tex
         return dressed[0][1]
     whole = {rel: pick(rel, dressed) for rel, dressed in whole.items()}
+    # A model only prefab variants dress (polyperfect's Elephant_Female from
+    # SKM_Elephant_Female_Rig.fbx): its own look, not a sibling's.
+    for rel, by_prefab in dressed_parts.items():
+        own = [(name, p['*']) for name, p in by_prefab.items() if '*' in p]
+        if rel not in whole and own:
+            whole[rel] = pick(rel, own)
     # Per part: the parts of the prefab picked the same way.
     parts = {}
     for rel, by_prefab in dressed_parts.items():
@@ -271,9 +287,12 @@ def pack_materials(pack_dir):
         rel = os.path.relpath(mp[:-5], pack_dir)
         if rel in whole:
             continue
-        sib = [t for r, t in whole.items() if os.path.dirname(r) == os.path.dirname(rel)]
+        # The sibling of the same animal first: SKM_Elephant_Female_Animations
+        # wears SKM_Elephant_Female_Rig's skin, not SKM_Elephant_Rig's.
+        sib = sorted(((animal_kind(r) != animal_kind(rel), r), t) for r, t in whole.items()
+                     if os.path.dirname(r) == os.path.dirname(rel))
         if sib:
-            by_model.setdefault(rel, {})['*'] = sib[0]
+            by_model.setdefault(rel, {})['*'] = sib[0][1]
             continue
         # Else a material named like the model's folder ("Wolf" for Wolf/SKM_Wolf_Animations.fbx).
         folder = os.path.basename(os.path.dirname(rel)).lower()

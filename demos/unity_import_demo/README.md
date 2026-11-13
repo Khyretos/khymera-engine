@@ -94,6 +94,18 @@ How the packs come over as Unity shows them:
 - **Rigid parts on bones** (antlers, tusks parented to the head) follow
   their bone, and **clip files whose skeleton is plain nodes** (MalberS'
   3ds Max dummies) load their bones, so those animals move.
+- **The mesh the prefab draws**: a polyperfect animal's prefab mostly
+  draws `SKM_<Animal>_Rig.fbx`; the clips come from
+  `SKM_<Animal>_Animations.fbx` beside it, whose own mesh can differ (the
+  elephant's has other UVs: the prefab's texture turned whole faces black).
+  The meadow draws the prefab's mesh with the clip file's clips, bone by
+  bone by name, when every bone the skin hangs on is in the clip file at
+  the same place (`kke_unity::clipsFitMesh`); else the clip file's own mesh.
+  The log says which.
+- **A material per material**: a prefab part with two materials (a tree's
+  bark and leaves) gets no one texture for both; each material finds its
+  own `.mat` as Unity does. A prefab variant (Elephant_Female) dresses its
+  model in its own look, not the skin of another model in the folder.
 - **Feet on the floor**: animals and both characters on the Animations
   stage stand on their lowest point of the clip's first frame.
 
@@ -109,6 +121,7 @@ fills in one animal a frame.
 | `KKE_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
 | `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
 | `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
+| `KKE_UNITY_CLOSE=1` | a followed animal is framed at its head, close up (pictures) |
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
 | `KKE_UNITY_BROWSER=1` | open the file browser at the start |
