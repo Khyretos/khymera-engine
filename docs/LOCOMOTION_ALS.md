@@ -204,18 +204,20 @@ source, so they never go in the repository (`.gitignore` keeps
 `assets/animations/mixamo/` out). Download them yourself (FBX Binary,
 Without Skin, 30 fps, no keyframe reduction) into
 `assets/animations/mixamo/` or point `KKE_MIXAMO_DIR` at a folder. File
-names are matched by their letters and digits, so "Hanging Idle (1).fbx"
-and "Hanging_Idle_1.fbx" are the same. Each clip is retargeted onto the
-mannequin, renamed after its role (Mixamo calls every clip `mixamo.com`)
-and moved so the wrists sit on the edge where Locomotion holds it. A side
+names are matched by their letters and digits, so "Hanging Idle.fbx" and
+"Hanging_Idle.fbx" are the same. The " (1)" a browser adds to a file
+downloaded twice is ignored: "Hanging Idle (1).fbx" is "Hanging Idle".
+Each clip is retargeted onto the mannequin, renamed after its role (Mixamo
+calls every clip `mixamo.com`) and moved so the wrists sit on the edge
+where Locomotion holds it. A side
 that is missing is the other side mirrored.
 
 | Role | Braced (feet on the wall) | Free (no wall under the edge) |
 |---|---|---|
-| Idle | Hanging Idle (1) | Hanging Idle 2, or Hanging Idle |
+| Idle | Hanging Idle | Hanging Idle 2, or Hanging Idle |
 | Shimmy left / right | Braced Hang Shimmy / mirrored | Left Shimmy / Right Shimmy |
 | The catch | Jumping To Hanging, or Braced Hang | Jump To Hang |
-| Let go | Braced Hang Drop (1) | Freehang Drop |
+| Let go | Braced Hang Drop | Freehang Drop |
 | Hop left / right / up | Braced Hang Hop Left / Right / Up | Free Hang Hop Left / Right |
 | Climb up (the `fromHang` mantle) | Braced Hang To Crouch | the same |
 

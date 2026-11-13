@@ -48,9 +48,14 @@ std::string findFile(const std::string& dir, const std::string& name) {
     return {};
 }
 
-// A file name reduced to letters and digits, lower case: "Hanging Idle (1).fbx"
-// and "Hanging_Idle_1.fbx" are both "hangingidle1".
-std::string simpleName(const std::string& stem) {
+// A file name reduced to letters and digits, lower case: "Hanging Idle.fbx"
+// and "Hanging_Idle.fbx" are both "hangingidle". A " (1)" at the end is what a
+// browser adds to a file downloaded twice, so it is dropped: "Hanging Idle (1).fbx"
+// is "hangingidle" too ("Hanging Idle 2.fbx" stays "hangingidle2").
+std::string simpleName(std::string stem) {
+    if (const size_t open = stem.rfind(" ("); open != std::string::npos && stem.size() > open + 3 && stem.back() == ')' &&
+        std::all_of(stem.begin() + std::ptrdiff_t(open) + 2, stem.end() - 1, [](unsigned char c) { return std::isdigit(c) != 0; }))
+        stem.erase(open);
     std::string out;
     for (char c : stem)
         if (std::isalnum(static_cast<unsigned char>(c))) out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -65,14 +70,14 @@ std::string simpleName(const std::string& stem) {
 // when its own file is missing.
 struct HangRole {
     const char* clip;        // the clip's name in our set
-    const char* files[2];
+    const char* files[3];
     float align;
     bool inPlace;
     bool loop;
     const char* mirrorOf;
 };
 constexpr HangRole kHangRoles[] = {
-    { "mx_braced_idle", { "hangingidle1", "bracedhangidle" }, 0.0f, false, true, nullptr },
+    { "mx_braced_idle", { "hangingidle", "hangingidle1", "bracedhangidle" }, 0.0f, false, true, nullptr },
     { "mx_free_idle", { "hangingidle2", "hangingidle" }, 0.0f, false, true, nullptr },
     { "mx_braced_shimmy_l", { "bracedhangshimmy", "bracedhangshimmyleft" }, 0.0f, false, true, "mx_braced_shimmy_r" },
     { "mx_braced_shimmy_r", { "bracedhangshimmyright", nullptr }, 0.0f, false, true, "mx_braced_shimmy_l" },
@@ -80,7 +85,7 @@ constexpr HangRole kHangRoles[] = {
     { "mx_free_shimmy_r", { "rightshimmy", nullptr }, 0.0f, false, true, "mx_free_shimmy_l" },
     { "mx_braced_grab", { "jumpingtohanging", "bracedhang" }, 1.0f, true, false, nullptr },
     { "mx_free_grab", { "jumptohang", nullptr }, 1.0f, true, false, nullptr },
-    { "mx_braced_drop", { "bracedhangdrop1", nullptr }, 0.0f, true, false, nullptr },
+    { "mx_braced_drop", { "bracedhangdrop", "bracedhangdrop1", nullptr }, 0.0f, true, false, nullptr },
     { "mx_free_drop", { "freehangdrop", nullptr }, 0.0f, true, false, nullptr },
     { "mx_braced_hop_l", { "bracedhanghopleft", nullptr }, 0.0f, true, false, "mx_braced_hop_r" },
     { "mx_braced_hop_r", { "bracedhanghopright", nullptr }, 0.0f, true, false, "mx_braced_hop_l" },
