@@ -108,7 +108,7 @@ def looks_like_paid_art(rel):
 BENCHMARK_COLLECTOR = "kke_benchmark"
 
 
-SUITE = REPO / "benchmarks" / "suite.yaml"
+SUITE = REPO / "tools" / "benchmarks" / "suite.yaml"
 
 
 def benchmark_suite():
