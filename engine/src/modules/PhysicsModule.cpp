@@ -2045,7 +2045,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
         // the translation FROM it, so the rendered top surface is
         // always exactly y=0 regardless of how the clamp scales it.
         if (m_drawGround) {
-        float groundWidth = glm::clamp(100.0f * m_renderScale, 0.5f, 10.0f);
+        float groundWidth = m_groundWidth > 0.0f ? m_groundWidth : glm::clamp(100.0f * m_renderScale, 0.5f, 10.0f);
         float groundThickness = glm::clamp(0.05f * m_renderScale, 0.0005f, 0.15f);
 
         glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.5f * groundThickness, 0.0f));

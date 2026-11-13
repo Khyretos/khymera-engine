@@ -57,10 +57,15 @@ void PlayerModule::init(kke::Application& app) {
 
     // The standard character controls: WASD, mouse, Space, Shift, C, V
     // and the same on a controller. Players can rebind them.
+    // A game that already set them up (a demo with the shared demo
+    // controls, kke/DemoControls.h) keeps its own: defining them twice
+    // would bind every key twice.
     kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in);
-    in.defineAction({ "panels", "Developer panels", "Game", "game" });
-    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+    if (in.bindingsFor("move").empty()) kke::InputModule::defineCharacterActions(in);
+    if (!in.action("panels")) {
+        in.defineAction({ "panels", "Developer panels", "Game", "game" });
+        in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+    }
     m_input->commitDefaults();
 
     kke::RigidWorld::CharacterDesc cd;
@@ -116,6 +121,10 @@ void PlayerModule::registerLua() {
         return 1;
     });
 }
+
+glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosition(m_player); }
+
+glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
 
 void PlayerModule::setCaptured(bool on) {
     m_captured = on;

@@ -1,4 +1,9 @@
-kke_add_game(physics_demo main.cpp PhysicsDemoModule.cpp)
+# The player is the starter game's (games/template/PlayerModule.cpp and
+# PlayerBody.cpp), built from there so it keeps every improvement the
+# starter game gets (task 135).
+kke_add_game(physics_demo main.cpp PhysicsDemoModule.cpp
+    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp)
+target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 target_link_libraries(physics_demo PRIVATE kke_engine)
 
 # engine_copy_runtime_file is shared across every game's CMakeLists.txt
@@ -6,18 +11,17 @@ target_link_libraries(physics_demo PRIVATE kke_engine)
 # Ninja "multiple rules generate the same output" conflict, found by
 # hitting it, when this game and kke_demo_game each had their own
 # separately-named copy of this same pattern).
-engine_copy_runtime_file(physics_demo ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Regular.ttf assets/fonts/NotoSans-Regular.ttf)
-engine_copy_runtime_file(physics_demo ${CMAKE_SOURCE_DIR}/assets/fonts/NotoColorEmoji.ttf assets/fonts/NotoColorEmoji.ttf)
+foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
+    engine_copy_runtime_file(physics_demo ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+endforeach()
 engine_copy_runtime_file(physics_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/physics_demo/game.json)
 
 # cube.vert/frag: reused directly by PhysicsModule for its own render
 # bridge (see PhysicsModule.cpp's own comment on why — they already do
 # exactly what a physics-driven mesh needs, no new shaders required).
+# model*/shadow*: the player's mannequin (ModelModule), as in the starter game.
 # rml_ui.vert/frag: UiModule's real Vulkan text rendering.
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/cube.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/cube.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/shadow.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/shadow.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_ui.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_ui.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_gradient.frag)
+foreach(shader cube.vert cube.frag shadow.vert shadow.frag model.vert model_instanced.vert model.frag shadow_instanced.vert
+               shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag rml_ui.vert rml_ui.frag rml_gradient.frag)
+    engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
+endforeach()

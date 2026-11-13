@@ -108,7 +108,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
 | pet_companion | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Pet, Stats, GameShell |
-| physics_demo | 8 of 40 | 0 | 0 | 32 | OrbitCamera, Physics, UI, Stats, Audio, DebugControl, DemoPanel, GameShell, Input, PhysicsDemo, SoundVisualizer |
+| physics_demo | 11 of 40 | 0 | 0 | 29 | RigidBodies, Models, PhysicsBridge, Player, DemoControls, Physics, UI, Stats, Audio, DebugControl, DemoPanel, GameShell, Input, PhysicsDemo, SoundVisualizer |
 | platoon | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Platoon, Stats, DemoPanel, GameShell |
 | procedural_demo | 9 of 40 | 0 | 0 | 31 | Settings, RigidBodies, OrbitCamera, ProceduralDemo, Stats, Audio, DemoPanel, GameShell, Input, UI |
 | racing | 14 of 40 | 1 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Racing, Stats, GameShell, Physics |
@@ -128,7 +128,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | System | Demos that have it | What counts |
 |---|---|---|
-| Animated characters (`anim`) | 18 of 34 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
+| Animated characters (`anim`) | 19 of 34 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
 | Volumetric clouds (`clouds`) | 3 of 34 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
 | Destruction (`destruction`) | 8 of 34 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 28 of 34 | the Audio module: physics impacts, the mood's background sound, 3D sound |
@@ -140,11 +140,11 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Hair (`hair`) | 2 of 34 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 7 of 34 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
 | Particle effects (`particles`) | 10 of 34 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
-| Rigid bodies (`rigid`) | 19 of 34 | Jolt rigid bodies and collision (the RigidBodies module) |
+| Rigid bodies (`rigid`) | 20 of 34 | Jolt rigid bodies and collision (the RigidBodies module) |
 | Soft bodies (`soft`) | 12 of 34 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
 | NPCs and AI (`npcs`) | 7 of 34 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
 | Crowds (`crowd`) | 1 of 34 | hundreds of people at once (the BigCrowd module, LifeSim) |
-| Movement set (`movement`) | 7 of 34 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
+| Movement set (`movement`) | 8 of 34 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
 | IK and procedural animation (`ik`) | 11 of 34 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
 | Ragdolls (`ragdoll`) | 8 of 34 | bodies that fall as physics (kke::Ragdoll) |
 | People and faces (`people`) | 4 of 34 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
@@ -193,7 +193,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | particles_demo | no | no | no | no | no | no | no |
 | party | yes | no | no | no | no | no | no |
 | pet_companion | yes | no | no | yes | yes | yes | no |
-| physics_demo | no | no | no | no | no | no | no |
+| physics_demo | yes | no | no | yes | no | no | no |
 | platoon | yes | no | no | no | yes | no | no |
 | procedural_demo | no | no | no | no | yes | yes | no |
 | racing | no | no | no | no | no | no | no |
@@ -273,7 +273,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | particles_demo | no | yes | no | no | no | no |
 | party | no | no | yes | no | no | no |
 | pet_companion | no | no | yes | no | no | no |
-| physics_demo | yes | no | no | yes | no | no |
+| physics_demo | yes | no | yes | yes | no | no |
 | platoon | no | no | yes | no | no | no |
 | procedural_demo | no | no | yes | no | no | no |
 | racing | no | yes | yes | yes | stand-in | yes |
@@ -534,7 +534,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### physics_demo
 
-- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### platoon
 

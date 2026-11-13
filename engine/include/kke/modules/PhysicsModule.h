@@ -493,6 +493,11 @@ public:
     // The visual ground slab this module draws at y=0. Turn it off when
     // the game draws its own floor (it would z-fight).
     void setDrawGround(bool draw) { m_drawGround = draw; }
+    // How wide the drawn ground slab is (m, square around the origin).
+    // 0 (the default) keeps the old size: 100 m x renderScale, at most
+    // 10 m, which suits an orbit camera framing a few objects. A demo you
+    // walk around in wants it as wide as its walkable floor.
+    void setGroundWidth(float meters) { m_groundWidth = meters; }
     // Draw each ragdoll rigid body as a box (physics debug view).
     void setShowRagdollBodies(bool show) { m_showRagdollBodies = show; }
 
@@ -837,6 +842,7 @@ private:
     void measureExternalContacts(float dt);
     void destroyExternalProxies();
     bool m_drawGround = true;
+    float m_groundWidth = 0.0f; // setGroundWidth; 0 = the old automatic size
     bool m_showRagdollBodies = false;
 
     // Real, measured cost, shown in renderUi() and logged once a second —

@@ -2,8 +2,10 @@
 
 Soft and breakable objects on a studio floor, simulated with AMD FEMFX,
 a finite element method (FEM) library for deformable solids. Six wooden
-tetrahedra fall from staggered heights when it starts. From the panel,
-the keyboard or a controller you add more tetrahedra of wood, stone,
+tetrahedra fall from staggered heights when it starts, and you walk among
+them as the starter game's character, with a camera that follows him
+(on a PC, a controller or a phone's touch controls). From the panel,
+the buttons or the touch buttons you drop more tetrahedra of wood, stone,
 iron, rubber or glass, and drop in prepared scenes: a glass pane that
 shatters in a star, a stone brick that breaks into irregular chunks, a
 rubber ball that squashes and bounces, a car that dents as it drives
@@ -19,9 +21,10 @@ along cracks). It is the starting point for destruction in any game:
 breakable walls and windows, crash damage on vehicles, props that
 splinter, and the numbers (materials, thresholds, the debris budget) that
 make breaking look right and stay fast. Ordinary crates, the character
-and level collision use Jolt instead; mixing the two worlds is
-[docs/PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md), which this demo
-does not use.
+and level collision use Jolt instead; the character here is a Jolt
+character on a Jolt floor, and `PhysicsBridgeModule` mixes the two
+worlds ([docs/PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md)), so
+pieces land on him and bump off him.
 
 There is no screenshot of this demo itself in `docs/website/static/media/`.
 `glass-shatter.webp` there shows the same break-test kind of scene in
@@ -67,41 +70,55 @@ Rebindings are saved to `physics_demo_input.json` (the name passed to
 
 ## Controls
 
-The demo's actions are made in `PhysicsDemoModule::init`
-([PhysicsDemoModule.cpp](PhysicsDemoModule.cpp)), in the "Physics" group.
+The demo uses the layout every demo shares
+([kke/DemoControls.h](../../engine/include/kke/DemoControls.h),
+`kke::DemoControlsModule`): the standard third-person layout. The
+character is the starter game's ([games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)),
+compiled from that folder. `PhysicsDemoModule::init` hangs the demo's
+own actions on the shared buttons.
 
-Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+The bar at the bottom of the screen says what each button does right
+now, with the picture of the button for the keyboard or the controller
+in your hands, and lights a button up while it is pressed (on a touch
+screen it stays off: the touch buttons carry their own names).
 
-| What | Keyboard / mouse | Controller |
-|---|---|---|
-| Move the view | W A S D | left stick |
-| Turn the camera | right-drag | right stick |
-| Move faster | hold Shift | click the left stick |
-| Camera closer / further | wheel | d-pad up / down |
-| Material | X or Q / Z, keys 1-9 | d-pad right / left |
-| Scene to drop | Tab / ` (left of 1) | RB / LB |
-| Drop a tetrahedron | left click | R2 |
-| Drop the chosen scene | F | X |
-| Clear everything | R | hold Y |
-| Settings panel | F3 | View |
-| Pause menu (Controls page: rebind, Reset) | Esc | Start |
-| Controls bar big / small | H | - |
+| Action | Keyboard / mouse | Controller | Phone |
+|---|---|---|---|
+| Walk | W A S D | left stick | the stick, bottom left |
+| Camera | mouse (click the view first; Esc lets go) | right stick | drag anywhere free |
+| Sprint | hold Shift | click the left stick | - |
+| Jump, vault, climb | Space | A (south) | Jump |
+| Drop a tetrahedron in front of you (`fire`) | left click | R2 | Drop a tetrahedron |
+| Drop the chosen scene (`use`) | F | X (west) | Drop the chosen scene |
+| Next / previous material (`item.next`, `item.prev`) | X or Q / Z, keys 1-5 | d-pad right / left | Next item |
+| Next / previous scene (`scene.next`, `scene.prev`) | Tab / ` (left of 1) | RB / LB | Next scene |
+| Clear everything (`reset`) | R | hold Y | Clear everything |
+| First / third person | V | click the right stick | - |
+| Settings panel (`panel.toggle`) | F3, or click the panel | View (Back) | tap the panel's title |
+| In the panel: choose a row / change it / press / leave | arrows, Enter, Esc | d-pad or left stick, A, B | tap |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start | the pause button, top right |
+| Controls bar big / small | H | - | - |
+| Developer panels (ImGui) | F1 (developer builds only) | no controller binding | - |
 
-The demo hangs its own jobs on the shared actions in [PhysicsDemoModule.cpp](PhysicsDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+Rebindings are saved next to the demo, and the pause menu's Controls
+page has Reset.
 
 Notes from the code:
 
 - Button names are positions (SDL's `SOUTH`, `WEST`, `NORTH`), so on a
-  PlayStation pad A is Cross, X is Square and Y is Triangle. The panel's
-  first line shows the right glyphs for the device you last touched.
-- `[` and LB only step forward through the materials, and `]` and RB
-  forward through the scenes; the panel's choice rows go both ways.
-- All five demo actions and both camera actions are in the `game` input
-  context, so they rest while the panel is Active. Enter then presses the
-  highlighted row instead of spawning a scene.
-- Esc works like a pause menu: it opens the panel with the keyboard on
-  it, and Esc again goes back to the game. Esc does not close the window;
-  the panel's "Quit" row, just above "Hide panel", does.
+  PlayStation pad A is Cross, X is Square and Y is Triangle. The bar at
+  the bottom and the panel's first line show the right glyphs for the
+  device you last touched.
+- On a phone the touch buttons are exactly the six above
+  (`TouchLayoutOptions::buttons` in `PhysicsDemoModule::init`), and the
+  panel folds up the first time you play with fingers
+  (`PhysicsDemoModule::update`), so the view stays free on an upright
+  phone. Tap its title to open it.
+- F1 is `PlayerModule`'s developer-panels key, so the panel's own F1 is
+  off (`setDeveloperPanelsKey(false)` in [main.cpp](main.cpp)); otherwise
+  one press would show and hide them.
+- Esc opens the shared pause menu (`GameShellModule`; with it the panel
+  leaves Esc alone) and lets go of the mouse.
 
 ## How it plays
 
@@ -161,10 +178,13 @@ the `Application` (1280 x 720), sets the `studio` mood (a neutral
 backdrop, `assets/moods/studio.yaml`) and adds the modules in this order:
 
 1. `InputModule` (`physics_demo_input.json`)
-2. `OrbitCameraModule` (distance 15, pitch -0.4, yaw -0.6, target
-   (0, 1, 1)), with `setPadControls(true)`
-3. `PhysicsModule(renderScale = 1.0, initialObjectCount = 6)`, its ImGui
-   "Physics" window hidden (`setUiVisible(false)`)
+2. `DemoControlsModule`, the shared controls and the bar that shows them
+3. `RigidBodyModule` (Jolt: the character and the floor he walks on) and
+   `ModelModule` (his mannequin)
+4. `PhysicsModule(renderScale = 1.0, initialObjectCount = 6)`, its ImGui
+   "Physics" window hidden (`setUiVisible(false)`), its floor drawn 40 m
+   wide (`setGroundWidth`), then `PhysicsBridgeModule` and
+   `starter::PlayerModule` (spawn (0, 0.1, 7), facing the objects)
 4. `AudioModule` ("impacts and breaks make sound")
 5. `SoundVisualizerModule`
 6. `UiModule` (RmlUi)
@@ -179,14 +199,15 @@ intensity 0.35, "so it softens shadowed faces without washing out the
 real directional shading the key light provides".
 
 `PhysicsDemoModule::dependencies()` requires `PhysicsModule` ("the soft
-bodies it spawns") and `InputModule` ("controller and keyboard
-controls"). Its `init` copies the module's debris budget, applies
-material 0 (Wood), defines the five actions, calls
-`InputModule::commitDefaults()` (which also loads saved rebindings), and
-builds the panel section.
-
-Each frame, `PhysicsDemoModule::update` reads the five actions and calls
-the matching `PhysicsModule` function. All the simulation is in
+bodies it spawns"), `InputModule` and `RigidBodyModule` ("the floor the
+player walks on"). Its `init` copies the module's debris budget, applies
+material 0 (Wood), adds a static Jolt box as wide as the drawn floor
+with its top at y = 0 (the bridge ignores it: FEMFX has its own floor
+plane), hides the ImGui windows, hangs its actions on the shared
+buttons, picks the touch buttons and builds the panel section.
+`DemoControlsModule` runs each action's function when it is pressed.
+Drops land 2.5 m in front of the player, 4 m up
+(`PhysicsDemoModule::dropInFront`). All the simulation is in
 `PhysicsModule`, which runs on the fixed step (60 Hz by default,
 `Application`'s `fixedUpdateHz`):
 
@@ -202,23 +223,20 @@ each frame and plays impacts of the materials involved.
 
 ### The demo module is thin on purpose
 
-`PhysicsDemoModule` holds three ints (material, scene, debris budget)
-and does nothing but map input and panel rows to calls that
+`PhysicsDemoModule` holds a few ints (material, scene, debris budget)
+and does little but hang panel rows and the shared buttons on calls that
 `PhysicsModule` already has:
 
 ```cpp
-if (m.pressed("phys.spawn")) physics->spawnTetrahedronHere();
-if (m.pressed("phys.scene")) spawnChosenScene();
-if (m.pressed("phys.material")) {
-    m_material = (m_material + 1) % kke::MaterialGridModule::presetCount();
-    applyMaterial();
-}
-if (m.pressed("phys.next")) m_scene = (m_scene + 1) % kSceneCount;
-if (m.pressed("phys.clear")) physics->clearAll();
+c->items("Material", materials, [this] { return m_material; }, [this](int i) { m_material = i; applyMaterial(); });
+c->scenes(scenes, [this] { return m_scene; }, [this](int i) { m_scene = i; });
+c->onPress("fire", "drop a tetrahedron", [this] { dropInFront(); });
+c->onPress(kke::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
+c->onPress(kke::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
 ```
 
 `applyMaterial` writes the preset into `PhysicsModule::selectedMaterial()`,
-which `spawnTetrahedronHere` and the Fracturable cube scene read. The
+which `spawnTetrahedron` and the Fracturable cube scene read. The
 scene list `kScenes` leaves out `Scene::LavaMelt`: "LavaMelt is kept for
 the scripted benchmark only; real melting lives in demos/melt_demo."
 
@@ -356,8 +374,9 @@ report (one contact per object pair per step, approaching faster than
 1 m/s), plus landings on the floor, which FEMFX does not report, found
 from a piece that was falling fast and stopped at the floor.
 `frameBreaks()`: a hard hit of the material plus a few smaller ones for
-the pieces. There are no Jolt bodies in this demo, so the audio's room
-and occlusion rays hit nothing and everything sounds as if outdoors
+the pieces. The only Jolt bodies are the floor and the character, so
+the audio's room and occlusion rays hit nothing above the floor and
+everything sounds as if outdoors
 ([docs/AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts").
 
 ### The panel and the developer panels
@@ -372,8 +391,8 @@ default): when physics cannot keep up the engine drops time instead of
 spiralling, so the game runs slower rather than freezing.
 
 The ImGui windows (the "Physics" window with extra buttons and its own
-copy of the fracture seed, "Debug Control", "Performance") start hidden and F1 shows
-them in developer builds.
+copy of the fracture seed, "Debug Control", "Performance") start hidden
+(`PhysicsDemoModule::init`) and F1 shows them in developer builds.
 
 ## Design decisions
 
@@ -386,6 +405,14 @@ them in developer builds.
   (`renderScale`, `initialObjectCount`, and the camera's distance, pitch,
   yaw, target) rather than copies ([docs/HISTORY.md](../../docs/HISTORY.md)
   "demos/physics_demo").
+- **A character to walk, not an orbit camera (task 135).** Kees,
+  2026-11-13, on his phone: "the camera is not tied to the character ...
+  that demo needs to be fixed for the phone", and he chose a walking
+  character with a follow camera. The player is the starter game's,
+  built from `games/template/` rather than copied (the destruction demo
+  has its own copy), so it gets every locomotion fix the starter game
+  gets. Its actions are only defined when the shared demo controls
+  haven't defined them yet, so no key is bound twice.
 - **Six objects at the start, spread out.** "Enough to be visibly
   'several things happening,' spread out ... so they don't all land in
   one overlapping pile": `PhysicsModule::init` places them 2.5 m apart on
@@ -426,7 +453,9 @@ them in developer builds.
 | What | Where | Effect |
 |---|---|---|
 | `renderScale` (1.0), `initialObjectCount` (6) | [main.cpp](main.cpp), `PhysicsModule` constructor | render scale of physics units; objects at start |
-| Camera distance 15, pitch -0.4, yaw -0.6, target (0, 1, 1) | [main.cpp](main.cpp) | the starting view; distance limits are the camera's defaults, 0.5..30 m |
+| Player spawn (0, 0.1, 7) | [main.cpp](main.cpp) | where you start; the camera is `kke::CameraRig`'s third-person view |
+| Floor width 40 m (`kFloorWidth`) | [PhysicsDemoModule.h](PhysicsDemoModule.h) | drawn and walkable floor; past its edge you fall and start again |
+| Drop distance 2.5 m, height 4 m | `PhysicsDemoModule::dropInFront` | where a dropped tetrahedron falls |
 | Fill light direction, colour, intensity | [main.cpp](main.cpp) | softer or harder shadows |
 | Material presets | `kPresets` in `engine/src/modules/MaterialGridModule.cpp` | lower `fractureStressThreshold` breaks sooner; lower `plasticYieldThreshold` dents sooner; higher `plasticCreep` dents faster |
 | Scene materials, sizes, cells, speeds | `PhysicsModule::spawnScene` | more cells: more, smaller pieces, more cost |
@@ -448,12 +477,14 @@ them in developer builds.
 | Debris budget, sleeping | `PhysicsModule::setDebrisBudget` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md), [SCALING.md](../../docs/SCALING.md) |
 | Impact and break sounds | `kke/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts" |
 | Sound visualizer | `kke/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
-| Orbit camera with pad controls | `kke/modules/OrbitCameraModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
+| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/PlayerModule.h`, `kke/Locomotion.h`, `kke/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| Shared demo controls and their bar | `kke/modules/DemoControlsModule.h` | [INPUT.md](../../docs/INPUT.md) |
+| Touch controls (phones) | `kke/TouchControls.h` | [TOUCH.md](../../docs/TOUCH.md) |
 | Settings panel (RmlUi, pad + keyboard + mouse) | `kke/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
 | Actions and bindings | `kke/modules/InputModule.h` | [INPUT.md](../../docs/INPUT.md) |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 | Ragdolls on FEMFX (not used here) | `IRagdollPhysics` on `PhysicsModule` | [RAGDOLLS.md](../../docs/RAGDOLLS.md) |
-| FEMFX and Jolt together (not used here) | `kke/modules/PhysicsBridgeModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| FEMFX and Jolt together | `kke/modules/PhysicsBridgeModule.h` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
 
 ## Assets
 

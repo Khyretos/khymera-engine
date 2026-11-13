@@ -4,23 +4,35 @@
 
 namespace kke_physics_demo {
 
-// The physics demo's controls and panel: spawn soft and breakable things
-// into kke::PhysicsModule (FEMFX) from a controller, the keyboard or the
-// mouse. The panel is RmlUi (kke::DemoPanelModule); PhysicsModule's own
-// ImGui "Physics" window stays an F1 developer panel.
+// The physics demo's controls and panel: walk the starter game's player
+// among soft and breakable things (kke::PhysicsModule, FEMFX) and drop
+// more in front of him, from a controller, the keyboard, the mouse or a
+// phone's touch controls. The panel is RmlUi (kke::DemoPanelModule);
+// PhysicsModule's own ImGui "Physics" window stays an F1 developer panel.
+// The keys are the shared demo layout (kke/DemoControls.h):
 //
-//   A / Space      spawn a tetrahedron of the chosen material
-//   X / Enter      spawn the chosen scene
-//   LB RB / [ ]    choose the material / the scene
-//   Y / C          clear everything
+//   R2 / left click     drop a tetrahedron of the chosen material in front
+//   X / F               drop the chosen scene
+//   d-pad / Q, 1-9      choose the material
+//   LB RB / Tab         choose the scene
+//   hold Y / R          clear everything
+//
+// On a phone the panel starts folded and the touch buttons are the ones
+// above plus jump (task 135), so the view stays free.
 class PhysicsDemoModule : public kke::Module {
 public:
+    // The floor's width (m): drawn by PhysicsModule, walked on in Jolt.
+    static constexpr float kFloorWidth = 40.0f;
+
     const char* name() const override { return "PhysicsDemo"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing itself
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
+    void update(const kke::UpdateContext& ctx) override;
 
 private:
+    void addFloor();
+    void dropInFront();
     void applyMaterial();
     void spawnChosenScene();
     kke::Application* m_app = nullptr;
@@ -28,6 +40,7 @@ private:
     int m_scene = 0;
     int m_debris = 200;
     int m_seed = 1; // the panel's copy of the world fracture seed
+    bool m_touchSeen = false; // the panel was folded for fingers once
 };
 
 } // namespace kke_physics_demo

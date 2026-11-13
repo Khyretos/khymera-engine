@@ -43,6 +43,11 @@ public:
     void onEvent(const SDL_Event& event) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
+    // Where the player stands (the feet) and which way the body faces
+    // (flat, unit length): for C++ that puts things near the player, the
+    // way Lua uses player.position() and player.facing(). After init().
+    glm::vec3 position() const;
+    glm::vec3 facing() const;
 
 private:
     void registerLua();

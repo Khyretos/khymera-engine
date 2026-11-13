@@ -3,7 +3,8 @@
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/SoundVisualizerModule.h"
 #include "kke/Log.h"
-#include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
@@ -11,8 +12,10 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/StatsModule.h"
 #if KKE_ENABLE_FEMFX
+#include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/PhysicsModule.h"
 #include "PhysicsDemoModule.h"
+#include "PlayerModule.h" // games/template: the starter game's player
 #endif
 
 #include <iostream>
@@ -29,7 +32,8 @@
 // than fight the mismatch. See docs/HISTORY.md "Physics: AMD FEMFX integration"
 // for how this
 // simulation itself was built and verified — this file is just the
-// demo-specific setup: camera placement and how many objects to drop.
+// demo-specific setup: the player you walk around with (task 135) and
+// how many objects to drop.
 //
 // Requires KKE_ENABLE_FEMFX=ON (this whole file compiles to nothing
 // useful otherwise — see the #if below). Not built unless FEMFX is
@@ -44,24 +48,20 @@ int main() {
         // A neutral backdrop so the physics is what you look at (assets/moods/studio.yaml).
         app.setMood("studio");
 
-        // Distance and pitch chosen for this demo's actual content
-        // scale, not inherited from kke_demo_game's small-scale
-        // defaults -- see this file's own top comment for why that
-        // distinction matters. Pitch is negative (camera above the
-        // target, looking down) so a viewer sees the floor and the
-        // falling objects landing on it, not the underside of
-        // anything. Target sits slightly above the floor, roughly
-        // where the objects actually land.
         // Controls are actions (keyboard, mouse or controller, rebindable).
         app.addModule<kke::InputModule>("physics_demo_input.json");
         // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
         app.addModule<kke::DemoControlsModule>();
-        app.addModule<kke::OrbitCameraModule>(
-            /*initialDistance=*/15.0f,
-            /*initialPitch=*/-0.4f,
-            /*initialYaw=*/-0.6f,
-            /*initialTarget=*/glm::vec3(0.0f, 1.0f, 1.0f)
-        ); // WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule)
+        // You walk a character among the soft bodies, with a camera that
+        // follows him (task 135, Kees 2026-11-13: on the phone "the camera
+        // is not tied to the character"). He is the starter game's player
+        // (games/template/PlayerModule: the mannequin, Jolt's character
+        // controller, kke::CameraRig, walls never between him and the
+        // camera), built from that folder, not copied. Jolt holds him and
+        // the floor he walks on; PhysicsBridgeModule lets FEMFX pieces
+        // land on him and bump off him.
+        app.addModule<kke::RigidBodyModule>();
+        app.addModule<kke::ModelModule>();
 
         // renderScale=1.0: real physics units, matching the camera
         // above rather than the 0.02 shrink kke_demo_game needs.
@@ -70,7 +70,14 @@ int main() {
         // spawn loop) so they don't all land in one overlapping pile.
         // Its own ImGui "Physics" window is a developer panel (F1 tools);
         // players get the RmlUi panel below.
-        app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/6).setUiVisible(false);
+        // The floor is 40 m wide, drawn and walked on alike (PhysicsDemoModule
+        // gives Jolt the same floor), so he can walk around everything.
+        auto& physics = app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/6);
+        physics.setUiVisible(false);
+        physics.setGroundWidth(kke_physics_demo::PhysicsDemoModule::kFloorWidth);
+        app.addModule<kke::PhysicsBridgeModule>();
+        // He starts a few steps behind the first objects, facing them (-Z).
+        app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 7.0f);
         app.addModule<kke::AudioModule>(); // impacts and breaks make sound
         app.addModule<kke::SoundVisualizerModule>();
 
@@ -94,7 +101,9 @@ int main() {
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Physics", "Break, bend and crush things");
         app.addModule<kke_physics_demo::PhysicsDemoModule>();
-        app.addModule<kke::DemoPanelModule>("Physics");
+        // F1 is the player's developer-panels key already (PlayerModule):
+        // with the panel's own F1 too, one press would show and hide them.
+        app.addModule<kke::DemoPanelModule>("Physics").setDeveloperPanelsKey(false);
         app.addModule<kke::DebugControlModule>();
         app.addModule<kke::StatsModule>();
 

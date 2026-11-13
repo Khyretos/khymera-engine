@@ -6,7 +6,12 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/MaterialGridModule.h"
+#include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/PhysicsModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/TouchControls.h"
+
+#include "PlayerModule.h"
 #include "kke/Random.h"
 
 #include <cstdio>
@@ -32,7 +37,40 @@ constexpr int kSceneCount = static_cast<int>(sizeof(kScenes) / sizeof(kScenes[0]
 
 std::vector<kke::ModuleDependency> PhysicsDemoModule::dependencies() const {
     return { { std::type_index(typeid(kke::PhysicsModule)), true, "the soft bodies it spawns" },
-             { std::type_index(typeid(kke::InputModule)), true, "controller and keyboard controls" } };
+             { std::type_index(typeid(kke::InputModule)), true, "controller and keyboard controls" },
+             { std::type_index(typeid(kke::RigidBodyModule)), true, "the floor the player walks on" },
+             { std::type_index(typeid(kke::PhysicsBridgeModule)), false, "FEMFX pieces bumping into the player" },
+             { std::type_index(typeid(starter::PlayerModule)), false, "the player things drop in front of" } };
+}
+
+// FEMFX has its own floor plane at y = 0 (PhysicsModule draws it); Jolt,
+// where the player walks, needs one too. A static box with its top at
+// y = 0, as wide as the drawn floor: walk off the edge and you fall and
+// start again (PlayerModule). The bridge leaves it out:
+// FEMFX already has the plane, and a 100 m box mirrored into it would
+// only cost time.
+void PhysicsDemoModule::addFloor() {
+    auto* rigid = m_app->getModule<kke::RigidBodyModule>();
+    kke::RigidWorld::BodyDesc floor;
+    floor.shape = kke::RigidWorld::Shape::Box;
+    floor.motion = kke::RigidWorld::Motion::Static;
+    floor.halfExtents = glm::vec3(0.5f * kFloorWidth, 0.5f, 0.5f * kFloorWidth);
+    floor.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    const kke::RigidWorld::BodyId id = rigid->world().add(floor);
+    if (auto* bridge = m_app->getModule<kke::PhysicsBridgeModule>()) bridge->ignore(id);
+}
+
+// A tetrahedron of the chosen material a few steps in front of the player,
+// high enough to fall and bounce; near the middle of the floor without one.
+void PhysicsDemoModule::dropInFront() {
+    auto* physics = m_app->getModule<kke::PhysicsModule>();
+    const auto* player = m_app->getModule<starter::PlayerModule>();
+    if (!player) {
+        physics->spawnTetrahedronHere();
+        return;
+    }
+    const glm::vec3 at = player->position() + player->facing() * 2.5f + glm::vec3(0.0f, 4.0f, 0.0f);
+    physics->spawnTetrahedron(at, physics->selectedMaterial());
 }
 
 void PhysicsDemoModule::init(kke::Application& app) {
@@ -40,6 +78,10 @@ void PhysicsDemoModule::init(kke::Application& app) {
     auto* physics = app.getModule<kke::PhysicsModule>();
     m_debris = static_cast<int>(physics->debrisBudget());
     applyMaterial();
+    addFloor();
+    // The engine's ImGui windows are developer tools: hidden until F1
+    // (PlayerModule's key; the panel's own F1 is off, see main.cpp).
+    app.debugUi().setVisible(false);
 
     // The controls every demo shares (kke/DemoControls.h): R2 / a left
     // click drops a tetrahedron, X / F the chosen scene, the d-pad or the
@@ -54,13 +96,21 @@ void PhysicsDemoModule::init(kke::Application& app) {
         std::vector<std::string> scenes;
         for (const auto& sc : kScenes) scenes.push_back(sc.label);
         c->scenes(scenes, [this] { return m_scene; }, [this](int i) { m_scene = i; });
-        c->onPress("fire", "drop a tetrahedron", [physics] { physics->spawnTetrahedronHere(); });
+        c->onPress("fire", "drop a tetrahedron", [this] { dropInFront(); });
         c->onPress(kke::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
         c->onPress(kke::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
         c->relabel("fire", "Drop a tetrahedron");
         c->relabel(kke::demo_controls::kUse, "Drop the chosen scene");
         c->relabel(kke::demo_controls::kReset, "Clear everything");
     }
+
+    // A phone: the buttons this demo uses, nothing it doesn't (crouch and
+    // interact do nothing here), so they leave the view free. Before
+    // DemoControlsModule::afterInit commits the defaults.
+    kke::TouchLayoutOptions touch;
+    touch.buttons = { "fire", kke::demo_controls::kUse, "jump", kke::demo_controls::kItemNext, kke::demo_controls::kSceneNext,
+                      kke::demo_controls::kReset };
+    app.getModule<kke::InputModule>()->setTouchLayout(touch);
 
     auto* panel = app.getModule<kke::DemoPanelModule>();
     if (!panel) return;
@@ -69,7 +119,7 @@ void PhysicsDemoModule::init(kke::Application& app) {
     std::vector<std::string> materials;
     for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
     s.choice("Material", &m_material, materials, [this] { applyMaterial(); });
-    s.button("Spawn tetrahedron", [physics] { physics->spawnTetrahedronHere(); });
+    s.button("Spawn tetrahedron", [this] { dropInFront(); });
     std::vector<std::string> scenes;
     for (const auto& sc : kScenes) scenes.push_back(sc.label);
     s.choice("Scene", &m_scene, scenes);
@@ -110,6 +160,19 @@ void PhysicsDemoModule::init(kke::Application& app) {
 
 void PhysicsDemoModule::applyMaterial() {
     m_app->getModule<kke::PhysicsModule>()->selectedMaterial() = kke::MaterialGridModule::presetMaterial(m_material);
+}
+
+void PhysicsDemoModule::update(const kke::UpdateContext&) {
+    // Playing with fingers (a phone from the start, a touch screen once
+    // touched): fold the panel once, so it doesn't cover the view on an
+    // upright phone (task 135). A tap on its title opens it again.
+    const auto* input = m_app->getModule<kke::InputModule>();
+    const bool touch = input->promptStyle(0) == kke::PromptStyle::Touch;
+    if (touch && !m_touchSeen) {
+        if (auto* panel = m_app->getModule<kke::DemoPanelModule>(); panel && panel->state() == kke::DemoPanelModule::State::Open)
+            panel->setState(kke::DemoPanelModule::State::Collapsed);
+    }
+    m_touchSeen = touch;
 }
 
 void PhysicsDemoModule::spawnChosenScene() {

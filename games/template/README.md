@@ -143,7 +143,9 @@ and in `init`:
 
 1. defines the standard character actions on player 1's input map, plus
    `panels` on F1, and calls `commitDefaults()` (what rebinding compares
-   with);
+   with). A game that defined them already (a demo with the shared demo
+   controls, `kke::DemoControlsModule`) keeps its own, so no key is bound
+   twice;
 2. adds a Jolt **character capsule** at `spawn` and wraps it in a
    `kke::Locomotion`, the engine's movement
    ([docs/MOVEMENT.md](../../docs/MOVEMENT.md));
@@ -212,6 +214,10 @@ vm.registerFunction("player", "position", [this](lua_State* L) {
 | `player.position()` | the feet's position, a `Vec` |
 | `player.teleport(pos)` | moves the character there (to the spawn when `pos` is missing) |
 | `player.facing()` | the flat direction the character faces, a `Vec` |
+
+C++ gets the same from `position()` and `facing()` (the physics demo
+drops things in front of the player with them; it builds this module
+from this folder).
 
 This is the pattern for your own bindings: when Lua needs something only
 your C++ knows, add a function here. The cookbook game
