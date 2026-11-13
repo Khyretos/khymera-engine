@@ -64,6 +64,21 @@ far: RmlUi's `flat_map::operator[]` (cmake/patch_rmlui.cmake), and SDL's
 "XML failed validation" from Ubuntu's old wayland-scanner
 (cmake/wayland_scanner.cmake builds 1.26).
 
+The same check on your own machine is one command, and it belongs before
+every hand-off, with the newest compiler at hand:
+
+```sh
+tools/ci/strict_release.sh            # build-strict/: Release, warnings as errors, then check_warnings.sh
+```
+
+A newer compiler follows the code further than an older one, so it can warn
+where the CI image does not. One such case: a `std::sort` on an 8-element
+array in `HairStrands.cpp` made GCC 13 and GCC 16 report `-Warray-bounds`
+inside the standard library (a false alarm: the count never passed 8, but
+the compiler could not prove it). The fix was in the code, not a switch:
+keeping the array sorted by inserting each new entry at its place needs no
+sort and leaves nothing for the compiler to doubt.
+
 ## What goes in a package
 
 Everything CMake puts in `bin/` (demos, tools, compiled shaders, fonts,

@@ -88,6 +88,9 @@ numbers are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 4. CI builds everything with warnings as errors, runs the unit tests,
    runs every demo headless under lavapipe, and runs the benchmark
    suite. All of it has to be green.
+   To catch the optimised-build warnings before CI does, run
+   `tools/ci/strict_release.sh` (docs/RELEASES.md, "Warnings in release
+   builds").
 
 ## 5. Reporting bugs well
 

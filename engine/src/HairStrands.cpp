@@ -113,10 +113,15 @@ void HairStrands::build(const HairDesc& desc) {
             if (o == g) continue;
             const glm::vec3 d = desc.roots[o] - desc.roots[g];
             const std::pair<float, uint32_t> c(glm::dot(d, d), uint32_t(o));
-            if (n < kNear) best[n++] = c;
-            else if (c < best[kNear - 1]) best[kNear - 1] = c;
-            else continue;
-            std::sort(best, best + n);
+            // best[0..n) stays sorted, nearest first: the new one goes in at
+            // its place and the ones behind it move up one (the farthest
+            // drops off when all 8 are taken). One pass of at most 8 steps;
+            // a std::sort here did the same with more work, and GCC could
+            // not see its bounds (-Warray-bounds false alarm at -O2/-O3).
+            if (n == kNear && !(c < best[kNear - 1])) continue;
+            size_t at = n < kNear ? n++ : kNear - 1;
+            for (; at > 0 && c < best[at - 1]; --at) best[at] = best[at - 1];
+            best[at] = c;
         }
         for (size_t k = 0; k < n; ++k) near[g * kNear + k] = best[k].second;
         nearCount[g] = uint8_t(n);
