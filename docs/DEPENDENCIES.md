@@ -251,7 +251,7 @@ you build with them.
 | Hugo (extended) 0.134.3 | `gohugoio/hugo` | Apache-2.0 | Builds the showcase site |
 | MkDocs, Material for MkDocs, PyMdown Extensions | `mkdocs`, `mkdocs-material`, `pymdown-extensions` | BSD-2-Clause, MIT, MIT | Build the docs site |
 | Inter and JetBrains Mono (Fontsource 5.3.0 variable, latin) | `website/static/fonts/` | SIL Open Font License 1.1 | Served from the site itself; licence texts next to the font files |
-| Font Awesome Free 6.5.1 | `font-awesome` | Icons CC BY 4.0, fonts OFL-1.1, code MIT | Loaded from cdnjs; the attribution CC BY asks for is in the CSS file's header |
+| Font Awesome Free 7.3.1 | `font-awesome` | Icons CC BY 4.0, fonts OFL-1.1, code MIT | Loaded from cdnjs; the attribution CC BY asks for is in the CSS file's header |
 
 ## Things to watch
 
