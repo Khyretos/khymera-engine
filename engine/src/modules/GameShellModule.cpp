@@ -1662,6 +1662,21 @@ bool GameShellModule::rowVisible(const Row& r) const {
     return true;
 }
 
+std::string GameShellModule::menuHintText(HintDevice device, bool bindings, bool settingsPage, bool canGoBack) {
+    if (device == HintDevice::Touch) return tr("Tap a row to choose it");
+    if (device == HintDevice::Keyboard && bindings)
+        return "{key:PageUp}{key:PageDown} " + tr("keyboard or controller") + "  ·  " + tr("type to search") + "  ·  {key:Left}{key:Right} " +
+               tr("column") + "  {key:Enter} " + tr("change") + "  {key:Delete} " + tr("clear") + "  {key:Escape} " + tr("back");
+    if (bindings)
+        return "{ui.prev}{ui.next} " + tr("keyboard or controller") + "  {ui.left}{ui.right} " + tr("column") + "  {ui.accept} " + tr("change") +
+               "  {ui.back} " + tr("back");
+    if (device == HintDevice::Keyboard)
+        return (settingsPage ? "{key:Q}{key:E} " + tr("tab") + "  " : std::string()) + "{key:Up}{key:Down} " + tr("choose") + "  {key:Left}{key:Right} " +
+               tr("change") + "  {key:Enter} " + tr("select") + (canGoBack ? "  {key:Escape} " + tr("back") : "");
+    return (settingsPage ? "{ui.prev}{ui.next} " + tr("tab") + "  " : std::string()) + "{ui.up}{ui.down} " + tr("choose") + "  {ui.left}{ui.right} " +
+           tr("change") + "  {ui.accept} " + tr("select") + (canGoBack ? "  {ui.back} " + tr("back") : "");
+}
+
 std::string GameShellModule::prompts(const std::string& text) const {
     return m_input ? m_input->promptText(text) : escapeRmlText(text);
 }
@@ -1802,25 +1817,12 @@ void GameShellModule::refresh() {
 
     // The line at the bottom: how to use the menu with what the player holds,
     // or what the focused game mode is.
-    const bool keyboard = !m_input || m_input->promptStyle() == PromptStyle::Keyboard;
     std::string hint;
     if (m_focus < m_rows.size() && !m_rows[m_focus].format.empty() && m_page == Page::Modes) hint = escapeRmlText(m_rows[m_focus].format) + "<br/>";
-    const bool canGoBack = m_page != Page::Title;
-    const bool touch = m_input && m_input->promptStyle() == PromptStyle::Touch;
-    if (touch)
-        hint += escapeRmlText(tr("Tap a row to choose it")); // pad chips ("Up choose, Left change") mean nothing to a finger
-    else if (keyboard && bindingsView())
-        hint += prompts("{key:PageUp}{key:PageDown} " + tr("keyboard or controller") + "  ·  " + tr("type to search") + "  ·  {key:Left}{key:Right} " +
-                        tr("column") + "  {key:Enter} " + tr("change") + "  {key:Delete} " + tr("clear") + "  {key:Escape} " + tr("back"));
-    else if (bindingsView())
-        hint += prompts("{ui.prev}{ui.next} " + tr("keyboard or controller") + "  {ui.left}{ui.right} " + tr("column") + "  {ui.accept} " + tr("change") +
-                        "  {ui.back} " + tr("back"));
-    else if (keyboard)
-        hint += prompts((m_page == Page::Settings ? "{key:Q}{key:E} " + tr("tab") + "  " : std::string()) + "{key:Up}{key:Down} " + tr("choose") +
-                        "  {key:Left}{key:Right} " + tr("change") + "  {key:Enter} " + tr("select") + (canGoBack ? "  {key:Escape} " + tr("back") : ""));
-    else
-        hint += prompts((m_page == Page::Settings ? "{ui.prev}{ui.next} " + tr("tab") + "  " : std::string()) + "{ui.up}{ui.down} " + tr("choose") +
-                        "  {ui.left}{ui.right} " + tr("change") + "  {ui.accept} " + tr("select") + (canGoBack ? "  {ui.back} " + tr("back") : ""));
+    const PromptStyle style = m_input ? m_input->promptStyle() : PromptStyle::Keyboard;
+    const HintDevice device = style == PromptStyle::Touch ? HintDevice::Touch : style == PromptStyle::Keyboard ? HintDevice::Keyboard : HintDevice::Controller;
+    const std::string line = menuHintText(device, bindingsView(), m_page == Page::Settings, m_page != Page::Title);
+    hint += device == HintDevice::Touch ? escapeRmlText(line) : prompts(line);
     if (hint != m_hintShown) {
         m_hintShown = hint;
         if (Rml::Element* e = m_doc->GetElementById("hint")) e->SetInnerRML(hint);

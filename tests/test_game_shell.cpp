@@ -160,3 +160,23 @@ TEST(GameShell, MenuDocumentHasTheFullScreenPane) {
     EXPECT_NE(rml.find("body.wide #detail"), std::string::npos);
     EXPECT_NE(rml.find(".kke-phone #menu"), std::string::npos);
 }
+
+// Task 136: on a phone the menu's bottom line read "Up choose Left change select back"
+// as six coloured buttons (the pad prompts drawn as touch buttons). A finger gets words,
+// with no prompt in them, on every page.
+TEST(GameShell, TouchMenuHintIsWordsNotPadButtons) {
+    using HD = GameShellModule::HintDevice;
+    for (const bool bindings : { false, true })
+        for (const bool settings : { false, true })
+            for (const bool back : { false, true }) {
+                const std::string touch = GameShellModule::menuHintText(HD::Touch, bindings, settings, back);
+                EXPECT_EQ(touch, "Tap a row to choose it");
+                EXPECT_EQ(touch.find('{'), std::string::npos);
+                EXPECT_NE(GameShellModule::menuHintText(HD::Keyboard, bindings, settings, back).find("{key:"), std::string::npos);
+                EXPECT_NE(GameShellModule::menuHintText(HD::Controller, bindings, settings, back).find("{ui."), std::string::npos);
+            }
+    // Back only where there is somewhere to go back to; tabs only on Settings.
+    EXPECT_EQ(GameShellModule::menuHintText(HD::Controller, false, false, false).find("{ui.back}"), std::string::npos);
+    EXPECT_NE(GameShellModule::menuHintText(HD::Controller, false, true, true).find("{ui.prev}{ui.next}"), std::string::npos);
+    EXPECT_EQ(GameShellModule::menuHintText(HD::Keyboard, false, false, true).find("{key:Q}"), std::string::npos);
+}
