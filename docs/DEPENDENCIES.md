@@ -232,9 +232,9 @@ you build with them.
 |---|---|---|---|
 | Ubuntu 24.04 | `ubuntu` | Build containers, the dedicated-server image | A Linux distribution: many licences, including GPL. Anyone publishing an image built on it is expected to be able to point to the sources, which Ubuntu provides (our reading) |
 | Alpine 3.21 | `alpine` | The AppImage packer (`docker/appimage.Dockerfile`), the base the AppImage project builds its runtime on | A Linux distribution (musl libc, MIT; packages under their own licences) |
-| Debian bookworm-slim | `debian` | Website build stage | Same as Ubuntu |
-| Python 3.12-slim | `python` | Docs build stage | PSF License (+ Debian base) |
-| nginx-unprivileged 1.27 | `nginxinc/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
+| Debian trixie-slim | `debian` | Website build stage | Same as Ubuntu |
+| Python 3.14-slim | `python` | Docs build stage | PSF License (+ Debian base) |
+| nginx-unprivileged 1.30 | `nginxinc/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
 
 ### GitHub Actions
 
