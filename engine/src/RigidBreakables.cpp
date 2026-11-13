@@ -116,6 +116,7 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
     Object o;
     o.fracture = std::move(fracture);
     o.options = options;
+    o.rotation = rotation;
     o.strengthScale = options.strengthScale;
     // A structure brings its own strengths (per material); anything else takes the object's.
     if (o.fracture.materials.empty()) o.fracture.setStrength(options.strength);
@@ -225,6 +226,8 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_time += double(dt);
     m_splitsLastStep = 0;
+    m_fractures = 0;
+    m_fractureMs = 0.0;
     for (auto& [id, o] : m_objects) o.age += dt;
     // Hits: each contact damages the bonds near it, on whichever side is ours.
     struct Hit {
@@ -243,10 +246,12 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     std::vector<Through> through;
     for (const RigidWorld::Contact& c : contacts) {
         for (int side = 0; side < 2; ++side) {
-            const BodyId mine = side == 0 ? c.a : c.b, other = side == 0 ? c.b : c.a;
-            auto own = m_owner.find(mine);
+            BodyId mine = side == 0 ? c.a : c.b;
+            const BodyId other = side == 0 ? c.b : c.a;
+            const auto own = m_owner.find(mine);
             if (own == m_owner.end()) continue;
-            Object& o = m_objects.at(own->second);
+            const ObjectId ownId = own->second; // m_owner changes when a hit cuts the body (fractureBody)
+            Object& o = m_objects.at(ownId);
             if (o.age < o.options.armAfterSeconds || o.follower) continue;
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
@@ -255,16 +260,32 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             const float reduced = m1 > 0.0f && m2 > 0.0f ? m1 * m2 / std::max(m1 + m2, 1e-6f) : std::max(m1, m2);
             const float impulse = c.speed * reduced;
             if (impulse < o.options.minImpulse) continue;
-            const glm::vec3 local = glm::vec3(glm::inverse(m_world.transform(mine)) * glm::vec4(c.point, 1.0f));
+            const glm::mat4 inv = glm::inverse(m_world.transform(mine));
+            const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
             int index = -1;
             for (size_t b = 0; b < o.bodies.size(); ++b)
                 if (o.bodies[b].body == mine) index = int(b);
             if (index < 0) continue;
-            if (o.fracture.damage(local, impulse, o.radius, o.bodies[size_t(index)].chunks) == 0) continue;
+            // Real fracture: a hard hit first cuts the pieces round it (Options::fracture).
+            const Options::Fracture& fr = o.options.fracture;
+            const bool foreign = m2 > 0.0f && m_owner.find(other) == m_owner.end();
+            float reachNow = o.radius, crater = 0.0f;
+            if (fr.enabled && m_fractures < fr.perStep && (foreign ? fr.contacts : fr.landing)) {
+                Stopwatch fw;
+                const glm::vec3 into = side == 0 ? -c.normal : c.normal;
+                if (fractureBody(ownId, o, size_t(index), local, glm::mat3(inv) * into, impulse, c.speed, 0.0f, 0.0f,
+                                 foreign ? fr.hitterYoung : fr.young, &crater)) {
+                    if (size_t(index) >= o.bodies.size()) continue;
+                    mine = o.bodies[size_t(index)].body;
+                    reachNow = std::min(reachNow, crater * fr.craterDamage);
+                }
+                m_fractureMs += fw.ms();
+            }
+            if (o.fracture.damage(local, impulse, reachNow, o.bodies[size_t(index)].chunks) == 0) continue;
             // Jolt's normal points from a to b: b was pushed along it, a against it.
             // Only something moving into it (not the ground it lands on) kicks the pieces it struck.
             const glm::vec3 dir = side == 0 ? -c.normal : c.normal;
-            hits.push_back({ own->second, mine, c.point, m2 > 0.0f ? dir * impulse * o.options.kick : glm::vec3(0.0f), c.speed });
+            hits.push_back({ ownId, mine, c.point, m2 > 0.0f ? dir * impulse * o.options.kick : glm::vec3(0.0f), c.speed });
             if (m2 > 0.0f && o.options.breakThrough > 0.0f && m_owner.find(other) == m_owner.end()) {
                 bool seen = false;
                 for (Through& t : through)
@@ -548,6 +569,19 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     if (blasts.empty()) return 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue; // breaks only where its host says
+        // Real fracture: each charge first cuts the pieces round it.
+        if (o.options.fracture.enabled && o.options.fracture.blasts) {
+            Stopwatch fw;
+            for (const Blast& b : blasts)
+                for (size_t k = 0; k < o.bodies.size(); ++k) {
+                    if (m_fractures >= o.options.fracture.perStep * 4) break;
+                    const glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[k].body));
+                    const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
+                    const glm::vec3 into = o.fracture.centreOf(o.bodies[k].chunks) - local;
+                    fractureBody(id, o, k, local, into, b.impulse, 0.0f, std::min(0.35f * b.radius, o.options.fracture.maxReach), 0.0f, 0.0f);
+                }
+            m_fractureMs += fw.ms();
+        }
         // Each body's bonds, in its own space, for every blast; bodies that
         // broke are split afterwards, once each.
         std::vector<BodyId> toSplit;
@@ -587,10 +621,14 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     return broke;
 }
 
-size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const glm::vec3& push, float radius) {
+size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const glm::vec3& push, float radius, float speed) {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
     Object& o = it->second;
+    float crater = 0.0f;
+    if (speed > 0.0f && o.options.fracture.enabled && o.options.fracture.strikes && glm::length(push) > 0.0f &&
+        fractureAt(id, worldPoint, glm::normalize(push), glm::length(push), speed, 0.0f, 0.0f, &crater))
+        radius = std::min(radius > 0.0f ? radius : o.radius, crater * o.options.fracture.craterDamage);
     // The body whose piece is nearest the point.
     size_t index = 0;
     float best = 1e30f;
