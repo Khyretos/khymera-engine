@@ -1,4 +1,5 @@
 #include "UnityImportDemoModule.h"
+#include "CloseUp.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Animator.h"
@@ -1554,14 +1555,10 @@ void UnityImportDemoModule::focusAnimal() {
         // (sin b.yaw, cos b.yaw). Its front: half a turn round (task 137b:
         // the pictures showed its back, never its face).
         const float front = b.yaw + 3.14159265f + 0.6f;
-        // KKE_UNITY_CLOSE=1 (pictures): its head, close up.
-        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d) {
-            const glm::vec3 extent = d->boundsMax - d->boundsMin;
-            const glm::vec3 ahead(std::sin(b.yaw), 0.0f, std::cos(b.yaw));
-            const glm::vec3 head = b.position + ahead * (0.35f * std::max(extent.x, extent.z)) + glm::vec3(0.0f, 0.65f * extent.y, 0.0f);
-            orbit->setView(head, std::max(1.2f, 0.45f * size), -0.12f, front);
-            return;
-        }
+        // KKE_UNITY_CLOSE=1 (pictures): its head, close up, from outside the animal
+        // (task 137c: from the rest bounds the camera ended up under or inside it).
+        m_closeUp = false;
+        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
         const float want = std::max(2.5f, 1.8f * size);
         // Its three-quarter view from the front if that is clear; else the clearest of twelve turns
@@ -1581,6 +1578,56 @@ void UnityImportDemoModule::focusAnimal() {
         }
         orbit->setView(target, want, bestPitch, bestYaw);
     }
+}
+
+glm::mat4 UnityImportDemoModule::placeOf(const Beast& b) {
+    const glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position + glm::vec3(0.0f, b.lift + b.height, 0.0f));
+    return glm::rotate(t, b.yaw - b.facing, glm::vec3(0, 1, 0));
+}
+
+bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit) {
+    // The pose it is shown in: the first frame of the clip it plays (the
+    // instance may not be posed yet when it is picked as it comes in).
+    std::vector<glm::mat4> world;
+    if (!d.animations.empty()) {
+        const kke::ModelAnimation& clip = d.animations[static_cast<size_t>(std::clamp(m_focusClip, 0, static_cast<int>(d.animations.size()) - 1))];
+        if (!clip.frames.empty() && clip.frames.front().size() == d.bones.size()) world = worldOf(d, clip.frames.front());
+    }
+    if (world.empty()) world = m_models->boneWorld(b.instance);
+    const HeadFrame head = findHead(d, world, kke::modelForward(d));
+    if (!head.valid) return false;
+    const glm::mat4 place = placeOf(b);
+    const glm::vec3 target = glm::vec3(place * glm::vec4(head.centre, 1.0f));
+    // Its face, a little from the side and from above; the first side the
+    // scenery leaves clear (clearDistance), else the clearest.
+    constexpr float kPitch = -0.15f;
+    const float turn = b.yaw - b.facing; // model yaw + turn = world yaw
+    float bestYaw = 0.0f, bestDistance = 0.0f, bestClear = -1.0f;
+    for (const float side : { 0.6f, -0.6f, 1.0f, -1.0f, 0.0f, 1.4f, -1.4f }) {
+        const float yaw = b.yaw + 3.14159265f + side;
+        const float modelYaw = yaw - turn;
+        const glm::vec3 back = -glm::vec3(std::cos(kPitch) * std::sin(modelYaw), std::sin(kPitch), std::cos(kPitch) * std::cos(modelYaw));
+        const float distance = closeUpDistance(head, back);
+        const float clear = clearDistance(target, kPitch, yaw, distance) / distance;
+        if (clear > bestClear + 1e-3f) {
+            bestClear = clear;
+            bestYaw = yaw;
+            bestDistance = distance;
+        }
+        if (clear >= 0.999f) break;
+    }
+    orbit.setView(target, bestDistance, kPitch, bestYaw);
+    m_closeUp = true;
+    m_closeBone = head.bone;
+    m_closeInBone = head.inBone;
+    m_closeCentre = head.centre;
+    m_closeTarget = target;
+    m_wantedDistance = -1.0f; // the scenery check starts from this distance
+    kke::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out, the animal {:.2f} m long and {:.2f} m high",
+                                       m_specs[static_cast<size_t>(b.spec)].label,
+                                       head.bone >= 0 ? "bone '" + d.bones[static_cast<size_t>(head.bone)].name + "'" : std::string("by its shape"), head.size,
+                                       bestDistance, std::max(head.bodyMax.x - head.bodyMin.x, head.bodyMax.z - head.bodyMin.z), head.bodyMax.y - head.bodyMin.y);
+    return true;
 }
 
 void UnityImportDemoModule::loadMoreClips(Beast& b) {
@@ -1720,14 +1767,24 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
     for (Beast& b : m_herd) {
         b.position.x = std::clamp(b.position.x, kPlace[2].x - kMeadow, kPlace[2].x + kMeadow);
         b.position.z = std::clamp(b.position.z, kPlace[2].z - kMeadow, kPlace[2].z + kMeadow);
-        glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position + glm::vec3(0.0f, b.lift + b.height, 0.0f));
-        m_models->setTransform(b.instance, glm::rotate(t, b.yaw - b.facing, glm::vec3(0, 1, 0)));
+        m_models->setTransform(b.instance, placeOf(b));
     }
     if (m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
         if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
             const Beast& b = m_herd[static_cast<size_t>(m_focus)];
             const kke::ModelData* d = m_models->model(b.model);
-            orbit->setTarget(b.position + glm::vec3(0.0f, d ? 0.4f * (d->boundsMax.y - d->boundsMin.y) : 0.5f, 0.0f));
+            if (m_closeUp) {
+                // The head as it moves; eased, so an idle's nod doesn't shake the picture.
+                const std::vector<glm::mat4> world = m_models->boneWorld(b.instance);
+                glm::vec3 head = m_closeCentre;
+                if (m_closeBone >= 0 && static_cast<size_t>(m_closeBone) < world.size())
+                    head = glm::vec3(world[static_cast<size_t>(m_closeBone)] * glm::vec4(m_closeInBone, 1.0f));
+                const glm::vec3 want = glm::vec3(placeOf(b) * glm::vec4(head, 1.0f));
+                m_closeTarget += (want - m_closeTarget) * (1.0f - std::exp(-6.0f * dt));
+                orbit->setTarget(m_closeTarget);
+            } else {
+                orbit->setTarget(b.position + glm::vec3(0.0f, d ? 0.4f * (d->boundsMax.y - d->boundsMin.y) : 0.5f, 0.0f));
+            }
         }
     keepCameraOutOfScenery();
     // KKE_UNITY_ANIMAL: the next named animal after a while.
