@@ -60,7 +60,7 @@ shown. "Key" is the name the dependency check looks for.
 | Vulkan-Headers | `vulkan_headers` | vulkan-sdk-1.4.363.0 | Vulkan API headers, only when no Vulkan SDK is installed | Apache-2.0 (a few files MIT) | Ship the licence text; note changes to their files |
 | volk | `volk` | vulkan-sdk-1.4.363.0 | Loads Vulkan functions at run time | MIT | Keep the copyright notice |
 | Vulkan Memory Allocator | `vma` | v3.5.0 | GPU memory management | MIT | Keep the copyright notice |
-| SDL 3 | `SDL3` | release-3.4.16 | Windows, input, gamepads, audio devices | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
+| SDL 3 | `SDL3` | release-3.4.20 | Windows, input, gamepads, audio devices | zlib | Nothing for binaries (don't misrepresent authorship; mark altered source) |
 | GLM | `glm` | 1.0.3 | Vector and matrix maths | MIT (or the "Happy Bunny" MIT variant) | Keep the copyright notice |
 | stb | `stb` | commit 2c980bb (2026-08-01) | Image loading (`stb_image`), and its zlib decoder for compressed Tiled maps | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | Dear ImGui | `imgui` | v1.93.0 | Developer debug panels | MIT | Keep the copyright notice |
