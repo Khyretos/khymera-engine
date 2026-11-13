@@ -140,6 +140,99 @@ const std::string& enterRuntimeDirectoryThen(const std::string& title) {
 
 } // namespace
 
+// Defined before the constructor, which makes one: C++23 make_unique is
+// constexpr, so it needs the whole type where it is called (task 117).
+struct Application::ReplayRun {
+    Replay recording;
+    bool record = true;
+    Replay playback;
+    bool playing = false;
+    // Verifying (KKE_REPLAY_VERIFY=verdict.json): play as fast as possible,
+    // stop at the end or the first difference, write the verdict.
+    bool verifying = false;
+    std::string playbackPath, verdictPath;
+    bool reachedEnd = false, quitPushed = false;
+    ReplayCheck check; // playback: the recording's state checks and claims, compared
+
+    bool claim(const std::string& key, const std::string& value) {
+        if (!Replay::validClaimKey(key) || value.size() > Replay::kMaxClaimValue || value.find_first_of("\r\n") != std::string::npos) return false;
+        if (record) {
+            if (recording.claims.size() >= Replay::kMaxClaims) return false;
+            recording.claims.push_back({ frame, key, value });
+        }
+        if (playing) check.claim(frame, key, value);
+        return true;
+    }
+    uint64_t frame = 0;
+    double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
+    size_t nextCut = 0; // playback: the next recorded cut
+    std::optional<ReplayDivergence> divergence;
+
+    // Whether to drop the rest of this frame's catch-up after `tick`. Live,
+    // the real clock decides (`slow`) and the choice is recorded; a replay
+    // takes the recorded choice instead.
+    bool cutAfter(uint64_t tick, bool slow) {
+        bool cut = slow;
+        if (playing) {
+            const std::vector<uint64_t>& cuts = playback.cutTicks;
+            while (nextCut < cuts.size() && cuts[nextCut] < tick) ++nextCut;
+            cut = nextCut < cuts.size() && cuts[nextCut] == tick;
+        }
+        if (cut && record) recording.cutTicks.push_back(tick);
+        return cut;
+    }
+
+    // Every Replay::kStateCheckTicks ticks: record each module's state hash,
+    // and on playback compare it with the recording's.
+    void checkState(uint64_t tick, const std::vector<Module*>& modules) {
+        if (tick % Replay::kStateCheckTicks != 0 || (!record && !playing)) return;
+        for (Module* m : modules) {
+            const uint64_t h = m->stateHash();
+            if (h == 0) continue;
+            if (record) recording.checks.push_back({ tick, m->name(), h });
+            if (!playing) continue;
+            if (const ReplayCheck::Divergence* d = check.state(tick, m->name(), h)) {
+                divergence = ReplayDivergence{ d->tick, d->module, d->recorded, d->replayed };
+                log::get("Replay")->error("the replay differs from the recording at tick {} in {} (recorded {:016x}, now {:016x}): "
+                                          "something read a clock, a random number or data the recording didn't have (docs/DETERMINISM.md)",
+                                          d->tick, d->module, d->recorded, d->replayed);
+            }
+        }
+    }
+
+    // Data lines of the replay being played, per stream (indices into
+    // playback.data), and how far each stream has been taken.
+    std::map<std::string, std::vector<size_t>, std::less<>> dataIndex;
+    std::map<std::string, size_t, std::less<>> dataNext;
+    void indexData() {
+        dataIndex.clear();
+        dataNext.clear();
+        for (size_t i = 0; i < playback.data.size(); ++i) dataIndex[playback.data[i].stream].push_back(i);
+    }
+    const Replay::DataLine* dueData(const std::string& stream) const {
+        if (!playing) return nullptr;
+        const auto it = dataIndex.find(stream);
+        if (it == dataIndex.end()) return nullptr;
+        const auto next = dataNext.find(stream);
+        const size_t at = next == dataNext.end() ? 0 : next->second;
+        if (at >= it->second.size()) return nullptr;
+        const Replay::DataLine& d = playback.data[it->second[at]];
+        return d.frame <= frame ? &d : nullptr;
+    }
+    void recordData(const std::string& stream, const std::string& line) {
+        if (!record || !Replay::validClaimKey(stream) || line.find_first_of("\r\n") != std::string::npos) return;
+        recording.data.push_back({ frame, stream, line });
+    }
+
+    void pushDue(SDL_Window* window) {
+        if (!playing) return;
+        const SDL_WindowID id = SDL_GetWindowID(window);
+        for (harness::TapeEvent* t : playback.tape.due(frame)) {
+            harness::pushTapeEvent(t->event, id);
+        }
+    }
+};
+
 Application::Application(const std::string& title, uint32_t width, uint32_t height, float fixedUpdateHz)
     // The working directory is fixed before the window (the first member)
     // exists, so every relative path the engine opens afterwards resolves.
@@ -941,97 +1034,6 @@ struct Application::Harness {
         loopSeconds += seconds;
         savingSeconds += std::min(saving, seconds);
         ++loopFrames;
-    }
-};
-
-struct Application::ReplayRun {
-    Replay recording;
-    bool record = true;
-    Replay playback;
-    bool playing = false;
-    // Verifying (KKE_REPLAY_VERIFY=verdict.json): play as fast as possible,
-    // stop at the end or the first difference, write the verdict.
-    bool verifying = false;
-    std::string playbackPath, verdictPath;
-    bool reachedEnd = false, quitPushed = false;
-    ReplayCheck check; // playback: the recording's state checks and claims, compared
-
-    bool claim(const std::string& key, const std::string& value) {
-        if (!Replay::validClaimKey(key) || value.size() > Replay::kMaxClaimValue || value.find_first_of("\r\n") != std::string::npos) return false;
-        if (record) {
-            if (recording.claims.size() >= Replay::kMaxClaims) return false;
-            recording.claims.push_back({ frame, key, value });
-        }
-        if (playing) check.claim(frame, key, value);
-        return true;
-    }
-    uint64_t frame = 0;
-    double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
-    size_t nextCut = 0; // playback: the next recorded cut
-    std::optional<ReplayDivergence> divergence;
-
-    // Whether to drop the rest of this frame's catch-up after `tick`. Live,
-    // the real clock decides (`slow`) and the choice is recorded; a replay
-    // takes the recorded choice instead.
-    bool cutAfter(uint64_t tick, bool slow) {
-        bool cut = slow;
-        if (playing) {
-            const std::vector<uint64_t>& cuts = playback.cutTicks;
-            while (nextCut < cuts.size() && cuts[nextCut] < tick) ++nextCut;
-            cut = nextCut < cuts.size() && cuts[nextCut] == tick;
-        }
-        if (cut && record) recording.cutTicks.push_back(tick);
-        return cut;
-    }
-
-    // Every Replay::kStateCheckTicks ticks: record each module's state hash,
-    // and on playback compare it with the recording's.
-    void checkState(uint64_t tick, const std::vector<Module*>& modules) {
-        if (tick % Replay::kStateCheckTicks != 0 || (!record && !playing)) return;
-        for (Module* m : modules) {
-            const uint64_t h = m->stateHash();
-            if (h == 0) continue;
-            if (record) recording.checks.push_back({ tick, m->name(), h });
-            if (!playing) continue;
-            if (const ReplayCheck::Divergence* d = check.state(tick, m->name(), h)) {
-                divergence = ReplayDivergence{ d->tick, d->module, d->recorded, d->replayed };
-                log::get("Replay")->error("the replay differs from the recording at tick {} in {} (recorded {:016x}, now {:016x}): "
-                                          "something read a clock, a random number or data the recording didn't have (docs/DETERMINISM.md)",
-                                          d->tick, d->module, d->recorded, d->replayed);
-            }
-        }
-    }
-
-    // Data lines of the replay being played, per stream (indices into
-    // playback.data), and how far each stream has been taken.
-    std::map<std::string, std::vector<size_t>, std::less<>> dataIndex;
-    std::map<std::string, size_t, std::less<>> dataNext;
-    void indexData() {
-        dataIndex.clear();
-        dataNext.clear();
-        for (size_t i = 0; i < playback.data.size(); ++i) dataIndex[playback.data[i].stream].push_back(i);
-    }
-    const Replay::DataLine* dueData(const std::string& stream) const {
-        if (!playing) return nullptr;
-        const auto it = dataIndex.find(stream);
-        if (it == dataIndex.end()) return nullptr;
-        const auto next = dataNext.find(stream);
-        const size_t at = next == dataNext.end() ? 0 : next->second;
-        if (at >= it->second.size()) return nullptr;
-        const Replay::DataLine& d = playback.data[it->second[at]];
-        return d.frame <= frame ? &d : nullptr;
-    }
-    void recordData(const std::string& stream, const std::string& line) {
-        if (!record || !Replay::validClaimKey(stream) || line.find_first_of("\r\n") != std::string::npos) return;
-        recording.data.push_back({ frame, stream, line });
-    }
-
-    void pushDue(SDL_Window* window) {
-        if (!playing) return;
-        const SDL_WindowID id = SDL_GetWindowID(window);
-        for (harness::TapeEvent* t : playback.tape.due(frame)) {
-            harness::pushTapeEvent(t->event, id);
-        }
     }
 };
 
