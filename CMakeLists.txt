@@ -295,7 +295,7 @@ if(NOT Freetype_FOUND AND NOT FREETYPE_FOUND)
     FetchContent_Declare(
         freetype
         GIT_REPOSITORY https://github.com/freetype/freetype.git
-        GIT_TAG        VER-2-14-3 # 2.14: no CMake < 3.10 deprecation warning
+        GIT_TAG        VER-2-15-0 # 2.14+: no CMake < 3.10 deprecation warning
         GIT_SHALLOW    TRUE
         OVERRIDE_FIND_PACKAGE
     )

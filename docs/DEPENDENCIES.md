@@ -64,7 +64,7 @@ shown. "Key" is the name the dependency check looks for.
 | GLM | `glm` | 1.0.3 | Vector and matrix maths | MIT (or the "Happy Bunny" MIT variant) | Keep the copyright notice |
 | stb | `stb` | commit 9600522 (2026-11-12) | Image loading (`stb_image`), and its zlib decoder for compressed Tiled maps | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | Dear ImGui | `imgui` | v1.93.0 | Developer debug panels | MIT | Keep the copyright notice |
-| FreeType | `freetype`, `Freetype` | VER-2-14-3 when fetched; the system's on Linux | Font rendering for RmlUi | FreeType License (FTL), chosen over its GPL-2 option | Credit "portions copyright The FreeType Project" in the documentation (done at the top of `THIRD_PARTY_LICENSES.txt`) |
+| FreeType | `freetype`, `Freetype` | VER-2-15-0 when fetched; the system's on Linux | Font rendering for RmlUi | FreeType License (FTL), chosen over its GPL-2 option | Credit "portions copyright The FreeType Project" in the documentation (done at the top of `THIRD_PARTY_LICENSES.txt`) |
 | RmlUi | `rmlui` | 6.3 | Game UI (HTML/CSS-like menus and HUD) | MIT | Keep the copyright notice |
 | HarfBuzz | `harfbuzz` (vendored in external/harfbuzz: its `src/`) | 15.1.0 | Text shaping for the game UI: Devanagari conjuncts, Thai marks, kerning (docs/LOCALIZATION.md "Fonts") | MIT ("Old MIT") | Keep the copyright notice (external/harfbuzz/COPYING) |
 | RmlUi HarfBuzz font engine | `rmlui-harfbuzz` (vendored in external/rmlui-harfbuzz: RmlUi 6.3's `Samples/basic/harfbuzz` engine, adapted) | RmlUi 6.3 | The game UI's font engine: shapes each script run with HarfBuzz, falls back across fonts (engine/src/UiText.cpp) | MIT | Keep the copyright notice (external/rmlui-harfbuzz/LICENSE.txt) |
