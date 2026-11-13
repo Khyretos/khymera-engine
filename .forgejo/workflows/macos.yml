@@ -110,7 +110,7 @@ jobs:
           export DYLD_FALLBACK_LIBRARY_PATH="${VULKAN_SDK:+$VULKAN_SDK/lib:}/usr/local/lib:/usr/lib"
           mkdir -p results
           set -o pipefail
-          ./build/bin/kke_tests --gtest_brief=1 --gtest_output=json:results/kke_tests.json 2>&1 | tee results/kke_tests.log
+          ./build/bin/tests/kke_tests --gtest_brief=1 --gtest_output=json:results/kke_tests.json 2>&1 | tee results/kke_tests.log
 
       - name: Package
         run: tools/packaging/package.sh --bin build/bin --platform macos --version "$VERSION" --out dist --deps build/_deps

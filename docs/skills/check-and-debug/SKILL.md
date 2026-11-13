@@ -46,7 +46,7 @@ end)
 
 If you can view images, look at a `--shot` too.
 
-For C++ changes also run the unit tests: `./build/bin/kke_tests`.
+For C++ changes also run the unit tests: `./build/bin/tests/kke_tests`.
 
 ## If you can't run commands
 
@@ -85,7 +85,7 @@ Say so once, then be the person's guide:
 
 ## Slow, stuttering, or "it runs badly on my PC"
 
-- Measure one game: `KKE_BENCHMARK=20 ./build/bin/my_game` plays it for
+- Measure one game: `KKE_BENCHMARK=20 ./build/bin/games/my_game` plays it for
   3 + 20 s and writes `benchmark/<game>_<stamp>.json`: fps, 1% lows,
   where each frame's time went, every module's cost, and each hitch with
   its cause.

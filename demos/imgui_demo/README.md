@@ -25,10 +25,10 @@ preset includes it ([docs/BUILDING.md](../../docs/BUILDING.md)).
 ```bash
 cmake --workflow --preset default     # or any preset
 cd build/bin
-./imgui_demo
+./demos/imgui_demo
 ```
 
-`KKE_SKIP_INTRO=1 ./imgui_demo` skips the logo intro (developer builds).
+`KKE_SKIP_INTRO=1 ./demos/imgui_demo` skips the logo intro (developer builds).
 
 ImGui remembers window positions and sizes in `imgui.ini` in the folder
 you run from. Delete it to get the first-run layout back (docs/AI_GUIDE.md

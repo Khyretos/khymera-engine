@@ -163,7 +163,7 @@ desktop `kke_server` in Chromium and walks a circle:
 
 ```sh
 emcmake cmake --preset web && cmake --build build-web --target web_net_probe
-build/bin/kke_server --port 27960 &                 # a desktop build
+build/bin/tools/kke_server --port 27960 &                 # a desktop build
 python3 tools/web_net_probe/run_probe.py build-web  # prints PROBE OK players=... id=...
 ```
 
@@ -173,8 +173,8 @@ over WebSocket first and joins the first server there that takes browser
 players:
 
 ```sh
-build/bin/kke_server --roles directory &
-build/bin/kke_server --port 27960 --public --directory 127.0.0.1:27950 &
+build/bin/tools/kke_server --roles directory &
+build/bin/tools/kke_server --port 27960 --public --directory 127.0.0.1:27950 &
 python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27950/
 # PROBE OK players=... id=... listed=1 via=<the server's name>
 ```
@@ -184,7 +184,7 @@ probe checks it with Chromium's fake microphone (a beep): one tab sends,
 another listens.
 
 ```sh
-build/bin/kke_server --port 27960 &
+build/bin/tools/kke_server --port 27960 &
 python3 tools/web_net_probe/run_probe.py build-web --voice listen --name Listener --port 8096 --timeout 70 &
 python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --port 8097
 # PROBE OK ... mic=384768 sent=400 (on)        8 s of microphone, 400 Opus frames

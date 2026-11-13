@@ -28,6 +28,7 @@
 //       Results go to --out, default RUN_DIR's parent folder.
 
 #include "kke/BenchmarkReport.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Bytes.h"
 #include "kke/DataFile.h"
 
@@ -388,9 +389,13 @@ struct RunResult {
     std::string reason; // why, for "skipped" (a launcher's: "not built for this platform")
 };
 
-RunResult runDemo(const Demo& d, const fs::path& exeDir, const fs::path& reportDir, const fs::path& logFile, double loadTimeout) {
+// `filesDir`: the demos' shared files (bin/runtime/, or a download's top),
+// their working directory. The program itself is in bin/games/ or
+// bin/demos/ (kke::findProgram), or in that folder in a flat download.
+RunResult runDemo(const Demo& d, const fs::path& filesDir, const fs::path& reportDir, const fs::path& logFile, double loadTimeout) {
     RunResult r;
-    const fs::path exe = exeDir / (d.exe + kExe);
+    fs::path exe = kke::findProgram(d.exe);
+    if (exe.empty()) exe = filesDir / (d.exe + kExe);
     std::error_code ec;
     if (!fs::exists(exe, ec)) {
         r.status = "missing";
@@ -412,7 +417,7 @@ RunResult runDemo(const Demo& d, const fs::path& exeDir, const fs::path& reportD
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, reinterpret_cast<void*>(const_cast<char**>(args)));
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
-    const std::string cwd = utf8(exeDir);
+    const std::string cwd = utf8(filesDir);
     SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, cwd.c_str());
     SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
     if (log) {
@@ -607,12 +612,12 @@ int run(int argc, char** argv) {
         return code;
     };
 
+    // This program's own folder (bin/benchmark/: the suite, the results),
+    // and the demos' shared files (kke/RuntimeFolder.h).
     const char* base = SDL_GetBasePath();
     const fs::path exeDir = base ? pathFromUtf8(base) : fs::current_path();
-    // The demos: one folder up in a download (benchmark/ has its own
-    // folder), or right here.
-    std::error_code dirEc;
-    const fs::path demoDir = fs::is_directory(exeDir / "shaders", dirEc) ? exeDir : (exeDir / "..").lexically_normal();
+    const char* files = kke::runtimeBasePath();
+    const fs::path demoDir = files ? pathFromUtf8(files) : (exeDir / "..").lexically_normal();
     Suite suite;
     std::string error;
     if (!loadSuite(exeDir, suiteArg.empty() ? fs::path() : pathFromUtf8(suiteArg), suite, error)) {

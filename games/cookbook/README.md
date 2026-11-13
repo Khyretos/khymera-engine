@@ -26,10 +26,10 @@ are on (the default):
 
 ```sh
 cmake --build build --target cookbook
-cd build/bin && ./cookbook
-KKE_SKIP_INTRO=1 ./cookbook              # skip the engine's logo intro
-KKE_COOKBOOK_VIEW=topdown ./cookbook     # start on that camera
-KKE_COOKBOOK_MANNEQUINS=0 ./cookbook     # no mannequins
+cd build/bin && ./games/cookbook
+KKE_SKIP_INTRO=1 ./games/cookbook              # skip the engine's logo intro
+KKE_COOKBOOK_VIEW=topdown ./games/cookbook     # start on that camera
+KKE_COOKBOOK_MANNEQUINS=0 ./games/cookbook     # no mannequins
 ```
 
 `KKE_COOKBOOK_VIEW` takes `first`, `third`, `orbit`, `topdown`, `iso`,
@@ -86,7 +86,7 @@ H or the d-pad down hides it. The docs' screenshots leave it out
 Cookbook", sets the `playful` mood and adds: `SettingsModule`,
 `InputModule("input.json")`, `RigidBodyModule`, `ModelModule`,
 `UiModule`, `AudioModule` (panel hidden), `ScriptModule` (scripts from the
-source folder when it exists, else the copy next to the executable, as
+source folder when it exists, else the copy in the runtime folder, as
 in the starter template), `cookbook::CookbookPlayer`,
 `cookbook::Mannequin` and `StatsModule`.
 

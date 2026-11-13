@@ -6,7 +6,7 @@ play: **1** to **8** pick one, **Tab** (or d-pad right on a pad) goes to the
 next, **P** plays a camera path, **K** shakes.
 
 ```sh
-cmake --build build --target cookbook && cd build/bin && ./cookbook
+cmake --build build --target cookbook && cd build/bin && ./games/cookbook
 ```
 
 | | | |

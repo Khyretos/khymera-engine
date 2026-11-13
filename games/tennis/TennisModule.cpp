@@ -1,4 +1,5 @@
 #include "TennisModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -86,7 +87,7 @@ void TennisModule::init(kke::Application& app) {
     if (envOn("KKE_TENNIS_CENTER")) m_where = 1;
     m_crowd = static_cast<int>(envFloat("KKE_TENNIS_CROWD", static_cast<float>(m_crowd)));
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::filesystem::path tex = std::filesystem::path(base ? base : "") / "textures" / "tennis_ball.png";
     std::error_code ec;
     if (std::filesystem::exists(tex, ec)) m_ballTexture = tex.string();

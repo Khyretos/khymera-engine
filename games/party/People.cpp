@@ -1,4 +1,5 @@
 #include "People.h"
+#include "kke/RuntimeFolder.h"
 
 #include "Minigame.h"
 
@@ -61,7 +62,7 @@ void People::init(kke::Application& app) {
     m_options.assign(static_cast<size_t>(kPeopleCount), kke::ModelLoadOptions{});
     auto log = kke::log::get("Party");
     if (!m_models) return;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     m_ualFile = animDir.empty() ? std::string() : (std::filesystem::path(animDir) / "UAL1_Standard.fbx").string();
     if (m_ualFile.empty() || !std::filesystem::exists(m_ualFile)) {

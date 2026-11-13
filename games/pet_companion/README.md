@@ -38,7 +38,7 @@ demo uses too.
 
 ```sh
 cmake --build build --target pet_companion
-cd build/bin && ./pet_companion
+cd build/bin && ./games/pet_companion
 ```
 
 The executable is `pet_companion` ([CMakeLists.txt](CMakeLists.txt)). The
@@ -160,7 +160,7 @@ hidden). The mood is `clear_day`.
 
 `ScriptModule` loads `scripts/` from the source folder when it exists
 (`GAME_SCRIPTS_SOURCE`, so saving [scripts/pet.lua](scripts/pet.lua)
-reloads it while the game runs), else the copy next to the executable.
+reloads it while the game runs), else the copy in the runtime folder.
 
 `PetModule::init`:
 
@@ -469,7 +469,7 @@ pack from the owner's share.
 Only these three packs are scanned at start (`Scenery`'s pack list), so a
 big asset folder doesn't slow it down.
 
-Fonts (Noto) and the RmlUi theme are copied next to the executable by
+Fonts (Noto) and the RmlUi theme are copied to the runtime folder (`bin/runtime/`) by
 `command_kit_game()`. The log lists every pack asset used
 (`Scenery::logUsed`).
 

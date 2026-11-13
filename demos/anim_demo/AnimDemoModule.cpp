@@ -1,4 +1,5 @@
 #include "AnimDemoModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
@@ -159,7 +160,7 @@ void AnimDemoModule::loadCharacters() {
     auto log = kke::log::get(name());
     // Quaternius' Universal Animation Library (CC0): the mannequin and its
     // clips; UAL2 beside it (or as its pack) adds the eight-way walk and run.
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string exe = base ? base : "";
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);
     const std::string ual = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();

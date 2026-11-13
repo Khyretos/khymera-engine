@@ -629,7 +629,7 @@ Rules of thumb:
 
 ## The demo
 
-`./build/bin/cloth_demo`, scenes 1 to 6 (or `KKE_CLOTH_SCENE`): fabrics,
+`./build/bin/demos/cloth_demo`, scenes 1 to 6 (or `KKE_CLOTH_SCENE`): fabrics,
 bed, nets, cape, stress, hair. `P` (X on a controller) cycles Full, Basic
 and Off so you can see and time the difference. See [demos/cloth_demo/README.md](../demos/cloth_demo/README.md).
 

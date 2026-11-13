@@ -34,13 +34,13 @@ the beans and levels are Jolt bodies, and main.cpp always adds
 
 ```sh
 cmake --workflow --preset default
-cd build/bin && ./party
-KKE_SKIP_INTRO=1 ./party                      # skip the engine's logo intro
-KKE_PARTY_GAME=glass_bridge ./party           # one game, over and over, no menu
+cd build/bin && ./games/party
+KKE_SKIP_INTRO=1 ./games/party                      # skip the engine's logo intro
+KKE_PARTY_GAME=glass_bridge ./games/party           # one game, over and over, no menu
 ```
 
 Run it from `build/bin`: the HUD (`ui/party_hud.rml`), its theme and the
-fonts are copied next to the executable by the build. It uses no asset
+fonts are copied to the runtime folder (`bin/runtime/`) by the build. It uses no asset
 packs: every bean, hat and level is built in code.
 
 Switches for testing (read with `kke::dev::env`, so a shipping build

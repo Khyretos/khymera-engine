@@ -38,6 +38,11 @@ WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked);
 // "exclusive full screen 2560 x 1440", "window 1600 x 900".
 std::string windowModeText(const WindowMode& mode);
 
+// The engine's programs' identifier for the desktop (SDL app metadata, the
+// Wayland app_id, the X11 window class): the desktop entry
+// com.kreativekompas.kke.desktop gives them the Kreative Kompas icon.
+inline constexpr const char* kAppIdentifier = "com.kreativekompas.kke";
+
 class Window {
 public:
     using EventCallback = std::function<void(const SDL_Event&)>;

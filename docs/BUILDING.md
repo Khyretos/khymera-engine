@@ -131,7 +131,7 @@ to `OFF`.
 Headphone sound with Steam Audio's measured HRTF (docs/AUDIO.md
 "Steam Audio") is its own switch, not in any preset because the SDK is a
 180 MB download (Linux and Windows x64): add `-DKKE_ENABLE_STEAM_AUDIO=ON`.
-It puts `libphonon.so` / `phonon.dll` next to the games. See the root `CMakeLists.txt`'s own `option(...)` calls for
+It puts `libphonon.so` in `bin/lib/` (Linux) and `phonon.dll` next to each program (Windows). See the root `CMakeLists.txt`'s own `option(...)` calls for
 the exact list and what each one gates.
 
 ### If Boost isn't found automatically (a known Arch/CGAL/CMake quirk)
@@ -150,21 +150,35 @@ cmake -B build -G Ninja -DKKE_ENABLE_TETRAHEDRALIZER=ON -DBoost_INCLUDE_DIR=/usr
 
 ## 3. Running the demos
 
-**Run from inside `build/bin`, not the repository root.** Shaders,
-fonts, and each demo's `game.json` all get copied next to the compiled
-executable at build time -- relative paths inside the engine assume
-you're running from there. With the `everything-release` preset the
-folder is `build-release/bin` instead (each preset's `binaryDir`, plus
-`/bin`).
+Everything you can start is in `build/bin`, one folder per kind
+(`editor/`, `games/`, `demos/`, `tools/`, `benchmark/`, `tests/`), and
+`build/bin/runtime/` holds the compiled shaders, fonts, assets and each
+game's `game.json`. A program finds `runtime/` by itself, so it runs from
+any folder ([WHERE_IS_WHAT.md](WHERE_IS_WHAT.md)). With the
+`everything-release` preset the folder is `build-release/bin` instead
+(each preset's `binaryDir`, plus `/bin`).
+
+`./kke` in `build/bin` starts anything by name:
 
 ```bash
 cd build/bin
-./kke_demo          # the walkable showcase: every system in one small level
-./imgui_demo        # every Dear ImGui widget, via its own built-in demo window
-./rmlui_demo        # real <input>/<select>/<tabset>/<progress> RmlUi elements
-./physics_demo      # needs KKE_ENABLE_FEMFX=ON -- several deformable objects falling under real gravity
-./kke_tests         # the test suite -- safe to run from anywhere, no assets needed
-./kke_physics_benchmark   # needs KKE_ENABLE_FEMFX=ON -- measures the real multithreading speedup on YOUR hardware
+./kke editor              # the editor
+./kke game racing         # a game from games/
+./kke demo cloth          # a demo from demos/ ("_demo" may be left out)
+./kke list                # every program, by kind
+./kke install-icon        # Linux: the compass icon in the taskbar and app menu (EDITOR.md "The icon")
+```
+
+Or start a program by its path:
+
+```bash
+cd build/bin
+./games/kke_demo          # the walkable showcase: every system in one small level
+./demos/imgui_demo        # every Dear ImGui widget, via its own built-in demo window
+./demos/rmlui_demo        # real <input>/<select>/<tabset>/<progress> RmlUi elements
+./demos/physics_demo      # needs KKE_ENABLE_FEMFX=ON -- several deformable objects falling under real gravity
+./tests/kke_tests         # the test suite -- safe to run from anywhere, no assets needed
+./tools/kke_physics_benchmark   # needs KKE_ENABLE_FEMFX=ON -- measures the real multithreading speedup on YOUR hardware
 ```
 
 `kke_tetrahedralizer` (needs `KKE_ENABLE_TETRAHEDRALIZER=ON`) is a

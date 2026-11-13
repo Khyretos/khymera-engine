@@ -3,6 +3,7 @@
 // join box.
 
 #include "RollbackFightModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -49,7 +50,7 @@ void RollbackFightModule::buildHud() {
         h.DirtyVariable("joining");
     });
     m_hudModel = c.GetModelHandle();
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/rbf_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

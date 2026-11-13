@@ -1,4 +1,5 @@
 #include "CommandHud.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -89,7 +90,7 @@ bool CommandHud::build(const std::string& title) {
     });
     m_model = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/command_hud.rml";
     m_doc = ctx->LoadDocument(path);
     if (!m_doc) {

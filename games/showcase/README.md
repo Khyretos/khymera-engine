@@ -28,8 +28,8 @@ folder when `KKE_ENABLE_JOLT` is on, which is the default.
 
 ```sh
 cmake --preset default && cmake --build build
-cd build/bin && ./kke_demo
-KKE_SKIP_INTRO=1 ./kke_demo      # no logo intro (needed when headless)
+cd build/bin && ./games/kke_demo
+KKE_SKIP_INTRO=1 ./games/kke_demo      # no logo intro (needed when headless)
 ```
 
 Build options change what you get:
@@ -763,7 +763,7 @@ it looks like isn't gameplay state".
 ### Course art and scenes
 
 `dressCourse` loads [course_art.scene.json](course_art.scene.json) (copied
-to `bin/course/`) on the course itself at origin 0. It is a normal
+to `bin/runtime/course/`) on the course itself at origin 0. It is a normal
 `kke.scene` file ([SceneFile.h](../../engine/include/kke/SceneFile.h)):
 50 entries (8 of them grids) placing 37 POLYGON Nature and POLYGON Town
 assets, 108 instances in all. Collision per object: 26 `"box"`, 2
@@ -910,7 +910,7 @@ memory. See [BENCHMARKS.md](../../docs/BENCHMARKS.md).
 
 ### The Lua scripts
 
-`ScriptModule` runs every `.lua` in `bin/scripts/` and reloads a file when
+`ScriptModule` runs every `.lua` in `bin/runtime/scripts/` and reloads a file when
 it changes. CMake copies two sets there:
 
 - [scripts/toys.lua](scripts/toys.lua): a small "Garry's Mod-style"
@@ -923,7 +923,7 @@ it changes. CMake copies two sets there:
   break-the-targets, a whole small game in one Lua file (see that game's
   README).
 
-The copy in `bin/scripts/` is what runs. Set `KKE_SCRIPTS_DIR` to the
+The copy in `bin/runtime/scripts/` is what runs. Set `KKE_SCRIPTS_DIR` to the
 source folder to edit live. API: [SCRIPTING.md](../../docs/SCRIPTING.md).
 
 ## Design decisions
@@ -1086,7 +1086,7 @@ Synty packs are never committed. Get them with `tools/fetch_assets.sh`
    local.
 9. **Give every cost a switch.** Simulate stations only when watched,
    batch many small objects into one mesh.
-10. **Check it**: `KKE_SKIP_INTRO=1 ./my_game`, then read the log for
+10. **Check it**: `KKE_SKIP_INTRO=1 ./games/my_game`, then read the log for
     warnings. For a Lua game, `tools/check_game`. Read
     [MOVEMENT.md](../../docs/MOVEMENT.md),
     [NETWORKING.md](../../docs/NETWORKING.md) and

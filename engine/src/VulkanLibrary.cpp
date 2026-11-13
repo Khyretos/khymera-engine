@@ -25,6 +25,10 @@ std::vector<std::string> vulkanLibraryCandidates(const std::string& basePath, co
         // A plain folder (package.sh): next to the executable.
         add("libvulkan.1.dylib");
         add("libMoltenVK.dylib");
+        // A build tree or a download sorted by kind (games/, demos/ ...):
+        // the libraries are in lib/ beside them (docs/WHERE_IS_WHAT.md).
+        add("../lib/libvulkan.1.dylib");
+        add("../lib/libMoltenVK.dylib");
         break;
     case VulkanLibraryPlatform::IOS:
         add("Frameworks/MoltenVK.framework/MoltenVK");

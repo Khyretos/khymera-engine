@@ -27,9 +27,9 @@ optional library (not FEMFX, not Jolt) and no asset pack.
 ```bash
 cmake --build build --target melt_demo
 cd build/bin
-./melt_demo
-KKE_SKIP_INTRO=1 ./melt_demo      # skip the logo intro
-KKE_MELT_PRESET=3 ./melt_demo     # start with the aluminium block
+./demos/melt_demo
+KKE_SKIP_INTRO=1 ./demos/melt_demo      # skip the logo intro
+KKE_MELT_PRESET=3 ./demos/melt_demo     # start with the aluminium block
 ```
 
 | Variable | Effect |

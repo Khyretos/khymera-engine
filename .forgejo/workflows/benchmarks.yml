@@ -109,7 +109,7 @@ jobs:
         run: |
           mode=""
           [ "${{ github.ref }}" != "refs/heads/main" ] && mode="--quick"
-          ./build/bin/kke_bench $mode --out "$PWD/bench-out"
+          ./build/bin/tools/kke_bench $mode --out "$PWD/bench-out"
 
       - name: Stress test (showcase, Xvfb + lavapipe)
         run: |
@@ -118,10 +118,10 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 > "$GITHUB_WORKSPACE/bench-out-xvfb.log" 2>&1 &
           sleep 2
           cd build/bin
-          rm -f imgui.ini
+          rm -f runtime/imgui.ini
           set +e
           DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 KKE_AUDIO=off KKE_STRESS_TEST=1 KKE_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
-            timeout 300 ./kke_demo > stress.log 2>&1
+            timeout 300 ./games/kke_demo > stress.log 2>&1
           code=$?
           set -e
           tail -5 stress.log

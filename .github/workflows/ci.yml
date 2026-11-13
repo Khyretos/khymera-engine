@@ -82,7 +82,7 @@ jobs:
         run: cmake --build build-ship -j --target kke_tests starter_game sandbox kke_seal
 
       - name: Run unit tests (shipping)
-        run: ./build-ship/bin/kke_tests
+        run: ./build-ship/bin/tests/kke_tests
 
   build-test-and-coverage:
     runs-on: ubuntu-24.04
@@ -113,14 +113,14 @@ jobs:
         run: cmake --build build -j
 
       - name: Run unit tests (plain)
-        run: ./build/bin/kke_tests
+        run: ./build/bin/tests/kke_tests
 
       - name: Headless smoke tests — do the demos actually run?
         run: |
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
           cd build/bin
-          rm -f imgui.ini
+          rm -f runtime/imgui.ini
           # Each demo runs for a few seconds under lavapipe; exit code 124
           # (killed by `timeout`) = ran the whole time = success. Any other
           # non-zero code, or "Fatal error" in its log, fails the step.
@@ -136,11 +136,12 @@ jobs:
           export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
           failed=0
           for demo in kke_demo physics_demo melt_demo particles_demo sea_demo sandbox rmlui_demo imgui_demo synty_demo starter_game cookbook audio_demo procedural_demo duel goblin_horde pet_companion platoon climb_race racing tennis flying_demo party farm_demo jiggle_demo anim_demo unity_import_demo character_creator; do
-            [ -x "./$demo" ] || { echo "== $demo: not built, skipped"; continue; }
+            exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
+            [ -x "$exe" ] || { echo "== $demo: not built, skipped"; continue; }
             set +e
             # Virtual HOSAS pair + gamepad (SDL virtual joysticks), moving:
             # exercises device keying, polling and bindings with no hardware.
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_VIRTUAL_INPUT=hosas,pad KKE_VIRTUAL_INPUT_ANIMATE=1 timeout 8 "./$demo" > "run_$demo.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_VIRTUAL_INPUT=hosas,pad KKE_VIRTUAL_INPUT_ANIMATE=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" "run_$demo.log"; then
@@ -151,8 +152,9 @@ jobs:
           done
           # The phone path: portrait, 70% render scale blitted up, MSAA.
           for demo in kke_demo climb_race racing party; do
+            exe="./games/$demo"; [ -x "$exe" ] || exe="./demos/$demo"
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=android KKE_WINDOW=405x720 KKE_ORIENTATION=portrait timeout 8 "./$demo" > "run_${demo}_phone.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_TARGET=android KKE_WINDOW=405x720 KKE_ORIENTATION=portrait timeout 8 "$exe" > "run_${demo}_phone.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" "run_${demo}_phone.log"; then
@@ -164,7 +166,7 @@ jobs:
           # Inline ray tracing (ENG-F02): lavapipe has VK_KHR_ray_query, so
           # rays traced through a small scene on the GPU must hit as expected.
           set +e
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_RAY_SELFTEST=1 timeout 8 ./particles_demo > run_ray_selftest.log 2>&1
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_RAY_SELFTEST=1 timeout 8 ./demos/particles_demo > run_ray_selftest.log 2>&1
           set -e
           if grep -q "ray query self-test passed" run_ray_selftest.log && ! grep -qiE "Fatal error|Validation Error|SYNC-HAZARD" run_ray_selftest.log; then
             echo "== ray query self-test: ok"
@@ -199,7 +201,7 @@ jobs:
         run: cmake --build build-coverage -j
 
       - name: Run unit tests (coverage)
-        run: ./build-coverage/bin/kke_tests
+        run: ./build-coverage/bin/tests/kke_tests
 
       - name: Run headless demo (coverage) — exercises Vulkan/GPU code paths
         run: |
@@ -208,8 +210,8 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
           cd build-coverage/bin
-          rm -f imgui.ini
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 timeout 8 ./kke_demo > run.log 2>&1 || true
+          rm -f runtime/imgui.ini
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 timeout 8 ./games/kke_demo > run.log 2>&1 || true
           cat run.log
 
       - name: Generate coverage report
@@ -276,7 +278,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: ./build/bin/kke_tests --gtest_brief=1
+        run: ./build/bin/tests/kke_tests --gtest_brief=1
 
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The

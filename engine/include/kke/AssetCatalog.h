@@ -153,7 +153,7 @@ struct AssetCatalog {
 // Where the asset folder is on this machine. Checked in order:
 //   1. each environment variable in `envVars` that is set (first wins)
 //   2. `relative` (e.g. "assets/synty") under the working directory and
-//      up to 4 parent folders
+//      up to 5 parent folders
 //   3. the same under the executable's folder and its parents
 // Returns "" if none exists. `searched` (optional) lists every place
 // tried, so a demo can tell the user exactly where it looked.

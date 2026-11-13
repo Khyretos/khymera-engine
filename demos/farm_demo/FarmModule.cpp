@@ -1,4 +1,5 @@
 #include "FarmModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -130,7 +131,7 @@ void FarmModule::init(kke::Application& app) {
 
 bool FarmModule::loadLevel() {
     auto log = kke::log::get(name());
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string exeDir = base ? base : "";
     const std::string scenePath = (fs::path(exeDir) / "scenes" / "farm.scene.json").string();
     try {

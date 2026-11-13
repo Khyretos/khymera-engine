@@ -104,8 +104,8 @@ from any `kke::InputState` (a fake keyboard in the test), a
 whatever bindings you give it. The [input](input.md#binding-in-c-pads-holds-chords-and-axes)
 and [physics](physics.md#physics-from-c) pages show one of each.
 
-Run them with `./build/bin/kke_tests`, or one suite:
-`./build/bin/kke_tests --gtest_filter='Cookbook*'`.
+Run them with `./build/bin/tests/kke_tests`, or one suite:
+`./build/bin/tests/kke_tests --gtest_filter='Cookbook*'`.
 
 ## Going further
 

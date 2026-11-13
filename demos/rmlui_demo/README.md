@@ -28,21 +28,22 @@ always built: no `KKE_ENABLE_*` option guards it in the root
 ```bash
 cmake --workflow --preset default     # or any preset
 cd build/bin
-./rmlui_demo
+./demos/rmlui_demo
 ```
 
-Run it from `build/bin`: the documents are loaded from `ui/` next to the
-executable, and the fonts from `assets/fonts/`.
+Start it from anywhere (`./kke demo rmlui` in `build/bin`): the documents
+are loaded from `ui/` in the runtime folder (`bin/runtime/`), and the
+fonts from `assets/fonts/` there.
 
 | Environment variable | What it does |
 |---|---|
 | `KKE_SKIP_INTRO=1` | Skips the engine's logo intro (developer builds). |
 | `KKE_SHOWCASE_START=<screen>` | Opens straight on one screen: `menu`, `settings`, `input`, `inventory`, `hud`, `dialog` or `loading`. Handy when you work on one `.rml` file, and for screenshots. |
-| `KKE_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KKE_UI_ROOT=ui ./rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
+| `KKE_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KKE_UI_ROOT=ui ./demos/rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
 | `KKE_VIRTUAL_INPUT=pad` (or `hosas,pad`, ...) | Attaches virtual controllers, so the Input screen has something to show without hardware ([docs/INPUT.md](../../docs/INPUT.md) "Testing without hardware"). |
 | `KKE_PROMPT_STYLE=xbox` (etc.) | Forces the button-prompt style. This demo does not show prompts yet (see "Button prompts" below). |
 
-The demo can write two files next to the executable: `settings.json`
+The demo can write two files in the runtime folder (`bin/runtime/`): `settings.json`
 (the Settings screen's "Apply & save", via `SettingsModule`) and
 `input.json` (the Input screen's "Save" and every change in Settings >
 Controls, via `InputModule`). Both are read
@@ -232,8 +233,8 @@ enter the loading screen, and starts the dialogue at node 0 the first
 time you open it. The nav bar is pulled to the front after each switch so
 it always sits on top.
 
-A document that fails to load is logged ("run from build/bin so ui/ is
-next to the executable") and skipped; the rest of the demo still works,
+A document that fails to load is logged ("the build copies ui/ into the
+runtime folder") and skipped; the rest of the demo still works,
 and switching to the missing screen does nothing.
 
 ### The RML and RCSS files
@@ -649,7 +650,7 @@ cast a shadow (it is skipped in `renderShadow()`).
 
 - **No Synty packs.** Nothing in this demo loads a model; the backdrop is
   built from boxes in code.
-- **Fonts** (copied next to the executable by
+- **Fonts** (copied to the runtime folder by
   [CMakeLists.txt](CMakeLists.txt)): `NotoSans-Regular.ttf`,
   `NotoSans-Bold.ttf`, `NotoSans-Italic.ttf`, `NotoColorEmoji.ttf` from
   `assets/fonts/`, SIL Open Font License 1.1
@@ -658,7 +659,7 @@ cast a shadow (it is skipped in `renderShadow()`).
   is missing, emoji (all item and ability icons) do not render; Bold and
   Italic are optional.
 - **UI files**: every `.rml`, `.rcss` and `.png` under `ui/` is copied to
-  `build/bin/ui/` and re-copied when it changes. The two PNGs are made by
+  `build/bin/runtime/ui/` and re-copied when it changes. The two PNGs are made by
   `gen_icons.py`. A missing image is logged by the renderer and the
   element is drawn without it; it does not stop the document.
 - **Shaders**: `cube`, `shadow`, `rml_ui` and `rml_gradient`, compiled by
@@ -675,8 +676,8 @@ cast a shadow (it is skipped in `renderShadow()`).
    C++ module like `ShowcaseModule`.
 2. **Copy the UI folder.** Copy `ui/theme.rcss` and `ui/assets/` into
    your game's `ui/`, and the `file(GLOB_RECURSE ...)` block from
-   [CMakeLists.txt](CMakeLists.txt) so your files are copied next to the
-   executable. Several games copy only `theme.rcss`; copy `assets/` too
+   [CMakeLists.txt](CMakeLists.txt) so your files are copied to the
+   runtime folder. Several games copy only `theme.rcss`; copy `assets/` too
    if you use checkboxes or dropdowns, since the theme's tick and arrow
    images live there.
 3. **Add the modules.** `InputModule`, `UiModule` and (for an options

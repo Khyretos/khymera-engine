@@ -29,9 +29,9 @@ screen at once.
 ```bash
 cmake --build build --target goblin_horde
 cd build/bin
-./goblin_horde
-KKE_SKIP_INTRO=1 ./goblin_horde                     # skip the logo intro
-KKE_HORDE_BOT=1 KKE_HORDE_QUIT=60 ./goblin_horde    # a bot fights alone for a minute, with a report every 10 s
+./games/goblin_horde
+KKE_SKIP_INTRO=1 ./games/goblin_horde                     # skip the logo intro
+KKE_HORDE_BOT=1 KKE_HORDE_QUIT=60 ./games/goblin_horde    # a bot fights alone for a minute, with a report every 10 s
 ```
 
 The root `CMakeLists.txt` adds it only when `KKE_ENABLE_JOLT` is on (the

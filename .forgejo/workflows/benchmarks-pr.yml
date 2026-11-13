@@ -96,7 +96,7 @@ jobs:
         run: cmake --build build -j "$KKE_JOBS" --target kke_bench kke_demo
 
       - name: kke_bench (headless CPU suite)
-        run: ./build/bin/kke_bench --quick --out "$PWD/bench-out"
+        run: ./build/bin/tools/kke_bench --quick --out "$PWD/bench-out"
 
       - name: Stress test (showcase, Xvfb + lavapipe)
         run: |
@@ -105,10 +105,10 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 > "$GITHUB_WORKSPACE/bench-out-xvfb.log" 2>&1 &
           sleep 2
           cd build/bin
-          rm -f imgui.ini
+          rm -f runtime/imgui.ini
           set +e
           DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 KKE_AUDIO=off KKE_STRESS_TEST=1 KKE_BENCH_DIR="$GITHUB_WORKSPACE/bench-out" \
-            timeout 300 ./kke_demo > stress.log 2>&1
+            timeout 300 ./games/kke_demo > stress.log 2>&1
           code=$?
           set -e
           tail -5 stress.log

@@ -238,6 +238,7 @@ add_executable(kke_tests
     test_shading_rate.cpp
     test_software_bvh.cpp
     test_vulkan_library.cpp
+    test_runtime_folder.cpp
     test_taa.cpp
     test_ground_mist.cpp
     test_volumetric_fog.cpp
@@ -270,8 +271,9 @@ if(ENGINE_ENABLE_LUA)
         target_sources(kke_tests PRIVATE test_server_scripts.cpp)
     endif()
 endif()
+kke_set_program_kind(kke_tests tests) # bin/tests/
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders") # test_gl_device.cpp
+target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
 # Same seed, same run: physics and Lua (docs/DETERMINISM.md).
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     target_sources(kke_tests PRIVATE test_determinism.cpp test_script_terrain_world.cpp)

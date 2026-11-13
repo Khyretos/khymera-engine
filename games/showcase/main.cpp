@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/GameShellModule.h"
@@ -25,11 +26,17 @@
 
 #include "ShowcaseModule.h"
 
+
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 
 // kke_demo: the walkable showcase (see ShowcaseModule.h, docs/ACTION_PLAN.md P1).
-int main() {
+// bin/editor/kke_editor is the same program under the editor's name (a link,
+// a copy on Windows): started by that name it opens with the editor, as
+// KKE_EDITOR=1 does (docs/EDITOR.md). A KKE_EDITOR already set wins.
+int main(int argc, char** argv) {
+    if (argc > 0 && argv[0] && std::strstr(argv[0], "kke_editor")) kke::setEnvironment("KKE_EDITOR", "1", false);
     try {
         kke::Application app("Kreative Kompas Engine - Showcase", 1280, 720);
         // A bright day with fair-weather clouds over the course (assets/moods/clear_day.yaml).

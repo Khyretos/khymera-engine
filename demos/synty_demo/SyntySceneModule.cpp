@@ -1,4 +1,5 @@
 #include "SyntySceneModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -124,7 +125,7 @@ void SyntySceneModule::init(kke::Application& app) {
     // IRagdollPhysics enables ragdolls; Jolt's (RigidBodyModule) is
     // preferred over FEMFX's when both are there.
     m_physics = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &m_searched);
     if (!m_packDir.empty()) m_catalog = kke::AssetCatalog::scan(m_packDir);
     if (m_packDir.empty() || !m_catalog.find("SM_Buildings_Floor_5x5_01")) {

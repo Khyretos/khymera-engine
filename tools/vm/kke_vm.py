@@ -4,7 +4,7 @@
 
     tools/vm/kke_vm.py check [--windows] [--android]
     tools/vm/kke_vm.py windows-prepare [--iso FILE] [--if-needed] [--force]
-    tools/vm/kke_vm.py windows-test --package ZIP --tests EXE --source DIR --out DIR
+    tools/vm/kke_vm.py windows-test --package ZIP --tests DIR --source DIR --out DIR
     tools/vm/kke_vm.py android-test --apk APK --benchmark-apk APK --out DIR
     tools/vm/kke_vm.py summarize --results DIR --out DIR [--fact KEY=VALUE ...]
 
@@ -411,7 +411,7 @@ def ssh(vm, key, command, timeout=600, check=True):
 
 
 def scp_to(vm, key, files, remote="."):
-    run(["scp", *ssh_base(vm.ssh_port, key), "-P", str(vm.ssh_port), *files, f"{WIN_USER}@127.0.0.1:{remote}"], timeout=600)
+    run(["scp", *ssh_base(vm.ssh_port, key), "-P", str(vm.ssh_port), "-r", *files, f"{WIN_USER}@127.0.0.1:{remote}"], timeout=600)
 
 
 def scp_from(vm, key, remote, local):
@@ -618,6 +618,8 @@ def windows_test(args):
     out.mkdir(parents=True)
     package = Path(args.package).resolve()
     tests = Path(args.tests).resolve()
+    if tests.is_file():  # kke_tests.exe given: its folder holds the DLLs it needs
+        tests = tests.parent
     source = Path(args.source).resolve()
     key = d / "id_ed25519"
 
@@ -650,7 +652,7 @@ def windows_test(args):
 
             say("unit tests (kke_tests.exe)")
             try:
-                r = ssh(vm, key, r"cd kke-run\pkg && kke_tests.exe --gtest_brief=1 --gtest_output=json:..\results\kke_tests.json",
+                r = ssh(vm, key, r"cd kke-run\pkg\tests && kke_tests.exe --gtest_brief=1 --gtest_output=json:..\..\results\kke_tests.json",
                         timeout=args.tests_timeout, check=False)
                 (out / "kke_tests.log").write_text(r.stdout + r.stderr)
                 print("\n".join((r.stdout + r.stderr).strip().splitlines()[-15:]))
@@ -848,7 +850,7 @@ def main():
 
     w = sub.add_parser("windows-test", help="unit tests and every demo in the Windows VM")
     w.add_argument("--package", required=True, help="the Windows zip from tools/packaging/package.sh")
-    w.add_argument("--tests", required=True, help="kke_tests.exe from the same build")
+    w.add_argument("--tests", required=True, help="bin/tests from the same build (kke_tests.exe and its DLLs)")
     w.add_argument("--source", default=str(REPO), help="the source tree the build was made from (some tests read it)")
     w.add_argument("--out", required=True, help="folder for the results")
     w.add_argument("--quick", action="store_true", help="kke_benchmark --quick")

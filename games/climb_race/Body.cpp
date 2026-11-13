@@ -5,6 +5,7 @@
 // on its foothold, so what you see is exactly what kke::Climber holds.
 
 #include "ClimbRaceModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
@@ -100,7 +101,7 @@ std::unique_ptr<kke::Climber> ClimbRaceModule::makeClimber(int lane) const {
 
 void ClimbRaceModule::loadCharacter() {
     if (!m_models) return;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     if (file.empty() || !std::filesystem::exists(file)) {

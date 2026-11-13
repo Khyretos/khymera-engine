@@ -153,8 +153,8 @@ so a replay on a slower or faster machine runs the same ticks.
 A record-and-check run from a script (developer builds):
 
 ```sh
-KKE_REPLAY_SAVE=run.kkereplay ./sandbox              # play, quit: the replay is saved
-KKE_REPLAY=run.kkereplay ./sandbox                   # plays it back; the log ends with
+KKE_REPLAY_SAVE=run.kkereplay ./games/sandbox              # play, quit: the replay is saved
+KKE_REPLAY=run.kkereplay ./games/sandbox                   # plays it back; the log ends with
                                                      # "replay result: N of N ... all matched"
 ```
 
@@ -208,7 +208,7 @@ replay.claim("score", 1200)   -- true, or false and the reason
   verifies; the state checks only catch inputs that change the game.
 
 ```sh
-KKE_REPLAY=run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./racing
+KKE_REPLAY=run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./games/racing
 ```
 
 Verify mode plays the replay as fast as it can (no frame cap, no vsync, and
@@ -248,8 +248,8 @@ online race verifies like any other (`KKE_REPLAY_VERIFY`). Nobody else has
 to be online.
 
 ```sh
-KKE_NET=join:192.168.1.20 KKE_REPLAY_SAVE=race.kkereplay ./racing   # race online, quit
-KKE_REPLAY=race.kkereplay KKE_REPLAY_VERIFY=verdict.json ./racing   # alone, no network
+KKE_NET=join:192.168.1.20 KKE_REPLAY_SAVE=race.kkereplay ./games/racing   # race online, quit
+KKE_REPLAY=race.kkereplay KKE_REPLAY_VERIFY=verdict.json ./games/racing   # alone, no network
 ```
 
 It works for both kinds of online game:

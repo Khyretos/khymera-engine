@@ -23,7 +23,7 @@ look-at, then physics on top.
 
 ```sh
 cmake --build build --target procedural_demo
-cd build/bin && ./procedural_demo
+cd build/bin && ./demos/procedural_demo
 ```
 
 The executable is `procedural_demo` ([CMakeLists.txt](CMakeLists.txt)).

@@ -1,6 +1,7 @@
 // The ship classes and their art (Ships.h).
 
 #include "Ships.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -85,7 +86,7 @@ void ShipArtLibrary::load(kke::Application& app, kke::ModelModule* models) {
     m_art.clear();
     m_art.resize(kClasses.size());
     auto log = kke::log::get("SeaDemo");
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::vector<std::string> searched;
     const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &searched);
     if (!folder.empty()) {

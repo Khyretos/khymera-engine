@@ -33,7 +33,7 @@ coloured block of the right size, and the game plays the same.
 
 ```
 cmake --build build --target racing
-./build/bin/racing
+./build/bin/games/racing
 ```
 
 The start menu opens on the grid. Press **A** (or Enter) to join, pick a

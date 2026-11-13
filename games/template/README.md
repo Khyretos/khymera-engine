@@ -25,9 +25,9 @@ are on, which they are by default:
 
 ```sh
 cmake --workflow --preset default
-cd build/bin && ./starter_game
-KKE_SKIP_INTRO=1 ./starter_game       # skip the engine's logo intro
-KKE_MOOD=night ./starter_game         # try another mood without editing
+cd build/bin && ./games/starter_game
+KKE_SKIP_INTRO=1 ./games/starter_game       # skip the engine's logo intro
+KKE_MOOD=night ./games/starter_game         # try another mood without editing
 ```
 
 To make your own game from it (from the repository root):
@@ -35,7 +35,7 @@ To make your own game from it (from the repository root):
 ```sh
 tools/new_game my_game     # copies this folder to games/my_game
 cmake --build build
-cd build/bin && ./my_game
+cd build/bin && ./games/my_game
 ```
 
 To check it without looking at it (a script error fails it):
@@ -118,7 +118,7 @@ target_compile_definitions(${GAME_NAME} PRIVATE
 
 main.cpp uses the source folder when it exists (you are developing: edit
 the file in `games/<name>/scripts/` and the running game sees it) and the
-copy next to the executable otherwise (a game you shipped). The build
+copy in the runtime folder otherwise (a game you shipped). The build
 copies every file in `scripts/` there. `KKE_SCRIPTS_DIR=<folder>`
 overrides both (this is how `tools/docs_site/run_recipes.py` runs each
 recipe in its own folder).
@@ -242,8 +242,8 @@ and crates), so bumping them makes the right sound. A `hook.Add("Init",
   2026-09-28: "replace all the cubes"). `PlayerBody` is one small file to
   swap for your own character; the block stays as the fallback.
 - **Scripts from the source folder while developing.** Saving the file you
-  are editing is enough; no copy step, no rebuild. The copy next to the
-  executable is the fallback for a shipped game.
+  are editing is enough; no copy step, no rebuild. The copy in the
+  runtime folder is the fallback for a shipped game.
 - **The standard character actions.** `defineCharacterActions` gives
   keyboard, mouse and controller bindings in one call, rebindable by the
   player, instead of each game inventing its own.
@@ -289,14 +289,14 @@ No Synty packs and no sound files: the level is boxes made in Lua and
 sounds are synthesised. The body is the mannequin from
 `assets/animations/UAL1_Standard.fbx` (Quaternius, CC0), which the engine
 copies next to every game. The
-build copies the Noto Sans fonts (`assets/fonts/`) and the shaders next to
-the executable for the UI.
+build copies the Noto Sans fonts (`assets/fonts/`) and the shaders to
+the runtime folder (`bin/runtime/`) for the UI.
 
 ## Make a game like this
 
 1. `tools/new_game my_game` (lower-case letters, digits and `_`, starting
    with a letter; names the engine already uses are refused), then
-   `cmake --build build` and `cd build/bin && ./my_game`.
+   `cmake --build build` and `cd build/bin && ./games/my_game`.
 2. Change the level in `games/my_game/scripts/game.lua` while the game
    runs. Start with the tutorials:
    [Make your own game](../../docs/tutorials/getting-started.md), then
@@ -313,7 +313,7 @@ the executable for the UI.
 Pitfalls:
 
 - New files in `scripts/` are picked up by the running game, but the copy
-  next to the executable only updates when you build (CMake's file glob
+  in the runtime folder only updates when you build (CMake's file glob
   re-runs then).
 - Scripts must build their level at the top level of the file (or in
   hooks) so that a reload can release and rebuild it; keep state you want
@@ -332,5 +332,5 @@ Pitfalls:
 | [PlayerBody.h](PlayerBody.h), [PlayerBody.cpp](PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `kke::CharacterIk` |
 | [scripts/game.lua](scripts/game.lua) | The level and the rules |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what this game is for (delete it when you like) |
-| [CMakeLists.txt](CMakeLists.txt) | The executable (`GAME_NAME`), the script paths, files copied next to it |
+| [CMakeLists.txt](CMakeLists.txt) | The executable (`GAME_NAME`), the script paths, the files copied to the runtime folder |
 | [game.json](game.json) | The marketplace listing: id, title, description, tags, modules |

@@ -131,7 +131,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/kke_tests --gtest_brief=1
+        run: ./build/bin/tests/kke_tests --gtest_brief=1
 
       - name: Package
         run: tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip
@@ -149,9 +149,10 @@ jobs:
           cd "$RUNNER_TEMP"
           failed=0
           for demo in kke_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox synty_demo audio_demo; do
-            [ -x "$pkg/$demo" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
+            exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"
+            [ -x "$exe" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 timeout 8 "$pkg/$demo" > "run_$demo.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qi "Fatal error" "run_$demo.log"; then
@@ -221,8 +222,8 @@ jobs:
           export WINEDEBUG=-all WINEPREFIX="$RUNNER_TEMP/wine"
           mkdir -p "$RUNNER_TEMP/pkg" && unzip -q dist/kk-engine-*-windows-x86_64.zip -d "$RUNNER_TEMP/pkg"
           pkg=$(ls -d "$RUNNER_TEMP"/pkg/*/ | head -1)
-          cp build/bin/kke_tests.exe "$pkg"
-          cd "$pkg" && wine64 ./kke_tests.exe --gtest_brief=1
+          mkdir -p "$pkg/tests" && cp build/bin/tests/* "$pkg/tests/"
+          cd "$pkg" && wine64 ./tests/kke_tests.exe --gtest_brief=1
 
   # The demos APK and the benchmark APK for Android phones
   # (docs/ANDROID.md), signed with the

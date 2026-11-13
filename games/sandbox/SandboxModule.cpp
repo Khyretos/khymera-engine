@@ -1,4 +1,5 @@
 #include "SandboxModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Breakables.h"
@@ -145,7 +146,7 @@ void SandboxModule::init(kke::Application& app) {
     // Blocks from files: the sandbox's own (play_blocks/ next to it), then
     // a game's (its blocks/), each replacing a block of the same id.
     {
-        const char* exeDir = SDL_GetBasePath();
+        const char* exeDir = kke::runtimeBasePath();
         loadBlockFiles((std::filesystem::path(exeDir ? exeDir : "") / "play_blocks").string());
         if (const char* extra = kke::dev::env("KKE_SANDBOX_BLOCKS"); extra && *extra) loadBlockFiles(extra);
         if (!m_gameFolder.empty()) loadBlockFiles((std::filesystem::path(m_gameFolder) / "blocks").string());
@@ -161,7 +162,7 @@ void SandboxModule::init(kke::Application& app) {
     m_gamepadSubsystem = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
     if (!m_gamepadSubsystem) kke::log::get(name())->warn("no gamepad support: {}", SDL_GetError());
     if (const char* replay = std::getenv("KKE_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &m_searched);
     if (!folder.empty() || !m_gameFolder.empty()) openAssetFolder(folder);
     else kke::log::get(name())->info("no asset folder found - the Assets panel lists where it looked and takes a path");

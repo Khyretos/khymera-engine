@@ -8,7 +8,7 @@
 //   kke_bench --quick             fewer repeats (smoke run, CI on PRs)
 //   kke_bench --filter rigid      only cases whose name contains "rigid"
 //   kke_bench --list              print the cases and exit
-//   kke_bench --out DIR           report directory (default: $KKE_BENCH_DIR, else "benchmark")
+//   kke_bench --out DIR           report directory (default: $KKE_BENCH_DIR, else runtime/benchmark/)
 //
 // Every case runs single-threaded on purpose: the numbers track the
 // code, not the runner's core count, so a change in them means the code
@@ -36,6 +36,7 @@
 #include "kke/MpmWater.h"
 #include "kke/ParticleFluid.h"
 #include "kke/ResourceGovernor.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/RigidWorld2D.h"
 #include "kke/TaskPool.h"
 #include "kke/VoronoiFracture.h"
@@ -62,6 +63,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -1018,7 +1020,12 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    if (outDir.empty()) outDir = "benchmark";
+    // With the games' reports in the runtime folder (bin/runtime/benchmark/),
+    // not in bin/benchmark/, which is kke_benchmark's own folder and ships.
+    if (outDir.empty()) {
+        const char* base = kke::runtimeBasePath();
+        outDir = base ? (std::filesystem::path(reinterpret_cast<const char8_t*>(base)) / "benchmark").string() : std::string("benchmark");
+    }
 
     const std::vector<Case> cases = makeCases();
     if (list) {

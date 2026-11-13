@@ -4,6 +4,7 @@
 // any art pack).
 
 #include "FlyingModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AssetCatalog.h"
 #include "kke/Log.h"
@@ -276,7 +277,7 @@ void FlyingModule::buildRings() {
 void FlyingModule::loadTownArt() {
     if (!m_models || m_townArtTried) return;
     m_townArtTried = true;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", nullptr);
     if (folder.empty()) return;
     kke::CatalogScanOptions scan;

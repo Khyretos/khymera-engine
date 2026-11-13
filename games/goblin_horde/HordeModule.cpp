@@ -3,6 +3,7 @@
 // headless report. See HordeModule.h and README.md.
 
 #include "HordeModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/DataFile.h"
@@ -142,7 +143,7 @@ void HordeModule::init(kke::Application& app) {
 
     {
         // The minds (data/goblin.yml or .json).
-        const char* base = SDL_GetBasePath();
+        const char* base = kke::runtimeBasePath();
         std::string error;
         if (m_ai.loadSpecies(std::string(base ? base : "") + "data/goblin.yml", &error) == 0)
             kke::log::get(name())->error("data/goblin.yml: {} (goblins will stand still)", error);
@@ -243,7 +244,7 @@ void HordeModule::defineActions() {
 
 void HordeModule::loadData() {
     auto log = kke::log::get(name());
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = std::string(base ? base : "") + "data/";
     auto read = [&](const char* file, auto&& apply) {
         nlohmann::json j;

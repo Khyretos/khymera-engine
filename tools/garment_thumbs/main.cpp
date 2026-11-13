@@ -6,7 +6,7 @@
 // lit from the upper left, in its own colour, on a transparent ground. A
 // small software rasteriser (no GPU, so it runs in CI and gives the same
 // picture everywhere). Re-run it when the wardrobe changes:
-//   build/bin/kke_garment_thumbs assets/humans/makehuman.kkhpack assets/ui/character_creator/thumbs
+//   build/bin/tools/kke_garment_thumbs assets/humans/makehuman.kkhpack assets/ui/character_creator/thumbs
 #include "kke/Human.h"
 #include "kke/HumanClothes.h"
 #include "kke/HumanPack.h"

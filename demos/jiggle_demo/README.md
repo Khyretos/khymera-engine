@@ -45,9 +45,9 @@ default). The jelly scene needs no files. The body scene needs
 ```bash
 cmake --build build --target jiggle_demo
 cd build/bin
-./jiggle_demo
-KKE_SKIP_INTRO=1 ./jiggle_demo                 # skip the logo intro
-KKE_JIGGLE_SCENE=body KKE_JIGGLE_TWIN=1 ./jiggle_demo
+./demos/jiggle_demo
+KKE_SKIP_INTRO=1 ./demos/jiggle_demo                 # skip the logo intro
+KKE_JIGGLE_SCENE=body KKE_JIGGLE_TWIN=1 ./demos/jiggle_demo
 ```
 
 | Variable | Effect |

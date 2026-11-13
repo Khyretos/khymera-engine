@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
 #include "kke/AssetCatalog.h"
@@ -46,7 +47,7 @@ PlayerBody::~PlayerBody() = default;
 
 bool PlayerBody::load(kke::ModelModule& models) {
     m_models = &models;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string exeDir = base ? base : "";
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exeDir);
     const std::filesystem::path file = dir.empty() ? std::filesystem::path() : std::filesystem::path(dir) / "UAL1_Standard.fbx";

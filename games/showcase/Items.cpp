@@ -15,6 +15,7 @@
 // boxes, cylinders and spheres, with its grip at the origin.
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 
 #include "kke/Application.h"
@@ -50,7 +51,7 @@ const glm::vec3 kSteel(0.62f, 0.64f, 0.68f), kGunMetal(0.18f, 0.19f, 0.21f), kWo
 } // namespace
 
 void ShowcaseModule::loadItems() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "data/items.json";
     nlohmann::json data;
     std::string error;

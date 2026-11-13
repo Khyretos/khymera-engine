@@ -60,8 +60,17 @@ def tool(name):
     sys.exit(f"{name} not found (it comes with clang: apt install llvm)")
 
 
+def program(bindir, name):
+    """bin/<kind>/<name> in a desktop build (docs/WHERE_IS_WHAT.md), bin/<name> in a flat one."""
+    for kind in ("tests", "games", "demos", "editor", "tools", ""):
+        path = os.path.join(bindir, kind, name)
+        if os.path.isfile(path):
+            return path
+    return os.path.join(bindir, "games", name)
+
+
 def run_tests(bindir, profdir, gtest_filter):
-    exe = os.path.join(bindir, "kke_tests")
+    exe = program(bindir, "kke_tests")
     if not os.path.exists(exe):
         sys.exit(f"{exe} not built: cmake --build <build> --target kke_tests")
     env = dict(os.environ)
@@ -81,7 +90,7 @@ def run_tests(bindir, profdir, gtest_filter):
 def run_demo(bindir, profdir, demo, seconds):
     """Runs a game for `seconds` of fixed 60 Hz frames. It must quit by itself: a profile is only
     written when the process exits normally, never when it is killed."""
-    exe = os.path.join(bindir, demo)
+    exe = program(bindir, demo)
     env = dict(os.environ)
     env["LLVM_PROFILE_FILE"] = os.path.join(profdir, f"{demo}-%p-%m.profraw")
     env.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
@@ -110,7 +119,7 @@ def run_recipes(bindir, profdir):
     r = subprocess.run([sys.executable, tool_path, "--bin", bindir, "--recipes-only", "--seconds", "45"], env=env)
     if r.returncode:
         print(f"run_recipes.py exited with {r.returncode}: the report still counts what ran", file=sys.stderr)
-    return [os.path.join(bindir, g) for g in ("starter_game", "cookbook") if os.path.isfile(os.path.join(bindir, g))]
+    return [program(bindir, g) for g in ("starter_game", "cookbook") if os.path.isfile(program(bindir, g))]
 
 
 def main():
@@ -131,7 +140,7 @@ def main():
     os.makedirs(profdir, exist_ok=True)
     profdata, cov = tool("llvm-profdata"), tool("llvm-cov")
 
-    objects = [os.path.join(bindir, "kke_tests")]
+    objects = [program(bindir, "kke_tests")]
     rc = 0
     if not a.no_run:
         for f in glob.glob(os.path.join(profdir, "*.profraw")):
@@ -142,9 +151,9 @@ def main():
         if a.recipes:
             objects += run_recipes(bindir, profdir)
     else:
-        objects += [os.path.join(bindir, d) for d in a.demo]
+        objects += [program(bindir, d) for d in a.demo]
     # The engine is a shared library: its counters live in libkke_engine.so.
-    for lib in sorted(glob.glob(os.path.join(bindir, "libkke_*.so"))):
+    for lib in sorted(glob.glob(os.path.join(bindir, "lib", "libkke_*.so")) + glob.glob(os.path.join(bindir, "libkke_*.so"))):
         objects.append(lib)
     raws = glob.glob(os.path.join(profdir, "*.profraw"))
     if not raws:

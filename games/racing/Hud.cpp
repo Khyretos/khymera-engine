@@ -4,6 +4,7 @@
 // winner and the results in the middle; the controls along the bottom.
 
 #include "RacingModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Log.h"
 #include "kke/Viewports.h"
@@ -113,7 +114,7 @@ void RacingModule::buildHud() {
     c.Bind("setup_bar", &m_hud.setupBar);
     m_hudModel = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/racing_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

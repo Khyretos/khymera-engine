@@ -8,6 +8,7 @@
 // you spawned and put the whole world back.
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 
 #include "kke/Application.h"
@@ -102,7 +103,7 @@ void ShowcaseModule::buildSpawnMenu() {
         h.DirtyVariable("sel");
     });
     m_spawnModel = c.GetModelHandle();
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string root = std::string(base ? base : "") + "ui/";
     m_spawnDoc = ctx->LoadDocument(root + "showcase_spawn.rml");
     if (!m_spawnDoc) {

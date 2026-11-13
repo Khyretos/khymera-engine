@@ -13,6 +13,7 @@
 // Tab, Backspace or Esc closes it (or first puts back what you're moving).
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Index.h"
@@ -180,7 +181,7 @@ void ShowcaseModule::buildInventoryScreen() {
     });
     c.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { openInventory(false); });
     m_invModel = c.GetModelHandle();
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string root = std::string(base ? base : "") + "ui/";
     m_invDoc = ctx->LoadDocument(root + "showcase_inventory.rml");
     if (!m_invDoc) {

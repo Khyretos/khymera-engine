@@ -15,7 +15,7 @@ again every time you change it. Every recipe has a download link, and
 works in the starter game's level as it is.
 
 Some recipes are **C++**, in the cookbook game (`games/cookbook`, run it
-as `./cookbook` from `build/bin`). It is the starter game plus every common
+as `./games/cookbook` from `build/bin`). It is the starter game plus every common
 camera and an animated mannequin; the pages quote its code.
 
 The chapters go from simplest to most involved:

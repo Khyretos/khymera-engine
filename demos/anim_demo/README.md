@@ -37,9 +37,9 @@ tentacles play (the panel says so).
 ```bash
 cmake --build build --target anim_demo
 cd build/bin
-./anim_demo
-KKE_ANIM_REST=1 ./anim_demo                       # everyone in the clips' rest pose
-KKE_ANIM_MOVE=0,1 KKE_ANIM_CIRCLE=8 ./anim_demo   # walk in circles by itself
+./demos/anim_demo
+KKE_ANIM_REST=1 ./demos/anim_demo                       # everyone in the clips' rest pose
+KKE_ANIM_MOVE=0,1 KKE_ANIM_CIRCLE=8 ./demos/anim_demo   # walk in circles by itself
 ```
 
 | Variable | Effect |

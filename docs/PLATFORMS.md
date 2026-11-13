@@ -69,7 +69,7 @@ desktop ones.
 
 In order of priority:
 
-1. `KKE_TARGET=steam-deck ./my_game`: try any target on your own PC. Great
+1. `KKE_TARGET=steam-deck ./games/my_game`: try any target on your own PC. Great
    for checking that your UI is readable at Steam Deck size.
 2. A build preset: `cmake --preset steam-deck` compiles with
    `KKE_DEFAULT_TARGET=steam-deck`, so that build starts as a Steam Deck.

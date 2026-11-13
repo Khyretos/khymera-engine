@@ -24,9 +24,9 @@ no asset pack.
 ```bash
 cmake --build build --target particles_demo
 cd build/bin
-./particles_demo
-KKE_PARTICLES_EFFECT=explosion ./particles_demo   # start with one effect
-KKE_PARTICLES_ALL=1 ./particles_demo              # start with all at once
+./demos/particles_demo
+KKE_PARTICLES_EFFECT=explosion ./demos/particles_demo   # start with one effect
+KKE_PARTICLES_ALL=1 ./demos/particles_demo              # start with all at once
 ```
 
 | Variable | Effect |

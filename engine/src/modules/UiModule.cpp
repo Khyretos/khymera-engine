@@ -1,4 +1,5 @@
 #include "kke/modules/UiModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "../TouchOverlay.h"
 #include "kke/Accessibility.h"
@@ -433,7 +434,7 @@ public:
         dimensions = Rml::Vector2i(1, 1);
         std::string path = source;
         if (isSpriteReference(source)) {
-            const char* base = SDL_GetBasePath();
+            const char* base = kke::runtimeBasePath();
             path = resolveSprite(source, base ? base : "");
             if (path.empty()) {
                 log::get("UI")->warn("GL tier: no sprite '{}' in the sprite folder (assets/sprites or KKE_SPRITES_DIR)", source.substr(7));

@@ -9,7 +9,11 @@ Release with ready-to-run builds of the engine's demos:
 | `kk-engine-<version>-linux-x86_64.tar.gz` | Linux, 64-bit, glibc 2.39+ (Ubuntu 24.04, Debian 13, Fedora 40 or newer) |
 
 Each archive has a `.sha256` next to it. Unpack it anywhere and start
-`kke_demo` (double-click on Windows). `benchmark/kke_benchmark` plays every
+`./kke` (Linux), or double-click `games\kke_demo.exe` (the showcase) or
+`editor\kke_editor.exe` (the editor) on Windows. The folders are the same
+as in a build ([WHERE_IS_WHAT.md](WHERE_IS_WHAT.md)): `editor/`, `games/`,
+`demos/`, `tools/`, `benchmark/`, and `runtime/` with what they read.
+`benchmark/kke_benchmark` plays every
 demo by itself and writes one results file to send back
 ([BENCHMARKS.md](BENCHMARKS.md#benchmark-for-everyone-kke_benchmark)). Both need a CPU with AVX2 and a Vulkan
 1.3 GPU driver. README.txt inside the archive says the same for players.
@@ -81,9 +85,9 @@ sort and leaves nothing for the compiler to doubt.
 
 ## What goes in a package
 
-Everything CMake puts in `bin/` (demos, tools, compiled shaders, fonts,
-branding, game manifests) except the unit-test binary, logs, `imgui.ini` and
-link by-products, plus `README.txt`, `LICENSE.txt` and
+Everything CMake puts in `bin/` (the program folders, `runtime/` with the
+compiled shaders, fonts, branding and game manifests, the `kke` launcher)
+except `tests/`, saves, logs, `imgui.ini`, the art cooker and link by-products, plus `README.txt`, `LICENSE.txt` and
 `THIRD_PARTY_LICENSES.txt` (the licence of every bundled library, collected
 by `tools/packaging/third_party_licenses.sh` from the build's `_deps/`,
 `third_party/FEMFX`, the fonts, `third_party/LICENSES/` and, on Windows, the MinGW-w64
@@ -98,12 +102,16 @@ show their "assets not found" screen in a download.
 ## Running from any folder
 
 Games open shaders, fonts and manifests by relative path. When the working
-directory has no compiled shaders (`engine/shaders/*.spv`) but the executable's
-folder does (the repository root's `engine/shaders/` holds only the GLSL sources),
-`kke::Application` switches to the executable's folder before anything is
-loaded (engine/src/Application.cpp, `enterRuntimeDirectory`), and logs that
-it did. So `./build/bin/kke_demo` from the repository root, a desktop
-launcher, or a file manager's double-click all work.
+directory has no compiled shaders (`shaders/*.spv`), `kke::Application`
+switches to the runtime folder before anything is loaded and logs that it
+did (engine/src/Application.cpp, `enterRuntimeDirectory`). The runtime folder
+is `runtime/` next to the program's kind folder (`bin/games/kke_demo` uses
+`bin/runtime/`), or the program's own folder in a flat build (web, Android)
+(engine/src/RuntimeFolder.cpp). Path settings given as relative paths
+(`KKE_ASSETS_DIR=../packs`, `KKE_INPUT_RECORD=run.tape`) are made absolute first,
+from the folder you started in, so they still mean what you typed. So
+`./build/bin/games/kke_demo` from the repository root, `./kke editor`, a
+desktop launcher, or a file manager's double-click all work.
 
 ## Not done yet
 

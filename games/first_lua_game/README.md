@@ -15,7 +15,7 @@ scoring from an engine event, a results screen and a saved best score.
 ## Run it
 
 The two files in `scripts/` are not a game of their own: they are copied
-into kke_demo's `bin/scripts/` folder by
+into kke_demo's `bin/runtime/scripts/` folder by
 [games/showcase/CMakeLists.txt](../showcase/CMakeLists.txt) (when
 `ENGINE_ENABLE_LUA` is on), and kke_demo's `ScriptModule` runs every
 script there.
@@ -29,15 +29,15 @@ starting a round.
 
 ```sh
 cmake --workflow --preset everything
-cd build/bin && ./kke_demo
-KKE_SKIP_INTRO=1 ./kke_demo       # skip the engine's logo intro
+cd build/bin && ./games/kke_demo
+KKE_SKIP_INTRO=1 ./games/kke_demo       # skip the engine's logo intro
 ```
 
 To change the game while it runs, point the demo at this folder (kke_demo's
 own `toys.lua` is then not loaded):
 
 ```sh
-KKE_SCRIPTS_DIR=<repo>/games/first_lua_game/scripts ./kke_demo
+KKE_SCRIPTS_DIR=<repo>/games/first_lua_game/scripts ./games/kke_demo
 ```
 
 Edit `targets.lua`, save, and it reloads by itself.

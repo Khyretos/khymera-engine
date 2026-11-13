@@ -109,6 +109,14 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
         width = static_cast<uint32_t>(m_pin.width);
         height = static_cast<uint32_t>(m_pin.height);
     }
+    // Who the program is, before SDL_Init: on Wayland the compositor takes the
+    // taskbar icon and name from the desktop entry whose name matches this
+    // identifier (com.kreativekompas.kke.desktop, which `./kke install-icon`
+    // writes, docs/EDITOR.md "The icon"). Wayland ignores SDL_SetWindowIcon
+    // without xdg-toplevel-icon, so without the entry the icon is SDL's
+    // default. A game that set its own identifier, or SDL_APP_ID, keeps it.
+    if (!SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING))
+        SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, kAppIdentifier);
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }

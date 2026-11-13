@@ -9,7 +9,7 @@ same scene.
 - Format and placement rules: `engine/include/kke/SceneFile.h`.
 - Loading (render + collision): `engine/include/kke/SceneLoader.h`.
 - In `kke_demo`: the **Scenes** panel has a Go button per scene and "Back to
-  the course". `KKE_SCENE=town_block ./kke_demo` starts in one.
+  the course". `KKE_SCENE=town_block ./games/kke_demo` starts in one.
   `KKE_DEMO_AUTOPILOT=1` sprints from the spawn toward -Z and vaults or
   climbs whatever is in the way.
 - Building one: the sandbox (`games/sandbox`, HISTORY.md "Sandbox") saves
@@ -35,7 +35,7 @@ A game folder (`games/<game>/`, made by `tools/new_game`) can hold its own
 - `assets/scenes/`: `*.scene.json` files. `scene.list()` and `scene.load(name)`
   look here first, then in the shared `assets/scenes/` folder.
 
-Both are copied next to the executable with the scripts (the template's
+Both are copied to the runtime folder (`bin/runtime/`) with the scripts (the template's
 CMakeLists.txt), so a shipped game finds them too. While you develop they
 are read from the game's source folder.
 
@@ -44,8 +44,8 @@ are read from the game's source folder.
 The sandbox's Build mode is the level editor for any game. Give it the
 game's folder, and optionally a level name (default `level`):
 
-    ./build/bin/sandbox games/my_game          # games/my_game/scenes/level.scene.json
-    ./build/bin/sandbox games/my_game arena    # games/my_game/scenes/arena.scene.json
+    ./build/bin/games/sandbox games/my_game          # games/my_game/scenes/level.scene.json
+    ./build/bin/games/sandbox games/my_game arena    # games/my_game/scenes/arena.scene.json
 
 It opens in Build mode with the game's own `models/` in the Assets
 panel (next to any installed packs) and loads the level if it exists.

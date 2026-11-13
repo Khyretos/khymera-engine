@@ -4,6 +4,7 @@
 // path through the ball, so every shot meets the ball where it is.
 
 #include "Body.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
 #include "kke/KnownPacks.h"
@@ -192,7 +193,7 @@ void Rig::makeRacketItem() {
 }
 
 bool Rig::load(kke::ModelModule& models) {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string ual1 = dir.empty() ? std::string() : (fs::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;
@@ -253,7 +254,7 @@ bool Rig::load(kke::ModelModule& models) {
 }
 
 bool Rig::loadRacket(kke::ModelModule& models) {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR" }, base ? base : "");
     if (dir.empty()) return false;
     std::string fbx, atlas;

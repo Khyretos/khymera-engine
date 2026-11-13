@@ -81,7 +81,9 @@ def main():
 
     # The game runs in its own folder: a path given here means this one.
     args.arg = [str(pathlib.Path(a).resolve()) if pathlib.Path(a).exists() else a for a in args.arg]
-    binary = pathlib.Path(args.bin) / args.game
+    # bin/games/ or bin/demos/ in a desktop build, bin/ itself in a flat one (docs/WHERE_IS_WHAT.md).
+    binary = next((pathlib.Path(args.bin) / k / args.game for k in ("games", "demos", "editor", "tools", "")
+                   if (pathlib.Path(args.bin) / k / args.game).exists()), pathlib.Path(args.bin) / "games" / args.game)
     if not binary.exists():
         sys.exit(f"check_game: {binary} not found; build it first: cmake --build build --target {args.game}")
 
@@ -183,7 +185,9 @@ def main():
         if not path.exists():
             errors.append(f"screenshot {path.name} was not taken")
     if args.expect and shot_files and all(p.exists() for p in shot_files):
-        tool = pathlib.Path(args.bin) / "kke_imgdiff"
+        tool = pathlib.Path(args.bin) / "tools" / "kke_imgdiff"
+        if not tool.exists():
+            tool = pathlib.Path(args.bin) / "kke_imgdiff"  # a flat bin/
         if not tool.exists():
             errors.append(f"{tool} not found: cmake --build build --target kke_imgdiff")
         for path in shot_files:

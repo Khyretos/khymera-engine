@@ -46,9 +46,9 @@ cmake --workflow --preset everything          # FEMFX, GPU profiler, Lua; build/
 cmake -B build -G Ninja -DKKE_ENABLE_FEMFX=ON && cmake --build build --target physics_demo
 
 cd build/bin
-./physics_demo
-KKE_SKIP_INTRO=1 ./physics_demo                    # skip the logo intro
-KKE_PHYSICS_SCENES=breaktest ./physics_demo        # start with a scene already spawned
+./demos/physics_demo
+KKE_SKIP_INTRO=1 ./demos/physics_demo                    # skip the logo intro
+KKE_PHYSICS_SCENES=breaktest ./demos/physics_demo        # start with a scene already spawned
 ```
 
 | Variable | Effect | Read in |

@@ -10,9 +10,9 @@ tools/bake --assets ~/Synty    # private, with your Synty art cooked in, for fri
 
 | File in `dist/` | For | What people do with it |
 |---|---|---|
-| `kk-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./kke_demo` (or `./benchmark/kke_benchmark`) |
+| `kk-engine-<name>-linux-x86_64.tar.gz` | Linux PCs, Steam Deck | Unpack, run `./games/kke_demo` (or `./benchmark/kke_benchmark`) |
 | `kk-engine-<name>-x86_64.AppImage` | Linux PCs, Steam Deck | One file: mark it executable and double-click it |
-| `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `kke_demo.exe` |
+| `kk-engine-<name>-windows-x86_64.zip` | Windows 10/11 | Extract, double-click `games\kke_demo.exe` |
 | `kk-engine-demos-<name>-android-arm64.apk` | Android phones | Install, pick a demo from the list |
 | `kk-engine-benchmark-<name>-android-arm64.apk` | Android phones | Install, open **KKE Benchmark**, press Start |
 
@@ -111,7 +111,7 @@ anyway. [DEPENDENCIES.md](DEPENDENCIES.md#things-to-watch) has its licences.
 | `Docker isn't running or your user may not use it` | *Once: Docker* above, then log out and in |
 | `permission denied` deleting `dist/...` or `build-docker/...` | Left over from a bake before this command existed: `sudo rm -rf dist build-docker` once |
 | `there is no screen here (no DISPLAY)` | A private bake records the art on your screen: run it from a terminal on your desktop, or add `--all-art` |
-| `the recording run opened no art` | `--assets` must be the folder that holds the pack folders; `dist/linux/kke_assets ~/Synty` shows what is found |
+| `the recording run opened no art` | `--assets` must be the folder that holds the pack folders; `dist/linux/tools/kke_assets ~/Synty` shows what is found |
 | `refusing to package paid/third-party art` | Raw art got into a build folder: the message names the file |
 | A build step fails | The error above the `=== bake:` line it stopped at says which platform; fix that and run the same command again (finished builds are reused) |
 

@@ -38,9 +38,9 @@ when `KKE_ENABLE_JOLT` is on, which is the default.
 ```bash
 cmake --build build --target cloth_demo
 cd build/bin
-./cloth_demo
-KKE_SKIP_INTRO=1 KKE_CLOTH_SCENE=hair ./cloth_demo       # straight to the hair
-KKE_BENCHMARK=1 ./cloth_demo                              # tours every scene and records frame times
+./demos/cloth_demo
+KKE_SKIP_INTRO=1 KKE_CLOTH_SCENE=hair ./demos/cloth_demo       # straight to the hair
+KKE_BENCHMARK=1 ./demos/cloth_demo                              # tours every scene and records frame times
 ```
 
 | Variable | Effect |

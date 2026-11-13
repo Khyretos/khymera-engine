@@ -142,7 +142,7 @@ All three are developer switches: shipping builds ignore them.
 
 ```sh
 cd build/bin
-KKE_SKIP_INTRO=1 KKE_VIRTUAL_INPUT=pad,pad,pad KKE_LOBBY_JOIN=2 KKE_VIRTUAL_INPUT_LATE=12:pad ./climb_race
+KKE_SKIP_INTRO=1 KKE_VIRTUAL_INPUT=pad,pad,pad KKE_LOBBY_JOIN=2 KKE_VIRTUAL_INPUT_LATE=12:pad ./games/climb_race
 ```
 
 shows the Climb Race menu with three players, and the toast twelve

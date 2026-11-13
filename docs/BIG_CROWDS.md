@@ -130,7 +130,7 @@ there to find the limit.
 ## Benchmark
 
 ```sh
-KKE_CROWD_BENCH=crowd_bench.csv ./crowd_demo
+KKE_CROWD_BENCH=crowd_bench.csv ./demos/crowd_demo
 ```
 
 runs the town at 1000 to 20,000 people and the plane at 10,000 to two

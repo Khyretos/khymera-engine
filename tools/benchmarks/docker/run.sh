@@ -16,7 +16,7 @@ run)
 	profile="${KKE_PROFILE:-custom}"
 	out="/src/benchmark/$profile"
 	mkdir -p "$out"
-	[ -x "$BUILD/bin/kke_bench" ] || {
+	[ -x "$BUILD/bin/tools/kke_bench" ] || {
 		echo "no build in $BUILD: run the 'build' service first"
 		exit 1
 	}
@@ -26,13 +26,13 @@ run)
 	echo "== profile $profile: $(nproc) core(s), $mem memory limit, VRAM budget ${KKE_VRAM_BUDGET_MB:-none}"
 	vulkaninfo --summary 2>/dev/null | grep -E "deviceName|driverName" || true
 
-	"$BUILD/bin/kke_bench" --out "$out"
+	"$BUILD/bin/tools/kke_bench" --out "$out"
 
 	cd "$BUILD/bin"
-	rm -f imgui.ini
+	rm -f runtime/imgui.ini
 	set +e
 	KKE_SKIP_INTRO=1 KKE_AUDIO=off KKE_STRESS_TEST=1 KKE_BENCH_DIR="$out" SDL_VIDEODRIVER=x11 \
-		xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./kke_demo >"$out/stress_run.log" 2>&1
+		xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./games/kke_demo >"$out/stress_run.log" 2>&1
 	code=$?
 	set -e
 	grep "STRESS RESULT" "$out/stress_run.log" || {

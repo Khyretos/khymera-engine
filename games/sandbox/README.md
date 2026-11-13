@@ -48,7 +48,7 @@ built in every configuration (the root `CMakeLists.txt` adds
 
 ```sh
 cmake --preset default && cmake --build --preset default
-cd build/bin && KKE_SKIP_INTRO=1 ./sandbox
+cd build/bin && KKE_SKIP_INTRO=1 ./games/sandbox
 ```
 
 What each build option changes:

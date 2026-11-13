@@ -219,7 +219,7 @@ def main():
     args = ap.parse_args()
     if args.quick:
         args.biomes, args.seconds = "1", 8
-    binary = pathlib.Path(args.bin) / "biomes"
+    binary = pathlib.Path(args.bin) / "games" / "biomes"  # bin/games/ (docs/WHERE_IS_WHAT.md)
     if not binary.exists():
         sys.exit(f"compare_rendering: {binary} not found; build it first: cmake --build build --target biomes")
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]

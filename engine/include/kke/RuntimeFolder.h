@@ -1,0 +1,68 @@
+#pragma once
+// Where a program's shared files are: shaders/, assets/, ui/, scenes/ and
+// the rest that the build copies for every game (docs/WHERE_IS_WHAT.md).
+//
+// In a build tree the programs sit in folders by kind (bin/editor/,
+// bin/games/, bin/demos/, bin/tools/, bin/tests/, bin/benchmark/) and share
+// one bin/runtime/ folder. In a download, or in an older flat build, the
+// files are next to the program. Both work from anywhere: a double-click, a
+// terminal in any folder, a desktop launcher.
+#include <filesystem>
+#include <string>
+#include <string_view>
+
+namespace kke {
+
+// The folder with the shared files, ending in a separator like
+// SDL_GetBasePath(), whose answer it starts from: the program's own folder
+// if it has compiled shaders, else <program>/../runtime/, else
+// <program>/runtime/, else <program>/.. (a flat download's benchmark/
+// folder). When none has them (Android unpacks its files
+// elsewhere, the web preloads them) it is SDL_GetBasePath() itself.
+// nullptr when even that is unknown. Use it wherever "next to the
+// executable" means "with the game's files".
+const char* runtimeBasePath();
+
+// What runtimeBasePath() does, for a given program folder (tests).
+std::string runtimeFolderFor(const std::string& programFolder);
+
+// True when dir/shaders/ holds at least one .spv: the GLSL sources in the
+// repository (engine/shaders/) don't count (BUG-093).
+bool hasCompiledShaders(const std::filesystem::path& dir);
+
+// The build tree's or download's top folder: the parent of runtime/ when
+// the files are in a runtime/ folder, else the runtime folder itself.
+// Programs are looked for under it by findProgram().
+std::filesystem::path programsRoot();
+
+// Another program of the engine by name ("kke_demo", "cloth_demo"; ".exe"
+// is added on Windows): in <root>/editor, games, demos, tools, benchmark,
+// tests, or <root> itself (a flat download). Empty when not found.
+std::filesystem::path findProgram(const std::string& name);
+
+// How a setting holds its path (anchorSettingPath).
+enum class SettingPath {
+    Whole,          // the whole value: KKE_LOG_FILE=run.log
+    UnlessSwitch,   // a path, or "0"/"1" to switch it off/on: KKE_TEXTURE_CACHE=0
+    AfterFrameColon,// "<frame>:<file>": KKE_LOD_DUMP=600:lod.txt
+    AfterFrameComma,// "<frame>,<file>": KKE_TENNIS_POSEDUMP=120,pose.txt
+    CaptureSuffix,  // "<file>[:<frames>][@<start>]": KKE_PROFILE=trace.json:300@60
+};
+
+// The value with its path made absolute from startDir, when the path is
+// relative; anything else comes back as it was.
+std::string anchorSettingPath(std::string_view value, SettingPath kind, const std::filesystem::path& startDir);
+
+// Settings that name a file or folder, with relative examples in the docs
+// (KKE_ASSETS_DIR=../packs, KKE_INPUT_RECORD=run.tape). A program that
+// moves to its runtime folder first makes them absolute from the folder it
+// was started in (Application), so they still mean what was typed.
+// KKE_SHOTS carries its paths inside a list: give it absolute ones.
+void anchorRelativePathSettings(const std::filesystem::path& startDir);
+
+// Sets an environment variable so that every reader sees it: std::getenv
+// (the C runtime's copy, which SDL_setenv_unsafe does not change on
+// Windows), SDL_getenv and child processes. Text is UTF-8.
+void setEnvironment(const char* name, const std::string& value, bool overwrite = true);
+
+} // namespace kke

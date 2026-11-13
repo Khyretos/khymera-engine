@@ -367,18 +367,23 @@ TEST(AssetCatalog, RealSyntyPackIfInstalled) {
 
 TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
     fs::path base = fs::temp_directory_path() / "kke_find_root";
+    // A name no real folder has: the search also walks up from the working
+    // directory (bin/runtime/ in a build), five folders, which on a dev PC
+    // reaches the folder the repository sits in, and a real assets/packs
+    // there was found first (2026-11-13).
+    const std::string kName = "assets/kke_find_root_packs";
     fs::remove_all(base);
-    fs::create_directories(base / "assets/packs");
+    fs::create_directories(base / kName);
     fs::create_directories(base / "build/bin");
     std::vector<std::string> searched;
     // from the executable folder two levels down
-    std::string found = kke::findAssetFolder("assets/packs", {}, (base / "build/bin").string(), &searched);
-    EXPECT_EQ(fs::path(found), fs::weakly_canonical(base / "assets/packs"));
+    std::string found = kke::findAssetFolder(kName, {}, (base / "build/bin").string(), &searched);
+    EXPECT_EQ(fs::path(found), fs::weakly_canonical(base / kName));
     EXPECT_FALSE(searched.empty());
     // env var wins
     fs::create_directories(base / "elsewhere");
     setEnv("KKE_TEST_ASSETS", (base / "elsewhere").string());
-    EXPECT_EQ(fs::path(kke::findAssetFolder("assets/packs", { "KKE_TEST_ASSETS" }, (base / "build/bin").string())),
+    EXPECT_EQ(fs::path(kke::findAssetFolder(kName, { "KKE_TEST_ASSETS" }, (base / "build/bin").string())),
               fs::weakly_canonical(base / "elsewhere"));
     setEnv("KKE_TEST_ASSETS", "");
     EXPECT_EQ(kke::findAssetFolder("definitely/not/here", {}, (base / "build/bin").string()), "");

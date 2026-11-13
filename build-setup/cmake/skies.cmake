@@ -2,7 +2,7 @@
 # equirectangular HDR "pure skies" from Poly Haven (https://polyhaven.com),
 # CC0 (public domain), 2K. Fetched once at configure time like the other
 # dependencies, checked against their SHA-256, cached in the build folder
-# and copied to bin/assets/skies. Not in the repository: 40 MB of pictures
+# and copied to bin/runtime/assets/skies. Not in the repository: 40 MB of pictures
 # would weigh on every clone.
 #
 # -DKKE_FETCH_SKIES=OFF skips the download; the moods then show their

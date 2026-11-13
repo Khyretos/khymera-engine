@@ -3,6 +3,7 @@
 // the results after it, and the podium's standings.
 
 #include "PartyModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Log.h"
 #include "kke/Viewports.h"
@@ -102,7 +103,7 @@ void PartyModule::buildHud() {
     c.Bind("table", &m_hud.table);
     m_hudModel = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/party_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

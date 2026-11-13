@@ -15,7 +15,7 @@ mood.set("night")             -- Lua, any time: the world changes at once
 Try any mood on any game without editing it:
 
 ```sh
-KKE_MOOD=night ./climb_race
+KKE_MOOD=night ./games/climb_race
 ```
 
 ## The moods that come with the engine

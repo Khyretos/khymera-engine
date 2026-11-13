@@ -22,9 +22,9 @@ naval shooter, a sailing game or anything that floats.
 ```bash
 cmake --build build --target sea_demo
 cd build/bin
-./sea_demo
-KKE_SKIP_INTRO=1 ./sea_demo         # skip the logo intro
-KKE_MOOD=stormy ./sea_demo          # the same sea under another mood
+./demos/sea_demo
+KKE_SKIP_INTRO=1 ./demos/sea_demo         # skip the logo intro
+KKE_MOOD=stormy ./demos/sea_demo          # the same sea under another mood
 ```
 
 The ships need the POLYGON Pirate Pack (see [Assets](#assets)); without it

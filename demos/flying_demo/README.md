@@ -31,8 +31,8 @@ adds `kke::NetModule` for online flights. It needs no Jolt and no art:
 
 ```sh
 cmake --workflow --preset default
-cd build/bin && ./flying_demo
-KKE_SKIP_INTRO=1 ./flying_demo    # skip the engine's logo intro
+cd build/bin && ./demos/flying_demo
+KKE_SKIP_INTRO=1 ./demos/flying_demo    # skip the engine's logo intro
 ```
 
 Run it from `build/bin`: the HUD (`ui/flying_hud.rml`), the theme and the
@@ -438,7 +438,7 @@ synthesised impact.
 
 - **POLYGON Stunt Plane** (Synty, not in the repo): `SM_Veh_Plane_Stunt_01`
   from `SourceFiles/FBX/`, with `Polygon_Plane_Texture_01` to `_04`.
-  Found in `assets/synty/` next to the executable or under
+  Found in `assets/synty/` in or above the runtime folder or under
   `KKE_ASSETS_DIR`. Without it the planes are built from boxes.
 - **POLYGON Town** (Synty, not in the repo, optional): Dogfight's houses,
   `SM_Bld_House_Preset_01` to `_11`, `SM_Bld_Shop_01` to `_03` and

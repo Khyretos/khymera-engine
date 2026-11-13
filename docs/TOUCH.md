@@ -113,7 +113,7 @@ does.
 ## Trying it on a PC
 
 ```bash
-KKE_PROMPT_STYLE=touch KKE_WINDOW=540x1200 KKE_TARGET=android ./build/bin/climb_race
+KKE_PROMPT_STYLE=touch KKE_WINDOW=540x1200 KKE_TARGET=android ./build/bin/games/climb_race
 ```
 
 `KKE_PROMPT_STYLE=touch` shows the controls at once; the mouse cannot

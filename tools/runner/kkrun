@@ -132,7 +132,7 @@ def job_build(args, out):
 
 
 def job_tests(args, out):
-    binary = pathlib.Path(args.build) / "bin" / "kke_tests"
+    binary = pathlib.Path(args.build) / "bin" / "tests" / "kke_tests"
     if not binary.exists():
         return record(out, "tests", False, f"{binary} not found; run: tools/runner/kkrun build")
     cmd = [binary, "--gtest_brief=1"]
@@ -197,7 +197,8 @@ def job_shots(args, out):
 def job_online(args, out):
     game = args.game
     title, wait_var = ONLINE_GAMES[game]
-    binary = pathlib.Path(args.build).resolve() / "bin" / game
+    bindir = pathlib.Path(args.build).resolve() / "bin"
+    binary = next((bindir / k / game for k in ("games", "demos") if (bindir / k / game).exists()), bindir / "games" / game)
     if not binary.exists():
         return record(out, f"online {game}", False, f"{binary} not found; run: tools/runner/kkrun build")
     # Leftovers from an earlier run would hold the port. -x matches the

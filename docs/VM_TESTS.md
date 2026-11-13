@@ -138,7 +138,7 @@ docker run --rm -it --device /dev/kvm -v /srv/kke-vm:/srv/kke-vm -e KKE_VM_DIR=/
 python3 tools/vm/kke_vm.py check                       # KVM and every tool there?
 python3 tools/vm/kke_vm.py windows-prepare             # make the Windows image (once)
 python3 tools/vm/kke_vm.py windows-test --package dist/kk-engine-vm-test-windows-x86_64.zip \
-    --tests build/bin/kke_tests.exe --source . --out vm-results/windows [--quick] [--only duel,sea_demo]
+    --tests build/bin/tests --source . --out vm-results/windows [--quick] [--only duel,sea_demo]
 python3 tools/vm/kke_vm.py android-test --apk dist/kke-demos-android-x86_64.apk \
     --benchmark-apk dist/kke-benchmark-android-x86_64.apk --out vm-results/android [--quick]
 ```
@@ -180,7 +180,7 @@ or a tool couldn't run (the message says what is missing).
 5. Boots it once more, checks SSH works and `vulkaninfo` lists lavapipe.
 
 **A Windows test** boots a throwaway overlay of that image (with copies
-of its firmware settings and TPM), copies in the package, `kke_tests.exe`
+of its firmware settings and TPM), copies in the package, the tests folder (`kke_tests.exe` and its DLLs)
 and the source tree (some tests read shaders and scenes from the build
 machine's path, so it is linked there, as on GitHub's Windows runner),
 runs the unit tests over SSH and then `kke_benchmark` as a scheduled task

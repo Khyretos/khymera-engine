@@ -103,7 +103,7 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
 
 ## The demo
 
-`cd build/bin && ./jiggle_demo`. `Tab` switches scenes.
+`cd build/bin && ./demos/jiggle_demo`. `Tab` switches scenes.
 
 - **Jelly**: balls rain onto a jelly with fruit set in it. `Space` toggles
   the rain, `B` drops a big ball, `P` squishes it, `R` resets; sliders for

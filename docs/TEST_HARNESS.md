@@ -54,7 +54,7 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | `KKE_INPUT_RECORD=run.tape` | Records keyboard, text, mouse and touch input; written when the game quits |
 | `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in; mouse motion also moves the real pointer there (ImGui reads it), so leave the mouse alone while it plays |
 | `KKE_FPS=0`, `1` or `2` | The big frame-rate readout off, on, or with the frame time (over the settings; docs/GAME_SHELL.md) |
-| `KKE_SHOTS=120:a.png,300:b.png` | Screenshots (PNG, what the player sees, UI included) at those frames |
+| `KKE_SHOTS=120:/tmp/a.png,300:/tmp/b.png` | Screenshots (PNG, what the player sees, UI included) at those frames. Give absolute paths: a program in `bin/<kind>/` moves to `bin/runtime/` at start, and a relative name would land there |
 | `KKE_SHOT_THREADS=2` | How many threads pack the PNG files (default: a quarter of the cores, 1 to 4). `0` packs each file on the game's thread before the frame goes on, as before 2026-11-12 |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |
 | `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed 64 probes a frame: for benchmarks, at the cost of the same lighting every run |

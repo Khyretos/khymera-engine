@@ -141,9 +141,9 @@ fingers are.
 
 ```sh
 # Tennis, looking at the hands on the racket
-KKE_TENNIS_BOTS=1 KKE_TENNIS_CLOSEUP_DISTANCE=1.5 ./tennis
+KKE_TENNIS_BOTS=1 KKE_TENNIS_CLOSEUP_DISTANCE=1.5 ./games/tennis
 # Climb Race, close behind the climber, and the hands-on-holds report
-KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_CLOSEUP=1.6 KKE_CLIMB_QUIT=60 ./climb_race
+KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_CLOSEUP=1.6 KKE_CLIMB_QUIT=60 ./games/climb_race
 ```
 
 ## Tests

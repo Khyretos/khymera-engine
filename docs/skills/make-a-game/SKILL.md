@@ -10,7 +10,7 @@ already has a character that walks, runs, jumps, vaults and climbs, a
 camera, and a small level. Everything else is Lua in its `scripts/`
 folder, which reloads while the game runs.
 
-## Step 1: build once (skip if `build/bin/starter_game` exists)
+## Step 1: build once (skip if `build/bin/games/starter_game` exists)
 
 ```bash
 git clone https://github.com/Khyretos/kk-engine.git && cd kk-engine
@@ -24,7 +24,7 @@ System packages per platform: `docs/BUILDING.md`.
 ```bash
 tools/new_game my_game                   # lower-case letters, digits, _
 cmake --build build --target my_game
-cd build/bin && ./my_game
+cd build/bin && ./games/my_game
 ```
 
 Now `games/my_game/scripts/game.lua` is the level. Edit it and save while

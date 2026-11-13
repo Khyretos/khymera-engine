@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/GlFrame.h"
 #include "kke/Timers.h"
 #include "kke/rhi/GlDevice.h"
@@ -91,22 +92,12 @@ namespace {
 
 // Shaders, fonts and game manifests are opened by relative path
 // ("shaders/x.spv"), i.e. relative to the working directory. That holds
-// when a game is started from its own folder (build/bin, or a double-click
-// on Windows), but not from a desktop launcher or `./build/bin/kke_demo`
-// in the repo root. When the working directory has no compiled shaders
-// and the executable's own folder does, switch to the executable's folder
-// (docs/RELEASES.md). Returns what happened, for the log.
-//
-// "Compiled" counts, not the folder: the repo root has a engine/shaders/ folder
-// too, with the GLSL sources and no .spv, and treating it as the runtime
-// folder disabled the Models, UI and Scripts modules (BUG-093).
-bool hasCompiledShaders(const std::filesystem::path& dir) {
-    std::error_code ec;
-    for (std::filesystem::directory_iterator it(dir / "shaders", ec), end; !ec && it != end; it.increment(ec))
-        if (it->path().extension() == ".spv") return true;
-    return false;
-}
-
+// when a game is started from its files' folder, but not from a desktop
+// launcher, `./build/bin/games/kke_demo` in the repo root, or a program in
+// a build tree's bin/<kind>/ folder, whose files are in bin/runtime/. When
+// the working directory has no compiled shaders, switch to the folder that
+// has them (kke/RuntimeFolder.h, docs/RELEASES.md). Returns what happened,
+// for the log.
 std::string enterRuntimeDirectory() {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -119,13 +110,15 @@ std::string enterRuntimeDirectory() {
         return note;
     }
     if (hasCompiledShaders(".")) return {};
-    const char* base = SDL_GetBasePath();
+    const char* base = runtimeBasePath();
     if (!base) return std::string("no compiled shaders here and the executable's folder is unknown: ") + SDL_GetError();
-    const fs::path exeDir(reinterpret_cast<const char8_t*>(base));
-    if (!hasCompiledShaders(exeDir)) return "no compiled shaders (shaders/*.spv) here or next to the executable (" + std::string(base) + ")";
-    fs::current_path(exeDir, ec);
-    if (ec) return "could not switch to the executable's folder " + std::string(base) + ": " + ec.message();
-    return "working directory set to the executable's folder " + std::string(base);
+    const fs::path dir(reinterpret_cast<const char8_t*>(base));
+    if (!hasCompiledShaders(dir))
+        return "no compiled shaders (shaders/*.spv) here, next to the executable or in a runtime/ folder beside it (" + std::string(base) + ")";
+    if (const fs::path start = fs::current_path(ec); !ec) anchorRelativePathSettings(start);
+    fs::current_path(dir, ec);
+    if (ec) return "could not switch to the game's files in " + std::string(base) + ": " + ec.message();
+    return "working directory set to the game's files in " + std::string(base);
 }
 
 // Filled before the logger exists (see the constructor), logged after.
@@ -263,7 +256,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // Words (docs/LOCALIZATION.md): the engine's own languages, then the
     // system's; the player's settings choose again once they load.
     {
-        const char* exeDir = SDL_GetBasePath();
+        const char* exeDir = kke::runtimeBasePath();
         const std::string folder = findAssetFolder("assets/locales", { "KKE_LOCALES_DIR" }, exeDir ? exeDir : "");
         if (!folder.empty()) {
             std::string errors;

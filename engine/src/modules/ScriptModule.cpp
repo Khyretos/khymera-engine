@@ -1,4 +1,5 @@
 #include "kke/modules/ScriptModule.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
@@ -168,7 +169,7 @@ void ScriptModule::init(Application& app) {
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);
     // terrain.create{image = ...}: next to the scripts, then in the game's folder.
     m_terrain->searchDirs.push_back(m_dir);
-    if (const char* base = SDL_GetBasePath()) m_terrain->searchDirs.push_back(base);
+    if (const char* base = kke::runtimeBasePath()) m_terrain->searchDirs.push_back(base);
 #if KKE_ENABLE_NET
     if (auto* net = app.getModule<NetModule>()) m_authority = net->authority();
 #endif

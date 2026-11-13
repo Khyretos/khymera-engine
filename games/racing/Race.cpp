@@ -2,6 +2,7 @@
 // grid, laps and the order everyone is in, the lights and the finish.
 
 #include "RacingModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/modules/SettingsModule.h"
@@ -87,7 +88,7 @@ std::string RacingModule::clockText(float seconds) {
 }
 
 void RacingModule::loadTrackList() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::filesystem::path folder = std::filesystem::path(base ? base : "") / "tracks";
     std::vector<std::string> problems;
     m_tracks = loadTracks(folder, problems);

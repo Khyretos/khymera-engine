@@ -147,7 +147,7 @@ jobs:
           QUICK: ${{ inputs.quick && '--quick' || '' }}
         run: |
           python3 -W error tools/vm/kke_vm.py windows-test --package dist/kk-engine-$VERSION-windows-x86_64.zip \
-            --tests build/bin/kke_tests.exe --source . --out vm-results/windows $QUICK
+            --tests build/bin/tests --source . --out vm-results/windows $QUICK
 
       - name: Summary
         if: always()

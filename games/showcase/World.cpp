@@ -16,6 +16,7 @@
 // you to one.
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 
 #include "kke/Application.h"
@@ -445,7 +446,7 @@ void ShowcaseModule::buildMapScreen() {
                           static_cast<double>(glm::degrees(std::atan2(b.y - a.y, b.x - a.x))));
             m_mapRoads.push_back({ buf });
         }
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string root = std::string(base ? base : "") + "ui/";
     m_mapDoc = ctx->LoadDocument(root + "showcase_map.rml");
     if (!m_mapDoc) {

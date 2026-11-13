@@ -1,4 +1,5 @@
 #include "Mannequin.h"
+#include "kke/RuntimeFolder.h"
 
 #include "Procedural.h"
 
@@ -50,7 +51,7 @@ void Mannequin::init(kke::Application& app) {
     // KKE_COOKBOOK_MANNEQUINS=0: none (screenshots of the Lua recipes).
     if (const char* on = kke::dev::env("KKE_COOKBOOK_MANNEQUINS"); on && std::string(on) == "0") return;
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;

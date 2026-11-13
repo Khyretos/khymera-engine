@@ -3,7 +3,7 @@
 "Online play"): the engine's online client, compiled to WebAssembly, joins
 over WebSocket and reports back.
 
-    build/bin/kke_server --port 27960 &         # any desktop host or server
+    build/bin/tools/kke_server --port 27960 &         # any desktop host or server
     python3 tools/web_net_probe/run_probe.py build-web [--url ws://127.0.0.1:27960/]
     python3 tools/web_net_probe/run_probe.py build-web --directory ws://127.0.0.1:27950/   # list, then join
 

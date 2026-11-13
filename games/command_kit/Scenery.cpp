@@ -1,4 +1,5 @@
 #include "Scenery.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -30,7 +31,7 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
 
 Scenery::Scenery(kke::Application& app, kke::ModelModule& models, kke::RigidBodyModule& rigid, std::vector<std::string> onlyPacks)
     : m_app(app), m_models(models), m_rigid(rigid) {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
     kke::CatalogScanOptions only;
     only.onlyPacks = std::move(onlyPacks);

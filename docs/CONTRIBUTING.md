@@ -27,7 +27,7 @@ sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
     libxinerama-dev libwayland-dev
 cmake -B build -G Ninja -DKKE_WARNINGS_AS_ERRORS=ON
 cmake --build build -j
-./build/bin/kke_tests
+./build/bin/tests/kke_tests
 ```
 
 No GPU? Mesa's lavapipe (`mesa-vulkan-drivers`) runs every demo in
@@ -41,7 +41,7 @@ much as to AI agents. Read it once before your first change.
 1. **Build and run it before you say it works.** Pure logic (no GPU,
    no window) gets a GoogleTest in `tests/`. GPU and window code is
    verified by running the demo, headless if you like:
-   `xvfb-run -a ./build/bin/kke_demo`. Say in the PR what you ran.
+   `xvfb-run -a ./build/bin/games/kke_demo`. Say in the PR what you ran.
 2. **Zero warnings.** Engine, games, tools, tests and benchmarks build
    with `-Wall -Wextra -Werror` in CI (`KKE_WARNINGS_AS_ERRORS=ON`). A
    warning is fixed at its cause, never silenced with a pragma, a cast
@@ -66,9 +66,9 @@ much as to AI agents. Read it once before your first change.
 ## 3. Benchmarks
 
 ```bash
-./build/bin/kke_bench             # headless CPU suite, ~1 minute
-./build/bin/kke_bench --quick     # a quarter of the repeats
-KKE_STRESS_TEST=1 ./build/bin/kke_demo   # the 36 s end-user stress test
+./build/bin/tools/kke_bench             # headless CPU suite, ~1 minute
+./build/bin/tools/kke_bench --quick     # a quarter of the repeats
+KKE_STRESS_TEST=1 ./build/bin/games/kke_demo   # the 36 s end-user stress test
 ```
 
 Both write a `.txt` and a `.json` report to `benchmark/`. Use a
@@ -94,8 +94,8 @@ numbers are in [docs/BENCHMARKS.md](BENCHMARKS.md).
 
 ## 5. Reporting bugs well
 
-Run the stress test (`KKE_STRESS_TEST=1 ./kke_demo`, or *Performance →
-Run stress test* in the showcase) and attach the `benchmark/stress_*.txt`
+Run the stress test (`KKE_STRESS_TEST=1 ./games/kke_demo`, or *Performance →
+Run stress test* in the showcase) and attach the `runtime/benchmark/stress_*.txt`
 file it writes. It lists your OS, CPU, GPU, driver and settings, which
 answers the first five questions anyone would ask.
 

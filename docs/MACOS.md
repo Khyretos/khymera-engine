@@ -27,7 +27,7 @@ does the same and runs the unit tests on MoltenVK. FEMFX is x86 only:
 Apple Silicon builds use Jolt for physics (`-DKKE_ENABLE_FEMFX=OFF`, the
 default).
 
-From the build folder a game runs with the SDK's Vulkan (`build/bin/kke_demo`;
+From the build folder a game runs with the SDK's Vulkan (`build/bin/games/kke_demo`;
 `DYLD_FALLBACK_LIBRARY_PATH=$VULKAN_SDK/lib` when it isn't found).
 
 ## A game as an .app
@@ -53,7 +53,8 @@ download from an unknown developer: right-click it and choose **Open**
 the first time.
 
 `tools/packaging/package.sh --platform macos [--arch arm64]` packs the
-demos as on Linux, plus `libMoltenVK.dylib` beside them and **KK Engine
+demos as on Linux, plus `lib/libMoltenVK.dylib` (the programs find it in
+`../lib`) and **KK Engine
 Demo.app** to double-click; players need no Vulkan SDK.
 
 `tools/packaging/macos/make_icns.py out.icns a-128.png a-256.png a-512.png a-1024.png`
@@ -67,6 +68,7 @@ looks for Vulkan in its own bundle, best first:
 1. `Contents/Frameworks/libvulkan.1.dylib` (the Vulkan loader, if a build ships it)
 2. `Contents/Frameworks/libMoltenVK.dylib`, or `MoltenVK.framework`
 3. `libvulkan.1.dylib` or `libMoltenVK.dylib` next to the game (a plain folder)
+4. `../lib/libvulkan.1.dylib` or `../lib/libMoltenVK.dylib` (a build or download sorted by kind: the game in `games/`, the library in `lib/`)
 
 and on iOS `Frameworks/MoltenVK.framework`. When none is there, the
 system's Vulkan answers as before (the SDK's loader on a developer's Mac,

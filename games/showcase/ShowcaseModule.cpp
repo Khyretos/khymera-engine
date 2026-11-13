@@ -1,4 +1,5 @@
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 #include "NetEvents.h"
 #include "Parts.h"
@@ -407,7 +408,7 @@ void ShowcaseModule::buildTrickCourse(std::vector<kke::Vertex>& v, std::vector<u
 }
 
 void ShowcaseModule::findScenes() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::string dir = kke::findAssetFolder("scenes", { "KKE_SCENES_DIR" }, base ? base : "");
     if (dir.empty()) return;
     std::vector<std::string> files;
@@ -432,7 +433,7 @@ void ShowcaseModule::findScenes() {
 
 void ShowcaseModule::scanCatalog() {
     if (m_catalogScanned) return;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     m_assetDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
     if (!m_assetDir.empty()) m_catalog = kke::AssetCatalog::scan(m_assetDir);
     m_catalogScanned = true;
@@ -608,7 +609,7 @@ void ShowcaseModule::setupPlayer() {
     // Quaternius' Universal Animation Library (CC0): a mannequin with 43
     // clips. Found in assets/animations/ (or KKE_ANIMATIONS_DIR); without
     // it the character is a box.
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     if (file.empty() || !std::filesystem::exists(file)) {

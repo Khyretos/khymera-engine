@@ -34,7 +34,7 @@ linux)
 		"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" \
 		${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"
 	cmake --build "$bld" -j "$jobs"
-	if [ "${RUN_TESTS:-1}" = "1" ]; then (cd "$bld/bin" && ./kke_tests --gtest_brief=1); fi
+	if [ "${RUN_TESTS:-1}" = "1" ]; then (cd "$bld/bin" && ./tests/kke_tests --gtest_brief=1); fi
 	rm -rf "$out" && mkdir -p "$out"
 	cp -r "$bld/bin/." "$out/"
 	;;
@@ -47,7 +47,7 @@ windows)
 	cmake --build "$bld" -j "$jobs"
 	wine="$(command -v wine || command -v wine64 || true)"
 	if [ -n "$wine" ] && [ "${RUN_TESTS:-1}" = "1" ]; then
-		(cd "$bld/bin" && WINEDEBUG=-all "$wine" ./kke_tests.exe --gtest_brief=1) || echo "warning: tests under Wine failed (see above)"
+		(cd "$bld/bin" && WINEDEBUG=-all "$wine" ./tests/kke_tests.exe --gtest_brief=1) || echo "warning: tests under Wine failed (see above)"
 	fi
 	cp -r "$bld/bin/." "$out/"
 	;;

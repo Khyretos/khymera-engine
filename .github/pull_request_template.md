@@ -7,7 +7,7 @@
 <!-- Commands you ran and what you saw. Unit tests for pure logic; a headless or real run for GPU/window code (docs/CONTRIBUTING.md, rule 1). -->
 
 - [ ] `cmake --build build` with `-DKKE_WARNINGS_AS_ERRORS=ON`: no warnings
-- [ ] `./build/bin/kke_tests` passes
+- [ ] `./build/bin/tests/kke_tests` passes
 - [ ] Ran the affected demo(s), no new warnings or errors in the log
 
 ## Performance

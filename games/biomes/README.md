@@ -53,7 +53,7 @@ which pack is missing.
 
 ```sh
 cmake --build build --target biomes
-./build/bin/biomes
+./build/bin/games/biomes
 tools/check_game biomes --frames 900 --shots 450:meadow.png --headless
 ```
 
@@ -91,5 +91,5 @@ tools/compare_rendering.py --display desktop --workspace 7   # RADV on Hyprland
 
 The script reads its switches with `kke.option` (`KKE_OPTION_BIOME`,
 `_SECONDS`, `_HOUR`, `_WEATHER`, `_PROBES`, `_COMPARE`; docs/TEST_HARNESS.md),
-so `KKE_OPTION_BIOME=2 ./build/bin/biomes` also starts in the alpine valley
+so `KKE_OPTION_BIOME=2 ./build/bin/games/biomes` also starts in the alpine valley
 and stays there.

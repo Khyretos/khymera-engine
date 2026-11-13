@@ -7,6 +7,7 @@
 // is free, and the menu works with a controller too.
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -57,7 +58,7 @@ void ShowcaseModule::buildHud() {
     m_hudModel = c.GetModelHandle();
 
     // Next to the executable (CMake copies ui/ there).
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string root = std::string(base ? base : "") + "ui/";
     m_hudDoc = ctx->LoadDocument(root + "showcase_hud.rml");
     if (!m_hudDoc) {

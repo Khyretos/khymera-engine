@@ -1,4 +1,5 @@
 #include "JiggleDemoModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
@@ -440,7 +441,7 @@ void JiggleDemoModule::updateJelly(float dt) {
 
 void JiggleDemoModule::setupBodies() {
     auto log = kke::log::get(name());
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string ualFile = animDir.empty() ? std::string() : (std::filesystem::path(animDir) / "UAL1_Standard.fbx").string();
     if (ualFile.empty() || !std::filesystem::exists(ualFile)) {

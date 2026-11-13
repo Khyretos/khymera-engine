@@ -7,7 +7,7 @@ target_link_libraries(kke_demo PRIVATE kke_engine)
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/showcase/game.json)
 # The kinds of item (kke::ItemCatalog): names, sizes in the bag, weights, slots.
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/items.json data/items.json)
-# Lua scripts (ScriptModule). The copy in bin/scripts/ is what runs; set
+# Lua scripts (ScriptModule). The copy in bin/runtime/scripts/ is what runs; set
 # KKE_SCRIPTS_DIR=<repo>/games/showcase/scripts to edit the originals live.
 if(ENGINE_ENABLE_LUA)
     engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/toys.lua scripts/toys.lua)

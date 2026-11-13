@@ -509,7 +509,13 @@ std::string findAssetFolder(const std::string& relative, const std::vector<std::
     }
     for (fs::path base : { cwd, fs::path(executableDir) }) {
         if (base.empty()) continue;
-        for (int up = 0; up <= 4; ++up) {
+        // "bin/runtime/" and "bin/runtime" are the same folder: without
+        // this the first step up stayed where it was.
+        if (!base.has_filename() && base.has_parent_path()) base = base.parent_path();
+        // Five folders up: from a build's bin/runtime/ that reaches the
+        // folder the repository sits in (kk-engine/worktrees/integration/
+        // build/bin/runtime -> kk-engine/assets/synty), docs/ASSETS.md.
+        for (int up = 0; up <= 5; ++up) {
             fs::path candidate = base / relative;
             if (consider(candidate)) return canonical(candidate);
             if (!base.has_parent_path() || base.parent_path() == base) break;

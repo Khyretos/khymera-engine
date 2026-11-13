@@ -1,4 +1,5 @@
 #include "kke/RmlVulkanRenderInterface.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 #include "kke/Log.h"
@@ -523,7 +524,7 @@ Rml::TextureHandle RmlVulkanRenderInterface::LoadTexture(Rml::Vector2i& texture_
     // docs/ASSETS.md); anything else is a file path.
     std::string path = source;
     if (isSpriteReference(source)) {
-        const char* base = SDL_GetBasePath();
+        const char* base = kke::runtimeBasePath();
         path = resolveSprite(source, base ? base : "");
         if (path.empty()) {
             log::get("UI")->warn("RmlVulkanRenderInterface::LoadTexture: no sprite '{}' in the sprite folder (assets/sprites or KKE_SPRITES_DIR)",

@@ -5,6 +5,7 @@
 // same waves the buoyancy reads, so what bobs matches what you see.
 
 #include "ShowcaseModule.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
@@ -162,7 +163,7 @@ bool ShowcaseModule::lavaWatched() const {
 // the plain boxes it was built from.
 void ShowcaseModule::dressCourse() {
     if (const char* off = std::getenv("KKE_COURSE_ART"); off && *off == '0') return;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = kke::findAssetFolder("course", { "KKE_COURSE_DIR" }, base ? base : "") + "/course_art.scene.json";
     kke::SceneFile art;
     try {

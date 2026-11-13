@@ -24,6 +24,12 @@ TEST(VulkanLibrary, MacFolderLooksNextToTheGame) {
     EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/kk-engine/libMoltenVK.dylib"), c.end());
 }
 
+TEST(VulkanLibrary, MacFolderByKindLooksInLib) {
+    // A build tree or download sorted by kind: the game in games/, the libraries in lib/.
+    const auto c = vulkanLibraryCandidates("/Users/kees/kk-engine/games/", "", VulkanLibraryPlatform::MacOS);
+    EXPECT_NE(std::find(c.begin(), c.end(), "/Users/kees/kk-engine/lib/libMoltenVK.dylib"), c.end());
+}
+
 TEST(VulkanLibrary, IphoneLooksInTheBundlesFrameworks) {
     const auto c = vulkanLibraryCandidates("/var/containers/Bundle/Application/X/kke_demo.app/", "", VulkanLibraryPlatform::IOS);
     ASSERT_FALSE(c.empty());

@@ -25,7 +25,7 @@ jobs:
       - name: Build
         run: cmake --build build
       - name: Unit tests
-        run: build/bin/kke_tests.exe --gtest_brief=1
+        run: build/bin/tests/kke_tests.exe --gtest_brief=1
       - uses: actions/upload-artifact@v4
         with:
           name: kke-windows-msvc
@@ -42,7 +42,7 @@ jobs:
       - name: Build
         run: cmake --build build
       - name: Unit tests
-        run: build/bin/kke_tests --gtest_brief=1
+        run: build/bin/tests/kke_tests --gtest_brief=1
       - uses: actions/upload-artifact@v4
         with:
           name: kke-macos

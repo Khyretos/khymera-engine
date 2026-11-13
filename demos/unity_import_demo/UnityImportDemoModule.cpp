@@ -1,4 +1,5 @@
 #include "UnityImportDemoModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Animator.h"
 #include "kke/Application.h"
@@ -211,7 +212,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
     m_library = std::make_unique<kke::ParticleLibrary>(*m_fx);
     auto log = kke::log::get(name());
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string exe = base ? base : "";
     // Kees's packs: KKE_UNITY_STORE_DIR, else assets/unity-store up from
     // here or the executable, else KKE_ASSETS_DIR/unity-store.

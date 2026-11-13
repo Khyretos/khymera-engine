@@ -10,12 +10,15 @@
 # play, and kke_demo as a double-clickable .app (tools/packaging/macos_app.sh).
 #
 # --cooked DIR: art cooked with kke_cook (docs/COOKED_ART.md) to add under
-# assets/ (DIR/synty -> assets/synty, ...). Such a package is private: only
+# runtime/assets/ (DIR/synty -> runtime/assets/synty, ...). Such a package is private: only
 # the builds of the same bake (the same .kke-art.key and .kke-art.build) can read it.
 #
 # Output: <out>/kk-engine-<version>-<platform>-<arch>.{tar.gz|zip} plus a
-# .sha256 next to it. The archive holds one folder with the demos, their
-# shaders/fonts/manifests, README.txt, LICENSE and THIRD_PARTY_LICENSES.txt.
+# .sha256 next to it. The archive holds one folder laid out like the build's
+# bin/ (docs/WHERE_IS_WHAT.md): editor/, games/, demos/, benchmark/, tools/,
+# runtime/ (the shared shaders, fonts, manifests...), lib/ (Linux, macOS),
+# the kke launcher (Linux, macOS), README.txt, LICENSE and
+# THIRD_PARTY_LICENSES.txt.
 #
 # Paid art packs (Synty) are never shipped: the script refuses to package
 # if anything that looks like one ended up in bin/ (see assets/README.md).
@@ -70,7 +73,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$bin" ] && [ -n "$platform" ] && [ -n "$version" ] && [ -n "$out" ] || die "--bin, --platform, --version and --out are required"
 [ -d "$bin" ] || die "bin folder '$bin' does not exist"
-[ -d "$bin/shaders" ] || die "'$bin' has no shaders/ folder: is it a build's bin/ folder?"
+[ -d "$bin/runtime/shaders" ] || die "'$bin' has no runtime/shaders/ folder: is it a build's bin/ folder?"
 case "$platform" in
 linux | macos) exe="" ;;
 windows) exe=".exe" ;;
@@ -90,13 +93,13 @@ mkdir -p "$stage"
 trap 'rm -rf "$stage"' EXIT
 
 # --- Copy bin/, minus what only a developer's build tree needs. ----------
-# Unit tests, run logs, local saves, ImGui layout files and link
+# Unit tests (tests/), run logs, local saves, ImGui layout files and link
 # by-products stay out.
 # Symlinks are copied as links: a shared library's soname
 # (libspdlog.so.1.14 -> libspdlog.so.1.14.1) is what the games ask for.
 (cd "$bin" && find . \( -type f -o -type l \) \
-	! -name "kke_tests$exe" \
-	! -name '*.log' ! -name 'imgui.ini' ! -path './save/*' \
+	! -path "./tests/*" \
+	! -name '*.log' ! -name 'imgui.ini' ! -path './runtime/save/*' \
 	! -name '*.a' ! -name '*.lib' ! -name '*.exp' ! -name '*.ilk' ! -name '*.pdb' \
 	! -name '*.dll.a' ! -name 'CTestTestfile.cmake' ! -name '*_tests.cmake' \
 	-print0) | while IFS= read -r -d '' f; do
@@ -114,12 +117,12 @@ done
 # cooked file starts with KKECOOK2 and is let through, anything else isn't.
 if [ -n "$cooked" ]; then
 	[ -d "$cooked" ] || die "--cooked folder '$cooked' does not exist"
-	mkdir -p "$stage/assets"
-	cp -r "$cooked/." "$stage/assets/"
+	mkdir -p "$stage/runtime/assets"
+	cp -r "$cooked/." "$stage/runtime/assets/"
 fi
 leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
-	! -path "./synty_demo$exe" ! -path './marketplace/synty_demo/game.json' ! -path './assets/animations/UAL1_Standard.fbx' -print |
+	! -path "./demos/synty_demo$exe" ! -path './runtime/marketplace/synty_demo/game.json' ! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
 	while IFS= read -r f; do [ "$(head -c 8 "$f")" = KKECOOK2 ] || echo "$f"; done)"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
@@ -131,28 +134,33 @@ if [ "$platform" = macos ]; then
 	[ -n "$app_version" ] || app_version="0.0.0"
 	"$repo/tools/packaging/macos_app.sh" --bin "$bin" --game kke_demo --out "$stage" --name "KK Engine Demo" \
 		--id com.kreativekompas.kke-demo --version "$app_version" ${moltenvk:+--moltenvk "$moltenvk"}
-	cp "$stage/KK Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/libMoltenVK.dylib"
+	# The programs in games/, demos/ ... take it from lib/ (engine/src/VulkanLibrary.cpp).
+	mkdir -p "$stage/lib"
+	cp "$stage/KK Engine Demo.app/Contents/Frameworks/libMoltenVK.dylib" "$stage/lib/libMoltenVK.dylib"
 fi
 
 # --- Every demo must be there and executable. ---------------------------
+# demos holds paths inside the package: games/kke_demo, demos/cloth_demo ...
 demos=()
-for d in kke_demo sandbox physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo synty_demo audio_demo \
-	climb_race flying_demo racing procedural_demo cloth_demo farm_demo pet_companion platoon duel goblin_horde cookbook; do
+for d in games/kke_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo demos/imgui_demo \
+	demos/rmlui_demo demos/synty_demo demos/audio_demo games/climb_race demos/flying_demo games/racing demos/procedural_demo \
+	demos/cloth_demo demos/farm_demo games/pet_companion games/platoon games/duel games/goblin_horde games/cookbook; do
 	if [ -f "$stage/$d$exe" ]; then demos+=("$d"); fi
 done
-[ -f "$stage/kke_demo$exe" ] || die "kke_demo$exe is missing from $bin"
+[ -f "$stage/games/kke_demo$exe" ] || die "games/kke_demo$exe is missing from $bin"
+[ -e "$stage/editor/kke_editor$exe" ] || die "editor/kke_editor$exe is missing from $bin"
 # The benchmark has its own folder (benchmark/), next to the demos it runs.
 [ -f "$stage/benchmark/kke_benchmark$exe" ] || die "benchmark/kke_benchmark$exe is missing from $bin (KKE_ENABLE_BENCHMARKS=OFF?)"
 [ -f "$stage/benchmark/benchmark_suite.yaml" ] || die "benchmark/benchmark_suite.yaml is missing from $bin"
 rm -rf "$stage/benchmark/results" # a local run's results never ship
-rm -f "$stage/kke_cook$exe"       # the art cooker is a tool for whoever bakes, not for players
+rm -f "$stage/tools/kke_cook$exe" # the art cooker is a tool for whoever bakes, not for players
 
 # --- Strip symbols (optional). -----------------------------------------
 if [ -n "$strip_tool" ]; then
 	command -v "$strip_tool" >/dev/null || die "strip tool '$strip_tool' not found"
 	while IFS= read -r -d '' f; do
 		"$strip_tool" --strip-unneeded "$f" || die "'$strip_tool' failed on $f"
-	done < <(find "$stage" "$stage/benchmark" -maxdepth 1 -type f \( -name "*$exe" -o -name '*.dll' \) $([ -z "$exe" ] && echo "-perm -u+x") -print0)
+	done < <(find "$stage"/editor "$stage"/games "$stage"/demos "$stage"/tools "$stage"/benchmark -maxdepth 1 -type f \( -name "*$exe" -o -name '*.dll' \) $([ -z "$exe" ] && echo "-perm -u+x") -print0)
 fi
 
 # --- Linux: every shared library the demos need must exist on the build
@@ -174,23 +182,34 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 	echo "Kreative Kompas Engine $version ($platform, $arch)"
 	echo "https://github.com/Khyretos/kk-engine"
 	echo
-	echo "Demos in this folder:"
+	echo "In this folder:"
+	echo "  editor/     the editor (kke_editor$exe: the showcase with the editor open)"
+	echo "  games/      the games (kke_demo$exe is the main one, the walkable showcase)"
+	echo "  demos/      one demo per engine feature"
+	echo "  benchmark/  plays every demo by itself and writes a report (below)"
+	echo "  tools/      helper programs (the server, asset checks)"
+	echo "  runtime/    the files every program shares; leave it next to the others"
+	echo
+	echo "Demos:"
 	for d in "${demos[@]}"; do echo "  $d$exe"; done
 	echo
 	if [ "$platform" = windows ]; then
-		echo "Double-click a demo to start it (kke_demo.exe is the main one)."
+		echo "Double-click a program to start it (games\\kke_demo.exe is the main one)."
 		echo "Windows SmartScreen may warn that the app is unrecognised: it is"
 		echo "not code-signed yet. Choose 'More info' then 'Run anyway'."
 	elif [ "$platform" = macos ]; then
 		if [ "$arch" = arm64 ]; then echo "Built for Apple Silicon Macs (M1 or newer), macOS 11 or newer."; else echo "Built for Intel Macs (x86_64), macOS 11 or newer."; fi
 		echo "Double-click 'KK Engine Demo' to start the main demo, or run any demo"
-		echo "from Terminal in this folder (./kke_demo). Vulkan comes with it (MoltenVK,"
-		echo "libMoltenVK.dylib): nothing else to install. The demos are not signed by a"
+		echo "from Terminal in this folder (./kke editor, ./kke game kke_demo, ./kke list)."
+		echo "Vulkan comes with it (MoltenVK, lib/libMoltenVK.dylib): nothing else to"
+		echo "install. The demos are not signed by a"
 		echo "registered Apple developer: the first time, right-click the app and choose"
 		echo "Open, or run 'xattr -dr com.apple.quarantine .' in this folder once."
 	else
-		echo "Run a demo from a terminal (./kke_demo) or double-click it in your"
-		echo "file manager. Built on Ubuntu 24.04: needs glibc 2.39 or newer"
+		echo "Run a program from a terminal in this folder (./kke editor,"
+		echo "./kke game kke_demo, ./kke demo cloth, ./kke list) or double-click it in"
+		echo "your file manager. ./kke install-icon puts the Kreative Kompas icon on the"
+		echo "taskbar and in the menu. Built on Ubuntu 24.04: needs glibc 2.39 or newer"
 		echo "(Ubuntu 24.04+, Debian 13+, Fedora 40+) and FreeType, X11 or Wayland."
 	fi
 	echo

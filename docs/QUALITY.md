@@ -9,7 +9,7 @@ Every check the engine runs on its own code, what each one catches, and where it
 | Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `run-clang-tidy-18 -p build` (the checks are in `.clang-tidy`) | CI's nightly `static-analysis` job |
 | Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `kke_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
 | The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KKE_RENDERER=gl` | CI (smoke tests) |
-| Unit tests | wrong behaviour | `build/bin/kke_tests` | every build |
+| Unit tests | wrong behaviour | `build/bin/tests/kke_tests` | every build |
 | Coverage | code no test runs | `tools/coverage/report.py build-cov` ([COVERAGE.md](COVERAGE.md)) | CI's coverage job |
 | Lua checker | script mistakes, endless loops, misspelled hooks and functions | `kke_lua_check --strict` ([LUA_CHECK.md](LUA_CHECK.md)) | CI, on the games, recipes and tutorials |
 | API docs | an engine function without docs, a long tooltip, a documented return count that differs from the code | `tools/api_index/lua_index.py --strict --check` ([API_INDEX.md](API_INDEX.md)) | CI (`api-docs`) |
@@ -85,7 +85,7 @@ The smoke runs in CI load the validation layer with synchronization checks, and 
 
 ```sh
 VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation \
-VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT build/bin/kke_sync_canary
+VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT build/bin/tools/kke_sync_canary
 ```
 
 `kke_sync_canary` records one known hazard (two fills of the same buffer with no barrier between them) and says OK when the layer reports it; `--barrier` puts the barrier in and expects 0; `--force` turns the layer and the checks on from code. It exits 0 when the expectation holds, 1 when it doesn't, 2 with no Vulkan. Checked on lavapipe with layer 1.3.275 and on an RX 9070 XT with layer 1.4.363 (2026-11-08). Then run the game the same way and count `SYNC-HAZARD` in its log.

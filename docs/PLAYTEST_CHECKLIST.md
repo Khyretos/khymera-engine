@@ -43,7 +43,7 @@ Do these once per demo as you go through the list below.
 
 **Fix:**
 
-## 1. Climb Race — `./climb_race`
+## 1. Climb Race — `./games/climb_race`
 
 *Threads: Climbing race demo, Climbing hands and how-to-play, Start menu
 and joining players, Online play with local players, Climb Race flagship
@@ -86,7 +86,7 @@ Online (needs two PCs, or two copies on one PC)
 
 **Fix:**
 
-## 2. Showcase — `./kke_demo`
+## 2. Showcase — `./games/kke_demo`
 
 *Threads: Continue kk-engine work, Lava station and wall run, Idle and
 walk flicker, Networking v2, Game saves and voice polish, Assets, logo
@@ -100,14 +100,14 @@ intro and banner.*
 - [ ] Controller: every action above works from a pad (RT shoot, Y push, R3 view, X reset, d-pad up/down zoom, d-pad left ping), and the menu (Esc / Start) is usable with it. The HUD's corner shows Esc on the keyboard and the Start glyph on a pad.
 - [ ] Lua toys on the pad: RB builds a tower, View throws a ball, holding View a second clears. D-pad right starts break-the-targets.
 - [ ] Push-to-talk (voice builds): P or LB.
-- [ ] Split screen (`KKE_SPLIT=2 ./kke_demo`): the second player gets a pad and their own view, and can shoot (RT), push (Y), reset (X) and open the menu (Start) with it.
+- [ ] Split screen (`KKE_SPLIT=2 ./games/kke_demo`): the second player gets a pad and their own view, and can shoot (RT), push (Y), reset (X) and open the menu (Start) with it.
 - [ ] Multiplayer: `KKE_NET=host` on one copy, `KKE_NET=join:127.0.0.1` on another; both see each other move smoothly.
 - [ ] F1 engine panels open, can be dragged, and close again.
 - [ ] Voice chat echo/noise: see HW-018. The 1-core walk with sound: HW-019.
 
 **Fix:**
 
-## 3. Sandbox and Play mode — `./sandbox`
+## 3. Sandbox and Play mode — `./games/sandbox`
 
 *Threads: Play-to-make (simple, nodes, Lua), Node graph editor, Lua v2
 (audio v2, thumbnails), Physics bridge leftovers, Fracture interior fill,
@@ -138,7 +138,7 @@ Build mode (F2)
 
 **Fix:**
 
-## 4. Physics — `./physics_demo`
+## 4. Physics — `./demos/physics_demo`
 
 *Threads: Fracture interior fill, Physics bridge leftovers, Continue
 kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
@@ -151,7 +151,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 **Fix:**
 
-## 5. Melt — `./melt_demo`
+## 5. Melt — `./demos/melt_demo`
 
 *Thread: Continue kk-engine work.* Speed on hardware: HW-012.
 
@@ -162,7 +162,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 **Fix:**
 
-## 6. Sea — `./sea_demo`
+## 6. Sea — `./demos/sea_demo`
 
 *Thread: Continue kk-engine work.* Hardware: HW-013.
 
@@ -172,7 +172,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 **Fix:**
 
-## 7. Jiggle — `./jiggle_demo`
+## 7. Jiggle — `./demos/jiggle_demo`
 
 *Thread: Jiggle physics and demos.*
 
@@ -182,7 +182,7 @@ kk-engine work.* Detailed hardware checks: HW-005, HW-007, HW-014.
 
 **Fix:**
 
-## 8. Audio — `./audio_demo` (headphones)
+## 8. Audio — `./demos/audio_demo` (headphones)
 
 *Thread: Lua v2, audio v2, thumbnails.* HW-017 passed on 2026-09-27;
 this only re-checks the ambience that came later.
@@ -191,7 +191,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 9. Farm — `./farm_demo` *(Synty)*
+## 9. Farm — `./demos/farm_demo` *(Synty)*
 
 *Thread: AI behavior and farm wildlife.*
 
@@ -204,7 +204,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 10. Procedural animation — `./procedural_demo`
+## 10. Procedural animation — `./demos/procedural_demo`
 
 *Thread: Procedural animation.*
 
@@ -215,7 +215,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 11. Pet companion — `./pet_companion` *(Synty)*
+## 11. Pet companion — `./games/pet_companion` *(Synty)*
 
 *Thread: Pet companion and platoon demos.*
 
@@ -227,7 +227,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 12. Platoon — `./platoon`
+## 12. Platoon — `./games/platoon`
 
 *Thread: Pet companion and platoon demos.*
 
@@ -237,7 +237,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 13. Duel — `./duel`
+## 13. Duel — `./games/duel`
 
 *Thread: Fighting and goblin horde demos.*
 
@@ -248,7 +248,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 14. Goblin horde — `./goblin_horde` *(Synty)*
+## 14. Goblin horde — `./games/goblin_horde` *(Synty)*
 
 *Thread: Fighting and goblin horde demos.*
 
@@ -263,7 +263,7 @@ this only re-checks the ambience that came later.
 
 **Fix:**
 
-## 15. UI showcase — `./rmlui_demo`
+## 15. UI showcase — `./demos/rmlui_demo`
 
 *Threads: Xelu button prompts, Continue kk-engine work.* Full desktop
 check: HW-008.
@@ -273,7 +273,7 @@ check: HW-008.
 
 **Fix:**
 
-## 16. Synty demo — `./synty_demo` *(Synty)*
+## 16. Synty demo — `./demos/synty_demo` *(Synty)*
 
 *Thread: Physics bridge leftovers (ragdolls).* Full check: HW-009.
 
@@ -287,7 +287,7 @@ check: HW-008.
 
 - [ ] Each demo's sky and light fit it (Climb Race golden hour, Goblin Horde sunset, Duel night ring...).
 - [ ] No banding or dithering noise in the sky or fog.
-- [ ] `KKE_MOOD=night ./climb_race` (and a couple of others) changes the whole look.
+- [ ] `KKE_MOOD=night ./games/climb_race` (and a couple of others) changes the whole look.
 - [ ] Colours look natural (AgX), not washed out or oversaturated.
 
 **Fix:**
@@ -299,7 +299,7 @@ check: HW-008.
 - [ ] `tools/new_game my_game`, build, run: you can walk, jump and climb.
 - [ ] Follow the first tutorial page; every step works as written.
 - [ ] Open <https://khyretos.github.io/kk-engine/> — pages load, cookbook screenshots show.
-- [ ] `./cookbook`: keys 1-8 switch between the eight cameras (first, third, orbit, top-down, isometric, side-on, fixed, cinematic); each feels usable.
+- [ ] `./games/cookbook`: keys 1-8 switch between the eight cameras (first, third, orbit, top-down, isometric, side-on, fixed, cinematic); each feels usable.
 - [ ] Copy two recipes from the cookbook into your game's scripts; they do what the page says.
 
 **Fix:**
@@ -309,7 +309,7 @@ check: HW-008.
 *Threads: Networking v2, Server Lua and join codes, Game saves and voice
 polish.* Commands are in [SERVER_HOSTING.md](SERVER_HOSTING.md).
 
-- [ ] `./kke_server` starts, the console answers (`help`, `seen <name>`, `backup`).
+- [ ] `./tools/kke_server` starts, the console answers (`help`, `seen <name>`, `backup`).
 - [ ] With a relay (`kke_server --roles relay`), a game server gets a join code and a friend joins by typing it.
 - [ ] F1 → Network → Internet servers lists a server and Join works.
 - [ ] Input replay (`KKE_NET_REPLAY=1` on the host): the joiner can run the parkour lane without rubber-banding.

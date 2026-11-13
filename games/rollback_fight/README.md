@@ -17,7 +17,7 @@ game, a versus puzzle game.
 ```bash
 cmake --build build --target rollback_fight
 cd build/bin
-./rollback_fight                     # the title: Play lists the modes
+./games/rollback_fight                     # the title: Play lists the modes
 ```
 
 | Mode | What it is |
@@ -51,9 +51,9 @@ blocked crouching, a flying kick (jump + kick) standing.
 
 ```bash
 export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_RBF_BOT=1 KKE_RBF_QUIT=1800 KKE_NET_LAG=40 KKE_NET_LOSS=5
-KKE_RBF=host ./rollback_fight &
-KKE_RBF=join:127.0.0.1 KKE_RBF_BOT_SALT=9 ./rollback_fight &
-KKE_RBF=watch:127.0.0.1 ./rollback_fight
+KKE_RBF=host ./games/rollback_fight &
+KKE_RBF=join:127.0.0.1 KKE_RBF_BOT_SALT=9 ./games/rollback_fight &
+KKE_RBF=watch:127.0.0.1 ./games/rollback_fight
 ```
 
 All three print the same checksum for frame 1800; the players also print

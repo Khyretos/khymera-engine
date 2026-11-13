@@ -8,7 +8,7 @@ you can copy.
 **Where they are.** In your build: `build-release/bin/` (the
 `everything-release` preset) or `build/bin/`. In a download: next to the
 demos. Open a terminal in that folder and start them with `./` in front
-(`./kke_seal`). Run one with no arguments and it prints how to use it.
+(`./tools/kke_seal`). Run one with no arguments and it prints how to use it.
 
 Making the downloads themselves (Linux, AppImage, Windows, Android) is one
 script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
@@ -33,10 +33,10 @@ the packs it uses are there. Folder names don't matter: packs are
 recognised by name in any spelling or by their files.
 
 ```bash
-./kke_assets                     # the folders the games use (KKE_ASSETS_DIR / assets/synty, KKE_SPRITES_DIR / assets/sprites)
-./kke_assets ~/Synty             # a folder of your choice
-./kke_assets needs               # which packs each game uses, nothing read from disk
-./kke_assets needs racing        # one game
+./tools/kke_assets                     # the folders the games use (KKE_ASSETS_DIR / assets/synty, KKE_SPRITES_DIR / assets/sprites)
+./tools/kke_assets ~/Synty             # a folder of your choice
+./tools/kke_assets needs               # which packs each game uses, nothing read from disk
+./tools/kke_assets needs racing        # one game
 ```
 
 Each game's line shows `ok` or `MISSING` per pack. A missing pack means
@@ -51,9 +51,9 @@ and how long they are. Handy when a model shows up wrong (too big, no
 texture, no animations), or to find the names of a car's wheels.
 
 ```bash
-./kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx            # the summary
-./kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx --parts    # every part with where it sits
-./kke_model_info assets/animations/UAL1_Standard.fbx --bones  # every bone, its parent and where it rests
+./tools/kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx            # the summary
+./tools/kke_model_info path/to/SM_Veh_Plane_Stunt_01.fbx --parts    # every part with where it sits
+./tools/kke_model_info runtime/assets/animations/UAL1_Standard.fbx --bones  # every bone, its parent and where it rests
 ```
 
 What you see (the stunt plane):
@@ -84,7 +84,7 @@ sees every changed, missing or added file. It also makes the key pair
 
    ```bash
    mkdir -p ~/.kke
-   ./kke_seal keygen ~/.kke/mygame.key
+   ./tools/kke_seal keygen ~/.kke/mygame.key
    ```
 
    ```text
@@ -98,7 +98,7 @@ sees every changed, missing or added file. It also makes the key pair
    `kke.seal` into it.
 
    ```bash
-   ./kke_seal sign games/mygame/data ~/.kke/mygame.key
+   ./tools/kke_seal sign games/mygame/data ~/.kke/mygame.key
    ```
 
    In CI, put the secret's contents in a secret called `KKE_SEAL_KEY`
@@ -107,7 +107,7 @@ sees every changed, missing or added file. It also makes the key pair
 3. **Check:** anyone can, with the public key.
 
    ```bash
-   ./kke_seal verify games/mygame/data b319d808...2ca5
+   ./tools/kke_seal verify games/mygame/data b319d808...2ca5
    ```
 
    ```text
@@ -117,7 +117,7 @@ sees every changed, missing or added file. It also makes the key pair
 
    `seal ok` and exit code 0 when nothing changed.
 
-`./kke_seal digest games/mygame/data` prints one hash for the whole
+`./tools/kke_seal digest games/mygame/data` prints one hash for the whole
 folder: two players with the same digest have the same data, which is
 how a server can tell a modded copy apart. Why and how far this goes:
 [ANTI_CHEAT.md](ANTI_CHEAT.md) "Sealed game data".
@@ -137,7 +137,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    else.
 
    ```bash
-   ./kke_license machine com.example.mygame
+   ./tools/kke_license machine com.example.mygame
    ```
 
    ```text
@@ -148,7 +148,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    service does) and send the file back:
 
    ```bash
-   ./kke_license issue com.example.mygame KEY-1234 --key ~/.kke/mygame.key \
+   ./tools/kke_license issue com.example.mygame KEY-1234 --key ~/.kke/mygame.key \
        --machine 4e8024479e00da63f7caf720bcbbb46c --owner Kees --extra edition=deluxe > license.json
    ```
 
@@ -161,7 +161,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
 3. **Check one** (what the game does at start):
 
    ```bash
-   ./kke_license verify license.json b319d808...2ca5 com.example.mygame
+   ./tools/kke_license verify license.json b319d808...2ca5 com.example.mygame
    ```
 
    ```text
@@ -176,7 +176,7 @@ public key. It uses the same key pair as `kke_seal`, so do step 1 of
    you:
 
    ```bash
-   ./kke_license issue com.example.mygame UNLOCK --key ~/.kke/mygame.key --unlock-all > unlock.json
+   ./tools/kke_license issue com.example.mygame UNLOCK --key ~/.kke/mygame.key --unlock-all > unlock.json
    ```
 
 The game id is the `id` in the game's `game.json` (`kke.tennis`,
@@ -192,8 +192,8 @@ and shows which packs load in which order and who overrides whom.
 1. **Start a pack:**
 
    ```bash
-   ./kke_packs new mods/better_axe com.me.better_axe "Better axe"          # a mod
-   ./kke_packs new dlc/frost com.example.mygame.frost "Frost" --dlc       # a DLC
+   ./tools/kke_packs new mods/better_axe com.me.better_axe "Better axe"          # a mod
+   ./tools/kke_packs new dlc/frost com.example.mygame.frost "Frost" --dlc       # a DLC
    ```
 
    ```text
@@ -207,7 +207,7 @@ and shows which packs load in which order and who overrides whom.
 2. **Check it:**
 
    ```bash
-   ./kke_packs check mods/better_axe
+   ./tools/kke_packs check mods/better_axe
    ```
 
    ```text
@@ -222,7 +222,7 @@ and shows which packs load in which order and who overrides whom.
 3. **See the load order** (like LOOT for Bethesda games):
 
    ```bash
-   ./kke_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
+   ./tools/kke_packs order games/mygame/data --dlc games/mygame/dlc --mods mods --list mods.json --own frost
    ```
 
    ```text
@@ -252,13 +252,13 @@ it. Run `kke_server` for:
   open UDP ports (your server at home, a €5 VPS):
 
   ```bash
-  ./kke_server --roles relay          # needs UDP 27970-28034 open
+  ./tools/kke_server --roles relay          # needs UDP 27970-28034 open
   ```
 
   Then start a demo with that relay set, and hosting prints a join code:
 
   ```bash
-  KKE_NET_RELAY=relay.example.org ./tennis
+  KKE_NET_RELAY=relay.example.org ./games/tennis
   ```
 
 - **A server list:** `--roles directory` keeps a list of public servers
@@ -269,7 +269,7 @@ it. Run `kke_server` for:
 Start one and type commands into it:
 
 ```bash
-./kke_server --name "Kees's world" --port 27960 --password hunter2
+./tools/kke_server --name "Kees's world" --port 27960 --password hunter2
 ```
 
 ```text
@@ -280,7 +280,7 @@ Start one and type commands into it:
 
 Type `help` for the console's commands (`status`, `players`, `kick`,
 `ban`, `say`, `save`, `backup`, `stop`); Ctrl+C or `stop` shuts it down
-cleanly and saves. `./kke_server --help` lists every setting. Settings
+cleanly and saves. `./tools/kke_server --help` lists every setting. Settings
 can also live in `server.json` next to it or in `KKE_SERVER_*`
 environment variables, which is how the Docker setup works:
 

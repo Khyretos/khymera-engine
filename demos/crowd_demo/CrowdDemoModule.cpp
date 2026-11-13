@@ -1,4 +1,5 @@
 #include "CrowdDemoModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/DebugUi.h"
@@ -84,7 +85,7 @@ std::vector<kke::ModuleDependency> CrowdDemoModule::dependencies() const {
 // ---------------------------------------------------------------- assets and bodies
 
 void CrowdDemoModule::findAssets() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
     if (!m_packDir.empty()) m_catalog = kke::AssetCatalog::scan(m_packDir);
     const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");

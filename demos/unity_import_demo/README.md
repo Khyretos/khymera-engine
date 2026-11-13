@@ -69,7 +69,7 @@ python3 tools/unity_store/unity_materials.py assets/unity-store    # kke-materia
 python3 tools/unity_store/unity_particles.py assets/unity-store    # kke-effects.json per pack
 cmake --build build --target unity_import_demo
 cd build/bin
-KKE_UNITY_STORE_DIR=/path/to/assets/unity-store ./unity_import_demo
+KKE_UNITY_STORE_DIR=/path/to/assets/unity-store ./demos/unity_import_demo
 ```
 
 The demo finds `assets/unity-store` up from the working folder or the
@@ -114,7 +114,7 @@ fills in one animal a frame.
 | `KKE_UNITY_BROWSER=1` | open the file browser at the start |
 | `KKE_UNITY_DRONE=1` | start in the drone camera |
 
-`tools/unity_store/unity_probe.py <library> build/bin/kke_model_info > report.txt`
+`tools/unity_store/unity_probe.py <library> build/bin/tools/kke_model_info > report.txt`
 writes a read-only report of what the packs hold and how our loader reads
 them (Unity's import scale, FBX units, skins, bones, prefab scales,
 materials): names and numbers only, so it can be shared without the packs.

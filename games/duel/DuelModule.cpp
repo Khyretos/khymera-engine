@@ -1,4 +1,5 @@
 #include "DuelModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "SparringBot.h"
 
@@ -278,7 +279,7 @@ void DuelModule::init(kke::Application& app) {
     loadCharacter();
     {
         // The bots' tactics are data (data/boxer.yml or .json).
-        const char* base = SDL_GetBasePath();
+        const char* base = kke::runtimeBasePath();
         std::string error;
         if (m_ai.loadSpecies(std::string(base ? base : "") + "data/boxer.yml", &error) == 0)
             kke::log::get(name())->error("data/boxer.yml: {} (the bot will stand still)", error);

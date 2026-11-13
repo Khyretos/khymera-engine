@@ -11,6 +11,31 @@ Press **F2** in any developer build, or start the game with
 `KKE_EDITOR=1`. Shipping builds leave the editor out, along with the
 other developer panels.
 
+From a build, the shortest way is `./kke editor` in `build/bin`: it starts
+`editor/kke_editor`, which is the showcase (`games/kke_demo`) under a
+second name; a program started as `kke_editor` opens the editor at start
+(games/showcase/main.cpp). On Windows, double-click
+`editor\kke_editor.exe`.
+
+### The icon
+
+Every engine window carries the Kreative Kompas compass: the window icon
+comes from `assets/branding/` (`kke::Window`), and every program shares one
+desktop identifier, `com.kreativekompas.kke` (`kAppIdentifier` in
+engine/include/kke/Window.h; SDL gives it to Wayland as the app id and to
+X11 as the window class). Windows and macOS show the window's own icon in
+the taskbar and dock. Linux desktops (KDE, GNOME, Hyprland's bars) look the
+icon up by that identifier in a desktop entry, so run once:
+
+```bash
+cd build/bin && ./kke install-icon   # no sudo; ./kke remove-icon takes it out
+```
+
+It writes `~/.local/share/applications/com.kreativekompas.kke.desktop`
+(which starts the editor from that build) and the 512 px icon, so the
+editor, the games and the demos all show the compass in the taskbar, and
+the editor is in the desktop's app menu.
+
 ## The shell (phase 1)
 
 The editor is laid out like VS Code, with a Godot-style scene tree. Each

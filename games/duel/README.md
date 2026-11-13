@@ -27,9 +27,9 @@ demo when `KKE_ENABLE_JOLT` is on, which is the default.
 ```bash
 cmake --build build --target duel
 cd build/bin
-./duel
-KKE_SKIP_INTRO=1 ./duel          # skip the logo intro
-KKE_DUEL_BOTS=1 KKE_DUEL_QUIT=60 ./duel   # watch two bots for a minute, with a log
+./games/duel
+KKE_SKIP_INTRO=1 ./games/duel          # skip the logo intro
+KKE_DUEL_BOTS=1 KKE_DUEL_QUIT=60 ./games/duel   # watch two bots for a minute, with a log
 ```
 
 | Variable | Effect |
@@ -588,7 +588,7 @@ No Synty packs.
   fighter is a grey box with a visor. The fight works the same.
 - **HUD:** `ui/duel_hud.rml`, the shared `theme.rcss` from
   `demos/rmlui_demo/ui/`, and the Noto Sans and Noto Color Emoji fonts
-  (SIL Open Font License), all copied next to the executable by
+  (SIL Open Font License), all copied to the runtime folder (`bin/runtime/`) by
   [CMakeLists.txt](CMakeLists.txt). Button glyphs are Xelu's CC0 prompts.
 - **Mood:** `assets/moods/arena_night.yaml`.
 - **The ring, gym and benches** are boxes built in code.

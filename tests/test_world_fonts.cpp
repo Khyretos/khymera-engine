@@ -5,6 +5,7 @@
 // renderer; glyphs are counted from the quads the engine builds.
 
 #include "kke/Bidi.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/UiText.h"
 #include "kke/WorldFonts.h"
 
@@ -63,7 +64,7 @@ std::string fontsDir() {
 // The CJK collection is fetched at configure time (build-setup/cmake/world_fonts.cmake) into the build's assets.
 std::string cjkFontsDir() {
     std::vector<fs::path> dirs = { "assets/fonts" };
-    if (const char* base = SDL_GetBasePath()) dirs.push_back(fs::path(base) / "assets/fonts");
+    if (const char* base = kke::runtimeBasePath()) dirs.push_back(fs::path(base) / "assets/fonts");
     for (const fs::path& d : dirs)
         if (fs::exists(d / "NotoSansCJK-Regular.ttc")) return d.string();
     return {};

@@ -33,7 +33,7 @@ The input, HUD, people and scenery come from the shared
 
 ```sh
 cmake --build build --target platoon
-cd build/bin && ./platoon
+cd build/bin && ./games/platoon
 ```
 
 The executable is `platoon` ([CMakeLists.txt](CMakeLists.txt)). The root
@@ -393,7 +393,7 @@ Synty pack from the owner's share.
 
 The clips used from the mannequin are `Pistol_Shoot`, `Pistol_Idle_Loop`,
 `Crouch_Idle_Loop`, `Hit_Chest` and `Death01`, plus its locomotion. Fonts
-(Noto) and the RmlUi theme are copied next to the executable by
+(Noto) and the RmlUi theme are copied to the runtime folder (`bin/runtime/`) by
 `command_kit_game()`.
 
 ## Make a game like this

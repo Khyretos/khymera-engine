@@ -64,7 +64,7 @@ command_kit_game(pet_companion)
   else.
 - `command_kit_game(<target>)` (defined in
   [CMakeLists.txt](CMakeLists.txt)) copies what the kit needs at run time
-  next to the executable: `ui/command_hud.rml`, the shared
+  in the runtime folder (`bin/runtime/`): `ui/command_hud.rml`, the shared
   `ui/theme.rcss` from `demos/rmlui_demo/ui/`, the fonts
   `NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` and `NotoColorEmoji.ttf`
   (the wheel and buttons use emoji icons), and the shaders a model game
@@ -77,8 +77,8 @@ There is no executable to run. To see the kit working:
 ```bash
 cmake --build build --target pet_companion platoon
 cd build/bin
-KKE_SKIP_INTRO=1 ./pet_companion
-KKE_SKIP_INTRO=1 ./platoon
+KKE_SKIP_INTRO=1 ./games/pet_companion
+KKE_SKIP_INTRO=1 ./games/platoon
 ```
 
 The kit reads these environment variables:

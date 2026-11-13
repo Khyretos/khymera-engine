@@ -43,6 +43,7 @@ set(ENGINE_SOURCES
     src/ProbeMeshScene.cpp
     src/ShaderUtils.cpp
     src/Application.cpp
+    src/RuntimeFolder.cpp
     src/LogoMesh.cpp
     src/LogoIntro.cpp
     src/RmlVulkanRenderInterface.cpp
@@ -524,6 +525,11 @@ foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.
     engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
+# The Kreative Kompas icon as files, for the desktop entry `kke install-icon`
+# writes (tools/launcher/kke.sh); the window's own copy is built in (Window.cpp).
+foreach(icon logo-512.png kreative-kompas-logo.svg)
+    engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/${icon} assets/branding/${icon})
+endforeach()
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
 foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.otf fa-regular-400.otf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
@@ -562,14 +568,14 @@ foreach(set IN LISTS KKE_PROMPT_SETS)
     file(GLOB _pngs CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set}/*.png)
     list(APPEND _kke_prompt_files ${_pngs})
     list(APPEND _kke_prompt_copy COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/prompts/xelu/${set})
+        ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/${set} ${KKE_RUNTIME_DIR}/assets/prompts/xelu/${set})
 endforeach()
 set(_kke_prompt_stamp ${CMAKE_CURRENT_BINARY_DIR}/prompt_glyphs.stamp)
 add_custom_command(
     OUTPUT ${_kke_prompt_stamp}
     ${_kke_prompt_copy}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/prompts/xelu/LICENSE.txt
-        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/prompts/xelu/LICENSE.txt
+        ${KKE_RUNTIME_DIR}/assets/prompts/xelu/LICENSE.txt
     COMMAND ${CMAKE_COMMAND} -E touch ${_kke_prompt_stamp}
     DEPENDS ${_kke_prompt_files}
     COMMENT "Copying button prompt glyphs"

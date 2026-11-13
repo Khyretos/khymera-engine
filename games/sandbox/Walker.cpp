@@ -1,4 +1,5 @@
 #include "Walker.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
@@ -37,7 +38,7 @@ void Walker::loadMannequin() {
     m_ualTried = true;
     // Quaternius' Universal Animation Library (CC0), shipped with the
     // engine: a mannequin and 43 clips.
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     std::error_code ec;

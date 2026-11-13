@@ -1,4 +1,5 @@
 #include "kke/Timers.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/CharacterCreatorModule.h"
 
 #include "kke/AnimeRenderer.h"
@@ -282,7 +283,7 @@ std::string uiRoot() {
         if (!root.empty() && root.back() != '/') root += '/';
         return root;
     }
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = findAssetFolder("assets/ui/character_creator", {}, base ? base : "");
     return dir.empty() ? std::string() : dir + "/";
 }
@@ -327,7 +328,7 @@ void CharacterCreatorModule::init(Application& app) {
     if (!m_ui || !m_ui->context() || !m_models)
         throw std::runtime_error("CharacterCreatorModule needs a UiModule and a ModelModule added before it");
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::vector<std::string> searched;
     const std::string dir = findAssetFolder("assets/humans", { "KKE_HUMANS_DIR" }, base ? base : "", &searched);
     if (dir.empty()) throw std::runtime_error("CharacterCreatorModule: assets/humans/makehuman.kkhpack not found (docs/HUMANS.md)");

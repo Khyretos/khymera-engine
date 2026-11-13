@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/KnownPacks.h"
 #include "kke/Log.h"
@@ -61,7 +62,7 @@ Art::~Art() = default;
 
 bool Art::init(const std::set<std::string>& clips, const std::vector<std::string>& packs) {
     auto log = kke::log::get("Horde");
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string exe = base ? base : "";
     m_packDir = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exe);
     m_animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, exe);

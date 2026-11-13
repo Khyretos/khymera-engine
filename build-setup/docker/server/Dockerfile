@@ -25,7 +25,7 @@ RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DKKE_ENABLE_VALIDATION=OFF -DKKE_ENABLE_POSTGRES=ON -DKKE_ENABLE_VALKEY=ON \
     && cmake --build /build --target kke_server \
     && mkdir -p /out/lib \
-    && cp /build/bin/kke_server /src/LICENSE /out/ \
+    && cp /build/bin/tools/kke_server /src/LICENSE /out/ \
     && tools/packaging/third_party_licenses.sh --platform linux --deps /build/_deps > /out/THIRD_PARTY_LICENSES.txt \
     && ldd /out/kke_server | awk '$3 ~ /^\/build\// { print $3 }' | xargs -r -I{} cp -L {} /out/lib/
 

@@ -7,6 +7,7 @@
 // Net.cpp and Hud.cpp.
 
 #include "RacingModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -231,7 +232,7 @@ void RacingModule::init(kke::Application& app) {
     // Nature (a rally stage's trees and rocks), from the asset folder
     // (assets/synty or KKE_ASSETS_DIR). Only those packs are scanned.
     {
-        const char* base = SDL_GetBasePath();
+        const char* base = kke::runtimeBasePath();
         const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
         kke::CatalogScanOptions only;
         only.onlyPacks = { "POLYGON_Street_Racer", "POLYGON_Nature" };

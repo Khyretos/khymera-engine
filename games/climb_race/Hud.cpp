@@ -3,6 +3,7 @@
 // and a line of controls at the bottom.
 
 #include "ClimbRaceModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Log.h"
 #include "kke/Viewports.h"
@@ -100,7 +101,7 @@ void ClimbRaceModule::buildHud() {
     c.Bind("howto", &m_hud.howto);
     m_hudModel = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/climb_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

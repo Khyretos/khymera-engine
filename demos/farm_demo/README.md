@@ -29,12 +29,12 @@ result onto models.
 
 ```sh
 cmake --build build --target farm_demo
-cd build/bin && ./farm_demo
+cd build/bin && ./demos/farm_demo
 ```
 
 The executable is `farm_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
 always built: the root `CMakeLists.txt` adds it with no `KKE_ENABLE_*`
-guard. The build copies `assets/scenes/farm.scene.json` next to the executable;
+guard. The build copies `assets/scenes/farm.scene.json` to the runtime folder (`bin/runtime/scenes/`);
 without that file the farm does not start (see "The level" below).
 
 | Variable | Effect |
@@ -125,7 +125,7 @@ RmlUi panel `buildPanel` fills once in `init` (its text rows read live values).
 
 ### The level
 
-`loadLevel()` reads `assets/scenes/farm.scene.json` from the executable's folder
+`loadLevel()` reads `scenes/farm.scene.json` from the runtime folder (`bin/runtime/`)
 with `kke::SceneFile::load`. If that fails, the error goes to the panel and
 `init` stops: no navmesh, no AI, no animals. The scene also sets the mood,
 the sun and the ambient light.

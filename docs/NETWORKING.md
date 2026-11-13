@@ -13,8 +13,8 @@ it, is in docs/ACTION_PLAN.md "Networking (2.1)".
 Two `kke_demo` windows on one PC:
 
 ```sh
-KKE_NET=host KKE_NET_NAME=Kees ./kke_demo
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Guest ./kke_demo   # a second terminal
+KKE_NET=host KKE_NET_NAME=Kees ./games/kke_demo
+KKE_NET=join:127.0.0.1 KKE_NET_NAME=Guest ./games/kke_demo   # a second terminal
 ```
 
 Or press F1 in `kke_demo` and use the **Network** panel: Host, Join by

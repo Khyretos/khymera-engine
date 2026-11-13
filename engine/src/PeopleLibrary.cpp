@@ -1,4 +1,5 @@
 #include "kke/PeopleLibrary.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AssetCatalog.h"
 #include "kke/Log.h"
@@ -52,7 +53,7 @@ void PeopleLibrary::scan(const std::string& logName) {
     m_bodies.resize(static_cast<size_t>(kCount));
     m_tried.assign(static_cast<size_t>(kCount), false);
     m_found = 0;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "");
     if (dir.empty()) {
         log::get(m_log)->info("people: no Synty packs (assets/synty or KKE_ASSETS_DIR), so everyone is the mannequin");

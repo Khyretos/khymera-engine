@@ -123,7 +123,7 @@ TEST(Boat, StopsAtTheDock) {
 ```
 
 ```bash
-cmake --build build --target kke_tests && ./build/bin/kke_tests --gtest_filter='Boat*'
+cmake --build build --target kke_tests && ./build/bin/tests/kke_tests --gtest_filter='Boat*'
 tools/check_game my_game      # and the game itself still runs clean
 ```
 

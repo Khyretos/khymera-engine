@@ -26,9 +26,9 @@ or PlayFab, so **our relay and directory are programs anyone can run**.
 ## Run one
 
 ```sh
-./kke_server                                   # server.json next to it, or defaults
-./kke_server --name "Kees's world" --port 27960 --password hunter2 --max-players 16
-KKE_SERVER_NAME="Kees's world" ./kke_server    # same, as environment (Docker)
+./tools/kke_server                                   # server.json in the folder you start it from, or defaults
+./tools/kke_server --name "Kees's world" --port 27960 --password hunter2 --max-players 16
+KKE_SERVER_NAME="Kees's world" ./tools/kke_server    # same, as environment (Docker)
 ```
 
 ```sh
@@ -67,7 +67,7 @@ setting it can't use rather than guessing.
 Every setting also has a variable (`KKE_SERVER_NAME`, `_GAME`, `_PORT`,
 `_MAX_PLAYERS`, `_PASSWORD`, `_MOTD`, `_ROLES` as `a,b`, `_SCENE`,
 `_SAVE_DIR`, `_DIRECTORIES`, `_DIRECTORY_PORT`, `_PUBLIC`,
-`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./kke_server --help`). `KKE_SERVER_CONFIG`
+`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./tools/kke_server --help`). `KKE_SERVER_CONFIG`
 or `--config` picks another file. For the `physics` role the models of the
 scene come from the asset folder (`KKE_ASSETS_DIR`, as for the games).
 
@@ -258,8 +258,8 @@ makes it work is a `kke_server` role anyone can run (a friend with a VPS,
 a community, a studio), not a Steam or PlayFab service.
 
 ```sh
-./kke_server --roles relay                                   # on a machine with open UDP 27970-28034
-./kke_server --name "Kees's world" --relay relay.example.org # at home: prints "join code K7M-Q2P@relay.example.org"
+./tools/kke_server --roles relay                                   # on a machine with open UDP 27970-28034
+./tools/kke_server --name "Kees's world" --relay relay.example.org # at home: prints "join code K7M-Q2P@relay.example.org"
 ```
 
 Players type `K7M-Q2P@relay.example.org` in the Multiplayer panel's
@@ -330,7 +330,7 @@ join it like any code (a hole punch, or through the relay). The match
 itself is then an ordinary hosted game or rollback match.
 
 ```sh
-./kke_server --roles relay        # join codes and matchmaking, UDP 27970
+./tools/kke_server --roles relay        # join codes and matchmaking, UDP 27970
 ```
 
 In a game, `kke::net::RollbackOnline::findMatch(name, rating)` does it
@@ -360,7 +360,7 @@ game's `scripts/` folder next to the server, or point `"scripts"`
 (`KKE_SERVER_SCRIPTS`, `--scripts DIR`) at it:
 
 ```sh
-./kke_server --roles players,scripts,leaderboard --scripts games/my_game/scripts --scene scenes/arena.json
+./tools/kke_server --roles players,scripts,leaderboard --scripts games/my_game/scripts --scene scenes/arena.json
 ```
 
 - **Which files**: `sv_*.lua` and `sh_*.lua`, in name order. Other

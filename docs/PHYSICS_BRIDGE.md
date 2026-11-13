@@ -94,7 +94,7 @@ leaves such a body out.
 
 ## Trying it
 
-- `KKE_DEMO_BRIDGE=1 ./kke_demo` (a FEMFX build) drops an iron ball on the
+- `KKE_DEMO_BRIDGE=1 ./games/kke_demo` (a FEMFX build) drops an iron ball on the
   yard's glass. The shards fall on the three small crates under it.
   Then it rolls a second ball along the ground into the pyramid's
   bottom crate. The log says how far the crates moved.

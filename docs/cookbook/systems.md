@@ -65,7 +65,7 @@ the player's machine.
 Play a saved run back and check it:
 
 ```sh
-KKE_REPLAY=replays/flag_run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./starter_game
+KKE_REPLAY=replays/flag_run.kkereplay KKE_REPLAY_VERIFY=verdict.json ./games/starter_game
 ```
 
 The verdict says whether it played to its end with every state check and

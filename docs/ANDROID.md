@@ -101,7 +101,7 @@ or `=portrait` holds a game one way; the benchmark app uses both to test
 every demo both ways.
 
 To see a phone's layout on a PC, open a game at a phone's shape and with
-the phone settings: `KKE_WINDOW=720x1600 KKE_TARGET=android ./build/bin/duel`
+the phone settings: `KKE_WINDOW=720x1600 KKE_TARGET=android ./build/bin/games/duel`
 (upright) or `KKE_WINDOW=1600x720` (sideways). Menus (RmlUi) are sized from
 the screen's short side, and the F1 developer panels (ImGui) from the
 screen's pixel density, so both read the same on a phone as on a PC.

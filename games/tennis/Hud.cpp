@@ -5,6 +5,7 @@
 // left and the hint clear of the buttons (body.kke-touch in the RML).
 
 #include "TennisModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
@@ -51,7 +52,7 @@ void TennisModule::buildHud() {
     c.Bind("ranking", &m_hud.ranking);
     m_hudModel = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/tennis_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

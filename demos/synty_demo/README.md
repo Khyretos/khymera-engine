@@ -46,9 +46,9 @@ Without it the demo still starts and the panel says where it looked.
 ```bash
 cmake --build build --target synty_demo
 cd build/bin
-./synty_demo
-KKE_SKIP_INTRO=1 ./synty_demo                       # skip the logo intro
-KKE_ASSETS_DIR=/path/to/my/synty ./synty_demo       # packs somewhere else
+./demos/synty_demo
+KKE_SKIP_INTRO=1 ./demos/synty_demo                       # skip the logo intro
+KKE_ASSETS_DIR=/path/to/my/synty ./demos/synty_demo       # packs somewhere else
 ```
 
 | Variable | Effect |

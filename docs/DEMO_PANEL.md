@@ -94,7 +94,7 @@ stick (`camera.orbit`) and zooms with the d-pad (`camera.zoom`). Both are
 ## Checking it headless
 
 ```bash
-KKE_VIRTUAL_INPUT=pad KKE_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right" ./sea_demo
+KKE_VIRTUAL_INPUT=pad KKE_VIRTUAL_PAD_SCRIPT="8:back,9:dpad_down,9.6:dpad_right" ./demos/sea_demo
 ```
 
 opens the panel with the virtual pad's View button 8 s in, moves down a

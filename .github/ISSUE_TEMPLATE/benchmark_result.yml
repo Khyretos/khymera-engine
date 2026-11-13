@@ -12,14 +12,14 @@ body:
     id: stress
     attributes:
       label: Stress-test report
-      description: Run `KKE_STRESS_TEST=1 ./kke_demo` and drag BOTH `benchmark/stress_*.txt` and `.json` here.
+      description: Run `KKE_STRESS_TEST=1 ./games/kke_demo` and drag BOTH `benchmark/stress_*.txt` and `.json` here.
     validations:
       required: true
   - type: textarea
     id: bench
     attributes:
       label: kke_bench report (optional)
-      description: Run `./kke_bench` and drag `benchmark/suite_*.json` here.
+      description: Run `./tools/kke_bench` and drag `benchmark/suite_*.json` here.
   - type: input
     id: machine
     attributes:

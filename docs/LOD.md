@@ -5,7 +5,7 @@ mesh part by itself and draws the one that suits how big each instance is on scr
 by default.
 
 ```
-KKE_LOD=0 ./my_game          # off, to compare (a developer's switch)
+KKE_LOD=0 ./games/my_game          # off, to compare (a developer's switch)
 ```
 `settings.json`: `graphics.autoLod` (true), `graphics.lodBias` (1.0; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4),
 `graphics.lodFade` (0.25 seconds of cross-fade; 0 to 1, 0 switches at once) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`

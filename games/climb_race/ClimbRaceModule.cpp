@@ -1,4 +1,5 @@
 #include "ClimbRaceModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -237,7 +238,7 @@ void ClimbRaceModule::clearMountain() {
 }
 
 void ClimbRaceModule::loadMountainList() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::filesystem::path folder = std::filesystem::path(base ? base : "") / "mountains";
     std::vector<std::string> problems;
     m_mountains = loadMountains(folder, problems);

@@ -1,6 +1,7 @@
 # Runs the Windows tests natively on a Windows CI runner (Kees's PC,
 # `runs-on: windows`), the way tools/vm/kke_vm.py windows-test runs them in
-# the VM: the package zip and kke_tests.exe from the soucouyant cross build,
+# the VM: the package zip and the tests folder (bin/tests: kke_tests.exe and its
+# DLLs) from the soucouyant cross build,
 # the source tree linked at its build-machine path (some tests read shaders,
 # scenes and fonts from there), the unit tests, then every demo through
 # kke_benchmark. Results go to -Results: kke_tests.json, kke_tests.log,
@@ -35,10 +36,10 @@ $pkg = Join-Path $Work 'pkg'
 Remove-Item -Recurse -Force $pkg -ErrorAction SilentlyContinue
 Move-Item $top.FullName $pkg
 
-foreach ($f in 'kke_demo.exe', 'shaders', 'assets', 'benchmark\kke_benchmark.exe') {
+foreach ($f in 'games\kke_demo.exe', 'editor\kke_editor.exe', 'runtime\shaders', 'runtime\assets', 'benchmark\kke_benchmark.exe') {
     if (-not (Test-Path (Join-Path $pkg $f))) { throw "$f is missing from $Package" }
 }
-Copy-Item $Tests "$pkg\"
+Copy-Item -Recurse $Tests "$pkg\tests"
 
 # .claude/skills is a symlink, which an ordinary Windows account can't create; the tests don't need it.
 tar.exe -xf $SourceTar --exclude .claude/skills -C $WorkSrc
@@ -49,12 +50,12 @@ if (Test-Path $link) { (Get-Item $link).Delete() }
 $parent = Split-Path $link
 if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Force $parent | Out-Null }
 New-Item -ItemType Junction -Path $link -Target "$WorkSrc" | Out-Null
-if (-not (Test-Path (Join-Path $link 'shaders'))) { throw "source tree not reachable at $link" }
+if (-not (Test-Path (Join-Path $link 'engine\shaders'))) { throw "source tree not reachable at $link" }
 
 Write-Output "unpacked $Package into $pkg; source tree linked at $link"
 
 # --- Unit tests ---------------------------------------------------------
-$testRun = Start-Process -FilePath (Join-Path $pkg 'kke_tests.exe') -WorkingDirectory $pkg -ArgumentList '--gtest_brief=1', ('--gtest_output=json:' + (Join-Path $Results 'kke_tests.json')) -RedirectStandardOutput (Join-Path $Results 'kke_tests.log') -RedirectStandardError (Join-Path $Results 'kke_tests.err.log') -NoNewWindow -PassThru
+$testRun = Start-Process -FilePath (Join-Path $pkg 'tests\kke_tests.exe') -WorkingDirectory (Join-Path $pkg 'tests') -ArgumentList '--gtest_brief=1', ('--gtest_output=json:' + (Join-Path $Results 'kke_tests.json')) -RedirectStandardOutput (Join-Path $Results 'kke_tests.log') -RedirectStandardError (Join-Path $Results 'kke_tests.err.log') -NoNewWindow -PassThru
 
 if (-not $testRun.WaitForExit($TestsTimeout * 1000)) {
     $testRun.Kill()

@@ -5,7 +5,7 @@
 #
 # Copies games/template to games/<NAME>, names the executable, window and
 # manifest after it, and adds it to the build (games/my_games.cmake). Build
-# again and run build/bin/<NAME>.
+# again and run build/bin/games/<NAME> (./kke game <NAME> in build/bin).
 cmake_minimum_required(VERSION 3.25)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
@@ -56,5 +56,9 @@ file(APPEND "${LIST}" "add_subdirectory(\${CMAKE_SOURCE_DIR}/games/${NAME})\n")
 
 message(STATUS "Made games/${NAME} (\"${TITLE}\").")
 message(STATUS "Build:  cmake --build build")
-message(STATUS "Run:    cd build/bin && ./${NAME}")
+if(CMAKE_HOST_WIN32)
+    message(STATUS "Run:    build\\bin\\games\\${NAME}.exe")
+else()
+    message(STATUS "Run:    cd build/bin && ./kke game ${NAME}")
+endif()
 message(STATUS "Edit:   games/${NAME}/scripts/game.lua (reloads while the game runs)")

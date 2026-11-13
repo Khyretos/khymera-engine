@@ -33,15 +33,15 @@ are Jolt bodies), so the `default` preset builds it:
 
 ```sh
 cmake --workflow --preset default
-cd build/bin && ./climb_race
-KKE_SKIP_INTRO=1 ./climb_race     # skip the engine's logo intro
+cd build/bin && ./games/climb_race
+KKE_SKIP_INTRO=1 ./games/climb_race     # skip the engine's logo intro
 ```
 
-Run it from `build/bin`: the mountains (`mountains/*.yaml`), the HUD
-(`ui/climb_hud.rml`) and the fonts are copied there by the build and found
-next to the executable. The tour and the ghosts (see "Saving" below) are
-saved next to the executable too; the menu, settings and controls files
-are written relative to the folder you start it from.
+Start it from anywhere (`./kke game climb_race` in `build/bin`): the
+mountains (`mountains/*.yaml`), the HUD (`ui/climb_hud.rml`) and the fonts
+are copied to `build/bin/runtime/` by the build and found there. The tour,
+the ghosts (see "Saving" below), the menu, settings and controls files are
+saved there too (`runtime/` in a download).
 
 It also needs `KKE_ENABLE_NET` (on by default): main.cpp always adds
 `kke::NetModule`, and `engine/CMakeLists.txt` only compiles NetModule.cpp
@@ -227,7 +227,7 @@ after the last (on Random: another random one).
 
 To make your own mountain, copy a file in `mountains/` (say
 `pebble_hill.yaml` to `my_hill.yaml`), change its `name:` and a few
-numbers, rebuild (the build copies `mountains/*` next to the executable)
+numbers, rebuild (the build copies `mountains/*` to `bin/runtime/`)
 and start the game: it is in the Mountain row once the tour opens it (or
 at once with `KKE_CLIMB_ALL=1`). Every key is explained in
 [Mountains.h](Mountains.h). A mistake (an unknown key, a number out of
@@ -301,8 +301,8 @@ Each is its own climber for everyone.
 From a terminal (no menu), two windows on one PC:
 
 ```sh
-KKE_NET=host KKE_NET_NAME=Pip ./climb_race
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./climb_race    # a second terminal
+KKE_NET=host KKE_NET_NAME=Pip ./games/climb_race
+KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/climb_race    # a second terminal
 ```
 
 The joiner's card says it is online; the host presses Start. Everything in
@@ -743,7 +743,7 @@ opened it refreshes the Mountain row and plays a tone.
 
 | File | What | Where |
 |---|---|---|
-| `climb_race_progress.json` (or `.yml`) | best time, medal, finishes per mountain | next to the executable, or `KKE_CLIMB_PROGRESS` |
+| `climb_race_progress.json` (or `.yml`) | best time, medal, finishes per mountain | the runtime folder, or `KKE_CLIMB_PROGRESS` |
 | `climb_race_ghosts/<id>.ghost` | the best run per mountain | next to the progress file |
 | `climb_race_lobby.json` (or `.yml`) | the menu's looks and settings | LobbyModule |
 | `climb_race_input.json` | rebound controls | InputModule |
@@ -980,7 +980,7 @@ Switches (environment variables), for demos, headless runs and tests:
 | `KKE_CLIMB_MOUNTAIN=<name>` | Which mountain: its file name (`crumble_peak`) or name, or `random`. A closed one is put in the row anyway. |
 | `KKE_CLIMB_MODE=<mode>` | `race`, `rockfall`, `elimination` or `time trial`, whatever the menu says. |
 | `KKE_CLIMB_ALL=1` | Every mountain open, whatever the saved tour says (not saved). |
-| `KKE_CLIMB_PROGRESS=<file>` | Where the tour is saved (default `climb_race_progress.json` next to the executable). |
+| `KKE_CLIMB_PROGRESS=<file>` | Where the tour is saved (default `climb_race_progress.json` in the runtime folder). |
 | `KKE_CLIMB_SEED=<n>` | Random, on that seed (default 7, Granite Tower's rock). |
 | `KKE_CLIMB_LOBBY=0` | No menu: straight into a race, you and `KKE_CLIMB_CPUS=<n>` CPU climbers (default 1, on Hard). |
 | `KKE_CLIMB_AUTOPILOT=1` | No menu, and you climb by yourself too (`kke::ClimbBot`). |
@@ -997,7 +997,7 @@ For example, this races you (on autopilot) and a Hard rival to the top of
 Granite Tower and quits after 110 s:
 
 ```sh
-KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_QUIT=110 ./climb_race
+KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIMB_QUIT=110 ./games/climb_race
 ```
 
 ## Engine features it uses

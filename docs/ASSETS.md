@@ -26,7 +26,7 @@ download:
 | `assets/moods/` | Mood files: sky, sun, fog, look (`<name>.yaml`) | Yes | Every demo (docs/MOODS.md) |
 | `assets/branding/` | The Kreative Kompas logo, icon and banner | Yes | Window icon, intro, README |
 | `assets/textures/` | Small test images the engine's own tests use | Yes | Tests |
-| `bin/assets/skies/` | HDR sky pictures (Poly Haven, CC0), downloaded when you configure the build, straight into the build folder | No | Moods |
+| `bin/runtime/assets/skies/` | HDR sky pictures (Poly Haven, CC0), downloaded when you configure the build, straight into the build folder | No | Moods |
 
 Music and sound-effect packs have no folder yet: the engine doesn't load
 audio packs on its own. `kke_assets` says so when it finds one.
@@ -37,14 +37,18 @@ You don't have to copy packs into the repository. Point the engine at the
 folder that holds them:
 
 ```bash
-KKE_ASSETS_DIR=~/Synty ./racing            # 3D packs (KKE_SYNTY_DIR also works)
-KKE_SPRITES_DIR=~/SyntyUI ./rmlui_demo     # 2D packs
-KKE_ANIMATIONS_DIR=~/anims ./duel          # UAL1_Standard.fbx and UAL2.fbx
+KKE_ASSETS_DIR=~/Synty ./games/racing            # 3D packs (KKE_SYNTY_DIR also works)
+KKE_SPRITES_DIR=~/SyntyUI ./demos/rmlui_demo     # 2D packs
+KKE_ANIMATIONS_DIR=~/anims ./games/duel          # UAL1_Standard.fbx and UAL2.fbx
 ```
 
 Without these the games look for `assets/synty` (and `assets/sprites`,
-`assets/animations`) in the folder you start them from, up to four
-folders above it, and next to the executable. When nothing is found
+`assets/animations`) in the runtime folder (`bin/runtime/`; the folder you
+start them from only when it has the compiled shaders) and up to five
+folders above it. From a build's `bin/runtime/` that reaches the folder the
+repository sits in, so `kk-engine/assets/synty` is found from
+`kk-engine/worktrees/integration/build/bin/runtime/`, and from a download
+unpacked into `kk-engine/play/`. When nothing is found
 they say where they looked.
 
 ## Folder names don't matter
@@ -264,8 +268,8 @@ is always safe.
 `kke_texcook` writes a BC7-compressed copy of each texture next to it,
 in a KTX2 file of the same name (`Wall.png` -> `Wall.ktx2`):
 
-    ./build/bin/kke_texcook games/my_game/models     # every image under the folder
-    ./build/bin/kke_texcook --linear Rock_Normal.png # data, not colour (see below)
+    ./build/bin/tools/kke_texcook games/my_game/models     # every image under the folder
+    ./build/bin/tools/kke_texcook --linear Rock_Normal.png # data, not colour (see below)
 
 The engine then loads `Wall.ktx2` wherever it would have loaded
 `Wall.png`: a quarter of the GPU memory and bandwidth (8 bits a texel
@@ -385,10 +389,10 @@ repository (the mannequin, the fonts, the button glyphs).
 ## kke_assets: what did the engine find?
 
 ```bash
-./kke_assets                      # your asset and sprite folders (as the games find them)
-./kke_assets ~/Synty ~/SyntyUI    # these folders
-./kke_assets needs                # what every game needs
-./kke_assets needs racing         # what one game needs
+./tools/kke_assets                      # your asset and sprite folders (as the games find them)
+./tools/kke_assets ~/Synty ~/SyntyUI    # these folders
+./tools/kke_assets needs                # what every game needs
+./tools/kke_assets needs racing         # what one game needs
 ```
 
 It lists every folder with the pack it is (and whether it was recognised

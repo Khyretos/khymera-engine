@@ -167,8 +167,8 @@ enough" stays a number, not a feeling.
 
 ```bash
 cmake --build build --target kke_physics_lab
-build/bin/kke_physics_lab volcano 20 1 2 150 0     # seconds threads rocks/s budget lava
-build/bin/kke_physics_lab shoot voronoi 18         # breaking a crate
-build/bin/kke_physics_lab fracture all 20          # stability of every pattern
-taskset -c 0 build/bin/kke_physics_lab volcano ... # pinned to one core (min-spec CPU)
+build/bin/tools/kke_physics_lab volcano 20 1 2 150 0     # seconds threads rocks/s budget lava
+build/bin/tools/kke_physics_lab shoot voronoi 18         # breaking a crate
+build/bin/tools/kke_physics_lab fracture all 20          # stability of every pattern
+taskset -c 0 build/bin/tools/kke_physics_lab volcano ... # pinned to one core (min-spec CPU)
 ```

@@ -1,4 +1,5 @@
 #include "Humanoid.h"
+#include "kke/RuntimeFolder.h"
 
 #include "Scenery.h"
 
@@ -29,7 +30,7 @@ HumanoidKit::HumanoidKit(kke::Application& app) {
 HumanoidKit::~HumanoidKit() = default;
 
 bool HumanoidKit::load(kke::ModelModule& models) {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string file = dir.empty() ? std::string() : (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
     if (file.empty() || !std::filesystem::exists(file)) {

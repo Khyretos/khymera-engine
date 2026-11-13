@@ -5,6 +5,7 @@
 // player swaps weapons without pausing anyone else.
 
 #include "HordeModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -115,7 +116,7 @@ void HordeModule::buildHud() {
     c.Bind("inv_h", &m_hud.invH);
     m_hudModel = c.GetModelHandle();
 
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string path = std::string(base ? base : "") + "ui/horde_hud.rml";
     m_hudDoc = ctx->LoadDocument(path);
     if (!m_hudDoc) {

@@ -18,7 +18,7 @@ hardware tier: desktop
 modules: Input, UI, OrbitCamera, RigidBodies, Models, Audio, ...
 
 -- backtrace (most recent call first; use addr2line -e <binary> to read the addresses) --
-./my_game(+0x27ab19) [0x557c64e6bb19]
+./games/my_game(+0x27ab19) [0x557c64e6bb19]
 ...
 -- last log lines --
 [2026-10-27 23:13:27.652][engine][Application][My Game][info]: ...
@@ -73,7 +73,7 @@ kept; one the server refused (or whose minidump it refused) stays pending.
 (docs/SERVER_HOSTING.md):
 
 ```sh
-./kke_server --roles crashes --game my-game --save-dir /srv/crashes
+./tools/kke_server --roles crashes --game my-game --save-dir /srv/crashes
 ```
 
 ```json

@@ -24,7 +24,7 @@ The build already made the starter game from `games/template/`:
 
 ```bash
 cd build/bin
-./starter_game
+./games/starter_game
 ```
 
 Click the view to take the mouse, then:
@@ -49,7 +49,7 @@ From the repository root:
 ```bash
 tools/new_game my_game            # or: cmake -DNAME=my_game -P tools/new_game.cmake
 cmake --build build
-cd build/bin && ./my_game
+cd build/bin && ./games/my_game
 ```
 
 `tools/new_game` copies `games/template/` to `games/my_game/`, names the

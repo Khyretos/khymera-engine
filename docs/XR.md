@@ -123,7 +123,7 @@ export XRT_COMPOSITOR_NULL=1 SIMULATED_ENABLE=1      # no window for the composi
 export SIMULATED_ROTATE=1                            # optional: the head turns slowly
 export XR_RUNTIME_JSON=/usr/share/openxr/1/openxr_monado.json
 sleep 600 | monado-service &                         # stdin must stay open
-KKE_XR=1 KKE_XR_CHECK=300 ./farm_demo
+KKE_XR=1 KKE_XR_CHECK=300 ./demos/farm_demo
 ```
 
 `KKE_XR_CHECK=n` (developer builds) reads both eye images back after `n`

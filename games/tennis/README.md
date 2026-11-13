@@ -45,15 +45,15 @@ build.
 ```bash
 cmake --build build --target tennis
 cd build/bin
-./tennis
-KKE_SKIP_INTRO=1 ./tennis                            # skip the logo intro
-KKE_TENNIS_BOTS=1 KKE_TENNIS_QUIT=120 ./tennis       # watch two CPU players, with a log
-KKE_TENNIS_BALLTEST=1 ./tennis                       # the ball's test shots, logged
-KKE_TENNIS_CENTER=1 KKE_TENNIS_BOTS=1 KKE_TENNIS_CROWD=100 ./tennis  # the whole sport center, CPU players only
-KKE_TENNIS_BENCH=singles ./tennis                    # the busiest case: 100 people, 10 matches, a flying camera
-KKE_TENNIS_BENCH=doubles KKE_BENCHMARK=40 ./tennis   # the same with doubles, measured, with a report
-KKE_NET=host KKE_NET_NAME=Pip ./tennis                # host an online match...
-KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./tennis     # ...and join it from a second terminal
+./games/tennis
+KKE_SKIP_INTRO=1 ./games/tennis                            # skip the logo intro
+KKE_TENNIS_BOTS=1 KKE_TENNIS_QUIT=120 ./games/tennis       # watch two CPU players, with a log
+KKE_TENNIS_BALLTEST=1 ./games/tennis                       # the ball's test shots, logged
+KKE_TENNIS_CENTER=1 KKE_TENNIS_BOTS=1 KKE_TENNIS_CROWD=100 ./games/tennis  # the whole sport center, CPU players only
+KKE_TENNIS_BENCH=singles ./games/tennis                    # the busiest case: 100 people, 10 matches, a flying camera
+KKE_TENNIS_BENCH=doubles KKE_BENCHMARK=40 ./games/tennis   # the same with doubles, measured, with a report
+KKE_NET=host KKE_NET_NAME=Pip ./games/tennis                # host an online match...
+KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/tennis     # ...and join it from a second terminal
 ```
 
 | Variable | Effect |

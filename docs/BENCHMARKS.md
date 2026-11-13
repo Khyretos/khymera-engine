@@ -9,10 +9,10 @@ There are two engine benchmarks, and both write the same kind of report
 
 | | What it measures | Run it |
 |---|---|---|
-| **Stress test** | The whole engine as a player sees it: the showcase level for 36 s (walk with animation and IK, 300 crates raining, heavy impacts), uncapped. Frames per second, 1% lows, GPU and physics time per phase, and the list of modules that were running. | `KKE_STRESS_TEST=1 ./kke_demo`, or *Performance → Run stress test* |
-| **kke_bench** | The engine's CPU building blocks one at a time, headless and single-threaded, with fixed seeds, so a change in a number means the code changed. | `./kke_bench` (`--quick`, `--filter NAME`, `--list`) |
+| **Stress test** | The whole engine as a player sees it: the showcase level for 36 s (walk with animation and IK, 300 crates raining, heavy impacts), uncapped. Frames per second, 1% lows, GPU and physics time per phase, and the list of modules that were running. | `KKE_STRESS_TEST=1 ./games/kke_demo`, or *Performance → Run stress test* |
+| **kke_bench** | The engine's CPU building blocks one at a time, headless and single-threaded, with fixed seeds, so a change in a number means the code changed. | `./tools/kke_bench` (`--quick`, `--filter NAME`, `--list`) |
 
-Reports go to `benchmark/` (or `$KKE_BENCH_DIR`). Use a Release build
+Reports go to `runtime/benchmark/` in the build folder or download (or `$KKE_BENCH_DIR`, or `kke_bench --out`). Use a Release build
 for numbers you compare; Debug is several times slower.
 
 ## Benchmark for everyone: kke_benchmark
@@ -119,7 +119,7 @@ python3 tools/benchmarks/results.py --hitches kke-benchmark-X.json     # every h
 ```
 
 Any game can record itself the same way without the launcher:
-`KKE_BENCHMARK=20 ./my_game` writes `benchmark/<game>_<stamp>.json` and
+`KKE_BENCHMARK=20 ./games/my_game` writes `runtime/benchmark/<game>_<stamp>.json` and
 quits (`KKE_BENCH_WARMUP`, `KKE_BENCH_DIR`, `KKE_BENCH_NAME`,
 `KKE_BENCH_VSYNC=1` to keep vsync). A launcher that can't set
 environment variables, such as an Android activity, calls
@@ -255,7 +255,7 @@ No rows yet: the default build leaves FEMFX off. Build with
 ### Your hardware
 
 Real machines are the rows that matter. Run the stress test (and
-`./kke_bench` if you like) on a Release build, then open a
+`./tools/kke_bench` if you like) on a Release build, then open a
 [Benchmark result](https://github.com/Khyretos/kk-engine/issues/new?template=benchmark_result.yml)
 issue with the reports attached. Rows are added here with the CPU, GPU
 and OS from the report, never the host name.

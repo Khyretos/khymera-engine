@@ -5,6 +5,7 @@
 // And the smoke each plane trails.
 
 #include "FlyingModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/AssetCatalog.h"
 #include "kke/DevTools.h"
@@ -60,7 +61,7 @@ glm::mat4 planeMatrix(const glm::vec3& position, const glm::quat& rotation) { re
 
 void FlyingModule::loadArt() {
     auto log = kke::log::get(name());
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     std::vector<std::string> searched;
     const std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &searched);
     kke::AssetCatalog catalog;

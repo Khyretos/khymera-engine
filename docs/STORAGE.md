@@ -96,7 +96,7 @@ SQLite always; Valkey and PostgreSQL when `KKE_TEST_VALKEY` /
 ```sh
 docker run -d -p 6379:6379 valkey/valkey:8-alpine
 docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=kke -e POSTGRES_USER=kke postgres:17-alpine
-KKE_TEST_VALKEY=valkey://127.0.0.1:6379 KKE_TEST_POSTGRES=postgres://kke:kke@127.0.0.1/kke ./bin/kke_tests --gtest_filter='*Store*'
+KKE_TEST_VALKEY=valkey://127.0.0.1:6379 KKE_TEST_POSTGRES=postgres://kke:kke@127.0.0.1/kke ./bin/tests/kke_tests --gtest_filter='*Store*'
 ```
 
 All four passed that way on 2026-09-26 (Valkey 8, PostgreSQL 17).

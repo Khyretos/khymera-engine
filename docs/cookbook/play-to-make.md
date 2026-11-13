@@ -10,7 +10,7 @@ levels: *when the bat hits a person, they fall over*.
 Start the sandbox to follow along:
 
 ```sh
-cmake --build build --target sandbox && cd build/bin && ./sandbox
+cmake --build build --target sandbox && cd build/bin && ./games/sandbox
 ```
 
 ## Level 1: pictures

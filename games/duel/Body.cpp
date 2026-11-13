@@ -6,6 +6,7 @@
 // skeleton to a Jolt ragdoll and blends back out of it.
 
 #include "DuelModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/KnownPacks.h"
@@ -41,7 +42,7 @@ std::string firstExisting(std::initializer_list<std::string> paths) {
 
 void DuelModule::loadCharacter() {
     if (!m_models) return;
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     const std::string dir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     const std::string ual1 = dir.empty() ? std::string() : (fs::path(dir) / "UAL1_Standard.fbx").string();
     if (ual1.empty() || !fs::exists(ual1)) {

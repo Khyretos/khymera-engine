@@ -117,7 +117,8 @@ jobs:
       - name: Source tree for the tests
         run: |
           git archive --format=tar HEAD > dist/src.tar
-          cp build/bin/kke_tests.exe dist/
+          # kke_tests.exe with the DLLs it needs, the whole folder.
+          cp -r build/bin/tests dist/tests
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
@@ -148,7 +149,7 @@ jobs:
         env:
           QUICK: ${{ (inputs.quick || github.event_name == 'pull_request') && '-Quick' || '' }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\kk-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\kke_tests.exe" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/kk-engine" -Work "%RUNNER_TEMP%\kke-run" -Results "results" %QUICK%
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\vm\windows\native_test.ps1 -Package "dist\kk-engine-%VERSION%-windows-x86_64.zip" -Tests "dist\tests" -SourceTar "dist\src.tar" -SourceDir "/workspace/khyretos/kk-engine" -Work "%RUNNER_TEMP%\kke-run" -Results "results" %QUICK%
 
       - name: Summary
         if: always()

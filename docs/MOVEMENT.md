@@ -9,7 +9,7 @@ where each principle lives in the code.
 
 Tested in `tests/test_locomotion.cpp` (12 tests, including the whole
 kke_demo parkour lane at 60 and at 15 fps). You can play it in `kke_demo`:
-walk to the lane at x = 20, or run `KKE_DEMO_AUTOPILOT=1 ./kke_demo` to watch
+walk to the lane at x = 20, or run `KKE_DEMO_AUTOPILOT=1 ./games/kke_demo` to watch
 it run the lane by itself. The Synty scenes (SCENES.md) are real-art trails:
 `SceneTrails.*` runs them headless when the packs are present.
 
@@ -147,7 +147,7 @@ tennis, the duel, the goblin horde and the pet do this.
   re-grab for 0.4 s.
 - Animation: no hang clip in the UAL sets, so kke_demo uses the fall
   pose slowed down with hand IK on the edge; a pack with `Hang_Idle` is
-  picked up by name. `KKE_DEMO_HANG=1 ./kke_demo` runs a jump, hang,
+  picked up by name. `KKE_DEMO_HANG=1 ./games/kke_demo` runs a jump, hang,
   shimmy around the wall's end and a jump back at the lane's 3 m wall by itself.
 - Tests: `Locomotion.JumpAtAHighWallHangsFromTheTop`,
   `ShimmyAlongTheEdgeStopsWhereItEnds`, `ClimbUpFromAHang`,
@@ -239,7 +239,7 @@ tennis, the duel, the goblin horde and the pet do this.
   `WallJumpKicksOffTheWall`, `SlowJumpNextToAWallIsNoWallRun`.
 - kke_demo: the trick course at x = 26 has a 12 m wall to run along, a
   row of thin pillars with 1 m gaps and rising tops for leaps, and a thin
-  wall under a beam for the leap up. `KKE_DEMO_TRICKS=1 ./kke_demo` plays
+  wall under a beam for the leap up. `KKE_DEMO_TRICKS=1 ./games/kke_demo` plays
   through all of them.
 
 ## Vault and climb (*Parkour ep3*, rhzwhJPb-jQ; *Ledge actions*)
@@ -340,7 +340,7 @@ match logs which bones stayed at rest (Synty's eyes, eyebrows and toes).
 *Importing animated 3D characters* (a0_JVEY7sbY) puts it as a contract: a
 clip only means something for the skeleton it was made for, so a
 mismatch should be visible, not silent. Try it in kke_demo's Character
-panel, or `KKE_CHARACTER=SK_Character_Father_01 ./kke_demo`.
+panel, or `KKE_CHARACTER=SK_Character_Father_01 ./games/kke_demo`.
 
 **2D blend spaces** (ENG-G19) blend clips placed over two parameters,
 usually the velocity in the character's own frame (x right, y forward,

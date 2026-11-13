@@ -34,10 +34,10 @@ bodies.
 ```bash
 cmake --build build --target audio_demo
 cd build/bin
-./audio_demo
-KKE_SKIP_INTRO=1 ./audio_demo                              # skip the logo intro
-KKE_AUDIO_DEMO_TOUR=1 ./audio_demo                         # visit every station, log what was measured
-KKE_AUDIO_DEMO_TOUR=1 KKE_AUDIO_DEMO_EXIT=1 KKE_AUDIO_RECORD=tour.wav ./audio_demo   # record the tour, then close
+./demos/audio_demo
+KKE_SKIP_INTRO=1 ./demos/audio_demo                              # skip the logo intro
+KKE_AUDIO_DEMO_TOUR=1 ./demos/audio_demo                         # visit every station, log what was measured
+KKE_AUDIO_DEMO_TOUR=1 KKE_AUDIO_DEMO_EXIT=1 KKE_AUDIO_RECORD=tour.wav ./demos/audio_demo   # record the tour, then close
 ```
 
 | Variable | Effect | Read in |

@@ -81,7 +81,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/kke_tests --gtest_brief=1
+        run: ./build/bin/tests/kke_tests --gtest_brief=1
 
       - name: Package
         run: tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip
@@ -99,9 +99,10 @@ jobs:
           cd "$RUNNER_TEMP"
           failed=0
           for demo in kke_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox synty_demo audio_demo; do
-            [ -x "$pkg/$demo" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
+            exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"
+            [ -x "$exe" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
             set +e
-            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 timeout 8 "$pkg/$demo" > "run_$demo.log" 2>&1
+            DISPLAY=:99 SDL_VIDEODRIVER=x11 KKE_SKIP_INTRO=1 timeout 8 "$exe" > "run_$demo.log" 2>&1
             code=$?
             set -e
             if { [ "$code" -ne 124 ] && [ "$code" -ne 0 ]; } || grep -qi "Fatal error" "run_$demo.log"; then
@@ -170,12 +171,12 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-      # The test binary is not part of the package; the next job runs it
-      # on real Windows.
+      # The tests are not part of the package; the next job runs them on
+      # real Windows. The whole folder: kke_tests.exe and the DLLs it needs.
       - uses: actions/upload-artifact@v6
         with:
           name: kke-tests-windows
-          path: build/bin/kke_tests.exe
+          path: build/bin/tests/
           if-no-files-found: error
 
   windows-test:
@@ -200,21 +201,22 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: kke-tests-windows
+          path: kke-tests
       - uses: actions/download-artifact@v7
         with:
           name: kk-engine-windows
-      # The tests run inside the unpacked package: that is where the DLLs
-      # they share with the demos (librmlui, libspdlog) are.
+      # The tests run inside the unpacked package, from tests\ next to
+      # games\ and demos\: they find runtime\ (shaders, assets) from there.
       - name: Unpack and check the package
         shell: pwsh
         run: |
           $zip = Get-ChildItem kk-engine-*-windows-x86_64.zip
           Expand-Archive $zip.FullName -DestinationPath unpacked
           $dir = (Get-ChildItem unpacked | Select-Object -First 1).FullName
-          foreach ($f in 'kke_demo.exe', 'shaders', 'assets', 'README.txt', 'LICENSE.txt', 'THIRD_PARTY_LICENSES.txt') {
+          foreach ($f in 'games\kke_demo.exe', 'editor\kke_editor.exe', 'runtime\shaders', 'runtime\assets', 'README.txt', 'LICENSE.txt', 'THIRD_PARTY_LICENSES.txt') {
             if (-not (Test-Path (Join-Path $dir $f))) { throw "$f is missing from $($zip.Name)" }
           }
-          Copy-Item kke_tests.exe $dir
+          Copy-Item -Recurse kke-tests (Join-Path $dir 'tests')
           "PKG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Output "$($zip.Name): complete"
       # No Vulkan driver on the runner, so the demo can't start: this
@@ -237,7 +239,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:PKG_DIR
-          .\kke_tests.exe --gtest_brief=1
+          .\tests\kke_tests.exe --gtest_brief=1
           if ($LASTEXITCODE -ne 0) { throw "kke_tests failed with exit code $LASTEXITCODE" }
 
   # The demos APK and the benchmark APK for Android phones
@@ -325,5 +327,5 @@ jobs:
             flags+=(--draft --target "$SHA")
           fi
           gh release create "$VERSION" dist/* --repo "$REPO" --title "Kreative Kompas Engine $VERSION" \
-            --notes "Downloadable builds of the engine's demos for Windows and Linux (x86_64, AVX2, Vulkan 1.3). Unpack the archive and run kke_demo, or benchmark/kke_benchmark to measure how well every demo runs on your PC. See README.txt inside the archive and docs/RELEASES.md. Android (arm64, Android 9+, Vulkan): install the .apk on the phone (docs/ANDROID.md)." \
+            --notes "Downloadable builds of the engine's demos for Windows and Linux (x86_64, AVX2, Vulkan 1.3). Unpack the archive and start games/kke_demo (editor/kke_editor opens the editor; on Linux ./kke lists everything), or benchmark/kke_benchmark to measure how well every demo runs on your PC. See README.txt inside the archive and docs/RELEASES.md. Android (arm64, Android 9+, Vulkan): install the .apk on the phone (docs/ANDROID.md)." \
             "${flags[@]}"

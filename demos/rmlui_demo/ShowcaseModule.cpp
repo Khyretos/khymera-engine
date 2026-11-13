@@ -108,7 +108,7 @@ void ShowcaseModule::init(kke::Application& app) {
     for (size_t i = 0; i < std::size(kScreens); ++i) {
         Rml::ElementDocument* doc = context->LoadDocument(root + kDocumentFiles[i]);
         if (!doc) {
-            kke::log::get(name())->error("could not load '{}{}' -- run from build/bin so ui/ is next to the executable", root, kDocumentFiles[i]);
+            kke::log::get(name())->error("could not load '{}{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", root, kDocumentFiles[i]);
             continue;
         }
         m_documents[kScreens[i]] = doc;

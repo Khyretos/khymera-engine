@@ -14,6 +14,7 @@
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
 #include "kke/LuaAux.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/AnimRig.h"
@@ -102,7 +103,7 @@ bool uiTween(const std::string& name, Rml::Tween& out) {
 }
 
 std::string baseDir() {
-    const char* base = SDL_GetBasePath();
+    const char* base = kke::runtimeBasePath();
     return base ? base : "";
 }
 

@@ -89,7 +89,7 @@ the examples. See [AI](../AI.md).
 
 Orders are what the player tells squad mates, units or a pet: come, sit,
 stay, go there, fetch, attack. This one runs in the pet game
-(`games/pet_companion`, run `./pet_companion` and put the file in its
+(`games/pet_companion`, run `./games/pet_companion` and put the file in its
 `scripts/` folder), where the dog is selected: **J** calls it, **K** sits
 it, **U** makes it stay, **M** sends it to the red light and **O** lets it
 be.

@@ -64,16 +64,18 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 tar -xzf "$tarball" -C "$work"
 app="$work/$base"
-[ -x "$app/kke_demo" ] || die "'$tarball' has no kke_demo: is it a package.sh download?"
+[ -x "$app/games/kke_demo" ] || die "'$tarball' has no games/kke_demo: is it a package.sh download?"
 
-# --- The demos AppRun may start: the executables package.sh put in. ----
-(cd "$app" && find . -maxdepth 1 -type f -perm -u+x ! -name '*.so*' | sed 's|^\./||' | sort) >"$app/games.txt"
+# --- The programs AppRun may start: name and folder, one per line. -------
+(cd "$app" && find editor games demos -maxdepth 1 \( -type f -o -type l \) -perm -u+x ! -name '*.so*' |
+	awk -F/ '{print $2 "\t" $0}' | sort) >"$app/games.txt"
 
 cat >"$app/AppRun" <<'EOF'
 #!/bin/sh
 # Starts a demo from this AppImage (tools/packaging/appimage.sh).
 here="$(dirname "$(readlink -f "$0")")"
-is_game() { [ -n "$1" ] && grep -qx -- "$1" "$here/games.txt"; }
+is_game() { [ -n "$1" ] && cut -f1 "$here/games.txt" | grep -qx -- "$1"; }
+path_of() { awk -F '\t' -v n="$1" '$1 == n { print $2; exit }' "$here/games.txt"; }
 # Renamed or linked as racing.AppImage: that demo.
 called="$(basename "${ARGV0:-}" .AppImage)"
 game=""
@@ -89,7 +91,7 @@ benchmark | kke_benchmark)
 --list | --help | -h)
     echo "Start one demo by its name, for example: $(basename "${ARGV0:-kk-engine.AppImage}") racing"
     echo "  benchmark (how well it runs on this computer)"
-    sed 's/^/  /' "$here/games.txt"
+    cut -f1 "$here/games.txt" | sed 's/^/  /'
     echo "Read me: $here/README.txt"
     exit 0 ;;
 esac
@@ -98,19 +100,22 @@ if [ -z "$game" ]; then
     if is_game "${1:-}"; then game="$1"; shift; fi
 fi
 # The AppImage is read-only, but games save their settings, controls and
-# saves in their working folder. So they run in a folder of yours that
-# links to everything in the AppImage: the files they write stay there,
-# for the next start and the next version.
+# saves in their working folder, the shared files' folder (runtime/). So
+# they run in a folder of yours that links to everything in the AppImage's
+# runtime/: the files they write stay there, for the next start and the
+# next version.
 data="${XDG_DATA_HOME:-$HOME/.local/share}/kk-engine"
+# (The same folder as before the build was sorted by kind, so earlier
+# settings and saves are still found.)
 if mkdir -p "$data" 2> /dev/null && [ -w "$data" ]; then
     for f in "$data"/*; do [ -L "$f" ] && rm -f "$f"; done # last start's mount point is gone
-    for f in "$here"/*; do
+    for f in "$here"/runtime/*; do
         n="$(basename "$f")"
         [ -e "$data/$n" ] || ln -s "$f" "$data/$n"
     done
     cd "$data" || exit 1
 fi
-exec "$here/$game" "$@"
+exec "$here/$(path_of "$game")" "$@"
 EOF
 chmod +x "$app/AppRun"
 
@@ -126,6 +131,7 @@ Exec=AppRun
 Icon=kk-engine
 Categories=Game;
 Terminal=false
+StartupWMClass=com.kreativekompas.kke
 EOF
 if command -v desktop-file-validate >/dev/null; then
 	desktop-file-validate "$app/kk-engine.desktop" || die "kk-engine.desktop is not a valid desktop entry"

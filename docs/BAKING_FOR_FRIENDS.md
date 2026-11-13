@@ -56,7 +56,7 @@ first. One command lists your packs and, for every game, which of its
 packs are there:
 
 ```bash
-dist/linux/kke_assets ~/Synty     # after a first bake; build-release/bin/kke_assets works too
+dist/linux/tools/kke_assets ~/Synty     # after a first bake; build-release/bin/tools/kke_assets works too
 ```
 
 ```text

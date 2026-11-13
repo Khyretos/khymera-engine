@@ -312,7 +312,8 @@ def main():
                     (pathlib.Path(scripts) / "zz_probe.lua").write_text(spec["probe"])
                 env["KKE_FIXED_DT"] = "60"
                 env["KKE_QUIT_AT_FRAME"] = str(spec.get("frames", 240))
-            binary = bindir / game
+            # bin/games/ or bin/demos/ (docs/WHERE_IS_WHAT.md)
+            binary = next((bindir / k / game for k in ("games", "demos") if (bindir / k / game).exists()), bindir / "games" / game)
             if not binary.exists():
                 print(f"== {name}: {game} not built")
                 failed.append(name)

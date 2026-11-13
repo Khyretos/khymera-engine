@@ -21,7 +21,7 @@ that module and nothing else.
 
 ![A random person in the creator: the body in the middle, the body type tab on the right](../../docs/website/static/media/character-creator.webp)
 
-Run it: `cd build/bin && ./character_creator`.
+Run it: `cd build/bin && ./games/character_creator`.
 
 | Do | How |
 | --- | --- |

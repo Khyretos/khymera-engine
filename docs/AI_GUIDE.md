@@ -38,7 +38,7 @@ you read this; check `docs/ROADMAP.md` for current state.
    real GoogleTest unit test in `tests/` instead of a manual check —
    see docs/HISTORY.md "Test suite & coverage" for the two-tier strategy (unit
    tests + enforced 85% floor for pure logic; build-and-run verification
-   for Vulkan/GPU code) and don't blur the two. Run `./build/bin/kke_tests`
+   for Vulkan/GPU code) and don't blur the two. Run `./build/bin/tests/kke_tests`
    before claiming any change to `GameManifest`/`MarketplaceIndex`/
    `RmlTextSafety` (or their future equivalents) works.
 
@@ -49,7 +49,7 @@ you read this; check `docs/ROADMAP.md` for current state.
    noticed. Instead: propose the change, explain what it should do and
    why, and hand the person exact, runnable commands to build and test
    it themselves (the same commands this guide and docs/HISTORY.md already
-   use — `cmake -B build ...`, `./build/bin/kke_tests`, the Xvfb/lavapipe
+   use — `cmake -B build ...`, `./build/bin/tests/kke_tests`, the Xvfb/lavapipe
    headless run, what output or screenshot to expect if it worked). Walk
    them through reading the result, the same way you'd walk through
    your own tool output if you had it. This is not a lesser mode of
@@ -136,7 +136,7 @@ physics thread pool respects CPU affinity) and report peak memory from
 `/usr/bin/time -v`. State results as "works on min-spec with these
 limits," then separately what a real machine is expected to do. For
 physics, use the scripted benchmark (`KKE_PHYSICS_BENCH=<ticks>
-./physics_demo`, see `docs/PERFORMANCE_NOTES.md`) so numbers are comparable
+./demos/physics_demo`, see `docs/PERFORMANCE_NOTES.md`) so numbers are comparable
 across machines and across changes — measure before and after.
 
 Commit directly to `main` for now — this is a WIP proof of concept, and
@@ -260,7 +260,7 @@ This repo has been built and run headlessly throughout its development:
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j
 Xvfb :99 -screen 0 1280x720x24 &
-DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/kke_demo
+DISPLAY=:99 SDL_VIDEODRIVER=x11 ./build/bin/games/kke_demo
 ```
 
 This runs against Mesa's `lavapipe` software Vulkan device — no real GPU

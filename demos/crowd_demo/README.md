@@ -8,7 +8,7 @@ on `kke::BigCrowdModule` (docs/BIG_CROWDS.md).
 
 ```sh
 cd build/bin
-./crowd_demo
+./demos/crowd_demo
 ```
 
 POLYGON City (`POLYGON_City_Characters` and the city's source files) is found

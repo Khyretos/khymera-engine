@@ -36,10 +36,10 @@ default).
 ```bash
 cmake --build build --target water_demo
 cd build/bin
-./water_demo
-KKE_SKIP_INTRO=1 ./water_demo           # skip the logo intro
-KKE_WATER_CELL=0.05 ./water_demo        # coarser, cheaper water (the old default)
-KKE_WATER_VIEW=close ./water_demo       # camera low over the water (look checks)
+./demos/water_demo
+KKE_SKIP_INTRO=1 ./demos/water_demo           # skip the logo intro
+KKE_WATER_CELL=0.05 ./demos/water_demo        # coarser, cheaper water (the old default)
+KKE_WATER_VIEW=close ./demos/water_demo       # camera low over the water (look checks)
 ```
 
 | Variable | Effect |

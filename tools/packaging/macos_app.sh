@@ -47,8 +47,14 @@ while [ $# -gt 0 ]; do
 	esac
 done
 [ -n "$bin" ] && [ -n "$game" ] && [ -n "$out" ] || die "--bin, --game and --out are required"
-[ -d "$bin/shaders" ] || die "'$bin' has no shaders/ folder: is it a build's bin/ folder?"
-[ -f "$bin/$game" ] && [ -x "$bin/$game" ] || die "no game '$game' in $bin"
+# bin/ by kind (docs/WHERE_IS_WHAT.md): the game in games/ or demos/, its
+# dylibs in lib/, the shared files in runtime/.
+[ -d "$bin/runtime/shaders" ] || die "'$bin' has no runtime/shaders/ folder: is it a build's bin/ folder?"
+exe_path=""
+for kind in games demos editor tools; do
+	if [ -f "$bin/$kind/$game" ] && [ -x "$bin/$kind/$game" ]; then exe_path="$bin/$kind/$game"; break; fi
+done
+[ -n "$exe_path" ] || die "no game '$game' in $bin/games or $bin/demos"
 case "$game" in *[!A-Za-z0-9_-]*) die "game name '$game' may only hold letters, digits, '_' and '-'" ;; esac
 case "$version" in *[!0-9.]* | "") die "version '$version' must be numbers and dots (1.2.3), as Info.plist wants" ;; esac
 [ -n "$name" ] || name="$game"
@@ -76,16 +82,15 @@ fi
 cp -L "$moltenvk" "$app/Contents/Frameworks/libMoltenVK.dylib"
 
 # --- The game and the build's dylibs. ------------------------------------
-cp -p "$bin/$game" "$app/Contents/MacOS/$game"
-for f in "$bin"/*.dylib; do
+cp -p "$exe_path" "$app/Contents/MacOS/$game"
+for f in "$bin"/lib/*.dylib; do
 	[ -e "$f" ] || continue
 	cp -P -p "$f" "$app/Contents/Frameworks/"
 done
 
-# --- Resources: every folder and data file of bin/, but no programs (other
-# games, tools, tests), dylibs, logs or a local run's leftovers (saves,
-# ImGui layout). -----------------------------------------------------------
-for f in "$bin"/*; do
+# --- Resources: every folder and data file of bin/runtime/, but no logs or
+# a local run's leftovers (saves, ImGui layout). -------------------------
+for f in "$bin"/runtime/*; do
 	[ -e "$f" ] || continue
 	base="$(basename "$f")"
 	case "$base" in
@@ -102,7 +107,9 @@ done
 "$repo/tools/packaging/third_party_licenses.sh" --platform macos >"$app/Contents/Resources/THIRD_PARTY_LICENSES.txt"
 
 # --- Icon: --icon, the game's own (games/<game>/icon.icns), the engine's. --
-if [ -z "$icon" ] && [ -f "$repo/games/$game/icon.icns" ]; then icon="$repo/games/$game/icon.icns"; fi
+for top in games demos; do
+	if [ -z "$icon" ] && [ -f "$repo/$top/$game/icon.icns" ]; then icon="$repo/$top/$game/icon.icns"; fi
+done
 [ -n "$icon" ] || icon="$repo/assets/branding/kk-engine.icns"
 [ -f "$icon" ] || die "icon '$icon' does not exist"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"

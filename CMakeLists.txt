@@ -9,25 +9,70 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+# The build output, bin/, one folder per kind (docs/WHERE_IS_WHAT.md):
+#   bin/editor/  bin/games/  bin/demos/  bin/tools/  bin/tests/  bin/benchmark/
+#   bin/runtime/ the files every program shares (shaders, assets, ui, ...)
+#   bin/lib/     shared libraries (Linux, macOS; Windows keeps its DLLs
+#                next to each program, see kke_program_dlls below)
+# Programs find runtime/ by themselves (kke/RuntimeFolder.h), so they start
+# from any folder. The web, Android and iOS builds pack their files their
+# own way and keep one flat bin/ folder.
+set(KKE_BIN_DIR ${CMAKE_BINARY_DIR}/bin)
+if(EMSCRIPTEN OR ANDROID OR IOS)
+    set(KKE_BIN_BY_KIND OFF)
+    set(KKE_RUNTIME_DIR ${KKE_BIN_DIR})
+else()
+    set(KKE_BIN_BY_KIND ON)
+    set(KKE_RUNTIME_DIR ${KKE_BIN_DIR}/runtime)
+endif()
+# What a target without a kind gets (the helper programs). Data never goes
+# here: it goes to KKE_RUNTIME_DIR.
+if(KKE_BIN_BY_KIND)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/tools)
+else()
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${KKE_BIN_DIR})
+endif()
+# kke_set_program_kind(TARGET KIND): editor, games, demos, tools, tests or
+# benchmark.
+# Call it in the folder that makes the target: on Windows it also copies
+# the program's DLLs next to it after every build of it, so building just
+# that target (cmake --build build --target racing) gives a program that
+# starts. ("true" when there is nothing to copy: copy_if_different with
+# only a destination fails.)
+function(kke_set_program_kind TARGET KIND)
+    if(KKE_BIN_BY_KIND)
+        set_target_properties(${TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/${KIND})
+        if(WIN32)
+            add_custom_command(TARGET ${TARGET} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${TARGET}>>,copy_if_different,true>
+                        $<TARGET_RUNTIME_DLLS:${TARGET}> $<TARGET_FILE_DIR:${TARGET}>
+                COMMAND_EXPAND_LISTS VERBATIM)
+        endif()
+    endif()
+endfunction()
 # RmlUi (and, after a re-configure, spdlog) build as shared libraries
-# (RmlUi's BUILD_SHARED_LIBS option). Windows puts their DLLs in bin/ next
-# to the games; on Linux they go there too, and every program finds them
-# relative to itself ($ORIGIN, $ORIGIN/.. for benchmark/), so a download
-# unpacked anywhere runs. Without this the .so files stayed in the build
-# folder and the games only started on the machine that built them.
+# (RmlUi's BUILD_SHARED_LIBS option). On Linux and macOS they go to bin/lib/
+# and every program finds them relative to itself ($ORIGIN/../lib), so a
+# download unpacked anywhere runs; $ORIGIN and $ORIGIN/.. stay for flat
+# folders. Without this the .so files stayed in the build folder and the
+# games only started on the machine that built them. Windows has no rpath:
+# each program folder gets its own copy of the DLLs it needs.
 # Android packs its libraries itself (build-setup/android/build_apk.py).
 if(UNIX AND NOT APPLE AND NOT ANDROID)
-    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-    set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/..")
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/lib)
+    set(CMAKE_BUILD_RPATH "\$ORIGIN/../lib;\$ORIGIN;\$ORIGIN/..")
     set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 elseif(APPLE)
-    # macOS: the same, with @executable_path for $ORIGIN (dylibs in bin/),
-    # and the bundle's own Frameworks folder: Contents/Frameworks beside
-    # Contents/MacOS on a Mac, <Game>.app/Frameworks on iOS
-    # (tools/packaging/macos_app.sh, docs/MACOS.md).
-    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-    set(CMAKE_BUILD_RPATH "@executable_path;@executable_path/..;@executable_path/../Frameworks;@executable_path/Frameworks")
+    # macOS: the same, with @executable_path for $ORIGIN, and the bundle's
+    # own Frameworks folder: Contents/Frameworks beside Contents/MacOS on a
+    # Mac, <Game>.app/Frameworks on iOS (tools/packaging/macos_app.sh,
+    # docs/MACOS.md).
+    if(IOS)
+        set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${KKE_BIN_DIR})
+    else()
+        set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/lib)
+    endif()
+    set(CMAKE_BUILD_RPATH "@executable_path/../lib;@executable_path;@executable_path/..;@executable_path/../Frameworks;@executable_path/Frameworks")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -1077,13 +1122,19 @@ if(KKE_ENABLE_STEAM_AUDIO)
         set(_kke_sa_lib ${steamaudio_SOURCE_DIR}/lib/linux-x64/libphonon.so)
         set_target_properties(kke_steamaudio PROPERTIES IMPORTED_LOCATION ${_kke_sa_lib} IMPORTED_SONAME libphonon.so)
         # Next to the executable, in the build tree and in packages.
-        target_link_options(kke_steamaudio INTERFACE "LINKER:-rpath,$ORIGIN")
+        target_link_options(kke_steamaudio INTERFACE "LINKER:-rpath,$ORIGIN/../lib" "LINKER:-rpath,$ORIGIN")
     endif()
     if(NOT EXISTS ${_kke_sa_lib})
         message(FATAL_ERROR "KKE_ENABLE_STEAM_AUDIO: ${_kke_sa_lib} is missing from the SDK")
     endif()
     target_include_directories(kke_steamaudio SYSTEM INTERFACE ${steamaudio_SOURCE_DIR}/include)
-    file(COPY ${_kke_sa_lib} DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    # Linux: bin/lib/ (the rpath above). Windows: each program folder gets
+    # phonon.dll with the other DLLs (kke_program_dlls).
+    if(WIN32)
+        file(COPY ${_kke_sa_lib} DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    else()
+        file(COPY ${_kke_sa_lib} DESTINATION ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -1110,7 +1161,7 @@ find_program(GLSLANG_VALIDATOR_EXECUTABLE glslangValidator)
 # found exactly this bug while testing the hardware-requirements check
 # (had to copy game.json by hand to verify a change took effect).
 function(engine_copy_runtime_file TARGET SRC DEST_RELATIVE)
-    set(output_path ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${DEST_RELATIVE})
+    set(output_path ${KKE_RUNTIME_DIR}/${DEST_RELATIVE})
     get_filename_component(output_dir ${output_path} DIRECTORY)
     string(MD5 target_suffix "${output_path}")
     set(copy_target_name "engine_copy_${target_suffix}")
@@ -1164,6 +1215,12 @@ function(kke_add_game TARGET)
     else()
         add_executable(${TARGET} ${ARGN})
     endif()
+    # bin/demos/ for the feature demos (demos/), bin/games/ for the rest.
+    if(CMAKE_CURRENT_SOURCE_DIR MATCHES "^${CMAKE_SOURCE_DIR}/demos(/|$)")
+        kke_set_program_kind(${TARGET} demos)
+    else()
+        kke_set_program_kind(${TARGET} games)
+    endif()
 endfunction()
 
 include(build-setup/cmake/ios.cmake) # kke_add_ios_game
@@ -1174,7 +1231,7 @@ file(GLOB KKE_SHADER_INCLUDES ${CMAKE_SOURCE_DIR}/engine/shaders/*.glsl)
 
 function(engine_add_shader TARGET SHADER_SOURCE)
     get_filename_component(SHADER_NAME ${SHADER_SOURCE} NAME)
-    set(SHADER_OUTPUT ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders/${SHADER_NAME}.spv)
+    set(SHADER_OUTPUT ${KKE_RUNTIME_DIR}/shaders/${SHADER_NAME}.spv)
     get_filename_component(SHADER_OUTPUT_DIR ${SHADER_OUTPUT} DIRECTORY)
     # Ray-query shaders (ray_*, ENG-F02) need SPIR-V 1.4: Vulkan 1.2.
     set(SHADER_ENV_GLSLC "")
@@ -1224,7 +1281,7 @@ endfunction()
 function(engine_add_gl_shader TARGET SHADER_SOURCE)
     get_filename_component(SHADER_NAME ${SHADER_SOURCE} NAME)
     string(REGEX REPLACE "^(.*)\\.([a-z]+)$" "\\1.gl.\\2" GL_NAME ${SHADER_NAME})
-    set(SHADER_OUTPUT ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders/${GL_NAME}.spv)
+    set(SHADER_OUTPUT ${KKE_RUNTIME_DIR}/shaders/${GL_NAME}.spv)
     if(GLSLC_EXECUTABLE)
         set(compile ${GLSLC_EXECUTABLE} -DKKE_GL_TIER ${SHADER_SOURCE} -o ${SHADER_OUTPUT})
     else()
@@ -1232,7 +1289,7 @@ function(engine_add_gl_shader TARGET SHADER_SOURCE)
     endif()
     add_custom_command(
         OUTPUT ${SHADER_OUTPUT}
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/shaders
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_RUNTIME_DIR}/shaders
         COMMAND ${compile}
         DEPENDS ${SHADER_SOURCE} ${KKE_SHADER_INCLUDES}
         COMMENT "Compiling shader ${GL_NAME} (GL tier)"
@@ -1589,4 +1646,71 @@ endif()
 # ---------------------------------------------------------------------------
 if(KKE_ENABLE_TESTS)
     add_subdirectory(tests)
+endif()
+
+# ---------------------------------------------------------------------------
+# Windows has no rpath: every program folder (bin/games/, bin/tools/ ...)
+# gets copies of the DLLs its programs need, Steam Audio's phonon.dll too.
+# ---------------------------------------------------------------------------
+# Our own programs (not fetched libraries' test programs), from every folder.
+function(kke_collect_programs DIR OUT)
+    set(_found ${${OUT}})
+    get_property(_targets DIRECTORY ${DIR} PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_t IN LISTS _targets)
+        get_target_property(_type ${_t} TYPE)
+        if(_type STREQUAL "EXECUTABLE")
+            list(APPEND _found ${_t})
+        endif()
+    endforeach()
+    get_property(_subdirs DIRECTORY ${DIR} PROPERTY SUBDIRECTORIES)
+    foreach(_d IN LISTS _subdirs)
+        if(_d MATCHES "^${CMAKE_SOURCE_DIR}/(engine|games|demos|tools|tests)(/|$)")
+            kke_collect_programs(${_d} _found)
+        endif()
+    endforeach()
+    set(${OUT} ${_found} PARENT_SCOPE)
+endfunction()
+# Windows: every program folder gets the DLLs its program loads. Games,
+# demos and the tests do it themselves (kke_set_program_kind); this step
+# after a full build covers the rest, the tools in bin/tools/ (a build event
+# on a target is only allowed in the folder that made the target).
+if(WIN32 AND KKE_BIN_BY_KIND)
+    set(_kke_programs "")
+    kke_collect_programs(${CMAKE_SOURCE_DIR} _kke_programs)
+    set(_kke_dll_commands "")
+    foreach(_t IN LISTS _kke_programs)
+        # "true" when there is nothing to copy: copy_if_different with only
+        # a destination fails.
+        list(APPEND _kke_dll_commands
+            COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${_t}>>,copy_if_different,true>
+                    $<TARGET_RUNTIME_DLLS:${_t}> $<TARGET_FILE_DIR:${_t}>)
+    endforeach()
+    add_custom_target(kke_program_dlls ALL ${_kke_dll_commands}
+        COMMENT "Copying the DLLs next to each program" COMMAND_EXPAND_LISTS VERBATIM)
+    add_dependencies(kke_program_dlls ${_kke_programs})
+endif()
+
+if(KKE_BIN_BY_KIND)
+    if(TARGET kke_demo)
+        if(WIN32)
+            add_custom_target(kke_editor ALL
+                COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_BIN_DIR}/editor
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:kke_demo> ${KKE_BIN_DIR}/editor/kke_editor.exe
+                COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:kke_demo>>,copy_if_different,true>
+                        $<TARGET_RUNTIME_DLLS:kke_demo> ${KKE_BIN_DIR}/editor
+                COMMENT "bin/editor/kke_editor.exe" COMMAND_EXPAND_LISTS VERBATIM)
+        else()
+            # A link, not a copy: one program, two names.
+            add_custom_target(kke_editor ALL
+                COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_BIN_DIR}/editor
+                COMMAND ${CMAKE_COMMAND} -E create_symlink ../games/$<TARGET_FILE_NAME:kke_demo> ${KKE_BIN_DIR}/editor/kke_editor
+                COMMENT "bin/editor/kke_editor" VERBATIM)
+        endif()
+        # cmake --build build --target kke_editor builds the showcase too.
+        add_dependencies(kke_editor kke_demo)
+    endif()
+    if(NOT WIN32)
+        configure_file(${CMAKE_SOURCE_DIR}/tools/launcher/kke.sh ${KKE_BIN_DIR}/kke COPYONLY
+            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+    endif()
 endif()
