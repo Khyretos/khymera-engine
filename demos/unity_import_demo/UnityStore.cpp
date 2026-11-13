@@ -128,6 +128,12 @@ std::vector<StorePack> scanStore(const fs::path& root) {
                             if (parts.is_object())
                                 for (const auto& [k, v] : parts.items())
                                     if (v.is_string()) pack.looks[model][prefab][k] = v.get<std::string>();
+            if (mats.contains("matFiles") && mats["matFiles"].is_object())
+                for (const auto& [k, v] : mats["matFiles"].items())
+                    if (v.is_string()) pack.textureByMatFile[k] = v.get<std::string>();
+            if (mats.contains("alpha") && mats["alpha"].is_object())
+                for (const auto& [k, v] : mats["alpha"].items())
+                    if (v.is_string()) pack.alphaByTexture[k] = v.get<std::string>();
             if (mats.contains("parts") && mats["parts"].is_object())
                 for (const auto& [model, parts] : mats["parts"].items())
                     if (parts.is_object())
@@ -142,7 +148,18 @@ std::vector<StorePack> scanStore(const fs::path& root) {
     return packs;
 }
 
-std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material) {
+std::string materialKey(const std::string& name) {
+    std::string n = lower(name);
+    // Maya's "pasted__" (a part copied from another scene) is no part of the name.
+    for (const std::string prefix : { "pasted__", "pasted_" })
+        while (n.rfind(prefix, 0) == 0) n.erase(0, prefix.size());
+    std::string key;
+    for (const char c : n)
+        if (std::isalnum(static_cast<unsigned char>(c))) key += c;
+    return key;
+}
+
+std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material, std::string* why) {
     std::error_code ec;
     auto existing = [&](const std::string& rel) {
         fs::path p = pack.dir / rel;
@@ -151,14 +168,70 @@ std::string textureFor(const StorePack& pack, const std::string& modelRelative, 
         if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
         return fs::is_regular_file(p, ec) ? p.string() : std::string();
     };
+    auto found = [&](std::string path, const std::string& rule) {
+        if (why) *why = rule;
+        return path;
+    };
+    // 1. The model's own remap.
     if (auto m = pack.textureByModel.find(modelRelative); m != pack.textureByModel.end())
         if (auto t = m->second.find(material); t != m->second.end())
-            if (std::string p = existing(t->second); !p.empty()) return p;
+            if (std::string p = existing(t->second); !p.empty()) return found(p, "the model's remap");
+    // 2. A model beside it remaps a material of the same name (unless a
+    // prefab of its own dresses this one).
+    const bool dressed = pack.looks.count(modelRelative) > 0;
+    const std::string folder = fs::path(modelRelative).parent_path().generic_string();
+    for (const auto& [other, remap] : pack.textureByModel) {
+        if (dressed) break;
+        if (other == modelRelative || fs::path(other).parent_path().generic_string() != folder) continue;
+        if (auto t = remap.find(material); t != remap.end())
+            if (std::string p = existing(t->second); !p.empty()) return found(p, "the remap of " + fs::path(other).filename().string());
+    }
+    // 3. Unity's search: <folder>/Materials/<material>.mat, then each folder up.
+    // Names compare as materialKey does ("pasted__elephant skin" is "Elephant_Skin.mat").
+    const std::string want = materialKey(material);
+    if (!want.empty()) {
+        for (fs::path dir = fs::path(modelRelative).parent_path();; dir = dir.parent_path()) {
+            const std::string folderKey = lower((dir / "Materials").generic_string());
+            for (const auto& [mat, texture] : pack.textureByMatFile) {
+                const fs::path m(mat);
+                if (lower(m.parent_path().generic_string()) != folderKey || materialKey(m.stem().string()) != want) continue;
+                if (std::string p = existing(texture); !p.empty()) return found(p, "Unity's search: " + mat);
+            }
+            if (dir.empty() || dir == dir.parent_path()) break;
+        }
+        // 4. Anywhere in the pack: the .mat nearest the model.
+        const bool legacyModel = contains(lower(modelRelative), "legacy");
+        auto shared = [](const fs::path& a, const fs::path& b) {
+            size_t n = 0;
+            for (auto x = a.begin(), y = b.begin(); x != a.end() && y != b.end() && lower(x->string()) == lower(y->string()); ++x, ++y) ++n;
+            return n;
+        };
+        std::string best, bestMat;
+        size_t bestShared = 0;
+        for (const auto& [mat, texture] : pack.textureByMatFile) {
+            if (materialKey(fs::path(mat).stem().string()) != want) continue;
+            if (!legacyModel && contains(lower(mat), "legacy")) continue;
+            const std::string p = existing(texture);
+            if (p.empty()) continue;
+            const size_t n = shared(fs::path(mat).parent_path(), fs::path(modelRelative).parent_path());
+            if (best.empty() || n > bestShared) {
+                best = p;
+                bestMat = mat;
+                bestShared = n;
+            }
+        }
+        if (!best.empty()) return found(best, "the nearest " + bestMat);
+    }
+    // 5. By the material's own name (m_Name), anywhere: as written, then as materialKey compares.
     if (auto t = pack.textureByMaterial.find(material); t != pack.textureByMaterial.end())
-        if (std::string p = existing(t->second); !p.empty()) return p;
-    // What the pack's prefabs dress the whole model in.
+        if (std::string p = existing(t->second); !p.empty()) return found(p, "a material named " + material);
+    if (!want.empty())
+        for (const auto& [name, texture] : pack.textureByMaterial)
+            if (materialKey(name) == want)
+                if (std::string p = existing(texture); !p.empty()) return found(p, "a material named " + name);
+    // 6. What the pack's prefabs dress the whole model in.
     if (auto m = pack.textureByModel.find(modelRelative); m != pack.textureByModel.end())
-        if (auto t = m->second.find("*"); t != m->second.end()) return existing(t->second);
+        if (auto t = m->second.find("*"); t != m->second.end()) return found(existing(t->second), "the prefab's look");
     // polyperfect's skinned animals no prefab names: "SKM_Camel_Dromedary_Animations"
     // wears the texture called "Camel_Dromedary_COL_2k" (its material is
     // spelt "Camel_Bactrain", so go by the texture's own name).
@@ -173,9 +246,36 @@ std::string textureFor(const StorePack& pack, const std::string& modelRelative, 
             if (file.rfind(kind + "_", 0) != 0 || contains(file, "legacy")) continue;
             if (std::string p = existing(texture); !p.empty() && (best.empty() || p.size() < best.size())) best = p;
         }
-        if (!best.empty()) return best;
+        if (!best.empty()) return found(best, "the texture named like the animal");
     }
     return {};
+}
+
+std::string alphaModeFor(const StorePack& pack, const std::string& texture) {
+    if (texture.empty()) return {};
+    const fs::path rel = fs::path(texture).lexically_relative(pack.dir);
+    if (rel.empty() || *rel.begin() == "..") return {};
+    const std::string key = rel.generic_string();
+    if (auto it = pack.alphaByTexture.find(key); it != pack.alphaByTexture.end()) return it->second;
+    // The PNG copy of a .tif stands for it.
+    if (lower(rel.extension().string()) == ".png")
+        for (const char* ext : { ".tif", ".tiff", ".TIF", ".TIFF" }) {
+            fs::path tif = rel;
+            tif.replace_extension(ext);
+            if (auto it = pack.alphaByTexture.find(tif.generic_string()); it != pack.alphaByTexture.end()) return it->second;
+        }
+    return {};
+}
+
+size_t markOpaqueMaterials(const StorePack& pack, kke::ModelData& model) {
+    size_t marked = 0;
+    for (kke::ModelMaterial& mat : model.materials) {
+        // A cut-out card the importer made (leaves) stays cut out.
+        if (mat.alphaTest || mat.opaque || alphaModeFor(pack, mat.albedoTexture) != "opaque") continue;
+        mat.opaque = true;
+        ++marked;
+    }
+    return marked;
 }
 
 bool looksLikeAnimation(const std::string& relativePath) {
@@ -586,8 +686,9 @@ size_t turnFacesOut(kke::ModelData& model) {
             const kke::ModelVertex& c = mesh.vertices[mesh.indices[t * 3 + 2]];
             const glm::vec3 face = glm::cross(b.position - a.position, c.position - a.position);
             if (glm::length(face) < 1e-12f) continue;
-            // The file's own normals say which way is out.
-            if (glm::dot(face, a.normal + b.normal + c.normal) < 0.0f) wrong.push_back(t);
+            // The file's own normals say which way is out: all three corners
+            // must say so (a crease's smoothed normals disagree with a right face).
+            if (glm::dot(face, a.normal) < 0.0f && glm::dot(face, b.normal) < 0.0f && glm::dot(face, c.normal) < 0.0f) wrong.push_back(t);
         }
         // A part mostly the wrong way round was made that way (or has its
         // normals inverted): leave it; a few faces the wrong way are slips.

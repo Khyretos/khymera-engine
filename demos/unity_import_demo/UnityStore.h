@@ -31,6 +31,12 @@ struct StorePack {
     // Per model file: every prefab that dresses it ("looks" in
     // kke-materials.json), prefab name -> part name (or "*" for all) -> texture.
     std::map<std::string, std::map<std::string, std::map<std::string, std::string>>> looks;
+    // Every .mat with a texture ("matFiles"): its path relative to dir -> texture.
+    // How Unity's importer finds an FBX material: a .mat named like it.
+    std::map<std::string, std::string> textureByMatFile;
+    // What a texture's alpha means to the materials that show it ("alpha"):
+    // "opaque" (Unity draws them whole), "cutout" or "blend"; absent = can't tell.
+    std::map<std::string, std::string> alphaByTexture;
     // Clip titles a pack's index gives its files by name ("06_13" ->
     // "playground - climb, hang"): the CMU motion capture index.
     std::map<std::string, std::string> clipTitles;
@@ -54,11 +60,35 @@ std::map<std::string, std::string> readClipIndex(const std::filesystem::path& fi
 std::vector<StorePack> scanStore(const std::filesystem::path& root);
 
 // The texture a pack's own material files give `material` of the model
-// `modelRelative` (absolute path), or "" when they name none that exists:
-// the model's remap first (Unity's per-model "external objects"), then the
-// material of that name anywhere in the pack, then what the pack's prefabs
-// dress the whole model in ("*" in its remap).
-std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material);
+// `modelRelative` (absolute path), or "" when they name none that exists.
+// In order, as Unity's importer would:
+//  1. the model's remap (Unity's per-model "external objects");
+//  2. the remap of another model in the same folder for the same material
+//     name (polyperfect remaps SKM_Tiger_Rig.fbx's "tiger", and
+//     SKM_Tiger_Animations.fbx beside it is the same tiger), unless a prefab
+//     of its own dresses the model ("looks");
+//  3. a .mat file named like the material, in a Materials folder next to the
+//     model, then in each folder above it (Unity's "Recursive-Up" search);
+//  4. a .mat of that name anywhere in the pack, the one nearest the model
+//     (never a "Legacy" one for a model that isn't);
+//  5. the material of that name by its m_Name (sidecars from before 137);
+//  names compare as materialKey says;
+//  6. what the pack's prefabs dress the whole model in ("*"), then
+//     polyperfect's texture named like the animal.
+// `why`, when given, gets which rule picked it (for the log).
+std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material, std::string* why = nullptr);
+
+// How material names compare when a .mat is looked for by name: case,
+// spaces, '-' and '_' ignored, and Maya's "pasted__" prefix dropped
+// ("pasted__elephant skin", "Elephant_Skin" and "ElephantSkin" are one).
+std::string materialKey(const std::string& name);
+// What the pack's materials do with a texture's alpha (absolute path, as
+// textureFor gives it): "opaque", "cutout", "blend", or "" (can't tell).
+std::string alphaModeFor(const StorePack& pack, const std::string& texture);
+// Every material of a model whose albedo this pack's materials draw Opaque
+// gets ModelMaterial::opaque: its alpha (Unity keeps smoothness there) cuts
+// no holes. Returns how many.
+size_t markOpaqueMaterials(const StorePack& pack, kke::ModelData& model);
 
 // The texture the pack's prefab gives one part of a model (by the part's
 // name), absolute, or "" when it names none.
@@ -89,9 +119,12 @@ std::vector<PartGroup> alternativeParts(const kke::ModelData& model);
 std::vector<std::string> showParts(kke::ModelData& model, const std::vector<PartGroup>& groups, const std::vector<int>& choice);
 // The defaults: each group's first part, no glow. Returns what went.
 std::vector<std::string> dropAlternativeParts(kke::ModelData& model);
-// Triangles wound against the file's own normals (a few faces flipped
-// while modelling: holes in polyperfect's elephants) turned round. A part
-// mostly the wrong way is left alone. Returns how many were turned.
+// Triangles wound against the file's own normals (a face flipped while
+// modelling) turned round. Only a face all three of whose corner normals
+// point against it counts: smooth normals across a sharp crease (an ear,
+// a trunk, a mouth) make one corner disagree with a face that is right,
+// and turning those cut holes (task 137). A part mostly the wrong way is
+// left alone. Returns how many were turned.
 size_t turnFacesOut(kke::ModelData& model);
 // A file that holds animation by how the pack names it: "Name@Clip.fbx",
 // a folder or file name with "anim", "motion" or "mocap" in it.

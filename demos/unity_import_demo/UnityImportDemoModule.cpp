@@ -403,6 +403,12 @@ std::string UnityImportDemoModule::Dress::key() const {
     return k;
 }
 
+// A switch that is on unless set to "0" (KKE_UNITY_OPAQUE, KKE_UNITY_TURN_FACES).
+static bool envOn(const char* name) {
+    const char* v = std::getenv(name);
+    return !(v && std::string(v) == "0");
+}
+
 kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, const std::string& relative, const Dress& dress) {
     const fs::path file = pack.dir / relative;
     kke::ModelLoadOptions options;
@@ -411,10 +417,18 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
     // (kke-materials.json), whatever path the FBX itself remembers; a
     // picked prefab skin first.
     const std::string look = dress.look;
-    options.textureOverride = [&pack, relative, look](const std::string& material) {
+    bool animal = false;
+    for (const AnimalSpec& spec : m_specs) animal = animal || spec.model.parent_path() == file.parent_path();
+    options.textureOverride = [&pack, relative, look, animal](const std::string& material) {
         if (!look.empty())
             if (std::string t = lookTexture(pack, relative, look, "*"); !t.empty()) return t;
-        return textureFor(pack, relative, material);
+        std::string why;
+        std::string t = textureFor(pack, relative, material, &why);
+        // Which rule dressed each animal (task 137: the tiger wore another texture).
+        if (animal)
+            kke::log::get("UnityImport")->info("{}: material '{}' -> {} ({})", fs::path(relative).filename().string(), material,
+                                               t.empty() ? std::string("the file's own") : fs::path(t).filename().string(), t.empty() ? "no pack rule" : why);
+        return t;
     };
     options.textureSearchPaths = { (pack.dir / "Assets").string() };
     for (const fs::path& dir : pack.textureDirs) options.textureSearchPaths.push_back(dir.string());
@@ -432,12 +446,16 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
     // As Unity shows it: one of each set of alternative parts, faces the
     // right way out (animals only: a person's clothes overlap the body on
     // purpose), at the import scale the .meta asks for.
-    bool animal = false;
-    for (const AnimalSpec& spec : m_specs) animal = animal || spec.model.parent_path() == file.parent_path();
     const float scale = unityImportScale(file);
     const std::vector<int> parts = dress.parts;
-    options.edit = [this, animal, scale, parts, file](kke::ModelData& m) {
+    options.edit = [this, &pack, animal, scale, parts, file](kke::ModelData& m) {
         const std::string label = file.filename().string();
+        // Unity draws an Opaque material whole: the alpha its texture holds
+        // (smoothness, often) cuts no holes (task 137: the giraffe's spots,
+        // the elephant's face). KKE_UNITY_OPAQUE=0 cuts as before, to compare.
+        if (envOn("KKE_UNITY_OPAQUE"))
+            if (const size_t opaque = markOpaqueMaterials(pack, m); opaque > 0 && animal)
+                kke::log::get("UnityImport")->info("{}: {} opaque material(s), alpha cuts nothing", label, opaque);
         if (animal && !m.meshes.empty()) {
             const std::vector<PartGroup> groups = alternativeParts(m);
             m_partGroups[file.string()] = groups;
@@ -447,7 +465,8 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
                 for (const std::string& g : gone) list += (list.empty() ? "" : ", ") + g;
                 kke::log::get("UnityImport")->info("{} shows one of each look, hides {}", label, list);
             }
-            if (const size_t turned = turnFacesOut(m); turned > 0)
+            if (!envOn("KKE_UNITY_TURN_FACES")) {
+            } else if (const size_t turned = turnFacesOut(m); turned > 0)
                 kke::log::get("UnityImport")->info("{}: {} faces turned the right way out", label, turned);
         }
         // A .meta scale that would make the thing a speck or a mountain is

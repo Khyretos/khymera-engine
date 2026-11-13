@@ -403,8 +403,8 @@ TEST(UnityStore, TheBodyStaysTheGlowGoesTheSpotsStay) {
     EXPECT_EQ(wild.meshes[1].name, "Magic");
 }
 
-// A few faces wound against the file's normals (holes in an elephant) are
-// turned round; a part wound inside out on purpose is left.
+// A face wound against all three of its normals is turned round; a right
+// face across a crease (one corner's smoothed normal against it) is left.
 TEST(UnityStore, FacesTheWrongWayAreTurnedRound) {
     kke::ModelData m;
     kke::ModelMesh mesh;
@@ -421,6 +421,15 @@ TEST(UnityStore, FacesTheWrongWayAreTurnedRound) {
         if (i == 2) mesh.indices.insert(mesh.indices.end(), { b, b + 2, b + 1 }); // the slip
         else mesh.indices.insert(mesh.indices.end(), { b, b + 1, b + 2 });
     }
+    // A right face across a sharp crease: smoothed normals, one corner's
+    // pointing against it. Turning it would cut a hole (task 137).
+    for (glm::vec3 p : { glm::vec3(10, 0, 0), glm::vec3(10, 0, 1), glm::vec3(11, 0, 0) }) {
+        kke::ModelVertex v;
+        v.position = p;
+        v.normal = p.x > 10.5f ? glm::normalize(glm::vec3(1, -0.2f, 0)) : glm::vec3(0, 1, 0);
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices.insert(mesh.indices.end(), { 12u, 13u, 14u });
     m.meshes.push_back(mesh);
     EXPECT_EQ(kke_unity::turnFacesOut(m), 1u);
     EXPECT_EQ(kke_unity::turnFacesOut(m), 0u); // all out now
@@ -461,4 +470,111 @@ TEST(UnityStore, APrefabLookDressesTheModel) {
     EXPECT_EQ(kke_unity::lookTexture(packs[0], "Bear/SKM_Bear_Rig.fbx", "Bear_Polar", "Teeth"), (pack / "T" / "Tusk.png").string());
     EXPECT_EQ(kke_unity::lookTexture(packs[0], "Bear/SKM_Bear_Rig.fbx", "Other", "Body"), "");
     fs::remove_all(root);
+}
+
+// Task 137: the polyperfect tiger's clip file wore another texture. Its
+// material ("tiger") is found the way Unity's importer finds it.
+TEST(UnityStore, AMaterialIsFoundTheWayUnityFindsIt) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_search";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    const std::string animals = "Assets/polyperfect/Meshes/Animals/";
+    touch(pack / animals / "Tiger" / "SKM_Tiger_Rig.fbx");
+    touch(pack / animals / "Tiger" / "SKM_Tiger_Animations.fbx");
+    touch(pack / animals / "Zebra" / "SKM_Zebra_Animations.fbx");
+    touch(pack / animals / "Lion" / "SKM_Lion_Animations.fbx");
+    touch(pack / animals / "Lion" / "Legacy" / "SKM_Lion_Legacy.fbx");
+    touch(pack / animals / "Giraffe" / "SKM_Giraffe_Animations.fbx");
+    touch(pack / animals / "Elephant" / "SKM_Elephant_Animations.fbx");
+    for (const char* t : { "Tiger_COL.png", "Legacy_Atlas.png", "Zebra_COL.png", "Zebra_Prefab.png", "Lion_COL.png", "Lion_Old.png", "Lion_Far.png",
+                           "Giraffe_COL.png", "Giraffe_Spots.png", "Elephant_COL.png" })
+        touch(pack / "Assets" / "polyperfect" / "Textures" / t);
+    auto tex = [](const char* t) { return std::string("Assets/polyperfect/Textures/") + t; };
+    touch(pack / "kke-materials.json",
+          json{ // The pack-wide name match the tiger's clip file used to fall to: an old atlas.
+                { "byName", { { "tiger", tex("Legacy_Atlas.png") } } },
+                // Only the rig's .meta remaps "tiger".
+                { "byModel", { { animals + "Tiger/SKM_Tiger_Rig.fbx", { { "tiger", tex("Tiger_COL.png") } } },
+                               // The rig's prefab skin, handed to the clip file beside it.
+                               { animals + "Giraffe/SKM_Giraffe_Animations.fbx", { { "*", tex("Giraffe_COL.png") } } } } },
+                { "matFiles",
+                  { { animals + "Zebra/Materials/Zebra.mat", tex("Zebra_COL.png") },
+                    { "Assets/polyperfect/Prefabs/Materials/Zebra.mat", tex("Zebra_Prefab.png") },
+                    { "Assets/polyperfect/Materials/Animals/Lion.mat", tex("Lion_COL.png") },
+                    { "Assets/polyperfect/Legacy/Materials/Lion.mat", tex("Lion_Old.png") },
+                    { "Assets/Other/Lion.mat", tex("Lion_Far.png") },
+                    { animals + "Giraffe/Materials/Giraffe.mat", tex("Giraffe_COL.png") },
+                    { animals + "Giraffe/Materials/Giraffe_Spots.mat", tex("Giraffe_Spots.png") },
+                    { animals + "Elephant/Materials/Elephant_Skin.mat", tex("Elephant_COL.png") } } } }
+              .dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    const fs::path textures = pack / "Assets" / "polyperfect" / "Textures";
+    std::string why;
+    // The clip file beside the rig: the rig's remap, not the pack-wide name.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Tiger/SKM_Tiger_Animations.fbx", "tiger", &why), (textures / "Tiger_COL.png").string());
+    EXPECT_EQ(why, "the remap of SKM_Tiger_Rig.fbx");
+    // A Materials folder next to the model, name in any case (Unity's search).
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Zebra/SKM_Zebra_Animations.fbx", "zebra", &why), (textures / "Zebra_COL.png").string());
+    EXPECT_EQ(why, "Unity's search: " + animals + "Zebra/Materials/Zebra.mat");
+    // Nowhere above it: the .mat of that name nearest the model, never a Legacy one.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Lion/SKM_Lion_Animations.fbx", "LION", &why), (textures / "Lion_COL.png").string());
+    EXPECT_EQ(why, "the nearest Assets/polyperfect/Materials/Animals/Lion.mat");
+    // A Legacy model may wear the Legacy material.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Lion/Legacy/SKM_Lion_Legacy.fbx", "Lion"), (textures / "Lion_Old.png").string());
+    // Each material of a model of two (the giraffe's body and its spots) wears
+    // its own, not one texture for both from the prefab of the rig beside it.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Giraffe/SKM_Giraffe_Animations.fbx", "Giraffe-spots"), (textures / "Giraffe_Spots.png").string());
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Giraffe/SKM_Giraffe_Animations.fbx", "Giraffe"), (textures / "Giraffe_COL.png").string());
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Giraffe/SKM_Giraffe_Animations.fbx", "lambert9"), (textures / "Giraffe_COL.png").string()); // the "*"
+    // Maya's "pasted__" prefix and spelling: "pasted__elephant skin" is Elephant_Skin.mat.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], animals + "Elephant/SKM_Elephant_Animations.fbx", "pasted__elephant skin"), (textures / "Elephant_COL.png").string());
+    // A file with no remap, no .mat of that name: the old pack-wide name still works.
+    EXPECT_EQ(kke_unity::textureFor(packs[0], "Assets/Other/Thing.fbx", "tiger"), (textures / "Legacy_Atlas.png").string());
+    fs::remove_all(root);
+}
+
+// Task 137: Unity draws an Opaque material whole; its texture's alpha (often
+// smoothness) cut the giraffe's spots and the elephant's face out.
+TEST(UnityStore, OpaqueMaterialsCutNoHoles) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_alpha";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    touch(pack / "Giraffe" / "SKM_Giraffe_Animations.fbx");
+    for (const char* t : { "Giraffe.png", "Leaves.png", "Glass.png", "Odd.png", "Bark.png" }) touch(pack / "T" / t);
+    touch(pack / "kke-materials.json",
+          json{ { "alpha", { { "T/Giraffe.png", "opaque" }, { "T/Leaves.png", "cutout" }, { "T/Glass.png", "blend" }, { "T/Bark.tif", "opaque" } } } }.dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], (pack / "T" / "Giraffe.png").string()), "opaque");
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], (pack / "T" / "Leaves.png").string()), "cutout");
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], (pack / "T" / "Bark.png").string()), "opaque"); // the PNG copy of Bark.tif
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], (pack / "T" / "Odd.png").string()), "");        // can't tell
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], (root / "Elsewhere.png").string()), "");
+    EXPECT_EQ(kke_unity::alphaModeFor(packs[0], ""), "");
+
+    kke::ModelData m;
+    for (const char* t : { "Giraffe.png", "Leaves.png", "Glass.png", "Odd.png", "" }) {
+        kke::ModelMaterial mat;
+        mat.name = t;
+        if (*t) mat.albedoTexture = (pack / "T" / t).string();
+        m.materials.push_back(mat);
+    }
+    kke::ModelMaterial card; // a cut-out card the importer made stays cut out
+    card.albedoTexture = (pack / "T" / "Giraffe.png").string();
+    card.alphaTest = true;
+    m.materials.push_back(card);
+    EXPECT_EQ(kke_unity::markOpaqueMaterials(packs[0], m), 1u);
+    EXPECT_TRUE(m.materials[0].opaque);
+    for (size_t i = 1; i < m.materials.size(); ++i) EXPECT_FALSE(m.materials[i].opaque) << i;
+    EXPECT_EQ(kke_unity::markOpaqueMaterials(packs[0], m), 0u); // already marked
+    fs::remove_all(root);
+}
+
+TEST(UnityStore, MaterialNamesCompareLikeTheirFiles) {
+    EXPECT_EQ(kke_unity::materialKey("pasted__elephant skin"), "elephantskin");
+    EXPECT_EQ(kke_unity::materialKey("Elephant_Skin"), "elephantskin");
+    EXPECT_EQ(kke_unity::materialKey("Giraffe-spots"), kke_unity::materialKey("GiraffeSpots"));
+    EXPECT_EQ(kke_unity::materialKey("03 - Default"), "03default");
+    EXPECT_EQ(kke_unity::materialKey(""), "");
 }

@@ -54,6 +54,11 @@ struct ModelMaterial {
     // pass tests it too, so the shadow has the holes. The colour pass
     // always does (model.frag discards alpha < 0.5).
     bool alphaTest = false;
+    // The albedo's alpha is not coverage: nothing is cut, whatever the
+    // texel's alpha. Unity's Opaque materials keep smoothness (or nothing)
+    // there, and a polyperfect giraffe's spots read as holes otherwise
+    // (task 137). Set by an importer that knows the material's mode.
+    bool opaque = false;
     // Glow (ENG-F01, glTF's emissiveFactor times KHR_materials_emissive_strength): the light the
     // surface gives off itself, linear; 0 = none. An emissive map (sRGB, resolved like the albedo)
     // multiplies it, so a sign's letters glow and its board doesn't. Drawn added to the lit colour

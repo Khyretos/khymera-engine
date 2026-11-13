@@ -112,6 +112,8 @@ fills in one animal a frame.
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
 | `KKE_UNITY_BROWSER=1` | open the file browser at the start |
+| `KKE_UNITY_OPAQUE=0` | let a texture's alpha cut holes in materials Unity draws Opaque, as before task 137 (to compare) |
+| `KKE_UNITY_TURN_FACES=0` | leave faces wound against the file's normals as they are |
 | `KKE_UNITY_DRONE=1` | start in the drone camera |
 
 `tools/unity_store/unity_probe.py <library> build/bin/tools/kke_model_info > report.txt`
@@ -153,7 +155,7 @@ The orbit camera stays above the ground and out of rocks and trees (it comes clo
 | A model's clip splits (Idle, Walk, ... cut from one take by frame range) | `<file>.kke-clips.json` from its `.meta`, read by `loadModel` |
 | Humanoid clips | retargeted by bone name onto any of our characters |
 | Prefab material overrides (one model, several skins) | the "Skin" choice, from `looks` in `kke-materials.json` |
-| Materials | the albedo texture each one shows (`kke-materials.json`); Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
+| Materials | the albedo texture each one shows (`kke-materials.json`), found the way Unity's importer finds it (the model's remap, a remap of a model beside it, a `.mat` named like it in `Materials` folders up the tree, the nearest one of that name); the rendering mode: an Opaque material's alpha cuts no holes (`alpha`). Unity's shaders, normal maps from the `.mat` and its colour tint are not read yet |
 | Animator controllers | `<file>.kke-graph.json` (states, blend trees, transitions) for later use with `kke::AnimPlayer`; not played here |
 | Particle systems in text prefabs | rebuilt as our effects; textures, flipbooks, mesh particles drawn as our kinds |
 | Particle systems in binary prefabs (War FX) | not read yet |

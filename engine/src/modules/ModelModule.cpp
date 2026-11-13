@@ -479,6 +479,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
                                       mat.emissive != glm::vec3(0.0f) ? mat.emissiveTexture : std::string()),
                         !mat.albedoTexture.empty(), mat.alphaTest && !mat.albedoTexture.empty() };
         gm.emissive = glm::max(mat.emissive, glm::vec3(0.0f));
+        gm.opaque = mat.opaque;
         if (auto f = m_feedbackBySet.find(gm.textureSet); f != m_feedbackBySet.end()) gm.feedback = f->second;
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
             log::get(name())->warn("'{}': material '{}' texture '{}' not found — add its folder to ModelLoadOptions::textureSearchPaths",
@@ -583,7 +584,7 @@ void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::
             bound = tex;
         }
         PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f),
-                          glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)), glm::vec4(mat.emissive, 0.0f) };
+                          glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)), glowPush(mat) };
         list.pushConstants(*m_pipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
         gm.mesh->bind(list);
         gm.mesh->draw(list);
@@ -1930,7 +1931,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
                                glm::vec4(mat.metallic, mat.roughness, d.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
                                glm::vec4(mat.color, 0.0f),
                                glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(st.set == mat.textureSet ? mat.feedback : 0u)),
-                               glm::vec4(mat.emissive, 0.0f) };
+                               glowPush(mat) };
         return st;
     };
     State bound;
@@ -2903,7 +2904,7 @@ void ModelModule::render(const RenderContext& ctx) {
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                                       glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
                                       glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
-                                      glm::vec4(mat.emissive, 0.0f) };
+                                      glowPush(mat) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     drawStatic(*ctx.list, gm, b.lod, b.count);
                     ++m_drawCalls;
@@ -2932,7 +2933,7 @@ void ModelModule::render(const RenderContext& ctx) {
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
                                       glm::vec4(mat.metallic, mat.roughness, b.overlay ? m_overlayTile : 0.0f, m_overlayStrength),
-                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, 0.0f), glm::vec4(mat.emissive, 0.0f) };
+                                      glm::vec4(mat.color, 0.0f), glm::vec4(0.0f, 2.0f, 0.0f, 0.0f), glowPush(mat) };
                     ctx.list->pushConstants(*m_instancedPipeline, pcStages, 0, sizeof(pc), &pc);
                     if (gm.skinned) {
                         // The leader's skinned vertices, every follower placed by its own matrix.
@@ -3009,7 +3010,7 @@ void ModelModule::render(const RenderContext& ctx) {
                                   glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
                                   glm::vec4(mat.color * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
                                   glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
-                                  glm::vec4(mat.emissive, 0.0f) }; // keep.z: a character (no snow); keep.w: streaming's slot
+                                  glowPush(mat) }; // keep.z: a character (no snow); keep.w: streaming's slot
                 ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
                 if (deformed) {
                     SkinnedBuffers& sb = inst.deformed[gm.meshIndex];

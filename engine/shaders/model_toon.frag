@@ -27,13 +27,15 @@ layout(push_constant) uniform PushConstants {
     mat4 model;
     vec4 material;
     vec4 tint;
+    vec4 keep;
+    vec4 emissive; // w = 1: an opaque material (ModelMaterial::opaque), whose alpha cuts nothing
 } pc;
 
 #include "pbr_common.glsl"
 
 void main() {
     vec4 texel = texture(albedoTexture, fragUV);
-    if (texel.a < 0.5) discard;
+    if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
     float roughness = fragMetallicRoughness.y * texture(roughnessTexture, fragUV).r;
     vec3 base = srgbToLinear(fragColor) * texel.rgb;
     vec3 N = normalize(fragNormalWorld);

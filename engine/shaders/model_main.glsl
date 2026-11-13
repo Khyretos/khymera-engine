@@ -34,7 +34,7 @@ layout(push_constant) uniform PushConstants {
     vec4 material;
     vec4 tint;
     vec4 keep;
-    vec4 emissive; // rgb: the material's glow (ModelMaterial::emissive, linear), 0 = none
+    vec4 emissive; // rgb: the material's glow (ModelMaterial::emissive, linear), 0 = none; w = 1: opaque (nothing cut by alpha)
 } pc;
 
 // keep.z = 1: a character (anything with a skeleton), which snow never settles on.
@@ -105,8 +105,10 @@ void main() {
     vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
     if (nTexel.a > 0.5) N = mapped;
     vec2 metallicRoughness = fragMetallicRoughness * vec2(texture(metallicTexture, fragUV).r, texture(roughnessTexture, fragUV).r);
-    // Cutout cards (leaves, ferns): transparent texels aren't there.
-    if (texel.a < 0.5) discard;
+    // Cutout cards (leaves, ferns): transparent texels aren't there. An opaque
+    // material (emissive.w = 1, ModelMaterial::opaque) keeps something else in
+    // its alpha (Unity's smoothness): nothing is cut.
+    if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
     if (lodDither < fragKeep.x || lodDither >= fragKeep.y) discard;
     vec3 albedo = srgbToLinear(fragColor) * texel.rgb;

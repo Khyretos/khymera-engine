@@ -3,7 +3,9 @@
   {"byName":  {materialName: texture path relative to the pack},
    "byModel": {model path relative to the pack: {fbxMaterialName: texture}},
    "parts":   {model path: {part (FBX node) name: texture}},
-   "looks":   {model path: {prefab name: {part name or "*": texture}}}}
+   "looks":   {model path: {prefab name: {part name or "*": texture}}},
+   "matFiles": {.mat path relative to the pack: texture},
+   "alpha":   {texture: "opaque" | "cutout" | "blend"}}
 byName comes from the pack's .mat files (first albedo-like texture slot),
 byModel from the FBX .meta "externalObjects" material remaps, and from the
 pack's prefabs: the material a renderer of the model's mesh uses, as
@@ -17,6 +19,13 @@ that copy when a model or material names the .tif.
 Materials with no texture get one baked into <pack>/kke-baked/: a palette
 shader's 16 colours as a 4x4 grid (MalberS' Color4x4), or a plain _Color.
 "parts" is per prefab renderer (a tusk's colour beside the skin's texture).
+"matFiles" lets the engine find a material the way Unity's importer does
+(a .mat named like the FBX's material in a Materials folder next to the model,
+then in each folder above it). "alpha" says what a texture's alpha means to
+the materials that show it: Unity draws an Opaque material whole, whatever
+the alpha holds (often smoothness), so the engine must not cut holes there.
+A texture an alpha-tested material uses is "cutout" even if an opaque one
+uses it too; a material whose mode can't be told is left out.
 usage: unity_materials.py ROOT [--only NAME ...] [--force]"""
 import argparse, os, re, json, time
 
@@ -87,6 +96,51 @@ def bake_palette(pack_dir, name, cells):
     img.save(out)
     return os.path.relpath(out, pack_dir)
 
+ALPHA_KEYWORDS = {'_ALPHATEST_ON': 'cutout', '_ALPHABLEND_ON': 'blend', '_ALPHAPREMULTIPLY_ON': 'blend',
+                  '_SURFACE_TYPE_TRANSPARENT': 'blend'}
+
+ALPHA_RANK = {'opaque': 0, '': 1, 'blend': 2, 'cutout': 3}
+
+def floats(mat_text):
+    """A .mat's float slots: {name: value}."""
+    out = {}
+    for n, v in re.findall(r'^\s*- (\w+): (-?[\d.]+(?:e-?\d+)?)\s*$', mat_text, re.M):
+        try:
+            out[n] = float(v)
+        except ValueError:
+            pass
+    return out
+
+def alpha_mode(mat_text):
+    """How Unity draws a .mat's albedo alpha: 'opaque', 'cutout', 'blend', or ''
+    when it can't be told (a custom shader with a cut-off slot and no mode)."""
+    f = floats(mat_text)
+    words = set(re.findall(r'_[A-Z][A-Z0-9_]+', ' '.join(re.findall(r'm_ShaderKeywords: ([^\n]*)', mat_text))))
+    valid = re.search(r'm_ValidKeywords:\s*\n((?:\s*- [^\n]*\n)+)', mat_text)
+    if valid:
+        words |= set(re.findall(r'- (\S+)', valid.group(1)))
+    for w, mode in ALPHA_KEYWORDS.items():
+        if w in words and mode == 'cutout':
+            return 'cutout'
+    if any(ALPHA_KEYWORDS.get(w) == 'blend' for w in words):
+        return 'blend'
+    tag = re.search(r'RenderType: (\w+)', mat_text)
+    tag = tag.group(1) if tag else ''
+    queue = re.search(r'm_CustomRenderQueue: (-?\d+)', mat_text)
+    queue = int(queue.group(1)) if queue else -1
+    mode = f.get('_Mode', 0.0)  # built-in Standard: 0 Opaque, 1 Cutout, 2 Fade, 3 Transparent
+    if mode == 1 or f.get('_AlphaClip', 0.0) == 1 or tag == 'TransparentCutout' or 2450 <= queue < 3000:
+        return 'cutout'
+    if mode >= 2 or f.get('_Surface', 0.0) == 1 or tag == 'Transparent' or queue >= 3000:
+        return 'blend'
+    # The Standard / URP Lit family says its mode in _Mode / _Surface: 0 = Opaque.
+    if '_Mode' in f or '_Surface' in f:
+        return 'opaque'
+    # Another shader: a cut-off slot may mean its own alpha test.
+    if '_Cutoff' in f or '_AlphaCutoff' in f:
+        return ''
+    return 'opaque'
+
 def pack_materials(pack_dir):
     guid_path, mat_files, fbx_metas = {}, [], []
     for dp, _, fs in os.walk(pack_dir):
@@ -102,7 +156,7 @@ def pack_materials(pack_dir):
                 mat_files.append((asset, m.group(1) if m else None))
             elif low.endswith('.fbx.meta'):
                 fbx_metas.append(os.path.join(dp, f))
-    mats, tex_of_guid = {}, {}
+    mats, tex_of_guid, mat_files_tex, alpha = {}, {}, {}, {}
     for p, g in mat_files:
         txt = read(p)
         name = re.search(r'm_Name: (.*)', txt)
@@ -127,6 +181,12 @@ def pack_materials(pack_dir):
         if not tex:
             continue
         mats[name] = tex
+        mat_files_tex[os.path.relpath(p, pack_dir)] = tex
+        # Several materials may show one texture: the one that cuts most wins
+        # (cutout over blend over can't-tell over opaque).
+        mode = alpha_mode(txt)
+        if ALPHA_RANK[mode] >= ALPHA_RANK.get(alpha.get(tex), -1):
+            alpha[tex] = mode
         if g:
             tex_of_guid[g] = tex
     by_model = {}
@@ -226,7 +286,8 @@ def pack_materials(pack_dir):
             by_model.setdefault(os.path.relpath(mp[:-5], pack_dir), {}).update(remap)
     # Every prefab's dress of a model: the skins a viewer can pick from.
     looks = {rel: by_prefab for rel, by_prefab in dressed_parts.items() if by_prefab}
-    return mats, by_model, parts, looks
+    alpha = {t: m for t, m in alpha.items() if m}  # can't tell: the engine's usual rule
+    return mats, by_model, parts, looks, mat_files_tex, alpha
 
 def main():
     ap = argparse.ArgumentParser()
@@ -249,11 +310,13 @@ def main():
             continue
         if a.budget and time.time() - t0 > a.budget:
             print('BUDGET'); return
-        mats, by_model, parts, looks = pack_materials(pd)
+        mats, by_model, parts, looks, mat_files, alpha = pack_materials(pd)
         with open(out, 'w') as f:
-            json.dump({'byName': mats, 'byModel': by_model, 'parts': parts, 'looks': looks}, f, indent=1, sort_keys=True)
+            json.dump({'byName': mats, 'byModel': by_model, 'parts': parts, 'looks': looks,
+                       'matFiles': mat_files, 'alpha': alpha}, f, indent=1, sort_keys=True)
         print(f'{pack}: {len(mats)} materials with a texture, {len(by_model)} models remapped, {len(parts)} dressed per part, '
-              f'{sum(len(v) for v in looks.values())} prefab looks')
+              f'{sum(len(v) for v in looks.values())} prefab looks, '
+              f'{sum(1 for v in alpha.values() if v == "opaque")} opaque textures')
     print('DONE')
 
 if __name__ == '__main__':

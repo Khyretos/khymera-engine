@@ -344,7 +344,10 @@ private:
     // albedo texture (a texture override replaces only those).
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
     // feedback: texture streaming's slot for its maps (ENG-F61; model.frag's keep.w), 0 = none.
-    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; };
+    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; bool opaque = false; };
+    // The push constants' emissive: the glow, and w = 1 for an opaque material
+    // (ModelMaterial::opaque: model.frag cuts nothing out by the albedo's alpha).
+    static glm::vec4 glowPush(const GpuMaterial& mat) { return glm::vec4(mat.emissive, mat.opaque ? 1.0f : 0.0f); }
     // skinBind: a skinned part's bind vertices for engine/shaders/skin.comp
     // (packSkinBind), uploaded once; null on the CPU skinning path.
     // One level of detail of a part: a simpler index list over the part's own vertices.
