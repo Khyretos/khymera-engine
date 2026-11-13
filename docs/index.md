@@ -48,6 +48,8 @@ What is solid, partial or not started yet, system by system, is in the
 ## Start here
 
 1. [Install and build](BUILDING.md): one command after the system packages.
+   Then `./kke editor` in `build/bin` opens the editor; [where is what](WHERE_IS_WHAT.md)
+   maps every folder.
 2. [Make your own game](tutorials/getting-started.md): copy the starter
    template and run it.
 3. [The tutorials](tutorials/index.md): walk around, break things, script

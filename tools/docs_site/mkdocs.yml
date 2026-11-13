@@ -80,6 +80,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Install and build: BUILDING.md
+      - Where is what: WHERE_IS_WHAT.md
       - Make your own game: tutorials/getting-started.md
       - Make games with an AI assistant: AI_ASSISTANTS.md
   - Tutorials:

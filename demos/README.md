@@ -1,0 +1,32 @@
+# demos
+
+One small program per engine feature. Each folder has a README that says
+what you see and which keys to press; the build puts the programs in
+`bin/demos/`, so `./kke demo cloth` starts `bin/demos/cloth_demo`.
+
+| Demo | Feature |
+|---|---|
+| `anim_demo/` | Animation tools side by side |
+| `audio_demo/` | Ten listening stations, one per sound feature |
+| `cloth_demo/` | Cloth and other soft, thin things |
+| `crowd_demo/` | Thousands of people living in a small town |
+| `destruction_demo/` | Breaking things the way they really break |
+| `farm_demo/` | Animals that live their own lives (you are the dog) |
+| `flying_demo/` | Stunt planes |
+| `imgui_demo/` | Dear ImGui panels |
+| `jiggle_demo/` | Secondary motion: lag, overshoot, settle |
+| `melt_demo/` | Lava melting a block |
+| `particles_demo/` | Every particle effect |
+| `physics_demo/` | Soft and breakable objects (AMD FEMFX) |
+| `procedural_demo/` | Creatures with no animation clips |
+| `rmlui_demo/` | Real game screens in RmlUi |
+| `sea_demo/` | Ships on an open sea |
+| `synty_demo/` | A room built from a Synty pack |
+| `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
+| `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
+| `water_demo/` | Water breaking out of a tank |
+
+Every demo shows its own feature and all the engine's systems
+([docs/DEMO_COVERAGE.md](../docs/DEMO_COVERAGE.md)). Games are in
+[games/](../games/README.md); the whole map is
+[docs/WHERE_IS_WHAT.md](../docs/WHERE_IS_WHAT.md).

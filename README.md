@@ -50,7 +50,8 @@ What is solid, partial or not started yet, system by system:
 
 To just try the demos, download a Windows or Linux build from
 [Releases](https://github.com/Khyretos/kk-engine/releases), unpack it and run
-`kke_demo` ([docs/RELEASES.md](docs/RELEASES.md)). To build from source on
+`./kke` (or `games/kke_demo`; on Windows `games\kke_demo.exe`)
+([docs/RELEASES.md](docs/RELEASES.md)). To build from source on
 Linux (Debian/Ubuntu shown; Arch and troubleshooting are in
 [docs/BUILDING.md](docs/BUILDING.md)):
 
@@ -66,12 +67,16 @@ sudo apt-get install -y build-essential cmake ninja-build git \
 git clone https://github.com/Khyretos/kk-engine.git
 cd kk-engine
 cmake --workflow --preset default      # configure + build (CMake 3.25+)
-cd build/bin && ./kke_demo
+cd build/bin
+./kke editor          # the editor; ./kke game kke_demo plays the showcase
+./kke                 # everything else there is, and how to start it
 ```
 
 Every dependency is fetched from source by CMake, so the versions match on
-every platform. Run demos from `build/bin/`: shaders, fonts and each game's
-`game.json` are copied next to the executables.
+every platform. `build/bin/` has one folder per kind (`editor/`, `games/`,
+`demos/`, `tools/`, `tests/`) and `runtime/`, the shaders, fonts and assets
+every program reads; a program finds it from any folder. Where everything
+is, in the repository and in the build: **[docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md)**.
 
 | Preset | What it builds |
 |---|---|
@@ -84,6 +89,9 @@ Windows (MinGW cross build) and Android builds run in Docker
 Actions. Platforms, hardware targets and consoles: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ## Demos
+
+Games are in `bin/games/` and feature demos in `bin/demos/`; `./kke game NAME`
+and `./kke demo NAME` start them.
 
 | Executable | What it shows |
 |---|---|
@@ -149,7 +157,7 @@ int main() {
 
 A module overrides the lifecycle hooks it needs (`init`, `update`,
 `fixedUpdate`, `render`, `renderUi`, `onEvent`, `shutdown`) and finds other
-modules with `app.getModule<T>()`. The `games/` folder has one working
+modules with `app.getModule<T>()`. The `games/` and `demos/` folders have one working
 example per system; Lua scripting is covered in
 [docs/SCRIPTING.md](docs/SCRIPTING.md).
 
@@ -161,6 +169,7 @@ example per system; Lua scripting is covered in
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Current state of every system and the next gap in each |
 | [docs/BUGS.md](docs/BUGS.md) | Every defect found, its cause and fix |
 | [docs/ACTION_PLAN.md](docs/ACTION_PLAN.md) | Everything asked for, in priority order |
+| [docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md) | Where everything is, in the repository and in the build folder, and how to start it |
 | [docs/BUILDING.md](docs/BUILDING.md) | Full build guide, system packages, troubleshooting |
 | [docs/](docs/README.md) | Design notes per system: audio, input, movement, networking, scripting, optimization, scaling and more |
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | Every third-party library, tool and asset, its licence and what it asks of your game |
@@ -171,7 +180,7 @@ example per system; Lua scripting is covered in
 ## Tests and CI
 
 ```bash
-cmake --build build --target kke_tests && ./build/bin/kke_tests
+cmake --build build --target kke_tests && ./build/bin/tests/kke_tests
 ```
 
 CI builds on every push with warnings treated as errors and runs the unit
