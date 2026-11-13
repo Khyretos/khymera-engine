@@ -16,11 +16,14 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
   (`PhysicsModule::frameBreaks`) play impacts of the materials involved: a wood crate on stone is a
   knock *and* a thud; glass breaking is a hard glass hit plus a few
   smaller ones for the pieces.
-- **Materials sound different without any sample files.** Impacts are
-  synthesized (modal synthesis, below): Default/Plastic, Stone, Wood,
-  Metal, Glass, Rubber, Dirt. Harder hits are louder *and* brighter;
-  bigger objects ring lower; the same seed gives the same sound (replays,
-  networking).
+- **Recorded sounds from your own sound library.** Every impact, step,
+  break, menu sound, shot, explosion and ambience is an *event*
+  (`impact.metal`, `footstep.dirt`, `ui.focus`, `gun.rifle`) that plays
+  one of a few recordings from the sound packs on your machine, never the
+  same one twice running ("Sound library" below). An event with no file
+  is silent and logged once. The old synthesized sounds (modal synthesis,
+  below) are still there for a machine with no library:
+  `KKE_GENERATED_SOUNDS=1` or the Audio panel's checkbox.
 - **3D.** Constant-power stereo pan, inverse-distance fall-off, a fade
   near the maximum distance, and a gentle high cut for sounds behind you
   (the cheapest front/back cue there is).
@@ -144,6 +147,62 @@ audio.bus("ui", 0.5)                                 -- one category's volume
 - C++: `AudioMixer::fade`, `setBusGain`, `addDuck` (`DuckRule`),
   `VoiceDesc::pitch` and `fadeIn`; `AudioModule::cachedSound`,
   `playMusic` and `stopMusic`.
+
+## Sound library
+
+Task 145 (Kees, 2026-11-13: "i have thousands of sounds and effects start
+using them because the generated ones are horrible"). The engine plays
+recordings, chosen per event by a data file:
+
+```yaml
+# assets/sounds/sound_events.yaml; the packs' files sit next to it
+version: 1
+packs:
+  "Shapeforms Audio Free Sound Effects":
+    licence: "Shapeforms Audio License Agreement.pdf"
+    ship: check              # yes / no / check: may it go out in a release
+events:
+  impact.metal:
+    files: ["Shapeforms Audio Free Sound Effects/Impacts/metal_hit_01.wav", "..."]
+    heavy: ["..."]           # these instead for hard hits (from heavyFrom, 0.6)
+    gain: 0.8                # optional; pitchJitter: 0.04 (each play +-4%)
+  ui.focus: ["lolurio Free Cozy Game UI SFX Pack/hover.flac"]
+```
+
+- **Events.** `impact.<material>`, `footstep.<material>` and
+  `break.<material>` (material names in lower case: stone, wood, metal,
+  glass, rubber, dirt, plastic, default, or a game's own),
+  `ui.<earcon>` (focus, activate, back, error, toggle_on, toggle_off,
+  tick), `ambience.<mood ambience>` (meadow_day, night_crickets, ...;
+  before `assets/ambience/`), and whatever a game plays itself with
+  `AudioModule::playEvent("gun.rifle", position)`: the showcase uses
+  `gun.rifle`, `gun.pistol`, `gun.dry_fire`, `gun.reload`, `explosion`,
+  `tree.chop`, `tree.fall`, `plant.pick`. A name the file doesn't have
+  falls back a level: `impact.glass` -> `impact`.
+- **Where.** `KKE_SOUNDS_DIR`, else the nearest `assets/sounds` up from
+  the working folder or the executable, like the Synty packs
+  (`KKE_SOUNDS_DIR=off`: no library, for comparing with
+  `KKE_GENERATED_SOUNDS=1`). The packs
+  are licensed: `assets/sounds/` is ignored by git and never goes into
+  `play/` or a release until each pack's licence says it may.
+- **Making the mapping.** `tools/sounds/map_sounds.py --source <folder of
+  pack zips> --out assets/sounds` reads the zips (no unpacking of whole
+  packs), picks files for every event by the word rules in
+  `tools/sounds/sound_rules.json`, unpacks only those (Ogg converted to
+  FLAC: the decoder reads WAV, FLAC and MP3), copies each pack's licence
+  into `assets/sounds/licences/`, and writes `sound_events.yaml` and
+  `sound_mapping_report.md` (what each event got, the next best, events
+  with nothing). Edit the YAML by hand to taste.
+- **Never.** A path through a `SILENT HILL` folder is refused when the
+  mapping loads (`SoundLibrary::isForbidden`, an error in the log) and
+  fails `tools/ci/check_sound_events.py`: those sounds are ripped from a
+  commercial game. The same check fails on demo or game code that makes
+  its own sounds, except the engine notes it lists (cars, planes: they
+  follow the revs, recorded loops are task 145 round 2).
+  `--list` prints every event and its file.
+- **Variation.** Each play picks one of the event's files (the same seed
+  the same file, for replays) and shifts the pitch a little; softer hits
+  play the recording softer.
 
 ## Reverb zones
 

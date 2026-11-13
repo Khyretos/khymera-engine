@@ -1,0 +1,66 @@
+{
+  "//": [
+    "How tools/sounds/map_sounds.py picks files from the sound packs for each engine sound event (task 145).",
+    "A file is a candidate for an event when its path (pack, folders, name; lower case, any separator) has",
+    "a word of every group in 'all', no word of 'not', and its length is within minSeconds..maxSeconds.",
+    "Candidates score one point per 'prefer' word and more the earlier their pack is in 'packs'; the best 'max' win.",
+    "'heavy' is the same kind of rule for the loud variants (impacts from heavyFrom up).",
+    "Edit and re-run; sound_mapping_report.md shows what each rule found. Words match inside words too ('step' finds 'footsteps')."
+  ],
+  "excludePacks": ["SILENT HILL", "Burps and Farts", "poopie pack", "Sounds"],
+  "defaults": { "max": 6, "minSeconds": 0.05, "maxSeconds": 4.0 },
+  "rules": [
+    { "event": "impact",         "all": [["impact", "hit", "thud", "knock", "bump"]], "not": ["punch", "body", "ui", "button", "whoosh", "magic", "laser"], "prefer": ["object", "physics", "prop", "box", "generic"] },
+    { "event": "impact.stone",   "all": [["impact", "hit", "thud", "knock", "drop", "collision"], ["stone", "rock", "concrete", "brick", "boulder"]], "heavy": { "all": [["heavy", "big", "large", "hard"]] } },
+    { "event": "impact.wood",    "all": [["impact", "hit", "thud", "knock", "drop", "collision"], ["wood", "crate", "plank", "log"]], "heavy": { "all": [["heavy", "big", "large", "hard"]] } },
+    { "event": "impact.metal",   "all": [["impact", "hit", "clang", "knock", "drop", "collision", "clank"], ["metal", "steel", "iron", "pipe", "barrel"]], "not": ["sword", "blade"], "heavy": { "all": [["heavy", "big", "large", "hard"]] } },
+    { "event": "impact.glass",   "all": [["impact", "hit", "clink", "knock", "drop", "tap"], ["glass", "bottle"]], "not": ["break", "shatter", "smash"] },
+    { "event": "impact.rubber",  "all": [["bounce", "ball", "rubber"]], "not": ["ui", "button"] },
+    { "event": "impact.dirt",    "all": [["impact", "hit", "thud", "drop", "fall", "land"], ["dirt", "earth", "mud", "ground", "soil", "sand", "grass"]] },
+    { "event": "impact.plastic", "all": [["impact", "hit", "knock", "drop", "tap", "click"], ["plastic", "toy", "bucket"]], "not": ["ui", "button", "menu"] },
+
+    { "event": "footstep",         "all": [["footstep", "step", "foot", "walk"]], "not": ["run", "jump", "land"], "maxSeconds": 1.2, "max": 8 },
+    { "event": "footstep.stone",   "all": [["footstep", "step", "foot", "walk"], ["stone", "rock", "concrete", "tile", "brick", "gravel", "pavement"]], "maxSeconds": 1.2, "max": 8 },
+    { "event": "footstep.wood",    "all": [["footstep", "step", "foot", "walk"], ["wood", "plank", "floor", "deck"]], "maxSeconds": 1.2, "max": 8 },
+    { "event": "footstep.metal",   "all": [["footstep", "step", "foot", "walk"], ["metal", "steel", "grate", "iron"]], "maxSeconds": 1.2, "max": 8 },
+    { "event": "footstep.dirt",    "all": [["footstep", "step", "foot", "walk"], ["dirt", "grass", "earth", "mud", "soil", "sand", "forest", "leaves"]], "maxSeconds": 1.2, "max": 8 },
+
+    { "event": "break.stone",    "all": [["break", "crumble", "collapse", "debris", "smash", "destroy", "rubble"], ["stone", "rock", "concrete", "brick", "wall"]], "maxSeconds": 6.0 },
+    { "event": "break.wood",     "all": [["break", "crack", "snap", "smash", "splinter", "destroy"], ["wood", "crate", "plank", "branch"]], "maxSeconds": 6.0 },
+    { "event": "break.metal",    "all": [["break", "crash", "crush", "destroy", "bend", "tear"], ["metal", "steel", "iron", "car"]], "maxSeconds": 6.0 },
+    { "event": "break.glass",    "all": [["break", "shatter", "smash", "crash"], ["glass", "window", "bottle"]], "maxSeconds": 6.0 },
+    { "event": "break.plastic",  "all": [["break", "crack", "snap", "smash"], ["plastic"]], "maxSeconds": 6.0 },
+
+    { "event": "ui.focus",      "all": [["hover", "focus", "select", "move", "cursor", "navigate", "tick", "blip"]], "not": ["error", "deny", "back", "cancel"], "maxSeconds": 0.6, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.activate",   "all": [["confirm", "accept", "click", "press", "ok", "select", "button"]], "not": ["error", "deny", "back", "cancel", "hover"], "maxSeconds": 1.0, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.back",       "all": [["back", "cancel", "close", "return", "decline"]], "maxSeconds": 1.0, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.error",      "all": [["error", "deny", "denied", "wrong", "fail", "invalid", "negative"]], "maxSeconds": 1.2, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.toggle_on",  "all": [["toggle", "switch", "on", "open", "enable", "check"]], "not": ["off", "close", "disable", "error"], "maxSeconds": 0.8, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.toggle_off", "all": [["toggle", "switch", "off", "close", "disable", "uncheck"]], "not": ["error"], "maxSeconds": 0.8, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+    { "event": "ui.tick",       "all": [["tick", "tap", "click", "scroll", "slider", "blip"]], "not": ["error"], "maxSeconds": 0.4, "packs": ["lolurio", "JDSherbert", "SoupTonic", "inteface", "Interface_Bleeps", "SCI-FI_UI"] },
+
+    { "event": "gun.rifle",     "all": [["rifle", "assault", "ak", "m4", "automatic", "machine gun", "smg"]], "not": ["reload", "empty", "dry", "cock", "laser", "casing", "shell"], "maxSeconds": 3.0, "prefer": ["shot", "fire", "single"] },
+    { "event": "gun.pistol",    "all": [["pistol", "handgun", "revolver", "9mm"]], "not": ["reload", "empty", "dry", "cock", "laser", "casing", "shell"], "maxSeconds": 3.0, "prefer": ["shot", "fire"] },
+    { "event": "gun.dry_fire",  "all": [["dry", "empty", "no ammo", "out of ammo"]], "maxSeconds": 1.0, "prefer": ["gun", "trigger", "click"] },
+    { "event": "gun.reload",    "all": [["reload", "magazine", "mag in", "clip"]], "not": ["ui", "menu"], "maxSeconds": 3.0, "prefer": ["gun", "rifle", "pistol"] },
+    { "event": "explosion",     "all": [["explosion", "explode", "blast", "boom", "detonat", "grenade"]], "not": ["magic", "ui", "laser", "small"], "maxSeconds": 8.0, "prefer": ["big", "large", "debris"] },
+
+    { "event": "tree.chop",     "all": [["chop", "axe", "hatchet", "wood cut", "woodcut", "lumber"]], "maxSeconds": 2.0 },
+    { "event": "tree.fall",     "all": [["tree", "timber"], ["fall", "crash", "down", "creak", "break"]], "maxSeconds": 8.0, "max": 3 },
+    { "event": "plant.pick",    "all": [["pick", "pluck", "rustle", "bush", "foliage", "leaves", "harvest", "grass"]], "not": ["footstep", "step", "walk", "run"], "maxSeconds": 1.5 },
+
+    { "event": "ambience.meadow_day",     "all": [["ambience", "ambient", "atmos", "loop", "background"], ["meadow", "field", "day", "birds", "countryside", "nature", "forest"]], "not": ["night", "cave", "horror"], "minSeconds": 15.0, "maxSeconds": 900.0, "max": 1 },
+    { "event": "ambience.night_crickets", "all": [["night", "crickets", "cricket", "insects", "frogs"]], "not": ["horror", "scream"], "minSeconds": 15.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop", "crickets"] },
+    { "event": "ambience.wind_soft",      "all": [["wind", "breeze"]], "not": ["storm", "strong", "howl", "whoosh"], "minSeconds": 10.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop", "soft", "light"] },
+    { "event": "ambience.wind_strong",    "all": [["wind", "storm", "gale", "blizzard"]], "not": ["whoosh"], "minSeconds": 10.0, "maxSeconds": 900.0, "max": 1, "prefer": ["strong", "storm", "howl", "heavy"] },
+    { "event": "ambience.cave_drips",     "all": [["cave", "cavern", "dungeon", "drip", "underground"]], "minSeconds": 10.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop", "drip"] },
+    { "event": "ambience.town_day",       "all": [["town", "city", "village", "market", "street", "crowd", "store"]], "not": ["night"], "minSeconds": 15.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop", "day"] },
+    { "event": "ambience.town_night",     "all": [["town", "city", "village", "street"], ["night"]], "minSeconds": 15.0, "maxSeconds": 900.0, "max": 1 },
+    { "event": "ambience.water",          "all": [["water", "river", "stream", "lake", "waves", "ocean", "sea"]], "not": ["splash", "drop", "bubble"], "minSeconds": 10.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop"] },
+    { "event": "ambience.rain",           "all": [["rain"]], "not": ["thunder only"], "minSeconds": 10.0, "maxSeconds": 900.0, "max": 1, "prefer": ["ambience", "ambient", "loop", "light"] },
+
+    { "event": "water.splash",  "all": [["splash", "water impact", "plop"]], "maxSeconds": 3.0 },
+    { "event": "cloth.rustle",  "all": [["cloth", "fabric", "clothes", "jacket", "flag"]], "not": ["tear", "rip"], "maxSeconds": 3.0 },
+    { "event": "thunder",       "all": [["thunder", "lightning"]], "maxSeconds": 15.0, "max": 4 }
+  ]
+}

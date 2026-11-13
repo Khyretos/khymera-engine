@@ -7,11 +7,14 @@
 #include "kke/Module.h"
 #include "kke/RoomAcoustics.h"
 #include "kke/ReverbZones.h"
+#include "kke/SoundLibrary.h"
 
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace kke {
 
@@ -40,6 +43,13 @@ namespace kke {
 // - Footsteps (playFootstep, fed by kke::CharacterFootsteps), UI earcons
 //   (playEarcon, fed by UiModule) and navigation pings (ping(), bound to
 //   an action): docs/AUDIO.md "Accessibility".
+// - Sounds are recordings (task 145, docs/AUDIO.md "Sound library"): each
+//   impact, footstep, break, menu sound and ambience is an event of the
+//   sound library (kke::SoundLibrary: assets/sounds/sound_events.yaml and
+//   the packs next to it, local only). An event with no file is silent,
+//   with one log line the first time; generatedSounds brings back the
+//   synthesized ones for that case. Navigation pings stay synthesized:
+//   their pitch is the distance.
 // - Listener: the Application camera, unless listenerOverride is set.
 class AudioModule : public Module, public ISettingsListener {
 public:
@@ -68,6 +78,13 @@ public:
         std::string hrtfSofaFile;
         bool earcons = true;             // UI sounds on focus/click/change
         float pingRange = 12.0f;         // m, navigation pings
+        // The sound mapping to use; empty: SoundLibrary::findMappingFile
+        // (KKE_SOUNDS_DIR, then assets/sounds up the folder tree).
+        std::string soundLibrary;
+        // An event the library has no file for: false (default) plays
+        // nothing; true plays the synthesized impact, footstep or menu
+        // sound instead (KKE_GENERATED_SOUNDS=1).
+        bool generatedSounds = false;
         int pingRays = 8;                // around you, one ping each
     };
 
@@ -117,8 +134,19 @@ public:
     uint32_t play(const VoiceDesc& desc);
     // A footstep on `material` (kke::CharacterFootsteps calls this).
     uint32_t playFootstep(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed = 0, float gain = 0.8f);
-    // A UI sound, centred (not spatial).
+    // A UI sound, centred (not spatial): the library's ui.<earcon> event.
     uint32_t playEarcon(Earcon e, float gain = 0.6f);
+    // A sound event of the library (kke::SoundLibrary) at `position`:
+    // "gun.rifle", "explosion", "tree.chop". intensity 0..1 picks the heavy
+    // files from the event's heavyFrom up. 0 when the event has no file
+    // (silent; logged once per event).
+    uint32_t playEvent(std::string_view event, const glm::vec3& position, float gain = 1.0f, float intensity = 0.5f,
+                       float range = 50.0f, SoundCategory category = SoundCategory::Impact, uint32_t seed = 0);
+    // The same, centred (menus, the player's own gun reload).
+    uint32_t playEvent2D(std::string_view event, float gain = 1.0f, SoundCategory category = SoundCategory::Ui, uint32_t seed = 0);
+    SoundLibrary& library() { return m_library; }
+    // Events asked for that had no file (each logged once).
+    const std::unordered_set<std::string>& missingEvents() const { return m_missingEvents; }
     // Navigation pings: `pingRays` rays around the listener, level with it;
     // each wall within pingRange pings from its direction, higher the
     // closer; a direction with nothing in range sounds "open". Staggered
@@ -215,6 +243,10 @@ private:
     // A point by an opening that `source` can be heard through, or false.
     bool findOpening(const glm::vec3& listener, const glm::vec3& source, glm::vec3& via, float& pathLength);
     uint32_t playTracked(VoiceDesc d);
+    // The library's file for `event` into `d` (sound, gain, pitch); false
+    // when it has none (logged once).
+    bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    void loadLibrary();
 
     Application* m_app = nullptr;
     std::unique_ptr<AudioMixer> m_mixer;
@@ -255,6 +287,9 @@ private:
     int m_raysThisFrame = 0, m_raysLastFrame = 0;
     std::vector<PendingPing> m_pings;
     SoundHandle m_earcons[size_t(Earcon::Count)];
+    SoundLibrary m_library;
+    std::unordered_set<std::string> m_missingEvents;
+    std::unordered_set<std::string> m_badFiles; // mapped files that would not load: not tried again
     uint64_t m_footsteps = 0;
     std::string m_recordPath;
     bool m_hrtfFailed = false;

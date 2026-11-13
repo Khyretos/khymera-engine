@@ -218,10 +218,11 @@ empty (30 rifle, 12 pistol); no rounds left is a click and a toast.
 Grenades and barrels call `explode`: `kke::physicsBlast` pushes everything
 in both physics engines away (7 m), FEMFX walls crack, barrels and
 grenades in reach go up after it, and there is a fireball, smoke, a
-shockwave ring, a point-light flash, camera shake and a synthesized boom.
+shockwave ring, a point-light flash, camera shake and the explosion recording from the sound library.
 Fuses count in physics time (`fixedUpdate`), so a slow machine does not
-blow a grenade up in mid-air. Every sound is synthesized at startup
-(`buildGuns`): no audio files. The effects are the built-in
+blow a grenade up in mid-air. Every sound is a recording from the
+sound library (task 145, docs/AUDIO.md "Sound library"): the events
+`gun.rifle`, `gun.pistol`, `gun.dry_fire`, `gun.reload` and `explosion`. The effects are the built-in
 `kke::ParticleLibrary` ones, drawn in `renderTranslucent`; their shaders
 are copied by this game's CMakeLists.
 
@@ -1120,7 +1121,7 @@ Pitfalls the code shows:
 | [LavaStation.h](LavaStation.h), [LavaStation.cpp](LavaStation.cpp) | The lava: fluid, melting block, colliders, presets, drawing |
 | [SplitScreen.cpp](SplitScreen.cpp) | Local players 2-4, controller assignment, views, the overhead view |
 | [StressTest.cpp](StressTest.cpp) | The 36 s stress test and its report |
-| [Guns.cpp](Guns.cpp) | Guns, grenades, explosions: firing, hits, synthesized sounds, effects, aiming arms |
+| [Guns.cpp](Guns.cpp) | Guns, grenades, explosions: firing, hits, recorded sounds (sound library), effects, aiming arms |
 | [Online.cpp](Online.cpp), [NetEvents.h](NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KKE_DEMO_ONLINE` run |
 | [Parkour.cpp](Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KKE_DEMO_PARKOUR` run |
 | [Weather.cpp](Weather.cpp) | The pause menu's Weather and Mist amount rows, the ground mist and what pushes it, Lua's `player.*`, the `KKE_DEMO_MIST` run |

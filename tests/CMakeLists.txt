@@ -199,6 +199,7 @@ add_executable(kke_tests
     test_engine_sound.cpp
     test_tyre.cpp
     test_footsteps.cpp
+    test_sound_library.cpp
     test_room_acoustics.cpp
     test_wav_file.cpp
     test_spatializer.cpp

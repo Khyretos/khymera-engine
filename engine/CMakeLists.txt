@@ -202,6 +202,7 @@ set(ENGINE_SOURCES
     src/ImpactSynth.cpp
     src/WeaponSounds.cpp
     src/HandheldFit.cpp
+    src/SoundLibrary.cpp
     src/EngineSound.cpp
     src/Tyre.cpp
     src/Footsteps.cpp

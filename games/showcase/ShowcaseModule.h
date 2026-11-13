@@ -39,6 +39,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <string_view>
 #include <memory>
 #include <vector>
 
@@ -449,11 +450,10 @@ private:
     glm::mat4 aimedGun(const glm::mat4& inHand) const;              // the gun's frame while aiming
     void updateEffects(float dt);
     void tickFuses(float dt); // fixedUpdate
-    void playSound(const std::shared_ptr<const kke::SoundBuffer>& sound, const glm::vec3& at, float gain, float range);
+    void playSound(std::string_view event, const glm::vec3& at, float gain, float range);
     void renderTranslucent(const kke::RenderContext& ctx) override;
     std::unique_ptr<kke::ParticleEffects> m_fx;
     std::unique_ptr<kke::ParticleLibrary> m_fxLib;
-    std::shared_ptr<const kke::SoundBuffer> m_sndRifle, m_sndPistol, m_sndBoom, m_sndClick, m_sndReload;
     std::map<std::string, int> m_loaded;   // rounds in each gun's magazine
     float m_gunCooldown = 0.0f, m_reloadLeft = 0.0f;
     float m_sinceShot = 10.0f;             // s since the last shot (the gun stays up a moment)
@@ -614,7 +614,6 @@ private:
     int m_felled = 0;
     float m_pickReach = -1.0f;            // s into reaching down for a flower
     glm::vec3 m_pickAt{0.0f};
-    std::shared_ptr<const kke::SoundBuffer> m_sndChop, m_sndFall, m_sndPick;
     std::unique_ptr<kke::DynamicMeshRenderer> m_natureStatic, m_natureBatch, m_grassBatch;
     size_t m_natureBatchIndices = 0, m_grassBatchIndices = 0;
     // The snow: a grid of how far it's pressed down (0 fresh .. 1 to the

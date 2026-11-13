@@ -139,6 +139,7 @@ void AudioModule::init(Application& app) {
     applyVolumes(*m_mixer, m_volumes, m_focused);
     m_bank = std::make_unique<ImpactBank>(m_materials, settings.sampleRate);
     auto log = log::get(name());
+    loadLibrary();
 
     const char* fixedDt = dev::env("KKE_FIXED_DT");
     const bool wantDevice = wantsDevice(settings.openDevice, std::getenv("KKE_AUDIO"), fixedDt);
@@ -300,9 +301,16 @@ uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, f
     if (!m_mixer || intensity <= 0.0f) return 0;
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
-    d.sound = m_bank->get(material, intensity, seed);
+    const std::string event = "impact." + SoundLibrary::eventPart(m_materials.get(material).name);
+    if (fromLibrary(event, intensity, seed, d)) {
+        d.gain *= gain * (0.35f + 0.65f * std::clamp(intensity, 0.0f, 1.0f)); // a recording is one loudness: softer hits play it softer
+    } else if (settings.generatedSounds) {
+        d.sound = m_bank->get(material, intensity, seed);
+        d.gain = gain;
+    } else {
+        return 0;
+    }
     d.position = position;
-    d.gain = gain;
     d.minDistance = 1.5f;
     d.maxDistance = 50.0f;
     d.category = SoundCategory::Impact;
@@ -329,9 +337,16 @@ uint32_t AudioModule::playFootstep(const glm::vec3& position, uint32_t material,
     if (!m_mixer || intensity <= 0.0f) return 0;
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
-    d.sound = m_bank->getFootstep(material, intensity, seed);
+    const std::string event = "footstep." + SoundLibrary::eventPart(m_materials.get(material).name);
+    if (fromLibrary(event, intensity, seed, d)) {
+        d.gain *= gain * (0.5f + 0.5f * std::clamp(intensity, 0.0f, 1.0f));
+    } else if (settings.generatedSounds) {
+        d.sound = m_bank->getFootstep(material, intensity, seed);
+        d.gain = gain;
+    } else {
+        return 0;
+    }
     d.position = position;
-    d.gain = gain;
     d.minDistance = 1.0f;
     d.maxDistance = 25.0f;
     d.priority = 0.6f; // an impact nearby matters more than a step
@@ -344,14 +359,89 @@ uint32_t AudioModule::playFootstep(const glm::vec3& position, uint32_t material,
 
 uint32_t AudioModule::playEarcon(Earcon e, float gain) {
     if (!m_mixer || !settings.earcons || e >= Earcon::Count) return 0;
-    SoundHandle& h = m_earcons[size_t(e)];
-    if (!h) h = std::make_shared<SoundBuffer>(synthesizeEarcon(e, settings.sampleRate));
     VoiceDesc d;
-    d.sound = h;
+    if (fromLibrary("ui." + SoundLibrary::eventPart(earconName(e)), 0.5f, 0, d)) {
+        d.gain *= gain;
+    } else if (settings.generatedSounds) {
+        SoundHandle& h = m_earcons[size_t(e)];
+        if (!h) h = std::make_shared<SoundBuffer>(synthesizeEarcon(e, settings.sampleRate));
+        d.sound = h;
+        d.gain = gain;
+    } else {
+        return 0;
+    }
     d.spatial = false;
-    d.gain = gain;
     d.priority = 2.0f; // the menu must always answer
     d.category = SoundCategory::Ui;
+    d.reverbSend = 0.0f;
+    return m_mixer->play(d);
+}
+
+bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) {
+    const SoundLibrary::Pick p = m_library.pick(event, intensity, seed);
+    SoundHandle sound;
+    if (!p.path.empty() && !m_badFiles.count(p.path)) {
+        sound = cachedSound(p.path); // a file that won't load is logged there, once
+        if (!sound) m_badFiles.insert(p.path);
+    }
+    if (!sound) {
+        if (m_missingEvents.insert(std::string(event)).second) {
+            if (p.path.empty())
+                log::get(name())->warn("No sound for '{}' in the sound library{}: silent{}", event, m_library.empty() ? " (there is none)" : "",
+                                       settings.generatedSounds ? " (playing the generated one)" : "");
+        }
+        return false;
+    }
+    d.sound = std::move(sound);
+    d.gain = p.gain;
+    d.pitch = p.pitch;
+    return true;
+}
+
+void AudioModule::loadLibrary() {
+    auto log = log::get(name());
+    if (const char* g = std::getenv("KKE_GENERATED_SOUNDS"); g && *g) settings.generatedSounds = std::string(g) != "0";
+    if (const char* dir = std::getenv("KKE_SOUNDS_DIR"); dir && (std::string(dir) == "off" || std::string(dir) == "0")) {
+        log->info("KKE_SOUNDS_DIR={}: no sound library", dir);
+        return;
+    }
+    const char* exe = SDL_GetBasePath();
+    const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(exe ? exe : "");
+    if (file.empty()) {
+        log->warn("No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): impacts, footsteps and menus are {}. "
+                  "docs/AUDIO.md \"Sound library\" says how to set it up.",
+                  settings.generatedSounds ? "the generated ones" : "silent");
+        return;
+    }
+    std::string why;
+    if (!m_library.loadFile(file, &why)) {
+        log->error("The sound library {} could not be read: {}", file, why);
+        return;
+    }
+    log->info("Sound library: {} events from {}", m_library.events().size(), file);
+}
+
+uint32_t AudioModule::playEvent(std::string_view event, const glm::vec3& position, float gain, float intensity, float range,
+                                SoundCategory category, uint32_t seed) {
+    if (!m_mixer) return 0;
+    VoiceDesc d;
+    if (!fromLibrary(event, intensity, seed, d)) return 0;
+    d.gain *= gain;
+    d.position = position;
+    d.minDistance = std::min(4.0f, range * 0.1f);
+    d.maxDistance = range;
+    d.category = category;
+    return playTracked(d);
+}
+
+uint32_t AudioModule::playEvent2D(std::string_view event, float gain, SoundCategory category, uint32_t seed) {
+    if (!m_mixer) return 0;
+    VoiceDesc d;
+    if (!fromLibrary(event, 0.5f, seed, d)) return 0;
+    d.gain *= gain;
+    d.spatial = false;
+    d.priority = 2.0f;
+    d.category = category;
     d.reverbSend = 0.0f;
     return m_mixer->play(d);
 }
@@ -580,6 +670,13 @@ void AudioModule::handleBreaks() {
         // smaller ones for the pieces coming apart (more pieces, more).
         const uint32_t mat = audioMaterialFor(e.material);
         const uint32_t seed = m_seedCounter++;
+        // A recorded break of the material when the library has one (break.glass, break.wood), else the hit.
+        const std::string breakEvent = "break." + SoundLibrary::eventPart(m_materials.get(mat).name);
+        if (m_library.find(breakEvent)) {
+            playEvent(breakEvent, e.position, 1.0f, 1.0f, 60.0f, SoundCategory::Impact, seed);
+            ++m_breaksPlayed;
+            continue;
+        }
         playImpact(e.position, mat, 1.0f, seed, 1.0f);
         const int extra = int(std::min<uint32_t>(e.newPieces, 3));
         for (int k = 0; k < extra; ++k) {
@@ -677,9 +774,13 @@ void AudioModule::updateAmbience() {
     m_ambienceFailed = true; // until the loop is playing
     // assets/ambience/<name>.flac (or .wav, .mp3): the engine's CC0 loops,
     // or a game's own of the same name.
-    std::string path;
+    // The sound library's ambience.<name> first (Kees's recordings), then
+    // assets/ambience/<name>.
+    std::string path = m_library.pick("ambience." + SoundLibrary::eventPart(want), 0.5f, 1).path;
     std::error_code ec;
+    if (!path.empty() && !std::filesystem::is_regular_file(path, ec)) path.clear();
     for (const char* ext : { ".flac", ".wav", ".mp3" }) {
+        if (!path.empty()) break;
         const std::string p = "assets/ambience/" + want + ext;
         if (std::filesystem::is_regular_file(p, ec)) {
             path = p;
@@ -796,6 +897,13 @@ void AudioModule::renderUi() {
     ImGui::Text("Impacts: %llu played, %llu skipped; breaks: %llu", static_cast<unsigned long long>(m_impactsPlayed),
                 static_cast<unsigned long long>(m_impactsSkipped), static_cast<unsigned long long>(m_breaksPlayed));
     ImGui::Text("Impact cache: %zu sounds, %.1f KB", m_bank->cachedCount(), double(m_bank->cachedBytes()) / 1024.0);
+    if (m_library.empty())
+        ImGui::TextWrapped("Sound library: none (assets/sounds/sound_events.yaml). Impacts, steps and menus are %s.",
+                           settings.generatedSounds ? "generated" : "silent");
+    else
+        ImGui::TextWrapped("Sound library: %zu events, %zu loaded files, %zu events with no file", m_library.events().size(),
+                           m_soundCache.size(), m_missingEvents.size());
+    ImGui::Checkbox("Generated sounds where the library has none", &settings.generatedSounds);
     ImGui::SliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
     ui::tip("Loudness of everything the game plays. 1 is as mixed.");
     if (ui::treeNode(fa::Sliders, "Categories", false, "Loudness per kind of sound.")) {

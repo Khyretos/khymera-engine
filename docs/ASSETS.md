@@ -22,6 +22,7 @@ download:
 | `assets/animations/` | `UAL1_Standard.fbx`, the mannequin and its clips (Quaternius, CC0). `UAL2.fbx` may sit next to it | Only `UAL1_Standard.fbx` | Every demo with people in it |
 | `assets/prompts/xelu/` | Controller and keyboard button glyphs (Xelu, CC0) | Yes | Button prompts (docs/INPUT.md) |
 | `assets/fonts/` | Noto Sans and Noto Color Emoji (OFL) | Yes | All text |
+| `assets/sounds/` | Your sound packs: the files `tools/sounds/map_sounds.py` picked from them, and `sound_events.yaml`, which event plays which file. See docs/AUDIO.md "Sound library" | **No**, ignored: packs are licensed to you | Every impact, step, menu sound, shot and ambience (`kke::SoundLibrary`) |
 | `assets/ambience/` | Looping background sounds (`.flac`, `.wav`, `.mp3`), named after what they are (`wind_soft.flac`) | Yes (CC0 only) | Moods (docs/MOODS.md) |
 | `assets/moods/` | Mood files: sky, sun, fog, look (`<name>.yaml`) | Yes | Every demo (docs/MOODS.md) |
 | `assets/branding/` | The Kreative Kompas logo, icon and banner | Yes | Window icon, intro, README |

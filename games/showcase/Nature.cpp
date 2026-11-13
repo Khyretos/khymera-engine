@@ -100,70 +100,6 @@ struct Rng {
     float next() { s = hash(s + 0x9e3779b9u); return unit(s); }
 };
 
-std::shared_ptr<const kke::SoundBuffer> finishSound(kke::SoundBuffer& b) {
-    float peak = 1e-6f;
-    for (float s : b.samples) peak = std::max(peak, std::abs(s));
-    for (float& s : b.samples) s *= 0.9f / peak;
-    return std::make_shared<const kke::SoundBuffer>(std::move(b));
-}
-
-// An axe biting wood: a hard knock and a short woody ring.
-std::shared_ptr<const kke::SoundBuffer> synthChop(uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    const int n = rate * 2 / 5;
-    b.samples.resize(static_cast<size_t>(n));
-    float lp = 0.0f;
-    for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(rate);
-        const float w = unit(seed = hash(seed + 1u)) * 2.0f - 1.0f;
-        lp += 0.3f * (w - lp);
-        const float knock = lp * std::exp(-t / 0.012f);
-        const float ring = (std::sin(6.2831853f * 320.0f * t) + 0.6f * std::sin(6.2831853f * 510.0f * t)) * std::exp(-t / 0.06f);
-        const float thud = std::sin(6.2831853f * 120.0f * t) * std::exp(-t / 0.04f);
-        b.samples[static_cast<size_t>(i)] = knock * 1.2f + ring * 0.35f + thud * 0.6f;
-    }
-    return finishSound(b);
-}
-
-// A tree going down: creaking, cracking, then the crash and a rumble.
-std::shared_ptr<const kke::SoundBuffer> synthFall(uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    const int n = rate * 2;
-    b.samples.resize(static_cast<size_t>(n));
-    float lp = 0.0f, lp2 = 0.0f;
-    for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(rate);
-        const float w = unit(seed = hash(seed + 1u)) * 2.0f - 1.0f;
-        lp += 0.2f * (w - lp);
-        lp2 += 0.01f * (w - lp2);
-        const float crackle = (unit(hash(static_cast<uint32_t>(i / 90) * 2654435761u)) > 0.8f ? lp : 0.0f) * std::exp(-t / 0.3f);
-        const float crash = lp * std::exp(-t / 0.18f) + lp2 * 8.0f * std::exp(-t / 0.7f);
-        const float boom = std::sin(6.2831853f * 55.0f * t) * std::exp(-t / 0.25f);
-        b.samples[static_cast<size_t>(i)] = crackle * 0.8f + crash + boom * 0.7f;
-    }
-    return finishSound(b);
-}
-
-// A soft rustle (picking a flower).
-std::shared_ptr<const kke::SoundBuffer> synthRustle(uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    const int n = rate / 4;
-    b.samples.resize(static_cast<size_t>(n));
-    float hp = 0.0f, prev = 0.0f;
-    for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(rate);
-        const float w = unit(seed = hash(seed + 1u)) * 2.0f - 1.0f;
-        hp = 0.7f * (hp + w - prev);
-        prev = w;
-        const float env = std::sin(glm::pi<float>() * t / 0.25f);
-        b.samples[static_cast<size_t>(i)] = hp * env * env;
-    }
-    return finishSound(b);
-}
-
 // A cone standing on its base (local Y up from `m`'s origin), both sides.
 void appendCone(const glm::mat4& m, float radius, float height, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
     constexpr int kSides = 10;
@@ -248,11 +184,6 @@ void ShowcaseModule::clearNature() {
 // Trees, plants and flowers where they started; the snow fresh.
 void ShowcaseModule::spawnNature() {
     clearNature();
-    if (!m_sndChop) {
-        m_sndChop = synthChop(0x51a7e5u);
-        m_sndFall = synthFall(0x7a11u);
-        m_sndPick = synthRustle(0xf10e7u);
-    }
     // Synty's trees, once: all of them or none (half would look like a bug).
     if (!m_natureTried) {
         m_natureTried = true;
@@ -424,7 +355,7 @@ void ShowcaseModule::pickFlower(int index) {
     m_pickReach = 0.0f;
     m_pickAt = fl.at + glm::vec3(0.0f, 0.3f, 0.0f);
     m_invDirty = true;
-    playSound(m_sndPick, fl.at, 0.5f, 25.0f);
+    playSound("plant.pick", fl.at, 0.5f, 25.0f);
     toast("Picked a " + def->name + " (" + std::to_string(m_inv.count(id)) + " in the bag)");
     kke::log::get(name())->info("nature: picked a {} ({} in the bag)", id, m_inv.count(id));
 }
@@ -463,7 +394,7 @@ void ShowcaseModule::chopHit() {
         out.y = 0.0f;
         out = glm::length(out) > 1e-3f ? glm::normalize(out) : glm::vec3(1, 0, 0);
         m_fxLib->play("wood_chips", { m_chopAt, out, glm::vec3(0.0f), 0.6f, t.base.y });
-        playSound(m_sndChop, m_chopAt, 0.9f, 60.0f);
+        playSound("tree.chop", m_chopAt, 0.9f, 60.0f);
         kke::log::get(name())->info("nature: chop {} of {} at the tree at {:.1f} {:.1f}", t.hits, kHitsToFell, t.base.x, t.base.z);
         if (t.hits >= kHitsToFell) {
             // Down it goes, away from you.
@@ -474,7 +405,7 @@ void ShowcaseModule::chopHit() {
             if (t.body != kke::RigidWorld::kNoBody) w.remove(t.body);
             t.body = kke::RigidWorld::kNoBody;
             ++m_felled;
-            playSound(m_sndFall, t.base + glm::vec3(0, 2, 0), 0.5f, 120.0f); // the creak and crack (the crash is in it)
+            playSound("tree.fall", t.base + glm::vec3(0, 2, 0), 0.5f, 120.0f); // the creak and crack (the crash is in it)
             toast("Timber!");
         }
         return;
@@ -491,7 +422,7 @@ void ShowcaseModule::chopHit() {
         dropItem("firewood", 2, at);
         dropItem("firewood", 2, at + glm::vec3(0.3f, 0.0f, 0.2f));
         m_fxLib->play("wood_chips", { at + glm::vec3(0, 0.2f, 0), glm::vec3(0, 1, 0), glm::vec3(0.0f), 0.8f, groundHeight(at.x, at.z) });
-        playSound(m_sndChop, at, 1.0f, 60.0f);
+        playSound("tree.chop", at, 1.0f, 60.0f);
         toast("Split into firewood");
         kke::log::get(name())->info("nature: split a log into firewood at {:.1f} {:.1f}", at.x, at.z);
         return;

@@ -57,3 +57,7 @@ imgui.ini
 # copy into assets/animations/mixamo/ (docs/LOCOMOTION_ALS.md); never committed.
 assets/animations/mixamo/
 assets/animations/**/*.fbx
+
+# Sound packs (task 145): Kees's licensed sound library, unpacked by
+# tools/sounds/map_sounds.py with its sound_events.yaml, stays local.
+assets/sounds/

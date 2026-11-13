@@ -13,9 +13,8 @@
 // kke::physicsBlast pushes everything in both physics engines, FEMFX
 // walls crack, and nearby barrels go up after them.
 //
-// The sounds are made in code (kke/WeaponSounds.h: a crack, a body and a
-// tail of noise for a shot, a long low roll for a blast) rather than
-// loaded: no files needed.
+// The sounds are recordings from the sound library (task 145): the events
+// gun.rifle, gun.pistol, gun.dry_fire, gun.reload and explosion.
 
 #include "ShowcaseModule.h"
 #include "Geometry.h"
@@ -68,11 +67,6 @@ glm::mat3 unscaled(const glm::mat4& m) {
 void ShowcaseModule::buildGuns() {
     m_fx = std::make_unique<kke::ParticleEffects>(*m_app);
     m_fxLib = std::make_unique<kke::ParticleLibrary>(*m_fx);
-    m_sndRifle = kke::synthShot(0.05f, 70.0f, 0.35f, 0x1234567u);
-    m_sndPistol = kke::synthShot(0.03f, 110.0f, 0.22f, 0x7654321u);
-    m_sndBoom = kke::synthBoom(0x2468aceu);
-    m_sndClick = kke::synthClicks({ 0.0f }, 0x13579bdu);
-    m_sndReload = kke::synthClicks({ 0.0f, 0.32f, 0.5f }, 0x0badf00u);
 }
 
 const ShowcaseModule::GunDef* ShowcaseModule::gunInHand() const {
@@ -93,17 +87,10 @@ bool ShowcaseModule::grenadeInHand() const {
     return it && it->id == "grenade" && m_held.body == kke::RigidWorld::kNoBody;
 }
 
-void ShowcaseModule::playSound(const std::shared_ptr<const kke::SoundBuffer>& sound, const glm::vec3& at, float gain, float range) {
-    kke::AudioModule* audio = m_app->getModule<kke::AudioModule>();
-    if (!audio || !sound) return;
-    kke::VoiceDesc d;
-    d.sound = sound;
-    d.position = at;
-    d.gain = gain;
-    d.minDistance = 4.0f;
-    d.maxDistance = range;
-    d.category = kke::SoundCategory::Impact;
-    audio->play(d);
+// A sound event of the sound library (assets/sounds/sound_events.yaml):
+// silent, with one log line, when this machine's library has no file for it.
+void ShowcaseModule::playSound(std::string_view event, const glm::vec3& at, float gain, float range) {
+    if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>()) audio->playEvent(event, at, gain, 0.5f, range);
 }
 
 // From readActions: the trigger and aim, while a gun or a grenade is in hand.
@@ -155,7 +142,7 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
                 --loaded;
                 m_gunCooldown = gun->interval;
             } else if (firePressed) {
-                playSound(m_sndClick, m_muzzleValid ? m_muzzle : m_aimPoint, 0.5f, 20.0f);
+                playSound("gun.dry_fire", m_muzzleValid ? m_muzzle : m_aimPoint, 0.5f, 20.0f);
                 if (m_inv.count(gun->ammo) == 0) {
                     const kke::ItemDef* ammo = m_items.find(gun->ammo);
                     toast(std::string("No ") + (ammo ? ammo->name : gun->ammo) + " in your bag");
@@ -166,7 +153,7 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
         // Empty with rounds in the bag: reload.
         if (loaded == 0 && m_inv.count(gun->ammo) > 0 && m_gunCooldown <= 0.0f) {
             m_reloadLeft = gun->reload;
-            playSound(m_sndReload, m_rigid->world().characterPosition(m_player) + glm::vec3(0, 1.2f, 0), 0.5f, 20.0f);
+            playSound("gun.reload", m_rigid->world().characterPosition(m_player) + glm::vec3(0, 1.2f, 0), 0.5f, 20.0f);
         }
     } else if (grenadeInHand() && firePressed && m_gunCooldown <= 0.0f) {
         throwGrenade();
@@ -206,7 +193,7 @@ void ShowcaseModule::fireGun(const GunDef& gun) {
     t.stretch = 0.01f;
     t.floor = -1000.0f;
     m_fx->emit(t);
-    playSound(std::string(gun.id) == "rifle" ? m_sndRifle : m_sndPistol, from, 1.0f, 400.0f);
+    playSound(std::string(gun.id) == "rifle" ? "gun.rifle" : "gun.pistol", from, 1.0f, 400.0f);
     // Kick: the view climbs a little.
     m_rig.addLook((random01(m_shotSeed) - 0.5f) * 0.5f, std::string(gun.id) == "rifle" ? 0.6f : 1.2f);
     m_sinceShot = 0.0f;
@@ -311,7 +298,7 @@ void ShowcaseModule::explode(const glm::vec3& at, float power) {
     m_flashStrength = 60.0f * power;
     m_flashAt = at + glm::vec3(0, 1.0f, 0);
     m_flashColor = glm::vec3(1.0f, 0.55f, 0.2f);
-    playSound(m_sndBoom, at, 1.0f, 900.0f);
+    playSound("explosion", at, 1.0f, 900.0f);
     const float d = glm::length(m_app->camera().position - at);
     m_shake = std::max(m_shake, std::clamp(1.0f - d / 60.0f, 0.0f, 1.0f) * power);
     kke::log::get(name())->info("guns: explosion at {:.1f} {:.1f} {:.1f}, pushed {} bodies and pieces", at.x, at.y, at.z, pushed);
