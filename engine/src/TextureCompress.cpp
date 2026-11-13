@@ -110,7 +110,7 @@ std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t he
         return {};
     const unsigned count = threads ? threads : std::max(1u, platform::usableCpuCount());
     astcenc_context* context = nullptr;
-    if (astcenc_context_alloc(&config, count, &context) != ASTCENC_SUCCESS) return {};
+    if (astcenc_context_alloc(&config, count, &context, nullptr) != ASTCENC_SUCCESS) return {};
     astcenc_image image{};
     image.dim_x = width;
     image.dim_y = height;
@@ -136,7 +136,7 @@ void decodeAstc(const uint8_t* blocks, uint32_t width, uint32_t height, uint32_t
     astcenc_context* context = nullptr;
     if (astcenc_config_init(srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, block, block, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &config) !=
             ASTCENC_SUCCESS ||
-        astcenc_context_alloc(&config, 1, &context) != ASTCENC_SUCCESS) {
+        astcenc_context_alloc(&config, 1, &context, nullptr) != ASTCENC_SUCCESS) {
         std::memset(rgba, 0, size_t(width) * height * 4);
         return;
     }

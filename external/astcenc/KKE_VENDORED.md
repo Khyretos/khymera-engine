@@ -1,7 +1,7 @@
 # Arm ASTC Encoder in kke
 
-From https://github.com/ARM-software/astc-encoder, tag 5.2.0 (commit
-2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b, 2025-02-13), Apache-2.0
+From https://github.com/ARM-software/astc-encoder, tag 5.7.1 (commit
+0affb51aaf0e0de3a8b038fa32487d59754a1eed, 2026-11-03), Apache-2.0
 (LICENSE.txt).
 
 Kept: the codec library (`Source/astcenc*.cpp` and its headers). Left out:
