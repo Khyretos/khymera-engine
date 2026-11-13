@@ -10,7 +10,7 @@ what each button does with it. Scenes and settings: the panel (F3).
 | Shooting range | Brick, concrete, planks, glass, two steel plates and light crates. |
 | Wrecking ball crane | A three-floor building with brick walls (steel columns and girders under the floors, "Steel frame building" in the panel; off: the concrete frame) and a tower crane beside it: turn the boom, run the trolley out and in, pay the rope out and swing the 2.5 t ball into it. |
 | Implosion | A four-floor frame with charges on the columns of its two bottom floors: three cuts up each column, the core first, then the outside a moment later, so it drops onto its own footprint. |
-| Jackhammer: street | A stretch of street, asphalt on gravel on packed soil, right in front of you, the breaker standing on it: hold fire and it pounds the street under its chisel; walk it over what you want broken. Every stone it sits on breaks (tests/test_demolition.cpp). |
+| Jackhammer: street | A stretch of street, asphalt on gravel on packed soil, right in front of you, the breaker standing on it: hold fire and it pounds the street under its chisel; walk it over what you want broken. The camera swings to your side so you see the chisel (panel: "Side view while hammering"). Every stone it sits on breaks (tests/test_demolition.cpp). |
 | Breach: C4 a house | A brick house on steel posts under a steel ring beam and a concrete roof, crates inside, the C4 in hand: walk up to a wall, a green charge shows where one would stick; stick up to 4, then the detonator (in your left hand) sets them off after a beep. The hole is blown into the room, the middle to dust, and is clear to climb through; the steel stays. |
 | Stunt car: shopfront | A shop with a glass front 20 m ahead and a car 10 m behind you aimed at it: launch it, the window dices (tempered glass), the car carries on, crumples on the back wall and goes through it. |
 
@@ -100,7 +100,9 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_SCENE=0..6` | Start in that scene (walls, range, crane, implosion, street, car, breach) |
 | `KKE_DESTRUCT_TOOL=0..6` | Ball, pistol, rifle, jackhammer, .50, grenade, C4 (with AUTOFIRE it wins over the tool a scene picks) |
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
-| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points), and log a line every 120 frames |
+| `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |
+| `KKE_DESTRUCT_SPEED=s[@from[-to]]` | Game speed (the panel's slow motion, 0.02 to 1) for recordings: `0.05` from the start, `0.05@240` from frame 240 on, `0.05@240-600` back to full speed at frame 600. Below 0.35 the bullets themselves show in flight |
+| `KKE_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |

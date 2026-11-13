@@ -552,6 +552,9 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
 void DestructionDemoModule::addStreet(const glm::vec3& centre) {
     // Asphalt on gravel on packed soil (Demolition.cpp, the same street the
     // test hammers).
+    m_streetCentre = centre;
+    m_walkSpot = 0;
+    m_walkHold = 0.0f;
     kke_destruct::Street st = kke_destruct::street();
     std::vector<glm::vec3> colors;
     for (const auto& c : st.fracture.chunks) colors.push_back(colorOf(st.fracture.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
@@ -756,6 +759,7 @@ void DestructionDemoModule::buildPanel() {
     s.text("Jackhammer: it stands in front of you; hold {fire} and walk it over the street.").showIf([this] { return m_scene == kStreet; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
+    s.toggle("Side view while hammering", &m_breakerSideView).showIf([this] { return m_tool == kJackhammer; });
     s.button("Launch the car", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
     s.slider("Car speed", &m_carSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_scene == kCar; });
     s.slider("Car mass", &m_carMass, 600.0f, 3000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 50.0f).showIf([this] { return m_scene == kCar; });
@@ -1271,6 +1275,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         else if (m_tool != kJackhammer) fire();
     }
     if (autofire > 0 && m_tool == kJackhammer && m_scene != kCar) jackhammer(dt); // held the whole run
+    if (autofire > 0 && m_tool == kJackhammer && m_scene == kStreet) streetWalk(dt);
     // KKE_DESTRUCT_DETONATE=N: set the charges off at frame N; KKE_DESTRUCT_CRANE=m/s: run the trolley out by itself.
     static const int detonateAt = std::getenv("KKE_DESTRUCT_DETONATE") ? std::atoi(std::getenv("KKE_DESTRUCT_DETONATE")) : 0;
     if (detonateAt > 0 && frame == detonateAt) {
