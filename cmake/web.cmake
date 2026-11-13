@@ -38,15 +38,10 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # One .wasm per game: no shared libraries on the web (RmlUi's
 # BUILD_SHARED_LIBS=ON cache option would make bin/librmlui.so a side module).
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Shared libraries (always off on the web)" FORCE)
-# spdlog's bundled fmt checks format strings with consteval, which the newer
-# Clang in Emscripten rejected inside spdlog's own catch blocks ("call to
-# consteval function ... is not a constant expression"; seen with spdlog
-# 1.14, fmt 10.2). The web build checks them at run time; the desktop builds
-# still check them when compiling, so a bad format string is still caught
-# there. The switch is FMT_USE_CONSTEVAL in fmt 12 (spdlog 1.17); the
-# old one, an empty FMT_CONSTEVAL, is now overwritten by fmt with a "macro
-# redefined" warning and switches nothing off.
-add_compile_definitions(FMT_USE_CONSTEVAL=0)
+# (Until spdlog 1.17 the web build switched off fmt's compile-time format
+# string checks, because the Clang in Emscripten rejected them inside spdlog's
+# own catch blocks. With fmt 12 and Emscripten 7 that is gone, so the web
+# build checks format strings when compiling, like every other build.)
 
 # Threads. Each is a Web Worker from a pool the page starts with; one asked
 # for when the pool is empty starts only after the main thread hands control
