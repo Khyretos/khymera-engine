@@ -112,7 +112,7 @@ struct ShotPlan {
 };
 std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std::string* error = nullptr);
 
-// Writes a run's screenshots as PNG files on threads of its own, so the
+// Writes a run's screenshots as PNG (or PPM, ShotWriter::deepPath) files on threads of its own, so the
 // game's thread only hands the pixels over. A video is a screenshot every
 // frame or two (docs/TEST_HARNESS.md "Frame rate in a recording"): packing
 // one 1280x720 PNG takes longer than most frames, and done on the game's
@@ -126,7 +126,11 @@ public:
         std::string path;
         uint32_t width = 0, height = 0;
         std::vector<uint8_t> rgba; // width * height * 4
+        std::vector<uint16_t> rgb16; // optional, width * height * 3: a .ppm path is then written 16 bits a channel
     };
+    // A path ending in .ppm is written as a binary PPM (P6), 16 bits a channel when rgb16 is there
+    // (a 10-bit swapchain: ffmpeg makes a 10-bit video of it without the 8-bit steps), else 8.
+    static bool deepPath(const std::string& path);
     // How many pictures may wait for each writer before write() holds the caller: bounds
     // the memory (3.7 MB a 720p picture) when the game draws faster than the files pack.
     static constexpr size_t kWaitingPerThread = 4;

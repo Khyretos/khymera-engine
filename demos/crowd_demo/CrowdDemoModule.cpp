@@ -910,6 +910,8 @@ void CrowdDemoModule::init(kke::Application& app) {
     // KKE_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KKE_TOWN_LIGHT_BRIGHT=<x>.
     if (const char* v = std::getenv("KKE_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
     if (const char* v = std::getenv("KKE_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 10.0f);
+    // KKE_TOWN_LAMP_GLOW=<x>: the street lamps' lenses (0 = unlit glass).
+    if (const char* v = std::getenv("KKE_TOWN_LAMP_GLOW"); v && *v) m_lampGlow = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 10.0f);
     if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
@@ -1813,6 +1815,7 @@ void CrowdDemoModule::buildPanel() {
     life.note("Every shop, flat and cottage is built wall by wall from POLYGON Shops' pieces, with its rooms inside: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides the walls, ceilings and upper floors, so the rooms show from above.");
     life.choice("Lights", &m_lampMode, { "At night", "Always on", "Off" }, [this] { m_lampsDirty = true; });
     life.slider("Light brightness", &m_lampBright, 0.2f, 3.0f, "%.1f", [this] { m_lampsDirty = true; });
+    life.slider("Lamp glow", &m_lampGlow, 0.0f, 4.0f, "%.1f", [this] { m_lampsDirty = true; });
     life.text([this] { return m_lamps.empty() ? std::string() : std::to_string(m_lampsLit) + " of " + std::to_string(m_lamps.size()) + " lights on (street lamps, shops, flats)"; });
     life.choice("Lamp shadows", &m_lampShadows, { "Off", "Nearest lamp", "2 nearest", "3 nearest", "4 nearest" });
     life.choice("Moon", &m_moonChoice, { "Full", "Half", "Crescent", "New (starlight)" });

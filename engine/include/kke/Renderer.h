@@ -400,8 +400,11 @@ public:
         uint64_t tag = 0; // what requestCapture() was given
         uint32_t width = 0, height = 0;
         std::vector<uint8_t> rgba; // width * height * 4, top row first, alpha 255
+        std::vector<uint16_t> rgb16; // with enableDeepCapture on a 10-bit swapchain: width * height * 3, 0..65535
     };
     void enableCapture();
+    // Captures also keep all ten bits of a 10-bit swapchain (FrameCapture::rgb16; KKE_SHOTS to .ppm files).
+    void enableDeepCapture() { m_deepCapture = true; }
     bool canCapture() const;
     void requestCapture(uint64_t tag);
     // The seconds beginFrame() spent copying finished captures out of GPU memory since the
@@ -618,6 +621,7 @@ private:
     void pacePresent(); // between the generated picture's present and this frame's
     std::vector<FrameCapture> m_captured;
     double m_captureSeconds = 0.0;
+    bool m_deepCapture = false;
     void recordCapture(VkCommandBuffer cmd);
     void collectCapture(uint32_t frame);
     float m_lastGpuFrameTimeMs = -1.0f;

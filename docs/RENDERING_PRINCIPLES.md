@@ -521,9 +521,18 @@ light. KKE stays forward and clusters instead (Olsson et al. 2012): the
 16 key lights (with shadows) are untouched, and the small lights past
 them (`Lighting::manyLights`, up to 1024; script lights spill over there
 when the key slots are full) go into a storage buffer. A compute pass
-lists per cell of the view (16 x 9 cells, 24 slices spaced exponentially
-in depth) the lights whose reach touches it, and each lit pixel walks
-only its cell's list. Measured on the RX 9070 XT, anim_demo at night at
+lists per cell of the view (32 x 18 cells, 32 slices: the first from the
+eye to 5 m, the rest spaced evenly in log depth out to 300 m, as id's Doom
+2016) the lights whose reach touches the cell's box and the tile's four
+side planes, and each lit pixel walks only its cell's list. Lights out of
+view are left out before (one view). Task 133e: with 16 x 9 cells and 24
+slices from 0.1 m, a third of the slices covered the first metre, so far
+cells were long wedges listing whole streets of lamps; seen from above the
+town at night a ground pixel walked about 24 lamps to be lit by one (2.65 ms
+on soucouyant for 782 lamps). Now about 6, and 2 along the street
+(`LivingTown.NightCellsListFewLampsAndMissNone`). `KKE_CLUSTER_GRID=16x9x24@5`
+sets other cells to compare. The light loop also skips a lamp out of reach
+or behind the surface before the square root and the BRDF. Measured on the RX 9070 XT, anim_demo at night at
 1019 x 1384 with 4x MSAA (`KKE_ANIM_LIGHTS`; `KKE_CLUSTERS=0` walks every
 light, which is what forward rendering without clusters costs): no lamps
 0.27 ms; 256 lamps 0.52 clustered against 1.16; 1024 lamps 0.75 against

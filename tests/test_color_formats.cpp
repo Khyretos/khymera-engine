@@ -76,3 +76,36 @@ TEST(ColorFormats, CapturesTenBitFormats) {
     EXPECT_EQ(out[2], 0);
     EXPECT_FALSE(kke::capturableFormat(VK_FORMAT_R16G16B16A16_SFLOAT));
 }
+
+// Task 133e: an 8-bit copy of a dark night shows steps (rings round the lamps' pools) a 10-bit screen
+// doesn't. The deep copy keeps all ten bits: 1023 -> 65535, 512 -> 32800, and two neighbouring
+// 10-bit values stay apart where 8 bits merge them.
+TEST(ColorFormats, DeepCaptureKeepsTenBits) {
+    const uint32_t abgr = (3u << 30) | (0u << 20) | (512u << 10) | 1023u;
+    const uint32_t argb = (3u << 30) | (1023u << 20) | (512u << 10) | 0u;
+    uint8_t src[4];
+    uint16_t out[3] = {};
+    EXPECT_TRUE(kke::deepCaptureFormat(VK_FORMAT_A2B10G10R10_UNORM_PACK32));
+    EXPECT_FALSE(kke::deepCaptureFormat(VK_FORMAT_B8G8R8A8_SRGB));
+    std::memcpy(src, &abgr, 4);
+    kke::captureToRgb16(src, 1, VK_FORMAT_A2B10G10R10_UNORM_PACK32, out);
+    EXPECT_EQ(out[0], 65535);
+    EXPECT_EQ(out[1], 32800);
+    EXPECT_EQ(out[2], 0);
+    std::memcpy(src, &argb, 4);
+    kke::captureToRgb16(src, 1, VK_FORMAT_A2R10G10B10_UNORM_PACK32, out);
+    EXPECT_EQ(out[0], 65535);
+    EXPECT_EQ(out[2], 0);
+    // 40 and 41 out of 1023: one 8-bit value (10), two 16-bit ones.
+    uint8_t a8[4], b8[4];
+    uint16_t a16[3], b16[3];
+    const uint32_t a = (3u << 30) | 40u, b = (3u << 30) | 41u;
+    std::memcpy(src, &a, 4);
+    kke::captureToRgba8(src, 1, VK_FORMAT_A2B10G10R10_UNORM_PACK32, a8);
+    kke::captureToRgb16(src, 1, VK_FORMAT_A2B10G10R10_UNORM_PACK32, a16);
+    std::memcpy(src, &b, 4);
+    kke::captureToRgba8(src, 1, VK_FORMAT_A2B10G10R10_UNORM_PACK32, b8);
+    kke::captureToRgb16(src, 1, VK_FORMAT_A2B10G10R10_UNORM_PACK32, b16);
+    EXPECT_EQ(a8[0], b8[0]);
+    EXPECT_LT(a16[0], b16[0]);
+}

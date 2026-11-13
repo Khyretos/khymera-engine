@@ -31,11 +31,55 @@ struct Cam {
 
 TEST(ClusteredLights, SlicesAreThinNearAndDeepFar) {
     const kke::ClusterGrid g;
-    EXPECT_EQ(kke::clusterSlice(g, 0.05f), -1);
-    EXPECT_EQ(kke::clusterSlice(g, 0.1f), 0);
+    EXPECT_EQ(kke::clusterSlice(g, -0.5f), -1);
+    EXPECT_EQ(kke::clusterSlice(g, 0.05f), 0);
+    EXPECT_EQ(kke::clusterSlice(g, g.firstSlice * 0.99f), 0);
+    EXPECT_EQ(kke::clusterSlice(g, g.firstSlice * 1.01f), 1);
     EXPECT_EQ(kke::clusterSlice(g, 299.0f), static_cast<int>(g.z) - 1);
-    EXPECT_LT(kke::clusterSliceDepth(g, 1.0f) - kke::clusterSliceDepth(g, 0.0f),
+    EXPECT_EQ(kke::clusterSlice(g, 300.0f), -1);
+    EXPECT_FLOAT_EQ(kke::clusterSliceDepth(g, 1.0f), g.firstSlice);
+    EXPECT_NEAR(kke::clusterSliceDepth(g, static_cast<float>(g.z)), g.farDistance, 1e-3f);
+    EXPECT_LT(kke::clusterSliceDepth(g, 2.0f) - kke::clusterSliceDepth(g, 1.0f),
               kke::clusterSliceDepth(g, static_cast<float>(g.z)) - kke::clusterSliceDepth(g, static_cast<float>(g.z) - 1.0f));
+    // Every slice boundary maps back to its own slice.
+    for (uint32_t s = 1; s < g.z; ++s) EXPECT_EQ(kke::clusterSlice(g, kke::clusterSliceDepth(g, static_cast<float>(s)) * 1.0001f), static_cast<int>(s)) << s;
+}
+
+// Task 133e: starting the slices at 0.1 m spent a third of them on the first metre, so the far ones were
+// 40 % deeper than each other. Ending the first one at 5 m keeps them under 20 %.
+TEST(ClusteredLights, FarSlicesStayThin) {
+    const kke::ClusterGrid g;
+    const float last = kke::clusterSliceDepth(g, static_cast<float>(g.z)) / kke::clusterSliceDepth(g, static_cast<float>(g.z) - 1.0f);
+    EXPECT_LT(last, 1.2f);
+}
+
+TEST(ClusteredLights, GridFromText) {
+    const auto g = kke::parseClusterGrid("16x9x24");
+    ASSERT_TRUE(g.has_value());
+    EXPECT_EQ(g->x, 16u);
+    EXPECT_EQ(g->y, 9u);
+    EXPECT_EQ(g->z, 24u);
+    EXPECT_FLOAT_EQ(g->firstSlice, kke::ClusterGrid{}.firstSlice);
+    const auto h = kke::parseClusterGrid("32x18x48@2.5");
+    ASSERT_TRUE(h.has_value());
+    EXPECT_EQ(h->z, 48u);
+    EXPECT_FLOAT_EQ(h->firstSlice, 2.5f);
+    for (const char* bad : { "", "32", "32x18", "32x18x", "0x9x24", "16x9x1", "16x9x24x2", "16x9x24@", "16x9x24@0", "16x9x24@500", "a6x9x24", "16x9x24@3m", "16x9x999" })
+        EXPECT_FALSE(kke::parseClusterGrid(bad).has_value()) << bad;
+}
+
+// A lamp behind the camera, past the far distance or well off to the side touches no cell; one just
+// off the screen's edge whose reach comes into view does.
+TEST(ClusteredLights, OnlyLightsThatReachTheViewAreKept) {
+    const Cam cam;
+    const kke::ClusterGrid g;
+    EXPECT_TRUE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(0.0f, 0.0f, 0.0f), 2.0f));
+    EXPECT_FALSE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(0.0f, 2.0f, 20.0f), 2.0f));    // behind
+    EXPECT_FALSE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(0.0f, 0.0f, -400.0f), 5.0f));  // past 300 m
+    EXPECT_FALSE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(60.0f, 0.0f, 0.0f), 3.0f));    // far to the right
+    // Right of the view at 10 m: the edge is about 10 * tan(30) * 16 / 9 = 10.3 m off the axis.
+    EXPECT_FALSE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(13.0f, 2.0f, 0.0f), 1.0f));
+    EXPECT_TRUE(kke::clusterLightInView(g, cam.view, cam.proj, glm::vec3(13.0f, 2.0f, 0.0f), 4.0f));
 }
 
 TEST(ClusteredLights, ALightIsListedWhereItShines) {

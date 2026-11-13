@@ -66,4 +66,23 @@ void captureToRgba8(const uint8_t* src, size_t pixels, VkFormat format, uint8_t*
     }
 }
 
+bool deepCaptureFormat(VkFormat format) {
+    return format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 || format == VK_FORMAT_A2R10G10B10_UNORM_PACK32;
+}
+
+void captureToRgb16(const uint8_t* src, size_t pixels, VkFormat format, uint16_t* rgb) {
+    if (!deepCaptureFormat(format)) return;
+    const bool redHigh = format == VK_FORMAT_A2R10G10B10_UNORM_PACK32;
+    auto to16 = [](uint32_t v) { return static_cast<uint16_t>((v * 65535u + 511u) / 1023u); };
+    for (size_t i = 0; i < pixels; ++i) {
+        uint32_t p = 0;
+        std::memcpy(&p, src + 4 * i, 4);
+        const uint32_t lo = p & 1023u, mid = (p >> 10) & 1023u, hi = (p >> 20) & 1023u;
+        uint16_t* out = rgb + 3 * i;
+        out[0] = to16(redHigh ? hi : lo);
+        out[1] = to16(mid);
+        out[2] = to16(redHigh ? lo : hi);
+    }
+}
+
 } // namespace kke

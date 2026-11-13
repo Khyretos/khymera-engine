@@ -163,6 +163,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
 | `KKE_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
 | `KKE_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
+| `KKE_TOWN_LAMP_GLOW=<x>` | times the street lamps' lens glow (1; 0 = unlit glass) |
 | `KKE_LAMP_SHADOWS=0..4` | how many of the nearest lit street lamps cast shadows (2) |
 | `KKE_MOON=full\|half\|crescent\|new` | the moon's phase at night (full) |
 | `KKE_MOON_LIGHT=<x>` / `KKE_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |

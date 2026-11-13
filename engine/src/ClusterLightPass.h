@@ -27,7 +27,7 @@ public:
         glm::vec4 colorIntensity; // rgb = colour, a = intensity
     };
 
-    explicit ClusterLightPass(VulkanDevice& device);
+    ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid);
     ~ClusterLightPass();
     ClusterLightPass(const ClusterLightPass&) = delete;
     ClusterLightPass& operator=(const ClusterLightPass&) = delete;

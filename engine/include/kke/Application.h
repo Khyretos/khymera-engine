@@ -976,6 +976,7 @@ private:
     rhi::VulkanCommandList m_commandList; // the frame's command buffer as the RHI sees it (RenderContext::list)
     std::unique_ptr<rhi::VulkanGpuDevice> m_gpu; // gpu(), made with the renderer
     bool m_clustersOff = false;                         // KKE_CLUSTERS=0
+    ClusterGrid m_clusterGrid;                          // KKE_CLUSTER_GRID (many lights and decals share it)
     ShadowRays m_shadowRays = ShadowRays::Off;
     std::optional<ShadowRays> m_shadowRaysEnv; // KKE_SHADOW_RAYS
     std::optional<bool> m_shadowRaysSoftwareEnv;  // KKE_SHADOW_RAYS=kke_software / classic_software

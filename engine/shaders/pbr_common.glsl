@@ -232,11 +232,9 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
     vec3 dpdx = dFdx(pos), dpdy = dFdy(pos);
     if (count == 0u) return;
     float viewDepth = (lighting.viewProj * vec4(pos, 1.0)).w;
-    if (viewDepth < lighting.decalParams.y || viewDepth >= lighting.decalParams.z) return;
-    uvec3 g = uvec3(lighting.clusterGrid.xyz);
-    uint cz = min(uint(lighting.clusterGrid.z * log(viewDepth / lighting.decalParams.y) / log(lighting.decalParams.z / lighting.decalParams.y)), g.z - 1u);
-    uvec2 cxy = min(uvec2(gl_FragCoord.xy / lighting.decalScreen.xy * vec2(g.xy)), g.xy - 1u);
-    uint cell = (cz * g.y + cxy.y) * g.x + cxy.x;
+    int at = clusterCellAt(viewDepth, gl_FragCoord.xy, lighting.decalScreen.xy, lighting.decalParams.y, lighting.decalParams.z);
+    if (at < 0) return;
+    uint cell = uint(at);
     uint first = cell * uint(lighting.clusterGrid.w), n = decalCounts[cell];
     for (uint k = 0u; k < n; ++k) {
         DecalData d = decals[decalIndices[first + k]];
@@ -399,27 +397,34 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         bool all = lighting.clusterParams.w > 0.5; // KKE_CLUSTERS=0: every light, for comparison
         if (all) {
             count = manyCount;
-        } else if (viewDepth >= lighting.clusterParams.y && viewDepth < lighting.clusterParams.z) {
-            uvec3 g = uvec3(lighting.clusterGrid.xyz);
-            uint cz = min(uint(lighting.clusterGrid.z * log(viewDepth / lighting.clusterParams.y) / log(lighting.clusterParams.z / lighting.clusterParams.y)), g.z - 1u);
-            uvec2 cxy = min(uvec2(gl_FragCoord.xy / lighting.clusterScreen.xy * vec2(g.xy)), g.xy - 1u);
-            uint cell = (cz * g.y + cxy.y) * g.x + cxy.x;
-            first = cell * uint(lighting.clusterGrid.w);
-            count = clusterCounts[cell];
+        } else {
+            int cell = clusterCellAt(viewDepth, gl_FragCoord.xy, lighting.clusterScreen.xy, lighting.clusterParams.y, lighting.clusterParams.z);
+            if (cell >= 0) {
+                first = uint(cell) * uint(lighting.clusterGrid.w);
+                count = clusterCounts[cell];
+            }
         }
+        float NdotV = max(dot(N, V), 0.0);
         for (uint k = 0u; k < count; ++k) {
             ManyLight m = manyLights[all ? k : clusterIndices[first + k]];
             vec3 toLight = m.positionRange.xyz - fragPosWorld;
-            float t = length(toLight) / m.positionRange.w;
-            float w = clamp(1.0 - t * t * t * t, 0.0, 1.0); // kke::Light::falloffAt
-            if (w <= 0.0) continue;
-            vec3 L = toLight / max(length(toLight), 1e-4);
+            // Task 133e: out of reach or behind the surface costs a dot product, no square root and no
+            // BRDF (a cell lists every light that may touch any of its pixels, most of them not this one).
+            float d2 = dot(toLight, toLight);
+            float r2 = m.positionRange.w * m.positionRange.w;
+            if (d2 >= r2) continue;
+            float NdotL = dot(N, toLight);
+            if (NdotL <= 0.0) continue;
+            float t2 = d2 / r2;
+            float w = 1.0 - t2 * t2; // kke::Light::falloffAt: (1 - (d / range)^4)^2
+            float invD = inversesqrt(max(d2, 1e-8));
+            vec3 L = toLight * invD;
+            NdotL *= invD;
             vec3 H = normalize(V + L);
             vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
-            vec3 specular = distributionGGX(N, H, roughness) * geometrySmith(N, V, L, roughness) * F /
-                            (4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001);
+            vec3 specular = distributionGGX(N, H, roughness) * geometrySmith(N, V, L, roughness) * F / (4.0 * NdotV * NdotL + 0.0001);
             vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
-            Lo += (kD * albedo / PI + specular) * m.colorIntensity.rgb * m.colorIntensity.a * w * w * max(dot(N, L), 0.0);
+            Lo += (kD * albedo / PI + specular) * m.colorIntensity.rgb * m.colorIntensity.a * w * w * NdotL;
         }
     }
 #endif

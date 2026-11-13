@@ -159,9 +159,11 @@ it is open (half an hour either side of its hours), day or night, so a lit
 shop at night is one you can go into: the cafes and corner shops till 23:30.
 Each flat's household has its own evening: on between 16:30 and 19:30, off
 between 21:30 and 01:30. The panel's **Lights** row chooses at night, always
-on or off, **Light brightness** scales them all, and a line says how many
-are on. `KKE_TOWN_LIGHTS=night|on|off` and `KKE_TOWN_LIGHT_BRIGHT=<x>` set
-them from the start, `KKE_TOWN_FLATS=0` leaves the flats unfurnished (to
+on or off, **Light brightness** scales them all, **Lamp glow** the street
+lamps' lenses (task 133e: at their old glow of 6 a lens next to the camera
+was a white box; now about 2, warm), and a line says how many are on.
+`KKE_TOWN_LIGHTS=night|on|off`, `KKE_TOWN_LIGHT_BRIGHT=<x>` and
+`KKE_TOWN_LAMP_GLOW=<x>` set them from the start, `KKE_TOWN_FLATS=0` leaves the flats unfurnished (to
 measure what their furniture costs).
 
 Most lights cast no shadows (the engine has four point-shadow slots), so a

@@ -14,7 +14,7 @@ namespace {
 
 struct ClusterPush {
     glm::mat4 view;
-    glm::vec4 proj;  // proj[0][0], proj[1][1], near, far
+    glm::vec4 proj;  // proj[0][0], proj[1][1], the first slice's end, far
     glm::uvec4 grid; // cells across, down, deep; lights a cell lists at most
     glm::uvec4 count; // how many lights
 };
@@ -22,7 +22,7 @@ static_assert(sizeof(ClusterPush) <= 128, "push constants: the guaranteed minimu
 
 } // namespace
 
-ClusterLightPass::ClusterLightPass(VulkanDevice& device) : m_device(device) {
+ClusterLightPass::ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid) : m_device(device), m_grid(grid) {
     VkDevice dev = device.device();
     std::array<VkDescriptorSetLayoutBinding, 3> b{};
     for (uint32_t i = 0; i < 3; ++i) b[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
@@ -112,7 +112,7 @@ void ClusterLightPass::record(VkCommandBuffer cmd, uint32_t frame, const glm::ma
     // and the other slot's reads don't touch these buffers.
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &m_sets[s], 0, nullptr);
-    const ClusterPush push{ view, glm::vec4(proj[0][0], proj[1][1], m_grid.nearDistance, m_grid.farDistance),
+    const ClusterPush push{ view, glm::vec4(proj[0][0], proj[1][1], m_grid.firstSlice, m_grid.farDistance),
                             glm::uvec4(m_grid.x, m_grid.y, m_grid.z, m_grid.maxPerCluster), glm::uvec4(m_slots[s].count, 0u, 0u, 0u) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     const uint32_t cells = m_grid.x * m_grid.y * m_grid.z;

@@ -1,8 +1,10 @@
 #version 450
 // Many lights (ENG-F08, kke::ClusterLightPass): one invocation per cell of
-// the view (16 x 9 x 24, slices exponential in depth) lists the lights
-// whose sphere touches the cell's box in view space. The CPU copy is
-// kke::clusterLights (engine/src/ClusteredLights.cpp).
+// the view (kke::ClusterGrid: 32 x 18 x 32; the first slice from the eye to
+// firstSlice metres, the rest even in log depth) lists the lights whose
+// sphere touches the cell's box in view space and lies within reach of the
+// tile's four side planes. The CPU copy is kke::clusterLights
+// (engine/src/ClusteredLights.cpp).
 layout(local_size_x = 64) in;
 
 struct ManyLight {
@@ -15,12 +17,16 @@ layout(std430, set = 0, binding = 2) writeonly buffer ClusterIndices { uint indi
 
 layout(push_constant) uniform Push {
     mat4 view;
-    vec4 proj;  // x = proj[0][0], y = proj[1][1] (Vulkan's flipped Y), z = near, w = far distance
+    vec4 proj;  // x = proj[0][0], y = proj[1][1] (Vulkan's flipped Y), z = the first slice's end, w = far distance
     uvec4 grid; // xyz = cells across, down and deep, w = lights a cell lists at most
     uvec4 count; // x = how many lights
 } pc;
 
-float sliceDepth(float s) { return pc.proj.z * pow(pc.proj.w / pc.proj.z, s / float(pc.grid.z)); }
+// kke::clusterSliceDepth
+float sliceDepth(float s) { return s <= 0.0 ? 0.0 : pc.proj.z * pow(pc.proj.w / pc.proj.z, (s - 1.0) / float(pc.grid.z - 1u)); }
+
+// kke::clusterTilePlanes: an edge of the tile as a plane through the eye, facing in.
+float edgeSlope(uint c, uint n, float p) { return (float(c) / float(n) * 2.0 - 1.0) / p; }
 
 void main() {
     uint cell = gl_GlobalInvocationID.x;
@@ -36,12 +42,19 @@ void main() {
         lo = min(lo, p);
         hi = max(hi, p);
     }
+    vec3 nL = normalize(vec3(1.0, 0.0, edgeSlope(cx, pc.grid.x, pc.proj.x)));
+    vec3 nR = normalize(vec3(-1.0, 0.0, -edgeSlope(cx + 1u, pc.grid.x, pc.proj.x)));
+    float sy = pc.proj.y < 0.0 ? -1.0 : 1.0; // Vulkan's flipped Y turns the inequality round
+    vec3 nB = normalize(vec3(0.0, sy, sy * edgeSlope(cy, pc.grid.y, pc.proj.y)));
+    vec3 nT = normalize(vec3(0.0, -sy, -sy * edgeSlope(cy + 1u, pc.grid.y, pc.proj.y)));
     uint n = 0u, base = cell * pc.grid.w;
     for (uint i = 0u; i < pc.count.x && n < pc.grid.w; ++i) {
         vec3 c = (pc.view * vec4(lights[i].positionRange.xyz, 1.0)).xyz;
         vec3 d = c - clamp(c, lo, hi);
         float r = lights[i].positionRange.w;
-        if (dot(d, d) <= r * r) indices[base + n++] = i;
+        if (dot(d, d) > r * r) continue;
+        if (min(min(dot(nL, c), dot(nR, c)), min(dot(nB, c), dot(nT, c))) < -r) continue;
+        indices[base + n++] = i;
     }
     counts[cell] = n;
 }

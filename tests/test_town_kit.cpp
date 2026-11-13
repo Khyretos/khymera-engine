@@ -9,10 +9,13 @@
 #include "TownLife.h"
 
 #include "kke/Application.h"
+#include "kke/ClusteredLights.h"
 #include "kke/DayNight.h"
 
 #include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <set>
@@ -282,4 +285,66 @@ TEST(LivingTown, ShopLightsFollowTheOpeningHours) {
     for (const kke_crowd::TownPlace& p : t.places)
         if (p.room >= 0 && p.post >= 0 && (p.kind == kke::LifePlaceKind::Cafe || p.kind == kke::LifePlaceKind::CornerShop)) ++lateFurnished;
     EXPECT_GE(lateFurnished, 2);
+}
+
+// Task 133e: the night's 782 lights cost 2.65 ms of GPU on soucouyant, most of it in lamps a pixel's
+// cell listed but that never reached it (seen from above, a pixel walked about 24 lights to be lit by
+// one). With the first slice ending at 5 m, finer cells and the tiles' side planes, a ground pixel
+// walks a few, and still finds every lamp that reaches it (a missing one would be a hole in a pool).
+TEST(LivingTown, NightCellsListFewLampsAndMissNone) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    std::vector<kke::ClusterLight> lights;
+    for (const kke_crowd::TownLamp& l : t.lamps) {
+        if (l.kind == kke_crowd::TownLamp::Kind::Street) {
+            const kke_crowd::TownPiece& p = t.pieces[static_cast<size_t>(l.piece)];
+            const float a = glm::radians(p.yaw);
+            const glm::vec3 b = l.pos; // in the pole's frame, turned by its yaw
+            lights.push_back({ p.pos + glm::vec3(std::cos(a) * b.x + std::sin(a) * b.z, b.y, -std::sin(a) * b.x + std::cos(a) * b.z), 9.0f });
+        } else {
+            lights.push_back({ l.pos, l.kind == kke_crowd::TownLamp::Kind::Shop ? 7.0f : 5.5f });
+        }
+    }
+    const kke::ClusterGrid g;
+    struct View {
+        glm::vec3 eye, at;
+        float mostListed; // per ground pixel, on average
+    };
+    const glm::vec3 d = glm::normalize(t.streetPath[1] - t.streetPath[0]);
+    const float r = t.extent * 0.42f;
+    const std::vector<View> views{
+        { t.streetPath[0] + d * 3.0f, t.streetPath[0] + d * 13.0f + glm::vec3(0.0f, -0.4f, 0.0f), 3.0f }, // the street camera
+        { glm::vec3(r * 0.7f, 52.0f, r * 0.7f), t.plaza + glm::vec3(0.0f, 2.0f, 0.0f), 7.0f },           // the fly camera, high
+        { t.plaza + glm::vec3(17.0f, 7.0f, 0.0f), t.plaza + glm::vec3(0.0f, 0.5f, 0.0f), 2.0f },          // the plaza camera
+    };
+    for (const View& v : views) {
+        const glm::mat4 view = glm::lookAt(v.eye, v.at, glm::vec3(0.0f, 1.0f, 0.0f));
+        glm::mat4 proj = glm::perspective(glm::radians(45.0f), 16.0f / 9.0f, 0.1f, 600.0f);
+        proj[1][1] *= -1.0f;
+        const auto cells = kke::clusterLights(g, lights, view, proj);
+        for (const auto& c : cells) EXPECT_LT(c.size(), g.maxPerCluster);
+        const glm::mat4 inv = glm::inverse(proj * view);
+        const glm::vec2 screen(256.0f, 144.0f);
+        double listed = 0.0;
+        int pixels = 0, missed = 0;
+        for (int j = 0; j < 144; ++j)
+            for (int i = 0; i < 256; ++i) {
+                const glm::vec2 px(static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f);
+                const glm::vec2 ndc = px / screen * 2.0f - 1.0f;
+                const glm::vec4 a = inv * glm::vec4(ndc, 0.0f, 1.0f), b = inv * glm::vec4(ndc, 1.0f, 1.0f);
+                const glm::vec3 o = glm::vec3(a) / a.w, dir = glm::normalize(glm::vec3(b) / b.w - o);
+                if (dir.y > -1e-4f) continue;
+                const glm::vec3 ground = o - dir * (o.y / dir.y);
+                const int c = kke::clusterIndex(g, px, screen, -(view * glm::vec4(ground, 1.0f)).z);
+                if (c < 0) continue;
+                const std::vector<uint32_t>& list = cells[static_cast<size_t>(c)];
+                listed += static_cast<double>(list.size());
+                ++pixels;
+                for (size_t k = 0; k < lights.size(); ++k)
+                    if (glm::length(ground - lights[k].position) < lights[k].range && std::find(list.begin(), list.end(), static_cast<uint32_t>(k)) == list.end())
+                        ++missed;
+            }
+        ASSERT_GT(pixels, 1000);
+        EXPECT_EQ(missed, 0) << "eye " << v.eye.x << " " << v.eye.y << " " << v.eye.z;
+        EXPECT_LT(listed / pixels, static_cast<double>(v.mostListed)) << "eye " << v.eye.x << " " << v.eye.y << " " << v.eye.z;
+    }
 }

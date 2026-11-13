@@ -83,6 +83,12 @@ LampLook lampLook(TownLamp::Kind k) {
     }
 }
 
+// A street lamp's lens: warm, and bright enough to read as the light's source, but under the tone
+// curve's white point at the night's exposure (DayNight: 2.2), so it keeps its colour. At (6, 4.6, 3)
+// it came out as a flat white box next to the camera, blooming (task 133e). The panel's "Lamp glow" and
+// KKE_TOWN_LAMP_GLOW scale it.
+constexpr glm::vec3 kBulbGlow(1.9f, 1.3f, 0.62f);
+
 bool hourBetween(float h, float on, float off) { return on <= off ? (h >= on && h < off) : (h >= on || h < off); }
 
 } // namespace
@@ -298,7 +304,7 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
             kke::ModelData d;
             d.materials.resize(1);
             d.materials[0].baseColor = glm::vec3(1.0f, 0.9f, 0.7f);
-            d.materials[0].emissive = glm::vec3(6.0f, 4.6f, 3.0f);
+            d.materials[0].emissive = kBulbGlow * m_lampGlow;
             d.meshes.resize(1);
             addBox(d.meshes[0], glm::vec3(-0.17f, -0.09f, -0.22f), glm::vec3(0.17f, 0.0f, 0.22f)); // the lens under the head
             d.boundsMin = glm::vec3(-0.17f, -0.09f, -0.22f);
@@ -427,6 +433,11 @@ void CrowdDemoModule::updateLamps(float dt) {
         lit += on ? 1 : 0;
     }
     m_lampsLit = lit;
+    // The lenses' glow follows the panel (one material for every lamp).
+    if (m_bulbGlowSet != m_lampGlow) {
+        if (auto it = m_modelIds.find("crowd_lamp_bulb"); it != m_modelIds.end()) m_models->setGlow(it->second, "", kBulbGlow * m_lampGlow);
+        m_bulbGlowSet = m_lampGlow;
+    }
 }
 
 // Every frame: the nearest lit street lamps (up to m_lampShadows, within 45 m) light the scene from a key

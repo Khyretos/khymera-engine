@@ -13,6 +13,8 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 #include "TestOptional.h"
@@ -223,6 +225,39 @@ TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
         }
         std::filesystem::remove_all(dir);
     }
+}
+
+// Task 133e: a .ppm shot with the deep copy is a 16-bit PPM (ffmpeg makes a 10-bit video of it), and
+// without it an 8-bit one.
+TEST(TestHarness, ShotWriterWritesPpmSixteenBitsWhenDeep) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_shot_writer_ppm";
+    std::filesystem::remove_all(dir);
+    EXPECT_TRUE(ShotWriter::deepPath("a/b/f00001.ppm"));
+    EXPECT_FALSE(ShotWriter::deepPath("a/b/f00001.png"));
+    ShotWriter w(0);
+    ShotWriter::Shot deep = testShot(dir, 0, 4);
+    deep.path = (dir / "deep.ppm").string();
+    deep.rgb16.assign(4 * 4 * 3, 0x1234);
+    ShotWriter::Shot flat = testShot(dir, 1, 4);
+    flat.path = (dir / "flat.ppm").string();
+    w.write(deep);
+    w.write(flat);
+    w.finish();
+    EXPECT_EQ(w.saved(), 2u);
+    auto read = [](const std::filesystem::path& f) {
+        std::ifstream in(f, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    const std::string d = read(dir / "deep.ppm"), f = read(dir / "flat.ppm");
+    const std::string dh = "P6\n4 4\n65535\n", fh = "P6\n4 4\n255\n";
+    ASSERT_EQ(d.substr(0, dh.size()), dh);
+    EXPECT_EQ(d.size(), dh.size() + 4 * 4 * 3 * 2);
+    EXPECT_EQ(static_cast<unsigned char>(d[dh.size()]), 0x12u); // big-endian
+    EXPECT_EQ(static_cast<unsigned char>(d[dh.size() + 1]), 0x34u);
+    ASSERT_EQ(f.substr(0, fh.size()), fh);
+    EXPECT_EQ(f.size(), fh.size() + 4 * 4 * 3);
+    EXPECT_EQ(static_cast<unsigned char>(f[fh.size()]), 41u);
+    std::filesystem::remove_all(dir);
 }
 
 TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {

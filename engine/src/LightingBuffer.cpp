@@ -63,10 +63,10 @@ struct LightingUBOData {
     glm::vec4 fogVolume;    // x = 1 when volumetric fog is on (ENG-F03), y = its near distance, z = its far distance, w = its slices
     glm::mat4 shadowRayViewProj; // the camera the shadow rays were cast with (ENG-F07)
     glm::vec4 shadowRays;        // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
-    glm::vec4 clusterParams;     // x = how many many-lights (ENG-F08), y = near, z = far distance, w = 1: walk them all
+    glm::vec4 clusterParams;     // x = how many many-lights (ENG-F08), y = the first slice's end, z = far distance, w = 1: walk them all
     glm::vec4 clusterGrid;       // cells across, down, deep; lights a cell lists at most
     glm::vec4 clusterScreen;     // the scene's size in pixels
-    glm::vec4 decalParams;       // x = how many decals (ENG-F12; 0 = none), y = near, z = far distance of their cells
+    glm::vec4 decalParams;       // x = how many decals (ENG-F12; 0 = none), y = the first slice's end, z = far distance of their cells
     glm::vec4 decalScreen;       // xy = the scene's size in pixels (their cells')
     glm::mat4 contactViewProj;   // the camera the contact shadows were marched with (ENG-F16)
     glm::vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
@@ -411,13 +411,13 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.refl = glm::vec4(m_reflLight ? 1.0f : 0.0f, m_reflSize.x, m_reflSize.y, m_reflMaxRoughness);
     data.behind = glm::vec4(m_behind ? 1.0f : 0.0f, m_behindSize.x, m_behindSize.y, 0.0f);
     const bool many = m_manyLights && m_clusterCounts && m_clusterIndices;
-    data.clusterParams = glm::vec4(many ? static_cast<float>(m_manyCount) : 0.0f, m_clusterGrid.nearDistance, m_clusterGrid.farDistance,
+    data.clusterParams = glm::vec4(many ? static_cast<float>(m_manyCount) : 0.0f, m_clusterGrid.firstSlice, m_clusterGrid.farDistance,
                                    m_clusterAll ? 1.0f : 0.0f);
     data.clusterGrid = glm::vec4(static_cast<float>(m_clusterGrid.x), static_cast<float>(m_clusterGrid.y), static_cast<float>(m_clusterGrid.z),
                                  static_cast<float>(m_clusterGrid.maxPerCluster));
     data.clusterScreen = glm::vec4(m_clusterScreen, 0.0f, 0.0f);
     const bool decals = m_decals && m_decalCounts && m_decalIndices && m_decalTextures;
-    data.decalParams = glm::vec4(decals ? static_cast<float>(m_decalCount) : 0.0f, m_decalGrid.nearDistance, m_decalGrid.farDistance, 0.0f);
+    data.decalParams = glm::vec4(decals ? static_cast<float>(m_decalCount) : 0.0f, m_decalGrid.firstSlice, m_decalGrid.farDistance, 0.0f);
     data.decalScreen = glm::vec4(m_decalScreen, 0.0f, 0.0f);
     data.shadowRayViewProj = m_shadowRayViewProj;
     data.shadowRays = glm::vec4(m_shadowRays ? 1.0f : 0.0f, m_shadowRaySize.x, m_shadowRaySize.y, m_shadowRaySlack);

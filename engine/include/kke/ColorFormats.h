@@ -27,5 +27,11 @@ bool capturableFormat(VkFormat format);
 // A screenshot copied from a swapchain image (4 bytes a pixel, top row
 // first) -> RGBA8 with alpha 255. The bytes keep the image's encoding.
 void captureToRgba8(const uint8_t* src, size_t pixels, VkFormat format, uint8_t* rgba);
+// Whether the format keeps more than 8 bits a channel (the 10-bit ones).
+bool deepCaptureFormat(VkFormat format);
+// A screenshot of a 10-bit swapchain -> RGB16 (0..65535, 3 values a pixel), keeping all ten bits:
+// an 8-bit copy of a dark night shows the steps (rings round the lamps' pools) the screen doesn't
+// (task 133e). Nothing is written for other formats.
+void captureToRgb16(const uint8_t* src, size_t pixels, VkFormat format, uint16_t* rgb);
 
 } // namespace kke

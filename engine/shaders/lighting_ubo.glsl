@@ -46,10 +46,10 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 fogVolume;    // x = 1 when volumetric fog is on (ENG-F03), y = its near distance, z = its far distance, w = its slices
     mat4 shadowRayViewProj; // the camera the shadow rays were cast with (last frame's)
     vec4 shadowRays;        // x = 1 when they hold a frame's result (ENG-F07), yz = their size, w = reprojection slack
-    vec4 clusterParams;     // x = how many many-lights (ENG-F08; 0 = none), y = near, z = far distance, w = 1: walk them all (no cells)
+    vec4 clusterParams;     // x = how many many-lights (ENG-F08; 0 = none), y = the first slice's end, z = far distance, w = 1: walk them all (no cells)
     vec4 clusterGrid;       // xyz = cells across, down and deep, w = lights a cell lists at most
     vec4 clusterScreen;     // xy = the scene's size in pixels
-    vec4 decalParams;       // x = how many decals (ENG-F12; 0 = none), y = near, z = far distance of their cells
+    vec4 decalParams;       // x = how many decals (ENG-F12; 0 = none), y = the first slice's end, z = far distance of their cells
     vec4 decalScreen;       // xy = the scene's size in pixels (their cells')
     mat4 contactViewProj;   // the camera the contact shadows were marched with (last frame's, ENG-F16)
     vec4 contactShadows;    // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
@@ -139,6 +139,17 @@ layout(std430, set = 0, binding = 9) readonly buffer ManyLights { ManyLight many
 layout(std430, set = 0, binding = 10) readonly buffer ClusterCounts { uint clusterCounts[]; };
 layout(std430, set = 0, binding = 11) readonly buffer ClusterIndices { uint clusterIndices[]; };
 #endif
+
+// The cell (kke::clusterIndex) of a pixel at view depth viewDepth, for cells
+// ending their first slice at `first` metres and their last at `far`; -1 past far.
+// The many lights and the decals share the grid (lighting.clusterGrid).
+int clusterCellAt(float viewDepth, vec2 fragCoord, vec2 screen, float first, float far) {
+    if (viewDepth < 0.0 || viewDepth >= far) return -1;
+    uvec3 g = uvec3(lighting.clusterGrid.xyz);
+    uint cz = viewDepth < first ? 0u : min(1u + uint(float(g.z - 1u) * log(viewDepth / first) / log(far / first)), g.z - 1u);
+    uvec2 cxy = min(uvec2(fragCoord / screen * vec2(g.xy)), g.xy - 1u);
+    return int((cz * g.y + cxy.y) * g.x + cxy.x);
+}
 
 // Decals (ENG-F12, kke/Decals.h): their records, and per cell of the view the
 // ones whose box may touch it (the cells of the many lights, kke::ClusterLightPass).

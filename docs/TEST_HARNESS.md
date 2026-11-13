@@ -54,13 +54,29 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | `KKE_INPUT_RECORD=run.tape` | Records keyboard, text, mouse and touch input; written when the game quits |
 | `KKE_INPUT_PLAYBACK=run.tape` | Pushes a tape's events back in, each in the frame it was recorded in; mouse motion also moves the real pointer there (ImGui reads it), so leave the mouse alone while it plays |
 | `KKE_FPS=0`, `1` or `2` | The big frame-rate readout off, on, or with the frame time (over the settings; docs/GAME_SHELL.md) |
-| `KKE_SHOTS=120:/tmp/a.png,300:/tmp/b.png` | Screenshots (PNG, what the player sees, UI included) at those frames. Give absolute paths: a program in `bin/<kind>/` moves to `bin/runtime/` at start, and a relative name would land there |
+| `KKE_SHOTS=120:/tmp/a.png,300:/tmp/b.png` | Screenshots (PNG, what the player sees, UI included; `.ppm`: 16 bits a channel, see "Night videos") at those frames. Give absolute paths: a program in `bin/<kind>/` moves to `bin/runtime/` at start, and a relative name would land there |
 | `KKE_SHOT_THREADS=2` | How many threads pack the PNG files (default: a quarter of the cores, 1 to 4). `0` packs each file on the game's thread before the frame goes on, as before 2026-11-12 |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |
 | `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed 64 probes a frame: for benchmarks, at the cost of the same lighting every run |
 | `KKE_OPTION_<NAME>=text` | What the game's scripts read with `kke.option("name")` (nil when unset): a run's own switches, e.g. which level to start in |
 
 `check_game --frames/--record/--replay/--shots/--expect` sets them for you.
+
+### Night videos: keep all ten bits (task 133e)
+
+On a 10-bit swapchain (the default where the screen offers one, kke/ColorFormats.h)
+the screen shows smooth dark gradients, but a PNG keeps 8 bits a channel, so a
+night video showed steps (rings round the lamps' pools) the screen did not.
+Name the files `.ppm` instead (`KKE_SHOTS=1:/tmp/v/f00001.ppm,...`): they are
+written 16 bits a channel (binary PPM) with all ten bits, and ffmpeg makes a
+10-bit video of them:
+
+```bash
+ffmpeg -framerate 60 -i /tmp/v/f%05d.ppm -c:v libx265 -pix_fmt yuv420p10le -crf 18 night.mp4
+```
+
+On an 8-bit swapchain a `.ppm` is 8 bits a channel. A PPM is bigger than a PNG
+(22 MB a 1440p frame), so keep the clip short or the folder on a big disk.
 
 ## Frame rate in a recording
 

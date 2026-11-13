@@ -378,13 +378,51 @@ ShotWriter::~ShotWriter() { finish(); }
 
 int ShotWriter::defaultThreads(unsigned cores) { return static_cast<int>(std::clamp(cores / 4u, 1u, 4u)); }
 
+bool ShotWriter::deepPath(const std::string& path) {
+    const std::string ext = std::filesystem::path(path).extension().string();
+    return ext == ".ppm" || ext == ".PPM";
+}
+
+namespace {
+
+// Binary PPM: "P6 w h max" then RGB, 16-bit values big-endian (the format's rule).
+bool writePpm(const std::string& path, const ShotWriter::Shot& shot) {
+    const size_t pixels = static_cast<size_t>(shot.width) * shot.height;
+    const bool deep = shot.rgb16.size() >= pixels * 3;
+    if (!deep && shot.rgba.size() < pixels * 4) return false;
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return false;
+    f << "P6\n" << shot.width << " " << shot.height << "\n" << (deep ? 65535 : 255) << "\n";
+    std::vector<uint8_t> row(static_cast<size_t>(shot.width) * 3 * (deep ? 2 : 1));
+    for (uint32_t y = 0; y < shot.height; ++y) {
+        for (uint32_t x = 0; x < shot.width; ++x) {
+            const size_t i = static_cast<size_t>(y) * shot.width + x;
+            for (size_t c = 0; c < 3; ++c) {
+                if (deep) {
+                    const uint16_t v = shot.rgb16[i * 3 + c];
+                    row[(x * 3 + c) * 2] = static_cast<uint8_t>(v >> 8);
+                    row[(x * 3 + c) * 2 + 1] = static_cast<uint8_t>(v & 0xFFu);
+                } else {
+                    row[x * 3 + c] = shot.rgba[i * 4 + c];
+                }
+            }
+        }
+        f.write(reinterpret_cast<const char*>(row.data()), static_cast<std::streamsize>(row.size()));
+    }
+    return static_cast<bool>(f);
+}
+
+} // namespace
+
 void ShotWriter::pack(const Shot& shot) {
     const std::filesystem::path path(shot.path);
     std::error_code ec;
     if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), ec);
     const int w = static_cast<int>(shot.width), h = static_cast<int>(shot.height);
-    const bool ok = shot.rgba.size() >= static_cast<size_t>(shot.width) * shot.height * 4 && w > 0 && h > 0 &&
-                    stbi_write_png(path.string().c_str(), w, h, 4, shot.rgba.data(), w * 4) != 0;
+    const bool ok = w > 0 && h > 0 &&
+                    (deepPath(shot.path) ? writePpm(path.string(), shot)
+                                         : shot.rgba.size() >= static_cast<size_t>(shot.width) * shot.height * 4 &&
+                                               stbi_write_png(path.string().c_str(), w, h, 4, shot.rgba.data(), w * 4) != 0);
     if (ok) log::get("TestHarness")->info("frame {}: screenshot {} ({}x{})", shot.frame, path.generic_string(), w, h);
     else log::get("TestHarness")->error("frame {}: can't write {}", shot.frame, path.generic_string());
     const std::lock_guard<std::mutex> lock(m_mutex);

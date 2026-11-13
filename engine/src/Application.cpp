@@ -357,6 +357,12 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(std::atof(env)), 0.01f, 1.0f);
     // KKE_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
     if (const char* env = dev::env("KKE_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
+    // KKE_CLUSTER_GRID=16x9x24@5: the cells of the many lights and decals (across x down x deep, @ the first
+    // slice's end in metres; kke::ClusterGrid), to compare what finer or coarser cells cost.
+    if (const char* env = dev::env("KKE_CLUSTER_GRID"); env && *env) {
+        if (const std::optional<ClusterGrid> g = parseClusterGrid(env)) m_clusterGrid = *g;
+        else log::get("Application")->warn("KKE_CLUSTER_GRID={}: not like 32x18x32 or 32x18x32@5; the default cells stay", env);
+    }
     // Software rays (ENG-F86) where there's no ray query, or KKE_SOFTWARE_RAYS=1.
     m_raysSoftware = m_renderer->device().softwareRays();
     // KKE_SHADOW_RAYS=off|kke|classic|kke_software|classic_software: that, whatever the settings say.
@@ -1025,7 +1031,7 @@ struct Application::Harness {
     void save(Renderer::FrameCapture&& c) {
         const size_t index = static_cast<size_t>(c.tag & ~kTag);
         if (index >= shots.size() || !writer) return;
-        writer->write({ shots[index].frame, shots[index].path, c.width, c.height, std::move(c.rgba) });
+        writer->write({ shots[index].frame, shots[index].path, c.width, c.height, std::move(c.rgba), std::move(c.rgb16) });
         ++handedShots;
     }
 
@@ -1389,8 +1395,15 @@ void Application::run() {
     m_harness = Harness::fromEnvironment();
     if (m_harness) {
         if (!m_harness->shots.empty()) {
-            if (m_renderer) m_renderer->enableCapture();
-            else m_glFrame->setSkyAsync(false); // the reflections in the first picture
+            if (m_renderer) {
+                m_renderer->enableCapture();
+                // .ppm shots keep a 10-bit swapchain's ten bits (task 133e: night videos without 8-bit steps).
+                if (std::any_of(m_harness->shots.begin(), m_harness->shots.end(),
+                                [](const harness::ShotPlan& p) { return harness::ShotWriter::deepPath(p.path); }))
+                    m_renderer->enableDeepCapture();
+            } else {
+                m_glFrame->setSkyAsync(false); // the reflections in the first picture
+            }
         }
         m_harness->pushDue(m_window.handle());
     }
@@ -1960,12 +1973,18 @@ void Application::run() {
             }
             const bool contactReady = contactOn && m_contactShadowPass->ready();
             // Many lights (ENG-F08): this frame's, listed per cell after the shadow pass (one view; split screen walks them all).
+            // With one view the ones out of it are left out first (task 133e): the cells' pass then
+            // tests only the lamps in front of the camera, not the whole town's.
             std::vector<ClusterLightPass::GpuLight> manyLights;
+            const bool cullMany = viewCount == 1 && !m_clustersOff;
             for (const Light& l : m_lighting.manyLights)
-                if (l.enabled && !l.isDirectional && l.intensity > 0.0f)
-                    manyLights.push_back({ glm::vec4(l.position, l.range > 0.0f ? l.range : Lighting::kDefaultManyRange), glm::vec4(l.color, l.intensity) });
+                if (l.enabled && !l.isDirectional && l.intensity > 0.0f) {
+                    const float reach = l.range > 0.0f ? l.range : Lighting::kDefaultManyRange;
+                    if (cullMany && !clusterLightInView(m_clusterGrid, view, proj, l.position, reach)) continue;
+                    manyLights.push_back({ glm::vec4(l.position, reach), glm::vec4(l.color, l.intensity) });
+                }
             if (!manyLights.empty()) {
-                if (!m_clusterLights) m_clusterLights = std::make_unique<ClusterLightPass>(m_renderer->device());
+                if (!m_clusterLights) m_clusterLights = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);
                 m_clusterLights->upload(m_renderer->currentFrameIndex(), manyLights);
             }
             const bool manyOn = !manyLights.empty();
@@ -1978,7 +1997,7 @@ void Application::run() {
                 decalsOn = !m_decalRecords.empty();
             }
             if (decalsOn) {
-                if (!m_decalCells) m_decalCells = std::make_unique<ClusterLightPass>(m_renderer->device());
+                if (!m_decalCells) m_decalCells = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);
                 std::unique_ptr<Buffer>& records = m_decalBuffers[frameSlot];
                 if (!records)
                     records = std::make_unique<Buffer>(m_renderer->device(), DecalSet::kMax * sizeof(GpuDecal), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -2006,7 +2025,7 @@ void Application::run() {
                                                          glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
                                                          viewCount > 1 || m_clustersOff);
                 } else {
-                    drawViews[i].lighting->setManyLights(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, ClusterGrid{}, glm::vec2(1.0f), false);
+                    drawViews[i].lighting->setManyLights(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, m_clusterGrid, glm::vec2(1.0f), false);
                 }
                 // Decals in the first view only for now: their cells are made for its camera.
                 if (i == 0 && decalsOn && viewCount == 1)
@@ -2015,7 +2034,7 @@ void Application::run() {
                                                      glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
                                                      m_decalTextures->view(), m_decalTextures->sampler());
                 else
-                    drawViews[i].lighting->setDecals(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, ClusterGrid{}, glm::vec2(1.0f), VK_NULL_HANDLE,
+                    drawViews[i].lighting->setDecals(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, m_clusterGrid, glm::vec2(1.0f), VK_NULL_HANDLE,
                                                      VK_NULL_HANDLE);
                 if (i == 0 && shadowRaysReady)
                     drawViews[i].lighting->setShadowRays(m_shadowRayPass->image(), m_shadowRayPass->sampler(), m_shadowRayPass->viewProj(),

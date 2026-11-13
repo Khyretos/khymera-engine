@@ -301,6 +301,10 @@ void Renderer::collectCapture(uint32_t frame) {
     slot.buffer->download(raw.data(), raw.size());
     c.rgba.resize(raw.size());
     captureToRgba8(raw.data(), size_t(c.width) * c.height, slot.format, c.rgba.data());
+    if (m_deepCapture && deepCaptureFormat(slot.format)) {
+        c.rgb16.resize(size_t(c.width) * c.height * 3);
+        captureToRgb16(raw.data(), size_t(c.width) * c.height, slot.format, c.rgb16.data());
+    }
     m_captured.push_back(std::move(c));
     m_captureSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 }
