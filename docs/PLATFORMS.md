@@ -138,7 +138,7 @@ What that preset changes, and what it costs:
 
 | Part | In the normal build | In `low-end-pc` |
 |---|---|---|
-| Jolt (3D physics) | SSE4, AVX, AVX2, FMA, F16C, LZCNT/TZCNT (`USE_*` options, on for every file that includes Jolt) | All off: Jolt's plain SSE2 code, slower |
+| Jolt (3D physics) | SSE4, AVX, AVX2, FMA, F16C, LZCNT/TZCNT (Jolt's `USE_*` options; Jolt passes them on, so every file of the engine and of everything built on it is compiled with them) | All off: Jolt's plain SSE2 code, slower |
 | AMD FEMFX (soft bodies, squashy and breakable objects) | On in our release builds; needs AVX2 | Off: `tennis`, the physics demo and the physics tools are not built |
 | Opus, RNNoise, Box2D | Pick their AVX2 code at run time | The same: they check the CPU themselves, so nothing to change |
 | Your own game code | Whatever you write | Don't use AVX2 intrinsics without a CPU check |
@@ -147,8 +147,8 @@ The same works for any other part: every library version is a line in
 `CMakeLists.txt` or `external/*/KKE_VENDORED.md`, so a game that has to
 run on old hardware can pin an older version of a library or switch an
 optional part off (`KKE_ENABLE_*`, `cmake -LH` lists them) and rebuild.
-We don't test or ship those builds; `low-end-pc` is the one we check
-compiles.
+We don't test or ship those builds. `low-end-pc` was last checked by hand
+(it configures, builds, and Jolt has no AVX left); no CI job builds it yet.
 
 ---
 
