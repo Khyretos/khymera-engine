@@ -139,6 +139,12 @@ struct AnimalSpec {
     std::filesystem::path model;
     std::vector<std::filesystem::path> clipFiles;  // loaded with it: the model's own, idle/walk/run/fly files
     std::vector<std::filesystem::path> moreClips;  // the rest, loaded when the animal is picked
+    // polyperfect: the mesh the animal's prefab draws (SKM_Elephant_Rig.fbx)
+    // is `model`, its clips come from the clip file beside it. The clip
+    // file's own mesh can differ (the elephant's: other UVs, its texture
+    // doesn't fit). If the clips don't fit the prefab's mesh (clipsFitMesh),
+    // this file is the model instead. Empty: `model` is the clip file.
+    std::filesystem::path clipFileModel;
 };
 // polyperfect style: <...>/Animals/<Animal>/*Animation*.fbx (mesh and
 // clips in one file). MalberS style: <Animal>/Models/**.fbx beside
@@ -146,6 +152,12 @@ struct AnimalSpec {
 // are left out (the field has no water), and so are people (a human
 // clip pack has the same Models + Animations layout).
 std::vector<AnimalSpec> findAnimals(const std::vector<StorePack>& packs);
+// Can `clips` (a clip file, its bones by name) drive `mesh`? Every bone a
+// vertex of `mesh` hangs on must be in `clips`, at the same rest place
+// (within 2% of the mesh's size): appendClipsByBoneName copies where each
+// bone is, so a bone missing or elsewhere would tear the skin. `why` says
+// which bone failed.
+bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why = nullptr);
 bool livesInWater(const std::string& name);
 bool isPeople(const std::string& name);
 

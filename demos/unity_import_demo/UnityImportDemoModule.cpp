@@ -1245,11 +1245,31 @@ void UnityImportDemoModule::growGrid() {
 void UnityImportDemoModule::loadNextAnimal() {
     if (m_nextSpec >= m_specs.size() || m_nextSpec >= static_cast<size_t>(m_maxAnimals) || !m_models) return;
     const int specIndex = static_cast<int>(m_nextSpec++);
-    const AnimalSpec& spec = m_specs[static_cast<size_t>(specIndex)];
+    AnimalSpec& spec = m_specs[static_cast<size_t>(specIndex)];
     const StorePack* pack = packOf(spec.model);
     if (!pack) return;
-    const ModelId id = loadPackModel(*pack, relativeTo(*pack, spec.model));
+    ModelId id = loadPackModel(*pack, relativeTo(*pack, spec.model));
     const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    // The prefab's mesh with the clip file's clips (task 137b: the
+    // elephant's clip file has a mesh of its own whose UVs don't fit the
+    // prefab's texture). If the clips can't drive it, the clip file's own.
+    if (!spec.clipFileModel.empty()) {
+        const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, spec.clipFileModel));
+        const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
+        d = id ? m_models->model(id) : nullptr;
+        std::string why = "it doesn't load";
+        if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why)) {
+            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does, clips from {}", spec.label, spec.model.filename().string(),
+                                               spec.clipFileModel.filename().string());
+        } else {
+            kke::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
+                                               spec.model.filename().string(), why);
+            spec.model = spec.clipFileModel;
+            id = clipsId;
+        }
+        spec.clipFileModel.clear();
+        d = id ? m_models->model(id) : nullptr;
+    }
     if (!d || d->meshes.empty() || d->bones.empty()) return;
     // Clip files for the same skeleton (MalberS): matched bone by bone by name.
     std::map<std::string, float> travel; // clip -> m/s as authored
@@ -1530,14 +1550,26 @@ void UnityImportDemoModule::focusAnimal() {
     if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
         const kke::ModelData* d = m_models->model(b.model);
         const float size = d ? glm::length(d->boundsMax - d->boundsMin) : 1.0f;
+        // The camera looks along (sin yaw, cos yaw); the animal walks along
+        // (sin b.yaw, cos b.yaw). Its front: half a turn round (task 137b:
+        // the pictures showed its back, never its face).
+        const float front = b.yaw + 3.14159265f + 0.6f;
+        // KKE_UNITY_CLOSE=1 (pictures): its head, close up.
+        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d) {
+            const glm::vec3 extent = d->boundsMax - d->boundsMin;
+            const glm::vec3 ahead(std::sin(b.yaw), 0.0f, std::cos(b.yaw));
+            const glm::vec3 head = b.position + ahead * (0.35f * std::max(extent.x, extent.z)) + glm::vec3(0.0f, 0.65f * extent.y, 0.0f);
+            orbit->setView(head, std::max(1.2f, 0.45f * size), -0.12f, front);
+            return;
+        }
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
         const float want = std::max(2.5f, 1.8f * size);
-        // Its three-quarter view if that is clear; else the clearest of twelve turns round it, then
-        // from higher up (over the bushes and under no crown): the animal framed, not a leaf.
-        float bestPitch = -0.2f, bestYaw = b.yaw + b.facing + 0.6f, bestClear = -1.0f;
+        // Its three-quarter view from the front if that is clear; else the clearest of twelve turns
+        // round it, then from higher up (over the bushes and under no crown): the animal framed, not a leaf.
+        float bestPitch = -0.2f, bestYaw = front, bestClear = -1.0f;
         for (const float pitch : { -0.2f, -0.45f, -0.8f }) {
             for (int k = 0; k < 12 && bestClear < want; ++k) {
-                const float yaw = b.yaw + b.facing + 0.6f + static_cast<float>(k) * 0.5236f;
+                const float yaw = front + static_cast<float>(k) * 0.5236f;
                 const float clear = clearDistance(target, pitch, yaw, want);
                 if (clear > bestClear + 0.05f) {
                     bestClear = clear;
