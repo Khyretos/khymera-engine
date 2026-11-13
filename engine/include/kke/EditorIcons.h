@@ -10,6 +10,7 @@ namespace kke::ui::icons {
 namespace fa {
 inline constexpr Icon AddressBook{IconSet::Solid, 0xF2B9}; // address-book
 inline constexpr Icon AddressCard{IconSet::Solid, 0xF2BB}; // address-card
+inline constexpr Icon AlarmClock{IconSet::Solid, 0xF34E}; // alarm-clock
 inline constexpr Icon AlignCenter{IconSet::Solid, 0xF037}; // align-center
 inline constexpr Icon AlignJustify{IconSet::Solid, 0xF039}; // align-justify
 inline constexpr Icon AlignLeft{IconSet::Solid, 0xF036}; // align-left
@@ -29,7 +30,9 @@ inline constexpr Icon AnglesRight{IconSet::Solid, 0xF101}; // angles-right
 inline constexpr Icon AnglesUp{IconSet::Solid, 0xF102}; // angles-up
 inline constexpr Icon Ankh{IconSet::Solid, 0xF644}; // ankh
 inline constexpr Icon AppleWhole{IconSet::Solid, 0xF5D1}; // apple-whole
+inline constexpr Icon Aquarius{IconSet::Solid, 0xE845}; // aquarius
 inline constexpr Icon Archway{IconSet::Solid, 0xF557}; // archway
+inline constexpr Icon Aries{IconSet::Solid, 0xE846}; // aries
 inline constexpr Icon ArrowDown{IconSet::Solid, 0xF063}; // arrow-down
 inline constexpr Icon ArrowDown19{IconSet::Solid, 0xF162}; // arrow-down-1-9
 inline constexpr Icon ArrowDown91{IconSet::Solid, 0xF886}; // arrow-down-9-1
@@ -202,6 +205,7 @@ inline constexpr Icon Bullseye{IconSet::Solid, 0xF140}; // bullseye
 inline constexpr Icon Burger{IconSet::Solid, 0xF805}; // burger
 inline constexpr Icon Burst{IconSet::Solid, 0xE4DC}; // burst
 inline constexpr Icon Bus{IconSet::Solid, 0xF207}; // bus
+inline constexpr Icon BusSide{IconSet::Solid, 0xE81D}; // bus-side
 inline constexpr Icon BusSimple{IconSet::Solid, 0xF55E}; // bus-simple
 inline constexpr Icon BusinessTime{IconSet::Solid, 0xF64A}; // business-time
 inline constexpr Icon CableCar{IconSet::Solid, 0xE0CF}; // cable-car
@@ -219,8 +223,10 @@ inline constexpr Icon Camera{IconSet::Solid, 0xF030}; // camera
 inline constexpr Icon CameraRetro{IconSet::Solid, 0xF083}; // camera-retro
 inline constexpr Icon CameraRotate{IconSet::Solid, 0xE0D8}; // camera-rotate
 inline constexpr Icon Campground{IconSet::Solid, 0xF6BB}; // campground
+inline constexpr Icon Cancer{IconSet::Solid, 0xE847}; // cancer
 inline constexpr Icon CandyCane{IconSet::Solid, 0xF786}; // candy-cane
 inline constexpr Icon Cannabis{IconSet::Solid, 0xF55F}; // cannabis
+inline constexpr Icon Capricorn{IconSet::Solid, 0xE848}; // capricorn
 inline constexpr Icon Capsules{IconSet::Solid, 0xF46B}; // capsules
 inline constexpr Icon Car{IconSet::Solid, 0xF1B9}; // car
 inline constexpr Icon CarBattery{IconSet::Solid, 0xF5DF}; // car-battery
@@ -322,6 +328,7 @@ inline constexpr Icon Clock{IconSet::Solid, 0xF017}; // clock
 inline constexpr Icon ClockRotateLeft{IconSet::Solid, 0xF1DA}; // clock-rotate-left
 inline constexpr Icon Clone{IconSet::Solid, 0xF24D}; // clone
 inline constexpr Icon ClosedCaptioning{IconSet::Solid, 0xF20A}; // closed-captioning
+inline constexpr Icon ClosedCaptioningSlash{IconSet::Solid, 0xE135}; // closed-captioning-slash
 inline constexpr Icon Cloud{IconSet::Solid, 0xF0C2}; // cloud
 inline constexpr Icon CloudArrowDown{IconSet::Solid, 0xF0ED}; // cloud-arrow-down
 inline constexpr Icon CloudArrowUp{IconSet::Solid, 0xF0EE}; // cloud-arrow-up
@@ -412,7 +419,7 @@ inline constexpr Icon DownLeftAndUpRightToCenter{IconSet::Solid, 0xF422}; // dow
 inline constexpr Icon DownLong{IconSet::Solid, 0xF309}; // down-long
 inline constexpr Icon Download{IconSet::Solid, 0xF019}; // download
 inline constexpr Icon Dragon{IconSet::Solid, 0xF6D5}; // dragon
-inline constexpr Icon DrawPolygon{IconSet::Solid, 0xF5EE}; // draw-polygon
+inline constexpr Icon DrawPolygon{IconSet::Solid, 0xE2C7}; // draw-polygon
 inline constexpr Icon Droplet{IconSet::Solid, 0xF043}; // droplet
 inline constexpr Icon DropletSlash{IconSet::Solid, 0xF5C7}; // droplet-slash
 inline constexpr Icon Drum{IconSet::Solid, 0xF569}; // drum
@@ -572,6 +579,7 @@ inline constexpr Icon Gavel{IconSet::Solid, 0xF0E3}; // gavel
 inline constexpr Icon Gear{IconSet::Solid, 0xF013}; // gear
 inline constexpr Icon Gears{IconSet::Solid, 0xF085}; // gears
 inline constexpr Icon Gem{IconSet::Solid, 0xF3A5}; // gem
+inline constexpr Icon Gemini{IconSet::Solid, 0xE849}; // gemini
 inline constexpr Icon Genderless{IconSet::Solid, 0xF22D}; // genderless
 inline constexpr Icon Ghost{IconSet::Solid, 0xF6E2}; // ghost
 inline constexpr Icon Gift{IconSet::Solid, 0xF06B}; // gift
@@ -585,7 +593,7 @@ inline constexpr Icon Gopuram{IconSet::Solid, 0xF664}; // gopuram
 inline constexpr Icon GraduationCap{IconSet::Solid, 0xF19D}; // graduation-cap
 inline constexpr Icon GreaterThan{IconSet::Solid, 0xF531}; // greater-than
 inline constexpr Icon GreaterThanEqual{IconSet::Solid, 0xF532}; // greater-than-equal
-inline constexpr Icon Grip{IconSet::Solid, 0xF58D}; // grip
+inline constexpr Icon Grip{IconSet::Solid, 0xE307}; // grip
 inline constexpr Icon GripLines{IconSet::Solid, 0xF7A4}; // grip-lines
 inline constexpr Icon GripLinesVertical{IconSet::Solid, 0xF7A5}; // grip-lines-vertical
 inline constexpr Icon GripVertical{IconSet::Solid, 0xF58E}; // grip-vertical
@@ -628,9 +636,7 @@ inline constexpr Icon HandsHoldingCircle{IconSet::Solid, 0xE4FB}; // hands-holdi
 inline constexpr Icon HandsPraying{IconSet::Solid, 0xF684}; // hands-praying
 inline constexpr Icon Handshake{IconSet::Solid, 0xF2B5}; // handshake
 inline constexpr Icon HandshakeAngle{IconSet::Solid, 0xF4C4}; // handshake-angle
-inline constexpr Icon HandshakeSimple{IconSet::Solid, 0xF4C6}; // handshake-simple
-inline constexpr Icon HandshakeSimpleSlash{IconSet::Solid, 0xE05F}; // handshake-simple-slash
-inline constexpr Icon HandshakeSlash{IconSet::Solid, 0xE060}; // handshake-slash
+inline constexpr Icon HandshakeSlash{IconSet::Solid, 0xE05F}; // handshake-slash
 inline constexpr Icon Hanukiah{IconSet::Solid, 0xF6E6}; // hanukiah
 inline constexpr Icon HardDrive{IconSet::Solid, 0xF0A0}; // hard-drive
 inline constexpr Icon Hashtag{IconSet::Solid, 0xF292}; // hashtag
@@ -643,7 +649,6 @@ inline constexpr Icon HeadSideMask{IconSet::Solid, 0xE063}; // head-side-mask
 inline constexpr Icon HeadSideVirus{IconSet::Solid, 0xE064}; // head-side-virus
 inline constexpr Icon Heading{IconSet::Solid, 0xF1DC}; // heading
 inline constexpr Icon Headphones{IconSet::Solid, 0xF025}; // headphones
-inline constexpr Icon HeadphonesSimple{IconSet::Solid, 0xF58F}; // headphones-simple
 inline constexpr Icon Headset{IconSet::Solid, 0xF590}; // headset
 inline constexpr Icon Heart{IconSet::Solid, 0xF004}; // heart
 inline constexpr Icon HeartCircleBolt{IconSet::Solid, 0xE4FC}; // heart-circle-bolt
@@ -658,6 +663,7 @@ inline constexpr Icon Helicopter{IconSet::Solid, 0xF533}; // helicopter
 inline constexpr Icon HelicopterSymbol{IconSet::Solid, 0xE502}; // helicopter-symbol
 inline constexpr Icon HelmetSafety{IconSet::Solid, 0xF807}; // helmet-safety
 inline constexpr Icon HelmetUn{IconSet::Solid, 0xE503}; // helmet-un
+inline constexpr Icon Hexagon{IconSet::Solid, 0xF312}; // hexagon
 inline constexpr Icon HexagonNodes{IconSet::Solid, 0xE699}; // hexagon-nodes
 inline constexpr Icon HexagonNodesBolt{IconSet::Solid, 0xE69A}; // hexagon-nodes-bolt
 inline constexpr Icon Highlighter{IconSet::Solid, 0xF591}; // highlighter
@@ -751,8 +757,10 @@ inline constexpr Icon Leaf{IconSet::Solid, 0xF06C}; // leaf
 inline constexpr Icon LeftLong{IconSet::Solid, 0xF30A}; // left-long
 inline constexpr Icon LeftRight{IconSet::Solid, 0xF337}; // left-right
 inline constexpr Icon Lemon{IconSet::Solid, 0xF094}; // lemon
+inline constexpr Icon Leo{IconSet::Solid, 0xE84A}; // leo
 inline constexpr Icon LessThan{IconSet::Solid, 0xF536}; // less-than
 inline constexpr Icon LessThanEqual{IconSet::Solid, 0xF537}; // less-than-equal
+inline constexpr Icon Libra{IconSet::Solid, 0xE84B}; // libra
 inline constexpr Icon LifeRing{IconSet::Solid, 0xF1CD}; // life-ring
 inline constexpr Icon Lightbulb{IconSet::Solid, 0xF0EB}; // lightbulb
 inline constexpr Icon LinesLeaning{IconSet::Solid, 0xE51E}; // lines-leaning
@@ -825,6 +833,7 @@ inline constexpr Icon MobileButton{IconSet::Solid, 0xF10B}; // mobile-button
 inline constexpr Icon MobileRetro{IconSet::Solid, 0xE527}; // mobile-retro
 inline constexpr Icon MobileScreen{IconSet::Solid, 0xF3CF}; // mobile-screen
 inline constexpr Icon MobileScreenButton{IconSet::Solid, 0xF3CD}; // mobile-screen-button
+inline constexpr Icon MobileVibrate{IconSet::Solid, 0xE816}; // mobile-vibrate
 inline constexpr Icon MoneyBill{IconSet::Solid, 0xF0D6}; // money-bill
 inline constexpr Icon MoneyBill1{IconSet::Solid, 0xF3D1}; // money-bill-1
 inline constexpr Icon MoneyBill1Wave{IconSet::Solid, 0xF53B}; // money-bill-1-wave
@@ -853,12 +862,14 @@ inline constexpr Icon NairaSign{IconSet::Solid, 0xE1F6}; // naira-sign
 inline constexpr Icon NetworkWired{IconSet::Solid, 0xF6FF}; // network-wired
 inline constexpr Icon Neuter{IconSet::Solid, 0xF22C}; // neuter
 inline constexpr Icon Newspaper{IconSet::Solid, 0xF1EA}; // newspaper
+inline constexpr Icon NonBinary{IconSet::Solid, 0xE807}; // non-binary
 inline constexpr Icon NotEqual{IconSet::Solid, 0xF53E}; // not-equal
 inline constexpr Icon Notdef{IconSet::Solid, 0xE1FE}; // notdef
 inline constexpr Icon NoteSticky{IconSet::Solid, 0xF249}; // note-sticky
 inline constexpr Icon NotesMedical{IconSet::Solid, 0xF481}; // notes-medical
 inline constexpr Icon ObjectGroup{IconSet::Solid, 0xF247}; // object-group
 inline constexpr Icon ObjectUngroup{IconSet::Solid, 0xF248}; // object-ungroup
+inline constexpr Icon Octagon{IconSet::Solid, 0xF306}; // octagon
 inline constexpr Icon OilCan{IconSet::Solid, 0xF613}; // oil-can
 inline constexpr Icon OilWell{IconSet::Solid, 0xE532}; // oil-well
 inline constexpr Icon Om{IconSet::Solid, 0xF679}; // om
@@ -886,6 +897,7 @@ inline constexpr Icon PenNib{IconSet::Solid, 0xF5AD}; // pen-nib
 inline constexpr Icon PenRuler{IconSet::Solid, 0xF5AE}; // pen-ruler
 inline constexpr Icon PenToSquare{IconSet::Solid, 0xF044}; // pen-to-square
 inline constexpr Icon Pencil{IconSet::Solid, 0xF040}; // pencil
+inline constexpr Icon Pentagon{IconSet::Solid, 0xE790}; // pentagon
 inline constexpr Icon PeopleArrows{IconSet::Solid, 0xE068}; // people-arrows
 inline constexpr Icon PeopleCarryBox{IconSet::Solid, 0xF4CE}; // people-carry-box
 inline constexpr Icon PeopleGroup{IconSet::Solid, 0xE533}; // people-group
@@ -948,8 +960,10 @@ inline constexpr Icon PhoneFlip{IconSet::Solid, 0xF879}; // phone-flip
 inline constexpr Icon PhoneSlash{IconSet::Solid, 0xF3DD}; // phone-slash
 inline constexpr Icon PhoneVolume{IconSet::Solid, 0xF2A0}; // phone-volume
 inline constexpr Icon PhotoFilm{IconSet::Solid, 0xF87C}; // photo-film
+inline constexpr Icon PictureInPicture{IconSet::Solid, 0xE80B}; // picture-in-picture
 inline constexpr Icon PiggyBank{IconSet::Solid, 0xF4D3}; // piggy-bank
 inline constexpr Icon Pills{IconSet::Solid, 0xF484}; // pills
+inline constexpr Icon Pisces{IconSet::Solid, 0xE84C}; // pisces
 inline constexpr Icon PizzaSlice{IconSet::Solid, 0xF818}; // pizza-slice
 inline constexpr Icon PlaceOfWorship{IconSet::Solid, 0xF67F}; // place-of-worship
 inline constexpr Icon Plane{IconSet::Solid, 0xF072}; // plane
@@ -1037,6 +1051,7 @@ inline constexpr Icon RupeeSign{IconSet::Solid, 0xF156}; // rupee-sign
 inline constexpr Icon RupiahSign{IconSet::Solid, 0xE23D}; // rupiah-sign
 inline constexpr Icon SackDollar{IconSet::Solid, 0xF81D}; // sack-dollar
 inline constexpr Icon SackXmark{IconSet::Solid, 0xE56A}; // sack-xmark
+inline constexpr Icon Sagittarius{IconSet::Solid, 0xE84D}; // sagittarius
 inline constexpr Icon Sailboat{IconSet::Solid, 0xE445}; // sailboat
 inline constexpr Icon Satellite{IconSet::Solid, 0xF7BF}; // satellite
 inline constexpr Icon SatelliteDish{IconSet::Solid, 0xF7C0}; // satellite-dish
@@ -1050,6 +1065,7 @@ inline constexpr Icon SchoolCircleXmark{IconSet::Solid, 0xE56D}; // school-circl
 inline constexpr Icon SchoolFlag{IconSet::Solid, 0xE56E}; // school-flag
 inline constexpr Icon SchoolLock{IconSet::Solid, 0xE56F}; // school-lock
 inline constexpr Icon Scissors{IconSet::Solid, 0xF0C4}; // scissors
+inline constexpr Icon Scorpio{IconSet::Solid, 0xE84E}; // scorpio
 inline constexpr Icon Screwdriver{IconSet::Solid, 0xF54A}; // screwdriver
 inline constexpr Icon ScrewdriverWrench{IconSet::Solid, 0xF7D9}; // screwdriver-wrench
 inline constexpr Icon Scroll{IconSet::Solid, 0xF70E}; // scroll
@@ -1057,6 +1073,7 @@ inline constexpr Icon ScrollTorah{IconSet::Solid, 0xF6A0}; // scroll-torah
 inline constexpr Icon SdCard{IconSet::Solid, 0xF7C2}; // sd-card
 inline constexpr Icon Section{IconSet::Solid, 0xE447}; // section
 inline constexpr Icon Seedling{IconSet::Solid, 0xF4D8}; // seedling
+inline constexpr Icon Septagon{IconSet::Solid, 0xE820}; // septagon
 inline constexpr Icon Server{IconSet::Solid, 0xF233}; // server
 inline constexpr Icon Shapes{IconSet::Solid, 0xF61F}; // shapes
 inline constexpr Icon Share{IconSet::Solid, 0xF064}; // share
@@ -1085,6 +1102,8 @@ inline constexpr Icon Signal{IconSet::Solid, 0xF012}; // signal
 inline constexpr Icon Signature{IconSet::Solid, 0xF5B7}; // signature
 inline constexpr Icon SignsPost{IconSet::Solid, 0xF277}; // signs-post
 inline constexpr Icon SimCard{IconSet::Solid, 0xF7C4}; // sim-card
+inline constexpr Icon SingleQuoteLeft{IconSet::Solid, 0xE81B}; // single-quote-left
+inline constexpr Icon SingleQuoteRight{IconSet::Solid, 0xE81C}; // single-quote-right
 inline constexpr Icon Sink{IconSet::Solid, 0xE06D}; // sink
 inline constexpr Icon Sitemap{IconSet::Solid, 0xF0E8}; // sitemap
 inline constexpr Icon Skull{IconSet::Solid, 0xF54C}; // skull
@@ -1108,6 +1127,7 @@ inline constexpr Icon SpaghettiMonsterFlying{IconSet::Solid, 0xF67B}; // spaghet
 inline constexpr Icon SpellCheck{IconSet::Solid, 0xF891}; // spell-check
 inline constexpr Icon Spider{IconSet::Solid, 0xF717}; // spider
 inline constexpr Icon Spinner{IconSet::Solid, 0xF110}; // spinner
+inline constexpr Icon Spiral{IconSet::Solid, 0xE80A}; // spiral
 inline constexpr Icon Splotch{IconSet::Solid, 0xF5BC}; // splotch
 inline constexpr Icon Spoon{IconSet::Solid, 0xF1B1}; // spoon
 inline constexpr Icon SprayCan{IconSet::Solid, 0xF5BD}; // spray-can
@@ -1188,6 +1208,7 @@ inline constexpr Icon Tags{IconSet::Solid, 0xF02C}; // tags
 inline constexpr Icon Tape{IconSet::Solid, 0xF4DB}; // tape
 inline constexpr Icon Tarp{IconSet::Solid, 0xE57B}; // tarp
 inline constexpr Icon TarpDroplet{IconSet::Solid, 0xE57C}; // tarp-droplet
+inline constexpr Icon Taurus{IconSet::Solid, 0xE84F}; // taurus
 inline constexpr Icon Taxi{IconSet::Solid, 0xF1BA}; // taxi
 inline constexpr Icon Teeth{IconSet::Solid, 0xF62E}; // teeth
 inline constexpr Icon TeethOpen{IconSet::Solid, 0xF62F}; // teeth-open
@@ -1290,8 +1311,6 @@ inline constexpr Icon UserGear{IconSet::Solid, 0xF4FE}; // user-gear
 inline constexpr Icon UserGraduate{IconSet::Solid, 0xF501}; // user-graduate
 inline constexpr Icon UserGroup{IconSet::Solid, 0xF500}; // user-group
 inline constexpr Icon UserInjured{IconSet::Solid, 0xF728}; // user-injured
-inline constexpr Icon UserLarge{IconSet::Solid, 0xF406}; // user-large
-inline constexpr Icon UserLargeSlash{IconSet::Solid, 0xF4FA}; // user-large-slash
 inline constexpr Icon UserLock{IconSet::Solid, 0xF502}; // user-lock
 inline constexpr Icon UserMinus{IconSet::Solid, 0xF503}; // user-minus
 inline constexpr Icon UserNinja{IconSet::Solid, 0xF504}; // user-ninja
@@ -1300,7 +1319,7 @@ inline constexpr Icon UserPen{IconSet::Solid, 0xF4FF}; // user-pen
 inline constexpr Icon UserPlus{IconSet::Solid, 0xF234}; // user-plus
 inline constexpr Icon UserSecret{IconSet::Solid, 0xF21B}; // user-secret
 inline constexpr Icon UserShield{IconSet::Solid, 0xF505}; // user-shield
-inline constexpr Icon UserSlash{IconSet::Solid, 0xF506}; // user-slash
+inline constexpr Icon UserSlash{IconSet::Solid, 0xF4FA}; // user-slash
 inline constexpr Icon UserTag{IconSet::Solid, 0xF507}; // user-tag
 inline constexpr Icon UserTie{IconSet::Solid, 0xF508}; // user-tie
 inline constexpr Icon UserXmark{IconSet::Solid, 0xF235}; // user-xmark
@@ -1315,7 +1334,6 @@ inline constexpr Icon UsersViewfinder{IconSet::Solid, 0xE595}; // users-viewfind
 inline constexpr Icon Utensils{IconSet::Solid, 0xF0F5}; // utensils
 inline constexpr Icon VanShuttle{IconSet::Solid, 0xF5B6}; // van-shuttle
 inline constexpr Icon Vault{IconSet::Solid, 0xE2C5}; // vault
-inline constexpr Icon VectorSquare{IconSet::Solid, 0xF5CB}; // vector-square
 inline constexpr Icon Venus{IconSet::Solid, 0xF221}; // venus
 inline constexpr Icon VenusDouble{IconSet::Solid, 0xF226}; // venus-double
 inline constexpr Icon VenusMars{IconSet::Solid, 0xF228}; // venus-mars
@@ -1328,6 +1346,7 @@ inline constexpr Icon Vials{IconSet::Solid, 0xF493}; // vials
 inline constexpr Icon Video{IconSet::Solid, 0xF03D}; // video
 inline constexpr Icon VideoSlash{IconSet::Solid, 0xF4E2}; // video-slash
 inline constexpr Icon Vihara{IconSet::Solid, 0xF6A7}; // vihara
+inline constexpr Icon Virgo{IconSet::Solid, 0xE850}; // virgo
 inline constexpr Icon Virus{IconSet::Solid, 0xE074}; // virus
 inline constexpr Icon VirusCovid{IconSet::Solid, 0xE4A8}; // virus-covid
 inline constexpr Icon VirusCovidSlash{IconSet::Solid, 0xE4A9}; // virus-covid-slash
@@ -1336,6 +1355,7 @@ inline constexpr Icon Viruses{IconSet::Solid, 0xE076}; // viruses
 inline constexpr Icon Voicemail{IconSet::Solid, 0xF897}; // voicemail
 inline constexpr Icon Volcano{IconSet::Solid, 0xF770}; // volcano
 inline constexpr Icon Volleyball{IconSet::Solid, 0xF45F}; // volleyball
+inline constexpr Icon Volume{IconSet::Solid, 0xF6A8}; // volume
 inline constexpr Icon VolumeHigh{IconSet::Solid, 0xF028}; // volume-high
 inline constexpr Icon VolumeLow{IconSet::Solid, 0xF027}; // volume-low
 inline constexpr Icon VolumeOff{IconSet::Solid, 0xF026}; // volume-off
@@ -1380,8 +1400,7 @@ inline constexpr Icon YinYang{IconSet::Solid, 0xF6AD}; // yin-yang
 namespace far {
 inline constexpr Icon AddressBook{IconSet::Regular, 0xF2B9}; // address-book
 inline constexpr Icon AddressCard{IconSet::Regular, 0xF2BB}; // address-card
-inline constexpr Icon Asterisk{IconSet::Regular, 0xF069}; // asterisk
-inline constexpr Icon At{IconSet::Regular, 0xF1FA}; // at
+inline constexpr Icon AlarmClock{IconSet::Regular, 0xF34E}; // alarm-clock
 inline constexpr Icon Bell{IconSet::Regular, 0xF0A2}; // bell
 inline constexpr Icon BellSlash{IconSet::Regular, 0xF1F6}; // bell-slash
 inline constexpr Icon Bookmark{IconSet::Regular, 0xF02E}; // bookmark
@@ -1392,6 +1411,7 @@ inline constexpr Icon CalendarDays{IconSet::Regular, 0xF073}; // calendar-days
 inline constexpr Icon CalendarMinus{IconSet::Regular, 0xF272}; // calendar-minus
 inline constexpr Icon CalendarPlus{IconSet::Regular, 0xF271}; // calendar-plus
 inline constexpr Icon CalendarXmark{IconSet::Regular, 0xF273}; // calendar-xmark
+inline constexpr Icon Camera{IconSet::Regular, 0xF030}; // camera
 inline constexpr Icon ChartBar{IconSet::Regular, 0xF080}; // chart-bar
 inline constexpr Icon ChessBishop{IconSet::Regular, 0xF43A}; // chess-bishop
 inline constexpr Icon ChessKing{IconSet::Regular, 0xF43F}; // chess-king
@@ -1416,6 +1436,7 @@ inline constexpr Icon Clipboard{IconSet::Regular, 0xF328}; // clipboard
 inline constexpr Icon Clock{IconSet::Regular, 0xF017}; // clock
 inline constexpr Icon Clone{IconSet::Regular, 0xF24D}; // clone
 inline constexpr Icon ClosedCaptioning{IconSet::Regular, 0xF20A}; // closed-captioning
+inline constexpr Icon Cloud{IconSet::Regular, 0xF0C2}; // cloud
 inline constexpr Icon Comment{IconSet::Regular, 0xF075}; // comment
 inline constexpr Icon CommentDots{IconSet::Regular, 0xF27B}; // comment-dots
 inline constexpr Icon Comments{IconSet::Regular, 0xF086}; // comments
@@ -1423,11 +1444,8 @@ inline constexpr Icon Compass{IconSet::Regular, 0xF14E}; // compass
 inline constexpr Icon Copy{IconSet::Regular, 0xF0C5}; // copy
 inline constexpr Icon Copyright{IconSet::Regular, 0xF1F9}; // copyright
 inline constexpr Icon CreditCard{IconSet::Regular, 0xF09D}; // credit-card
-inline constexpr Icon DollarSign{IconSet::Regular, 0xF155}; // dollar-sign
 inline constexpr Icon Envelope{IconSet::Regular, 0xF003}; // envelope
 inline constexpr Icon EnvelopeOpen{IconSet::Regular, 0xF2B6}; // envelope-open
-inline constexpr Icon Equals{IconSet::Regular, 0xF52C}; // equals
-inline constexpr Icon Exclamation{IconSet::Regular, 0xF12A}; // exclamation
 inline constexpr Icon Eye{IconSet::Regular, 0xF06E}; // eye
 inline constexpr Icon EyeSlash{IconSet::Regular, 0xF070}; // eye-slash
 inline constexpr Icon FaceAngry{IconSet::Regular, 0xF556}; // face-angry
@@ -1485,7 +1503,6 @@ inline constexpr Icon FolderOpen{IconSet::Regular, 0xF07C}; // folder-open
 inline constexpr Icon FontAwesome{IconSet::Regular, 0xF2B4}; // font-awesome
 inline constexpr Icon Futbol{IconSet::Regular, 0xF1E3}; // futbol
 inline constexpr Icon Gem{IconSet::Regular, 0xF3A5}; // gem
-inline constexpr Icon GreaterThan{IconSet::Regular, 0xF531}; // greater-than
 inline constexpr Icon Hand{IconSet::Regular, 0xF256}; // hand
 inline constexpr Icon HandBackFist{IconSet::Regular, 0xF255}; // hand-back-fist
 inline constexpr Icon HandLizard{IconSet::Regular, 0xF258}; // hand-lizard
@@ -1499,18 +1516,18 @@ inline constexpr Icon HandScissors{IconSet::Regular, 0xF257}; // hand-scissors
 inline constexpr Icon HandSpock{IconSet::Regular, 0xF259}; // hand-spock
 inline constexpr Icon Handshake{IconSet::Regular, 0xF2B5}; // handshake
 inline constexpr Icon HardDrive{IconSet::Regular, 0xF0A0}; // hard-drive
-inline constexpr Icon Hashtag{IconSet::Regular, 0xF292}; // hashtag
+inline constexpr Icon Headphones{IconSet::Regular, 0xF025}; // headphones
 inline constexpr Icon Heart{IconSet::Regular, 0xF004}; // heart
 inline constexpr Icon Hospital{IconSet::Regular, 0xF0F8}; // hospital
 inline constexpr Icon Hourglass{IconSet::Regular, 0xF250}; // hourglass
 inline constexpr Icon HourglassHalf{IconSet::Regular, 0xF252}; // hourglass-half
+inline constexpr Icon House{IconSet::Regular, 0xF015}; // house
 inline constexpr Icon IdBadge{IconSet::Regular, 0xF2C1}; // id-badge
 inline constexpr Icon IdCard{IconSet::Regular, 0xF2C2}; // id-card
 inline constexpr Icon Image{IconSet::Regular, 0xF03E}; // image
 inline constexpr Icon Images{IconSet::Regular, 0xF302}; // images
 inline constexpr Icon Keyboard{IconSet::Regular, 0xF11C}; // keyboard
 inline constexpr Icon Lemon{IconSet::Regular, 0xF094}; // lemon
-inline constexpr Icon LessThan{IconSet::Regular, 0xF536}; // less-than
 inline constexpr Icon LifeRing{IconSet::Regular, 0xF1CD}; // life-ring
 inline constexpr Icon Lightbulb{IconSet::Regular, 0xF0EB}; // lightbulb
 inline constexpr Icon Map{IconSet::Regular, 0xF278}; // map
@@ -1518,16 +1535,12 @@ inline constexpr Icon Message{IconSet::Regular, 0xF27A}; // message
 inline constexpr Icon MoneyBill1{IconSet::Regular, 0xF3D1}; // money-bill-1
 inline constexpr Icon Moon{IconSet::Regular, 0xF186}; // moon
 inline constexpr Icon Newspaper{IconSet::Regular, 0xF1EA}; // newspaper
-inline constexpr Icon Notdef{IconSet::Regular, 0xE1FE}; // notdef
 inline constexpr Icon NoteSticky{IconSet::Regular, 0xF249}; // note-sticky
 inline constexpr Icon ObjectGroup{IconSet::Regular, 0xF247}; // object-group
 inline constexpr Icon ObjectUngroup{IconSet::Regular, 0xF248}; // object-ungroup
 inline constexpr Icon PaperPlane{IconSet::Regular, 0xF1D8}; // paper-plane
 inline constexpr Icon Paste{IconSet::Regular, 0xF0EA}; // paste
 inline constexpr Icon PenToSquare{IconSet::Regular, 0xF044}; // pen-to-square
-inline constexpr Icon Percent{IconSet::Regular, 0xF295}; // percent
-inline constexpr Icon Plus{IconSet::Regular, 0xF067}; // plus
-inline constexpr Icon Question{IconSet::Regular, 0xF128}; // question
 inline constexpr Icon RectangleList{IconSet::Regular, 0xF022}; // rectangle-list
 inline constexpr Icon RectangleXmark{IconSet::Regular, 0xF2D4}; // rectangle-xmark
 inline constexpr Icon Registered{IconSet::Regular, 0xF25D}; // registered
@@ -1549,6 +1562,7 @@ inline constexpr Icon Sun{IconSet::Regular, 0xF185}; // sun
 inline constexpr Icon ThumbsDown{IconSet::Regular, 0xF088}; // thumbs-down
 inline constexpr Icon ThumbsUp{IconSet::Regular, 0xF087}; // thumbs-up
 inline constexpr Icon TrashCan{IconSet::Regular, 0xF014}; // trash-can
+inline constexpr Icon Truck{IconSet::Regular, 0xF0D1}; // truck
 inline constexpr Icon User{IconSet::Regular, 0xF007}; // user
 inline constexpr Icon WindowMaximize{IconSet::Regular, 0xF2D0}; // window-maximize
 inline constexpr Icon WindowMinimize{IconSet::Regular, 0xF2D1}; // window-minimize

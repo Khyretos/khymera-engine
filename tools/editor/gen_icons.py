@@ -4,8 +4,8 @@
 Every icon of the four icon fonts in assets/fonts gets a named constant, so
 editor code says `icons::fa::Camera` instead of a codepoint:
 
-    fa   Font Awesome Free solid      (fa-solid-900.ttf, glyph names)
-    far  Font Awesome Free regular    (fa-regular-400.ttf, the outline style)
+    fa   Font Awesome Free solid      (fa-solid-900.otf, glyph names)
+    far  Font Awesome Free regular    (fa-regular-400.otf, the outline style)
     md   Material Icons               (MaterialIcons-Regular.ttf, ligature names)
     nf   Nerd Font symbols            (SymbolsNerdFontMono-Regular.ttf, glyph names)
 
@@ -129,9 +129,9 @@ def main():
     fonts, include = sys.argv[1], sys.argv[2]
     body = []
     counts = {}
-    counts["fa"] = emit(body, "fa", "Solid", by_glyph_name(os.path.join(fonts, "fa-solid-900.ttf"), in_pua),
+    counts["fa"] = emit(body, "fa", "Solid", by_glyph_name(os.path.join(fonts, "fa-solid-900.otf"), in_pua),
                         "Font Awesome Free solid (fontawesome.com/search?ic=free&s=solid).")
-    counts["far"] = emit(body, "far", "Regular", by_glyph_name(os.path.join(fonts, "fa-regular-400.ttf"), in_pua),
+    counts["far"] = emit(body, "far", "Regular", by_glyph_name(os.path.join(fonts, "fa-regular-400.otf"), in_pua),
                          "Font Awesome Free regular: the outline versions.")
     counts["md"] = emit(body, "md", "Material", material_names(os.path.join(fonts, "MaterialIcons-Regular.ttf")),
                         "Material Icons (fonts.google.com/icons, the Filled style).")

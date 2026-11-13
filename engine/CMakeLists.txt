@@ -525,7 +525,7 @@ foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
-foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.ttf fa-regular-400.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
+foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.otf fa-regular-400.otf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and

@@ -377,13 +377,19 @@ void setup(float scale, bool linear) {
         if (f && codicons) mergeIcons("SymbolsNerdFontMono-Regular.ttf", size, kCodiconRanges, 1.0f, 0.0f);
         g_fonts[size_t(which)] = f;
     };
+    // Icon size next to text: 0.9 of the text size in Font Awesome 6. Font
+    // Awesome 7 has shorter line metrics (512 units where 6 had 534 solid,
+    // 528 regular) and ImGui sizes a font by those, so the same number would
+    // draw every icon about 4% larger. These keep them the size they were.
+    constexpr float kFaSolid = 0.9f * 512.0f / 534.0f;
+    constexpr float kFaRegular = 0.9f * 512.0f / 528.0f;
     // The first font added is ImGui's default.
-    make(Font::Ui, textFile, textPx, "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
-    make(Font::Regular, textFile, textPx, "fa-regular-400.ttf", kPuaRanges, 0.9f, 0.0f, false);
+    make(Font::Ui, textFile, textPx, "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
+    make(Font::Regular, textFile, textPx, "fa-regular-400.otf", kPuaRanges, kFaRegular, 0.0f, false);
     make(Font::Material, textFile, textPx, "MaterialIcons-Regular.ttf", kPuaRanges, 1.15f, 0.12f, false);
     make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f, false);
-    make(Font::Heading, headFile, std::round(px * 1.2f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
-    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.ttf", kPuaRanges, 0.9f, 0.0f, true);
+    make(Font::Heading, headFile, std::round(px * 1.2f), "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
+    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
     // Codicons are drawn on a 16-pixel grid: at 16 px (times the UI scale)
     // their lines land on whole pixels.
     g_barIconPx = std::round(16.0f * scale);

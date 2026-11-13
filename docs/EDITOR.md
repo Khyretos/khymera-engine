@@ -902,7 +902,10 @@ renamed or replaced is a compile error that names its replacement, never a
 quiet redirect.
 
 The fonts are copied next to every game at build time. After updating a
-font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke`. The
+font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke` and
+compare the old and new `EditorIcons.h`: a name that is gone is a compile
+error where it is used, but check that sizes still match too (Font Awesome
+7 changed its line height, see `kFaSolid` in `EditorUi.cpp`). The
 licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and
 Apache 2.0 for Material Icons. Font Awesome's brand icons are left out
 because they are trademarks.
