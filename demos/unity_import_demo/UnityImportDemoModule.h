@@ -18,6 +18,10 @@
 #include <string>
 #include <vector>
 
+namespace kke {
+class OrbitCameraModule;
+}
+
 namespace kke_unity {
 
 // The Unity import demo: Kees's Unity Asset Store packs (assets/unity-store/,
@@ -186,6 +190,16 @@ private:
     void roam(Beast& b, float dt);
     void startDoing(Beast& b, Beast::Doing doing);
     void focusAnimal();
+    // Where a beast is drawn: its model space to the world.
+    static glm::mat4 placeOf(const Beast& b);
+    // KKE_UNITY_CLOSE=1: the camera on the head of `b` from outside it (CloseUp.h); false if
+    // it has nothing drawn to frame.
+    bool closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit);
+    bool m_closeUp = false;        // the camera follows the head, not the middle
+    int m_closeBone = -1;          // the head bone, -1: the head's place in model space
+    glm::vec3 m_closeInBone{0.0f}; // the head's middle in that bone's space
+    glm::vec3 m_closeCentre{0.0f}; // ... in model space
+    glm::vec3 m_closeTarget{0.0f}; // where the camera looks now (eased)
     void loadMoreClips(Beast& b);
     std::vector<AnimalSpec> m_specs;
     std::vector<Beast> m_herd;

@@ -103,6 +103,8 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Wildlife.cpp
     test_demolition.cpp
     ${CMAKE_SOURCE_DIR}/demos/destruction_demo/Demolition.cpp
+    test_unity_closeup.cpp
+    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/CloseUp.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
