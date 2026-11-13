@@ -390,6 +390,66 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
     fs::remove_all(base);
 }
 
+// Task 138 (2026-11-13): from play/ and from the build, the nearest
+// assets/animations is the game's own runtime/ copy with UAL1 only, and it
+// hid UAL2.fbx and mixamo/ in kk-engine/assets/animations above it, so
+// vault, climb and hang used stand-in poses. The layout is Kees's PC: the
+// repository checkout is kk-engine/ itself, play/ and build-release/ inside it.
+TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
+    const fs::path base = fs::temp_directory_path() / "kke_find_file";
+    const std::string kName = "assets/kke_find_file_anims"; // no real folder has it (see above)
+    fs::remove_all(base);
+    const fs::path shared = base / "kk-engine" / kName;
+    touch(shared / "UAL1_Standard.fbx");
+    touch(shared / "UAL2.fbx");
+    touch(shared / "UAL2_RM.fbx");
+    touch(shared / "mixamo/Hanging Idle.fbx");
+    touch(shared / "Universal Animation Library 2[Source]/Unity/Deep.fbx");
+    const fs::path play = base / "kk-engine/play/runtime";
+    const fs::path build = base / "kk-engine/build-release/bin/runtime";
+    touch(play / kName / "UAL1_Standard.fbx");
+    touch(build / kName / "UAL1_Standard.fbx");
+    auto same = [](const std::string& got, const fs::path& want) { return fs::path(got) == fs::weakly_canonical(want); };
+
+    for (const fs::path& exe : { play, build }) {
+        SCOPED_TRACE(exe.string());
+        EXPECT_TRUE(same(kke::findAssetFolder(kName, {}, exe.string()), exe / kName)) << "the nearest folder, as before";
+        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL1_Standard.fbx", {}, exe.string()), exe / kName / "UAL1_Standard.fbx"))
+            << "a file the nearest folder has comes from there";
+        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2.fbx", {}, exe.string()), shared / "UAL2.fbx"));
+        EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2_RM.fbx", {}, exe.string()), shared / "UAL2_RM.fbx"));
+        EXPECT_TRUE(same(kke::findAssetFile(kName, "mixamo", {}, exe.string()), shared / "mixamo")) << "a folder is found too";
+        EXPECT_TRUE(same(kke::findAssetFile(kName, "Deep.fbx", {}, exe.string()),
+                         shared / "Universal Animation Library 2[Source]/Unity/Deep.fbx"))
+            << "inside a pack folder, up to three deep";
+        EXPECT_EQ(kke::findAssetFile(kName, "nothing.fbx", {}, exe.string()), "");
+        const std::vector<std::string> all = kke::findAssetFolders(kName, {}, exe.string());
+        ASSERT_EQ(all.size(), 2u);
+        EXPECT_TRUE(same(all[0], exe / kName));
+        EXPECT_TRUE(same(all[1], shared));
+    }
+
+    // The environment variable comes first; a file it lacks is still found
+    // further up instead of being given up on.
+    const fs::path env = base / "elsewhere";
+    touch(env / "UAL2.fbx");
+    setEnv("KKE_TEST_FIND_FILE", env.string());
+    EXPECT_TRUE(same(kke::findAssetFile(kName, "UAL2.fbx", { "KKE_TEST_FIND_FILE" }, play.string()), env / "UAL2.fbx"));
+    EXPECT_TRUE(same(kke::findAssetFile(kName, "mixamo", { "KKE_TEST_FIND_FILE" }, play.string()), shared / "mixamo"));
+    setEnv("KKE_TEST_FIND_FILE", "");
+
+    // Started from inside play/runtime (working directory = executable
+    // folder): each folder is listed once, not once per walk.
+    std::error_code ec;
+    const fs::path before = fs::current_path(ec);
+    fs::current_path(play, ec);
+    ASSERT_FALSE(ec) << ec.message();
+    const std::vector<std::string> once = kke::findAssetFolders(kName, {}, play.string());
+    fs::current_path(before, ec);
+    EXPECT_EQ(once.size(), 2u);
+    fs::remove_all(base);
+}
+
 // A game's own models/ folder (ScriptModule::catalog): one pack named
 // "game", searched before the installed packs, no atlas guessed.
 TEST(AssetCatalog, AddsAGamesOwnModelsFirst) {

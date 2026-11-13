@@ -54,7 +54,7 @@ public:
                 float dt);
 
 private:
-    void loadHangClips(const std::string& animationsDir);
+    void loadHangClips(const std::string& exeDir);
     void alignHangClips();
     void bakeMantles();
     void animate(const kke::Locomotion& loco, kke::RigidWorld& world);

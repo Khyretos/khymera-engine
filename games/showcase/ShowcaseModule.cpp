@@ -620,9 +620,10 @@ void ShowcaseModule::setupPlayer() {
     const kke::ModelData* d = m_ualModel ? m_models->model(m_ualModel) : nullptr;
     if (!d || d->animations.empty()) return;
     // Volume 2 next to it: real vault and climb clips. Only the clips the
-    // demo plays are kept (the file has 134).
-    const std::string file2 = (std::filesystem::path(dir) / "UAL2.fbx").string();
-    if (std::filesystem::exists(file2)) {
+    // demo plays are kept (the file has 134). Looked for on its own: `dir`
+    // may be a runtime/ folder with UAL1 only (task 138).
+    const std::string file2 = kke::findAnimationFile("UAL2.fbx", base ? base : "");
+    if (!file2.empty()) {
         auto ual2 = std::make_unique<kke::ModelData>(kke::loadModel(file2));
         std::erase_if(ual2->animations, [](const kke::ModelAnimation& a) {
             for (const char* keep : kTraversalClips)
@@ -634,7 +635,7 @@ void ShowcaseModule::setupPlayer() {
         ual2->meshes.clear();
         if (!ual2->bones.empty() && !ual2->animations.empty()) m_ual2 = std::move(ual2);
     } else {
-        kke::log::get(name())->info("UAL2.fbx not in {}: vault and climb use stand-in poses", dir);
+        kke::log::get(name())->info("UAL2.fbx not in any assets/animations (nor KKE_ANIMATIONS_DIR): vault and climb use stand-in poses");
     }
     const char* who = std::getenv("KKE_CHARACTER"); // e.g. SK_Character_Father_01
     useCharacter(who ? who : "");

@@ -21,25 +21,6 @@ namespace {
 // The Universal Animation Library 2 clips this body plays, when the file is there.
 constexpr const char* kUal2Clips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault", "WallRun_L_Loop", "WallRun_R_Loop" };
 
-// UAL2.fbx next to UAL1, or in a pack folder under it (the download
-// unpacks as "Universal Animation Library 2[Source]/Unity/UAL2.fbx").
-std::string findUal2(const std::string& dir) {
-    if (dir.empty()) return {};
-    namespace fs = std::filesystem;
-    std::error_code ec;
-    const fs::path direct = fs::path(dir) / "UAL2.fbx";
-    if (fs::exists(direct, ec)) return direct.string();
-    fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
-    for (; !ec && it != end; it.increment(ec)) {
-        if (it.depth() > 3) {
-            it.disable_recursion_pending();
-            continue;
-        }
-        if (it->path().filename() == "UAL2.fbx" && it->is_regular_file(ec)) return it->path().string();
-    }
-    return {};
-}
-
 } // namespace
 
 PlayerBody::PlayerBody() = default;
@@ -63,7 +44,8 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_rig.animations = data->animations;
 
     // Volume 2: real climb and vault clips, added by bone name.
-    std::string ual2 = findUal2(dir);
+    // Looked for on its own: the nearest assets/animations may have UAL1 only (task 138).
+    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exeDir);
     if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
     if (!ual2.empty() && std::filesystem::exists(ual2, ec)) {
         try {

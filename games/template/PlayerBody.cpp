@@ -30,25 +30,6 @@ namespace {
 constexpr const char* kUal2RootMotionClips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault" };
 constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop" };
 
-// `name` in `dir`, or in a folder under it up to three deep (the UAL2
-// download unpacks as "Universal Animation Library 2[Source]/Unity/UAL2.fbx").
-std::string findFile(const std::string& dir, const std::string& name) {
-    if (dir.empty()) return {};
-    namespace fs = std::filesystem;
-    std::error_code ec;
-    const fs::path direct = fs::path(dir) / name;
-    if (fs::exists(direct, ec)) return direct.string();
-    fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
-    for (; !ec && it != end; it.increment(ec)) {
-        if (it.depth() > 3) {
-            it.disable_recursion_pending();
-            continue;
-        }
-        if (it->path().filename() == name && it->is_regular_file(ec)) return it->path().string();
-    }
-    return {};
-}
-
 // A file name reduced to letters and digits, lower case: "Hanging Idle.fbx"
 // and "Hanging_Idle.fbx" are both "hangingidle". A " (1)" at the end is what a
 // browser adds to a file downloaded twice, so it is dropped: "Hanging Idle (1).fbx"
@@ -151,13 +132,17 @@ bool PlayerBody::load(kke::ModelModule& models) {
             return size_t(0);
         }
     };
-    std::string ual2 = findFile(dir, "UAL2.fbx");
+    // Each file is looked for on its own: the nearest assets/animations
+    // (play/runtime/ or bin/runtime/) has only UAL1_Standard.fbx, UAL2 and
+    // mixamo/ sit in kk-engine/assets/animations above it (task 138).
+    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exeDir);
     if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
-    std::string ual2rm = findFile(dir, "UAL2_RM.fbx");
-    if (ual2rm.empty() && !ual2.empty()) {
+    std::string ual2rm; // the one next to UAL2.fbx first: the two come as a pair
+    if (!ual2.empty()) {
         const std::filesystem::path next = std::filesystem::path(ual2).parent_path() / "UAL2_RM.fbx";
         if (std::filesystem::exists(next, ec)) ual2rm = next.string();
     }
+    if (ual2rm.empty()) ual2rm = kke::findAnimationFile("UAL2_RM.fbx", exeDir);
     if (ual2.empty() && ual2rm.empty()) {
         kke::log::get("Player")->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
                                       "climbs and vaults use stand-in poses");
@@ -167,7 +152,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
         addUal2(ual2rm.empty() ? ual2 : ual2rm, kUal2RootMotionClips, std::size(kUal2RootMotionClips));
         addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
     }
-    loadHangClips(dir);
+    loadHangClips(exeDir);
     // The vault on the other foot: GASP-style, the lead foot picks the clip.
     for (const kke::ModelAnimation& a : m_rig.animations)
         if (a.name.find("SafetyVault") != std::string::npos) {
@@ -374,14 +359,15 @@ void PlayerBody::bakeMantles() {
     m_mantles = std::make_shared<const kke::MantleSet>(std::move(set));
 }
 
-// Mixamo hang clips (assets/animations/mixamo/ or KKE_MIXAMO_DIR): each
-// file is retargeted onto the mannequin and named after its role
-// (kHangRoles); a role with only the other side is that side mirrored.
-void PlayerBody::loadHangClips(const std::string& animationsDir) {
+// Mixamo hang clips (KKE_MIXAMO_DIR, or the first assets/animations that
+// has a mixamo/ folder): each file is retargeted onto the mannequin and
+// named after its role (kHangRoles); a role with only the other side is
+// that side mirrored.
+void PlayerBody::loadHangClips(const std::string& exeDir) {
     namespace fs = std::filesystem;
     std::vector<std::string> roots;
     if (const char* env = std::getenv("KKE_MIXAMO_DIR"); env && *env) roots.emplace_back(env);
-    if (!animationsDir.empty()) roots.push_back((fs::path(animationsDir) / "mixamo").string());
+    if (std::string mixamo = kke::findAnimationFile("mixamo", exeDir); !mixamo.empty()) roots.push_back(std::move(mixamo));
     std::map<std::string, std::string> files; // simpleName -> path (the first found wins)
     for (const std::string& root : roots) {
         std::error_code ec;

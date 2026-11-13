@@ -481,8 +481,8 @@ const CatalogAsset* AssetCatalog::findQualified(const std::string& name, std::st
     return nullptr;
 }
 
-std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
-                            std::vector<std::string>* searched) {
+std::vector<std::string> findAssetFolders(const std::string& relative, const std::vector<std::string>& envVars,
+                                          const std::string& executableDir, std::vector<std::string>* searched) {
     const CatalogScanOptions options;
     std::vector<CatalogScanError> errors; // logged by the walker
     Walker walker(options, errors);
@@ -499,13 +499,16 @@ std::string findAssetFolder(const std::string& relative, const std::vector<std::
         fs::path c = fs::weakly_canonical(p, ec);
         return ec ? p.string() : c.string(); // the path as given still names the folder
     };
+    std::vector<std::string> found;
+    auto add = [&](const fs::path& p) {
+        std::string c = canonical(p);
+        if (std::find(found.begin(), found.end(), c) == found.end()) found.push_back(std::move(c));
+    };
     std::error_code cwdError;
     fs::path cwd = fs::current_path(cwdError);
     if (cwdError) walker.fail(".", "reading the working directory", cwdError);
     for (const std::string& var : envVars) {
-        if (const char* v = std::getenv(var.c_str())) {
-            if (consider(v)) return canonical(v);
-        }
+        if (const char* v = std::getenv(var.c_str()); v && *v && consider(v)) add(v);
     }
     for (fs::path base : { cwd, fs::path(executableDir) }) {
         if (base.empty()) continue;
@@ -516,13 +519,44 @@ std::string findAssetFolder(const std::string& relative, const std::vector<std::
         // folder the repository sits in (kk-engine/worktrees/integration/
         // build/bin/runtime -> kk-engine/assets/synty), docs/ASSETS.md.
         for (int up = 0; up <= 5; ++up) {
-            fs::path candidate = base / relative;
-            if (consider(candidate)) return canonical(candidate);
+            const fs::path candidate = base / relative;
+            if (consider(candidate)) add(candidate);
             if (!base.has_parent_path() || base.parent_path() == base) break;
             base = base.parent_path();
         }
     }
+    return found;
+}
+
+std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
+                            std::vector<std::string>* searched) {
+    std::vector<std::string> folders = findAssetFolders(relative, envVars, executableDir, searched);
+    return folders.empty() ? std::string() : std::move(folders.front());
+}
+
+std::string findAssetFile(const std::string& relative, const std::string& name, const std::vector<std::string>& envVars,
+                          const std::string& executableDir, std::vector<std::string>* searched) {
+    if (name.empty()) return {};
+    for (const std::string& folder : findAssetFolders(relative, envVars, executableDir, searched)) {
+        std::error_code ec;
+        const fs::path direct = fs::path(folder) / name;
+        if (fs::exists(direct, ec)) return direct.string();
+        // A pack folder under it: the nearest folder that has the file wins,
+        // so a deeper copy here still beats a folder further up.
+        fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end;
+        for (; !ec && it != end; it.increment(ec)) {
+            if (it.depth() > 3) {
+                it.disable_recursion_pending();
+                continue;
+            }
+            if (it->path().filename() == name) return it->path().string();
+        }
+    }
     return {};
+}
+
+std::string findAnimationFile(const std::string& name, const std::string& executableDir) {
+    return findAssetFile("assets/animations", name, { "KKE_ANIMATIONS_DIR" }, executableDir);
 }
 
 namespace {

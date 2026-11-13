@@ -203,7 +203,10 @@ Neither UAL pack has a hang. Mixamo's are free to use but not open
 source, so they never go in the repository (`.gitignore` keeps
 `assets/animations/mixamo/` out). Download them yourself (FBX Binary,
 Without Skin, 30 fps, no keyframe reduction) into
-`assets/animations/mixamo/` or point `KKE_MIXAMO_DIR` at a folder. File
+`assets/animations/mixamo/` or point `KKE_MIXAMO_DIR` at a folder (the
+first `assets/animations` up the tree that has a `mixamo/` folder is used,
+so `kk-engine/assets/animations/mixamo/` is found from `play/` and from the
+build; docs/ASSETS.md). File
 names are matched by their letters and digits, so "Hanging Idle.fbx" and
 "Hanging_Idle.fbx" are the same. The " (1)" a browser adds to a file
 downloaded twice is ignored: "Hanging Idle (1).fbx" is "Hanging Idle".

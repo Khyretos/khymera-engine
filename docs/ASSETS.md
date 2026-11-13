@@ -51,6 +51,15 @@ repository sits in, so `kk-engine/assets/synty` is found from
 unpacked into `kk-engine/play/`. When nothing is found
 they say where they looked.
 
+Files only some of those folders have are looked for one by one, in every
+folder on the way up (`kke::findAssetFile`): the nearest
+`assets/animations` is often the game's own `runtime/` copy with only
+`UAL1_Standard.fbx` in it, and `UAL2.fbx`, `UAL2_RM.fbx` and `mixamo/` are
+then still found in `kk-engine/assets/animations` above it, from
+`kk-engine/play/` and from `kk-engine/build-release/bin/` alike, with no
+environment variable. A folder set with `KKE_ANIMATIONS_DIR` is tried
+first; what it lacks is still found further up.
+
 ## Folder names don't matter
 
 Keep packs exactly as they came out of the zip. All of these are found

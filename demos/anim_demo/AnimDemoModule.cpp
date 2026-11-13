@@ -180,8 +180,8 @@ void AnimDemoModule::loadCharacters() {
     m_rig = kke::ModelData{};
     m_rig.bones = d->bones;
     m_rig.animations = d->animations;
-    std::string ual2 = (std::filesystem::path(dir) / "UAL2.fbx").string();
-    if (!std::filesystem::exists(ual2, ec)) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
+    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exe); // on its own: `dir` may have UAL1 only (task 138)
+    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exe);
     if (!ual2.empty()) {
         if (const kke::ModelData* d2 = m_models->model(m_models->load(ual2))) kke::appendClipsByBoneName(m_rig, *d2);
     } else {

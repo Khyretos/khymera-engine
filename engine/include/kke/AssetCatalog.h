@@ -160,6 +160,26 @@ struct AssetCatalog {
 std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars,
                             const std::string& executableDir = {}, std::vector<std::string>* searched = nullptr);
 
+// Every folder findAssetFolder would accept, in the same order, each once:
+// findAssetFolder is the first of these.
+std::vector<std::string> findAssetFolders(const std::string& relative, const std::vector<std::string>& envVars,
+                                          const std::string& executableDir = {}, std::vector<std::string>* searched = nullptr);
+
+// `name` (a file, or a folder such as "mixamo") in the first of
+// findAssetFolders that has it, directly or in a folder under it up to
+// three deep (the UAL2 download unpacks as
+// "Universal Animation Library 2[Source]/Unity/UAL2.fbx"). "" when none has
+// it. Use this, not findAssetFolder + name, for a file that only some of
+// the folders have: a game's own bin/runtime/assets/animations (or
+// play/runtime/...) has UAL1_Standard.fbx only, and must not hide UAL2.fbx
+// and mixamo/ in the kk-engine/assets/animations above it (task 138).
+std::string findAssetFile(const std::string& relative, const std::string& name, const std::vector<std::string>& envVars,
+                          const std::string& executableDir = {}, std::vector<std::string>* searched = nullptr);
+
+// findAssetFile for assets/animations (and KKE_ANIMATIONS_DIR):
+// findAnimationFile("UAL2.fbx", exeDir).
+std::string findAnimationFile(const std::string& name, const std::string& executableDir);
+
 // Category for a file name, by the prefix rules above ("Other" if none).
 std::string categoryForAssetName(const std::string& name);
 

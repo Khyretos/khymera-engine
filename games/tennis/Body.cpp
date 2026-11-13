@@ -216,7 +216,7 @@ bool Rig::load(kke::ModelModule& models) {
     m_rig.bones = d->bones;
     m_rig.animations = d->animations;
     // UAL 2 (side steps, cheers): next to UAL 1, or the pack in the asset folder.
-    for (const std::string& ual2 : { (fs::path(dir) / "UAL2.fbx").string(),
+    for (const std::string& ual2 : { kke::findAnimationFile("UAL2.fbx", base ? base : ""),
                                      kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }) {
         if (ual2.empty() || !fs::exists(ual2, ec)) continue;
         try {
