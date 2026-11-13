@@ -720,7 +720,10 @@ endif()
 if(ENGINE_ENABLE_LUA)
     FetchContent_Declare(
         lua
+        # Two places, tried in order: lua.org and the mirror lua.org itself lists
+        # (lua.org/mirrors.html). Same file, so the one checksum covers both.
         URL https://www.lua.org/ftp/lua-5.5.1.tar.gz
+            https://www.tecgraf.puc-rio.br/lua/mirror/ftp/lua-5.5.1.tar.gz
         URL_HASH SHA256=1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
         # FALSE: the files get the time they were unpacked, not the tarball's old dates. With
         # the old dates an existing build folder kept the previous Lua's objects after a

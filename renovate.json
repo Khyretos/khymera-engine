@@ -83,13 +83,13 @@
       "autoReplaceStringTemplate": "ValveSoftware/steam-audio/releases/download/v{{{newValue}}}/steamaudio_{{{newValue}}}.zip"
     },
     {
-      "description": "Lua tarball from lua.org; versions are read from the lua/lua mirror's tags (URL_HASH by hand)",
+      "description": "Lua tarball (lua.org and its mirror, two lines); versions are read from the lua/lua tags (URL_HASH by hand)",
       "customType": "regex",
       "managerFilePatterns": [
         "/(^|/)CMakeLists\\.txt$/"
       ],
       "matchStrings": [
-        "lua\\.org/ftp/lua-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.tar\\.gz"
+        "/ftp/lua-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.tar\\.gz"
       ],
       "depNameTemplate": "lua/lua",
       "datasourceTemplate": "github-tags",
