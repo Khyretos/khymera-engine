@@ -34,8 +34,8 @@ import lua_scan
 
 ROOT = common.ROOT
 DOCS_DIR = os.path.join(ROOT, "docs", "api", "lua")
-OUT_JSON = os.path.join(ROOT, "api", "kke_lua_api.json")
-OUT_LUA = os.path.join(ROOT, "api", "lua")
+OUT_JSON = os.path.join(ROOT, "engine", "api", "kke_lua_api.json")
+OUT_LUA = os.path.join(ROOT, "engine", "api", "lua")
 EXAMPLE_DIRS = ["docs/cookbook/recipes", "games", "demos"]
 
 BASE_TYPES = {"number", "integer", "string", "boolean", "table", "function", "any", "nil", "Vec", "thread", "userdata"}

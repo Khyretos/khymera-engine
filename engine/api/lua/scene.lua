@@ -3,8 +3,8 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Scenes (docs/SCENES.md): <name>.scene.json/.yml files in the game's assets/scenes/ folder, the shared
---- assets/scenes/ folder and installed packs. A scene places models and physics bodies at an origin and
+--- Scenes (docs/SCENES.md): <name>.scene.json/.yml files in the game's scenes/ folder, the shared
+--- scenes/ folder and installed packs. A scene places models and physics bodies at an origin and
 --- can name a spawn point. A script can hold up to 64 scenes, and 8 background loads at a time.
 scene = {}
 
@@ -13,7 +13,7 @@ scene = {}
 ---@return boolean cancelled False if it had finished or isn't this script's
 function scene.cancel(ticket) end
 
---- Scene names from the game's assets/scenes/ folder, the shared one and the installed packs, sorted, each once.
+--- Scene names from the game's scenes/ folder, the shared one and the installed packs, sorted, each once.
 ---@return string[] names Scene names
 function scene.list() end
 

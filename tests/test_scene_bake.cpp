@@ -102,7 +102,7 @@ TEST(SceneBake, EveryFieldSurvives) {
 TEST(SceneBake, TheRealScenesSurvive) {
     const fs::path root = KKE_SOURCE_DIR;
     int checked = 0;
-    for (const fs::path& p : {root / "scenes/town_block.scene.json", root / "scenes/farm.scene.json", root / "scenes/forest_trail.scene.json",
+    for (const fs::path& p : {root / "assets/scenes/town_block.scene.json", root / "assets/scenes/farm.scene.json", root / "assets/scenes/forest_trail.scene.json",
                               root / "games/showcase/course_art.scene.json"}) {
         const SceneFile s = SceneFile::load(p.string());
         EXPECT_EQ(roundTrip(s).toJson(), s.toJson()) << p;

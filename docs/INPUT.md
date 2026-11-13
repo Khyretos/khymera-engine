@@ -12,7 +12,7 @@ out of the menu).
 | `kke::InputDevices` | Every keyboard, mouse, gamepad and raw joystick SDL sees; stable identities; sensors; rumble/LED; rebinding capture | `engine/include/kke/InputDevices.h` |
 | `kke::InputMap` | Actions, bindings, triggers, chords, analog shaping, contexts, JSON | `engine/include/kke/InputMap.h` (pure logic, 13 tests) |
 | `kke::InputModule` | Owns both, one map per local player, loads/saves `input.json`, standard character actions, left-handed preset, UI navigation actions, virtual test devices | `engine/include/kke/modules/InputModule.h` |
-| Input screen | Live tester for every peripheral + the bindings editor | `rmlui_demo` → **Input** tab (`games/rmlui_demo/InputScreen.*`, `ui/input.rml`) |
+| Input screen | Live tester for every peripheral + the bindings editor | `rmlui_demo` → **Input** tab (`demos/rmlui_demo/InputScreen.*`, `ui/input.rml`) |
 
 ## Bindings
 

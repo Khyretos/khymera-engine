@@ -67,7 +67,7 @@ TEST(SceneFile, ErrorsNameTheProblem) {
 // Every scene shipped in assets/scenes/ parses.
 TEST(SceneFile, ShippedScenesParse) {
     namespace fs = std::filesystem;
-    fs::path dir = fs::path(KKE_SOURCE_DIR) / "scenes";
+    fs::path dir = fs::path(KKE_SOURCE_DIR) / "assets" / "scenes";
     if (!fs::exists(dir)) GTEST_SKIP();
     int n = 0;
     for (const auto& e : fs::directory_iterator(dir))

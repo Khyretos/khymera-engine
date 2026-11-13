@@ -443,7 +443,7 @@ TEST(LuaCheck, RepositoryScriptsAreClean) {
 // Snippets use names they don't define (a body, a document), so only syntax
 // and the engine rules (K) count here, not luacheck's.
 TEST(LuaCheck, ApiDocExamplesUseTheApiRight) {
-    std::ifstream in(std::filesystem::path(KKE_SOURCE_DIR) / "api" / "kke_lua_api.json");
+    std::ifstream in(std::filesystem::path(KKE_SOURCE_DIR) / "engine" / "api" / "kke_lua_api.json");
     ASSERT_TRUE(in);
     const nlohmann::json api = nlohmann::json::parse(in);
     LuaCheckOptions o;

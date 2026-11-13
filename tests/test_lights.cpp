@@ -183,7 +183,7 @@ TEST(ScriptLights, AnotherScriptNeverTakesASwitchedOffLight) {
 // lights (viewProj above all) is read from the wrong offset. ENG-G07 first
 // missed model_instanced.vert this way: instanced models vanished.
 TEST(Lights, EveryShaderCopyOfTheUboHasAllLights) {
-    const std::filesystem::path dir = std::filesystem::path(KKE_SOURCE_DIR) / "shaders";
+    const std::filesystem::path dir = std::filesystem::path(KKE_SOURCE_DIR) / "engine" / "shaders";
     const std::string want = "GPULight lights[" + std::to_string(Lighting::kMaxLights) + "];";
     int copies = 0;
     for (const auto& e : std::filesystem::directory_iterator(dir)) {

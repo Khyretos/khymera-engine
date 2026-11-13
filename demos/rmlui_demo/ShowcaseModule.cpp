@@ -833,7 +833,7 @@ void ShowcaseModule::updateDialog(float dt) {
 void ShowcaseModule::buildLoadingModel() {
     Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("loading");
     m_tips = {
-        "Everything in this UI is RML + RCSS. Edit games/rmlui_demo/ui/*.rcss and press F5 to see it change live.",
+        "Everything in this UI is RML + RCSS. Edit demos/rmlui_demo/ui/*.rcss and press F5 to see it change live.",
         "Sizes are in dp: the whole UI scales with window height, times the UI-scale setting.",
         "Drag items onto the equipment slots in the inventory — the wrong type is refused.",
         "The settings screen writes settings.json next to the executable. Delete it to reset.",

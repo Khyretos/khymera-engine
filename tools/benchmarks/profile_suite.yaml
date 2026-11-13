@@ -245,7 +245,7 @@ demos:
   - id: two_d_demo
     exe: starter_game
     title: "2D: the cave"
-    env: { KKE_SCRIPTS_DIR: "@REPO@/games/two_d_demo/scripts" }
+    env: { KKE_SCRIPTS_DIR: "@REPO@/demos/two_d_demo/scripts" }
 
   - id: first_lua_game
     exe: kke_demo

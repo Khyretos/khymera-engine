@@ -401,7 +401,7 @@ struct TrailRun {
 
 kke::SceneFile loadTrailScene(const char* name) {
     namespace fs = std::filesystem;
-    return kke::SceneFile::load((fs::path(KKE_SOURCE_DIR) / "scenes" / (std::string(name) + ".scene.json")).string());
+    return kke::SceneFile::load((fs::path(KKE_SOURCE_DIR) / "assets" / "scenes" / (std::string(name) + ".scene.json")).string());
 }
 
 TrailRun runTrail(const kke::SceneFile& sc, const char* name, float stopZ) {

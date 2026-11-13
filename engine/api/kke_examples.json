@@ -1556,7 +1556,7 @@
    "id": "example:cookbook/recipes/scenes",
    "file": "docs/cookbook/recipes/scenes.lua",
    "title": "Whole levels from scene files",
-   "summary": "A scene is a list of placed models (scenes/*.scene.json, made in the sandbox editor); this loads one beyond the starter level's north wall, in the background so the game never stops, and swaps it for the next with G. The scenes are built from Synty packs: without them installed a scene loads empty, and says how many models it's missing.",
+   "summary": "A scene is a list of placed models (assets/scenes/*.scene.json, made in the sandbox editor); this loads one beyond the starter level's north wall, in the background so the game never stops, and swaps it for the next with G. The scenes are built from Synty packs: without them installed a scene loads empty, and says how many models it's missing.",
    "chapter": "The world",
    "page": "docs/cookbook/world.md",
    "picture": "docs/cookbook/media/scenes.jpg",
