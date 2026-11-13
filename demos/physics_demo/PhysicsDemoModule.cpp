@@ -31,7 +31,6 @@ const struct { Scene scene; const char* label; } kScenes[] = {
     { Scene::RubberBall, "Rubber ball" }, { Scene::CarCrash, "Car crash" },              { Scene::FracturableCube, "Fracturable cube" },
     { Scene::PlasticCube, "Plastic cube" },
 };
-constexpr int kSceneCount = static_cast<int>(sizeof(kScenes) / sizeof(kScenes[0]));
 
 } // namespace
 
