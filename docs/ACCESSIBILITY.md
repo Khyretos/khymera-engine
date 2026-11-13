@@ -77,7 +77,11 @@ use the menus with the tools they already know:
   "Start game, button", "Music volume, slider, 80", "Subtitles, check box,
   checked", and every caption. The voice is the system's: `spd-say`
   (speech-dispatcher) on Linux, `say` on macOS, SAPI (the Windows voices) on
-  Windows. A game can install its own with `setAnnouncer`. The role words can
+  Windows. The engine checks for it once at start (`spd-say --version`) with
+  the program's output sent to nowhere, so its version and licence text never
+  land in the terminal; the log gets one line of our own instead
+  (`speech: spd-say found ...` or `speech: no spd-say ...`). A game can
+  install its own with `setAnnouncer`. The role words can
   be translated with the keys `a11y.role.button`, `a11y.role.check_box`,
   `a11y.role.checked`, `a11y.role.not_checked`, `a11y.role.unavailable`, and so
   on.

@@ -3,6 +3,7 @@
 #include "kke/DevTools.h"
 #include "kke/EngineSettings.h"
 #include "kke/Localization.h"
+#include "kke/Log.h"
 #include "kke/Subtitles.h"
 
 #include <glm/glm.hpp>
@@ -24,6 +25,7 @@
 #endif
 
 #if defined(__linux__) || defined(__APPLE__)
+#include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -136,33 +138,44 @@ std::vector<std::string> Accessibility::recent() const {
     return m_recent;
 }
 
-Accessibility::Announcer Accessibility::systemSpeech() {
 #if defined(__linux__) || defined(__APPLE__)
-#if defined(__APPLE__)
-    const char* program = "say";
-#else
-    const char* program = "spd-say";
-#endif
+Accessibility::Announcer Accessibility::speechProgram(const std::string& program) {
+    // Runs the program with the given arguments. Its stdin, stdout and stderr go to /dev/null:
+    // spd-say prints its version and licence for --version and its own complaints when speech-dispatcher
+    // is not running, and none of that belongs in the game's terminal (task 141). We log for it.
+    // With wait, true only when it ran and exited 0.
     auto run = [program](std::vector<std::string> args, bool wait) {
         std::vector<char*> argv;
-        argv.push_back(const_cast<char*>(program));
+        std::string name = program;
+        argv.push_back(name.data());
         for (std::string& a : args) argv.push_back(a.data());
         argv.push_back(nullptr);
+        posix_spawn_file_actions_t quiet;
+        if (posix_spawn_file_actions_init(&quiet) != 0) return false;
+        posix_spawn_file_actions_addopen(&quiet, 0, "/dev/null", O_RDONLY, 0);
+        posix_spawn_file_actions_addopen(&quiet, 1, "/dev/null", O_WRONLY, 0);
+        posix_spawn_file_actions_addopen(&quiet, 2, "/dev/null", O_WRONLY, 0);
         pid_t pid = 0;
         // The text is an argument, never part of a command line: nothing in it can be run.
-        if (posix_spawnp(&pid, program, nullptr, nullptr, argv.data(), environ) != 0) return false;
-        if (wait) waitpid(pid, nullptr, 0);
-        else std::thread([pid] { waitpid(pid, nullptr, 0); }).detach(); // no zombie
+        const int spawned = posix_spawnp(&pid, name.c_str(), &quiet, nullptr, argv.data(), environ);
+        posix_spawn_file_actions_destroy(&quiet);
+        if (spawned != 0) return false;
+        if (wait) {
+            int status = 0;
+            if (waitpid(pid, &status, 0) != pid) return false;
+            return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        }
+        std::thread([pid] { waitpid(pid, nullptr, 0); }).detach(); // no zombie
         return true;
     };
-    // Is there one at all? A run with --help costs nothing and tells.
-    static const bool available = [&] {
 #if defined(__APPLE__)
-        return access("/usr/bin/say", X_OK) == 0;
+    // say has no --version; a quiet run with no words is not possible either, so look for the file.
+    const bool available = program.find('/') != std::string::npos ? access(program.c_str(), X_OK) == 0
+                                                                   : access(("/usr/bin/" + program).c_str(), X_OK) == 0;
 #else
-        return run({ "--version" }, true);
+    // Is there one at all? A quiet run with --version costs nothing and tells.
+    const bool available = run({ "--version" }, true);
 #endif
-    }();
     if (!available) return {};
     return [run](const std::string& text, bool interrupt) {
 #if defined(__APPLE__)
@@ -173,6 +186,24 @@ Accessibility::Announcer Accessibility::systemSpeech() {
         run({ "--", text }, false);
 #endif
     };
+}
+#endif
+
+Accessibility::Announcer Accessibility::systemSpeech() {
+#if defined(__linux__) || defined(__APPLE__)
+#if defined(__APPLE__)
+    static const char* kProgram = "say";
+#else
+    static const char* kProgram = "spd-say";
+#endif
+    // Looked for once per run, with one line in our log either way.
+    static const Announcer speech = [] {
+        Announcer found = speechProgram(kProgram);
+        if (found) log::get("Access")->info("speech: {} found, used when the screen reader option is on", kProgram);
+        else log::get("Access")->info("speech: no {} on this system, screen reader speech is off", kProgram);
+        return found;
+    }();
+    return speech;
 #elif defined(_WIN32)
     // SAPI (part of Windows): one thread owns the voice, so the announcer can be called from any
     // thread and never waits for speech.

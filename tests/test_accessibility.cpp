@@ -4,6 +4,18 @@
 
 #include <gtest/gtest.h>
 
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 // Accessibility (docs/ACCESSIBILITY.md): colour correction for the colour-blind,
 // the screen reader hook, and the captions' timing.
 
@@ -122,6 +134,79 @@ TEST(Accessibility, AnnouncementsGoToTheHookOnlyWhenTheScreenReaderIsOn) {
 TEST(Accessibility, SystemSpeechIsThereOrNullButNeverBroken) {
     EXPECT_NO_THROW({ const auto speech = Accessibility::systemSpeech(); (void)speech; });
 }
+
+#if defined(__linux__) && !defined(__ANDROID__)
+// Task 141: spd-say printed its version and licence banner into the terminal when the probe ran at
+// start. A stand-in spd-say that shouts on stdout and stderr shows the probe and the speech stay quiet
+// and that the words still reach the program.
+TEST(Accessibility, SpeechProbeAndSpeechPrintNothing) {
+    char dirTemplate[] = "/tmp/kke-speech-XXXXXX";
+    ASSERT_NE(mkdtemp(dirTemplate), nullptr);
+    const std::string dir = dirTemplate;
+    const std::string program = dir + "/spd-say";
+    const std::string said = dir + "/said.txt";
+    {
+        std::ofstream script(program);
+        script << "#!/bin/sh\n"
+               << "echo 'spd-say: Send text to speech-dispatcher' \n"
+               << "echo 'Copyright (C) banner on stderr' >&2\n"
+               << "if [ \"$1\" = \"--\" ]; then printf '%s\\n' \"$2\" >> '" << said << "'; fi\n"
+               << "exit 0\n";
+    }
+    ASSERT_EQ(chmod(program.c_str(), 0755), 0);
+
+    // Catch this process's stdout and stderr in a file while the probe and the speech run.
+    const std::string caught = dir + "/caught.txt";
+    std::fflush(stdout);
+    std::fflush(stderr);
+    const int savedOut = dup(1), savedErr = dup(2);
+    const int sink = open(caught.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    ASSERT_GE(sink, 0);
+    dup2(sink, 1);
+    dup2(sink, 2);
+    const Accessibility::Announcer speech = Accessibility::speechProgram(program);
+    bool heard = false;
+    if (speech) {
+        speech("hello there", true);
+        for (int i = 0; i < 200 && !heard; ++i) { // the words are spoken without waiting: give it up to 2 s
+            std::ifstream in(said);
+            std::string line;
+            heard = std::getline(in, line) && line == "hello there";
+            if (!heard) usleep(10000);
+        }
+        usleep(50000); // let the spawned shell finish writing whatever it would write
+    }
+    std::fflush(stdout);
+    std::fflush(stderr);
+    dup2(savedOut, 1);
+    dup2(savedErr, 2);
+    close(savedOut);
+    close(savedErr);
+    close(sink);
+
+    EXPECT_TRUE(static_cast<bool>(speech)) << "a program that answers --version counts as speech";
+    EXPECT_TRUE(heard) << "the words reach the program";
+    std::ifstream in(caught);
+    const std::string printed((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(printed, "") << "nothing of spd-say lands in the terminal";
+    std::filesystem::remove_all(dir);
+}
+
+TEST(Accessibility, SpeechIsOffWhenTheProgramFailsOrIsMissing) {
+    char dirTemplate[] = "/tmp/kke-speech-XXXXXX";
+    ASSERT_NE(mkdtemp(dirTemplate), nullptr);
+    const std::string dir = dirTemplate;
+    const std::string program = dir + "/spd-say";
+    {
+        std::ofstream script(program);
+        script << "#!/bin/sh\nexit 1\n";
+    }
+    ASSERT_EQ(chmod(program.c_str(), 0755), 0);
+    EXPECT_FALSE(static_cast<bool>(Accessibility::speechProgram(program))) << "--version failing means no speech";
+    EXPECT_FALSE(static_cast<bool>(Accessibility::speechProgram(dir + "/not-there")));
+    std::filesystem::remove_all(dir);
+}
+#endif
 
 TEST(Subtitles, ReadingTimeCountsCharactersNotBytes) {
     EXPECT_FLOAT_EQ(Subtitles::readingTime("Hi"), 1.5f);                // the minimum
