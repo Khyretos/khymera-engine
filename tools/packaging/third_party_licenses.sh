@@ -104,6 +104,13 @@ if [ -n "$deps" ]; then
 		comp="$(basename "$src" -src)"
 		# Tests and build-time tools only, not shipped.
 		case "$comp" in googletest | wayland_scanner_src | corrosion) continue ;; esac
+		if [ "$comp" = rnnoise_model ]; then
+			# RNNoise's trained weights (the download holds only models/ and src/
+			# rnnoise_data*.c, no licence file). They come from the RNNoise
+			# project under the same BSD licence, printed from rnnoise-src.
+			[ -d "$deps/rnnoise-src" ] || die "rnnoise_model without rnnoise-src: its licence (RNNoise's COPYING) would be missing"
+			continue
+		fi
 		if [ "$comp" = accesskit_c ]; then
 			# MIT (we take MIT of its MIT/Apache choice) and the Chromium notice; its COPYING.LIB
 			# covers only its Meson build files, which are not used.
