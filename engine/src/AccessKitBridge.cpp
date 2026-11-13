@@ -228,6 +228,10 @@ bool AccessKitBridge::start(SDL_Window* window) {
 #endif
     if (s.started) {
         windowChanged(window);
+        // A window that already has the keyboard sends no "focus gained" later,
+        // and a screen reader stays silent for a window it thinks is in the
+        // background: say now whether it has the focus.
+        windowFocus((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0);
         log::get("UI")->info("screen reader bridge (AccessKit) ready");
     } else
         log::get("UI")->warn("screen reader bridge (AccessKit) could not attach to the window");
@@ -301,6 +305,7 @@ void AccessKitBridge::windowChanged(SDL_Window* window) {
 }
 
 void AccessKitBridge::windowFocus(bool focused) {
+    if (m_state->started) log::get("UI")->info("screen reader bridge: window {}", focused ? "has the focus" : "lost the focus");
 #if defined(KKE_AK_UNIX)
     if (m_state->started) accesskit_unix_adapter_update_window_focus_state(m_state->adapter, focused);
 #elif defined(KKE_AK_MACOS)
