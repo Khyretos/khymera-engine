@@ -74,6 +74,13 @@ public:
     // Where a sound at `azimuth` lands on the ring (screen pixels): exposed
     // for tests; 0 = straight up, +pi/2 = right.
     static glm::vec2 ringPoint(float azimuth, glm::vec2 center, float radius);
+    // The caption a sound with no place (UI, music) gets at the bottom of
+    // the screen: "Metal Impact", or the category alone for the default
+    // material ("Music", not "Default Music"). Empty for the mood's own
+    // ambience loop (`moodBed`, AudioModule::ambienceVoice): it is the air
+    // of the place and never stops, so a caption for it would never leave
+    // the screen (task 128c: "[Default Ambient]" floated over the editor).
+    static std::string bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed);
 
 private:
     void drawOverlay(float dt);

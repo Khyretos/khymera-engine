@@ -144,6 +144,12 @@ std::string pxValue(float v) { return std::to_string(v) + "px"; }
 
 } // namespace
 
+std::string SoundVisualizerModule::bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed) {
+    if (moodBed != 0 && s.id == moodBed) return {};
+    if (s.material == AudioMaterialTable::Default || materialName.empty()) return soundCategoryName(s.category);
+    return materialName + " " + soundCategoryName(s.category);
+}
+
 void SoundVisualizerModule::frameStart(const UpdateContext& ctx) {
     if (!m_audio || !makeDocument()) return;
     if (settings.enabled) {
@@ -249,8 +255,11 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
         const float loud = std::clamp(s.loudness, 0.0f, 1.0f);
         const float alpha = settings.opacity * (0.55f + 0.45f * std::sqrt(loud));
         const std::string color = rgba(settings.color[c], alpha);
-        const std::string label = m_audio->materials().get(s.material).name + " " + soundCategoryName(s.category);
-        if (!s.spatial) { captions.push_back(label); continue; }
+        if (!s.spatial) {
+            const std::string label = bottomCaption(s, m_audio->materials().get(s.material).name, m_audio->ambienceVoice());
+            if (!label.empty()) captions.push_back(label);
+            continue;
+        }
         // An arc on the ring, wider and thicker when louder: short rounded
         // bars along it (RmlUi has no paths), each with a dark edge that
         // keeps it readable on snow and sky alike.

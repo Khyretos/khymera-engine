@@ -60,7 +60,9 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
 - **Sound you can see** (`SoundVisualizerModule`): every sound is a mark
   on a ring around the screen centre in the direction it comes from (top
   = ahead), sized by loudness, coloured by category, thinner and labelled
-  "(muffled)" through a wall, with captions like "Metal Impact". Marks
+  "(muffled)" through a wall, with captions like "Metal Impact". Sounds
+  with no place (UI, music) are captioned at the bottom; the mood's own
+  ambience loop is not, since it never stops. Marks
   linger (0.8 s default) so short impacts can be seen. Everything is
   adjustable and saved to `accessibility.json`: on/off, ring and mark
   size, opacity, quietest sound shown, how long marks stay, per-category

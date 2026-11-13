@@ -442,3 +442,21 @@ TEST(AudioMixer, VoiceDucksMusicAndItComesBack) {
     m.clearDucks();
     EXPECT_EQ(m.duckCount(), 0u);
 }
+
+// Task 128c: "[Default Ambient]" sat at the bottom of the screen (and over
+// the editor's scene view) for as long as the mood's ambience loop played.
+TEST(SoundVisualizer, BottomCaptionsLeaveTheMoodBedOutAndNameNoDefault) {
+    ActiveSound bed;
+    bed.id = 7;
+    bed.spatial = false;
+    bed.category = SoundCategory::Ambient;
+    EXPECT_EQ(SoundVisualizerModule::bottomCaption(bed, "Default", 7), "");          // the mood's own loop
+    EXPECT_EQ(SoundVisualizerModule::bottomCaption(bed, "Default", 0), "Ambient");   // another ambience sound
+    EXPECT_EQ(SoundVisualizerModule::bottomCaption(bed, "Default", 9), "Ambient");
+    ActiveSound ui;
+    ui.id = 3;
+    ui.spatial = false;
+    ui.category = SoundCategory::Ui;
+    ui.material = AudioMaterialTable::Metal;
+    EXPECT_EQ(SoundVisualizerModule::bottomCaption(ui, "Metal", 7), "Metal UI");
+}
