@@ -2,7 +2,7 @@
 # (website/README.md). The feature showcase is data/features.yaml; devlog
 # posts are content/devlog/*.md.
 baseURL = "https://engine.kreative-kompas.com/"
-languageCode = "en"
+locale = "en"
 title = "Kreative Kompas Engine"
 enableRobotsTXT = true
 disableKinds = ["taxonomy", "term"]

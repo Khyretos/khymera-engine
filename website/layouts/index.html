@@ -28,7 +28,7 @@
 
 <section class="stats">
   <div class="wrap stats-grid">
-    {{ range site.Data.stats }}
+    {{ range hugo.Data.stats }}
     <div class="stat reveal"><span class="stat-value" data-count="{{ .value }}">{{ .value }}</span><span class="stat-suffix">{{ .suffix }}</span><span class="stat-label">{{ .label }}</span></div>
     {{ end }}
   </div>
@@ -39,7 +39,7 @@
     <h2 class="section-title reveal">Everything a game needs, <span class="gradient-text">one lego piece at a time</span></h2>
     <p class="section-lead reveal">Each system is a module. Plug in the ones your game uses; each card opens its part of the showcase.</p>
     <div class="card-grid">
-      {{ range $i, $f := site.Data.features }}
+      {{ range $i, $f := hugo.Data.features }}
       <a class="card reveal" style="--accent: {{ $f.accent }}; --delay: {{ mul (mod $i 3) 80 }}ms" href="{{ "showcase/" | relURL }}#{{ $f.id }}">
         <div class="card-img"><img src="{{ (index $f.media 0).src | relURL }}" alt="" loading="lazy" decoding="async"></div>
         <div class="card-body">

@@ -5,11 +5,11 @@
     <h1 class="reveal"><span class="gradient-text animated">Showcase</span></h1>
     <div class="section-lead reveal">{{ .Content }}</div>
     <nav class="jump reveal">
-      {{ range site.Data.features }}<a href="#{{ .id }}" style="--accent: {{ .accent }}"><i class="{{ .icon }}"></i> {{ .title }}</a>{{ end }}
+      {{ range hugo.Data.features }}<a href="#{{ .id }}" style="--accent: {{ .accent }}"><i class="{{ .icon }}"></i> {{ .title }}</a>{{ end }}
     </nav>
   </div>
 </section>
-{{ range $i, $f := site.Data.features }}
+{{ range $i, $f := hugo.Data.features }}
 <section class="feature{{ if modBool $i 2 }}{{ else }} flip{{ end }}" id="{{ $f.id }}" style="--accent: {{ $f.accent }}">
   <div class="wrap feature-grid">
     <div class="feature-text reveal">

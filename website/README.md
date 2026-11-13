@@ -38,7 +38,7 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 ## Work on it
 
 ```bash
-cd website && hugo server          # http://localhost:1313, live reload (Hugo extended 0.134+)
+cd website && hugo server          # http://localhost:1313, live reload (Hugo extended 0.158+)
 ```
 
 The docs aren't in `hugo server`; `mkdocs serve` at the repository root
