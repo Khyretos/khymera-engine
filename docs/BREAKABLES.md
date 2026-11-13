@@ -215,13 +215,43 @@ awake 30 s later, each knock a new contact (an impact sound: Kees heard
 body sleep when everything it touches is still, and here nothing ever
 was. So `RigidBreakables` watches its loose pieces' mass-weighted speed
 (the square root of 2 x their kinetic energy / their mass): once it has
-stayed under `Options::settleSpeed` (0.15 m/s) for `settleAfter` (2 s)
-and no piece moves faster than `settleFlying` (1.5 m/s), all of them are
-put to sleep at once (`RigidWorld::sleep`). A blast, a bullet or anything
+stayed under `Options::settleSpeed` (0.15 m/s) for `settleAfter` (2 s),
+all of them but those faster than `settleFlying` (0.75 m/s) are put to
+sleep at once (`RigidWorld::sleep`). A blast, a bullet or anything
 landing on them wakes them as usual, and they settle again. The
 implosion's heap now sleeps 10 s after the charges and costs nothing
 after that. `settleAfter = 0` turns it off. Test:
 tests/test_demolition.cpp "TheRubbleGoesQuietAfterTheImplosion".
+
+That alone was not enough (task 132b). On soucouyant the same heap came
+down another way (another compiler and thread count: a heap of hulls is
+chaotic) and rocked at 0.2-0.4 m/s for 83 s, 12 t slabs on 200 kg lumps,
+each step's contacts putting back the energy the last step took out, and
+any one piece sliding off the heap faster than `settleFlying` started the
+2 s wait again for all 370. It played 20-60 impact sounds a second. Now:
+
+- **What still slides or falls stays awake.** The heap sleeps when its
+  mass-weighted speed has been low for `settleAfter`; pieces faster than
+  `settleFlying` are left awake to land, and wake only what they hit.
+- **Calming.** The heap is *down* once its speed is under
+  `settleCalmSpeed` (0.6 m/s). `settleCalm` (0.5 s) after that its loose
+  pieces lose their spin, their sideways and their upward speed at up to
+  `settleDamping` (8 per second, reached over a second). Downward speed is
+  left alone: a piece toppling off the heap still falls at the speed of
+  gravity, it just doesn't bounce or rock.
+- **A cap.** `settleMax` (2 s) after the heap came down, whatever is
+  slower than `settleFlying` sleeps anyway (not in the half second after a
+  break: a piece that just came loose starts at rest, maybe in mid-air,
+  and is falling by then). `forcedSettles()` counts these.
+- In the 5 s after a settle, the few pieces a late lander wakes get half
+  the waits.
+
+`settleCalm = 0` and `settleMax = 0` turn each off. Test:
+"TheRubbleGoesQuietWhicheverWayItFalls" brings the heap down five ways
+(0 or 3 worker threads, the outer charges 0.11 to 0.23 s after the core);
+in the cloud each is quiet (under 20 bodies awake, under 3 loud contacts a
+second) 6 to 8 s after the charges, which is 2 to 3 s after the heap is
+down. The test allows 9 s.
 
 ## Crumbling: pieces into smaller pieces
 

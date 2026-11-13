@@ -59,6 +59,21 @@ public:
     // The character turns to where the camera looks (aiming, throwing)
     // instead of the way it walks. Set every frame it should.
     void faceCamera(bool on) { m_faceCamera = on; }
+    // A view from the side (the jackhammer, task 132b: from behind, the
+    // body hides the breaker): the camera swings round to the character's
+    // side, looking at `focus`; walking still follows the usual view. Set
+    // every frame it should; it blends in and out over ~0.3 s.
+    void sideView(const glm::vec3& focus) {
+        m_sideWanted = true;
+        m_sideFocus = focus;
+    }
+    // Headless runs (KKE_DESTRUCT_AUTOFIRE): walk this way (world space,
+    // length up to 1) facing `face`, instead of the sticks. Set every frame.
+    void autoWalk(const glm::vec3& move, const glm::vec3& face) {
+        m_autoMove = move;
+        m_autoFace = face;
+        m_autoWalk = true;
+    }
     // A gun's kick: the view jumps up `degrees` and mostly comes back.
     void kick(float degrees) {
         m_rig.addLook(0.0f, degrees);
@@ -94,6 +109,10 @@ private:
     float m_kickBack = 0.0f;          // degrees of recoil still to come back down
     float m_shake = 0.0f;             // m of camera shake
     uint32_t m_shakeSeed = 0x9e3779b9u;
+    bool m_sideWanted = false, m_autoWalk = false;
+    float m_side = 0.0f;              // 0 behind, 1 the side view
+    float m_sideSign = 1.0f;          // which side: the one the camera was nearer
+    glm::vec3 m_sideFocus{0.0f}, m_autoMove{0.0f}, m_autoFace{0.0f, 0.0f, -1.0f};
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };
