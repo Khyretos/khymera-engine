@@ -332,9 +332,59 @@ target_compile_definitions(imgui PUBLIC
 find_package(Freetype QUIET)
 if(NOT Freetype_FOUND AND NOT FREETYPE_FOUND)
     message(STATUS "FreeType not found for this target: building it from source")
+    # Colour emoji: Noto Color Emoji keeps each glyph as a PNG picture (its
+    # CBDT table), which FreeType reads through libpng. Without it every
+    # emoji failed to load (FreeType error 0x7, "unimplemented feature"), so
+    # the Windows and Android builds drew none (task 139). zlib and libpng
+    # are fetched as plain sources (no CMake of theirs: SOURCE_SUBDIR names a
+    # folder that isn't there) and built here as two small static libraries.
+    FetchContent_Declare(
+        zlib
+        GIT_REPOSITORY https://github.com/madler/zlib.git
+        GIT_TAG        v1.3.2
+        GIT_SHALLOW    TRUE
+        SOURCE_SUBDIR  kke-sources-only
+    )
+    FetchContent_Declare(
+        libpng
+        GIT_REPOSITORY https://github.com/pnggroup/libpng.git
+        GIT_TAG        v1.6.59
+        GIT_SHALLOW    TRUE
+        SOURCE_SUBDIR  kke-sources-only
+    )
+    FetchContent_MakeAvailable(zlib libpng)
+    add_library(kke_zlib STATIC
+        ${zlib_SOURCE_DIR}/adler32.c ${zlib_SOURCE_DIR}/compress.c ${zlib_SOURCE_DIR}/crc32.c ${zlib_SOURCE_DIR}/deflate.c
+        ${zlib_SOURCE_DIR}/inffast.c ${zlib_SOURCE_DIR}/inflate.c ${zlib_SOURCE_DIR}/inftrees.c ${zlib_SOURCE_DIR}/trees.c
+        ${zlib_SOURCE_DIR}/uncompr.c ${zlib_SOURCE_DIR}/zutil.c)
+    target_include_directories(kke_zlib SYSTEM PUBLIC ${zlib_SOURCE_DIR})
+    # libpng's ready-made default configuration; no CPU-specific filters (a
+    # glyph is decoded once, then it sits in the font atlas).
+    configure_file(${libpng_SOURCE_DIR}/scripts/pnglibconf.h.prebuilt ${CMAKE_CURRENT_BINARY_DIR}/kke_libpng/pnglibconf.h COPYONLY)
+    add_library(kke_libpng STATIC
+        ${libpng_SOURCE_DIR}/png.c ${libpng_SOURCE_DIR}/pngerror.c ${libpng_SOURCE_DIR}/pngget.c ${libpng_SOURCE_DIR}/pngmem.c
+        ${libpng_SOURCE_DIR}/pngpread.c ${libpng_SOURCE_DIR}/pngread.c ${libpng_SOURCE_DIR}/pngrio.c ${libpng_SOURCE_DIR}/pngrtran.c
+        ${libpng_SOURCE_DIR}/pngrutil.c ${libpng_SOURCE_DIR}/pngset.c ${libpng_SOURCE_DIR}/pngtrans.c ${libpng_SOURCE_DIR}/pngwio.c
+        ${libpng_SOURCE_DIR}/pngwrite.c ${libpng_SOURCE_DIR}/pngwtran.c ${libpng_SOURCE_DIR}/pngwutil.c)
+    target_include_directories(kke_libpng SYSTEM PUBLIC ${libpng_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/kke_libpng)
+    target_compile_definitions(kke_libpng PRIVATE PNG_ARM_NEON_OPT=0 PNG_RISCV_RVV_OPT=0 PNG_MIPS_MSA_OPT=0 PNG_MIPS_MMI_OPT=0
+                                                  PNG_POWERPC_VSX_OPT=0 PNG_LOONGARCH_LSX_OPT=0 PNG_INTEL_SSE_OPT=0)
+    target_link_libraries(kke_libpng PUBLIC kke_zlib)
+    set_target_properties(kke_zlib kke_libpng PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(NOT MSVC)
+        target_compile_options(kke_zlib PRIVATE -w)
+        target_compile_options(kke_libpng PRIVATE -w)
+    endif()
+    # FreeType's find_package(PNG) finds this build: the redirects folder is
+    # searched before CMake's FindPNG.
+    add_library(PNG::PNG INTERFACE IMPORTED GLOBAL)
+    target_link_libraries(PNG::PNG INTERFACE kke_libpng)
+    file(WRITE ${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/png-config.cmake
+         "# Written by kk-engine's CMakeLists.txt: the PNG::PNG target is kke_libpng.\nset(PNG_FOUND TRUE)\nset(PNG_LIBRARIES PNG::PNG)\n")
     set(FT_DISABLE_ZLIB ON CACHE BOOL "" FORCE)
     set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
-    set(FT_DISABLE_PNG ON CACHE BOOL "" FORCE)
+    set(FT_DISABLE_PNG OFF CACHE BOOL "" FORCE)
+    set(FT_REQUIRE_PNG ON CACHE BOOL "" FORCE)
     set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
     set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
     FetchContent_Declare(

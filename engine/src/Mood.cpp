@@ -511,12 +511,16 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     };
     const std::string ext = edited.file.extension().string();
     if (ext != ".yaml" && ext != ".yml") return fail("mood '" + edited.name + "': only YAML moods are saved (" + edited.file.string() + ")");
-    std::ifstream in(edited.file, std::ios::binary);
-    if (!in) return fail(edited.file.string() + ": can't read");
     std::vector<std::string> lines;
-    for (std::string line; std::getline(in, line);) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        lines.push_back(line);
+    {
+        // Closed before the rename below: `to` is often this same file, and
+        // Windows won't replace a file that is still open.
+        std::ifstream in(edited.file, std::ios::binary);
+        if (!in) return fail(edited.file.string() + ": can't read");
+        for (std::string line; std::getline(in, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            lines.push_back(line);
+        }
     }
     std::string err;
     const std::optional<Mood> loaded = loadMood(edited.file.string(), &err);

@@ -40,6 +40,18 @@ json readJson(const fs::path& file) {
 // Path text with forward slashes, as the sidecars write it.
 std::string generic(const fs::path& p) { return p.generic_string(); }
 
+// The image a sidecar names (a path in the pack with '/', as the sidecars
+// write it), or "" when it isn't there. Its separators become this
+// platform's own ('\\' on Windows), so the path reads like the ones a folder
+// scan gives. A .tif reads through the PNG copy unity_materials.py writes beside it.
+std::string packImage(const fs::path& packDir, const std::string& relative) {
+    fs::path p = packDir / fs::path(relative).make_preferred();
+    const std::string ext = lower(p.extension().string());
+    if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
+    std::error_code ec;
+    return fs::is_regular_file(p, ec) ? p.string() : std::string();
+}
+
 std::vector<fs::path> modelsUnder(const fs::path& dir) {
     std::vector<fs::path> out;
     std::error_code ec;
@@ -160,14 +172,7 @@ std::string materialKey(const std::string& name) {
 }
 
 std::string textureFor(const StorePack& pack, const std::string& modelRelative, const std::string& material, std::string* why) {
-    std::error_code ec;
-    auto existing = [&](const std::string& rel) {
-        fs::path p = pack.dir / rel;
-        // A .tif reads through the PNG copy unity_materials.py writes beside it.
-        const std::string ext = lower(p.extension().string());
-        if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
-        return fs::is_regular_file(p, ec) ? p.string() : std::string();
-    };
+    auto existing = [&](const std::string& rel) { return packImage(pack.dir, rel); };
     auto found = [&](std::string path, const std::string& rule) {
         if (why) *why = rule;
         return path;
@@ -527,11 +532,7 @@ std::string partTextureFor(const StorePack& pack, const std::string& modelRelati
     if (m == pack.textureByPart.end()) return {};
     const auto t = m->second.find(part);
     if (t == m->second.end()) return {};
-    std::error_code ec;
-    fs::path p = pack.dir / t->second;
-    const std::string ext = lower(p.extension().string());
-    if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
-    return fs::is_regular_file(p, ec) ? p.string() : std::string();
+    return packImage(pack.dir, t->second);
 }
 
 float unityImportScale(const fs::path& model) {
@@ -779,11 +780,7 @@ std::string lookTexture(const StorePack& pack, const std::string& modelRelative,
     auto t = l->second.find(part);
     if (t == l->second.end()) t = l->second.find("*");
     if (t == l->second.end()) return {};
-    std::error_code ec;
-    fs::path p = pack.dir / t->second;
-    const std::string ext = lower(p.extension().string());
-    if (ext == ".tif" || ext == ".tiff") p.replace_extension(".png");
-    return fs::is_regular_file(p, ec) ? p.string() : std::string();
+    return packImage(pack.dir, t->second);
 }
 
 std::map<std::string, std::string> readClipIndex(const fs::path& file) {

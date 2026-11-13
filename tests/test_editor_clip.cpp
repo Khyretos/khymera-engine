@@ -94,9 +94,9 @@ TEST(EditorClip, FindsWhereTheGameNamesItsClips) {
     const auto uses = kke::editor::findClipUses(kClips, files);
     ASSERT_EQ(uses.size(), kClips.size());
     ASSERT_EQ(uses[1].size(), 2u); // Walk_Loop: game.lua:1 and PlayerBody.cpp:1
-    EXPECT_EQ(uses[1][0].file, cpp.string());
+    EXPECT_EQ(uses[1][0].file, cpp.generic_string()); // "/" on Windows too, whatever the separators given
     EXPECT_EQ(uses[1][0].line, 1);
-    EXPECT_EQ(uses[1][1].file, lua.string());
+    EXPECT_EQ(uses[1][1].file, lua.generic_string());
     EXPECT_NE(uses[1][1].text.find("anim.play"), std::string::npos);
     ASSERT_EQ(uses[0].size(), 2u); // Idle_Loop: once per line
     EXPECT_EQ(uses[0][1].line, 3);
