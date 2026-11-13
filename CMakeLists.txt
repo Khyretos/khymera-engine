@@ -973,6 +973,13 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
         ${_kke_rnn_model})
     target_include_directories(kke_rnnoise SYSTEM PUBLIC ${rnnoise_SOURCE_DIR}/include)
     target_include_directories(kke_rnnoise PRIVATE ${_kke_rnn} ${rnnoise_model_SOURCE_DIR}/src)
+    # v0.2 includes "os_support.h" on every CPU that is not x86 and does not
+    # ship it (cmake/rnnoise_compat/os_support.h says why). Ours is used only
+    # while the source tree has none of its own.
+    if(EXISTS ${_kke_rnn}/os_support.h)
+        message(FATAL_ERROR "RNNoise now ships os_support.h: remove cmake/rnnoise_compat and this block")
+    endif()
+    target_include_directories(kke_rnnoise PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/rnnoise_compat)
     # x86: SSE4.1 and AVX2 versions of the network's inner loops, picked when
     # the program starts (what RNNoise's configure calls --enable-x86-rtcd),
     # so one build runs on an old CPU and is fast on a new one. Each of the
