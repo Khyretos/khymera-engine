@@ -215,6 +215,8 @@ private:
         int place = -1;   // kke::LifeSim place whose hours a shop light keeps
         float on = 0.0f, off = 0.0f;
         kke::ModelModule::InstanceId bulb = 0; // a street lamp's glowing bulb
+        bool lit = false;      // on now (updateLamps)
+        bool shadowed = false; // lit from a key slot with shadows this frame instead of its many-light (updateLampShadows)
     };
     std::vector<Lamp> m_lamps;
     size_t m_lampFirst = 0;     // where ours start in manyLights
@@ -223,6 +225,21 @@ private:
     float m_lampClock = 1.0f;   // until the next check (four a second)
     int m_lampsLit = 0;         // lit now (the panel)
     bool m_lampsDirty = true;   // a setting changed: check now
+    // Street lamps without the pack's pole get one of plain shapes (lampPoleModel), so a lamp is never a
+    // light hanging in the air: which layout pieces were placed from the pack (buildTown).
+    std::vector<char> m_pieceSpawned;
+    int m_lampPoles = 0; // poles of plain shapes placed (the log)
+    kke::ModelModule::ModelId lampPoleModel();
+    // The night (task 133b, docs/LIVING_TOWN.md "The night"): the nearest lit street lamps cast shadows
+    // (0..4, panel "Lamp shadows", KKE_LAMP_SHADOWS; each is six more shadow passes), the moon's phase,
+    // its light and the moonlit sky's glow (the engine's day/night clock, kke::DayNight).
+    void updateLampShadows();
+    void applyNight();
+    int m_lampShadows = 2;          // 0 off, else how many of the nearest lamps
+    std::vector<int> m_shadowSlots; // the key light slots our shadowed lamps took this frame
+    int m_moonChoice = 0;           // index into kMoons: full
+    float m_moonLight = 1.0f;       // kke::DayNight::moonLight
+    float m_moonSky = 1.0f;         // kke::DayNight::moonSky
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
 

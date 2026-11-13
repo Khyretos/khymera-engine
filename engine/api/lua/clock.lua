@@ -28,6 +28,16 @@ function clock.isDay() end
 ---@return number phase The phase now
 function clock.moon(phase) end
 
+--- The moon's light also follows its phase (a full moon is brightest) and the weather (clouds dim it). A scale, so a game can have bright fairy-tale nights or near-black ones.
+---@param scale? number 0..3; omit to read
+---@return number scale The scale now
+function clock.moonLight(scale) end
+
+--- Follows the phase too, and clouds in front of the moon take most of it away.
+---@param scale? number 0..3; omit to read
+---@return number scale The scale now
+function clock.moonSky(scale) end
+
 --- clock.resume goes on from here.
 function clock.pause() end
 

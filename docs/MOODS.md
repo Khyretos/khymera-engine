@@ -169,6 +169,14 @@ hook.Add("Hour", "bell", function(e) if e.hour == 12 then print("noon") end end)
   disc with its phase, `clock.moon(0.25)` (0 new, 0.5 full, the default)
   or `clock.start{ moon = 0.75 }`. A thin crescent lights the night less.
   Gradient skies only (an image sky has its own night). ENG-F82.
+- **Moonlight** (task 133b): the moon's light follows its phase (full 1, a
+  quarter about 0.4, new 0.06: starlight), and the moonlit sky glows a deep
+  blue that fills the shadows, by the phase too. `clock.moonLight(x)` and
+  `clock.moonSky(x)` scale them (0 none, 1 the engine's, up to 3). Clouds dim
+  both: the weather takes the moon's light down as it does the sun's
+  (overcast 0.45), and clouds in front of the moon leave a quarter of the
+  sky's glow. docs/LIVING_TOWN.md "The night" shows it all together with
+  street lamps.
 - **Multiplayer**: the host's clock is everyone's. A host sends it to a
   player who joins and every 5 seconds while it runs; clients jump to it
   when they are more than 3 game minutes apart (a join, `clock.set` on the

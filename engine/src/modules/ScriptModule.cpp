@@ -1069,6 +1069,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);
     stepCrowd(ctx.dt);
+    // The clouds drawn now (last frame's weather) dim the moonlit sky's glow (task 133b).
+    m_clock->clock().cloudCover = m_app ? m_app->lighting().weather.clouds : 0.0f;
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
 #if KKE_ENABLE_NET
     // A host sends its clock every few seconds while it runs (and once when it stops).

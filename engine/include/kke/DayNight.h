@@ -48,6 +48,15 @@ public:
     float sunrise = 6.0f;          // the hour the sun crosses the horizon going up
     float sunset = 18.0f;          // and going down
     float moonPhase = 0.5f;        // 0 new .. 0.5 full .. 1 new again (a game moves it day by day)
+    // Night light (task 133b, docs/MOODS.md "Moonlight"), each a scale: 0 = none, 1 = the engine's look, up to 3.
+    float moonLight = 1.0f;        // the moon's light on the scene (lights[0] at night): its strength follows the phase
+    float moonSky = 1.0f;          // the moonlit sky's glow: the soft blue fill in the shadows on a moonlit night
+    // 0 clear .. 1 overcast: clouds in front of the moon dim the sky's glow (kke::ScriptModule copies the
+    // weather's cloud cover here every frame; the weather dims lights[0] itself, kke::WeatherType::sunlight).
+    float cloudCover = 0.0f;
+
+    // How much of a full moon's light a phase gives: 1 full, about 0.4 at a quarter, a little at new (starlight).
+    static float moonLightAt(float phase);
 
     // What the scene looks like at `h` (wrapped into 0..24).
     Look lookAt(float h) const;

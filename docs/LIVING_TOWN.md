@@ -164,8 +164,46 @@ are on. `KKE_TOWN_LIGHTS=night|on|off` and `KKE_TOWN_LIGHT_BRIGHT=<x>` set
 them from the start, `KKE_TOWN_FLATS=0` leaves the flats unfurnished (to
 measure what their furniture costs).
 
-The lights cast no shadows (the engine has four point-shadow slots), so a
-street lamp also lights the room behind the wall nearest it a little.
+Most lights cast no shadows (the engine has four point-shadow slots), so a
+street lamp also lights the room behind the wall nearest it a little. The
+nearest lit street lamps do (next section).
+
+A street lamp always hangs from a pole: POLYGON City's
+`SM_Prop_LightPole_Base_01` when the pack is there, else a pole of plain
+shapes of the same height and reach (the log's `lights:` line counts those).
+
+## The night (task 133b)
+
+The night is lit by everything at once, the way the day is by the sun and
+its sky:
+
+- **The moon** is the key light at night (`lights[0]`, kke::DayNight): blue,
+  from high up opposite the sun, with its shadows. Its strength follows the
+  phase (a full moon the brightest, a half about a third, a new moon only a
+  little starlight) and `clock.moonLight` (0 to 3).
+- **The moonlit sky** glows a deep blue that fills the shadows (the sky's
+  ambient light and reflections), also by the phase, scaled by
+  `clock.moonSky` (0 to 3).
+- **Clouds** dim both: the weather takes the moon's light down
+  (`WeatherType::sunlight`: clear 1, partly cloudy 0.85, overcast 0.45, storm
+  0.18) and covers the stars and the moon's disc, and clouds in front of the
+  moon leave a quarter of the sky's glow. A clear night with a full moon is
+  the brightest; an overcast one is dark, lit mostly by the lamps and windows.
+- **The street lamps, shops and flats** as above; the nearest lit street lamps
+  (two by default) light from a key slot with point shadows, so people, poles
+  and trees near you throw shadows on the pavement. They move to the nearest
+  ones as you walk.
+
+The panel's Life section: **Lamp shadows** (off, 1 to 4 nearest), **Moon**
+(full, half, crescent, new), **Moonlight** and **Moonlit sky** (0 to 3);
+the Weather row picks clear or cloudy. From the start: `KKE_MOON=full|half|
+crescent|new`, `KKE_MOON_LIGHT=<x>`, `KKE_MOON_SKY=<x>`, `KKE_LAMP_SHADOWS=0..4`
+and `KKE_CROWD_WEATHER=clear|partly_cloudy|overcast|...`.
+
+What it costs: the moon and its sky cost nothing extra (the key light and the
+sky were there already); the many lights are clustered (each pixel only walks
+the lamps whose cell it is in); each shadowed lamp is six shadow passes over
+what is within its 12 m reach. `KKE_LAMP_SHADOWS=0` measures it.
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
 sleeper is the last frame of its fall (`death01@end`) held still and laid

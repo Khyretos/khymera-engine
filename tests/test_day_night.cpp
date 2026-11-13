@@ -50,11 +50,11 @@ TEST(DayNight, TheLightFollowsTheSunThroughDuskToMoonlight) {
     EXPECT_GT(golden.sky.horizon.r, golden.sky.horizon.b);
     // Night: blue moonlight from above, a dark sky, more exposure.
     EXPECT_TRUE(night.moonlit);
-    EXPECT_GT(night.keyIntensity, 0.1f);
-    EXPECT_LT(night.keyIntensity, 0.5f);
+    EXPECT_GT(night.keyIntensity, 0.3f) << "a full moon lights the scene enough to read it (task 133b)";
+    EXPECT_LT(night.keyIntensity, 0.8f) << "and stays far below any daylight";
     EXPECT_GT(night.keyColor.b, night.keyColor.r);
     EXPECT_LT(night.keyDirection.y, -0.4f);
-    EXPECT_LT(night.sky.zenith.b, 0.03f);
+    EXPECT_LT(night.sky.zenith.b, 0.1f) << "a dark sky, a deep moonlit blue";
     EXPECT_GT(night.exposure, 1.5f);
     // No jumps: through the whole day the key light changes smoothly.
     float prev = d.lookAt(0.0f).keyIntensity;
@@ -170,6 +170,79 @@ TEST(DayNight, StarsAndTheMoonComeOutAtNight) {
     kke::Lighting lighting;
     kke::DayNight::apply(midnight, lighting);
     EXPECT_EQ(lighting.night.stars, midnight.night.stars);
+}
+
+// Task 133b: the night works together. The moon's light and the moonlit sky follow the phase, the game's
+// scales and the clouds; a clear night with a full moon is the brightest, a moonless or cloudy one darker.
+TEST(DayNight, MoonlightFollowsThePhaseTheScalesAndTheClouds) {
+    // Phase: full the most, a quarter about a third, a new moon a little starlight but never pitch black.
+    EXPECT_FLOAT_EQ(DayNight::moonLightAt(0.5f), 1.0f);
+    EXPECT_NEAR(DayNight::moonLightAt(0.25f), 0.39f, 0.02f);
+    EXPECT_NEAR(DayNight::moonLightAt(0.75f), DayNight::moonLightAt(0.25f), 1e-5f) << "waxing and waning alike";
+    EXPECT_GT(DayNight::moonLightAt(0.0f), 0.0f);
+    EXPECT_LT(DayNight::moonLightAt(0.0f), 0.1f);
+    EXPECT_NEAR(DayNight::moonLightAt(1.5f), 1.0f, 1e-5f) << "phases wrap round";
+    float prev = DayNight::moonLightAt(0.0f);
+    for (int i = 1; i <= 50; ++i) { // brighter all the way from new to full
+        const float now = DayNight::moonLightAt(float(i) / 100.0f);
+        EXPECT_GT(now, prev) << i;
+        prev = now;
+    }
+
+    DayNight d;
+    auto key = [&d] { return d.lookAt(0.0f).keyIntensity; };
+    auto zenith = [&d] { return d.lookAt(0.0f).sky.zenith.b; };
+    const float fullKey = key(), fullSky = zenith();
+    d.moonPhase = 0.25f;
+    EXPECT_NEAR(key(), fullKey * DayNight::moonLightAt(0.25f), 1e-5f) << "a half moon lights less";
+    EXPECT_LT(zenith(), fullSky);
+    d.moonPhase = 0.0f;
+    const float newKey = key(), newSky = zenith();
+    EXPECT_LT(newKey, fullKey * 0.1f);
+    EXPECT_GT(fullSky, newSky * 2.0f) << "a full moon's sky is clearly bluer than a moonless one";
+    d.moonPhase = 0.5f;
+
+    // The game's scales: 0 takes it away, 2 doubles it.
+    d.moonLight = 0.0f;
+    EXPECT_EQ(key(), 0.0f);
+    d.moonLight = 2.0f;
+    EXPECT_NEAR(key(), fullKey * 2.0f, 1e-5f);
+    d.moonLight = 1.0f;
+    d.moonSky = 0.0f;
+    const float bare = zenith(); // the night sky without the moon's glow
+    EXPECT_LT(bare, newSky) << "even a new moon's starlight adds a little";
+    EXPECT_NEAR(fullSky - bare, 0.072f, 1e-3f) << "a full moon's glow at midnight";
+    d.moonSky = 1.0f;
+
+    // Clouds in front of the moon dim the sky's glow (the weather dims lights[0] itself).
+    d.cloudCover = 1.0f;
+    EXPECT_LT(zenith(), fullSky);
+    EXPECT_NEAR(zenith() - bare, (fullSky - bare) * 0.25f, 1e-4f) << "overcast: a quarter of the glow is left";
+    EXPECT_FLOAT_EQ(key(), fullKey) << "the key light is the weather's to dim (WeatherType::sunlight), not twice";
+    d.cloudCover = 0.0f;
+
+    // By day none of it changes anything: the sun's light and sky are the same at any phase or scale.
+    const DayNight::Look noon = d.lookAt(12.0f);
+    d.moonPhase = 0.0f;
+    d.moonLight = 3.0f;
+    d.moonSky = 3.0f;
+    EXPECT_EQ(d.lookAt(12.0f).keyIntensity, noon.keyIntensity);
+    EXPECT_EQ(d.lookAt(12.0f).sky.zenith, noon.sky.zenith);
+}
+
+TEST(ScriptClock, LuaSetsTheMoonlight) {
+    kke::ScriptVM vm;
+    kke::ScriptClock sc(nullptr);
+    sc.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(clock.moonLight() == 1 and clock.moonSky() == 1)
+        assert(clock.moonLight(1.5) == 1.5)
+        assert(clock.moonSky(0.25) == 0.25)
+        assert(clock.moonLight(9) == 3, "clamped to 3")
+        assert(clock.moonSky(-1) == 0, "and to 0")
+    )", "moon.lua")) << lastError(vm);
+    EXPECT_FLOAT_EQ(sc.clock().moonLight, 3.0f);
+    EXPECT_FLOAT_EQ(sc.clock().moonSky, 0.0f);
 }
 
 TEST(DayNight, ClockSyncRoundTripsAndClientsFollow) {

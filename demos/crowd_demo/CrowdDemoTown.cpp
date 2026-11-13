@@ -258,6 +258,30 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
     }
 }
 
+// A street lamp of plain shapes, for towns without POLYGON City's pole (SM_Prop_LightPole_Base_01): the
+// same height and reach, in the pole's own frame (its foot at the origin, the arm along +z), so the
+// light and the bulb (TownLayout's kStreetBulb, 6.15 m up and 2.05 m out) hang under its head.
+kke::ModelModule::ModelId CrowdDemoModule::lampPoleModel() {
+    const std::string key = "crowd_lamp_pole";
+    if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
+    kke::ModelData d;
+    d.materials.resize(1);
+    d.materials[0].baseColor = glm::vec3(0.16f, 0.17f, 0.18f); // painted iron
+    d.materials[0].roughness = 0.55f;
+    d.materials[0].metallic = 0.6f;
+    d.meshes.resize(1);
+    kke::ModelMesh& m = d.meshes[0];
+    addBox(m, { -0.17f, 0.0f, -0.17f }, { 0.17f, 0.55f, 0.17f });  // the foot
+    addBox(m, { -0.07f, 0.55f, -0.07f }, { 0.07f, 6.40f, 0.07f }); // the post
+    addBox(m, { -0.045f, 6.30f, 0.0f }, { 0.045f, 6.39f, 1.90f }); // the arm
+    addBox(m, { -0.20f, 6.28f, 1.78f }, { 0.20f, 6.40f, 2.32f });  // the head; the bulb glows under it
+    d.boundsMin = glm::vec3(-0.20f, 0.0f, -0.17f);
+    d.boundsMax = glm::vec3(0.20f, 6.40f, 2.32f);
+    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+    m_modelIds[key] = id;
+    return id;
+}
+
 void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
     dropLamps();
     kke::Lighting& lighting = m_app->lighting();
@@ -270,16 +294,17 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
             kke::ModelData d;
             d.materials.resize(1);
             d.materials[0].baseColor = glm::vec3(1.0f, 0.9f, 0.7f);
-            d.materials[0].emissive = glm::vec3(4.0f, 3.1f, 2.0f);
+            d.materials[0].emissive = glm::vec3(6.0f, 4.6f, 3.0f);
             d.meshes.resize(1);
-            addBox(d.meshes[0], glm::vec3(-0.22f, -0.06f, -0.12f), glm::vec3(0.22f, 0.0f, 0.12f));
-            d.boundsMin = glm::vec3(-0.22f, -0.06f, -0.12f);
-            d.boundsMax = glm::vec3(0.22f, 0.0f, 0.12f);
+            addBox(d.meshes[0], glm::vec3(-0.17f, -0.09f, -0.22f), glm::vec3(0.17f, 0.0f, 0.22f)); // the lens under the head
+            d.boundsMin = glm::vec3(-0.17f, -0.09f, -0.22f);
+            d.boundsMax = glm::vec3(0.17f, 0.0f, 0.22f);
             bulbModel = m_models->add(std::move(d), key);
             m_modelIds[key] = bulbModel;
         }
     }
     m_lampFirst = lighting.manyLights.size();
+    m_lampPoles = 0;
     for (const TownLamp& tl : m_layout.lamps) {
         if (lighting.manyLights.size() >= kke::Lighting::kMaxManyLights) {
             kke::log::get(name())->warn("lights: {} of {} placed (the engine's many-lights limit)", m_lamps.size(), m_layout.lamps.size());
@@ -293,6 +318,13 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
         if (tl.kind == TownLamp::Kind::Street && tl.piece >= 0 && static_cast<size_t>(tl.piece) < pieceAt.size()) {
             l.pos = glm::vec3(pieceAt[static_cast<size_t>(tl.piece)] * glm::vec4(tl.pos, 1.0f));
             const float yaw = glm::radians(m_layout.pieces[static_cast<size_t>(tl.piece)].yaw);
+            const bool fromPack = static_cast<size_t>(tl.piece) < m_pieceSpawned.size() && m_pieceSpawned[static_cast<size_t>(tl.piece)] != 0;
+            if (!fromPack) { // no pole from the pack: one of plain shapes, so the light hangs from something
+                if (const kke::ModelModule::ModelId pole = lampPoleModel()) {
+                    m_instances.push_back(m_models->spawn(pole, pieceAt[static_cast<size_t>(tl.piece)]));
+                    ++m_lampPoles;
+                }
+            }
             if (bulbModel) {
                 l.bulb = m_models->spawn(bulbModel, glm::rotate(glm::translate(glm::mat4(1.0f), l.pos + glm::vec3(0.0f, 0.12f, 0.0f)), yaw, glm::vec3(0, 1, 0)));
                 m_instances.push_back(l.bulb);
@@ -312,7 +344,8 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
         m_lamps.push_back(l);
     }
     m_lampsDirty = true;
-    kke::log::get(name())->info("lights: {} street lamps, shops and flats ({} lights in the scene)", m_lamps.size(), lighting.manyLights.size());
+    kke::log::get(name())->info("lights: {} street lamps, shops and flats ({} lights in the scene, {} poles of plain shapes)", m_lamps.size(),
+                                lighting.manyLights.size(), m_lampPoles);
 }
 
 void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
@@ -338,6 +371,8 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
 
 void CrowdDemoModule::dropLamps() {
     kke::Lighting& lighting = m_app->lighting();
+    for (int slot : m_shadowSlots) lighting.lights[static_cast<size_t>(slot)].enabled = false;
+    m_shadowSlots.clear();
     if (!m_lamps.empty() && lighting.manyLights.size() >= m_lampFirst + m_lamps.size())
         lighting.manyLights.erase(lighting.manyLights.begin() + static_cast<std::ptrdiff_t>(m_lampFirst),
                                   lighting.manyLights.begin() + static_cast<std::ptrdiff_t>(m_lampFirst + m_lamps.size()));
@@ -382,11 +417,67 @@ void CrowdDemoModule::updateLamps(float dt) {
         if (m_lampMode == 2) on = false;
         kke::Light& light = lighting.manyLights[m_lampFirst + i];
         light.enabled = on;
+        m_lamps[i].lit = on;
         light.intensity = lampLook(l.kind).intensity * m_lampBright;
         if (l.bulb) m_models->setVisible(l.bulb, on);
         lit += on ? 1 : 0;
     }
     m_lampsLit = lit;
+}
+
+// Every frame: the nearest lit street lamps (up to m_lampShadows, within 45 m) light the scene from a key
+// light slot with point shadows instead of their many-light, so people, poles and trees near the camera
+// throw shadows on the pavement. The rest stay shadowless many-lights (clustered, cheap). Each shadowed
+// lamp costs six shadow passes, only over what is within its reach (Light::shadowRange).
+void CrowdDemoModule::updateLampShadows() {
+    kke::Lighting& lighting = m_app->lighting();
+    for (int slot : m_shadowSlots) lighting.lights[static_cast<size_t>(slot)].enabled = false;
+    m_shadowSlots.clear();
+    if (lighting.manyLights.size() < m_lampFirst + m_lamps.size()) return;
+    for (size_t i = 0; i < m_lamps.size(); ++i)
+        if (m_lamps[i].shadowed) {
+            m_lamps[i].shadowed = false;
+            lighting.manyLights[m_lampFirst + i].enabled = m_lamps[i].lit;
+        }
+    if (m_lampShadows <= 0 || !lighting.shadowsEnabled) return;
+    const glm::vec3 eye = m_app->camera().position;
+    constexpr float kNear = 45.0f;
+    std::array<std::pair<float, size_t>, 4> best{};
+    size_t found = 0;
+    const size_t want = static_cast<size_t>(std::clamp(m_lampShadows, 0, 4));
+    for (size_t i = 0; i < m_lamps.size(); ++i) {
+        const Lamp& l = m_lamps[i];
+        if (!l.lit || l.kind != TownLamp::Kind::Street) continue;
+        const glm::vec3 d = l.pos - eye;
+        const float d2 = glm::dot(d, d);
+        if (d2 > kNear * kNear) continue;
+        // Keep the `want` nearest, sorted (an insertion into a list of four).
+        size_t at = std::min(found, want);
+        while (at > 0 && best[at - 1].first > d2) {
+            if (at < want) best[at] = best[at - 1];
+            --at;
+        }
+        if (at < want) {
+            best[at] = { d2, i };
+            found = std::min(found + 1, want);
+        }
+    }
+    int slot = kke::Lighting::kMaxLights - 1; // from the top down: scripts take the free ones from 2 up
+    for (size_t k = 0; k < found; ++k) {
+        while (slot >= 2 && lighting.lights[static_cast<size_t>(slot)].enabled) --slot;
+        if (slot < 2) break;
+        const size_t i = best[k].second;
+        kke::Light& many = lighting.manyLights[m_lampFirst + i];
+        kke::Light& key = lighting.lights[static_cast<size_t>(slot)];
+        key = many;
+        key.enabled = true;
+        key.castsShadows = true;
+        key.shadowRange = many.range;
+        many.enabled = false;
+        m_lamps[i].shadowed = true;
+        m_shadowSlots.push_back(slot);
+        --slot;
+    }
 }
 
 } // namespace kke_crowd

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 569,
-  "documented": 569,
+  "functions": 571,
+  "documented": 571,
   "draft": 0,
   "missing": 0
  },
@@ -4355,7 +4355,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:211"
+      "engine/src/ScriptClock.cpp:223"
      ],
      "stability": "stable"
     },
@@ -4428,6 +4428,64 @@
       "engine/src/ScriptClock.cpp:206"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:clock.moonLight",
+     "name": "moonLight",
+     "qualified": "clock.moonLight",
+     "signature": "clock.moonLight(scale?) -> scale",
+     "tip": "Reads or sets how strongly the moon lights the scene (0 none, 1 the engine's, up to 3).",
+     "doc": "The moon's light also follows its phase (a full moon is brightest) and the weather (clouds dim it). A scale, so a game can have bright fairy-tale nights or near-black ones.",
+     "params": [
+      {
+       "name": "scale",
+       "type": "number",
+       "optional": true,
+       "doc": "0..3; omit to read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "scale",
+       "type": "number",
+       "doc": "The scale now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptClock.cpp:212"
+     ],
+     "stability": "stable",
+     "example": "clock.moonLight(1.5)"
+    },
+    {
+     "id": "lua:clock.moonSky",
+     "name": "moonSky",
+     "qualified": "clock.moonSky",
+     "signature": "clock.moonSky(scale?) -> scale",
+     "tip": "Reads or sets the moonlit sky's blue glow in the shadows (0 none, 1 the engine's, to 3).",
+     "doc": "Follows the phase too, and clouds in front of the moon take most of it away.",
+     "params": [
+      {
+       "name": "scale",
+       "type": "number",
+       "optional": true,
+       "doc": "0..3; omit to read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "scale",
+       "type": "number",
+       "doc": "The scale now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptClock.cpp:218"
+     ],
+     "stability": "stable",
+     "example": "clock.moonSky(0.5)"
     },
     {
      "id": "lua:clock.pause",

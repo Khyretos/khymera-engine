@@ -138,7 +138,9 @@ million (collision on, then a million and two million with it off, and the
 two-crowds scenario), 3 s to settle and 6 s measured each, writes one row a
 run (average, 95th percentile and worst frame against the 16.7 ms a 60 fps
 frame has, GPU time, people per level, triangles, draw calls, the town's
-tick) and quits. On soucouyant it runs on Hyprland workspace 7 (a real GPU;
+tick, then the 99th percentile frame (the "1% low": 1000 / p99_ms frames a
+second), how many town lights were on and how many lamps cast shadows) and
+quits. On soucouyant it runs on Hyprland workspace 7 (a real GPU;
 Xvfb only has llvmpipe).
 
 Measured on soucouyant (RX 9070 XT, 2560x1440, the old defaults: detail

@@ -53,6 +53,9 @@ constexpr std::array<uint32_t, 8> kPlaneCounts{ 1000, 10000, 50000, 100000, 2500
 // The panel's weathers (weather.set names) and lights (assets/moods/).
 constexpr std::array<const char*, 6> kWeathers{ "clear", "partly_cloudy", "overcast", "rain", "storm", "fog" };
 constexpr std::array<const char*, 4> kLights{ "clear_day", "morning", "golden_hour", "sunset" };
+// The moon's phase (kke::DayNight::moonPhase) for the panel's Moon row and KKE_MOON.
+constexpr std::array<const char*, 4> kMoons{ "full", "half", "crescent", "new" };
+constexpr std::array<float, 4> kMoonPhases{ 0.5f, 0.25f, 0.1f, 0.0f };
 constexpr float kIslandPlain = -0.4f; // the island's plain under what is built (scripts/island.lua PLAIN)
 constexpr const char* kCityPacks[] = { "POLYGON_City_SourceFiles", "POLYGON_City" };
 constexpr float kBudgetMs = 1000.0f / 60.0f;
@@ -412,6 +415,7 @@ void CrowdDemoModule::buildTown() {
     std::vector<glm::mat4> pieceAt(m_layout.pieces.size(), glm::mat4(1.0f)); // where each piece went (the street lamps' bulbs)
     for (size_t k = 0; k < m_layout.pieces.size(); ++k)
         pieceAt[k] = glm::rotate(glm::translate(glm::mat4(1.0f), m_layout.pieces[k].pos), glm::radians(m_layout.pieces[k].yaw), glm::vec3(0, 1, 0));
+    m_pieceSpawned.assign(m_layout.pieces.size(), 0);
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
@@ -426,6 +430,7 @@ void CrowdDemoModule::buildTown() {
             if (!id) continue;
             const kke::ModelData* d = m_models->model(id);
             if (!d) continue;
+            m_pieceSpawned[k] = 1;
             // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
             const glm::vec3 size = d->boundsMax - d->boundsMin;
             glm::vec3 scale(p.scale);
@@ -949,6 +954,12 @@ void CrowdDemoModule::init(kke::Application& app) {
             if (kLifeSpeeds[i] <= want) m_speedChoice = static_cast<int>(i);
     }
     if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_MOON"); v && *v)
+        for (size_t i = 0; i < kMoons.size(); ++i)
+            if (std::string(v) == kMoons[i]) m_moonChoice = static_cast<int>(i);
+    if (const char* v = std::getenv("KKE_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KKE_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KKE_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(std::atoi(v), 0, 4);
     if (const char* v = std::getenv("KKE_LIFE_STATS"); v && *v) {
         m_lifeStatsFile = v;
         if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
@@ -965,8 +976,10 @@ void CrowdDemoModule::init(kke::Application& app) {
         m_bench.push_back({ Scene::Plane, 1000000u, false, 0 });
         m_bench.push_back({ Scene::Plane, 250000u, true, 1 });
         m_bench.push_back({ Scene::Plane, 2000000u, false, 0 });
+        // KKE_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
+        if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && std::atoi(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
         if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
-            std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms\n", f);
+            std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows\n", f);
             std::fclose(f);
         }
     }
@@ -1055,6 +1068,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     lifeStats();
     updateSignals();
     updateLamps(ctx.dt);
+    updateLampShadows();
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
 }
@@ -1179,9 +1193,11 @@ void CrowdDemoModule::benchStep(float dt) {
     const float avg = mean(m_benchFrames), p95 = percentile(m_benchFrames, 0.95f);
     const float mx = m_benchFrames.empty() ? 0.0f : *std::max_element(m_benchFrames.begin(), m_benchFrames.end());
     char row[512];
-    std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f\n", r.scene == Scene::Town ? "town" : "plane", r.people,
+    // p99: the 1% low (1000 / p99_ms frames a second); lights on and shadowed lamps say what the night drew.
+    const float p99 = percentile(m_benchFrames, 0.99f);
+    std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f,%.2f,%d,%zu\n", r.scene == Scene::Town ? "town" : "plane", r.people,
                   r.collide ? 1 : 0, r.scenario, m_benchFrames.size(), static_cast<double>(avg), static_cast<double>(p95), static_cast<double>(mx), static_cast<double>(avg / kBudgetMs), static_cast<double>(mean(m_benchGpu)), st.drawn[0], st.drawn[1], st.drawn[2],
-                  st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? static_cast<double>(m_tickMs) : static_cast<double>(0.0f));
+                  st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? static_cast<double>(m_tickMs) : static_cast<double>(0.0f), static_cast<double>(p99), m_lampsLit, m_shadowSlots.size());
     if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) {
         std::fputs(row, f);
         std::fclose(f);
@@ -1248,6 +1264,18 @@ void CrowdDemoModule::applyClock() {
     if (m_clockOn) {
         if (kke::ScriptClock* clock = m_scripts->clock()) clock->clock().hour = m_life.hour();
     }
+    applyNight();
+}
+
+// The panel's moon rows into the day/night clock (read every frame by its lookAt).
+void CrowdDemoModule::applyNight() {
+    if (!m_scripts) return;
+    kke::ScriptClock* clock = m_scripts->clock();
+    if (!clock) return;
+    kke::DayNight& d = clock->clock();
+    d.moonPhase = kMoonPhases[static_cast<size_t>(std::clamp(m_moonChoice, 0, static_cast<int>(kMoonPhases.size()) - 1))];
+    d.moonLight = m_moonLight;
+    d.moonSky = m_moonSky;
 }
 
 void CrowdDemoModule::followNext() {
@@ -1782,6 +1810,11 @@ void CrowdDemoModule::buildPanel() {
     life.choice("Lights", &m_lampMode, { "At night", "Always on", "Off" }, [this] { m_lampsDirty = true; });
     life.slider("Light brightness", &m_lampBright, 0.2f, 3.0f, "%.1f", [this] { m_lampsDirty = true; });
     life.text([this] { return m_lamps.empty() ? std::string() : std::to_string(m_lampsLit) + " of " + std::to_string(m_lamps.size()) + " lights on (street lamps, shops, flats)"; });
+    life.choice("Lamp shadows", &m_lampShadows, { "Off", "Nearest lamp", "2 nearest", "3 nearest", "4 nearest" });
+    life.choice("Moon", &m_moonChoice, { "Full", "Half", "Crescent", "New (starlight)" });
+    life.slider("Moonlight", &m_moonLight, 0.0f, 3.0f, "%.2f");
+    life.slider("Moonlit sky", &m_moonSky, 0.0f, 3.0f, "%.2f");
+    life.note("At night the moon lights the town (blue, from high up) and its sky fills the shadows; both follow the moon's phase, and clouds (the Weather row) dim them: a clear night with a full moon is the brightest, an overcast one much darker. The nearest street lamps cast shadows too (six shadow passes each).");
     life.button("Follow someone (next)", [this] {
         m_followAnimal = -1;
         followNext();

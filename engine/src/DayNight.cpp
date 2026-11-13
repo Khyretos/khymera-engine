@@ -39,7 +39,12 @@ constexpr std::array<float, 8> kExposure{2.2f, 1.6f, 1.35f, 1.15f, 1.05f, 1.0f, 
 constexpr std::array<float, 8> kGlow{0.6f, 0.6f, 0.9f, 1.0f, 0.9f, 0.7f, 0.6f, 0.6f};
 
 const glm::vec3 kMoonColor{0.55f, 0.65f, 1.0f};
-constexpr float kMoonIntensity = 0.4f;
+// A full moon's light. Real moonlight is about 1/400000 of the sun; games (and films shot "day for night")
+// keep it bright enough to read shapes and shadows, dark and blue enough to say "night" (with kExposure's 2.2).
+constexpr float kMoonIntensity = 0.6f;
+// The sky a full moon lights: a deep blue, brighter at the horizon (more air), that fills the shadows.
+const glm::vec3 kMoonSkyZenith{0.020f, 0.032f, 0.072f};
+const glm::vec3 kMoonSkyHorizon{0.028f, 0.038f, 0.068f};
 
 float wrap24(float h) {
     h = std::fmod(h, 24.0f);
@@ -52,6 +57,13 @@ float smooth(float a, float b, float x) {
 }
 
 } // namespace
+
+float DayNight::moonLightAt(float phase) {
+    const float lit = std::sin((phase - std::floor(phase)) * 3.14159265f); // 0 new, 1 full
+    // Falls off faster than the lit share of the disc (a half moon gives about a tenth of a full one in
+    // reality; a third here, so the quarter-moon nights still read). New moon: starlight only.
+    return 0.06f + 0.94f * lit * lit * lit;
+}
 
 float DayNight::sunElevationAt(float h) const {
     h = wrap24(h);
@@ -85,7 +97,14 @@ DayNight::Look DayNight::lookAt(float h) const {
     l.exposure = along(kAt, kExposure, e);
 
     const float sun = along(kAt, kSunIntensity, e);
-    const float moon = kMoonIntensity * smooth(-3.0f, -10.0f, e);
+    const float moonUp = smooth(-3.0f, -10.0f, e);
+    const float phaseLight = moonLightAt(moonPhase);
+    const float moon = kMoonIntensity * moonUp * phaseLight * std::clamp(moonLight, 0.0f, 3.0f);
+    // The moonlit sky: clouds in front of the moon take most of it away (their own grey is drawn over it).
+    const float glow = moonUp * phaseLight * std::clamp(moonSky, 0.0f, 3.0f) * (1.0f - 0.75f * std::clamp(cloudCover, 0.0f, 1.0f));
+    l.sky.zenith += kMoonSkyZenith * glow;
+    l.sky.horizon += kMoonSkyHorizon * glow;
+    l.sky.ground = l.sky.horizon * 0.25f;
     if (sun > 0.0f || moon <= 0.0f) {
         // A sun on the horizon would light nothing: keep it a little above for the light.
         l.keyDirection = -sunDirectionFrom(l.sunAzimuth, std::max(e, 2.0f));

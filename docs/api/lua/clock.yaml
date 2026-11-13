@@ -82,6 +82,18 @@ functions:
   doc: A game moves it day by day; numbers wrap round (1.25 is 0.25).
   params: [{name: phase, type: number, optional: true, doc: "0..1; omit to read"}]
   returns: [{name: phase, type: number, doc: "The phase now"}]
+- name: moonLight
+  tip: Reads or sets how strongly the moon lights the scene (0 none, 1 the engine's, up to 3).
+  doc: The moon's light also follows its phase (a full moon is brightest) and the weather (clouds dim it). A scale, so a game can have bright fairy-tale nights or near-black ones.
+  params: [{name: scale, type: number, optional: true, doc: "0..3; omit to read"}]
+  returns: [{name: scale, type: number, doc: "The scale now"}]
+  example: clock.moonLight(1.5)
+- name: moonSky
+  tip: Reads or sets the moonlit sky's blue glow in the shadows (0 none, 1 the engine's, to 3).
+  doc: Follows the phase too, and clouds in front of the moon take most of it away.
+  params: [{name: scale, type: number, optional: true, doc: "0..3; omit to read"}]
+  returns: [{name: scale, type: number, doc: "The scale now"}]
+  example: clock.moonSky(0.5)
 - name: dayLength
   tip: Reads or sets how many real seconds a whole day takes.
   doc: 1 to 864000 (ten real days).

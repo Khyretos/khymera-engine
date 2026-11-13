@@ -208,6 +208,18 @@ void ScriptClock::bind(ScriptVM& vm) {
         lua_pushnumber(L, static_cast<lua_Number>(m_clock.moonPhase));
         return 1;
     });
+    // clock.moonLight([scale]) -> scale: the moon's light on the scene, 0 none .. 1 the engine's .. 3 (task 133b)
+    vm.registerFunction("clock", "moonLight", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_clock.moonLight = std::clamp(float(luaL_checknumber(L, 1)), 0.0f, 3.0f);
+        lua_pushnumber(L, static_cast<lua_Number>(m_clock.moonLight));
+        return 1;
+    });
+    // clock.moonSky([scale]) -> scale: the moonlit sky's glow in the shadows, 0 none .. 1 .. 3
+    vm.registerFunction("clock", "moonSky", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_clock.moonSky = std::clamp(float(luaL_checknumber(L, 1)), 0.0f, 3.0f);
+        lua_pushnumber(L, static_cast<lua_Number>(m_clock.moonSky));
+        return 1;
+    });
     vm.registerFunction("clock", "dayLength", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_clock.dayLengthSeconds = std::clamp(float(luaL_checknumber(L, 1)), 1.0f, 864000.0f);
         lua_pushnumber(L, static_cast<lua_Number>(m_clock.dayLengthSeconds));

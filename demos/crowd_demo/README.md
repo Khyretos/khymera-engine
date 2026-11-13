@@ -27,7 +27,7 @@ round a courtyard, built wall by wall from POLYGON Shops' modular pieces
 and an awning, windows all round the flats, a floor and a ceiling in every
 room, one roofline per block. Every shop is furnished inside, the flats have
 living rooms you see through their windows, and at night the street lamps,
-the open shops and the flats light up (docs/LIVING_TOWN.md "Lights at night"). People walk the pavements, wait for green at the
+the open shops and the flats light up (docs/LIVING_TOWN.md "Lights at night"), the moon lights the streets by its phase and clouds dim it ("The night"). People walk the pavements, wait for green at the
 crossings (each light 18 s), sit on benches, wait at bus stops, look in shop
 windows, queue at the hot dog stand, watch the busker in the plaza and cheer,
 dance in the park, eat at the tables and stop to talk when they meet.
@@ -163,6 +163,9 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
 | `KKE_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
 | `KKE_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
+| `KKE_LAMP_SHADOWS=0..4` | how many of the nearest lit street lamps cast shadows (2) |
+| `KKE_MOON=full\|half\|crescent\|new` | the moon's phase at night (full) |
+| `KKE_MOON_LIGHT=<x>` / `KKE_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |
 | `KKE_TOWN_FLATS=0` | the flats without furniture |
 | `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
@@ -174,3 +177,4 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_SWITCH=<frame>` | the other scene at that frame (what the bench does between its town and plane rows) |
 | `KKE_CROWD_PANEL=0` | start with the panel hidden (videos, screenshots) |
 | `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |
+| `KKE_CROWD_BENCH_TOWN=1` | with KKE_CROWD_BENCH: only the town at 3,000 people (one row; to measure a night setting) |
