@@ -227,7 +227,7 @@ FetchContent_Declare(
     # stb has no releases: pinned to a commit so every build compiles (and
     # docs/DEPENDENCIES.md describes) the same code. No GIT_SHALLOW: a
     # shallow clone can only check out a branch or tag.
-    GIT_TAG        2c980bb59875b0d32144a71867fbdebb2f77cd20 # master, 2026-08-01
+    GIT_TAG        9600522de53973336fa033a289858a4354cbb04c # master, 2026-11-12
 )
 FetchContent_MakeAvailable(stb)
 add_library(stb INTERFACE)
