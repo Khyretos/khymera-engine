@@ -20,6 +20,7 @@
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -98,7 +99,14 @@ constexpr float kCornerSlop = 0.25f;       // thicknesses: a solid's corner this
 constexpr float kFlatContact = 0.9f;       // cos: vertices of a triangle resting on faces further apart than this straddle an edge
 constexpr float kDrawLiftMost = 0.016f;   // m: the most a triangle is lifted as drawn (awake), or kCornerLift thicknesses if more
 constexpr float kDrawLiftKeep = 0.95f;    // as drawn, a lift no longer needed sinks back to this share an update
+constexpr uint8_t kDrawLiftHold = 90;     // updates a lift is kept as it was, after it was last needed, before it sinks back
 constexpr float kCornerLift = 2.0f;        // thicknesses: the most a triangle is lifted off a solid's corner
+// As drawn, a cloth is laid onto what it rests on (restAsDrawn()).
+constexpr float kRestShown = 0.0015f;     // m: the gap left between a drawn layer and what it lies on
+constexpr float kRestReach = 1.5f;        // thicknesses: further off than this, it doesn't rest on it
+constexpr float kRestUp = 0.3f;           // cos: rests on what's under it, from about 70 degrees off level up
+constexpr float kRestFade = 0.5f;         // per edge, how much of its neighbours' a vertex resting on nothing is laid down
+constexpr float kRestFollow = 0.2f;       // share of the way to a deeper lay an update (smooth); shallower at once
 constexpr std::chrono::microseconds kCrewSpin{50}; // how long the crew's threads wait for the next phase before they sleep
 // A patch the pass moved a vertex of stays busy this many passes (about
 // two updates with sub-steps): between sub-steps, only pairs with a busy
@@ -314,6 +322,11 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     m_substeps = std::clamp(substeps, 1, 16);
     m_focus = focus;
     if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_LIFT_HOLD")) m_liftHold = *e == '1';
+    if (const char* e = std::getenv("KKE_CLOTH_REST_DRAWN")) {
+        m_restDrawn = *e != '0';
+        m_restDrawnFixed = true;
+    }
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
@@ -827,6 +840,9 @@ bool ClothSystem::positions(uint32_t id, std::vector<glm::vec3>& out) const {
     const Cloth& c = it->second;
     for (const uint32_t v : c.drawLifted)
         if (v < out.size()) out[v] += toG(com.Multiply3x3(c.drawLift[v]));
+    // Laid onto what it rests on (restAsDrawn()).
+    if (c.drawRest.size() == out.size())
+        for (size_t i = 0; i < out.size(); ++i) out[i] += c.drawRest[i];
     return true;
 }
 
@@ -842,6 +858,10 @@ void ClothSystem::setJoints(uint32_t id, const std::vector<glm::mat4>& joints, b
     std::vector<JPH::Mat44> rel(c.bindPose.size(), JPH::Mat44::sIdentity());
     for (size_t j = 0; j < rel.size(); ++j) rel[j] = toJ(toCom * joints[std::min(j, joints.size() - 1)]);
     softOf(b)->SkinVertices(com, rel.data(), uint32_t(rel.size()), hard, m_temp);
+    // (For skinBetween(): from where they were to where they are now.)
+    c.jointsWere = c.jointsNow.size() == joints.size() && !hard ? c.jointsNow : joints;
+    c.jointsNow = joints;
+    c.jointsMoved = true;
     if (c.hair && c.hairMotion <= 0.0f) return; // solid hair stays asleep: nothing to simulate
     if (!b.IsActive()) {
         lock.ReleaseLock();
@@ -864,6 +884,7 @@ void ClothSystem::setProtection(uint32_t id, ClothProtection level) {
     JPH::SoftBodyMotionProperties* mp = softOf(lock.GetBody());
     mp->SetVertexRadius(level == ClothProtection::Off ? 0.0f : c.thickness);
     lock.GetBody().SetAllowSleeping(level != ClothProtection::Full);
+    if (level != ClothProtection::Full) c.drawRest.clear(); // laid down by the pass, only under Full
 }
 
 ClothProtection ClothSystem::protection(uint32_t id) const {
@@ -875,6 +896,7 @@ void ClothSystem::reset(uint32_t id) {
     auto it = m_cloths.find(id);
     if (it == m_cloths.end()) return;
     Cloth& c = it->second;
+    c.drawRest.clear(); // back in the air: nothing to lie on
     {
         JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), c.body);
         if (!lock.Succeeded()) return;
@@ -2269,6 +2291,9 @@ void ClothSystem::OnSoftBodyContactAdded(const JPH::Body& softBody, const JPH::S
         if (manifold.HasContact(verts[i])) {
             // (The contact normal points into the cloth's side; the face's out of the solid is the other way.)
             c.solidNormal[i] = toG(com.Multiply3x3(-manifold.GetContactNormal(verts[i])));
+            const JPH::RVec3 at = com * manifold.GetLocalContactPoint(verts[i]);
+            c.solidAt.resize(verts.size());
+            c.solidAt[i] = glm::vec3(float(at.GetX()), float(at.GetY()), float(at.GetZ()));
             c.touchedSolid = true;
         }
 }
@@ -2282,6 +2307,8 @@ void ClothSystem::OnStep(const JPH::PhysicsStepListenerContext& ctx) {
     m_dt = std::max(ctx.mDeltaTime, 1e-5f);
     // Jolt holds every body lock during a step listener: no locking here.
     const JPH::BodyLockInterfaceNoLock& locks = m_system.GetBodyLockInterfaceNoLock();
+    skinBetween(locks);
+    ++m_collisionStep;
     if (!m_protectedAfterStep) protectAll(locks);
     m_protectedAfterStep = false;
     {
@@ -2306,6 +2333,52 @@ void ClothSystem::OnStep(const JPH::PhysicsStepListenerContext& ctx) {
     m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
 
+// A skinned cloth (a cape) with sub-steps: Jolt moves the skinned
+// positions from where they were to where setJoints() put them over one
+// collision step's solver iterations. With sub-steps that is one iteration
+// in the first of the update's collision steps: the whole update's move
+// (5 cm for a runner) in a sixth of it, and the cape's pinned top and the
+// vertices at their max distance were given six times the speed. The cape
+// was flung (19 cm in a frame) each time the sub-steps came on (Kees's
+// look check 2026-11-13: "The cape twitches often"). Each collision step
+// is skinned its share of the way instead, as one step does it.
+void ClothSystem::skinBetween(const JPH::BodyLockInterface& locks) {
+    if (m_sub <= 1) return;
+    const int k = m_collisionStep;
+    if (k >= m_sub) return;
+    auto pose = [](const glm::mat4& a, const glm::mat4& b, float t) {
+        // Rotation slerped, translation and scale blended.
+        const glm::vec3 sa(glm::length(glm::vec3(a[0])), glm::length(glm::vec3(a[1])), glm::length(glm::vec3(a[2])));
+        const glm::vec3 sb(glm::length(glm::vec3(b[0])), glm::length(glm::vec3(b[1])), glm::length(glm::vec3(b[2])));
+        const glm::mat3 ra(glm::vec3(a[0]) / sa.x, glm::vec3(a[1]) / sa.y, glm::vec3(a[2]) / sa.z);
+        const glm::mat3 rb(glm::vec3(b[0]) / sb.x, glm::vec3(b[1]) / sb.y, glm::vec3(b[2]) / sb.z);
+        const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::quat_cast(ra), glm::quat_cast(rb), t));
+        const glm::vec3 s = glm::mix(sa, sb, t);
+        glm::mat4 m(1.0f);
+        for (int i = 0; i < 3; ++i) m[i] = glm::vec4(r[i] * s[i], 0.0f);
+        m[3] = glm::vec4(glm::mix(glm::vec3(a[3]), glm::vec3(b[3]), t), 1.0f);
+        return m;
+    };
+    for (auto& [id, c] : m_cloths) {
+        if (!c.skinned || !c.jointsMoved || c.jointsNow.empty() || c.jointsWere.size() != c.jointsNow.size()) continue;
+        JPH::Body* body = locks.TryGetBody(c.body);
+        if (!body || !body->IsActive()) continue;
+        const JPH::RMat44 com = body->GetCenterOfMassTransform();
+        const glm::mat4 toCom = glm::inverse(toG(com));
+        std::vector<JPH::Mat44> rel(c.bindPose.size(), JPH::Mat44::sIdentity());
+        auto skin = [&](float t) {
+            for (size_t j = 0; j < rel.size(); ++j) {
+                const size_t at = std::min(j, c.jointsNow.size() - 1);
+                rel[j] = toJ(toCom * pose(c.jointsWere[at], c.jointsNow[at], t));
+            }
+            softOf(*body)->SkinVertices(com, rel.data(), uint32_t(rel.size()), false, m_skinTemp);
+        };
+        // (Each call starts from the last one's: the first from where they were.)
+        if (k == 0) skin(0.0f);
+        skin(float(k + 1) / float(m_sub));
+    }
+}
+
 bool ClothSystem::anyAwake() const {
     const JPH::BodyInterface& bodies = m_system.GetBodyInterface();
     return std::any_of(m_cloths.begin(), m_cloths.end(), [&](const auto& c) { return bodies.IsActive(c.second.body); });
@@ -2313,6 +2386,7 @@ bool ClothSystem::anyAwake() const {
 
 int ClothSystem::beginStep() {
     m_stepMs = 0.0;
+    m_collisionStep = 0;
     m_parts = {};
     m_passes = 0;
     m_undid = false;
@@ -2356,6 +2430,13 @@ int ClothSystem::beginStep() {
     return m_sub;
 }
 
+void ClothSystem::setRestDrawn(bool on) {
+    if (m_restDrawnFixed) return;
+    m_restDrawn = on;
+    if (!on)
+        for (auto& [id, c] : m_cloths) c.drawRest.clear();
+}
+
 void ClothSystem::setSubsteps(int n) { m_substeps = std::clamp(n, 1, 16); } // the next update picks it up
 
 void ClothSystem::setRestSubsteps(int n) {
@@ -2383,9 +2464,11 @@ void ClothSystem::endStep() {
         // the solid). A cloth to a thread.
         m_lifting.clear();
         for (auto& [id, c] : m_cloths) {
-            clearDrawLift(c);
+            JPH::Body* body = locks.TryGetBody(c.body);
+            const bool awake = body && body->IsActive();
+            clearDrawLift(c, awake, m_liftHold);
             if (c.level == ClothProtection::Off || !c.touchedSolid || c.tris.empty()) continue;
-            if (JPH::Body* body = locks.TryGetBody(c.body); body && body->IsActive()) m_lifting.push_back({ &c, body });
+            if (awake) m_lifting.push_back({ &c, body });
         }
         m_passes += uint32_t(m_lifting.size());
         {
@@ -2395,6 +2478,10 @@ void ClothSystem::endStep() {
             }, 1);
         }
         protectAll(locks);
+        {
+            KKE_CLOTH_PART(corners);
+            restAsDrawn();
+        }
         m_between = false;
         m_protectedAfterStep = true;
         // Once nothing touches anything (a sheet thrown up again, a cape
@@ -2424,6 +2511,7 @@ void ClothSystem::endStep() {
         m_calm = m_undid ? 0u : !m_touched ? std::max(m_calm, m_calmNeeded) : std::min(m_calm + 1u, 1u << 20);
         m_stepMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
+    for (auto& [id, c] : m_cloths) c.jointsMoved = false;
     m_lastMs = m_stepMs;
     m_lastPasses = m_passes;
     m_parts.substeps = uint32_t(m_sub);
@@ -2886,13 +2974,25 @@ void ClothSystem::heatPatches(Cloth& c) {
 // and lifted off the deepest one. Once, as the cloth goes to sleep: the
 // solver pulls it back taut over the edge every update, and lifted every
 // update it loses its grip and creeps off the solid.
-void ClothSystem::clearDrawLift(Cloth& c) {
+void ClothSystem::clearDrawLift(Cloth& c, bool awake, bool hold) {
     // Not off at once: a vertex on a table's edge is lifted one update and
     // not the next, and drawn so it flickers up and down a centimetre. It
     // rises at once (a solid must never show through) and sinks back
-    // slowly.
+    // slowly. And not even slowly at first: lying still on a table, a
+    // corner triangle is found needing its lift every 10 to 40 updates,
+    // and sinking back in between it rose 13 mm at once, again and again:
+    // the table cloth's edges bubbled up and slowly down (Kees's look check
+    // 2026-11-13). Kept for kDrawLiftHold updates after it was last needed,
+    // then it sinks. Asleep, it stays as it is (nothing moves).
+    if (!awake && hold) return;
+    if (c.drawLiftHold.size() != c.drawLift.size()) c.drawLiftHold.assign(c.drawLift.size(), 0);
     size_t keep = 0;
     for (const uint32_t v : c.drawLifted) {
+        if (c.drawLiftHold[v] > 0) {
+            --c.drawLiftHold[v];
+            c.drawLifted[keep++] = v;
+            continue;
+        }
         c.drawLift[v] *= kDrawLiftKeep;
         if (c.drawLift[v].LengthSq() < 1e-8f) c.drawLift[v] = JPH::Vec3::sZero();
         else c.drawLifted[keep++] = v;
@@ -3064,11 +3164,21 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
     }
     if (drawOnly) {
         c.drawLift.resize(verts.size(), JPH::Vec3::sZero());
+        c.drawLiftHold.resize(verts.size(), 0);
         for (const uint32_t v : c.cornerLifted) {
             // The more of now and what's left of before (clearDrawLift()).
             JPH::Vec3& shown = c.drawLift[v];
             if (shown.IsNearZero()) c.drawLifted.push_back(v);
-            if (c.cornerLift[v].LengthSq() > shown.LengthSq()) shown = c.cornerLift[v];
+            // (Along the way it needs now at least as far as it needs: a
+            // lift kept from before may point another way.)
+            const float need = c.cornerLift[v].Length();
+            if (!m_liftHold) {
+                if (c.cornerLift[v].LengthSq() > shown.LengthSq()) shown = c.cornerLift[v];
+            } else if (need > 0.0f) {
+                const JPH::Vec3 out = c.cornerLift[v] / need;
+                shown += out * std::max(0.0f, need - shown.Dot(out));
+            }
+            c.drawLiftHold[v] = m_liftHold ? kDrawLiftHold : 0;
             c.cornerLift[v] = JPH::Vec3::sZero();
         }
         c.cornerLifted.clear();
@@ -3079,11 +3189,186 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
         const JPH::Vec3 up = c.cornerLift[v];
         x.mPosition += up;
         const JPH::Vec3 out = up.Normalized();
+        // Lifted for good as it goes to sleep: drawn where it was (the
+        // drawn lift already kept it off the solid). Drawn lifted again
+        // on top, a table cloth's edge jumped up 1 to 2 cm as it fell
+        // asleep, and then sank back for a second.
+        if (m_liftHold) {
+            c.drawLift.resize(verts.size(), JPH::Vec3::sZero());
+            if (c.drawLift[v].IsNearZero()) c.drawLifted.push_back(v);
+            c.drawLift[v] -= up;
+        }
         const float into = x.mVelocity.Dot(out);
         if (into < 0.0f) x.mVelocity -= out * into;
         c.cornerLift[v] = JPH::Vec3::sZero();
     }
     c.cornerLifted.clear();
+}
+
+// As drawn, each awake cloth laid onto what it rests on. A vertex is a
+// ball of the cloth's thickness: it rests that far off a solid, and a
+// layer rests the thicker one's thickness off another (a silk sheet 16 mm
+// over a wool blanket), so that what's simulated keeps clear. But a cloth
+// is drawn as a sheet with no thickness, and the gap shows as daylight
+// between the layers (Kees's look check 2026-11-13: "you can see
+// physical space between them"). Drawn, each vertex resting on something
+// (a solid, or a triangle under it) is moved down to kRestShown over it,
+// plus however far that is moved down itself, so a stack lies on itself
+// all the way down. Vertices resting on nothing take a fading share of
+// their neighbours' (an edge hanging over the side follows the top in a
+// smooth bend, not a step), and a vertex under a triangle keeps the
+// triangle kRestShown above it as drawn. Only what's drawn changes: the
+// simulation, and every gap it keeps, stays as it was. TRIAL, off by
+// default (Settings::clothRestDrawn): where layers fold over each other
+// the drawn ones still cross (a bed: 522 edges), which a vertex-triangle
+// rule alone can't see. The cloth round near the end of the plan takes it
+// further (docs/CLOTH.md).
+void ClothSystem::restAsDrawn() {
+    const size_t na = m_active.size();
+    if (na == 0 || !m_restDrawn) return;
+    // Per vertex: what it rests on. dist < 0: kept as simulated (lifted off
+    // a solid's corner as drawn); FLT_MAX: nothing; pair < 0: a solid.
+    struct Rest {
+        float dist = FLT_MAX;
+        int32_t pair = -1;
+        glm::vec3 n{ 0.0f };
+    };
+    thread_local std::vector<std::vector<Rest>> rests;
+    thread_local std::vector<std::vector<glm::vec3>> target;
+    thread_local std::vector<uint32_t> under;
+    rests.resize(na);
+    target.resize(na);
+    bool any = false;
+    for (size_t ci = 0; ci < na; ++ci) {
+        Cloth& c = *m_active[ci];
+        rests[ci].clear();
+        target[ci].clear();
+        if (!c.stepBody || c.hair || c.tris.empty()) continue;
+        any = true;
+        const size_t n = c.pos.size();
+        rests[ci].assign(n, Rest{});
+        target[ci].assign(n, glm::vec3(0.0f));
+        if (c.drawRest.size() != n) c.drawRest.assign(n, glm::vec3(0.0f));
+        const bool lifted = c.drawLift.size() == n;
+        for (size_t v = 0; v < n; ++v)
+            if (c.invMass[v] <= 0.0f || (lifted && !c.drawLift[v].IsNearZero())) rests[ci][v].dist = -1.0f;
+        if (!c.touchedSolid || c.solidAt.size() != n || c.solidNormal.size() != n) continue;
+        for (size_t v = 0; v < n; ++v) {
+            const glm::vec3& nrm = c.solidNormal[v];
+            if (rests[ci][v].dist < 0.0f || nrm.y < kRestUp) continue; // (lying on it, not against its side)
+            const float d = glm::dot(c.pos[v] - c.solidAt[v], nrm);
+            if (d > 0.0f && d < kRestReach * c.thickness) rests[ci][v] = { d, -1, nrm };
+        }
+    }
+    if (!any) return;
+    // On cloth: the nearest triangle under it (the pass's pairs).
+    under.clear();
+    auto corners = [&](const VtPair& pr, glm::vec3& a, glm::vec3& b, glm::vec3& d) -> const uint32_t* {
+        const Cloth& o = *m_active[m_triCloth[pr.tri]];
+        const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
+        a = o.pos[t[0]];
+        b = o.pos[t[1]];
+        d = o.pos[t[2]];
+        return t;
+    };
+    for (uint32_t i = 0; i < m_vtPairs.size(); ++i) {
+        const VtPair& pr = m_vtPairs[i];
+        const uint32_t oi = m_triCloth[pr.tri];
+        if (rests[pr.cloth].empty() && rests[oi].empty()) continue;
+        const Cloth& c = *m_active[pr.cloth];
+        const Cloth& o = *m_active[oi];
+        if (c.hair || o.hair) continue;
+        glm::vec3 a, b, d;
+        corners(pr, a, b, d);
+        glm::vec3 nrm = glm::cross(b - a, d - a);
+        const float len = glm::length(nrm);
+        if (len < 1e-12f) continue;
+        nrm /= len;
+        const glm::vec3& p = c.pos[pr.vertex];
+        float s = glm::dot(p - a, nrm);
+        if (s < 0.0f) {
+            s = -s;
+            nrm = -nrm; // from the triangle to the vertex
+        }
+        if (s > kRestReach * std::max(c.thickness, o.thickness) || !inside(barycentric(p, a, b, d), 0.0f)) continue;
+        if (nrm.y >= kRestUp) {
+            if (rests[pr.cloth].empty()) continue;
+            Rest& r = rests[pr.cloth][pr.vertex];
+            if (r.dist >= 0.0f && s < r.dist) r = { s, int32_t(i), nrm };
+        } else if (nrm.y <= -kRestUp) {
+            under.push_back(i);
+        }
+    }
+    auto shown = [&](size_t ci, uint32_t v) {
+        if (!target[ci].empty()) return target[ci][v];
+        const Cloth& o = *m_active[ci];
+        return o.drawRest.size() == o.pos.size() ? o.drawRest[v] : glm::vec3(0.0f);
+    };
+    // Down to kRestShown over it, and down with it (three times: a stack
+    // of three layers on a mattress is laid all the way down).
+    for (int sweep = 0; sweep < 3; ++sweep)
+        for (size_t ci = 0; ci < na; ++ci)
+            for (size_t v = 0; v < target[ci].size(); ++v) {
+                const Rest& r = rests[ci][v];
+                if (r.dist < 0.0f || r.dist == FLT_MAX) continue;
+                glm::vec3 below(0.0f);
+                if (r.pair >= 0) {
+                    const VtPair& pr = m_vtPairs[size_t(r.pair)];
+                    glm::vec3 a, b, d;
+                    const uint32_t* t = corners(pr, a, b, d);
+                    glm::vec3 bc = glm::clamp(barycentric(m_active[ci]->pos[v], a, b, d), glm::vec3(0.0f), glm::vec3(1.0f));
+                    bc /= std::max(bc.x + bc.y + bc.z, 1e-6f);
+                    const size_t oi = m_triCloth[pr.tri];
+                    below = bc.x * shown(oi, t[0]) + bc.y * shown(oi, t[1]) + bc.z * shown(oi, t[2]);
+                }
+                target[ci][v] = below - r.n * std::max(0.0f, r.dist - kRestShown);
+            }
+    // Resting on nothing: a fading share of its neighbours'.
+    for (int sweep = 0; sweep < 3; ++sweep)
+        for (size_t ci = 0; ci < na; ++ci) {
+            const Cloth& c = *m_active[ci];
+            if (c.ringStart.size() != target[ci].size() + 1) continue;
+            for (size_t v = 0; v < target[ci].size(); ++v) {
+                if (rests[ci][v].dist != FLT_MAX) continue;
+                glm::vec3 sum(0.0f);
+                const uint32_t from = c.ringStart[v], to = c.ringStart[v + 1];
+                for (uint32_t k = from; k < to; ++k) sum += target[ci][c.ring[k]];
+                target[ci][v] = to > from ? sum * (kRestFade / float(to - from)) : glm::vec3(0.0f);
+            }
+        }
+    // Never down through what's under it: a vertex under a triangle keeps
+    // it kRestShown above, as drawn (the triangle laid down less).
+    for (const uint32_t i : under) {
+        const VtPair& pr = m_vtPairs[i];
+        const size_t oi = m_triCloth[pr.tri];
+        if (target[oi].empty()) continue;
+        glm::vec3 a, b, d;
+        const uint32_t* t = corners(pr, a, b, d);
+        const glm::vec3& p = m_active[pr.cloth]->pos[pr.vertex];
+        glm::vec3 up = glm::normalize(glm::cross(b - a, d - a));
+        float s = glm::dot(a - p, up);
+        if (s < 0.0f) {
+            s = -s;
+            up = -up; // from the vertex up to the triangle
+        }
+        glm::vec3 bc = glm::clamp(barycentric(p, a, b, d), glm::vec3(0.0f), glm::vec3(1.0f));
+        bc /= std::max(bc.x + bc.y + bc.z, 1e-6f);
+        const glm::vec3 over = bc.x * target[oi][t[0]] + bc.y * target[oi][t[1]] + bc.z * target[oi][t[2]];
+        const float gap = s + glm::dot(over - shown(pr.cloth, pr.vertex), up);
+        if (gap >= kRestShown) continue;
+        for (int k = 0; k < 3; ++k) target[oi][t[k]] += up * (kRestShown - gap);
+    }
+    // Deeper a little at a time (no visible drop as it lands); shallower at
+    // once (it never shows through what's under it).
+    for (size_t ci = 0; ci < na; ++ci) {
+        Cloth& c = *m_active[ci];
+        for (size_t v = 0; v < target[ci].size(); ++v) {
+            glm::vec3& now = c.drawRest[v];
+            const glm::vec3& to = target[ci][v];
+            if (glm::dot(to, to) < glm::dot(now, now)) now = to;
+            else now += (to - now) * kRestFollow;
+        }
+    }
 }
 
 // Once an update, after the pass: has it stayed put long enough?

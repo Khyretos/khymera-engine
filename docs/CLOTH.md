@@ -401,6 +401,40 @@ Moving them costs a few microseconds a step. `BodyProxyOptions::inset`
 shrinks them, so a tight garment can touch the skin without being pushed
 off it.
 
+### Skinned cloth with sub-steps (task 134)
+
+Jolt moves a skinned cloth's skinned positions (a cape's collar, the
+vertices at their max distance) from where they were to where
+`setClothJoints` put them over one collision step's solver iterations.
+With sub-steps on (layers being kept apart) that was all of it in the
+first of six collision steps, at one iteration each: a whole update's
+body motion in a sixth of the time, six times the speed, and the cape
+was flung 19 to 25 cm in a frame each time the sub-steps came on (it
+touched itself or the curtain). Kees saw it as "the cape twitches
+often". `ClothSystem::skinBetween` now skins each collision step its
+share of the way (rotation slerped). Measured on what is drawn, in the
+torso's frame (`ClothLook.TheCapeDoesNotTwitch`, 20 s): the largest jump
+in one frame 252 mm before, 97 mm now; p99 220 mm, now 65 mm. What is
+left is the hem's corner snapping like a flag's, about once a lap.
+
+### Trials left off (task 134)
+
+Two look fixes work on their own scene and are kept as switches, off,
+for the cloth round near the end of the plan:
+
+- `KKE_CLOTH_LIFT_HOLD=1`: a drawn lift off a table's edge is kept 90
+  updates after it was last needed, and kept as the cloth falls asleep.
+  Without it a tablecloth's edge rises 13 mm at once every 10 to 40
+  frames and sinks back slowly ("bubbles up and down"), and jumps 1 to
+  2 cm as it falls asleep. With it nothing moves more than 0.3 mm a
+  frame after the landing (`ClothLook.DISABLED_TheTableclothsSettleCalmly`),
+  but `Cloth.AwakeInWindNoTableEdgeShowsThrough` gets one more triangle
+  with the edge through it (4, limit 3).
+- `Settings::clothRestDrawn` / `KKE_CLOTH_REST_DRAWN=1`: drawn layers laid
+  onto what they rest on (bed gaps 16, 13 and 7 mm become 1.5 mm, the
+  simulation unchanged), but where layers fold the drawn ones cross
+  (a bed: 522 edges through).
+
 ### The bed: landings and solid edges
 
 Two last kinds of clipping showed on the demo's bed (wool blanket, silk
