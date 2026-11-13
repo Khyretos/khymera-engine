@@ -68,6 +68,8 @@ private:
         bool upload = false;                       // verts (and smoothed.indices or idx) ready to upload
         std::vector<glm::vec3> builtPos;           // the positions its drawn mesh was last built from,
         int builtSmooth = 0;                       // and at which smoothness (0: not yet)
+        std::vector<uint32_t> border;              // kke::clothBorder of smoothed.indices (drawn with thickness), and the index count it is for
+        size_t borderOf = 0;
     };
     struct Solid {
         std::unique_ptr<kke::DynamicMeshRenderer> mesh;
@@ -98,7 +100,8 @@ private:
         std::unique_ptr<kke::DynamicMeshRenderer> mesh; // bind pose; drawn with now * inverse(bind)
     };
 
-    void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx) const;
+    void drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs, const std::vector<uint32_t>& idx,
+                    bool shell) const;
     void buildSurface(Piece& p) const;
     void logCost(float dt);
     // KKE_CLOTH_CHECKSUM=N: every N steps, a hash of every cloth and hair
@@ -152,6 +155,7 @@ private:
     int m_clothSubsteps = 6;                     // RigidWorld::setClothSubsteps
     int m_clothRestSubsteps = 0;                 // RigidWorld::setClothRestSubsteps (0: off)
     int m_clothSmooth = 2;                       // drawn: each triangle as n x n (kke::clothSmooth; 1 = as simulated, KKE_CLOTH_SMOOTH)
+    bool m_clothShell = true;                    // sheets drawn with their thickness (kke::clothShell; KKE_CLOTH_SHELL=0: as a surface)
     std::unique_ptr<kke::TaskPool> m_pool;
     std::vector<Piece*> m_surfaces;              // this frame's sheets and garments, updateMeshes() scratch       // smooths the cloths' drawn meshes in parallel
     float m_costLogTimer = 0.0f;                 // the Cost lines to the console every few seconds

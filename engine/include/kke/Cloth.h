@@ -159,6 +159,7 @@ struct ClothStats {
     uint32_t crossingsUndone = 0;    // vertices that had crossed a triangle and were put back
     uint32_t untangled = 0;          // vertices found poked through on their own and put back to their neighbours' side
     uint32_t solidCorners = 0;       // triangles lifted off a solid's corner or edge poking through them
+    uint32_t failSafe = 0;           // vertices the fail-safe put back where they were, last step (crossings the passes couldn't undo)
 };
 
 // Where one physics update's cloth and hair time went (RigidWorld::
@@ -199,5 +200,26 @@ struct ClothDrawMesh {
 };
 void clothSmooth(const std::vector<glm::vec3>& positions, const std::vector<glm::vec3>& normals, const std::vector<glm::vec2>& uvs,
                  const std::vector<uint32_t>& indices, int level, ClothDrawMesh& out);
+
+// Drawn with its thickness (task 134b). The solver keeps layers a share of
+// their thickness apart (the narrow phase's rest band: 0.8 of the thicker
+// one), so a sheet drawn as a surface with no thickness shows that as
+// daylight between layers (a bed's blanket, sheet and throw), and a table's
+// edge just under it can show through. Drawn instead as a thin slab, its
+// front kClothShellShare x thickness out along the normals and its back as
+// far in, with the open border closed by a strip: two layers' slabs never
+// meet (each point moves at most its own share, and the shares of two
+// layers add up to at most the gap the solver keeps), and the gap left is
+// only the leftover. Changes nothing simulated.
+//
+// clothBorder: the edges used by one triangle only, in the triangle's own
+// direction (pairs of vertices); vertices at exactly the same place count as
+// one (clothSmooth's output). The same for every frame of one mesh: keep it. clothShell: `m` (positions, normals, uvs,
+// indices) made a slab in place: vertices doubled (the back's after the
+// front's, normals turned over), the back's triangles turned round, the
+// border closed. Normals must be unit length.
+constexpr float kClothShellShare = 0.4f;
+void clothBorder(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<uint32_t>& border);
+void clothShell(ClothDrawMesh& m, float offset, const std::vector<uint32_t>& border);
 
 } // namespace kke

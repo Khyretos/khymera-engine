@@ -5,7 +5,9 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <cstring>
 #include <map>
+#include <unordered_map>
 #include <tuple>
 #include <cmath>
 
@@ -211,6 +213,84 @@ void clothSmooth(const std::vector<glm::vec3>& p, const std::vector<glm::vec3>& 
                     out.indices[q++] = at(r + 1, c);
                 }
             }
+    }
+}
+
+void clothBorder(const std::vector<glm::vec3>& pos, const std::vector<uint32_t>& idx, std::vector<uint32_t>& border) {
+    // Vertices at the same place (within a hundredth of a millimetre) are
+    // one: clothSmooth gives each triangle its own, equal along shared
+    // edges up to rounding. Then an edge used once is on the border.
+    constexpr float kCell = 1e-5f;
+    struct Key {
+        int x, y, z;
+        bool operator==(const Key& o) const { return x == o.x && y == o.y && z == o.z; }
+    };
+    struct Hash {
+        size_t operator()(const Key& k) const { return size_t(uint32_t(k.x) * 73856093u ^ uint32_t(k.y) * 19349663u ^ uint32_t(k.z) * 83492791u); }
+    };
+    std::unordered_map<Key, uint32_t, Hash> at;
+    at.reserve(pos.size());
+    std::vector<uint32_t> one(pos.size());
+    for (size_t i = 0; i < pos.size(); ++i) {
+        const glm::vec3 q = pos[i] / kCell;
+        const Key k{ int(std::lround(q.x)), int(std::lround(q.y)), int(std::lround(q.z)) };
+        one[i] = uint32_t(i);
+        bool found = false;
+        for (int dx = -1; dx <= 1 && !found; ++dx)
+            for (int dy = -1; dy <= 1 && !found; ++dy)
+                for (int dz = -1; dz <= 1 && !found; ++dz) {
+                    const auto it = at.find(Key{ k.x + dx, k.y + dy, k.z + dz });
+                    if (it != at.end() && glm::all(glm::lessThanEqual(glm::abs(pos[it->second] - pos[i]), glm::vec3(kCell)))) {
+                        one[i] = it->second;
+                        found = true;
+                    }
+                }
+        if (!found) at.emplace(k, uint32_t(i));
+    }
+    std::unordered_map<uint64_t, uint32_t> uses;
+    uses.reserve(idx.size());
+    auto key = [&](uint32_t a, uint32_t b) {
+        a = one[a];
+        b = one[b];
+        return (uint64_t(std::min(a, b)) << 32) | std::max(a, b);
+    };
+    for (size_t t = 0; t + 2 < idx.size(); t += 3)
+        for (size_t k = 0; k < 3; ++k) ++uses[key(idx[t + k], idx[t + (k + 1) % 3])];
+    border.clear();
+    for (size_t t = 0; t + 2 < idx.size(); t += 3)
+        for (size_t k = 0; k < 3; ++k) {
+            const uint32_t a = idx[t + k], b = idx[t + (k + 1) % 3];
+            if (uses[key(a, b)] == 1) {
+                border.push_back(a);
+                border.push_back(b);
+            }
+        }
+}
+
+void clothShell(ClothDrawMesh& m, float offset, const std::vector<uint32_t>& border) {
+    const size_t n = m.positions.size();
+    const uint32_t back = uint32_t(n);
+    m.positions.resize(2 * n);
+    m.normals.resize(2 * n);
+    if (m.uvs.size() == n) m.uvs.resize(2 * n);
+    for (size_t i = 0; i < n; ++i) {
+        const glm::vec3 p = m.positions[i], nrm = m.normals[i];
+        m.positions[i] = p + nrm * offset;
+        m.positions[n + i] = p - nrm * offset;
+        m.normals[n + i] = -nrm;
+        if (m.uvs.size() == 2 * n) m.uvs[n + i] = m.uvs[i];
+    }
+    const size_t tris = m.indices.size();
+    m.indices.reserve(2 * tris + 3 * border.size());
+    for (size_t t = 0; t + 2 < tris; t += 3) {
+        m.indices.push_back(back + m.indices[t]);
+        m.indices.push_back(back + m.indices[t + 2]);
+        m.indices.push_back(back + m.indices[t + 1]);
+    }
+    // The border: a strip from the front's edge to the back's, facing out.
+    for (size_t e = 0; e + 1 < border.size(); e += 2) {
+        const uint32_t a = border[e], b = border[e + 1];
+        for (const uint32_t v : { b, a, back + a, b, back + a, back + b }) m.indices.push_back(v);
     }
 }
 

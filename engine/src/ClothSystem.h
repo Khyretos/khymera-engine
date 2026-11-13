@@ -283,9 +283,26 @@ private:
     static bool edgesApart(const Cloth& c, uint32_t e, const Cloth& o, uint32_t f, float gap);
     static bool edgesFar(const Cloth& c, uint32_t e, const Cloth& o, uint32_t f, float gap);
     // Both return true when they undid a crossing.
-    bool testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tri);
-    bool testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f);
-    bool narrowPair(uint32_t i);
+    // Look = true: only asks, writing nothing, "would the real test change
+    // anything now?" (true where the real one starts writing), so the
+    // threads can ask it of every pair at once (protect()).
+    template <bool Look> bool testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tri);
+    template <bool Look> bool testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f);
+    template <bool Look> bool narrowPair(uint32_t i);
+    bool pairMovedIn(uint32_t i, uint16_t pass, bool untangled = false) const; // a vertex of pair i was last moved in that pass (untangled: by the last untangle())
+    bool m_narrowLook = true;          // KKE_CLOTH_NARROW_LOOK=0: every pair gets the real test, one thread (to check the look against)
+    std::vector<uint8_t> m_look;       // protect(): per pair, this pass's look said yes
+    // The fail-safe (failSafe()): with it on, a look answers "is this pair
+    // crossed now?" (in an only-crossings pass), not "would it write".
+    bool m_checkCrossed = false;
+    bool m_failSafe = true;            // KKE_CLOTH_FAIL_SAFE=0: off (what was there before task 134b)
+    bool m_verified = false;           // protect(): its passes ended with one that found nothing crossed
+    bool m_protected = false;          // protect() ran its passes this call (the pair lists are this step's)
+    std::vector<uint32_t> m_safeGroup; // failSafe(): per vertex (pass-wide), its group (union-find), UINT32_MAX = not put back
+    std::vector<glm::vec4> m_safeSum;  // failSafe(): per group, momentum and mass
+    uint32_t m_safeRounds = 0, m_safeVerts = 0, m_safeLeft = 0; // this update: rounds run, vertices put back, crossings left after the last round
+    void failSafe();
+    bool m_untangledNow = false;       // protectAll(): untangle() ran this call (failSafe() leaves what it put back)
 
     JPH::PhysicsSystem& m_system;
     JPH::ObjectLayer m_layer;
@@ -319,7 +336,13 @@ private:
     bool m_untangleLook = true; // untangle() looks on threads first (KKE_CLOTH_UNTANGLE_LOOK=0: every edge gets the real test, one thread, to check the look against)
     bool m_focus = true;       // RigidWorld::Settings::clothSubstepFocus
     bool m_restDrawn = false;  // RigidWorld::Settings::clothRestDrawn
-    bool m_liftHold = false;   // KKE_CLOTH_LIFT_HOLD=1: drawn lifts off solids' corners kept, and kept as it falls asleep (task 134, trial)
+    // Drawn lifts off solids' corners kept a while, and kept as it falls
+    // asleep (task 134; the table cloths' edges "bubbled"): -1 (default,
+    // task 134b) while the cloth is being helped to rest (calm > 0: not in
+    // wind, where a held lift pointing the old way let an edge show
+    // through), 1 always (KKE_CLOTH_LIFT_HOLD=1), 0 never (=0).
+    int m_liftHold = -1;
+    bool holdLift(const Cloth& c) const { return m_liftHold > 0 || (m_liftHold < 0 && c.calm > 0.0f); }
     bool m_restDrawnFixed = false; // KKE_CLOTH_REST_DRAWN set: the setting can't change it
     bool m_focusNow = false;   // this pass is between sub-steps and looks only at busy patches
     std::vector<uint8_t> m_patchBusy; // markPatches(): per patch (pass-wide), busy (patchHeat > 0)
@@ -408,6 +431,12 @@ private:
     double m_gpuSearchMs = 0.0, m_cpuSearchMs = 0.0;
     uint64_t m_searches = 0;
     bool m_cpuFaster = false;
+    // The slower one's next timing, and the searches between timings: a
+    // timing that finds it still far slower doubles the gap (a GPU slower
+    // than the CPU was a spike every 64 searches); a scene that doubles or
+    // halves in size starts over.
+    uint64_t m_nextProbe = 1, m_probeGap = 64;
+    size_t m_probeSize = 0;
     // Seen from cell c only when it is the first cell (per axis) that the
     // query's box (from qa) and this box both cover, and the box covers it
     // (it is not in the bucket only by sharing a hash): once per pair,
