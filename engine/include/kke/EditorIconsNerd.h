@@ -173,6 +173,7 @@ inline constexpr Icon CodFolderOpened{IconSet::Nerd, 0xEAF7}; // cod-folder_open
 inline constexpr Icon CodGame{IconSet::Nerd, 0xEC17}; // cod-game
 inline constexpr Icon CodGear{IconSet::Nerd, 0xEAF8}; // cod-gear
 inline constexpr Icon CodGift{IconSet::Nerd, 0xEAF9}; // cod-gift
+inline constexpr Icon CodGist{IconSet::Nerd, 0xEAFB}; // cod-gist
 inline constexpr Icon CodGistSecret{IconSet::Nerd, 0xEAFA}; // cod-gist_secret
 inline constexpr Icon CodGitCommit{IconSet::Nerd, 0xEAFC}; // cod-git_commit
 inline constexpr Icon CodGitCompare{IconSet::Nerd, 0xEAFD}; // cod-git_compare
@@ -972,7 +973,6 @@ inline constexpr Icon DevYugabytedb{IconSet::Nerd, 0xE8ED}; // dev-yugabytedb
 inline constexpr Icon DevYunohost{IconSet::Nerd, 0xE8EE}; // dev-yunohost
 inline constexpr Icon DevZend{IconSet::Nerd, 0xE778}; // dev-zend
 inline constexpr Icon DevZig{IconSet::Nerd, 0xE8EF}; // dev-zig
-inline constexpr Icon FileCode{IconSet::Nerd, 0xEAFB}; // file-code
 inline constexpr Icon IndentationLine{IconSet::Nerd, 0xE621}; // indentation-line
 inline constexpr Icon LinuxAlmalinux{IconSet::Nerd, 0xF31D}; // linux-almalinux
 inline constexpr Icon LinuxAlpine{IconSet::Nerd, 0xF300}; // linux-alpine
