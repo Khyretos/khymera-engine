@@ -1,4 +1,5 @@
 #include "GpuCuller.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -90,7 +91,7 @@ GpuCuller::GpuCuller(VulkanDevice& device) : m_device(device) {
 
 GpuCuller::~GpuCuller() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     if (m_pipeline) vkDestroyPipeline(dev, m_pipeline, nullptr);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
     if (m_pipelineLayout) vkDestroyPipelineLayout(dev, m_pipelineLayout, nullptr);
@@ -117,7 +118,7 @@ void GpuCuller::ensureCapacity(uint32_t slots, uint32_t passes) {
     const bool fits = slots <= m_slotCapacity && passes <= m_passCapacity && instances <= m_instanceCapacity && counts <= m_countCapacity &&
                       draws <= m_drawCapacity && groups <= m_groupCapacity;
     if (fits && m_slotBuffer) return;
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     const bool newPool = slots > m_slotCapacity || !m_slotBuffer;
     m_slotCapacity = grow(slots, m_slotCapacity, 1024);
     m_passCapacity = std::max(passes, m_passCapacity);

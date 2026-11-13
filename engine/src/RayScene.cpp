@@ -1,4 +1,5 @@
 #include "kke/RayScene.h"
+#include "kke/QueueWait.h"
 
 #include "SoftwareRayScene.h"
 #include "SubmitNow.h"
@@ -43,7 +44,7 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
 
 RayScene::~RayScene() {
     KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     for (Structure& s : m_geometries) destroy(s);
     for (auto& [frame, s] : m_retired) destroy(s);
     for (Top& t : m_top)

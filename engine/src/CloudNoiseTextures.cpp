@@ -1,6 +1,7 @@
 #include "CloudNoiseTextures.h"
 
 #include "kke/Buffer.h"
+#include "kke/QueueWait.h"
 #include "kke/CloudNoise.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -127,7 +128,7 @@ CloudNoiseTextures::CloudNoiseTextures(VulkanDevice& device, const CloudNoiseDat
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue()));
     vkFreeCommandBuffers(dev, device.commandPool(), 1, &cmd);
 
     VkSamplerCreateInfo si{};

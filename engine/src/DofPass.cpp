@@ -1,4 +1,5 @@
 #include "DofPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Buffer.h"
 #include "kke/PipelineCache.h"
@@ -81,7 +82,7 @@ DofPass::DofPass(VulkanDevice& device) : m_device(device) {
 
 DofPass::~DofPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     m_focus.reset();
     for (auto& pair : m_pipelines)
@@ -150,7 +151,7 @@ void DofPass::makeImage(Image& out, VkExtent2D extent) {
 void DofPass::ensureImages(VkExtent2D extent) {
     if (m_result.image && extent.width == m_extent.width && extent.height == m_extent.height) return;
     // A new size: the other frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_extent = extent;
     const VkExtent2D half{ (extent.width + 1) / 2, (extent.height + 1) / 2 };

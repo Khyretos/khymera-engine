@@ -810,6 +810,10 @@ ModelModule::ModelId ModelModule::instanceModel(InstanceId id) const {
 
 void ModelModule::setVisible(InstanceId id, bool visible) {
     if (auto it = m_instances.find(id); it != m_instances.end()) {
+        // Unchanged: nothing to redo. A game that sets every lamp's bulb a few times a second (the living
+        // town's ~900) otherwise dirtied every GPU slot each time, and the frame that followed redid every
+        // draw group's bounds: the town's slow frames, every 16th (task 148).
+        if (it->second.visible == visible) return;
         it->second.visible = visible;
         refreshDrawEntry(it->second);
     }
@@ -1662,6 +1666,7 @@ void ModelModule::recordSkin(VkCommandBuffer cmd, Instance& inst, uint32_t slot)
 // groups with a copy the GPU draws. A group's copies of one pass start at its
 // base; room for every member (a copy is in one level at a time).
 void ModelModule::rebuildGpuLayout() {
+    m_gpuGroupsStale = true; // the groups' boxes are all redone (gatherGpuGroups)
     m_gpuLayoutDirty = false;
     m_gpuDraws.clear();
     if (!m_gpuCuller) return;
@@ -1796,8 +1801,14 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     m_gpuCulling = m_gpuCuller && wanted && m_instancing && m_showMeshes && fv.count > 0 && m_gpuEligible > 0;
     if (m_gpuCulling != was) log::get(name())->info("GPU culling {} ({} rigid copies)", m_gpuCulling ? "on" : "off", m_gpuEligible);
     if (!m_gpuCulling) return;
-    if (m_gpuLayoutDirty) rebuildGpuLayout();
-    recordArenaCopies(cmd);
+    if (m_gpuLayoutDirty) {
+        KKE_PROFILE_SCOPE("Models: GPU layout rebuilt");
+        rebuildGpuLayout();
+    }
+    {
+        KKE_PROFILE_SCOPE("Models: arena copies");
+        recordArenaCopies(cmd);
+    }
     if (m_gpuDraws.empty()) {
         m_gpuCulling = false;
         return;
@@ -1837,8 +1848,14 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
             log::get(name())->info("GPU culling: {} draws recorded last frame, {} skipped (outside the pass or at no copy's level)",
                                    m_gpuDrawsRecorded, m_gpuDrawsSkipped);
     }
-    gatherGpuGroups(lod.limits, lod.eye, lod.on);
-    m_gpuCuller->record(cmd, m_app->frameSlot(), m_gpuSlots, planes, lod);
+    {
+        KKE_PROFILE_SCOPE("Models: GPU groups gathered");
+        gatherGpuGroups(lod.limits, lod.eye, lod.on);
+    }
+    {
+        KKE_PROFILE_SCOPE("Models: GPU culler recorded");
+        m_gpuCuller->record(cmd, m_app->frameSlot(), m_gpuSlots, planes, lod);
+    }
     m_gpuPlanes = std::move(planes);
 }
 
@@ -1846,12 +1863,32 @@ void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye,
     m_gpuDrawsRecorded = m_gpuDrawsSkipped = 0;
     const auto& groups = m_drawGroups.groups();
     // The boxes change only when a copy does (its slot is dirty) or the groups do: most frames only the levels.
-    if (!m_gpuSlots.dirty().empty() || m_gpuGroupCull.size() != groups.size()) {
-        m_gpuGroupCull.assign(groups.size(), GpuGroupCull{});
+    // A few changed copies redo only their own groups (task 148: a lamp turned on no longer redoes the town's
+    // thousands of groups). A copy that left a group can leave its box a little big until the group is redone:
+    // that only records a draw that finds nothing, never skips one.
+    const std::vector<uint32_t>& dirty = m_gpuSlots.dirty();
+    const bool redoAll = m_gpuGroupsStale || m_gpuGroupCull.size() != groups.size() || dirty.size() * 4 > groups.size();
+    if (redoAll || !dirty.empty()) {
+        m_gpuGroupRedo.clear();
+        if (redoAll) {
+            m_gpuGroupCull.assign(groups.size(), GpuGroupCull{});
+            for (size_t g = 0; g < groups.size(); ++g) m_gpuGroupRedo.push_back(static_cast<uint32_t>(g));
+            m_gpuGroupsStale = false;
+        } else {
+            m_gpuGroupMark.assign(groups.size(), 0);
+            for (uint32_t at : dirty) {
+                const uint32_t g = m_gpuSlots.at(at).info.x;
+                if (g < groups.size() && !m_gpuGroupMark[g]) {
+                    m_gpuGroupMark[g] = 1;
+                    m_gpuGroupRedo.push_back(g);
+                }
+            }
+        }
         constexpr float kBig = std::numeric_limits<float>::max();
-        for (size_t g = 0; g < groups.size(); ++g) {
+        for (const uint32_t g : m_gpuGroupRedo) {
             const auto& group = groups[g];
             GpuGroupCull& c = m_gpuGroupCull[g];
+            c = GpuGroupCull{};
             c.lo = c.centreLo = glm::vec3(kBig);
             c.hi = c.centreHi = glm::vec3(-kBig);
             c.rMin = kBig;
@@ -2080,9 +2117,15 @@ void ModelModule::lodDumpCheck() {
 }
 
 void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
-    if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) updateLods(fv.eye[0], fv.proj[0], true);
+    if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) {
+        KKE_PROFILE_SCOPE("Models: levels of detail");
+        updateLods(fv.eye[0], fv.proj[0], true);
+    }
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
-    recordGpuCulling(cmd);
+    {
+        KKE_PROFILE_SCOPE("Models: GPU culling");
+        recordGpuCulling(cmd);
+    }
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->frameSlot();
     m_toSkin.clear();

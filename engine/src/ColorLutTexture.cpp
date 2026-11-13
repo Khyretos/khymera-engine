@@ -1,6 +1,7 @@
 #include "ColorLutTexture.h"
 
 #include "kke/Buffer.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
@@ -75,7 +76,7 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue()));
     vkFreeCommandBuffers(dev, device.commandPool(), 1, &cmd);
 
     VkImageViewCreateInfo vi{};

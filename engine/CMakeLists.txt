@@ -329,6 +329,7 @@ set(ENGINE_SOURCES
     src/Log.cpp
     src/Printf.cpp
     src/Profiler.cpp
+    src/QueueWait.cpp
     src/Bidi.cpp
     src/Localization.cpp
     src/Accessibility.cpp

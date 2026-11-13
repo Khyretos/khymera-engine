@@ -7,6 +7,7 @@
 // and begins the next one, with explicit barriers between them.
 
 #include "kke/RmlVulkanRenderInterface.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 #include "kke/Log.h"
@@ -163,7 +164,7 @@ void RmlVulkanRenderInterface::createLayerResources() {
 void RmlVulkanRenderInterface::destroyLayerResources() {
     if (m_layerPass == VK_NULL_HANDLE) return;
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     for (auto& layer : m_layers) destroyLayerTarget(*layer);
     m_layers.clear();
     for (auto& post : m_post) {

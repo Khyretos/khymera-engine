@@ -1,4 +1,5 @@
 #include "TaaPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -67,7 +68,7 @@ TaaPass::TaaPass(VulkanDevice& device) : m_device(device) {
 
 TaaPass::~TaaPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);
@@ -106,7 +107,7 @@ void TaaPass::destroyImages() {
 bool TaaPass::ensureImages(VkExtent2D extent) {
     if (m_history[0].image && extent.width == m_extent.width && extent.height == m_extent.height) return false;
     // A new size: the other frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_extent = extent;
     for (Image& out : m_history) {

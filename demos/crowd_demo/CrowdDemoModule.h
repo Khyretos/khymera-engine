@@ -291,6 +291,7 @@ private:
     std::vector<BenchRun> m_bench;
     size_t m_benchAt = 0;
     float m_benchClock = 0.0f;
+    float m_benchSeconds = 6.0f; // KKE_CROWD_BENCH_SECONDS: each row measured this long
     bool m_benchSettle = false;   // the next frame follows a scene change or island: warm-up starts after it
     std::vector<float> m_benchFrames, m_benchGpu;
     std::string m_benchFile;

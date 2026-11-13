@@ -1,4 +1,5 @@
 #include "kke/SwapChain.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanDevice.h"
 #include "kke/Window.h"
 #include "kke/VulkanCheck.h"
@@ -48,7 +49,7 @@ void SwapChain::cleanup() {
 }
 
 void SwapChain::recreate() {
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     cleanup();
     create();
     createDepthResources();

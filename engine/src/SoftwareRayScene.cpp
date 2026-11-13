@@ -1,4 +1,5 @@
 #include "SoftwareRayScene.h"
+#include "kke/QueueWait.h"
 
 #include "SubmitNow.h"
 #include "kke/Profiler.h"
@@ -109,7 +110,7 @@ SoftwareRayScene::SoftwareRayScene(VulkanDevice& device) : m_device(device) {
 SoftwareRayScene::~SoftwareRayScene() {
     VkDevice dev = m_device.device();
     KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     if (m_refitPipeline) vkDestroyPipeline(dev, m_refitPipeline, nullptr);
     if (m_gatherPipeline) vkDestroyPipeline(dev, m_gatherPipeline, nullptr);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);

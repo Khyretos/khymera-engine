@@ -1,4 +1,5 @@
 #include "ShadingRatePass.h"
+#include "kke/QueueWait.h"
 
 #include "SubmitNow.h"
 #include "kke/Buffer.h"
@@ -161,7 +162,7 @@ ShadingRatePass::ShadingRatePass(VulkanDevice& device) : m_device(device), m_tex
 
 ShadingRatePass::~ShadingRatePass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     for (Slot& s : m_slots) destroySlot(s);
     if (m_flatView) vkDestroyImageView(dev, m_flatView, nullptr);
     if (m_flat) vmaDestroyImage(m_device.allocator(), m_flat, m_flatAlloc);

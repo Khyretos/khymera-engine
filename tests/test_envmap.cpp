@@ -243,3 +243,12 @@ TEST(EnvMapResolver, TheNewestSkyWins) {
     const std::shared_ptr<const EnvMap> want = fresh.resolve(sky, Fog{}, glm::vec3(0.1f)).reflections;
     ASSERT_EQ(got->level(2), want->level(2));
 }
+
+// The sky's background rebuild runs on fewer cores (task 148): the map must not change with the count.
+TEST(EnvMapPrefilter, TheSameOnAnyNumberOfCores) {
+    const EnvMap all = EnvMap::prefilter(skyish, 32, 4, 32);
+    for (unsigned cores : { 1u, EnvMap::kBackgroundCores }) {
+        const EnvMap few = EnvMap::prefilter(skyish, 32, 4, 32, cores);
+        for (int l = 0; l < all.levelCount(); ++l) EXPECT_EQ(few.level(l), all.level(l)) << "level " << l << ", " << cores << " core(s)";
+    }
+}

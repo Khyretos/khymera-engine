@@ -179,3 +179,4 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_PANEL=0` | start with the panel and the controls bar hidden (videos, screenshots; `KKE_CONTROLS_BAR` still sets the bar) |
 | `KKE_CROWD_BENCH=<file.csv>` | every size in turn, a row each, then quit (docs/BIG_CROWDS.md "Benchmark") |
 | `KKE_CROWD_BENCH_TOWN=1` | with KKE_CROWD_BENCH: only the town at 3,000 people (one row; to measure a night setting) |
+| `KKE_CROWD_BENCH_SECONDS=<s>` | with KKE_CROWD_BENCH: each row measured that long (default 6; 20 gives a steadier p95 and p99) |

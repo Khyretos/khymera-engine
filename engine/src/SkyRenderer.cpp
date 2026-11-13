@@ -1,6 +1,8 @@
 #include "kke/SkyRenderer.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Application.h"
+#include "kke/Buffer.h"
 #include "kke/EnvMap.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
@@ -11,6 +13,9 @@
 #include <glm/gtc/packing.hpp>
 
 #include <array>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
 namespace kke {
 
@@ -19,6 +24,8 @@ struct SkyPush { glm::mat4 invViewProj; };
 } // namespace
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
+    // KKE_SKY_UPLOAD_WAIT=1: the clock's reflection maps uploaded the old way, waiting for the GPU (A/B, task 148).
+    if (const char* v = std::getenv("KKE_SKY_UPLOAD_WAIT"); v && std::string(v) == "1") m_asyncUploads = false;
     // Set 1: the sky image (R1i: a bind group the device makes).
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
     m_layout = app.gpu().createBindGroupLayout({ &binding, 1 });
@@ -57,7 +64,7 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
     if (wanted != m_imageSource) {
         // The old image (or the descriptor pointing at it) may still be in
         // use by a frame in flight.
-        vkDeviceWaitIdle(m_app.device().device());
+        waitDeviceIdle(m_app.device().device());
         if (wanted) {
             // Full sphere at the image's own width; the GPU does the
             // normalising (SkyEnvironment::imageScale), so this upload is
@@ -72,10 +79,16 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
         }
         m_imageSource = wanted;
     }
-    if (env.reflections != m_reflectionsSource) {
-        // As above: a frame in flight may still read the old one, and every
+    if (env.reflections != m_reflectionsSource && env.reflections && m_reflections && m_asyncUploads) {
+        // The day/night clock's new map (twice a second while it runs): recordUploads() swaps it in with
+        // this frame's commands. Waiting here for the GPU to go idle and then for the upload cost a whole
+        // GPU frame on the CPU's clock each time, the living town's slow frames (task 148).
+        m_pendingReflections = env.reflections;
+    } else if (env.reflections != m_reflectionsSource) {
+        // The first map, or none: as above, a frame in flight may still read the old one, and every
         // lighting buffer points at it until its next update (LightingBuffer::setEnvironmentMap).
-        vkDeviceWaitIdle(m_app.device().device());
+        m_pendingReflections.reset();
+        waitDeviceIdle(m_app.device().device());
         m_reflections.reset();
         m_reflectionLevels = 0;
         if (env.reflections) {
@@ -88,6 +101,26 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
         m_reflectionsSource = env.reflections;
     }
     return env;
+}
+
+void SkyRenderer::recordUploads(VkCommandBuffer cmd) {
+    if (!m_pendingReflections || !cmd) return;
+    const EnvMap& map = *m_pendingReflections;
+    const std::vector<uint16_t> half = map.toHalfRgba();
+    const uint32_t w = static_cast<uint32_t>(map.levelWidth(0));
+    const uint32_t levels = static_cast<uint32_t>(map.levelCount());
+    std::unique_ptr<Buffer> staging;
+    auto fresh = std::make_unique<Texture>(m_app.device(), half.data(), w, w / 2, levels, Texture::HalfFloatSkyMips{}, cmd, staging);
+    // The old map and the pixels' buffer go once the frames that read them are done (no wait):
+    // each lighting set is rewritten for its own frame slot (LightingBuffer), so a frame in flight
+    // keeps reading the old map until it ends.
+    if (m_reflections) m_app.retire(std::move(m_reflections));
+    if (staging) m_app.retire(std::move(staging));
+    m_reflections = std::move(fresh);
+    m_reflectionLevels = levels;
+    m_reflectionsSource = std::move(m_pendingReflections);
+    m_pendingReflections.reset();
+    ++m_quietSwaps;
 }
 
 void SkyRenderer::draw(rhi::CommandList& list, const glm::mat4& view, const glm::mat4& proj, rhi::BindGroup lighting) {

@@ -1,4 +1,5 @@
 #include "kke/modules/BigCrowdModule.h"
+#include "kke/QueueWait.h"
 
 #include "../SubmitNow.h"
 #include "kke/Application.h"
@@ -196,7 +197,7 @@ std::vector<uint32_t> BigCrowdModule::variantCounts() const {
 
 void BigCrowdModule::clearBodies() {
     stop();
-    if (m_device) vkDeviceWaitIdle(m_device);
+    if (m_device) waitDeviceIdle(m_device);
     destroyBodies();
     m_bodies.clear();
     m_layerPaths.clear();
@@ -315,7 +316,7 @@ void BigCrowdModule::destroyBodies() {
 void BigCrowdModule::buildBodies() {
     if (!m_supported) return;
     VulkanDevice& device = m_app->device();
-    vkDeviceWaitIdle(m_device);
+    waitDeviceIdle(m_device);
     destroyBodies();
     m_bodiesDirty = false;
     if (m_bodies.empty()) return;
@@ -592,7 +593,7 @@ void BigCrowdModule::createCompute() {
 
 void BigCrowdModule::shutdown() {
     if (!m_device) return;
-    vkDeviceWaitIdle(m_device);
+    waitDeviceIdle(m_device);
     if (m_app && m_supported) m_app->renderer().setExtraObjectMotionWriter(this, {});
     destroyBodies();
     m_agents.reset();
@@ -750,7 +751,7 @@ void BigCrowdModule::startPlane(const Plane& plane) {
         sims[i].state = glm::vec4(speed, 0.0f, static_cast<float>(group), seed);
         ++m_perBody[body];
     }
-    vkDeviceWaitIdle(m_device);
+    waitDeviceIdle(m_device);
     ensurePeopleBuffers(count, std::max(m_passCapacity, 1u + ShadowMap::kCascades));
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const uint32_t cells = m_cellsX * m_cellsZ;
@@ -808,7 +809,7 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
     const uint64_t visibleNeed = uint64_t(std::max(count, m_capacity)) * std::max(passes, m_passCapacity);
     const bool visible = agents || passBuffers || visibleNeed > m_visibleCapacity;
     if (!agents && !passBuffers && !visible) return;
-    vkDeviceWaitIdle(m_device);
+    waitDeviceIdle(m_device);
     if (agents) {
         m_capacity = grow(count, m_capacity, 1024);
         m_agents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu),

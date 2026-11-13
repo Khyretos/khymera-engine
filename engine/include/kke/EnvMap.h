@@ -19,8 +19,12 @@ public:
     static constexpr int kLevels = 6;  // the number of levels
     static constexpr int kWidth = 128; // level 0's width in texels
 
-    // Builds every level from radiance(dir) (dir is a unit vector, y up); `samples` GGX samples per texel of the rough levels.
-    static EnvMap prefilter(const std::function<glm::vec3(const glm::vec3&)>& radiance, int width = kWidth, int levels = kLevels, int samples = 256);
+    // Builds every level from radiance(dir) (dir is a unit vector, y up); `samples` GGX samples per texel of the rough levels,
+    // over at most `maxThreads` cores (1-8; the result is the same for any count). kBackgroundCores is for
+    // a map built in the background while the game runs (SkyResolver, task 148).
+    static constexpr unsigned kBackgroundCores = 2;
+    static EnvMap prefilter(const std::function<glm::vec3(const glm::vec3&)>& radiance, int width = kWidth, int levels = kLevels, int samples = 256,
+                            unsigned maxThreads = 8);
 
     // The perceptual roughness of a level, level / (levels - 1).
     static float levelRoughness(int level, int levels);

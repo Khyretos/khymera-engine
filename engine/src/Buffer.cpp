@@ -1,4 +1,5 @@
 #include "kke/Buffer.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 
@@ -99,7 +100,7 @@ const void* Buffer::mapRead(VkDeviceSize size) const {
 
 void Buffer::unmapRead() const { vmaUnmapMemory(m_device.allocator(), m_allocation); }
 
-Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage) {
+Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage, std::source_location where) {
     Buffer staging(device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
     staging.upload(data, size);
 
@@ -134,9 +135,9 @@ Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDevic
     // buffer, and the validation layer in CI (1.3.275) does not count the
     // frame fences as finishing that read (racing's smoke test, every other
     // run). This runs when meshes load, so the extra stall is cheap.
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue(), where));
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue(), where));
 
     vkFreeCommandBuffers(device.device(), device.commandPool(), 1, &cmd);
 

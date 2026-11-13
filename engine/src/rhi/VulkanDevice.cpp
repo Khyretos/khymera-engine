@@ -1,4 +1,5 @@
 #include "kke/rhi/VulkanDevice.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Texture.h"
 #include "kke/VulkanCheck.h"
@@ -193,6 +194,16 @@ size_t VulkanTexture::byteSize(const TextureDesc& desc) {
 }
 
 VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels) : m_device(device) {
+    create(desc, pixels, VK_NULL_HANDLE, nullptr);
+}
+
+VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record,
+                             std::unique_ptr<kke::Buffer>& staging)
+    : m_device(device) {
+    create(desc, pixels, record, &staging);
+}
+
+void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>* stagingOut) {
     const VkFormat format = formatOf(desc.format);
     // Every level in one staging buffer, one copy region per level.
     std::vector<VkBufferImageCopy> regions;
@@ -206,7 +217,8 @@ VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc,
         regions.push_back(r);
         offset += levelBytes(desc.format, w, h);
     }
-    kke::Buffer staging(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    auto stagingBuffer = std::make_unique<kke::Buffer>(m_device, offset, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    kke::Buffer& staging = *stagingBuffer;
     staging.upload(pixels, offset);
 
     VkImageCreateInfo imageInfo{};
@@ -225,18 +237,22 @@ VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc,
     allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
     VK_CHECK(vmaCreateImage(m_device.allocator(), &imageInfo, &allocInfo, &m_image, &m_allocation, nullptr));
 
-    // Staging buffer to image: transfer-dst, copy, shader-read, waiting for the queue (load time).
-    VkCommandBufferAllocateInfo cmdAllocInfo{};
-    cmdAllocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    cmdAllocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    cmdAllocInfo.commandPool = m_device.commandPool();
-    cmdAllocInfo.commandBufferCount = 1;
-    VkCommandBuffer cmd;
-    VK_CHECK(vkAllocateCommandBuffers(m_device.device(), &cmdAllocInfo, &cmd));
-    VkCommandBufferBeginInfo beginInfo{};
-    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    VK_CHECK(vkBeginCommandBuffer(cmd, &beginInfo));
+    // Staging buffer to image: transfer-dst, copy, shader-read. Into `record` (a frame's commands: the
+    // caller keeps the staging buffer until that frame is done), or its own commands, waiting for the
+    // queue (load time).
+    VkCommandBuffer cmd = record;
+    if (!record) {
+        VkCommandBufferAllocateInfo cmdAllocInfo{};
+        cmdAllocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+        cmdAllocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+        cmdAllocInfo.commandPool = m_device.commandPool();
+        cmdAllocInfo.commandBufferCount = 1;
+        VK_CHECK(vkAllocateCommandBuffers(m_device.device(), &cmdAllocInfo, &cmd));
+        VkCommandBufferBeginInfo beginInfo{};
+        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        VK_CHECK(vkBeginCommandBuffer(cmd, &beginInfo));
+    }
     VkImageMemoryBarrier toTransferDst{};
     toTransferDst.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     toTransferDst.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -255,14 +271,18 @@ VulkanTexture::VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc,
     toShaderRead.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     toShaderRead.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toShaderRead);
-    VK_CHECK(vkEndCommandBuffer(cmd));
-    VkSubmitInfo submitInfo{};
-    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &cmd;
-    VK_CHECK(vkQueueSubmit(m_device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(m_device.graphicsQueue()));
-    vkFreeCommandBuffers(m_device.device(), m_device.commandPool(), 1, &cmd);
+    if (record) {
+        if (stagingOut) *stagingOut = std::move(stagingBuffer);
+    } else {
+        VK_CHECK(vkEndCommandBuffer(cmd));
+        VkSubmitInfo submitInfo{};
+        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        submitInfo.commandBufferCount = 1;
+        submitInfo.pCommandBuffers = &cmd;
+        VK_CHECK(vkQueueSubmit(m_device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
+        VK_CHECK(waitQueueIdle(m_device.graphicsQueue()));
+        vkFreeCommandBuffers(m_device.device(), m_device.commandPool(), 1, &cmd);
+    }
 
     VkImageViewCreateInfo viewInfo{};
     viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

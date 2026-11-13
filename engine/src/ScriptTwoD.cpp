@@ -1,4 +1,5 @@
 #include "kke/ScriptTwoD.h"
+#include "kke/QueueWait.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
@@ -176,7 +177,7 @@ struct ScriptTwoD::Gpu {
         whiteGroup = group(*white, nullptr, nearest);
     }
     ~Gpu() {
-        if (!gl) vkDeviceWaitIdle(app.device().device());
+        if (!gl) waitDeviceIdle(app.device().device());
         for (AtlasGpu& a : atlases)
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);

@@ -44,6 +44,12 @@ Start one from:
 | Lua | `profile.capture(seconds, path)` (path optional) returns the path; `profile.stop()` ends it now; `profile.active()`. |
 | C++ | `Profiler::get().startCapture(options)`, `stopCapture()`. |
 
+Slow frames now and then, not every frame: `python3 tools/benchmarks/frame_spikes.py trace.json`
+sums each zone per frame and lists the zones that jump, how often and how far apart (a
+fixed spacing is work on a timer), and the slowest frames with what filled them. On a
+machine slower than the game (a cloud container), add `KKE_FIXED_DT=60` so timers land on
+the same frames as at 60 fps.
+
 Files from the panel and from Lua go to `profiles/profile-YYYYMMDD-HHMMSS.json`
 in the game's user data folder. A capture keeps at most two million events
 (the file says how many it dropped), so a long one can't fill the memory.
@@ -187,6 +193,28 @@ same time) in the demo where it is worst, as a share of the 16.7 ms frame
 budget; the script's header says the rest. `PROFILE_CAPTURE=1` adds a
 Perfetto capture of each demo (300 frames from frame 1200) for a closer
 look at the winners.
+
+## Waits for the whole GPU
+
+`vkQueueWaitIdle` and `vkDeviceWaitIdle` stop the CPU until the GPU has
+finished everything queued, up to a whole GPU frame. While loading that is
+fine; in a running frame it is a stall on the CPU's clock, and with vsync
+on a missed frame even when the GPU itself is fast. Every such wait in the
+engine goes through `kke::waitQueueIdle` / `kke::waitDeviceIdle`
+(kke/QueueWait.h), which counts it under the caller's file and line:
+
+- the log says `frame N waited for the whole GPU queue at <file:line>`
+  once per place, and at the end of the run
+  `GPU queue waits after the first frame: <count> (<ms>): <place> xN (ms, frames a-b), ...`;
+- the Performance panel and a capture show `engine: GPU queue waits`;
+- a benchmark report has the section `GPU queue waits`, and a frame that
+  waited names the place in its events (so a hitch says so).
+
+A game that runs well has none after its first frames. To upload in a
+running frame, record the copy into the frame's commands and retire the
+staging buffer (`kke::Texture`'s `HalfFloatSkyMips` constructor with a
+command buffer, as `SkyRenderer::recordUploads` does for the day/night
+clock's reflection maps).
 
 ## Allocations
 

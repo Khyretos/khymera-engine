@@ -1,4 +1,5 @@
 #include "Fsr2Pass.h"
+#include "kke/QueueWait.h"
 
 #include "Fsr3Upscaler.h"
 
@@ -193,7 +194,7 @@ struct Fsr2Pass::Impl {
     // The motion and output images for these sizes, and the chosen upscaler's context (the other one let go).
     bool ensure(VkExtent2D r, VkExtent2D d, bool useFsr3) {
         if (!motion[0].image || !same(r, render) || !same(d, display)) {
-            vkDeviceWaitIdle(device.device());
+            waitDeviceIdle(device.device());
             destroySized();
             render = r;
             display = d;
@@ -202,14 +203,14 @@ struct Fsr2Pass::Impl {
         }
         if (useFsr3) {
             if (haveContext) {
-                vkDeviceWaitIdle(device.device());
+                waitDeviceIdle(device.device());
                 destroyFsr2();
             }
             if (!fsr3) fsr3 = std::make_unique<Fsr3Upscaler>(device);
             return fsr3->ensure(r, d);
         }
         if (fsr3) {
-            vkDeviceWaitIdle(device.device());
+            waitDeviceIdle(device.device());
             fsr3->release();
         }
         return ensureFsr2(r, d);
@@ -218,7 +219,7 @@ struct Fsr2Pass::Impl {
     bool ensureFsr2(VkExtent2D r, VkExtent2D d) {
         if (haveContext && same(r, fsr2Render) && same(d, fsr2Display)) return true;
         if (failed && same(r, fsr2Render) && same(d, fsr2Display)) return false;
-        vkDeviceWaitIdle(device.device());
+        waitDeviceIdle(device.device());
         destroyFsr2();
         fsr2Render = r;
         fsr2Display = d;
@@ -304,7 +305,7 @@ Fsr2Pass::Fsr2Pass(VulkanDevice& device) : m(std::make_unique<Impl>(device)) { m
 
 Fsr2Pass::~Fsr2Pass() {
     VkDevice dev = m->device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     m->destroySized();
     if (m->objectPass) vkDestroyRenderPass(dev, m->objectPass, nullptr);
     if (m->pipeline) vkDestroyPipeline(dev, m->pipeline, nullptr);

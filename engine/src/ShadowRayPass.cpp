@@ -1,4 +1,5 @@
 #include "ShadowRayPass.h"
+#include "kke/QueueWait.h"
 
 #include "ReflectionPass.h"
 #include "kke/Log.h"
@@ -104,7 +105,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
 
 ShadowRayPass::~ShadowRayPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImage();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);
@@ -143,7 +144,7 @@ void ShadowRayPass::destroyImage() {
 void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
     if (m_image.image && sceneExtent.width == m_extent.width && sceneExtent.height == m_extent.height) return;
     // A resize: the frame in flight may still read the old image.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImage();
     m_extent = sceneExtent;
     VkImageCreateInfo ii{};

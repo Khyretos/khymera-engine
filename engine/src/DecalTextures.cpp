@@ -1,6 +1,7 @@
 #include "DecalTextures.h"
 
 #include "kke/Buffer.h"
+#include "kke/QueueWait.h"
 #include "kke/CookedFile.h"
 #include "kke/Decals.h"
 #include "kke/Log.h"
@@ -19,7 +20,7 @@ namespace kke {
 namespace {
 
 // One-shot commands, waited for (loading a decal texture is rare: at the start and the first time a name is used).
-template <typename Record> void submitNow(VulkanDevice& device, Record record) {
+template <typename Record> void submitNow(VulkanDevice& device, Record record, std::source_location where = std::source_location::current()) {
     VkCommandBufferAllocateInfo cai{};
     cai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     cai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -38,7 +39,7 @@ template <typename Record> void submitNow(VulkanDevice& device, Record record) {
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue(), where));
     vkFreeCommandBuffers(device.device(), device.commandPool(), 1, &cmd);
 }
 
@@ -178,7 +179,7 @@ void DecalTextures::upload(uint32_t layer, const std::vector<uint8_t>& rgba) {
     Buffer staging(m_device, chain.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
     staging.upload(chain.data(), chain.size());
     // Frames in flight may be sampling other layers: wait for them before this layer changes layout.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     submitNow(m_device, [&](VkCommandBuffer cmd) {
         VkImageMemoryBarrier b{};
         b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;

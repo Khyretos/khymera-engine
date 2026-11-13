@@ -1,4 +1,5 @@
 #include "BloomPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -74,7 +75,7 @@ BloomPass::BloomPass(VulkanDevice& device) : m_device(device) {
 
 BloomPass::~BloomPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     if (m_down) vkDestroyPipeline(dev, m_down, nullptr);
     if (m_up) vkDestroyPipeline(dev, m_up, nullptr);
@@ -121,7 +122,7 @@ void BloomPass::ensureImages(VkExtent2D sceneExtent) {
     const uint32_t levels = std::min(bloomLevels(static_cast<int>(sceneExtent.width), static_cast<int>(sceneExtent.height), m_settings.levels), kMaxLevels);
     if (!m_downImages.empty() && sceneExtent.width == m_sceneExtent.width && sceneExtent.height == m_sceneExtent.height && levels == m_levels) return;
     // A new size: the other frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_sceneExtent = sceneExtent;
     m_levels = levels;

@@ -1,4 +1,5 @@
 #include "kke/FluidSurface.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/PipelineCache.h"
@@ -186,7 +187,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
 }
 
 FluidSurfaceRenderer::~FluidSurfaceRenderer() {
-    vkDeviceWaitIdle(m_device);
+    waitDeviceIdle(m_device);
     destroyTargets();
     m_particlePipeline.reset();
     m_compositePipeline.reset();
@@ -298,7 +299,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     m_hasContent = false;
     if (particles.empty() || ctx.extent.width == 0 || ctx.extent.height == 0) return;
     if (ctx.extent.width != m_extent.width || ctx.extent.height != m_extent.height) {
-        vkDeviceWaitIdle(m_device); // resize only: descriptors and images are about to change
+        waitDeviceIdle(m_device); // resize only: descriptors and images are about to change
         destroyTargets();
         createTargets(ctx.extent);
     }

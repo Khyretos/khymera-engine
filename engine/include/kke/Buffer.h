@@ -3,6 +3,7 @@
 #include <volk.h>
 #include <vk_mem_alloc.h>
 #include <cstddef>
+#include <source_location>
 
 namespace kke {
 
@@ -42,7 +43,8 @@ public:
     VkDeviceAddress deviceAddress() const;
 
     // Creates a device-local buffer and fills it via a staging buffer + copy command.
-    static Buffer createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage);
+    static Buffer createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage,
+                                    std::source_location where = std::source_location::current());
 
 private:
     VulkanDevice& m_device;

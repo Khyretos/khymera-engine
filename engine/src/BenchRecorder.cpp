@@ -109,7 +109,23 @@ std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
     if (const char* n = SDL_getenv("KKE_BENCH_NAME"); n && *n) o.name = n;
     if (const char* s = SDL_getenv("KKE_BENCH_VSYNC"); s && *s && std::strcmp(s, "0") != 0) o.uncapped = false;
     if (const char* s = SDL_getenv("KKE_BENCH_SHOTS"); s && std::strcmp(s, "0") == 0) o.screenshots = false;
+    // KKE_BENCH_HITCH=<factor>:<ms>: a finer hitch rule, e.g. 1.1:2 with vsync on finds the frames that
+    // just miss 16.7 ms (task 148); the default 2:8 only finds the big ones.
+    if (const char* s = SDL_getenv("KKE_BENCH_HITCH"); s && *s) parseHitchRule(s, o);
     return o;
+}
+
+bool BenchRecorder::parseHitchRule(const char* text, Options& o) {
+    if (!text) return false;
+    char* end = nullptr;
+    const double factor = std::strtod(text, &end);
+    if (end == text || *end != ':') return false;
+    const char* msText = end + 1;
+    const double ms = std::strtod(msText, &end);
+    if (end == msText || *end != '\0' || !(factor >= 1.0) || !(ms >= 0.0) || factor > 100.0 || ms > 10000.0) return false;
+    o.hitchFactor = factor;
+    o.hitchMinMs = ms;
+    return true;
 }
 
 BenchRecorder::BenchRecorder(Options options) : m_options(std::move(options)) { m_recent.reserve(61); }

@@ -1,4 +1,5 @@
 #include "kke/Renderer.h"
+#include "kke/QueueWait.h"
 #include "kke/Profiler.h"
 #include "kke/Log.h"
 
@@ -45,7 +46,7 @@ Renderer::Renderer(Window& window) : m_window(window) {
 }
 
 Renderer::~Renderer() {
-    vkDeviceWaitIdle(m_device->device());
+    waitDeviceIdle(m_device->device());
     m_retired.releaseAll();
     m_smaa.reset();
     m_bloom.reset();
@@ -625,7 +626,7 @@ void Renderer::createScenePass() {
         return;
     // A pass made before may still be in use by a frame in flight (the depth turned readable mid-game: a GPU
     // particle that collides, ENG-F11): wait for them first. Rare: a setting changed.
-    if (m_scenePass) vkDeviceWaitIdle(m_device->device());
+    if (m_scenePass) waitDeviceIdle(m_device->device());
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
     if (m_scenePassResume) vkDestroyRenderPass(m_device->device(), m_scenePassResume, nullptr);
@@ -944,7 +945,7 @@ void Renderer::resumeScenePass() {
 void Renderer::setColorLut(std::shared_ptr<const ColorLut> lut) {
     if (lut == m_lut) return;
     // A frame in flight may still read the old table.
-    vkDeviceWaitIdle(m_device->device());
+    waitDeviceIdle(m_device->device());
     m_lut = std::move(lut);
     m_lutTexture = m_lut && m_lut->size >= 2 ? std::make_unique<ColorLutTexture>(*m_device, *m_lut) : nullptr;
 }

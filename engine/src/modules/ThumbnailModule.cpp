@@ -1,4 +1,5 @@
 #include "kke/modules/ThumbnailModule.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
@@ -535,7 +536,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
 void ThumbnailModule::shutdown() {
     if (m_app && m_pass) {
         // Save what was rendered but not yet read back.
-        vkDeviceWaitIdle(m_app->device().device());
+        waitDeviceIdle(m_app->device().device());
         for (uint32_t f = 0; f < kFrames; ++f) {
             if (m_pendingReadback[f].empty()) continue;
             std::vector<uint16_t> all(size_t(kHdrTileBytes / 2) * m_pendingReadback[f].size());
@@ -558,7 +559,7 @@ void ThumbnailModule::shutdown() {
     m_wake.notify_all();
     if (m_worker.joinable()) m_worker.join(); // after the last PNG is written
     if (m_pass) {
-        vkDeviceWaitIdle(m_app->device().device());
+        waitDeviceIdle(m_app->device().device());
         destroyGpu();
     }
 }

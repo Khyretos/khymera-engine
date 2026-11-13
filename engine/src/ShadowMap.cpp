@@ -1,4 +1,5 @@
 #include "kke/ShadowMap.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 
@@ -198,7 +199,7 @@ bool ShadowMap::setTiles(uint32_t tiles) {
     const uint32_t grid = gridFor(tiles);
     const uint32_t tile = tileResolutionFor(m_baseTile, tiles);
     if (grid == m_grid && tile == m_tile) return false;
-    vkDeviceWaitIdle(m_device.device()); // frames in flight still sample the old image
+    waitDeviceIdle(m_device.device()); // frames in flight still sample the old image
     destroyTarget();
     m_grid = grid;
     m_tile = tile;

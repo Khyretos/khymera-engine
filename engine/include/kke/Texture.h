@@ -13,6 +13,7 @@ namespace kke {
 namespace ktx2 {
 struct Image;
 }
+class Buffer;
 class VulkanDevice;
 
 // A real, general-purpose 2D texture for the 3D rendering pipeline —
@@ -48,6 +49,11 @@ public:
     // sampled trilinearly: the prefiltered sky the lit shaders reflect.
     struct HalfFloatSkyMips {};
     Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips);
+    // The same, its upload recorded into `record` (a frame's commands, outside a render pass) instead
+    // of waited for; `staging` gets the buffer to keep until that frame is done (Renderer::retire).
+    // The sky's reflections while the day/night clock runs (task 148: no stall twice a second).
+    Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
+            VkCommandBuffer record, std::unique_ptr<Buffer>& staging);
     // Data, not colour (ENG-G03: normal, roughness and metallic maps):
     // VK_FORMAT_R8G8B8A8_UNORM, so the shader reads the stored numbers, and
     // mips averaged as stored (downsampleRgba8Linear), with no alpha-test

@@ -1,4 +1,5 @@
 #include "ClusterLightPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -92,7 +93,7 @@ ClusterLightPass::ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid
 
 ClusterLightPass::~ClusterLightPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     if (m_pipeline) vkDestroyPipeline(dev, m_pipeline, nullptr);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
     if (m_layout) vkDestroyPipelineLayout(dev, m_layout, nullptr);

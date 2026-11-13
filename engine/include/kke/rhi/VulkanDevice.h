@@ -7,6 +7,7 @@
 #include <volk.h>
 #include <vk_mem_alloc.h>
 
+#include <memory>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -94,6 +95,9 @@ private:
 class VulkanTexture final : public Texture {
 public:
     VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels);
+    // The upload recorded into `record` (a frame's commands, outside a render pass) instead of waited
+    // for: no stall. `staging` gets the pixels' buffer, to keep (Renderer::retire) until that frame is done.
+    VulkanTexture(kke::VulkanDevice& device, const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>& staging);
     ~VulkanTexture() override;
     VulkanTexture(const VulkanTexture&) = delete;
     VulkanTexture& operator=(const VulkanTexture&) = delete;
@@ -104,6 +108,8 @@ public:
     static size_t byteSize(const TextureDesc& desc);
 
 private:
+    void create(const TextureDesc& desc, const void* pixels, VkCommandBuffer record, std::unique_ptr<kke::Buffer>* stagingOut);
+
     kke::VulkanDevice& m_device;
     VkImage m_image = VK_NULL_HANDLE;
     VmaAllocation m_allocation = VK_NULL_HANDLE;

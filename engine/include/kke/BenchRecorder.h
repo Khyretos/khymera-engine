@@ -54,9 +54,11 @@ public:
     using Options = BenchOptions;
     // KKE_BENCHMARK=<seconds> (1 = the default 20), KKE_BENCH_WARMUP,
     // KKE_BENCH_DIR, KKE_BENCH_NAME, KKE_BENCH_VSYNC=1 (keep the game's
-    // vsync and cap). Nothing set: nullopt. Read with SDL_getenv (UTF-8),
+    // vsync and cap), KKE_BENCH_HITCH=<factor>:<ms> (the hitch rule). Nothing set: nullopt. Read with SDL_getenv (UTF-8),
     // not dev::env: a player can run the benchmark in a shipping build.
     static std::optional<Options> fromEnvironment();
+    // "<factor>:<ms>" (KKE_BENCH_HITCH) into o's hitch rule; false (o unchanged) if it doesn't read.
+    static bool parseHitchRule(const char* text, Options& o);
 
     struct ModuleTime {
         int module = -1;

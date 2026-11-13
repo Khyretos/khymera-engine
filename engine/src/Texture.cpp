@@ -226,6 +226,18 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
     m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, halfRgba);
 }
 
+Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
+                 VkCommandBuffer record, std::unique_ptr<Buffer>& staging)
+    : m_device(device) {
+    rhi::TextureDesc desc;
+    desc.width = width;
+    desc.height = height;
+    desc.levels = levels;
+    desc.format = rhi::TextureFormat::RGBA16F;
+    desc.wrap = rhi::Wrap::RepeatAroundOnly;
+    m_gpu = std::make_unique<rhi::VulkanTexture>(m_device, desc, halfRgba, record, staging);
+}
+
 Texture::~Texture() = default;
 
 VkImageView Texture::imageView() const { return static_cast<const rhi::VulkanTexture&>(*m_gpu).view(); }

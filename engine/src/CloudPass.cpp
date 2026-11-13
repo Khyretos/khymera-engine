@@ -1,4 +1,5 @@
 #include "CloudPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -72,7 +73,7 @@ CloudPass::CloudPass(VulkanDevice& device, VkDescriptorSetLayout lightingLayout)
 
 CloudPass::~CloudPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     if (m_pipeline) vkDestroyPipeline(dev, m_pipeline, nullptr);
     if (m_layout) vkDestroyPipelineLayout(dev, m_layout, nullptr);
@@ -96,7 +97,7 @@ void CloudPass::beginFrame(const glm::uvec2& sceneSize) {
         return;
     }
     // A new size: the frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_sceneSize = sceneSize;
     m_size = glm::max((sceneSize + 1u) / 2u, glm::uvec2(1u));

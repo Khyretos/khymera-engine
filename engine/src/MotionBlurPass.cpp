@@ -1,4 +1,5 @@
 #include "MotionBlurPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -66,7 +67,7 @@ MotionBlurPass::MotionBlurPass(VulkanDevice& device) : m_device(device) {
 
 MotionBlurPass::~MotionBlurPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImage();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);
@@ -101,7 +102,7 @@ void MotionBlurPass::destroyImage() {
 void MotionBlurPass::ensureImage(VkExtent2D extent) {
     if (m_result.image && extent.width == m_extent.width && extent.height == m_extent.height) return;
     // A new size: the other frame in flight may still read the old image.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImage();
     m_extent = extent;
     VkImageCreateInfo ii{};

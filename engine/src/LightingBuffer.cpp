@@ -1,4 +1,5 @@
 #include "kke/LightingBuffer.h"
+#include "kke/QueueWait.h"
 #include "kke/Application.h"
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
@@ -226,7 +227,7 @@ void LightingBuffer::createVolumePlaceholder() {
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(m_device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(m_device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(m_device.graphicsQueue()));
     vkFreeCommandBuffers(m_device.device(), m_device.commandPool(), 1, &cmd);
 }
 

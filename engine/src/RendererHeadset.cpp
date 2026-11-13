@@ -5,6 +5,7 @@
 // headset from the frame tap.
 
 #include "kke/Renderer.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Pipeline.h"
 #include "kke/VulkanCheck.h"
@@ -46,7 +47,7 @@ void toShaderRead(VkCommandBuffer cmd, VkImage image, bool back) {
 void Renderer::setHeadsetOutput(VkExtent2D extent) {
     if (extent.width == m_headsetExtent.width && extent.height == m_headsetExtent.height) return;
     // Frames in flight may still draw into the old targets.
-    vkDeviceWaitIdle(m_device->device());
+    waitDeviceIdle(m_device->device());
     destroyHeadsetOutput();
     m_headsetExtent = extent.width > 0 && extent.height > 0 ? extent : VkExtent2D{};
     // The scene targets follow renderExtent(), which follows this.

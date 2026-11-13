@@ -551,6 +551,9 @@ private:
         uint32_t levels = 0;  // bit i: level i can be drawn this frame
     };
     std::vector<GpuGroupCull> m_gpuGroupCull;
+    bool m_gpuGroupsStale = true;          // every group's box to redo (a new layout)
+    std::vector<uint32_t> m_gpuGroupRedo;  // gatherGpuGroups: the groups redone this frame
+    std::vector<uint8_t> m_gpuGroupMark;   // and which are in that list
     std::vector<std::array<glm::vec4, 6>> m_gpuPlanes; // each pass's frustum, as the culler got them
     std::vector<uint8_t> m_gpuGroupSeen;               // drawGpuCulled's: 0 not tested yet, 1 in its frustum, 2 not
     uint32_t m_gpuDrawsRecorded = 0, m_gpuDrawsSkipped = 0; // last frame, every pass

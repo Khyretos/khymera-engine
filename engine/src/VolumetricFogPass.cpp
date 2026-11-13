@@ -1,4 +1,5 @@
 #include "VolumetricFogPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/GroundMist.h"
 #include "kke/PipelineCache.h"
@@ -97,7 +98,7 @@ VolumetricFogPass::VolumetricFogPass(VulkanDevice& device, VkDescriptorSetLayout
 
 VolumetricFogPass::~VolumetricFogPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     if (m_scatter) vkDestroyPipeline(dev, m_scatter, nullptr);
     if (m_integrate) vkDestroyPipeline(dev, m_integrate, nullptr);
@@ -138,7 +139,7 @@ void VolumetricFogPass::setMist(const GroundMist* mist, float amount) {
     const VkDeviceSize copyBytes = static_cast<VkDeviceSize>(cells) * cells * sizeof(GroundMist::Cell);
     if (!m_mistBuffer || cells != m_mistCells) {
         // A new size: the frame in flight may still read the old buffer.
-        if (m_mistBuffer) vkDeviceWaitIdle(m_device.device());
+        if (m_mistBuffer) waitDeviceIdle(m_device.device());
         m_mistBuffer = std::make_unique<Buffer>(m_device, copyBytes * 2, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
         m_mistCells = cells;
         m_mistSlot = 0;
@@ -173,7 +174,7 @@ void VolumetricFogPass::prepare(const VolumetricFogSettings& settings) {
         return;
     }
     // A new size: the frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_settings = settings;
     auto make = [&](VkImageUsageFlags usage, Image& out) {

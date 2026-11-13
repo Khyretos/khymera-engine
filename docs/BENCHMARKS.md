@@ -121,7 +121,9 @@ python3 tools/benchmarks/results.py --hitches kke-benchmark-X.json     # every h
 Any game can record itself the same way without the launcher:
 `KKE_BENCHMARK=20 ./games/my_game` writes `runtime/benchmark/<game>_<stamp>.json` and
 quits (`KKE_BENCH_WARMUP`, `KKE_BENCH_DIR`, `KKE_BENCH_NAME`,
-`KKE_BENCH_VSYNC=1` to keep vsync). A launcher that can't set
+`KKE_BENCH_VSYNC=1` to keep vsync, `KKE_BENCH_HITCH=<factor>:<ms>` for
+the hitch rule: the default `2:8` finds the big ones, `1.1:2` with vsync on
+finds the frames that just miss 16.7 ms). A launcher that can't set
 environment variables, such as an Android activity, calls
 `Application::startBenchmark()` before `run()`. A game can add its own
 markers with `app.benchmark()->addEvent("wave 3")`, so a hitch says what

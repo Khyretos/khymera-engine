@@ -979,6 +979,8 @@ void CrowdDemoModule::init(kke::Application& app) {
         m_bench.push_back({ Scene::Plane, 1000000u, false, 0 });
         m_bench.push_back({ Scene::Plane, 250000u, true, 1 });
         m_bench.push_back({ Scene::Plane, 2000000u, false, 0 });
+        // KKE_CROWD_BENCH_SECONDS=<s>: each row measured that long (6 by default; 20 steadies the p95 and p99).
+        if (const char* t = std::getenv("KKE_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(std::atof(t)), 1.0f, 600.0f);
         // KKE_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
         if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && std::atoi(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
         if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
@@ -1179,7 +1181,8 @@ std::string CrowdDemoModule::peopleLine() const {
 
 void CrowdDemoModule::benchStep(float dt) {
     if (m_benchDone || m_benchAt >= m_bench.size()) return;
-    constexpr float kWarm = 3.0f, kMeasure = 6.0f;
+    constexpr float kWarm = 3.0f;
+    const float measureFor = m_benchSeconds;
     // The warm-up starts once the new scene is made: the frame that made it (the island, or the town or
     // plane itself) can last seconds, and its time step alone would have used the warm-up up.
     if (m_benchSettle) {
@@ -1193,7 +1196,7 @@ void CrowdDemoModule::benchStep(float dt) {
         const float g = static_cast<float>(kke::Profiler::get().gpuFrameMs());
         if (g >= 0.0f) m_benchGpu.push_back(g);
     }
-    if (m_benchClock < kWarm + kMeasure) return;
+    if (m_benchClock < kWarm + measureFor) return;
     const BenchRun& r = m_bench[m_benchAt];
     const kke::BigCrowdModule::Stats& st = m_crowd->stats();
     const float avg = mean(m_benchFrames), p95 = percentile(m_benchFrames, 0.95f);

@@ -1,4 +1,5 @@
 #include "kke/RmlVulkanRenderInterface.h"
+#include "kke/QueueWait.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
@@ -342,7 +343,7 @@ RmlVulkanRenderInterface::CompiledTexture RmlVulkanRenderInterface::createTextur
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(m_device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(m_device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(m_device.graphicsQueue()));
     vkFreeCommandBuffers(m_device.device(), m_device.commandPool(), 1, &cmd);
 
     // --- View + descriptor ---

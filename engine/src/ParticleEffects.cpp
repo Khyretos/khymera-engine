@@ -1,4 +1,5 @@
 #include "kke/ParticleEffects.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
@@ -73,7 +74,7 @@ ParticleEffects::~ParticleEffects() {
     if (m_app.glTier()) return; // nothing of the GPU's was made there
     if (m_wantDepth) m_app.wantSceneDepth(this, false);
     VkDevice dev = m_app.device().device();
-    if (m_stepLayout || m_sortLayout) vkDeviceWaitIdle(dev); // the step's and sort's buffers and pipelines may still be in use
+    if (m_stepLayout || m_sortLayout) waitDeviceIdle(dev); // the step's and sort's buffers and pipelines may still be in use
     for (const GpuKind& g : m_gpu)
         for (VkDescriptorSet set : g.sets)
             if (set) m_app.gpu().releaseBindGroup(rhi::VulkanCommandList::group(set));

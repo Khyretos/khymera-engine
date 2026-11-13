@@ -1,4 +1,5 @@
 #include "RefractionRays.h"
+#include "kke/QueueWait.h"
 
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
@@ -56,7 +57,7 @@ RefractionRays::RefractionRays(VulkanDevice& device) : m_device(device) {
 
 RefractionRays::~RefractionRays() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
     if (m_setLayout) vkDestroyDescriptorSetLayout(dev, m_setLayout, nullptr);
 }

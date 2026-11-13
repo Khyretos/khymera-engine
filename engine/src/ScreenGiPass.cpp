@@ -1,4 +1,5 @@
 #include "ScreenGiPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -74,7 +75,7 @@ ScreenGiPass::ScreenGiPass(VulkanDevice& device) : m_device(device) {
 
 ScreenGiPass::~ScreenGiPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);
@@ -117,7 +118,7 @@ void ScreenGiPass::ensureImages(VkExtent2D full) {
     const VkExtent2D half{ (full.width + 1) / 2, (full.height + 1) / 2 };
     if (m_light.image && half.width == m_extent.width && half.height == m_extent.height) return;
     // A resize: the frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_extent = half;
     auto make = [&](VkFormat format, Image& out) {

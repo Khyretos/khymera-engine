@@ -310,7 +310,10 @@ void SkyResolver::startJob() {
     const SkyFill fill = *m_wanted;
     m_wanted.reset();
     m_jobGeneration = m_generation;
-    m_job = std::async(std::launch::async, [fill] { return std::make_shared<const EnvMap>(EnvMap::prefilter(fill)); });
+    // Two cores, not eight: nothing waits for it (the old map stays on screen), while eight threads twice a
+    // second took cores from the game's own workers and main thread (task 148).
+    m_job = std::async(std::launch::async,
+                       [fill] { return std::make_shared<const EnvMap>(EnvMap::prefilter(fill, EnvMap::kWidth, EnvMap::kLevels, 256, EnvMap::kBackgroundCores)); });
 }
 
 void SkyResolver::collect(bool wait) {

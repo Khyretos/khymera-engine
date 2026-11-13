@@ -1,4 +1,5 @@
 #include "SmaaPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
@@ -76,7 +77,7 @@ SmaaPass::SmaaPass(VulkanDevice& device) : m_device(device) {
 
 SmaaPass::~SmaaPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     destroyImages();
     for (VkPipeline p : m_steps)
         if (p) vkDestroyPipeline(dev, p, nullptr);
@@ -98,7 +99,7 @@ void SmaaPass::destroyImages() {
 void SmaaPass::ensureImages(VkExtent2D extent) {
     if (m_edges.image && extent.width == m_extent.width && extent.height == m_extent.height) return;
     // A new size: the other frame in flight may still read the old images.
-    vkDeviceWaitIdle(m_device.device());
+    waitDeviceIdle(m_device.device());
     destroyImages();
     m_extent = extent;
     auto make = [&](VkFormat format, VkImageUsageFlags usage, Image& out) {

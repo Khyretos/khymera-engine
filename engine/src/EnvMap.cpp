@@ -89,7 +89,7 @@ std::vector<uint16_t> EnvMap::toHalfRgba() const {
 
 // Prefilters the environment map (ENG-G06). Level 0 is the radiance at each texel's centre;
 // every rougher level convolves level 0 with GGX around the texel's direction, N = V = R.
-EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radiance, int width, int levels, int samples) {
+EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radiance, int width, int levels, int samples, unsigned maxThreads) {
     EnvMap m;
     m.m_width = width;
     m.m_levels.resize(static_cast<size_t>(levels));
@@ -138,7 +138,7 @@ EnvMap EnvMap::prefilter(const std::function<glm::vec3(const glm::vec3&)>& radia
     auto work = [&] {
         for (size_t k = next++; k < rows.size(); k = next++) row(rows[k].first, rows[k].second);
     };
-    const unsigned threads = std::clamp(platform::usableCpuCount(), 1u, 8u);
+    const unsigned threads = std::clamp(platform::usableCpuCount(), 1u, std::clamp(maxThreads, 1u, 8u));
     std::vector<std::thread> pool;
     for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
     work();

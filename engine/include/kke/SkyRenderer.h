@@ -6,6 +6,7 @@
 #include <volk.h>
 #include <glm/glm.hpp>
 
+#include <cstddef>
 #include <memory>
 
 namespace kke {
@@ -29,7 +30,8 @@ public:
 
     // Once per frame, before recording: resolves the sky and, when its
     // image changed, uploads the new one (waiting for the GPU to be idle:
-    // switching skies is rare, a mood change, not a per-frame thing).
+    // switching skies is rare, a mood change, not a per-frame thing). A
+    // new reflection map while the clock runs waits for recordUploads().
     const SkyEnvironment& prepare(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
 
     // Inside the scene pass, first thing for a view.
@@ -40,8 +42,19 @@ public:
     // GPU, one mip per level, after prepare(); null while the sky has none.
     const Texture* reflections() const { return m_reflections.get(); }
     uint32_t reflectionLevels() const { return m_reflectionLevels; }
-    // Off: every sky change rebuilds the reflections before the frame (screenshot tests).
-    void setAsyncReflections(bool on) { m_resolver.setAsync(on); }
+    // Off: every sky change rebuilds the reflections before the frame and
+    // uploads them, waiting for the GPU (screenshot tests).
+    void setAsyncReflections(bool on) {
+        m_resolver.setAsync(on);
+        m_asyncUploads = on;
+    }
+    // After Renderer::beginFrame, before any pass reads the lighting sets:
+    // records the upload of a new reflection map prepare() took (the
+    // day/night clock's) into the frame's commands, with no wait for the GPU.
+    void recordUploads(VkCommandBuffer cmd);
+    // Maps swapped in that way (tests, the profile).
+    size_t quietSwaps() const { return m_quietSwaps; }
+    bool uploadPending() const { return m_pendingReflections != nullptr; }
 
 private:
     void bindImage(const Texture& texture);
@@ -55,6 +68,9 @@ private:
     std::shared_ptr<const SkyImage> m_imageSource;
     std::unique_ptr<Texture> m_reflections;
     std::shared_ptr<const EnvMap> m_reflectionsSource; // what m_reflections was made from
+    std::shared_ptr<const EnvMap> m_pendingReflections; // the next map, for recordUploads()
+    bool m_asyncUploads = true;
+    size_t m_quietSwaps = 0;
     uint32_t m_reflectionLevels = 0;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;
     rhi::BindGroup m_group{};

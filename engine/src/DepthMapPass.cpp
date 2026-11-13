@@ -1,4 +1,5 @@
 #include "DepthMapPass.h"
+#include "kke/QueueWait.h"
 
 #include "kke/Buffer.h"
 #include "kke/PipelineCache.h"
@@ -56,7 +57,7 @@ DepthMapPass::DepthMapPass(VulkanDevice& device) : m_device(device) {
 
 DepthMapPass::~DepthMapPass() {
     VkDevice dev = m_device.device();
-    vkDeviceWaitIdle(dev);
+    waitDeviceIdle(dev);
     for (Slot& s : m_slots) s.buffer.reset();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);

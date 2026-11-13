@@ -29,7 +29,9 @@
 #include "kke/server/CrashUploader.h"
 #include "kke/AssetCatalog.h"
 #include "kke/Localization.h"
+#include "kke/Printf.h"
 #include "kke/Profiler.h"
+#include "kke/QueueWait.h"
 #include "kke/RayScene.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
@@ -533,7 +535,7 @@ Application::~Application() {
     // wait, a module's shutdown() (called below) could destroy Vulkan
     // resources — buffers, pipelines — while the GPU was still
     // executing the last frame's command buffer that referenced them.
-    // Renderer's own destructor already calls vkDeviceWaitIdle(), but
+    // Renderer's own destructor already calls waitDeviceIdle(), but
     // that only runs *after* this whole destructor body finishes and
     // Application's members get torn down in reverse declaration
     // order — by then, every module's shutdown() has already run and
@@ -547,7 +549,7 @@ Application::~Application() {
     // never actually crashed, only mildly corrupted GPU-side state
     // that happened not to matter for a process about to exit anyway).
     if (m_renderer) {
-        vkDeviceWaitIdle(m_renderer->device().device());
+        waitDeviceIdle(m_renderer->device().device());
     }
 
     // Shut down in reverse dependency order: a module that depends on
@@ -569,7 +571,7 @@ Application::~Application() {
     // constructor above -- destroyed here, after every module's own
     // shutdown() (which might reference m_shadowMapDescriptorSet via
     // RenderContext during its own teardown) but safely, since the
-    // vkDeviceWaitIdle() at the top of this destructor already
+    // waitDeviceIdle() at the top of this destructor already
     // guarantees nothing is still using it on the GPU by this point.
     if (m_renderer) {
         m_shadowMapLayout.reset();
@@ -898,7 +900,7 @@ void Application::playIntro() {
         if (m_frameRateLimit > 0.0f)
             std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
     }
-    vkDeviceWaitIdle(device().device());
+    waitDeviceIdle(device().device());
 }
 
 bool Application::setMood(const std::string& nameOrPath, std::string* error) {
@@ -1432,8 +1434,49 @@ void Application::run() {
         BenchClock::time_point benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd;
         float gpuMs;
     };
+    // Waits for the whole GPU queue (kke/QueueWait.h): those while loading don't count; in a running
+    // frame each one is a stall on the CPU's clock. Each place is logged once (task 148).
+    queuewait::take();
+    std::vector<std::string> queueWaitPlacesLogged;
+    std::vector<queuewait::Place> queueWaitsRunning; // after the first frame (which still makes things), for the line at the end
+    std::vector<std::pair<uint64_t, uint64_t>> queueWaitFrames; // each running place's first and last frame
+    static const uint32_t queueWaitZone = Profiler::get().intern("engine: GPU queue waits");
+    auto foldQueueWaits = [&] {
+        const std::vector<queuewait::Place> waits = queuewait::take();
+        if (waits.empty()) return;
+        double ms = 0.0;
+        uint32_t count = 0;
+        for (const queuewait::Place& w : waits) {
+            ms += w.ms;
+            count += w.count;
+            if (m_replay->frame > 0) {
+                auto run = std::find_if(queueWaitsRunning.begin(), queueWaitsRunning.end(), [&](const queuewait::Place& p) { return p.where == w.where; });
+                if (run == queueWaitsRunning.end()) {
+                    queueWaitsRunning.push_back(w);
+                    queueWaitFrames.emplace_back(m_replay->frame, m_replay->frame);
+                } else {
+                    run->count += w.count;
+                    run->ms += w.ms;
+                    queueWaitFrames[static_cast<size_t>(run - queueWaitsRunning.begin())].second = m_replay->frame;
+                }
+            }
+            if (std::find(queueWaitPlacesLogged.begin(), queueWaitPlacesLogged.end(), w.where) == queueWaitPlacesLogged.end()) {
+                queueWaitPlacesLogged.push_back(w.where);
+                log::get("Engine")->info("frame {} waited for the whole GPU queue at {} ({:.2f} ms): logged once per place", m_replay->frame, w.where, w.ms);
+            }
+        }
+        Profiler::get().addModuleTime(queueWaitZone, ms);
+        if (m_bench) {
+            m_bench->addSection("GPU queue waits", ms);
+            char line[160];
+            std::snprintf(line, sizeof line, "waited for the whole GPU queue %u time(s), %.1f ms, first at %s", static_cast<unsigned>(count), ms,
+                          waits.front().where.c_str());
+            m_bench->addEvent(line);
+        }
+    };
     auto finishFrame = [&](const FrameEnd& f) {
         for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
+        foldQueueWaits();
 
         // In the background the governor's cap wins (a paused game in
         // another window shouldn't keep a core and the GPU busy).
@@ -1913,6 +1956,8 @@ void Application::run() {
             // The passes' setup and the lighting buffers, up to the UI (ended below).
             static const uint32_t passSetupZone = Profiler::get().intern("engine: pass setup");
             std::optional<EngineSection> passSetup(std::in_place, passSetupZone, "pass setup", m_bench.get());
+            // A new sky reflection map (the day/night clock's), uploaded with this frame's commands.
+            if (m_skyRenderer) m_skyRenderer->recordUploads(m_renderer->currentCommandBuffer());
             // After beginFrame's fence wait: this frame slot's buffers are
             // free, while the other slot may still be drawing on the GPU.
             // Screen-space GI: last frame's result for the first view's shading
@@ -2353,6 +2398,21 @@ void Application::run() {
         finishFrame({ now, stepCap, benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd, m_renderer->lastGpuFrameTimeMs() });
     }
     Accessibility::get().removeOnChange(accessibilityListener);
+    {
+        // Whole-GPU waits while the game ran (kke/QueueWait.h): each one is a stall on the CPU's clock.
+        uint32_t count = 0;
+        double ms = 0.0;
+        std::string places;
+        for (size_t i = 0; i < queueWaitsRunning.size(); ++i) {
+            const queuewait::Place& p = queueWaitsRunning[i];
+            count += p.count;
+            ms += p.ms;
+            places += formatf("%s%s x%u (%.1f ms, frames %llu-%llu)", places.empty() ? "" : ", ", p.where.c_str(), p.count, p.ms,
+                              static_cast<unsigned long long>(queueWaitFrames[i].first), static_cast<unsigned long long>(queueWaitFrames[i].second));
+        }
+        log::get("Engine")->info("GPU queue waits after the first frame: {} ({:.1f} ms){}{}; sky reflection maps swapped in without a wait: {}", count, ms,
+                                 places.empty() ? "" : ": ", places, m_skyRenderer ? m_skyRenderer->quietSwaps() : size_t{ 0 });
+    }
     if (m_harness) {
         auto logger = log::get("TestHarness");
         if (m_harness->recording) {
@@ -2541,7 +2601,7 @@ void Application::setShadowRays(ShadowRays mode, bool software) {
 void Application::resetRayScene() {
     // Ray query and software build different scenes: the next frame that traces makes the other kind.
     if (!m_rayScene && !m_shadowRayPass) return;
-    vkDeviceWaitIdle(m_renderer->device().device());
+    waitDeviceIdle(m_renderer->device().device());
     m_shadowRayPass.reset();
     m_rayScene.reset();
     m_meshBox.reset();

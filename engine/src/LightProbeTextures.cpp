@@ -1,6 +1,7 @@
 #include "LightProbeTextures.h"
 
 #include "kke/Buffer.h"
+#include "kke/QueueWait.h"
 #include "kke/VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
@@ -112,7 +113,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+    VK_CHECK(waitQueueIdle(device.graphicsQueue()));
     vkFreeCommandBuffers(dev, device.commandPool(), 1, &cmd);
 
     for (int ch = 0; ch < 4; ++ch) {
@@ -152,7 +153,7 @@ LightProbeTextures::LightProbeTextures(VulkanDevice& device, const LightProbeGri
             VK_CHECK(vkEndCommandBuffer(dc));
             submit.pCommandBuffers = &dc;
             VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-            VK_CHECK(vkQueueWaitIdle(device.graphicsQueue()));
+            VK_CHECK(waitQueueIdle(device.graphicsQueue()));
             vkFreeCommandBuffers(dev, device.commandPool(), 1, &dc);
             VkImageViewCreateInfo vi{};
             vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
