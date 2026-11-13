@@ -54,6 +54,7 @@ std::vector<std::vector<ClipUse>> findClipUses(const std::vector<std::string>& c
     for (const std::filesystem::path& file : files) {
         std::ifstream in(file, std::ios::binary);
         if (!in) continue;
+        const std::string name = file.generic_string(); // '/' on every platform
         std::string line;
         int number = 0;
         while (std::getline(in, line)) {
@@ -75,8 +76,8 @@ std::vector<std::vector<ClipUse>> findClipUses(const std::vector<std::string>& c
                 const int c = clipNamed(clipNames, s);
                 if (c < 0) continue;
                 std::vector<ClipUse>& uses = out[size_t(c)];
-                if (!uses.empty() && uses.back().file == file.string() && uses.back().line == number) continue;
-                uses.push_back(ClipUse{ file.string(), number, trimmed(line) });
+                if (!uses.empty() && uses.back().file == name && uses.back().line == number) continue;
+                uses.push_back(ClipUse{ name, number, trimmed(line) });
             }
         }
     }

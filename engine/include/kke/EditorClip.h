@@ -21,7 +21,7 @@ namespace kke::editor {
 // clip lookup (AnimPlayer::findClip: the name, the name after "|", any case,
 // then a part of it) turns into that clip.
 struct ClipUse {
-    std::string file; // as given
+    std::string file; // as given, with '/' between folders on every platform
     int line = 0;     // 1-based
     std::string text; // the line, trimmed (at most 160 characters)
 };
