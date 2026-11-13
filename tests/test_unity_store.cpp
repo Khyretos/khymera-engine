@@ -678,7 +678,7 @@ kke::ModelData twoBones(const char* head, float headY, bool headWeighted, float 
 }
 } // namespace
 
-TEST(UnityStore, ClipsFitAMeshWhenBothFilesBindTheSameSkeleton) {
+TEST(UnityStore, ClipsFitAMeshWhenEveryHangingBoneCanBeReached) {
     const kke::ModelData mesh = twoBones("Head_M", 2.0f, true);
     std::string why, note;
     EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, true), &why)) << why;
@@ -687,13 +687,12 @@ TEST(UnityStore, ClipsFitAMeshWhenBothFilesBindTheSameSkeleton) {
     // scene) still binds the same skeleton: it fits, and the note says so.
     EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, true), &why, &note)) << why;
     EXPECT_NE(note.find("another pose ('Head_M'"), std::string::npos) << note;
-    // Bound elsewhere (more than 2% of the mesh's size): the skin would tear.
-    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, true, 2.5f), &why));
-    EXPECT_EQ(why, "bone 'Head_M' sits 50.0 cm elsewhere on 'Root_M' in the clip file's skeleton");
-    // The clip file's skin doesn't bind the head: its saved scene counts.
-    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, false, 7.0f), &why, &note)) << why;
-    EXPECT_NE(note.find("1 of 1 bone(s) checked against the clip file's scene"), std::string::npos) << note;
-    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, false), &why));
+    // Bound elsewhere: Unity draws it all the same; the note says where.
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, true, 2.5f), &why, &note)) << why;
+    EXPECT_NE(note.find("the binds differ most at 'Head_M' on 'Root_M': 50.0 cm"), std::string::npos) << note;
+    // Within 2% of the mesh's size and 5 degrees: no word about the binds.
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, true, 2.05f), &why, &note)) << why;
+    EXPECT_EQ(note.find("binds differ"), std::string::npos) << note;
     // A hanging bone the clip file lacks follows its parent, as in Unity.
     EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head", 2.0f, true), &why, &note)) << why;
     EXPECT_NE(note.find("1 bone(s) the clips don't move follow their parent (Head_M)"), std::string::npos) << note;

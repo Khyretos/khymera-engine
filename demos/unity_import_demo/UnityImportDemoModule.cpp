@@ -1259,6 +1259,7 @@ void UnityImportDemoModule::loadNextAnimal() {
         d = id ? m_models->model(id) : nullptr;
         std::string why = "it doesn't load", note;
         if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why, &note)) {
+            spec.clipsLikeUnity = true;
             kke::log::get("UnityImport")->info("{}: draws {} as its prefab does, clips from {}{}{}", spec.label, spec.model.filename().string(),
                                                spec.clipFileModel.filename().string(), note.empty() ? "" : " (", note.empty() ? "" : note + ")");
         } else {
@@ -1270,7 +1271,14 @@ void UnityImportDemoModule::loadNextAnimal() {
         spec.clipFileModel.clear();
         d = id ? m_models->model(id) : nullptr;
     }
-    if (!d || d->meshes.empty() || d->bones.empty()) return;
+    // Every animal that stays out of the meadow says why (task 137d: five
+    // animals were missing with no word in the log).
+    auto leftOut = [&](const char* reason) {
+        kke::log::get("UnityImport")->warn("{}: left out of the meadow: {} ({})", spec.label, reason, spec.model.filename().string());
+    };
+    if (!d) return leftOut("its model doesn't load");
+    if (d->meshes.empty()) return leftOut("its model has no mesh");
+    if (d->bones.empty()) return leftOut("its model has no skeleton");
     // Clip files for the same skeleton (MalberS): matched bone by bone by name.
     std::map<std::string, float> travel; // clip -> m/s as authored
     auto measure = [&](const fs::path& file) {
@@ -1292,14 +1300,14 @@ void UnityImportDemoModule::loadNextAnimal() {
         if (!c || c->animations.empty()) continue;
         kke::ModelData rig;
         rig.bones = m_models->model(id)->bones;
-        if (kke::appendClipsByBoneName(rig, *c) > 0) {
+        if ((spec.clipsLikeUnity ? appendClipsLikeUnity(rig, *c) : kke::appendClipsByBoneName(rig, *c)) > 0) {
             for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
             m_models->addAnimations(id, std::move(rig.animations));
             measure(file);
         }
     }
     d = m_models->model(id);
-    if (d->animations.empty()) return;
+    if (d->animations.empty()) return leftOut("no clips");
     std::vector<std::string> names;
     for (const kke::ModelAnimation& c : d->animations) names.push_back(shortClip(c.name));
     Beast b;
@@ -1358,18 +1366,38 @@ void UnityImportDemoModule::loadNextAnimal() {
 void UnityImportDemoModule::focusWantedAnimal() {
     if (m_wantedAnimal >= m_wantedAnimals.size()) return;
     const std::string& want = m_wantedAnimals[m_wantedAnimal];
+    // A name that starts the label beats one inside it: "deer" is the
+    // Deer, not the Reindeer (task 137d). Inside a label, only at the
+    // start of a word.
+    auto rank = [&](const std::string& label) {
+        const std::string l = lower(label);
+        if (l.rfind(want, 0) == 0) return 2;
+        for (size_t at = l.find(want); at != std::string::npos; at = l.find(want, at + 1))
+            if (!std::isalnum(static_cast<unsigned char>(l[at - 1]))) return 1;
+        return 0;
+    };
+    int bestRank = 0;
+    size_t best = 0;
     for (size_t i = 0; i < m_herd.size(); ++i)
-        if (lower(m_specs[static_cast<size_t>(m_herd[i].spec)].label).find(want) != std::string::npos) {
-            m_focus = static_cast<int>(i);
-            m_wantedShown = true;
-            m_wantedClock = 0.0f;
-            m_follow = true;
-            // In the meadow, whatever place the demo started at (the r3b shots showed the Effects place).
-            if (m_area != Area::Wildlife) goTo(Area::Wildlife); // frames the focused animal
-            else focusAnimal();
-            kke::log::get("UnityImport")->info("KKE_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[i].spec)].label);
-            return;
+        if (const int r = rank(m_specs[static_cast<size_t>(m_herd[i].spec)].label); r > bestRank) {
+            bestRank = r;
+            best = i;
         }
+    if (bestRank == 0) return;
+    // An animal named at the start may still be loading: wait for it
+    // rather than take a weaker match now.
+    const size_t loading = std::min(m_specs.size(), static_cast<size_t>(m_maxAnimals));
+    if (bestRank < 2)
+        for (size_t s = m_nextSpec; s < loading; ++s)
+            if (rank(m_specs[s].label) == 2) return;
+    m_focus = static_cast<int>(best);
+    m_wantedShown = true;
+    m_wantedClock = 0.0f;
+    m_follow = true;
+    // In the meadow, whatever place the demo started at (the r3b shots showed the Effects place).
+    if (m_area != Area::Wildlife) goTo(Area::Wildlife); // frames the focused animal
+    else focusAnimal();
+    kke::log::get("UnityImport")->info("KKE_UNITY_ANIMAL '{}': {}", want, m_specs[static_cast<size_t>(m_herd[best].spec)].label);
 }
 
 void UnityImportDemoModule::loadNextScenery() {
@@ -1593,7 +1621,10 @@ void UnityImportDemoModule::loadMoreClips(Beast& b) {
     rig.bones = d->bones;
     for (const fs::path& file : spec.moreClips) {
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
-        if (const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) kke::appendClipsByBoneName(rig, *c);
+        if (const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) {
+            if (spec.clipsLikeUnity) appendClipsLikeUnity(rig, *c);
+            else kke::appendClipsByBoneName(rig, *c);
+        }
     }
     spec.moreClips.clear();
     for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);

@@ -1,6 +1,7 @@
 #include "UnityStore.h"
 
 #include <algorithm>
+#include <array>
 #include <glm/gtc/matrix_transform.hpp>
 #include <limits>
 #include <set>
@@ -452,14 +453,15 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
         return false;
     };
     if (mesh.bones.empty() || clips.bones.empty()) return fail("no skeleton");
-    // As Unity skins a prefab (task 137d): each bone takes its place from
-    // the clip, by name, and the mesh hangs on it through the mesh's own
-    // bind pose. Where a bone stands in the clip file's saved scene does
-    // not matter (an animation file is often saved mid-walk: polyperfect's
-    // Root_M "rested elsewhere" in 28 of 35 animals). What matters is that
-    // both files bound their skins to the same skeleton: every bone sits on
-    // its parent the same way in both binds, so a vertex hung on a bone in
-    // the mesh's file lands where the clip file's own skin would put it.
+    // As Unity draws a prefab with another file's clips (task 137d): the
+    // clips move the prefab's bones by name, and the mesh hangs on them
+    // through its own bind pose. Unity draws it whatever the two files'
+    // binds say, so only what can't be drawn refuses: a bone the skin hangs
+    // on that no clip can reach (not in the clip file, no parent that is).
+    // How far the two binds disagree goes into the note, for the log: the
+    // round-2 run showed 7 to 24 degree differences (the elephant's ear,
+    // a horse's hip) on prefabs that look right, because the bones the
+    // clips don't key keep the prefab's own pose (appendClipsLikeUnity).
     auto carriers = [](const kke::ModelData& m) {
         std::vector<bool> c(m.bones.size(), false);
         for (const kke::ModelMesh& part : m.meshes)
@@ -480,82 +482,156 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
     const std::vector<glm::mat4> meshRest = restWorld(mesh), clipRest = restWorld(clips);
     std::map<std::string, size_t> clipBone;
     for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
-    // The nearest ancestor a vertex of the mesh hangs on (its bind is known).
     auto carryingAncestor = [&](size_t b) {
         int p = mesh.bones[b].parent;
         while (p >= 0 && static_cast<size_t>(p) < b && !carries[static_cast<size_t>(p)]) p = mesh.bones[static_cast<size_t>(p)].parent;
         return p >= 0 && static_cast<size_t>(p) < b ? p : -1;
     };
     const float tolerance = std::max(0.01f, 0.02f * glm::length(mesh.boundsMax - mesh.boundsMin));
-    const float turnTolerance = 5.0f; // degrees
     std::vector<std::string> follow;
-    std::string posed; // the first hanging bone the clip file's saved scene shows elsewhere
-    size_t checked = 0, fromRest = 0;
+    std::string posed, worstBone, worstOn;
+    float worstApart = 0.0f, worstTurn = 0.0f;
     for (size_t b = 0; b < mesh.bones.size(); ++b) {
         if (!carries[b]) continue;
         const auto it = clipBone.find(mesh.bones[b].name);
         if (it == clipBone.end()) {
-            // Unity leaves a bone no clip curve names where the prefab has
-            // it: it follows its parent. Fine for an end bone (HeadEnd_M),
-            // but the skin needs a parent the clips do move.
-            const int a = carryingAncestor(b);
             int p = mesh.bones[b].parent;
             while (p >= 0 && !clipBone.count(mesh.bones[static_cast<size_t>(p)].name)) p = mesh.bones[static_cast<size_t>(p)].parent;
-            if (a < 0 || p < 0) return fail("bone '" + mesh.bones[b].name + "' is not in the clip file");
+            if (p < 0) return fail("bone '" + mesh.bones[b].name + "' is not in the clip file");
             follow.push_back(mesh.bones[b].name);
             continue;
         }
         if (posed.empty() && glm::length(glm::vec3(meshRest[b][3]) - glm::vec3(clipRest[it->second][3])) > tolerance) posed = mesh.bones[b].name;
         const int a = carryingAncestor(b);
-        if (a < 0) continue; // the top bone: wherever the clip puts it
+        if (a < 0) continue;
         const auto ia = clipBone.find(mesh.bones[static_cast<size_t>(a)].name);
-        if (ia == clipBone.end()) continue; // its ancestor follows the clips' parent; checked above
-        const size_t cb = it->second, ca = ia->second;
-        // The bone in its ancestor's space at bind time, in each file.
+        if (ia == clipBone.end() || !clipCarries[it->second] || !clipCarries[ia->second]) continue;
         const glm::mat4 meshRel = mesh.bones[static_cast<size_t>(a)].inverseBind * glm::inverse(mesh.bones[b].inverseBind);
-        glm::mat4 clipRel(1.0f);
-        if (clipCarries[cb] && clipCarries[ca]) {
-            clipRel = clips.bones[ca].inverseBind * glm::inverse(clips.bones[cb].inverseBind);
-        } else {
-            // The clip file's skin doesn't bind one of them: its saved
-            // scene, which is right as long as nothing between the two
-            // bones is turned (direct parent and child, as a rule).
-            clipRel = glm::inverse(clipRest[ca]) * clipRest[cb];
-            ++fromRest;
-        }
-        ++checked;
+        const glm::mat4 clipRel = clips.bones[ia->second].inverseBind * glm::inverse(clips.bones[it->second].inverseBind);
         const float apart = glm::length(glm::vec3(meshRel[3]) - glm::vec3(clipRel[3]));
-        if (apart > tolerance) {
-            char cm[32];
-            std::snprintf(cm, sizeof cm, "%.1f cm", static_cast<double>(apart * 100.0f));
-            return fail("bone '" + mesh.bones[b].name + "' sits " + cm + " elsewhere on '" + mesh.bones[static_cast<size_t>(a)].name +
-                        "' in the clip file's skeleton");
-        }
         const glm::quat qm = glm::quat_cast(glm::mat3(meshRel)), qc = glm::quat_cast(glm::mat3(clipRel));
         const float turn = glm::degrees(2.0f * std::acos(std::clamp(std::abs(glm::dot(glm::normalize(qm), glm::normalize(qc))), 0.0f, 1.0f)));
-        if (turn > turnTolerance) {
-            char deg[32];
-            std::snprintf(deg, sizeof deg, "%.0f degrees", static_cast<double>(turn));
-            return fail("bone '" + mesh.bones[b].name + "' is turned " + deg + " otherwise on '" + mesh.bones[static_cast<size_t>(a)].name +
-                        "' in the clip file's skeleton");
+        if (apart / tolerance + turn / 5.0f > worstApart / tolerance + worstTurn / 5.0f) {
+            worstApart = apart;
+            worstTurn = turn;
+            worstBone = mesh.bones[b].name;
+            worstOn = mesh.bones[static_cast<size_t>(a)].name;
         }
     }
     if (why) why->clear();
     if (note) {
+        std::vector<std::string> parts;
+        if (!follow.empty())
+            parts.push_back(std::to_string(follow.size()) + " bone(s) the clips don't move follow their parent (" + follow.front() + (follow.size() > 1 ? ", ..." : "") + ")");
+        if (!posed.empty()) parts.push_back("the clip file's scene is saved in another pose ('" + posed + "' stands elsewhere)");
+        if (!worstBone.empty() && (worstApart > tolerance || worstTurn > 5.0f)) {
+            char buf[160];
+            std::snprintf(buf, sizeof buf, "the binds differ most at '%s' on '%s': %.1f cm, %.0f degrees", worstBone.c_str(), worstOn.c_str(),
+                          static_cast<double>(worstApart * 100.0f), static_cast<double>(worstTurn));
+            parts.push_back(buf);
+        }
         note->clear();
-        if (!follow.empty()) {
-            *note = std::to_string(follow.size()) + " bone(s) the clips don't move follow their parent (" + follow.front() + (follow.size() > 1 ? ", ..." : "") + ")";
-        }
-        if (fromRest > 0) {
-            if (!note->empty()) *note += "; ";
-            *note += std::to_string(fromRest) + " of " + std::to_string(checked) + " bone(s) checked against the clip file's scene, not its skin";
-        }
-        if (!posed.empty()) {
-            if (!note->empty()) *note += "; ";
-            *note += "the clip file's scene is saved in another pose ('" + posed + "' stands elsewhere), the binds agree";
-        }
+        for (const std::string& part : parts) *note += (note->empty() ? "" : "; ") + part;
     }
     return true;
+}
+
+namespace {
+struct Trs {
+    glm::vec3 t{0.0f};
+    glm::quat r{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 s{1.0f};
+};
+Trs toTrs(const glm::mat4& m) {
+    Trs o;
+    o.t = glm::vec3(m[3]);
+    glm::mat3 r(m);
+    for (int c = 0; c < 3; ++c) {
+        o.s[c] = glm::length(r[c]);
+        if (o.s[c] > 1e-12f) r[c] /= o.s[c];
+    }
+    if (glm::determinant(r) < 0.0f) {
+        o.s.x = -o.s.x;
+        r[0] = -r[0];
+    }
+    o.r = glm::normalize(glm::quat_cast(r));
+    return o;
+}
+glm::mat4 fromTrs(const Trs& v) { return glm::scale(glm::translate(glm::mat4(1.0f), v.t) * glm::mat4_cast(v.r), v.s); }
+} // namespace
+
+size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips) {
+    std::map<std::string, size_t> clipBone;
+    for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
+    const size_t n = rig.bones.size();
+    std::vector<int> from(n, -1);
+    std::vector<bool> sameParent(n, false);
+    std::vector<Trs> rigRest(n);
+    for (size_t b = 0; b < n; ++b) {
+        rigRest[b] = toTrs(rig.bones[b].localRest);
+        const auto it = clipBone.find(rig.bones[b].name);
+        if (it == clipBone.end()) continue;
+        from[b] = static_cast<int>(it->second);
+        const int rp = rig.bones[b].parent, cp = clips.bones[it->second].parent;
+        sameParent[b] = (rp < 0 && cp < 0) || (rp >= 0 && cp >= 0 && rig.bones[static_cast<size_t>(rp)].name == clips.bones[static_cast<size_t>(cp)].name);
+    }
+    const float eps = 1e-4f * std::max(1.0f, glm::length(rig.boundsMax - rig.boundsMin));
+    for (const kke::ModelAnimation& a : clips.animations) {
+        // Which channels this clip keys, bone by bone: a channel that never
+        // leaves the clip file's own still value is one Unity has no curve
+        // for, and Unity leaves the prefab's value there.
+        std::vector<std::array<bool, 3>> keyed(n, { false, false, false });
+        std::vector<std::vector<Trs>> trs(a.frames.size(), std::vector<Trs>(clips.bones.size()));
+        for (size_t f = 0; f < a.frames.size(); ++f)
+            for (size_t c = 0; c < clips.bones.size(); ++c) trs[f][c] = toTrs(c < a.frames[f].size() ? a.frames[f][c] : clips.bones[c].localRest);
+        for (size_t b = 0; b < n; ++b) {
+            if (from[b] < 0) continue;
+            const size_t c = static_cast<size_t>(from[b]);
+            const Trs still = toTrs(clips.bones[c].localRest);
+            for (size_t f = 0; f < trs.size(); ++f) {
+                const Trs& v = trs[f][c];
+                keyed[b][0] = keyed[b][0] || glm::length(v.t - still.t) > eps;
+                keyed[b][1] = keyed[b][1] || std::abs(glm::dot(v.r, still.r)) < 1.0f - 1e-7f;
+                keyed[b][2] = keyed[b][2] || glm::length(v.s - still.s) > 1e-4f;
+            }
+        }
+        kke::ModelAnimation out;
+        out.name = a.name;
+        out.duration = a.duration;
+        out.sampleRate = a.sampleRate;
+        out.frames.resize(a.frames.size());
+        std::vector<glm::mat4> clipWorld(clips.bones.size()), rigWorld(n);
+        for (size_t f = 0; f < a.frames.size(); ++f) {
+            for (size_t c = 0; c < clips.bones.size(); ++c) {
+                const int p = clips.bones[c].parent;
+                const glm::mat4 local = fromTrs(trs[f][c]);
+                clipWorld[c] = p >= 0 ? clipWorld[static_cast<size_t>(p)] * local : local;
+            }
+            out.frames[f].resize(n);
+            for (size_t b = 0; b < n; ++b) {
+                const int p = rig.bones[b].parent;
+                const glm::mat4 parentWorld = p >= 0 ? rigWorld[static_cast<size_t>(p)] : glm::mat4(1.0f);
+                glm::mat4 local = rig.bones[b].localRest;
+                if (from[b] >= 0 && sameParent[b]) {
+                    // Unity: each keyed channel from the clip, the rest the prefab's.
+                    const Trs& v = trs[f][static_cast<size_t>(from[b])];
+                    Trs mix = rigRest[b];
+                    if (keyed[b][0]) mix.t = v.t;
+                    if (keyed[b][1]) mix.r = v.r;
+                    if (keyed[b][2]) mix.s = v.s;
+                    local = fromTrs(mix);
+                } else if (from[b] >= 0) {
+                    // Another parent in the clip file (a helper between two
+                    // bones): where the bone is in the clip is what counts.
+                    local = p >= 0 ? glm::inverse(parentWorld) * clipWorld[static_cast<size_t>(from[b])] : clipWorld[static_cast<size_t>(from[b])];
+                }
+                out.frames[f][b] = local;
+                rigWorld[b] = parentWorld * local;
+            }
+        }
+        rig.animations.push_back(std::move(out));
+    }
+    return clips.animations.size();
 }
 
 json prefixEffects(const json& effects, const std::string& prefix) {
