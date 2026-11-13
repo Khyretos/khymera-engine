@@ -26,6 +26,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <functional>
 #include <vector>
 
 namespace starter {
@@ -92,6 +93,8 @@ private:
     void holdTools(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld); // PlayerBody::beforeIk
     void placeHeld();                       // after the player's pose: the models where the hands are
     void updateTools(float dt);             // aiming, pending throws and detonations, casings, flashes
+    bool cosmetic(kke::RigidWorld::BodyId b) const; // a chip or spent case (only for show)
+    std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)> solidOnly() const;
     glm::vec3 aimPoint() const;             // what the crosshair is on (or 400 m out)
     glm::vec3 handPoint(int side) const;    // a palm, world (the camera when there's no body)
     glm::vec3 throwVelocity(const glm::vec3& from) const;

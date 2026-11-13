@@ -91,6 +91,9 @@ public:
     // Bullets hit loose rubble too (RigidWorld::raycastWithDebris): off,
     // they fly through it as characters walk through it.
     bool hitsDebris = false;
+    // Bodies bullets fly through (true = pass): e.g. a game's purely
+    // cosmetic chips and spent cases. Empty = none.
+    std::function<bool(RigidWorld::BodyId)> passes;
 
     uint32_t fire(const glm::vec3& origin, const glm::vec3& velocity, const Type& type, RigidWorld::BodyId ignore = RigidWorld::kNoBody);
     void step(float dt);

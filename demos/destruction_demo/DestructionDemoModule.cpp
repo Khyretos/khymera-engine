@@ -140,6 +140,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_wear = std::make_unique<Wear>(*m_breakables);
     m_shots = std::make_unique<kke::Projectiles>(world);
     m_shots->hitsDebris = true; // loose bricks and lumps take bullets too
+    m_shots->passes = [this](kke::RigidWorld::BodyId b) { return cosmetic(b); };
     m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
     m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
@@ -170,7 +171,7 @@ void DestructionDemoModule::shutdown() {
 void DestructionDemoModule::defineInput() {
     if (!m_input) return;
     // The controls every demo shares (kke/DemoControls.h): R2 / left click
-    // uses the tool, X / F sets charges off, the d-pad or 1-7 picks a tool,
+    // uses the tool, X / F sets charges off, the d-pad or 1-8 picks a tool,
     // LB/RB or Tab the scene, R or a held Y rebuilds. Nothing here picks a
     // key of its own; the bar at the bottom says what each button does now.
     kke::InputMap& m = m_input->map(0);
@@ -1328,9 +1329,13 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         Grenade& g = m_grenades[i];
         g.fuse -= dt;
         g.age += dt;
-        if (g.impact && g.age > 0.15f)
+        if (g.impact && g.age > 0.15f) {
             for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
-                if (c.a == g.body || c.b == g.body) g.fuse = 0.0f;
+                if ((c.a == g.body || c.b == g.body) && !cosmetic(c.a == g.body ? c.b : c.a)) g.fuse = 0.0f;
+            // A touch that started early (or wasn't reported) never shows up
+            // again: one that has stopped in the air's place has landed.
+            if (glm::length(m_rigid->world().velocity(g.body)) < 1.0f) g.fuse = 0.0f;
+        }
         if (m_grenades[i].fuse > 0.0f) {
             ++i;
             continue;

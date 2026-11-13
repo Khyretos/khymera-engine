@@ -158,7 +158,7 @@ glm::mat4 DestructionDemoModule::breakerPlace(const glm::vec3& feet, const glm::
     const glm::vec3 spot = feet + facing * 0.62f;
     // The chisel stands on what is there: the road, a lump, the bottom of its hole.
     float ground = feet.y;
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f);
+    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f, solidOnly());
     if (h.hit) ground = h.point.y;
     const kke::BreakerFit& f = m_arsenal.breaker();
     const float turn = yawOf(right) - yawOf(f.handleAxis);
@@ -332,10 +332,24 @@ void DestructionDemoModule::placeHeld() {
     m_models->setVisible(m_ghost, ghost);
 }
 
+bool DestructionDemoModule::cosmetic(kke::RigidWorld::BodyId b) const {
+    for (const Chip& c : m_chips)
+        if (c.body == b) return true;
+    for (const Case& c : m_cases)
+        if (c.body == b) return true;
+    return false;
+}
+
+// Rays that see rubble but not the flying chips and spent cases (those are
+// only for show: aiming at one, or a bullet stopping in one, is wrong).
+std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)> DestructionDemoModule::solidOnly() const {
+    return [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return !cosmetic(b); };
+}
+
 glm::vec3 DestructionDemoModule::aimPoint() const {
     const kke::Camera& cam = m_app->camera();
     const glm::vec3 dir = glm::normalize(cam.target - cam.position);
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 400.0f);
+    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 400.0f, solidOnly());
     return h.hit ? h.point : cam.position + dir * 400.0f;
 }
 
@@ -359,7 +373,7 @@ glm::vec3 DestructionDemoModule::throwVelocity(const glm::vec3& from) const {
 bool DestructionDemoModule::c4Spot(glm::vec3& at, glm::vec3& normal) const {
     const kke::Camera& cam = m_app->camera();
     const glm::vec3 dir = glm::normalize(cam.target - cam.position);
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, autofireRun() ? 14.0f : 8.0f);
+    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, autofireRun() ? 14.0f : 8.0f, solidOnly());
     if (!h.hit) return false;
     // Within reach of the hands (the camera is a few metres behind them).
     const PlayerBody* body = m_player ? m_player->body() : nullptr;
@@ -652,7 +666,8 @@ void DestructionDemoModule::jackhammer(float dt) {
     const PlayerBody* body = m_player ? m_player->body() : nullptr;
     if (body && !m_player->firstPerson()) {
         // The breaker in the hands: straight down its chisel.
-        const glm::vec3 tip = glm::vec3(m_breakerWorld * glm::vec4(m_arsenal.breaker().tip, 1.0f));
+        // Placed here, not from m_breakerWorld: that is only set once the hands hold it (not on the first frames).
+        const glm::vec3 tip = glm::vec3(breakerPlace(m_player->feet(), m_player->facing()) * glm::vec4(m_arsenal.breaker().tip, 1.0f));
         from = tip + kUp * 0.25f;
         dir = -kUp;
         reach = 0.6f;
@@ -808,7 +823,7 @@ void DestructionDemoModule::drawGlows(const kke::RenderContext& ctx) {
 // handed over where it lands (no flight time, drop, penetration or
 // ricochet; the same marks, chips, wear and sound as a flown bullet).
 void DestructionDemoModule::hitscan(const glm::vec3& muzzle, const glm::vec3& dir, float speed, float mass) {
-    const kke::RigidWorld::RayHit r = m_rigid->world().raycastWithDebris(muzzle, dir, 400.0f);
+    const kke::RigidWorld::RayHit r = m_rigid->world().raycastWithDebris(muzzle, dir, 400.0f, solidOnly());
     if (!r.hit) return;
     kke::Projectiles::Hit h;
     h.body = r.body;
@@ -834,21 +849,24 @@ void DestructionDemoModule::updateFlyingC4(float dt) {
         const kke::RigidWorld::Contact* touch = nullptr;
         if (f.age > 0.06f)
             for (const kke::RigidWorld::Contact& c : m_rigid->frameContacts())
-                if (c.a == f.body || c.b == f.body) {
+                if ((c.a == f.body || c.b == f.body) && !cosmetic(c.a == f.body ? c.b : c.a)) {
                     touch = &c;
                     break;
                 }
         const glm::vec3 at = glm::vec3(w.transform(f.body)[3]);
-        if (!touch && f.age < 6.0f && at.y > -5.0f) {
+        // Lying still without a reported touch (it touched early, or the
+        // step's contact list was full): it sticks to what it lies on.
+        const bool resting = f.age > 0.3f && glm::length(w.velocity(f.body)) < 0.3f;
+        if (!touch && !resting && f.age < 6.0f && at.y > -5.0f) {
             ++i;
             continue;
         }
-        if (touch) {
+        if (touch || at.y > -5.0f) {
             // Jolt's normal points from a to b: out of the surface it hit, toward the charge.
-            const glm::vec3 n = glm::normalize(touch->a == f.body ? -touch->normal : touch->normal);
-            const kke::RigidWorld::RayHit h = w.raycastWithDebris(at + n * 0.2f, -n, 0.6f, [&](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != f.body; });
+            const glm::vec3 n = touch ? glm::normalize(touch->a == f.body ? -touch->normal : touch->normal) : kUp;
+            const kke::RigidWorld::RayHit h = w.raycastWithDebris(at + n * 0.2f, -n, 0.6f, [&](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != f.body && !cosmetic(b); });
             C4 c;
-            c.at = h.hit ? h.point : touch->point;
+            c.at = h.hit ? h.point : touch ? touch->point : at;
             c.normal = h.hit ? h.normal : n;
             uint32_t object = 0, chunk = 0;
             if (h.hit) stuffAt(h.body, h.point, &object, &chunk);

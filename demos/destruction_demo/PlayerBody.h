@@ -99,6 +99,8 @@ private:
     // The arms' layer (1): masked from the spine up.
     kke::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
     Upper m_upper = Upper::None;
+    float m_pitch = 0.0f;        // the arms' last aim pitch (degrees)
+    float m_armsTarget = -1.0f;  // the weight the arms layer last faded towards (-1: none yet)
     kke::AnimState* m_once = nullptr; // playing once on the arms
     std::vector<glm::mat4> m_bones;
     glm::mat4 m_toWorld{ 1.0f };

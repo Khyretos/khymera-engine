@@ -85,7 +85,7 @@ public:
         size_t maxStressBreaks = 4;   // bonds that may give under weight per step: the collapse runs like a crack
         float strengthScale = 1.0f;   // x every weight limit (a game's "how sturdy are buildings" knob)
 
-        // Crushed on landing (docs/BREAKABLES.md "Coming down"). A falling part of
+        // Crushed on landing (docs/BREAKABLES.md "Coming to rest"). A falling part of
         // many pieces that is stopped hard: each of its joints takes the momentum
         // of the pieces standing on it (mass above x speed lost), times this, as
         // damage. The lowest floors give first, the part above drops onto them and
@@ -98,7 +98,7 @@ public:
         float crushKeep = 0.5f;       // share of its falling speed what broke off keeps (it goes on down)
         float crushSpread = 0.6f;     // m/s to the side, at most, each loose part (so stacks topple)
 
-        // Settling (docs/BREAKABLES.md "Coming down"). A pile of hull pieces
+        // Settling (docs/BREAKABLES.md "Coming to rest"). A pile of hull pieces
         // shakes and creeps on the spot for ever after it has come down: an
         // implosion's rubble had 50 lumps pressed 2-10 cm into the ground
         // under tonnes of slab, 370 bodies awake 30 s on, new contacts (and
@@ -109,7 +109,7 @@ public:
         // wakes them; they settle again. settleAfter 0 = off.
         float settleAfter = 2.0f;     // s
         float settleSpeed = 0.15f;    // m/s
-        float settleFlying = 1.5f;    // m/s
+        float settleFlying = 0.75f;   // m/s
     };
 
     explicit RigidBreakables(RigidWorld& world);

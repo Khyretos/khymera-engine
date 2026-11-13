@@ -17,5 +17,5 @@ block(Vec(-60, 0.25, 0), Vec(0.5, 0.5, 120), kerb)
 block(Vec(60, 0.25, 0), Vec(0.5, 0.5, 120), kerb)
 
 hook.Add("Init", "destruction.hello", function()
-  print("Destruction demo: WASD to walk, mouse to look, left click uses the tool in your hands, right click aims, 1-7 or Q/Z picks a tool. The bar at the bottom shows every button. F3: scenes and settings.")
+  print("Destruction demo: WASD to walk, mouse to look, left click uses the tool in your hands, right click aims, 1-8 or Q/Z picks a tool. The bar at the bottom shows every button. F3: scenes and settings.")
 end)

@@ -138,7 +138,13 @@ GunFit fitGun(const std::vector<glm::vec3>& points) {
     if (fit.longGun) {
         const float at = std::min(gripMid * 0.55f, static_cast<float>(kSlices) * 0.35f);
         fit.foregrip[along] = alongAt(at);
-        fit.foregrip.y = sliceAt(static_cast<int>(at)).lo + 0.01f;
+        // The nearest slice with points (an empty one has no bottom).
+        int k = static_cast<int>(at);
+        for (int d = 0; d < kSlices; ++d) {
+            if (k + d < kSlices && sliceAt(k + d).count) { k += d; break; }
+            if (k - d >= 0 && sliceAt(k - d).count) { k -= d; break; }
+        }
+        if (sliceAt(k).count) fit.foregrip.y = sliceAt(k).lo + 0.01f;
     } else {
         fit.foregrip.y -= 0.01f;
     }

@@ -56,7 +56,7 @@ void Projectiles::step(float dt) {
             const glm::vec3 dir = s.velocity / speed;
             const RigidWorld::BodyId ignore = s.ignore;
             const RigidWorld::RayHit hit =
-                cast(s.position, dir, left, [ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore; });
+                cast(s.position, dir, left, [this, ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore && !(passes && passes(b)); });
             if (!hit.hit) {
                 s.position += dir * left;
                 break;

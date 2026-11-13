@@ -198,23 +198,26 @@ void PlayerBody::bakeMantles() {
 void PlayerBody::setUpper(Upper u, float pitchDegrees) {
     if (!m_player) return;
     kke::AnimPlayer& p = *m_player;
+    m_pitch = pitchDegrees;
     if (m_gunAim) m_gunAim->setParameter(std::clamp(pitchDegrees, -45.0f, 45.0f));
-    const bool changed = u != m_upper;
     m_upper = u;
     if (m_once && !m_once->isFinished()) return; // a shot or a throw finishes first
     m_once = nullptr;
     kke::AnimState* want = u == Upper::GunLow ? m_gunLow : u == Upper::GunAim ? m_gunAim : nullptr;
     kke::AnimLayer& arms = p.layer(1);
     if (!want) {
-        if (changed || arms.weight() > 0.0f) arms.fadeTo(0.0f, 0.15f);
+        // Started once (each new start would fade from where it is: it would never get there).
+        if (m_armsTarget != 0.0f) arms.fadeTo(0.0f, 0.15f);
+        m_armsTarget = 0.0f;
         return;
     }
-    if (arms.current() != want || arms.weight() < 1.0f) {
+    if (arms.current() != want || m_armsTarget != 1.0f) {
         kke::AnimPlay how;
         how.layer = 1;
         how.fade = 0.12f;
         p.play(*want, how);
         arms.fadeTo(1.0f, 0.12f);
+        m_armsTarget = 1.0f;
     }
 }
 
@@ -228,6 +231,7 @@ void PlayerBody::playOnce(Once what) {
     how.startTime = 0.0f;
     m_player->play(*s, how);
     m_player->layer(1).fadeTo(1.0f, 0.06f);
+    m_armsTarget = 1.0f;
     m_once = s;
 }
 
@@ -246,7 +250,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         m_once = nullptr;
         const Upper u = m_upper;
         m_upper = Upper::None;
-        setUpper(u);
+        setUpper(u, m_pitch); // where it was aiming, not level for a frame
     }
     animate(loco, dt);
     m_player->update(dt);

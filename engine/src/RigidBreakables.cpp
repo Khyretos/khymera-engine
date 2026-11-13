@@ -316,7 +316,7 @@ void RigidBreakables::settle(float dt) {
     size_t awake = 0;
     for (auto& [id, o] : m_objects) {
         const Options& op = o.options;
-        if (op.settleAfter <= 0.0f) continue;
+        if (op.settleAfter <= 0.0f || o.follower) continue;
         after = std::max(after, op.settleAfter);
         below = std::max(below, op.settleSpeed);
         flying = std::max(flying, op.settleFlying);
@@ -331,7 +331,8 @@ void RigidBreakables::settle(float dt) {
     }
     const float speed = mass > 0.0 ? float(std::sqrt(2.0 * energy / mass)) : 0.0f;
     m_settleSpeedNow = speed;
-    if (!awake || speed > below || fastest > flying) {
+    // Something just broke (a new piece starts at rest, maybe in mid-air): wait again.
+    if (!awake || speed > below || fastest > flying || m_splitsLastStep > 0 || m_stressBreaks > 0) {
         m_settled = 0.0f;
         return;
     }
@@ -339,7 +340,7 @@ void RigidBreakables::settle(float dt) {
     if (m_settled < after) return;
     // Long enough: all of it to sleep at once (one awake piece would wake its neighbours).
     for (auto& [id, o] : m_objects) {
-        if (o.options.settleAfter <= 0.0f) continue;
+        if (o.options.settleAfter <= 0.0f || o.follower) continue;
         for (const Piece& p : o.bodies)
             if (!p.fixed && m_world.isActive(p.body)) m_world.sleep(p.body);
     }
