@@ -6,6 +6,8 @@
 #include <set>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
+#include <glm/gtc/quaternion.hpp>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -443,17 +445,30 @@ ClipRoles pickClipRoles(const std::vector<std::string>& clipNames) {
     return roles;
 }
 
-bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why) {
+bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why, std::string* note) {
     auto fail = [&](const std::string& reason) {
         if (why) *why = reason;
+        if (note) note->clear();
         return false;
     };
     if (mesh.bones.empty() || clips.bones.empty()) return fail("no skeleton");
-    std::vector<bool> carries(mesh.bones.size(), false);
-    for (const kke::ModelMesh& m : mesh.meshes)
-        for (const kke::ModelVertex& v : m.vertices)
-            for (int k = 0; k < 4; ++k)
-                if (v.weights[k] > 0.0f && v.joints[k] < carries.size()) carries[v.joints[k]] = true;
+    // As Unity skins a prefab (task 137d): each bone takes its place from
+    // the clip, by name, and the mesh hangs on it through the mesh's own
+    // bind pose. Where a bone stands in the clip file's saved scene does
+    // not matter (an animation file is often saved mid-walk: polyperfect's
+    // Root_M "rested elsewhere" in 28 of 35 animals). What matters is that
+    // both files bound their skins to the same skeleton: every bone sits on
+    // its parent the same way in both binds, so a vertex hung on a bone in
+    // the mesh's file lands where the clip file's own skin would put it.
+    auto carriers = [](const kke::ModelData& m) {
+        std::vector<bool> c(m.bones.size(), false);
+        for (const kke::ModelMesh& part : m.meshes)
+            for (const kke::ModelVertex& v : part.vertices)
+                for (int k = 0; k < 4; ++k)
+                    if (v.weights[k] > 0.0f && v.joints[k] < c.size()) c[v.joints[k]] = true;
+        return c;
+    };
+    const std::vector<bool> carries = carriers(mesh), clipCarries = carriers(clips);
     auto restWorld = [](const kke::ModelData& m) {
         std::vector<glm::mat4> w(m.bones.size());
         for (size_t b = 0; b < m.bones.size(); ++b) {
@@ -462,18 +477,84 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
         }
         return w;
     };
-    const std::vector<glm::mat4> meshWorld = restWorld(mesh), clipWorld = restWorld(clips);
+    const std::vector<glm::mat4> meshRest = restWorld(mesh), clipRest = restWorld(clips);
     std::map<std::string, size_t> clipBone;
     for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
+    // The nearest ancestor a vertex of the mesh hangs on (its bind is known).
+    auto carryingAncestor = [&](size_t b) {
+        int p = mesh.bones[b].parent;
+        while (p >= 0 && static_cast<size_t>(p) < b && !carries[static_cast<size_t>(p)]) p = mesh.bones[static_cast<size_t>(p)].parent;
+        return p >= 0 && static_cast<size_t>(p) < b ? p : -1;
+    };
     const float tolerance = std::max(0.01f, 0.02f * glm::length(mesh.boundsMax - mesh.boundsMin));
+    const float turnTolerance = 5.0f; // degrees
+    std::vector<std::string> follow;
+    std::string posed; // the first hanging bone the clip file's saved scene shows elsewhere
+    size_t checked = 0, fromRest = 0;
     for (size_t b = 0; b < mesh.bones.size(); ++b) {
         if (!carries[b]) continue;
         const auto it = clipBone.find(mesh.bones[b].name);
-        if (it == clipBone.end()) return fail("bone '" + mesh.bones[b].name + "' is not in the clip file");
-        if (glm::length(glm::vec3(meshWorld[b][3]) - glm::vec3(clipWorld[it->second][3])) > tolerance)
-            return fail("bone '" + mesh.bones[b].name + "' rests elsewhere in the clip file");
+        if (it == clipBone.end()) {
+            // Unity leaves a bone no clip curve names where the prefab has
+            // it: it follows its parent. Fine for an end bone (HeadEnd_M),
+            // but the skin needs a parent the clips do move.
+            const int a = carryingAncestor(b);
+            int p = mesh.bones[b].parent;
+            while (p >= 0 && !clipBone.count(mesh.bones[static_cast<size_t>(p)].name)) p = mesh.bones[static_cast<size_t>(p)].parent;
+            if (a < 0 || p < 0) return fail("bone '" + mesh.bones[b].name + "' is not in the clip file");
+            follow.push_back(mesh.bones[b].name);
+            continue;
+        }
+        if (posed.empty() && glm::length(glm::vec3(meshRest[b][3]) - glm::vec3(clipRest[it->second][3])) > tolerance) posed = mesh.bones[b].name;
+        const int a = carryingAncestor(b);
+        if (a < 0) continue; // the top bone: wherever the clip puts it
+        const auto ia = clipBone.find(mesh.bones[static_cast<size_t>(a)].name);
+        if (ia == clipBone.end()) continue; // its ancestor follows the clips' parent; checked above
+        const size_t cb = it->second, ca = ia->second;
+        // The bone in its ancestor's space at bind time, in each file.
+        const glm::mat4 meshRel = mesh.bones[static_cast<size_t>(a)].inverseBind * glm::inverse(mesh.bones[b].inverseBind);
+        glm::mat4 clipRel(1.0f);
+        if (clipCarries[cb] && clipCarries[ca]) {
+            clipRel = clips.bones[ca].inverseBind * glm::inverse(clips.bones[cb].inverseBind);
+        } else {
+            // The clip file's skin doesn't bind one of them: its saved
+            // scene, which is right as long as nothing between the two
+            // bones is turned (direct parent and child, as a rule).
+            clipRel = glm::inverse(clipRest[ca]) * clipRest[cb];
+            ++fromRest;
+        }
+        ++checked;
+        const float apart = glm::length(glm::vec3(meshRel[3]) - glm::vec3(clipRel[3]));
+        if (apart > tolerance) {
+            char cm[32];
+            std::snprintf(cm, sizeof cm, "%.1f cm", static_cast<double>(apart * 100.0f));
+            return fail("bone '" + mesh.bones[b].name + "' sits " + cm + " elsewhere on '" + mesh.bones[static_cast<size_t>(a)].name +
+                        "' in the clip file's skeleton");
+        }
+        const glm::quat qm = glm::quat_cast(glm::mat3(meshRel)), qc = glm::quat_cast(glm::mat3(clipRel));
+        const float turn = glm::degrees(2.0f * std::acos(std::clamp(std::abs(glm::dot(glm::normalize(qm), glm::normalize(qc))), 0.0f, 1.0f)));
+        if (turn > turnTolerance) {
+            char deg[32];
+            std::snprintf(deg, sizeof deg, "%.0f degrees", static_cast<double>(turn));
+            return fail("bone '" + mesh.bones[b].name + "' is turned " + deg + " otherwise on '" + mesh.bones[static_cast<size_t>(a)].name +
+                        "' in the clip file's skeleton");
+        }
     }
     if (why) why->clear();
+    if (note) {
+        note->clear();
+        if (!follow.empty()) {
+            *note = std::to_string(follow.size()) + " bone(s) the clips don't move follow their parent (" + follow.front() + (follow.size() > 1 ? ", ..." : "") + ")";
+        }
+        if (fromRest > 0) {
+            if (!note->empty()) *note += "; ";
+            *note += std::to_string(fromRest) + " of " + std::to_string(checked) + " bone(s) checked against the clip file's scene, not its skin";
+        }
+        if (!posed.empty()) {
+            if (!note->empty()) *note += "; ";
+            *note += "the clip file's scene is saved in another pose ('" + posed + "' stands elsewhere), the binds agree";
+        }
+    }
     return true;
 }
 
