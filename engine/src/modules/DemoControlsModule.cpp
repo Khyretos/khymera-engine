@@ -139,7 +139,12 @@ DemoControlsModule& DemoControlsModule::onPress(std::string action, std::string 
 }
 
 DemoControlsModule& DemoControlsModule::note(std::string text, std::function<bool()> when) {
-    m_notes.push_back({ std::move(text), std::move(when) });
+    m_notes.push_back({ std::move(text), std::move(when), {} });
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::note(std::function<std::string()> text, std::function<bool()> when) {
+    m_notes.push_back({ std::string(), std::move(when), std::move(text) });
     return *this;
 }
 
@@ -297,7 +302,7 @@ std::string DemoControlsModule::barRml() const {
     }
     if (!chips.empty()) out += "<div class=\"line\">" + chips + "</div>";
     for (const Note& n : m_notes)
-        if (!n.when || n.when()) out += "<div class=\"note\">" + m_input->promptText(n.text) + "</div>";
+        if (!n.when || n.when()) out += "<div class=\"note\">" + m_input->promptText(n.make ? n.make() : n.text) + "</div>";
 
     // The basics, smaller: how to move, look and get to the settings.
     const OrbitCameraModule* orbit = m_app ? m_app->getModule<OrbitCameraModule>() : nullptr;

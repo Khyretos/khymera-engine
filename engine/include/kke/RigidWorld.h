@@ -208,6 +208,9 @@ public:
     void setVelocity(BodyId body, const glm::vec3& v);
     glm::vec3 angularVelocity(BodyId body) const; // rad/s, world axes
     void setAngularVelocity(BodyId body, const glm::vec3& w);
+    // Stops it and puts it to sleep now (it wakes again when something
+    // awake touches it or it is pushed).
+    void sleep(BodyId body);
     void addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& worldPoint);
     // A velocity change whatever the mass (blasts, punches); wakes it.
     void addVelocity(BodyId body, const glm::vec3& deltaVelocity);
@@ -227,6 +230,11 @@ public:
     // kke/net/WorldMoveCheck.h). Called with the body and its motion.
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                    const std::function<bool(BodyId, Motion)>& accept) const;
+    // Either of the above, also seeing falling rubble (BodyDesc::debris),
+    // which characters walk through and plain rays don't see: a bullet, a
+    // jackhammer's chisel or a grenade's fragment striking loose pieces.
+    RayHit raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+                             const std::function<bool(BodyId, Motion)>& accept = {}) const;
 
     // A body as an oriented box (exact for boxes, the shape's bounds for
     // spheres, capsules and hulls): what the FEMFX bridge mirrors.
@@ -501,6 +509,8 @@ public:
     std::vector<Contact> takeContacts();
 
 private:
+    RayHit castRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept,
+                   bool debris) const;
     struct Impl;
     std::unique_ptr<Impl> m;
 };

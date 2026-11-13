@@ -13,8 +13,9 @@
 // kke::physicsBlast pushes everything in both physics engines, FEMFX
 // walls crack, and nearby barrels go up after them.
 //
-// The sounds are made here (a crack, a body and a tail of noise for a
-// shot, a long low roll for a blast) rather than loaded: no files needed.
+// The sounds are made in code (kke/WeaponSounds.h: a crack, a body and a
+// tail of noise for a shot, a long low roll for a blast) rather than
+// loaded: no files needed.
 
 #include "ShowcaseModule.h"
 #include "Geometry.h"
@@ -23,6 +24,7 @@
 #include "kke/Index.h"
 #include "kke/Log.h"
 #include "kke/PhysicsWorld.h"
+#include "kke/WeaponSounds.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #if KKE_ENABLE_FEMFX
@@ -34,7 +36,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <initializer_list>
 #include <memory>
 #include <string>
 #include <vector>
@@ -57,76 +58,6 @@ uint32_t nextRandom(uint32_t& s) {
 }
 float random01(uint32_t& s) { return static_cast<float>(nextRandom(s) >> 8) * (1.0f / 16777216.0f); }
 
-std::shared_ptr<const kke::SoundBuffer> finish(kke::SoundBuffer& b) {
-    float peak = 1e-6f;
-    for (float s : b.samples) peak = std::max(peak, std::abs(s));
-    for (float& s : b.samples) s *= 0.95f / peak;
-    return std::make_shared<const kke::SoundBuffer>(std::move(b));
-}
-
-// A shot: a sharp crack, a body of filtered noise, a low thump and a
-// tail (the range's echo). `body` and `thump` in seconds and Hz.
-std::shared_ptr<const kke::SoundBuffer> synthShot(float body, float thump, float tail, uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    const int n = static_cast<int>(static_cast<float>(rate) * (0.15f + tail * 4.0f));
-    b.samples.resize(static_cast<size_t>(n));
-    float lp = 0.0f, lp2 = 0.0f;
-    const float pi2 = 6.2831853f;
-    for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(rate);
-        const float w = random01(seed) * 2.0f - 1.0f;
-        lp += 0.18f * (w - lp);
-        lp2 += 0.025f * (w - lp2);
-        const float crack = w * std::exp(-t / 0.0035f);
-        const float bodyPart = lp * 2.2f * std::exp(-t / body);
-        const float boom = std::sin(pi2 * thump * t * (1.0f - t * 0.8f)) * std::exp(-t / 0.07f);
-        const float echo = lp2 * 3.0f * std::exp(-t / tail) * std::min(1.0f, t / 0.03f);
-        b.samples[static_cast<size_t>(i)] = crack * 0.9f + bodyPart + boom * 0.7f + echo * 0.35f;
-    }
-    return finish(b);
-}
-
-// An explosion: a crack, then a long rumble of low noise and a deep thump.
-std::shared_ptr<const kke::SoundBuffer> synthBoom(uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    const int n = rate * 3;
-    b.samples.resize(static_cast<size_t>(n));
-    float lp = 0.0f, lp2 = 0.0f;
-    for (int i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(rate);
-        const float w = random01(seed) * 2.0f - 1.0f;
-        lp += 0.08f * (w - lp);
-        lp2 += 0.006f * (w - lp2);
-        const float crack = w * std::exp(-t / 0.012f);
-        const float roar = lp * 2.0f * std::exp(-t / 0.25f);
-        const float rumble = lp2 * 14.0f * std::exp(-t / 0.9f) * std::min(1.0f, t / 0.02f);
-        const float thump = std::sin(6.2831853f * 42.0f * t * (1.0f - t * 0.3f)) * std::exp(-t / 0.35f);
-        b.samples[static_cast<size_t>(i)] = crack * 0.8f + roar + rumble + thump * 0.9f;
-    }
-    return finish(b);
-}
-
-// Metal clicks: `times` (s) each a short tick (an empty gun; a magazine going in).
-std::shared_ptr<const kke::SoundBuffer> synthClicks(std::initializer_list<float> times, uint32_t seed) {
-    kke::SoundBuffer b;
-    const int rate = b.sampleRate;
-    float last = 0.0f;
-    for (float t : times) last = std::max(last, t);
-    const int n = static_cast<int>(static_cast<float>(rate) * (last + 0.06f));
-    b.samples.assign(static_cast<size_t>(n), 0.0f);
-    for (float at : times) {
-        const int start = static_cast<int>(at * static_cast<float>(rate));
-        for (int i = 0; start + i < n && i < rate / 20; ++i) {
-            const float t = static_cast<float>(i) / static_cast<float>(rate);
-            const float w = random01(seed) * 2.0f - 1.0f;
-            b.samples[kke::toIndex(start + i)] += w * std::exp(-t / 0.0015f) + std::sin(6.2831853f * 2600.0f * t) * 0.5f * std::exp(-t / 0.006f);
-        }
-    }
-    return finish(b);
-}
-
 // Columns made unit length (bone matrices can carry the model's scale).
 glm::mat3 unscaled(const glm::mat4& m) {
     return glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2])));
@@ -137,11 +68,11 @@ glm::mat3 unscaled(const glm::mat4& m) {
 void ShowcaseModule::buildGuns() {
     m_fx = std::make_unique<kke::ParticleEffects>(*m_app);
     m_fxLib = std::make_unique<kke::ParticleLibrary>(*m_fx);
-    m_sndRifle = synthShot(0.05f, 70.0f, 0.35f, 0x1234567u);
-    m_sndPistol = synthShot(0.03f, 110.0f, 0.22f, 0x7654321u);
-    m_sndBoom = synthBoom(0x2468aceu);
-    m_sndClick = synthClicks({ 0.0f }, 0x13579bdu);
-    m_sndReload = synthClicks({ 0.0f, 0.32f, 0.5f }, 0x0badf00u);
+    m_sndRifle = kke::synthShot(0.05f, 70.0f, 0.35f, 0x1234567u);
+    m_sndPistol = kke::synthShot(0.03f, 110.0f, 0.22f, 0x7654321u);
+    m_sndBoom = kke::synthBoom(0x2468aceu);
+    m_sndClick = kke::synthClicks({ 0.0f }, 0x13579bdu);
+    m_sndReload = kke::synthClicks({ 0.0f, 0.32f, 0.5f }, 0x0badf00u);
 }
 
 const ShowcaseModule::GunDef* ShowcaseModule::gunInHand() const {

@@ -6,6 +6,7 @@
 #include "kke/KnownPacks.h"
 #include "kke/Locomotion.h"
 #include "kke/Log.h"
+#include "kke/ProceduralAnim.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,8 +19,10 @@ namespace starter {
 
 namespace {
 
-// The Universal Animation Library 2 clips this body plays, when the file is there.
-constexpr const char* kUal2Clips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault", "WallRun_L_Loop", "WallRun_R_Loop" };
+// The Universal Animation Library 2 clips this body plays, when the files are there.
+constexpr const char* kUal2RootMotionClips[] = { "ClimbUp_1m", "ClimbUp_2m" }; // bakeMantles reads their rise and takes it out
+// The vault plays in place here (no motion warping, unlike games/template).
+constexpr const char* kUal2InPlaceClips[] = { "SafetyVault", "WallRun_L_Loop", "WallRun_R_Loop", "OverhandThrow" };
 
 } // namespace
 
@@ -43,27 +46,42 @@ bool PlayerBody::load(kke::ModelModule& models) {
     m_rig.bones = data->bones;
     m_rig.animations = data->animations;
 
-    // Volume 2: real climb and vault clips, added by bone name.
+    // Volume 2: real climb and vault clips, added by bone name: the climbs
+    // and the vault from the root-motion export (UAL2_RM.fbx: the in-place
+    // UAL2.fbx has their rise taken out, so a mantle baked from it "does not
+    // climb"), wall runs and the throw from UAL2.fbx. As games/template.
     // Looked for on its own: the nearest assets/animations may have UAL1 only (task 138).
-    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exeDir);
-    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
-    if (!ual2.empty() && std::filesystem::exists(ual2, ec)) {
+    auto addUal2 = [&](const std::string& path, const char* const* keep, size_t count) {
+        if (path.empty()) return;
         try {
             kke::ModelLoadOptions o;
             o.allowNoMeshes = true;
-            kke::ModelData more = kke::loadModel(ual2, o);
-            std::erase_if(more.animations, [](const kke::ModelAnimation& a) {
-                return std::none_of(std::begin(kUal2Clips), std::end(kUal2Clips),
-                                    [&](const char* keep) { return a.name.find(keep) != std::string::npos; });
+            kke::ModelData more = kke::loadModel(path, o);
+            std::erase_if(more.animations, [&](const kke::ModelAnimation& a) {
+                return std::none_of(keep, keep + count, [&](const char* k) { return a.name.find(k) != std::string::npos; }) ||
+                       std::any_of(m_rig.animations.begin(), m_rig.animations.end(), [&](const kke::ModelAnimation& have) { return have.name == a.name; });
             });
             const size_t added = kke::appendClipsByBoneName(m_rig, more);
-            kke::log::get("Player")->info("{}: {} climb, vault and wall-run clips", ual2, added);
+            kke::log::get("Player")->info("{}: {} clips", path, added);
         } catch (const std::exception& e) {
-            kke::log::get("Player")->warn("{}: {}", ual2, e.what());
+            kke::log::get("Player")->warn("{}: {}", path, e.what());
         }
-    } else {
+    };
+    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exeDir);
+    if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
+    std::string ual2rm; // the one next to UAL2.fbx first: the two come as a pair
+    if (!ual2.empty()) {
+        const std::filesystem::path next = std::filesystem::path(ual2).parent_path() / "UAL2_RM.fbx";
+        if (std::filesystem::exists(next, ec)) ual2rm = next.string();
+    }
+    if (ual2rm.empty()) ual2rm = kke::findAnimationFile("UAL2_RM.fbx", exeDir);
+    if (ual2.empty() && ual2rm.empty()) {
         kke::log::get("Player")->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
                                       "climbs and vaults use stand-in poses");
+    } else {
+        if (ual2rm.empty()) kke::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);
+        addUal2(ual2rm.empty() ? ual2 : ual2rm, kUal2RootMotionClips, std::size(kUal2RootMotionClips));
+        addUal2(ual2.empty() ? ual2rm : ual2, kUal2InPlaceClips, std::size(kUal2InPlaceClips));
     }
 
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
@@ -95,6 +113,19 @@ bool PlayerBody::load(kke::ModelModule& models) {
         const int c = m_realMantle[t] ? p.findClip(name) : -1;
         m_mantleState[t] = c >= 0 ? p.clipState(c, std::string("mantle_") + kke::mantleTypeName(static_cast<kke::MantleType>(t))) : nullptr;
     }
+    // The arms' layer: guns held low or aimed (Pistol_Aim_* blended by the
+    // camera's pitch), a shot's kick, a throw, a press. From the spine up,
+    // so the legs keep walking.
+    m_gunLow = clip("Pistol_Idle_Loop", true);
+    m_gunAim = p.linearMixer("gun_aim", { { "Pistol_Aim_Down", -45.0f }, { "Pistol_Aim_Neutral", 0.0f }, { "Pistol_Aim_Up", 45.0f } });
+    m_shoot = clip("Pistol_Shoot", false);
+    m_throw = p.findClip("OverhandThrow") >= 0 ? clip("OverhandThrow", false) : clip("Spell_Simple_Shoot", false);
+    m_place = clip("Interact", false);
+    if (m_shoot) m_shoot->speed = 1.6f;
+    if (m_throw) m_throw->speed = 1.4f;
+    if (m_place) m_place->speed = 1.5f;
+    p.layer(1).mask = kke::boneMask(m_rig, { "spine_01" });
+    p.layer(1).setWeight(0.0f);
     // Clips posed from Locomotion's progress don't run on their own.
     for (kke::AnimState* s : { m_vaultStandIn, m_climbStandIn, m_vault, m_mantleState[0], m_mantleState[1], m_mantleState[2] })
         if (s) s->speed = 0.0f;
@@ -164,12 +195,63 @@ void PlayerBody::bakeMantles() {
     m_mantles = std::make_shared<const kke::MantleSet>(std::move(set));
 }
 
+void PlayerBody::setUpper(Upper u, float pitchDegrees) {
+    if (!m_player) return;
+    kke::AnimPlayer& p = *m_player;
+    m_pitch = pitchDegrees;
+    if (m_gunAim) m_gunAim->setParameter(std::clamp(pitchDegrees, -45.0f, 45.0f));
+    m_upper = u;
+    if (m_once && !m_once->isFinished()) return; // a shot or a throw finishes first
+    m_once = nullptr;
+    kke::AnimState* want = u == Upper::GunLow ? m_gunLow : u == Upper::GunAim ? m_gunAim : nullptr;
+    kke::AnimLayer& arms = p.layer(1);
+    if (!want) {
+        // Started once (each new start would fade from where it is: it would never get there).
+        if (m_armsTarget != 0.0f) arms.fadeTo(0.0f, 0.15f);
+        m_armsTarget = 0.0f;
+        return;
+    }
+    if (arms.current() != want || m_armsTarget != 1.0f) {
+        kke::AnimPlay how;
+        how.layer = 1;
+        how.fade = 0.12f;
+        p.play(*want, how);
+        arms.fadeTo(1.0f, 0.12f);
+        m_armsTarget = 1.0f;
+    }
+}
+
+void PlayerBody::playOnce(Once what) {
+    if (!m_player) return;
+    kke::AnimState* s = what == Once::Shoot ? m_shoot : what == Once::Throw ? m_throw : m_place;
+    if (!s) return;
+    kke::AnimPlay how;
+    how.layer = 1;
+    how.fade = what == Once::Shoot ? 0.04f : 0.1f;
+    how.startTime = 0.0f;
+    m_player->play(*s, how);
+    m_player->layer(1).fadeTo(1.0f, 0.06f);
+    m_armsTarget = 1.0f;
+    m_once = s;
+}
+
+void PlayerBody::hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow, const std::optional<glm::quat>& rotation) {
+    m_ik.hand(side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, point, elbow, rotation);
+}
+
 void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet,
                         bool visible, float dt) {
     if (!m_instance) return;
     m_models->setVisible(m_instance, visible);
-    m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - loco.facingYaw()),
-                                                   glm::vec3(0, 1, 0)));
+    m_toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - loco.facingYaw()), glm::vec3(0, 1, 0));
+    m_models->setTransform(m_instance, m_toWorld);
+    // A shot or a throw that has finished hands the arms back.
+    if (m_once && m_once->isFinished()) {
+        m_once = nullptr;
+        const Upper u = m_upper;
+        m_upper = Upper::None;
+        setUpper(u, m_pitch); // where it was aiming, not level for a frame
+    }
     animate(loco, dt);
     m_player->update(dt);
     pose(loco, world, id, dt);
@@ -272,8 +354,12 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         }
     }
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
-    m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
+    // What the hands hold, placed from the clip's pose (a gun in the right
+    // palm), and the hands put on it (the left on a rifle's handguard).
+    if (beforeIk) beforeIk(kke::poseToModel(m_rig, pose), m_toWorld);
+    m_ik.apply(m_rig, pose, m_toWorld, ground, velocity, dt);
     kke::poseToLocals(pose, *locals);
+    m_bones = kke::poseToModel(m_rig, pose);
 }
 
 } // namespace starter

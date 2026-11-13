@@ -63,6 +63,7 @@ public:
         uint32_t material = 0;
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; // normal: out of the surface
         glm::vec3 velocity{0.0f};    // the bullet's, arriving
+        glm::vec3 from{0.0f};        // where this stretch of its flight started (a tracer runs from here to point)
         float energy = 0.0f;         // J arriving
         float mass = 0.0f;           // kg, the bullet's (its momentum: mass * |velocity|)
         bool exit = false;           // coming out of the far side (point, normal are there)
@@ -87,6 +88,12 @@ public:
     std::function<ProjectileMaterial(const RigidWorld::RayHit& hit)> materialAt;
     std::function<void(const Hit&)> onHit;
     float pushScale = 1.0f; // x the momentum handed to what is hit (games often exaggerate it)
+    // Bullets hit loose rubble too (RigidWorld::raycastWithDebris): off,
+    // they fly through it as characters walk through it.
+    bool hitsDebris = false;
+    // Bodies bullets fly through (true = pass): e.g. a game's purely
+    // cosmetic chips and spent cases. Empty = none.
+    std::function<bool(RigidWorld::BodyId)> passes;
 
     uint32_t fire(const glm::vec3& origin, const glm::vec3& velocity, const Type& type, RigidWorld::BodyId ignore = RigidWorld::kNoBody);
     void step(float dt);

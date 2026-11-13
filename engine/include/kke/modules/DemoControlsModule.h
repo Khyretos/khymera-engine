@@ -90,6 +90,8 @@ public:
     // current tool does ("Fuse 3 s: it bounces before it goes off").
     // {action} placeholders become button pictures.
     DemoControlsModule& note(std::string text, std::function<bool()> when = {});
+    // The same with text made each frame ("2 of 4 charges on the wall").
+    DemoControlsModule& note(std::function<std::string()> text, std::function<bool()> when = {});
     // The label in the Controls table and the bindings screen for a
     // shared action, as this demo uses it ("jump" -> "Drop a crate").
     void relabel(const std::string& action, const std::string& label);
@@ -126,6 +128,7 @@ private:
     struct Note {
         std::string text;
         std::function<bool()> when;
+        std::function<std::string()> make; // set: the text, made each frame
     };
     struct List {
         std::string title;

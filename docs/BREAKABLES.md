@@ -205,6 +205,24 @@ tests/test_structures.cpp.
 The melt demo's block carries its weight the same way, voxel bricks for
 pieces (demos/melt_demo/README.md "Carrying its weight").
 
+### Coming to rest
+
+A heap of hull pieces does not stop by itself: after an implosion, 50
+lumps lay pressed 2-10 cm into the ground under tonnes of slab, the heap
+shook and crept a few centimetres a second, and 378 bodies were still
+awake 30 s later, each knock a new contact (an impact sound: Kees heard
+2840 in two minutes) and each awake body physics time. Jolt only lets a
+body sleep when everything it touches is still, and here nothing ever
+was. So `RigidBreakables` watches its loose pieces' mass-weighted speed
+(the square root of 2 x their kinetic energy / their mass): once it has
+stayed under `Options::settleSpeed` (0.15 m/s) for `settleAfter` (2 s)
+and no piece moves faster than `settleFlying` (1.5 m/s), all of them are
+put to sleep at once (`RigidWorld::sleep`). A blast, a bullet or anything
+landing on them wakes them as usual, and they settle again. The
+implosion's heap now sleeps 10 s after the charges and costs nothing
+after that. `settleAfter = 0` turns it off. Test:
+tests/test_demolition.cpp "TheRubbleGoesQuietAfterTheImplosion".
+
 ## Crumbling: pieces into smaller pieces
 
 `ScriptBreakables::crumble(id, chunk, pieceSize, spread, push)` breaks
@@ -257,6 +275,22 @@ Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
 15000, concrete 25000, steel 120000. A 9 mm (~530 J at the muzzle) goes
 through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
 J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
+
+Loose single pieces sit on the physics debris layer, which plain rays
+(and the character) don't see. Bullets and tools that should break them
+too ask for it: `shots.hitsDebris = true`, or
+`RigidWorld::raycastWithDebris` for your own rays (the jackhammer's
+chisel in demos/destruction_demo; without it, lumps it had broken loose
+never broke again: tests/test_ray_debris.cpp, test_demolition.cpp
+"TheJackhammerBreaksEveryStoneItSitsOn"). Each hit carries `from`, where
+that stretch of flight began, for drawing it: `kke::ShotTrails`
+(kke/ShotTrails.h) turns every bullet's flight into a fading streak, the
+whole path it covered each frame (a rifle bullet goes ~14 m a frame at
+60 fps), and builds camera-facing ribbons for a DynamicMeshRenderer.
+Guns' sounds are in kke/WeaponSounds.h (shots, booms, clicks, a breaker's
+blow, beeps); where to hold a gun or breaker model (grip, support hand,
+muzzle, ejection port, chisel tip, handles) is found on its mesh by
+kke/HandheldFit.h.
 
 `kke::Dents` bends a mesh where it's struck (a steel plate, a car door):
 `dent(point, dir, radius, depth)` pushes the vertices round the point
