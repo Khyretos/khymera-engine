@@ -1257,10 +1257,10 @@ void UnityImportDemoModule::loadNextAnimal() {
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, spec.clipFileModel));
         const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr;
         d = id ? m_models->model(id) : nullptr;
-        std::string why = "it doesn't load";
-        if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why)) {
-            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does, clips from {}", spec.label, spec.model.filename().string(),
-                                               spec.clipFileModel.filename().string());
+        std::string why = "it doesn't load", note;
+        if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why, &note)) {
+            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does, clips from {}{}{}", spec.label, spec.model.filename().string(),
+                                               spec.clipFileModel.filename().string(), note.empty() ? "" : " (", note.empty() ? "" : note + ")");
         } else {
             kke::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
                                                spec.model.filename().string(), why);

@@ -649,8 +649,10 @@ TEST(UnityStore, APrefabVariantsLookComesBeforeASiblingsSkin) {
 }
 
 namespace {
-// Two bones: a root and a head 2 m up; `weighted` says which bones carry vertices.
-kke::ModelData twoBones(const char* head, float headY, bool headWeighted) {
+// Two bones: a root and a head bound 2 m up (`bindY`), saved in the scene
+// at `headY`; `weighted` says whether a vertex hangs on the head (one
+// always hangs on the root).
+kke::ModelData twoBones(const char* head, float headY, bool headWeighted, float bindY = 2.0f) {
     kke::ModelData m;
     kke::ModelBone root;
     root.name = "Root_M";
@@ -658,12 +660,17 @@ kke::ModelData twoBones(const char* head, float headY, bool headWeighted) {
     h.name = head;
     h.parent = 0;
     h.localRest = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, headY, 0.0f));
+    h.inverseBind = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -bindY, 0.0f));
     m.bones = { root, h };
     kke::ModelMesh mesh;
     kke::ModelVertex v;
-    v.joints = glm::uvec4(headWeighted ? 1u : 0u, 0u, 0u, 0u);
+    v.joints = glm::uvec4(0u, 0u, 0u, 0u);
     v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
     mesh.vertices = { v };
+    if (headWeighted) {
+        v.joints = glm::uvec4(1u, 0u, 0u, 0u);
+        mesh.vertices.push_back(v);
+    }
     m.meshes.push_back(mesh);
     m.boundsMin = glm::vec3(-1.0f, 0.0f, -2.0f);
     m.boundsMax = glm::vec3(1.0f, 4.0f, 4.0f);
@@ -671,19 +678,30 @@ kke::ModelData twoBones(const char* head, float headY, bool headWeighted) {
 }
 } // namespace
 
-TEST(UnityStore, ClipsFitAMeshWhenItsBonesAreThereAndInPlace) {
+TEST(UnityStore, ClipsFitAMeshWhenBothFilesBindTheSameSkeleton) {
     const kke::ModelData mesh = twoBones("Head_M", 2.0f, true);
-    std::string why;
-    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, false), &why)) << why;
+    std::string why, note;
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, true), &why)) << why;
     EXPECT_TRUE(why.empty());
-    // A carrying bone the clip file lacks: the skin would tear.
-    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head", 2.0f, false), &why));
-    EXPECT_EQ(why, "bone 'Head_M' is not in the clip file");
-    // In the clip file, but elsewhere (more than 2% of the mesh's size).
+    // Task 137d: the clip file saved mid-pose (its head 2.5 m up in the
+    // scene) still binds the same skeleton: it fits, and the note says so.
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, true), &why, &note)) << why;
+    EXPECT_NE(note.find("another pose ('Head_M'"), std::string::npos) << note;
+    // Bound elsewhere (more than 2% of the mesh's size): the skin would tear.
+    EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, true, 2.5f), &why));
+    EXPECT_EQ(why, "bone 'Head_M' sits 50.0 cm elsewhere on 'Root_M' in the clip file's skeleton");
+    // The clip file's skin doesn't bind the head: its saved scene counts.
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.0f, false, 7.0f), &why, &note)) << why;
+    EXPECT_NE(note.find("1 of 1 bone(s) checked against the clip file's scene"), std::string::npos) << note;
     EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, twoBones("Head_M", 2.5f, false), &why));
-    EXPECT_EQ(why, "bone 'Head_M' rests elsewhere in the clip file");
-    // A bone no vertex hangs on may be missing (an end bone).
-    EXPECT_TRUE(kke_unity::clipsFitMesh(twoBones("HeadEnd_M", 2.0f, false), twoBones("Head_M", 2.0f, false)));
+    // A hanging bone the clip file lacks follows its parent, as in Unity.
+    EXPECT_TRUE(kke_unity::clipsFitMesh(mesh, twoBones("Head", 2.0f, true), &why, &note)) << why;
+    EXPECT_NE(note.find("1 bone(s) the clips don't move follow their parent (Head_M)"), std::string::npos) << note;
+    // ... but not one with no parent the clips move.
+    kke::ModelData lone = mesh;
+    lone.bones[0].name = "Pelvis";
+    EXPECT_FALSE(kke_unity::clipsFitMesh(lone, twoBones("Head", 2.0f, true), &why));
+    EXPECT_EQ(why, "bone 'Pelvis' is not in the clip file");
     EXPECT_FALSE(kke_unity::clipsFitMesh(mesh, kke::ModelData{}, &why));
     EXPECT_EQ(why, "no skeleton");
 }

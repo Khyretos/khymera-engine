@@ -152,12 +152,16 @@ struct AnimalSpec {
 // are left out (the field has no water), and so are people (a human
 // clip pack has the same Models + Animations layout).
 std::vector<AnimalSpec> findAnimals(const std::vector<StorePack>& packs);
-// Can `clips` (a clip file, its bones by name) drive `mesh`? Every bone a
-// vertex of `mesh` hangs on must be in `clips`, at the same rest place
-// (within 2% of the mesh's size): appendClipsByBoneName copies where each
-// bone is, so a bone missing or elsewhere would tear the skin. `why` says
-// which bone failed.
-bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why = nullptr);
+// Can `clips` (a clip file, its bones by name) drive `mesh`, as Unity
+// drives a prefab's skin with another file's clips (task 137d)? Both
+// files must have bound their skins to the same skeleton: every bone a
+// vertex of `mesh` hangs on sits on its nearest such ancestor the same
+// way (within 2% of the mesh's size and 5 degrees) in both binds. Where
+// the bones stand in the clip file's saved scene doesn't count (an
+// animation file is often saved mid-pose). A hanging bone missing from
+// the clip file follows its parent, as Unity leaves it; `note` names
+// those. `why` says which bone failed.
+bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why = nullptr, std::string* note = nullptr);
 bool livesInWater(const std::string& name);
 bool isPeople(const std::string& name);
 

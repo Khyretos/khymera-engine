@@ -79,6 +79,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/tennis/Bot.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/NetTennis.cpp
     test_unity_store.cpp
+    test_unity_skin_bind.cpp
     ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/UnityStore.cpp
     test_flight.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp
