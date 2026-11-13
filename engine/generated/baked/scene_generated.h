@@ -11,8 +11,8 @@
 // Ensure the included flatbuffers.h is the same version as when this file was
 // generated, otherwise it may not be compatible.
 static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
-              FLATBUFFERS_VERSION_MINOR == 2 &&
-              FLATBUFFERS_VERSION_REVISION == 10,
+              FLATBUFFERS_VERSION_MINOR == 12 &&
+              FLATBUFFERS_VERSION_REVISION == 19,
              "Non-compatible flatbuffers version included");
 
 namespace kke {
@@ -198,7 +198,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *graph_json() const {
     return GetPointer<const ::flatbuffers::String *>(VT_GRAPH_JSON);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_ASSET) &&
            verifier.VerifyString(asset()) &&
@@ -361,7 +362,8 @@ struct SceneLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   float intensity() const {
     return GetField<float>(VT_INTENSITY, 1.0f);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<kke::baked::Vec3>(verifier, VT_POSITION, 4) &&
            VerifyField<kke::baked::Vec3>(verifier, VT_COLOR, 4) &&
@@ -430,7 +432,8 @@ struct Recipe FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *graph_json() const {
     return GetPointer<const ::flatbuffers::String *>(VT_GRAPH_JSON);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffsetRequired(verifier, VT_BLOCK) &&
            verifier.VerifyString(block()) &&
@@ -572,7 +575,8 @@ struct Scene FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<kke::baked::Recipe>> *recipes() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<kke::baked::Recipe>> *>(VT_RECIPES);
   }
-  bool Verify(::flatbuffers::Verifier &verifier) const {
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_BAKE_VERSION, 4) &&
            VerifyField<uint64_t>(verifier, VT_SOURCE_HASH, 8) &&
@@ -815,14 +819,16 @@ inline bool SizePrefixedSceneBufferHasIdentifier(const void *buf) {
       buf, SceneIdentifier(), true);
 }
 
+template <bool B = false>
 inline bool VerifySceneBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifyBuffer<kke::baked::Scene>(SceneIdentifier());
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifyBuffer<kke::baked::Scene>(SceneIdentifier());
 }
 
+template <bool B = false>
 inline bool VerifySizePrefixedSceneBuffer(
-    ::flatbuffers::Verifier &verifier) {
-  return verifier.VerifySizePrefixedBuffer<kke::baked::Scene>(SceneIdentifier());
+    ::flatbuffers::VerifierTemplate<B> &verifier) {
+  return verifier.template VerifySizePrefixedBuffer<kke::baked::Scene>(SceneIdentifier());
 }
 
 inline const char *SceneExtension() {

@@ -1,7 +1,7 @@
 # FlatBuffers in kke
 
-From https://github.com/google/flatbuffers at tag v25.2.10, commit
-1c514626e83c20fffa8557e75641848e1e15cd5e (2025-02-10), Apache-2.0
+From https://github.com/google/flatbuffers at tag v25.12.19, commit
+7e163021e59cca4f8e1e35a7c828b5c6b7915953 (2025-12-19), Apache-2.0
 (LICENSE).
 
 Kept: the header-only runtime, `include/flatbuffers/flatbuffers.h` and the

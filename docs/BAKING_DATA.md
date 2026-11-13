@@ -70,7 +70,7 @@ The schema is `engine/schemas/scene.fbs`. The generated reader,
 needs no `flatc`. After editing the schema:
 
 ```sh
-FLATC=/path/to/flatc tools/bakedata/regen_schemas.sh   # flatc 25.2.10
+FLATC=/path/to/flatc tools/bakedata/regen_schemas.sh   # flatc 25.12.19
 ```
 
 Adding fields at the end of a table keeps old `.kkb` files readable. For any

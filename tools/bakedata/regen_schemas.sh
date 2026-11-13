@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Regenerates the committed FlatBuffers readers from engine/schemas/*.fbs
 # (docs/BAKING_DATA.md). Needs flatc of the version vendored in
-# external/flatbuffers (v25.2.10; the generated headers check it). Only the
+# external/flatbuffers (v25.12.19; the generated headers check it). Only the
 # runtime is vendored; no flatc yet? Build one from that tag:
-#   git clone --depth 1 -b v25.2.10 https://github.com/google/flatbuffers /tmp/flatbuffers
+#   git clone --depth 1 -b v25.12.19 https://github.com/google/flatbuffers /tmp/flatbuffers
 #   cmake -S /tmp/flatbuffers -B /tmp/flatc -DCMAKE_BUILD_TYPE=Release \
 #         -DFLATBUFFERS_BUILD_TESTS=OFF && cmake --build /tmp/flatc --target flatc -j8
 #   FLATC=/tmp/flatc/flatc tools/bakedata/regen_schemas.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 FLATC=${FLATC:-flatc}
-want="flatc version 25.2.10"
+want="flatc version 25.12.19"
 have=$("$FLATC" --version)
 if [ "$have" != "$want" ]; then
     echo "need $want, found: $have" >&2
