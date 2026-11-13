@@ -85,6 +85,7 @@ constexpr JPH::ObjectLayer kCloth = 2;
 constexpr JPH::ObjectLayer kClothCollider = 3;
 constexpr JPH::ObjectLayer kQuery = 4;
 constexpr JPH::ObjectLayer kDebris = 5;
+constexpr JPH::ObjectLayer kQueryDebris = 6; // what kQuery sees and the debris too (raycastWithDebris: a bullet or a tool on loose rubble)
 } // namespace Layers
 namespace BroadLayers {
 constexpr JPH::BroadPhaseLayer kStatic(0);
@@ -119,9 +120,9 @@ public:
         if (a > b) std::swap(a, b);
         switch (a) {
         case Layers::kStatic:
-        case Layers::kMoving: return b == Layers::kMoving || b == Layers::kCloth || b == Layers::kQuery || b == Layers::kDebris;
+        case Layers::kMoving: return b == Layers::kMoving || b == Layers::kCloth || b == Layers::kQuery || b == Layers::kDebris || b == Layers::kQueryDebris;
         case Layers::kCloth: return b == Layers::kClothCollider;
-        case Layers::kDebris: return b == Layers::kDebris;
+        case Layers::kDebris: return b == Layers::kDebris || b == Layers::kQueryDebris;
         default: return false;
         }
     }
@@ -654,6 +655,16 @@ private:
 
 RigidWorld::RayHit RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                                        const std::function<bool(BodyId, Motion)>& accept) const {
+    return castRay(origin, direction, maxDistance, accept, false);
+}
+
+RigidWorld::RayHit RigidWorld::raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+                                                 const std::function<bool(BodyId, Motion)>& accept) const {
+    return castRay(origin, direction, maxDistance, accept, true);
+}
+
+RigidWorld::RayHit RigidWorld::castRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+                                       const std::function<bool(BodyId, Motion)>& accept, bool debris) const {
     RayHit out;
     glm::vec3 dir = glm::length(direction) > 1e-9f ? glm::normalize(direction) : glm::vec3(0, -1, 0);
     JPH::RRayCast ray(toJR(origin), toJ(dir * maxDistance));
@@ -663,8 +674,9 @@ RigidWorld::RayHit RigidWorld::raycast(const glm::vec3& origin, const glm::vec3&
     JPH::RayCastSettings settings;
     settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
     JPH::ClosestHitCollisionCollector<JPH::CastRayCollector> closest;
-    const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery);
-    const auto layers = m->system.GetDefaultLayerFilter(Layers::kQuery);
+    const JPH::ObjectLayer asks = debris ? Layers::kQueryDebris : Layers::kQuery;
+    const auto broad = m->system.GetDefaultBroadPhaseLayerFilter(asks);
+    const auto layers = m->system.GetDefaultLayerFilter(asks);
     if (accept) m->system.GetNarrowPhaseQuery().CastRay(ray, settings, closest, broad, layers, AcceptBodies(accept));
     else m->system.GetNarrowPhaseQuery().CastRay(ray, settings, closest, broad, layers);
     if (!closest.HadHit()) return out;

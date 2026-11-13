@@ -6,7 +6,10 @@
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
+#include <functional>
 #include <memory>
+#include <optional>
+#include <vector>
 
 namespace kke {
 class Locomotion;
@@ -44,6 +47,35 @@ public:
     void update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
                 float dt);
 
+    // What the arms do on top of the walk (an upper-body layer from the
+    // spine up, Quaternius' clips): nothing, a gun held low (Pistol_Idle),
+    // a gun up to the eye (Pistol_Aim_Down/Neutral/Up blended by
+    // `pitch`, degrees up), or both hands out on a tool (hands placed by
+    // hand(): the jackhammer's handles).
+    enum class Upper : uint8_t { None, GunLow, GunAim, Tool };
+    void setUpper(Upper u, float pitchDegrees = 0.0f);
+    // Plays once on the arms, then back to setUpper's: a shot's kick, a
+    // throw (UAL2's OverhandThrow, else a cast), a press (Interact).
+    enum class Once : uint8_t { Shoot, Throw, Place };
+    void playOnce(Once what);
+    // Called each frame between the clip and the IK with the posed bones
+    // (model space) and the model's transform: the place to put held
+    // things and the hands on them (hand()).
+    std::function<void(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld)> beforeIk;
+    // The upper body leans into speeding up and turning (CharacterIk); off
+    // while the hands hold something placed from the clip (a gun), so the
+    // lean can't pull the hands off it.
+    void setLean(bool on) { m_ik.settings().lean = on ? kke::CharacterIk::Settings{}.lean : 0.0f; }
+    // A hand on a world point this frame (its palm), the elbow toward
+    // `elbow`, turned to `rotation` (world).
+    void hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow = std::nullopt,
+              const std::optional<glm::quat>& rotation = std::nullopt);
+    // The bones as drawn (model space, after the IK) and the model's
+    // transform, for what the hands hold.
+    const std::vector<glm::mat4>& bones() const { return m_bones; }
+    const glm::mat4& toWorld() const { return m_toWorld; }
+    const kke::ModelData* skinned() const { return m_models && m_model ? m_models->model(m_model) : nullptr; }
+
 private:
     void bakeMantles();
     void animate(const kke::Locomotion& loco, float dt);
@@ -64,6 +96,12 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState *m_wallRunL = nullptr, *m_wallRunR = nullptr;
     kke::AnimState* m_mantleState[3] = { nullptr, nullptr, nullptr }; // by kke::MantleType
+    // The arms' layer (1): masked from the spine up.
+    kke::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
+    Upper m_upper = Upper::None;
+    kke::AnimState* m_once = nullptr; // playing once on the arms
+    std::vector<glm::mat4> m_bones;
+    glm::mat4 m_toWorld{ 1.0f };
     bool m_realMantle[3] = { false, false, false };                   // baked from a clip
 };
 

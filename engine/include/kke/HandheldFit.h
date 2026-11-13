@@ -1,0 +1,61 @@
+#pragma once
+// Where a hand holds a model it was never told about: a gun's grip and
+// muzzle, a breaker's handles and chisel tip, measured from the mesh's own
+// points. Art packs ship guns and tools as plain meshes (Synty's
+// SM_Wep_Pistol_Heavy_01, SM_Tool_Concrete_Breaker_Jackhammer_01) with
+// no sockets, so a game that wants to hold one has to find these places
+// itself. Pure CPU, unit-tested in tests/test_handheld_fit.cpp.
+//
+// The model is Y up, as kke::loadModel gives it. A gun lies along its
+// longest level axis; its barrel end is the end whose slices are lowest
+// (a barrel is thin, a stock or the back of a pistol with its grip is
+// tall), its pistol grip the rearmost part hanging down well below the
+// receiver. A breaker stands up: its chisel is the bottom, its handles
+// the ends of its widest slice near the top.
+//
+//   kke::GunFit fit = kke::fitGun(points);
+//   glm::vec3 muzzle = glm::vec3(gunToWorld * glm::vec4(fit.muzzle, 1.0f));
+#include <glm/glm.hpp>
+
+#include <vector>
+
+namespace kke {
+
+struct GunFit {
+    bool ok = false;
+    glm::vec3 forward{0.0f, 0.0f, 1.0f}; // along the barrel, toward the muzzle (model space, level)
+    glm::vec3 up{0.0f, 1.0f, 0.0f};
+    glm::vec3 right{1.0f, 0.0f, 0.0f};   // forward x up: the side shells come out of
+    glm::vec3 muzzle{0.0f};              // the barrel's tip, on its axis
+    glm::vec3 grip{0.0f};                // the middle of the pistol grip, where the right palm goes
+    glm::vec3 foregrip{0.0f};            // under the handguard, where the left palm goes (a pistol: the grip again)
+    glm::vec3 ejection{0.0f};            // the right side over the grip, where a spent case comes out
+    glm::vec3 boreAxis{0.0f};            // a point on the bore's axis over the grip (muzzle - forward * k)
+    float length = 0.0f;                 // m, muzzle to the back
+    float height = 0.0f;                 // m, the grip's bottom to the top
+    bool longGun = false;                // a rifle (two hands apart), not a pistol
+};
+GunFit fitGun(const std::vector<glm::vec3>& points);
+
+struct BreakerFit {
+    bool ok = false;
+    glm::vec3 tip{0.0f};                 // the chisel's point, at the bottom
+    glm::vec3 handleLeft{0.0f}, handleRight{0.0f}; // the two grips of the T-bar at the top
+    glm::vec3 handleAxis{1.0f, 0.0f, 0.0f};        // left to right along the bar
+    float height = 0.0f;                 // m, tip to top
+};
+// `bit` may be empty (the chisel is part of the body's mesh); otherwise
+// its points, in the same space as `body` (a pack's parts share one origin).
+BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm::vec3>& bit = {});
+
+// The box round `points` (lo, hi), for anything held in a palm: a grenade,
+// a charge, a detonator. False if there are none.
+bool pointBounds(const std::vector<glm::vec3>& points, glm::vec3& lo, glm::vec3& hi);
+
+// A low-poly mesh has vertices only at its corners: a stock 25 cm long is
+// two ends and nothing between, so slices along it look empty. Appends to
+// `out` the vertices of the triangles `indices` (a triangle list into
+// `vertices`) and points along their edges every `spacing` m, for the fits above.
+void edgePoints(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices, float spacing, std::vector<glm::vec3>& out);
+
+} // namespace kke

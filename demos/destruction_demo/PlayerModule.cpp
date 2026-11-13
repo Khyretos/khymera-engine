@@ -69,8 +69,10 @@ void PlayerModule::init(kke::Application& app) {
     cd.position = spawn;
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
-    m_rig.mode = kke::CameraRig::Mode::FirstPerson; // you aim with your eyes
-    m_rig.pitch = -4.0f;
+    // Third person over the right shoulder, the way shooters are played
+    // (Kees 2026-11-13): you see the tool in your hands; V goes first person.
+    m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    m_rig.pitch = -8.0f;
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
@@ -167,7 +169,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     li.slow = in.held("walk");
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
-    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
+    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson || m_faceCamera) {
+        glm::vec3 f = m_rig.forward();
+        f.y = 0.0f;
+        if (glm::length(f) > 1e-3f) m_loco->setFacing(glm::normalize(f));
+    }
+    m_faceCamera = false; // the demo says so again next frame while it should
     m_loco->update(li, dt);
 
     const glm::vec3 feet = world.characterPosition(m_player);
@@ -178,12 +185,36 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // physics steps): the raw position moves in 60 Hz jumps, which shakes
     // the view on a faster screen, most of all while it turns.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
+    // Recoil: the view jumped up with the shot (kick()); most of it comes
+    // back over ~0.2 s, so fast shots climb a little, as in any shooter.
+    if (std::fabs(m_kickBack) > 1e-4f) {
+        const float back = m_kickBack * std::min(1.0f, dt * 9.0f);
+        m_rig.addLook(0.0f, -back);
+        m_kickBack -= back;
+    }
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, m_app->camera());
+    if (m_shake > 1e-4f) {
+        // A blast's shake: a random nudge each frame, dying away in ~0.5 s.
+        auto r = [this] {
+            m_shakeSeed ^= m_shakeSeed << 13;
+            m_shakeSeed ^= m_shakeSeed >> 17;
+            m_shakeSeed ^= m_shakeSeed << 5;
+            return float(m_shakeSeed >> 8) / 16777216.0f * 2.0f - 1.0f;
+        };
+        const glm::vec3 nudge(r() * m_shake, r() * m_shake, r() * m_shake);
+        m_app->camera().position += nudge;
+        m_app->camera().target += nudge * 0.5f;
+        m_shake *= std::exp(-dt * 6.0f);
+    }
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
 }
+
+glm::vec3 PlayerModule::feet() const { return m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha()); }
+glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
+bool PlayerModule::moving() const { return m_loco->groundSpeed() > 0.4f; }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
     if (!m_body || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;

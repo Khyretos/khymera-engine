@@ -24,6 +24,9 @@ void Projectiles::step(float dt) {
     if (dt <= 0.0f) return;
     const glm::vec3 g = m_world.gravity();
     auto material = [this](uint32_t id) { return materialOf ? materialOf(id) : brick(); };
+    auto cast = [this](const glm::vec3& from, const glm::vec3& dir, float reach, const std::function<bool(RigidWorld::BodyId, RigidWorld::Motion)>& accept) {
+        return hitsDebris ? m_world.raycastWithDebris(from, dir, reach, accept) : m_world.raycast(from, dir, reach, accept);
+    };
     auto push = [this](RigidWorld::BodyId body, const glm::vec3& impulse, const glm::vec3& at) {
         if (m_world.mass(body) > 0.0f) m_world.addImpulse(body, impulse * pushScale, at);
     };
@@ -53,7 +56,7 @@ void Projectiles::step(float dt) {
             const glm::vec3 dir = s.velocity / speed;
             const RigidWorld::BodyId ignore = s.ignore;
             const RigidWorld::RayHit hit =
-                m_world.raycast(s.position, dir, left, [ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore; });
+                cast(s.position, dir, left, [ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore; });
             if (!hit.hit) {
                 s.position += dir * left;
                 break;
@@ -65,6 +68,7 @@ void Projectiles::step(float dt) {
             h.point = hit.point;
             h.normal = hit.normal;
             h.velocity = s.velocity;
+            h.from = s.position;
             h.energy = 0.5f * s.type.mass * speed * speed;
             h.mass = s.type.mass;
             left -= hit.distance;
@@ -92,7 +96,7 @@ void Projectiles::step(float dt) {
                 const RigidWorld::BodyId body = hit.body;
                 const glm::vec3 beyond = hit.point + dir * m.maxThickness;
                 const RigidWorld::RayHit back =
-                    m_world.raycast(beyond, -dir, m.maxThickness, [body](RigidWorld::BodyId b, RigidWorld::Motion) { return b == body; });
+                    cast(beyond, -dir, m.maxThickness, [body](RigidWorld::BodyId b, RigidWorld::Motion) { return b == body; });
                 if (back.hit && back.distance > 1e-4f) {
                     thick = std::max(m.maxThickness - back.distance, 1e-4f);
                     exitPoint = back.point;

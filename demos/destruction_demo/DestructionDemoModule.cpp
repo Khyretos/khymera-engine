@@ -4,6 +4,7 @@
 #include "kke/Application.h"
 #include "kke/Mesh.h"
 #include "kke/ParticleEffects.h"
+#include "kke/ParticleLibrary.h"
 #include "kke/Profiler.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
@@ -12,6 +13,7 @@
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/net/ScriptSpawns.h"
@@ -34,8 +36,6 @@ namespace {
 
 constexpr float kChipLife = 6.0f;   // s a chip lies before it goes
 constexpr size_t kMaxChips = 250;
-constexpr size_t kMaxBalls = 12;
-constexpr size_t kMaxMarks = 600;
 
 // A box as triangles (for chips, crates, posts), appended in world space.
 void appendBox(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, const glm::mat4& m, const glm::vec3& half, const glm::vec3& color) {
@@ -95,17 +95,18 @@ std::vector<kke::ModuleDependency> DestructionDemoModule::dependencies() const {
 
 const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::string& name) {
     using P = kke::Projectiles;
+    using A = kke::AudioMaterialTable;
     static const Stuff table[] = {
-        { "brick", P::brick(), { 0.62f, 0.32f, 0.24f }, 0.05f, false, true, 5.5e5f },
-        { "concrete", P::concrete(), { 0.66f, 0.65f, 0.62f }, 0.045f, false, true, 8.0e5f },
-        { "stone", P::concrete(), { 0.58f, 0.56f, 0.52f }, 0.045f, false, true, 9.0e5f },
-        { "wood", P::wood(), { 0.62f, 0.45f, 0.28f }, 0.025f, false, false, 3.0e5f },
-        { "glass", P::glass(), { 0.85f, 0.93f, 0.97f }, 0.06f, false, true, 1.5e5f },
-        { "steel", P::steel(), { 0.4f, 0.4f, 0.42f }, 0.02f, true, false, 0.0f },
-        { "ground", P::concrete(), { 0.45f, 0.42f, 0.38f }, 0.03f, false, true, 0.0f },
-        { "asphalt", P::concrete(), { 0.22f, 0.22f, 0.23f }, 0.04f, false, true, 8.0e5f },
-        { "gravel", P::brick(), { 0.52f, 0.49f, 0.44f }, 0.04f, false, true, 3.0e5f },
-        { "soil", P::wood(), { 0.4f, 0.3f, 0.2f }, 0.04f, false, true, 2.0e5f },
+        { "brick", P::brick(), { 0.62f, 0.32f, 0.24f }, 0.05f, false, true, A::Stone },
+        { "concrete", P::concrete(), { 0.66f, 0.65f, 0.62f }, 0.045f, false, true, A::Stone },
+        { "stone", P::concrete(), { 0.58f, 0.56f, 0.52f }, 0.045f, false, true, A::Stone },
+        { "wood", P::wood(), { 0.62f, 0.45f, 0.28f }, 0.025f, false, false, A::Wood },
+        { "glass", P::glass(), { 0.85f, 0.93f, 0.97f }, 0.06f, false, true, A::Glass },
+        { "steel", P::steel(), { 0.4f, 0.4f, 0.42f }, 0.02f, true, false, A::Metal },
+        { "ground", P::concrete(), { 0.45f, 0.42f, 0.38f }, 0.03f, false, true, A::Dirt },
+        { "asphalt", P::concrete(), { 0.22f, 0.22f, 0.23f }, 0.04f, false, true, A::Stone },
+        { "gravel", P::brick(), { 0.52f, 0.49f, 0.44f }, 0.04f, false, true, A::Stone },
+        { "soil", P::wood(), { 0.4f, 0.3f, 0.2f }, 0.04f, false, true, A::Dirt },
     };
     for (const Stuff& s : table)
         if (name == s.name) return s;
@@ -122,28 +123,11 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuffAt(kke::RigidWor
     for (kke::RigidWorld::BodyId b : m_crates)
         if (b == body) return stuff("wood");
     if (!m_breakables) return stuff("ground");
-    kke::RigidBreakables& rb = m_breakables->rigid();
-    const uint32_t id = rb.ownerOf(body);
-    if (!id) return stuff("ground");
-    const kke::RigidFracture* f = rb.fracture(id);
-    if (!f) return stuff("ground");
-    // The piece of that body nearest the point.
-    uint32_t best = 0;
-    float bd = 1e30f;
-    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-        if (rb.bodyOf(id, c) != body) continue;
-        const glm::vec3 at = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
-        const float d = glm::dot(at - point, at - point);
-        if (d < bd) {
-            bd = d;
-            best = c;
-        }
-    }
+    uint32_t id = 0, best = 0;
+    if (!kke_destruct::pieceAt(m_breakables->rigid(), body, point, id, best)) return stuff("ground");
     if (object) *object = id;
     if (chunk) *chunk = best;
-    if (!f->materials.empty()) return stuff(f->materials[std::min<size_t>(f->chunks[best].material, f->materials.size() - 1)].name);
-    auto it = m_objectStuff.find(id);
-    return stuff(it != m_objectStuff.end() ? it->second : "stone");
+    return stuff(m_wear->materialOf(id, best));
 }
 
 void DestructionDemoModule::init(kke::Application& app) {
@@ -153,12 +137,14 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_player = app.getModule<starter::PlayerModule>();
     kke::RigidWorld& world = m_rigid->world();
     m_breakables = std::make_unique<kke::ScriptBreakables>(world);
+    m_wear = std::make_unique<Wear>(*m_breakables);
     m_shots = std::make_unique<kke::Projectiles>(world);
+    m_shots->hitsDebris = true; // loose bricks and lumps take bullets too
     m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
     m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
     m_fx = std::make_unique<kke::ParticleEffects>(app);
-    for (auto* m : { &m_solid, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_kitMesh })
+    for (auto* m : { &m_solid, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh })
         *m = std::make_unique<kke::DynamicMeshRenderer>(app);
     {
         std::vector<kke::Vertex> v;
@@ -167,6 +153,7 @@ void DestructionDemoModule::init(kke::Application& app) {
         m_ballMesh->upload(v, idx);
     }
     defineInput();
+    loadTools();
     if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
     if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
     if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(std::atof(e)), 0.0f, 0.05f); // 0: the old landing, whole
@@ -199,12 +186,13 @@ void DestructionDemoModule::defineInput() {
              [this] { return m_scene; }, [this](int s) { loadScene(s); });
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
     c.prompt("fire", "throw the ball", tool(kBall));
-    c.prompt("fire", "shoot (one shot a press)", [this] { return (m_tool == kPistol || m_tool == kRifle || m_tool == kFifty) && m_scene != kCar && !m_inCrane; });
+    c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
     c.prompt("fire", "throw the grenade", tool(kGrenade));
-    c.prompt("fire", "stick a charge on the wall you look at", tool(kC4));
-    c.prompt(kke::demo_controls::kUse, "set the charges off", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
-    c.prompt("aim", "aim", [this] { return m_tool != kJackhammer && m_tool != kC4 && m_scene != kCar && !m_inCrane; });
+    c.prompt("fire", "stick a charge where the green one shows", [this] { return m_tool == kC4 && m_c4.size() < 4 && m_scene != kCar && !m_inCrane; });
+    c.prompt(kke::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
+    c.prompt("aim", "aim", [this] { return (gunTool() || m_tool == kBall) && m_scene != kCar && !m_inCrane; });
+    c.prompt("aim", "aim: see where it lands", tool(kGrenade));
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
     c.prompt("interact", "get in the crane", [this] { return m_scene == kCrane && !m_inCrane; });
     c.prompt("move", "turn the crane, trolley out / in", [this] { return m_inCrane; });
@@ -212,9 +200,13 @@ void DestructionDemoModule::defineInput() {
     c.prompt("aim", "raise the ball", [this] { return m_inCrane; });
     c.prompt("interact", "get out", [this] { return m_inCrane; });
     c.prompt(kke::demo_controls::kReset, "rebuild");
-    c.note("The grenade goes off a few seconds after it lands (fuse in the settings panel).", tool(kGrenade));
-    c.note("Up to 4 charges; then set them all off at once.", tool(kC4));
-    c.note("Walk up close: the hammer reaches 2.5 m.", tool(kJackhammer));
+    c.note("The grenade beeps faster and faster, then goes off (fuse in the settings panel).", tool(kGrenade));
+    c.note([this] {
+        if (m_c4.empty()) return std::string("Walk up to a wall: a green charge shows where it sticks. Up to 4.");
+        return std::to_string(m_c4.size()) + " of 4 charges on. Press the detonator button to set them all off.";
+    }, tool(kC4));
+    c.note("The breaker stands in front of you: walk onto what you want to break.", tool(kJackhammer));
+    c.note("Slow motion (settings panel) shows the bullets themselves.", [this] { return gunTool() && m_scene == kRange; });
 }
 
 // Whether `action` is on the left mouse button while the click that
@@ -250,7 +242,10 @@ void DestructionDemoModule::clearScene() {
     if (!m_rigid) return;
     kke::RigidWorld& w = m_rigid->world();
     if (m_breakables) m_breakables->clear();
-    m_objectStuff.clear();
+    if (m_wear) {
+        m_wear->objectStuff.clear();
+        m_wear->clear();
+    }
     m_objects.clear();
     for (Chip& c : m_chips) w.remove(c.body);
     m_chips.clear();
@@ -282,8 +277,12 @@ void DestructionDemoModule::clearScene() {
     for (const Grenade& g : m_grenades) w.remove(g.body);
     m_grenades.clear();
     m_c4.clear();
-    m_worn.clear();
+    m_detonateIn = -1.0f;
+    m_throwIn = -1.0f;
     m_wears.clear();
+    for (const Case& c : m_cases) w.remove(c.body);
+    m_cases.clear();
+    m_trails.clear();
     if (m_fx) m_fx->clear();
 }
 
@@ -359,7 +358,7 @@ void DestructionDemoModule::addPane(const glm::vec3& centre, const glm::vec3& si
     d.seed = uint32_t(std::abs(centre.x * 5.0f)) + 3u;
     const uint32_t id = m_breakables->make(d, "demo", /*standing=*/true);
     if (!id) return;
-    m_objectStuff[id] = look == 1 ? "glass" : look == 2 ? "wood" : "stone";
+    m_wear->objectStuff[id] = look == 1 ? "glass" : look == 2 ? "wood" : "stone";
     m_objects.push_back(id);
 }
 
@@ -459,7 +458,7 @@ void DestructionDemoModule::loadScene(int scene) {
         m_crane.rope = w.addJoint(j);
     } else if (m_scene == kStreet) {
         // A stretch of street right in front of you: asphalt on gravel on packed soil.
-        addStreet(glm::vec3(0.0f, 0.0f, 3.5f)); // you start at its edge
+        addStreet(glm::vec3(0.0f, 0.0f, 4.2f)); // you start at its edge, the breaker on it
         m_tool = kJackhammer;
     } else if (m_scene == kCar) {
         // A shop with a glass front 20 m ahead and 4 m to the left, and a
@@ -546,59 +545,14 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
 }
 
 void DestructionDemoModule::addStreet(const glm::vec3& centre) {
-    // A street is layers: asphalt in small pieces on gravel on packed soil.
-    // The soil is held by the ground; the gravel and the asphalt only by
-    // their joints, so the hammer breaks the asphalt up into lumps and
-    // digs into the gravel under it.
-    std::vector<kke::StructurePart> parts;
-    std::vector<kke::RigidFracture::Material> mats(3);
-    kke::structureMaterial("concrete", mats[0]);
-    mats[0].name = "asphalt";
-    mats[0].strength = 700.0f;
-    kke::structureMaterial("stone", mats[1]);
-    mats[1].name = "gravel";
-    mats[1].strength = 250.0f;
-    mats[1].density = 1800.0f;
-    kke::structureMaterial("stone", mats[2]);
-    mats[2].name = "soil";
-    mats[2].density = 1600.0f;
-    const float soil = 0.1f, gravel = 0.15f, asphalt = 0.08f;
-    // One part per layer (tiles would leave straight seams a ray, or the
-    // chisel, could slip down).
-    kke::StructurePart a;
-    a.centre = glm::vec3(0.0f, soil + gravel + asphalt * 0.5f, 0.0f);
-    a.size = glm::vec3(4.0f, asphalt, 3.0f);
-    a.chunk = 0.18f;
-    a.seed = 31;
-    parts.push_back(a);
-    kke::StructurePart g = a;
-    g.centre.y = soil + gravel * 0.5f;
-    g.size.y = gravel;
-    g.material = 1;
-    g.chunk = 0.25f;
-    g.seed = 32;
-    parts.push_back(g);
-    kke::StructurePart base;
-    base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
-    base.size = glm::vec3(4.0f, soil, 3.0f);
-    base.material = 2;
-    base.anchor = true;
-    parts.push_back(base);
-    kke::StructureOptions so;
-    so.cell = 0.04f;
-    so.maxPiecesPerPart = 200;
-    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    // Asphalt on gravel on packed soil (Demolition.cpp, the same street the
+    // test hammers).
+    kke_destruct::Street st = kke_destruct::street();
     std::vector<glm::vec3> colors;
-    for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
-    kke::RigidBreakables::Options o;
-    o.structural = true;
-    o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
-    o.armAfterSeconds = 0.5f;
-    o.anchorBottom = -1.0f; // the soil part is anchored
-    o.mixedGrip = 1.0f;
-    const size_t chunks = fr.chunks.size();
-    const uint32_t id = m_breakables->makeStructure(std::move(fr), centre, o, std::move(colors), "demo");
-    std::printf("[destruct] street: %zu parts, %zu pieces%s\n", parts.size(), chunks, id ? "" : " (refused)");
+    for (const auto& c : st.fracture.chunks) colors.push_back(colorOf(st.fracture.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
+    const size_t chunks = st.fracture.chunks.size();
+    const uint32_t id = m_breakables->makeStructure(std::move(st.fracture), centre, st.options, std::move(colors), "demo");
+    std::printf("[destruct] street: %zu pieces%s\n", chunks, id ? "" : " (refused)");
     if (id) m_objects.push_back(id);
 }
 
@@ -643,59 +597,6 @@ void DestructionDemoModule::addShop(const glm::vec3& centre) {
     for (const float side : { -0.5f, 0.5f })
         addPane(centre + glm::vec3(side * glassW, sill + glassH * 0.5f, zf), glm::vec3(glassW - 0.02f, glassH - 0.02f, 0.02f), 1, 0.35f);
     addCrates(centre + glm::vec3(1.2f, 0.0f, -1.6f), 6); // off to the side: the car meets the back wall
-}
-
-void DestructionDemoModule::jackhammer(float dt) {
-    // A blow every 1/rate s at what you look at, within 2.5 m.
-    m_hammerClock -= dt;
-    if (m_hammerClock > 0.0f) return;
-    m_hammerClock += 1.0f / std::max(m_hammerRate, 1.0f);
-    if (m_hammerClock < 0.0f) m_hammerClock = 0.0f;
-    const kke::Camera& cam = m_app->camera();
-    glm::vec3 aim = glm::normalize(cam.target - cam.position);
-    // Headless runs (KKE_DESTRUCT_AUTOFIRE) on the street can't look down: aim 50 degrees down from the view.
-    static const bool autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") != nullptr;
-    // Elsewhere they work round the hole they've made, as a player would
-    // (a spiral out to 0.5 m), not into the gap where the last piece was.
-    if (autofire && m_scene != kStreet) {
-        ++m_hammerBlows;
-        const glm::vec3 side = glm::normalize(glm::cross(aim, glm::vec3(0.0f, 1.0f, 0.0f)));
-        const glm::vec3 up = glm::cross(side, aim);
-        const float t = float(m_hammerBlows) * 0.5f, r = std::min(0.5f, 0.04f * std::sqrt(float(m_hammerBlows)));
-        const glm::vec3 spot = cam.position + aim * glm::length(cam.target - cam.position) + (side * std::cos(t) + up * std::sin(t) * 1.3f) * r;
-        aim = glm::normalize(spot - cam.position);
-    }
-    if (autofire && m_scene == kStreet) aim = glm::normalize(glm::vec3(aim.x, 0.0f, aim.z) * 0.64f + glm::vec3(0.0f, -0.77f, 0.0f));
-    const kke::RigidWorld::RayHit hit = m_rigid->world().raycast(cam.position, aim, 2.5f);
-    if (!hit.hit) return;
-    uint32_t object = 0, chunk = 0;
-    const Stuff& st = stuffAt(hit.body, hit.point, &object, &chunk);
-    m_fx->smoke(hit.point + hit.normal * 0.03f, hit.normal * 0.6f + glm::vec3(m_rng.range(-0.4f, 0.4f), 0.0f, m_rng.range(-0.4f, 0.4f)), st.chip, 0.12f, 1.4f, 0.45f);
-    if (!object) return;
-    // A breaker's chisel: ~25 N s a blow, driven in ~10 cm, so it works
-    // the joints under the lump it sits on too, not only round its tip.
-    m_breakables->rigid().strike(object, hit.point + aim * 0.1f, aim * (25.0f * m_hammerPower), 0.25f);
-    // A lump whose joints have mostly gone is rubble: it lifts out (the
-    // last sliver of a joint doesn't hold a broken lump in a road).
-    kke::RigidBreakables& rb = m_breakables->rigid();
-    if (const kke::RigidFracture* f = rb.fracture(object); f && chunk < f->bondsOfChunk.size() && rb.chunkPresent(object, chunk)) {
-        float total = 0.0f, gone = 0.0f;
-        std::vector<std::pair<uint32_t, uint32_t>> rest;
-        for (uint32_t k : f->bondsOfChunk[chunk]) {
-            const kke::RigidFracture::Bond& bd = f->bonds[k];
-            total += bd.area;
-            if (bd.broken()) gone += bd.area;
-            else rest.emplace_back(std::min(bd.a, bd.b), std::max(bd.a, bd.b));
-        }
-        if (!rest.empty() && total > 0.0f && gone >= 0.6f * total) rb.applyBrokenBorders(object, rest);
-    }
-    if (std::getenv("KKE_DESTRUCT_DEBUG"))
-        std::printf("[destruct] hammer at %.2f %.2f %.2f on %s: %zu joints broken\n", double(hit.point.x), double(hit.point.y), double(hit.point.z), st.name,
-                    m_breakables->rigid().brokenBorderCount(object));
-    if (m_chipsOn && m_rng.chance(0.35f)) spawnChips(hit.point, hit.normal, aim, st.chip, 1 + int(m_rng.below(2)), 0.03f);
-    // Each blow wears the piece under the chisel: it crumbles out, and the
-    // next blows go into what was behind it (through a wall, down a road).
-    wear(object, chunk, 450.0f * m_hammerPower, hit.point, aim, hit.normal);
 }
 
 void DestructionDemoModule::launchCar() {
@@ -843,11 +744,11 @@ void DestructionDemoModule::buildPanel() {
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
     s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
-    s.text("C4: {fire} sticks a charge where you look (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
+    s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
     s.slider("Wrecking ball", &m_craneBallMass, 500.0f, 6000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 100.0f).showIf([this] { return m_scene == kCrane; });
     s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
-    s.text("Jackhammer: hold {fire} and look at the street (within 2.5 m).").showIf([this] { return m_scene == kStreet; });
+    s.text("Jackhammer: it stands in front of you; hold {fire} and walk it over the street.").showIf([this] { return m_scene == kStreet; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
     s.button("Launch the car", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
@@ -870,72 +771,18 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Ball mass", &m_ballMass, 2.0f, 120.0f, "%.0f kg", {}, 1.0f).showIf([this] { return m_tool == kBall; });
     s.slider("Bullet damage", &m_damage, 0.1f, 5.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade; });
     s.slider("Bullet push", &m_push, 0.0f, 10.0f, "x%.1f", [this] { m_shots->pushScale = m_push; }, 0.5f).showIf([this] { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade; });
+    s.slider("Game speed (slow motion)", &m_gameSpeed, 0.02f, 1.0f, "x%.2f", {}, 0.01f);
     s.toggle("Chips fly off", &m_chipsOn);
     s.toggle("Bullet holes", &m_marksOn);
     s.slider("Hole size", &m_holeScale, 0.5f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_marksOn && (m_tool == kPistol || m_tool == kRifle || m_tool == kFifty || m_tool == kGrenade); });
     s.button("Rebuild the scene", [this] { loadScene(m_scene); });
+    s.text([this] { return m_arsenal.status(); });
     s.text([this] {
         char buf[200];
         std::snprintf(buf, sizeof(buf), "%zu pieces broken off, %zu chips, %zu holes, %zu hits, %zu bullets flying. %.2f ms (of 16.7 ms a frame at 60 fps)",
                       piecesApart(), m_chips.size(), m_marks.size(), m_hits, m_shots ? m_shots->shots().size() : size_t(0), m_ms);
         return std::string(buf);
     });
-}
-
-void DestructionDemoModule::fire() {
-    const kke::Camera& cam = m_app->camera();
-    glm::vec3 aim = glm::normalize(cam.target - cam.position);
-    // Headless runs (KKE_DESTRUCT_AUTOFIRE) at the range go round the
-    // targets, a little off the last spot each time, as a player would:
-    // fired at one spot every shot, they only go through the hole the
-    // first ones made and on over the yard.
-    static const bool autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") != nullptr;
-    if (autofire && m_scene == kRange && m_tool != kBall) {
-        static const glm::vec3 targets[] = { { -5.0f, 1.0f, -1.0f }, { -2.5f, 0.8f, -1.0f }, { 0.0f, 1.0f, -1.0f },
-                                             { 2.2f, 1.2f, -1.0f },  { 4.2f, 1.3f, -1.0f },  { 5.6f, 1.0f, -4.0f } };
-        const glm::vec3& t = targets[m_shots->fired() % (sizeof(targets) / sizeof(targets[0]))];
-        const glm::vec3 spot = t + glm::vec3(m_rng.range(-0.5f, 0.5f), m_rng.range(-0.5f, 0.5f), 0.0f) * (t.z < -2.0f ? 0.4f : 1.0f);
-        aim = glm::normalize(spot - cam.position);
-    }
-    if (std::getenv("KKE_DESTRUCT_DEBUG"))
-        std::printf("[destruct] fire from %.2f %.2f %.2f aim %.2f %.2f %.2f\n", double(cam.position.x), double(cam.position.y), double(cam.position.z), double(aim.x),
-                    double(aim.y), double(aim.z));
-    const glm::vec3 muzzle = cam.position + aim * 0.6f;
-    kke::RigidWorld& w = m_rigid->world();
-    if (m_tool == kBall) {
-        if (m_balls.size() >= kMaxBalls) {
-            w.remove(m_balls.front().body);
-            m_balls.erase(m_balls.begin());
-        }
-        kke::RigidWorld::BodyDesc d;
-        d.shape = kke::RigidWorld::Shape::Sphere;
-        d.radius = 0.15f;
-        d.mass = m_ballMass;
-        d.position = muzzle;
-        d.velocity = aim * m_ballSpeed;
-        d.friction = 0.5f;
-        d.restitution = 0.15f;
-        m_balls.push_back({ w.add(d), 0.0f, -1.0f });
-        m_cooldown = 0.35f;
-        return;
-    }
-    if (m_tool == kGrenade) {
-        throwGrenade();
-        return;
-    }
-    if (m_tool == kC4) {
-        placeC4();
-        return;
-    }
-    if (m_tool == kFifty) {
-        // A .50 BMG: 42 g at ~890 m/s, ~17 kJ (a 9 mm has ~0.5 kJ).
-        m_shots->fire(muzzle, aim * 890.0f, kke::Projectiles::Type{ 0.042f, 0.0006f, 60.0f, 4.0f, 10 });
-        m_cooldown = 0.6f;
-        return;
-    }
-    const bool rifle = m_tool == kRifle;
-    m_shots->fire(muzzle, aim * (rifle ? 850.0f : 380.0f), rifle ? kke::Projectiles::rifle() : kke::Projectiles::pistol());
-    m_cooldown = rifle ? 0.25f : 0.12f;
 }
 
 void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size) {
@@ -969,8 +816,13 @@ void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& nor
 
 void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
     ++m_hits;
+    m_trails.hit(h); // the last stretch of its streak, up to where it struck
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
+    // What it sounds like: the stuff it hit, louder for more energy (not for
+    // every shrapnel bit: the blast covers those).
+    if (m_audio && h.mass > 0.005f)
+        m_audio->playImpact(h.point, st.sound, std::clamp(h.energy / 3000.0f, 0.25f, 1.0f), uint32_t(m_hits), h.exit ? 0.6f : 1.0f);
     if (std::getenv("KKE_DESTRUCT_DEBUG"))
         std::printf("[destruct] hit %s obj %u at %.2f %.2f %.2f n %.2f %.2f %.2f e %.0f J%s%s%s%s\n", st.name, object, double(h.point.x), double(h.point.y), double(h.point.z),
                     double(h.normal.x), double(h.normal.y), double(h.normal.z), double(h.energy), h.exit ? " exit" : "", h.through ? " through" : "",
@@ -1010,9 +862,16 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
         }
     }
     // Dust and chips, or sparks off metal.
+    kke::ParticleLibrary::Spot spot;
+    spot.position = h.point;
+    spot.normal = h.normal;
+    spot.scale = std::clamp(std::sqrt(e / 1500.0f), 0.35f, 1.6f);
     if (st.sparks) {
         m_fx->sparks(h.point, h.normal, h.ricochet ? 14 : 8, h.ricochet ? 9.0f : 5.0f);
+        m_fxLib->play("sparks", spot);
     } else {
+        const std::string name = st.name;
+        m_fxLib->play(name == "glass" ? "glass_shatter" : name == "wood" ? "wood_chips" : name == "soil" || name == "gravel" ? "impact_dirt" : "stone_chips", spot);
         m_fx->smoke(h.point + h.normal * 0.03f, h.normal * 0.8f, st.chip, 0.12f + std::min(e, 4000.0f) * 0.00004f, 1.2f, 0.5f);
         if (m_chipsOn) {
             const int n = st.brittle ? std::clamp(int(e / 180.0f), 1, 7) : std::clamp(int(e / 600.0f), 1, 3);
@@ -1044,88 +903,38 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
     }
 }
 
-namespace {
-
-// The widest side of a piece (object space).
-float pieceSize(const kke::RigidFracture::Chunk& c) {
-    glm::vec3 lo(1e30f), hi(-1e30f);
-    for (const glm::vec3& p : c.hull) {
-        lo = glm::min(lo, p);
-        hi = glm::max(hi, p);
-    }
-    return std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
-}
-
-} // namespace
-
 uint32_t DestructionDemoModule::crumbleChunk(uint32_t object, uint32_t chunk, float spread, const glm::vec3& push) {
-    kke::RigidBreakables& rb = m_breakables->rigid();
-    const kke::RigidFracture* f = rb.fracture(object);
-    if (!f || chunk >= f->chunks.size() || !rb.chunkPresent(object, chunk)) return 0;
-    const float size = pieceSize(f->chunks[chunk]);
-    const uint32_t made = m_breakables->crumble(object, chunk, std::max(0.035f, size / 3.0f), spread, push);
-    if (made) {
-        auto it = m_objectStuff.find(object);
-        if (it != m_objectStuff.end()) m_objectStuff[made] = it->second; // a pane's or a plank's crumbs are glass, wood
-    }
-    return made;
+    return m_wear->crumble(object, chunk, spread, push);
 }
 
 void DestructionDemoModule::wear(uint32_t object, uint32_t chunk, float energy, const glm::vec3& point, const glm::vec3& dir, const glm::vec3& normal) {
-    kke::RigidBreakables& rb = m_breakables->rigid();
-    const kke::RigidFracture* f = rb.fracture(object);
-    if (!f || chunk >= f->chunks.size() || !rb.chunkPresent(object, chunk)) return;
-    std::string name = "stone";
-    if (!f->materials.empty()) name = f->materials[std::min<size_t>(f->chunks[chunk].material, f->materials.size() - 1)].name;
-    else if (auto it = m_objectStuff.find(object); it != m_objectStuff.end()) name = it->second;
-    const Stuff& st = stuff(name);
-    if (st.toughness <= 0.0f) return;
-    const float need = st.toughness * m_toughness * std::max(f->chunks[chunk].volume, 1e-6f);
-    float& worn = m_worn[(uint64_t(object) << 32) | chunk];
-    worn += energy;
-    if (worn < need) return;
-    const float left = worn - need;
-    m_worn.erase((uint64_t(object) << 32) | chunk);
-    // The bits spall off the face it was hit on, back the way the shot came,
-    // and on through for what went through.
-    const glm::vec3 centre = glm::vec3(rb.chunkTransform(object, chunk) * glm::vec4(f->chunks[chunk].centre, 1.0f));
-    const glm::vec3 push = normal * 1.5f + dir * std::min(4.0f, 0.5f + left * 0.0005f);
-    if (!crumbleChunk(object, chunk, 1.2f, push)) {
-        // Too small to cut again: it goes to dust.
-        rb.takeChunk(object, chunk);
-    }
-    m_fx->smoke(centre + normal * 0.05f, normal * 1.0f, st.chip, 0.25f + std::min(left, 20000.0f) * 0.00002f, 1.6f, 0.55f);
-    // What was left over wears the pieces round it (a .50, a hammer driven on).
-    if (left > 400.0f) {
-        const float reach = std::clamp(0.12f + std::sqrt(left) * 0.0015f, 0.12f, 0.4f);
-        std::vector<std::pair<uint32_t, float>> near;
-        for (uint32_t k = 0; k < f->chunks.size(); ++k) {
-            if (k == chunk || !rb.chunkPresent(object, k)) continue;
-            const glm::vec3 at = glm::vec3(rb.chunkTransform(object, k) * glm::vec4(f->chunks[k].centre, 1.0f));
-            const float d = glm::length(at - point);
-            if (d < reach) near.emplace_back(k, d);
-        }
-        std::sort(near.begin(), near.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
-        if (near.size() > 6) near.resize(6);
-        for (const auto& [k, d] : near) wear(object, k, left * 0.5f * (1.0f - d / reach), point, dir, normal);
-    }
+    std::vector<Wear::Broke> broke;
+    m_wear->scale = m_toughness;
+    m_wear->add(object, chunk, energy, point, dir, normal, &broke);
+    dustFrom(broke, normal);
 }
 
-void DestructionDemoModule::throwGrenade() {
-    const kke::Camera& cam = m_app->camera();
-    const glm::vec3 aim = glm::normalize(cam.target - cam.position);
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Sphere;
-    d.radius = 0.045f;
-    d.mass = 0.4f;
-    d.position = cam.position + aim * 0.5f;
-    d.velocity = glm::normalize(aim + glm::vec3(0.0f, 0.25f, 0.0f)) * 14.0f;
-    d.angularVelocity = glm::vec3(m_rng.range(-8.0f, 8.0f), m_rng.range(-8.0f, 8.0f), m_rng.range(-8.0f, 8.0f));
-    d.friction = 0.6f;
-    d.restitution = 0.3f;
-    const auto b = m_rigid->world().add(d);
-    if (b != kke::RigidWorld::kNoBody) m_grenades.push_back({ b, m_fuse });
-    m_cooldown = 0.8f;
+// Each piece that crumbled puffs dust of its colour off the face it was hit on.
+void DestructionDemoModule::dustFrom(const std::vector<Wear::Broke>& broke, const glm::vec3& normal) {
+    for (const Wear::Broke& b : broke)
+        m_fx->smoke(b.centre + normal * 0.05f, normal * 1.0f, stuff(b.material).chip, 0.25f + std::min(b.left, 20000.0f) * 0.00002f, 1.6f, 0.55f);
+}
+
+// What a blast looks and sounds like: fireball, flash, boom, the camera
+// shaken (more when close), scorch marks round it.
+void DestructionDemoModule::boomAt(const glm::vec3& at, const glm::vec3& normal, float power) {
+    kke::ParticleLibrary::Spot spot;
+    spot.position = at;
+    spot.normal = normal;
+    spot.scale = std::clamp(power, 0.5f, 2.5f);
+    m_fxLib->play("explosion", spot);
+    flash(at + normal * 0.3f, glm::vec3(1.0f, 0.62f, 0.3f), 400.0f * power, 14.0f * std::sqrt(power), 0.25f);
+    playSound(m_sndBoom, at, 1.0f, 250.0f, m_rng.range(0.92f, 1.05f));
+    if (m_player) {
+        const float d = glm::length(m_player->feet() + glm::vec3(0.0f, 1.2f, 0.0f) - at);
+        m_player->shake(std::clamp(0.12f * power / std::max(d * 0.25f, 1.0f), 0.0f, 0.12f));
+    }
+    scorch(at, 1.4f * std::sqrt(power));
 }
 
 void DestructionDemoModule::explode(const glm::vec3& at) {
@@ -1173,36 +982,14 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
     for (const Chip& c : m_chips) shove(c.body);
     if (m_car.body != kke::RigidWorld::kNoBody) shove(m_car.body);
     m_fx->sparks(at, glm::vec3(0.0f, 1.0f, 0.0f), 60, 14.0f);
+    boomAt(at, glm::vec3(0.0f, 1.0f, 0.0f), p);
     for (int k = 0; k < 6; ++k)
         m_fx->smoke(at + glm::vec3(m_rng.range(-0.3f, 0.3f), m_rng.range(0.0f, 0.3f), m_rng.range(-0.3f, 0.3f)),
                     glm::vec3(m_rng.range(-2.5f, 2.5f), m_rng.range(0.5f, 3.0f), m_rng.range(-2.5f, 2.5f)), glm::vec3(0.3f, 0.29f, 0.27f), 1.0f * p, 3.0f, 0.7f);
 }
 
-void DestructionDemoModule::placeC4() {
-    if (m_c4.size() >= 4) return;
-    const kke::Camera& cam = m_app->camera();
-    const glm::vec3 aim = glm::normalize(cam.target - cam.position);
-    // Within reach of your hands (headless runs, KKE_DESTRUCT_AUTOFIRE, stick it on from where they stand).
-    static const bool autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") != nullptr;
-    const kke::RigidWorld::RayHit hit = m_rigid->world().raycast(cam.position, aim, autofire ? 12.0f : 3.5f);
-    if (!hit.hit) return;
-    C4 c;
-    c.at = hit.point;
-    c.normal = hit.normal;
-    uint32_t object = 0, chunk = 0;
-    stuffAt(hit.body, hit.point, &object, &chunk);
-    if (object) {
-        const glm::mat4 inv = glm::inverse(m_breakables->rigid().chunkTransform(object, chunk));
-        c.object = object;
-        c.chunk = chunk;
-        c.local = glm::vec3(inv * glm::vec4(hit.point, 1.0f));
-        c.localNormal = glm::mat3(inv) * hit.normal;
-    }
-    m_c4.push_back(c);
-    m_cooldown = 0.3f;
-}
-
 void DestructionDemoModule::breach() {
+    m_detonateIn = -1.0f;
     if (m_c4.empty()) return;
     kke::RigidBreakables& rb = m_breakables->rigid();
     const std::vector<C4> charges = m_c4;
@@ -1270,6 +1057,7 @@ void DestructionDemoModule::breach() {
             if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] breach: %zu pieces in the hole, %zu crumbled\n", inHole.size(), crumbled);
         }
         m_fx->sparks(at, n, 50, 12.0f);
+        boomAt(at, n, std::max(0.7f, m_breachSize / 1.2f));
         for (int k = 0; k < 8; ++k)
             m_fx->smoke(at + side * m_rng.range(-a, a) + up * m_rng.range(-b, b), n * m_rng.range(0.5f, 2.5f) + glm::vec3(0.0f, 0.5f, 0.0f),
                         glm::vec3(0.55f, 0.53f, 0.5f), 0.9f, 3.5f, 0.65f);
@@ -1295,8 +1083,30 @@ void DestructionDemoModule::updateMarks() {
             continue;
         }
         if (!rb.has(k.object) || !rb.chunkPresent(k.object, k.chunk)) {
+            // The piece it was on crumbled: the hole goes onto what is behind
+            // it now (the bits, the piece under), if anything is close.
             m_app->removeDecal(k.decal);
-            m_marks.erase(m_marks.begin() + std::ptrdiff_t(i));
+            k.decal = 0;
+            const glm::vec3 n = k.look.normal;
+            const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(k.look.position + n * 0.05f, -n, 0.2f);
+            uint32_t object = 0, chunk = 0;
+            if (h.hit && kke_destruct::pieceAt(rb, h.body, h.point, object, chunk)) {
+                const glm::mat4 t = rb.chunkTransform(object, chunk);
+                const glm::mat4 inv = glm::inverse(t);
+                k.look.position = h.point;
+                k.look.normal = h.normal;
+                k.object = object;
+                k.chunk = chunk;
+                k.local = glm::vec3(inv * glm::vec4(h.point, 1.0f));
+                k.localNormal = glm::mat3(inv) * h.normal;
+                k.placedAt = t;
+                k.decal = m_app->placeDecal(k.look);
+            }
+            if (!k.decal) {
+                m_marks.erase(m_marks.begin() + std::ptrdiff_t(i));
+                continue;
+            }
+            ++i;
             continue;
         }
         const glm::mat4 t = rb.chunkTransform(k.object, k.chunk);
@@ -1362,23 +1172,11 @@ void DestructionDemoModule::rebuildMeshes() {
         }
     }
     m_crateMesh->upload(v, idx);
-    // Grenades in flight and charges stuck on walls.
+    // Spent cases, in brass.
     v.clear();
     idx.clear();
-    for (const Grenade& g : m_grenades) appendBox(v, idx, w.transform(g.body), glm::vec3(0.04f, 0.05f, 0.04f), glm::vec3(0.2f, 0.26f, 0.14f));
-    for (const C4& c : m_c4) {
-        glm::vec3 at = c.at, n = c.normal;
-        if (c.object && m_breakables->rigid().chunkPresent(c.object, c.chunk)) {
-            const glm::mat4 t = m_breakables->rigid().chunkTransform(c.object, c.chunk);
-            at = glm::vec3(t * glm::vec4(c.local, 1.0f));
-            n = glm::normalize(glm::mat3(t) * c.localNormal);
-        }
-        const glm::vec3 side = std::fabs(n.y) < 0.9f ? glm::normalize(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), n)) : glm::vec3(1.0f, 0.0f, 0.0f);
-        const glm::mat4 m(glm::vec4(side, 0.0f), glm::vec4(glm::cross(n, side), 0.0f), glm::vec4(n, 0.0f), glm::vec4(at + n * 0.03f, 1.0f));
-        appendBox(v, idx, m, glm::vec3(0.12f, 0.08f, 0.03f), glm::vec3(0.36f, 0.38f, 0.26f));
-        appendBox(v, idx, m * glm::translate(glm::mat4(1.0f), glm::vec3(0.07f, 0.04f, 0.035f)), glm::vec3(0.012f), glm::vec3(0.9f, 0.1f, 0.05f));
-    }
-    m_kitMesh->upload(v, idx);
+    for (const Case& c : m_cases) appendBox(v, idx, w.transform(c.body), c.half, glm::vec3(0.78f, 0.58f, 0.25f));
+    m_caseMesh->upload(v, idx);
     if (m_car.body != kke::RigidWorld::kNoBody && m_car.uploaded != m_car.shell.version() + 1) {
         std::vector<kke::Vertex> cv(m_car.shell.positions().size());
         for (size_t i = 0; i < cv.size(); ++i) cv[i] = kke::Vertex{ m_car.shell.positions()[i], glm::vec3(0.75f, 0.12f, 0.1f), m_car.shell.normals()[i], glm::vec2(0.0f) };
@@ -1392,17 +1190,10 @@ void DestructionDemoModule::rebuildMeshes() {
             p.mesh->upload(pv, p.dents.indices());
             p.uploaded = p.dents.version();
         }
-    // Tracers: a short streak behind each bullet.
+    // Tracers: each bullet's whole path this frame, fading (kke::ShotTrails).
     v.clear();
     idx.clear();
-    for (const kke::Projectiles::Shot& s : m_shots->shots()) {
-        const glm::vec3 a = s.position, b = s.position - glm::normalize(s.velocity) * 1.2f;
-        const glm::vec3 side = glm::normalize(glm::cross(a - b, glm::vec3(0, 1, 0))) * 0.004f;
-        const uint32_t base = uint32_t(v.size());
-        const glm::vec3 c(1.0f, 0.85f, 0.5f);
-        for (const glm::vec3& p : { a - side, a + side, b + side, b - side }) v.push_back(kke::Vertex{ p, c, glm::vec3(0, 1, 0), glm::vec2(1.0f, 0.0f) });
-        idx.insert(idx.end(), { base, base + 1, base + 2, base, base + 2, base + 3, base, base + 2, base + 1, base, base + 3, base + 2 });
-    }
+    m_trails.build(m_app->camera().position, v, idx);
     m_tracerMesh->upload(v, idx);
     // Crosshair: a small cross half a metre ahead of the eye.
     const kke::Camera& cam = m_app->camera();
@@ -1425,6 +1216,7 @@ void DestructionDemoModule::rebuildMeshes() {
 void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     kke::Stopwatch sw;
     const float dt = std::min(ctx.dt, 0.05f);
+    m_hammering = false;
     if (m_input) {
         // Tools and scenes follow the d-pad, the number keys, LB/RB and Tab
         // through kke::DemoControlsModule (defineInput).
@@ -1437,7 +1229,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             if (m_player) m_player->setControlsTaken(false);
         }
         if (m_scene == kImplode && pressed(kke::demo_controls::kUse)) detonate();
-        if (pressed(kke::demo_controls::kUse)) breach();
+        if (pressed(kke::demo_controls::kUse)) armCharges(); // a beep from the detonator, then they go
         if (pressed(kke::demo_controls::kReset)) loadScene(m_scene);
         m_cooldown -= dt;
         if (m_inCrane) {
@@ -1514,12 +1306,13 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     m_breakables->update(dt, m_rigid->frameContacts());
     const double breakMs = breakSw.ms();
     m_shots->step(dt);
+    m_trails.flown(*m_shots);
     for (const Strike& k : m_strikes) m_breakables->rigid().strike(k.object, k.point, k.push, 0.2f);
     m_strikes.clear();
     {
-        std::vector<Wear> wears;
+        std::vector<PendingWear> wears;
         wears.swap(m_wears);
-        for (const Wear& k : wears) wear(k.object, k.chunk, k.energy, k.point, k.dir, k.normal);
+        for (const PendingWear& k : wears) wear(k.object, k.chunk, k.energy, k.point, k.dir, k.normal);
     }
     // Grenades: their fuses burn, then they go off.
     for (size_t i = 0; i < m_grenades.size();) {
@@ -1587,6 +1380,8 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
     for (Ball& b : m_balls) b.age += dt;
     updateMarks();
+    updateTools(dt);
+    placeHeld();
     m_fx->update(dt);
     kke::Stopwatch meshSw;
     rebuildMeshes();
@@ -1607,7 +1402,7 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_solid->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     m_chipMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     m_crateMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
-    m_kitMesh->draw(ctx, glm::mat4(1.0f), 0.1f, 0.6f);
+    m_caseMesh->draw(ctx, glm::mat4(1.0f), 0.9f, 0.35f);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->draw(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)), 0.9f, 0.3f);
     if (m_crane.ball != kke::RigidWorld::kNoBody)
@@ -1615,7 +1410,9 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
     if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->draw(ctx, w.transform(m_car.body), 0.5f, 0.3f); // car paint
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
-    m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
+    drawGlows(ctx);
+    // The crosshair only with a gun or a throw in hand, or in first person.
+    if (gunTool() || m_tool == kBall || m_tool == kGrenade || m_tool == kC4 || (m_player && m_player->firstPerson())) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
 }
 
 void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
@@ -1627,7 +1424,7 @@ void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_solid->drawShadow(ctx);
     m_chipMesh->drawShadow(ctx);
     m_crateMesh->drawShadow(ctx);
-    m_kitMesh->drawShadow(ctx);
+    m_caseMesh->drawShadow(ctx);
     kke::RigidWorld& w = m_rigid->world();
     for (const Ball& b : m_balls) m_ballMesh->drawShadow(ctx, w.transform(b.body) * glm::scale(glm::mat4(1.0f), glm::vec3(0.15f)));
     if (m_crane.ball != kke::RigidWorld::kNoBody) m_ballMesh->drawShadow(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)));

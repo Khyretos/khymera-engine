@@ -5,17 +5,23 @@
 // holes (decals that stay on the piece they hit), knock chips off, punch
 // through thin things and dent steel plates (kke::Dents). Walls are
 // kke::ScriptBreakables structures that carry their own weight.
+#include "Arsenal.h"
 #include "Demolition.h"
 
+#include "kke/AudioMixer.h"
 #include "kke/Decals.h"
 #include "kke/Dents.h"
+#include "kke/Equipment.h"
 #include "kke/Module.h"
 #include "kke/Projectiles.h"
 #include "kke/Random.h"
 #include "kke/RigidWorld.h"
+#include "kke/ShotTrails.h"
+#include "kke/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -27,12 +33,15 @@ class PlayerModule;
 }
 
 namespace kke {
+class AudioModule;
 class DemoControlsModule;
 class DynamicMeshRenderer;
 class InputModule;
 class ParticleEffects;
+class ParticleLibrary;
 class RigidBodyModule;
 class ScriptBreakables;
+class SphereImpostorRenderer;
 } // namespace kke
 
 namespace kke_destruct {
@@ -54,6 +63,8 @@ public:
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kToolCount };
 
     void loadScene(int scene);
+    static constexpr size_t kMaxBalls = 12;  // thrown balls kept
+    static constexpr size_t kMaxMarks = 600; // holes, cracks, scorches kept
 
 private:
     // What a piece is made of, for bullets, marks, chips and dust.
@@ -64,7 +75,7 @@ private:
         float holeSize;      // m, a pistol's mark
         bool sparks;         // metal: sparks, no chips
         bool brittle;        // chips fly off
-        float toughness;     // J per m^3 of a piece that crumble it (bullets, blows); 0 = never
+        uint32_t sound;      // kke::AudioMaterial id: what a hit on it sounds like
     };
     static const Stuff& stuff(const std::string& name);
     // The material at a hit: the piece of a breakable there, a plate, or the yard.
@@ -75,6 +86,24 @@ private:
     void clearScene();
     void fire();
     void onHit(const kke::Projectiles::Hit& h);
+    // Tools.cpp: the tools in the hands, the shots, the throws, the C4 and
+    // the jackhammer, and what they look and sound like.
+    void loadTools();
+    void holdTools(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld); // PlayerBody::beforeIk
+    void placeHeld();                       // after the player's pose: the models where the hands are
+    void updateTools(float dt);             // aiming, pending throws and detonations, casings, flashes
+    glm::vec3 aimPoint() const;             // what the crosshair is on (or 400 m out)
+    glm::vec3 handPoint(int side) const;    // a palm, world (the camera when there's no body)
+    glm::vec3 throwVelocity(const glm::vec3& from) const;
+    bool c4Spot(glm::vec3& at, glm::vec3& normal) const; // where a charge would stick now
+    void armCharges();                      // X: a beep, then the charges go off
+    void ejectCase(float size);
+    void flash(const glm::vec3& at, const glm::vec3& color, float intensity, float range, float seconds);
+    void playSound(const kke::SoundHandle& s, const glm::vec3& at, float gain, float range, float pitch = 1.0f);
+    void scorch(const glm::vec3& at, float size);
+    void mark(const glm::vec3& at, const glm::vec3& normal, const std::string& texture, float size, kke::RigidWorld::BodyId body);
+    bool gunTool() const { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty; }
+    Arsenal::Item gunItem() const { return m_tool == kRifle ? Arsenal::Rifle : m_tool == kFifty ? Arsenal::Fifty : Arsenal::Pistol; }
     void spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size);
     void addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed = false);
     void addPane(const glm::vec3& centre, const glm::vec3& size, uint8_t look, float chunk);
@@ -92,14 +121,16 @@ private:
     void addStreet(const glm::vec3& centre);
     void addShop(const glm::vec3& centre);
     void jackhammer(float dt);
+    glm::mat4 breakerPlace(const glm::vec3& feet, const glm::vec3& facing); // where the breaker stands, its tip on the ground
     void launchCar();
     void updateCar();
     // Wear on a piece (a bullet's energy, a hammer blow): past its toughness
-    // it crumbles (ScriptBreakables::crumble) and the bits fly off the face.
+    // it crumbles (kke_destruct::Wear) and the bits fly off the face, in dust.
     void wear(uint32_t object, uint32_t chunk, float energy, const glm::vec3& point, const glm::vec3& dir, const glm::vec3& normal);
+    void dustFrom(const std::vector<Wear::Broke>& broke, const glm::vec3& normal);
     uint32_t crumbleChunk(uint32_t object, uint32_t chunk, float spread, const glm::vec3& push);
-    void throwGrenade();
     void explode(const glm::vec3& at);
+    void boomAt(const glm::vec3& at, const glm::vec3& normal, float power);
     void placeC4();
     void breach();
     void dustAt(kke::RigidWorld::BodyId hitter, float& lastDust, float now, float size);
@@ -116,11 +147,56 @@ private:
     bool pressed(const char* action) const;
     bool held(const char* action) const;
     std::unique_ptr<kke::ScriptBreakables> m_breakables;
+    std::unique_ptr<Wear> m_wear;            // what pieces have taken; their materials (panes, planks)
     std::unique_ptr<kke::Projectiles> m_shots;
     std::unique_ptr<kke::ParticleEffects> m_fx;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair;
-    std::unordered_map<uint32_t, std::string> m_objectStuff; // breakables made of one material (panes, planks)
+    std::unique_ptr<kke::ParticleLibrary> m_fxLib;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh;
+    std::unique_ptr<kke::SphereImpostorRenderer> m_glowBalls; // bullets' heads, fuse and C4 lights, the throw's arc
     std::vector<uint32_t> m_objects;                          // every breakable in the scene
+
+    // The tools in the hands (Tools.cpp).
+    kke::ModelModule* m_models = nullptr;
+    kke::AudioModule* m_audio = nullptr;
+    Arsenal m_arsenal;
+    kke::Equipment m_equip;                    // the body's palms
+    bool m_equipBuilt = false;
+    std::array<kke::Equippable, Arsenal::kCount> m_items{}; // how each is held (grips from the arsenal's fits)
+    std::array<kke::ModelModule::InstanceId, Arsenal::kCount> m_held{}; // one instance of each, shown when held
+    kke::ModelModule::InstanceId m_ghost = 0;  // where the next C4 charge would go
+    std::vector<kke::ModelModule::InstanceId> m_grenadeModels, m_c4Models, m_bulletModels; // pools
+    glm::mat4 m_rightItem{ 1.0f }, m_leftItem{ 1.0f }, m_breakerWorld{ 1.0f }; // world, this frame
+    bool m_holding = false, m_holdingLeft = false;
+    glm::vec3 m_palm[2]{ glm::vec3(0.0f), glm::vec3(0.0f) };
+    float m_aimHold = 0.0f;        // s the gun stays up after a shot from the hip
+    float m_throwIn = -1.0f;       // s until the ball or grenade leaves the hand (< 0: none)
+    int m_throwTool = kBall;
+    float m_detonateIn = -1.0f;    // s until the armed charges go off
+    float m_breakerLift = 0.0f;    // m the breaker is off the ground now (a blow's rebound)
+    bool m_hammering = false;
+    float m_gameSpeed = 1.0f;      // slow motion: watch the bullets fly (Application::setTimeScale)
+    struct Case {
+        kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
+        glm::vec3 half{ 0.005f };
+        float age = 0.0f;
+    };
+    std::vector<Case> m_cases;     // spent cases on the ground
+    kke::ShotTrails m_trails;      // the bullets' streaks
+    int m_flashSlot = -1;          // a light slot of our own for muzzle flashes and blasts
+    float m_flashLeft = 0.0f, m_flashTime = 0.0f, m_flashPeak = 0.0f;
+    kke::SoundHandle m_sndPistol, m_sndRifle, m_sndFifty, m_sndBoom, m_sndBeep, m_sndArm, m_sndClick, m_sndThrow;
+    std::array<kke::SoundHandle, 3> m_sndHammer;
+    int m_hammerSound = 0;
+    struct Glow {
+        glm::vec3 at{ 0.0f };
+        float radius = 0.01f;
+        glm::vec3 color{ 1.0f };
+        float glow = 1.0f;
+    };
+    std::vector<Glow> m_glows; // this frame's: bullets' heads, fuse and C4 lights, the throw's arc
+    void spawnThrown(int tool);
+    void drawGlows(const kke::RenderContext& ctx);
+    int heldItem() const;      // the Arsenal::Item in the right hand now, -1 none
 
     // Steel plates that dent.
     struct Plate {
@@ -151,16 +227,16 @@ private:
         glm::vec3 point{0.0f}, push{0.0f};
     };
     std::vector<Strike> m_strikes; // this step's bullet blows, dealt after the bullets fly
-    struct Wear {
+    struct PendingWear {
         uint32_t object = 0, chunk = 0;
         float energy = 0.0f;
         glm::vec3 point{0.0f}, dir{0.0f}, normal{0.0f};
     };
-    std::vector<Wear> m_wears;                       // this step's, dealt after the bullets fly
-    std::unordered_map<uint64_t, float> m_worn;      // (object << 32 | chunk) -> J taken so far
+    std::vector<PendingWear> m_wears;                // this step's, dealt after the bullets fly
     struct Grenade {
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         float fuse = 0.0f;
+        float beep = 0.0f; // s to its next beep (faster as the fuse burns)
     };
     std::vector<Grenade> m_grenades;
     struct C4 {
@@ -168,7 +244,6 @@ private:
         glm::vec3 local{0.0f}, localNormal{0.0f}, at{0.0f}, normal{0.0f};
     };
     std::vector<C4> m_c4;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_kitMesh; // grenades and charges
     struct Ball {
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         float age = 0.0f;
@@ -212,7 +287,7 @@ private:
     // few times a second, wearing down the joints there.
     float m_hammerClock = 0.0f;
     int m_hammerBlows = 0; // headless runs: where in the spiral round the hole
-    float m_hammerRate = 15.0f;      // blows per second
+    float m_hammerRate = 8.0f;       // blows per second (the breaker lifts and drops: you see each blow)
     float m_hammerPower = 1.0f;      // x
     // The stunt car: a box body whose shell dents where it hits (kke::Dents).
     struct Car {

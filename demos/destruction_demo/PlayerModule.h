@@ -5,6 +5,8 @@
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <memory>
 
 namespace kke {
@@ -52,6 +54,25 @@ public:
     // The left button is still down from the click that grabbed the mouse.
     bool grabClickHeld() const { return m_grabClick; }
 
+    // The animated body (null when it is a block): the demo puts tools in its hands.
+    PlayerBody* body() const { return m_mannequin.get(); }
+    // The character turns to where the camera looks (aiming, throwing)
+    // instead of the way it walks. Set every frame it should.
+    void faceCamera(bool on) { m_faceCamera = on; }
+    // A gun's kick: the view jumps up `degrees` and mostly comes back.
+    void kick(float degrees) {
+        m_rig.addLook(0.0f, degrees);
+        m_kickBack += 0.8f * degrees;
+    }
+    // A blast's shake: `strength` m of camera shake, dying away.
+    void shake(float strength) { m_shake = std::max(m_shake, strength); }
+    glm::vec3 feet() const;
+    glm::vec3 facing() const;
+    bool moving() const;
+    // The camera's pitch (degrees, up positive).
+    float lookPitch() const { return m_rig.pitch; }
+    bool firstPerson() const { return m_rig.mode == kke::CameraRig::Mode::FirstPerson; }
+
 private:
     void registerLua();
     void setCaptured(bool on);
@@ -69,6 +90,10 @@ private:
     bool m_jumpQueued = false;
     bool m_controlsTaken = false;
     float m_aimBlend = 0.0f;          // 0 hip, 1 aiming down (L2 / right mouse)
+    bool m_faceCamera = false;
+    float m_kickBack = 0.0f;          // degrees of recoil still to come back down
+    float m_shake = 0.0f;             // m of camera shake
+    uint32_t m_shakeSeed = 0x9e3779b9u;
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };

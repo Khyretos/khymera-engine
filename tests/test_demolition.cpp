@@ -13,7 +13,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <map>
 #include <utility>
 #include <vector>
@@ -90,4 +89,118 @@ TEST(Demolition, TheImplosionBringsTheBuildingDownOntoItsFootprint) {
     const float after = kke_destruct::highestPiece(s.breakables.rigid(), s.id);
     // The soucouyant stills of 2026-11-08: about one storey down, still standing (~10 m).
     EXPECT_LT(after, 2.0f * s.building.storey) << "a pile at most two storeys high, from " << before << " m";
+}
+
+namespace {
+
+// The widest side of piece `c` of `object` (object space).
+float pieceWidth(const kke::RigidBreakables& rb, uint32_t object, uint32_t c) {
+    const kke::RigidFracture* f = rb.fracture(object);
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const glm::vec3& p : f->chunks[c].hull) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    return std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+}
+
+} // namespace
+
+// Kees 2026-11-13: "In the jackhammer scene, some stones will just not
+// break." The jackhammer scene's street, hammered straight down the way
+// the demo's breaker does, over a 0.8 x 0.8 m patch, spot by spot: no
+// stone (asphalt, gravel) bigger than 5 cm is left lying in the patch.
+// Loose lumps are single pieces on the debris layer, which plain rays
+// don't see: the chisel has to (raycastWithDebris), or it goes through
+// them and they never break.
+TEST(Demolition, TheJackhammerBreaksEveryStoneItSitsOn) {
+    kke::RigidWorld::Settings ws;
+    ws.threads = 0;
+    kke::RigidWorld world(ws);
+    kke::RigidWorld::BodyDesc g;
+    g.shape = kke::RigidWorld::Shape::Box;
+    g.motion = kke::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    kke::ScriptBreakables breakables(world);
+    kke_destruct::Street st = kke_destruct::street();
+    std::vector<glm::vec3> colours(st.fracture.chunks.size(), glm::vec3(0.5f));
+    const uint32_t id = breakables.makeStructure(std::move(st.fracture), glm::vec3(0.0f), st.options, std::move(colours), "test");
+    ASSERT_NE(id, 0u);
+    kke_destruct::Wear wear(breakables);
+    breakables.crumbleSpeed = 7.0f; // as the demo
+    auto step = [&] {
+        world.step(1.0f / 60.0f);
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+    };
+    for (int i = 0; i < 40; ++i) step(); // armed (armAfterSeconds 0.5 s)
+
+    const glm::vec2 lo(-0.4f, -0.4f), hi(0.4f, 0.4f);
+    auto stonesLeft = [&](bool print) {
+        int left = 0;
+        const kke::RigidBreakables& rb = breakables.rigid();
+        for (uint32_t obj : breakables.ids()) {
+            const kke::RigidFracture* f = rb.fracture(obj);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
+                if (!rb.chunkPresent(obj, c)) continue;
+                const std::string m = wear.materialOf(obj, c);
+                if (m != "asphalt" && m != "gravel") continue;
+                const glm::vec3 at = glm::vec3(rb.chunkTransform(obj, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+                if (at.x < lo.x || at.x > hi.x || at.z < lo.y || at.z > hi.y) continue;
+                const float w = pieceWidth(rb, obj, c);
+                if (w <= 0.05f) continue;
+                // A bit pressed all the way into the ground (top under 5 mm)
+                // can't be seen or reached: not a stone left lying there.
+                float top = -1e9f;
+                for (const glm::vec3& q : f->chunks[c].hull) top = std::max(top, (rb.chunkTransform(obj, c) * glm::vec4(q, 1.0f)).y);
+                if (top < 0.005f) continue;
+                ++left;
+                if (print)
+                    std::printf("left: %s %.3f m at %.2f %.2f %.2f, %s, worn %.0f J\n", m.c_str(), double(w), double(at.x), double(at.y), double(at.z),
+                                rb.fracture(obj)->chunks.size() == 1 || rb.bodyCount(obj) > 1 ? "loose" : "in the road", double(wear.worn(obj, c)));
+            }
+        }
+        return left;
+    };
+    const int before = stonesLeft(false);
+    ASSERT_GT(before, 10);
+    // A player works the patch: 5 x 5 spots, 12 cm apart, three passes,
+    // 30 blows a spot a pass (2 s at the demo's 15 a second), a physics
+    // step between blows (the demo: one or two a frame).
+    for (int pass = 0; pass < 3; ++pass)
+        for (int i = 0; i < 5; ++i)
+            for (int j = 0; j < 5; ++j) {
+                const glm::vec3 above(lo.x + 0.08f + float(i) * 0.16f, 0.9f, lo.y + 0.08f + float(j) * 0.16f);
+                for (int b = 0; b < 30; ++b) {
+                    kke_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
+                    step();
+                }
+            }
+    for (int i = 0; i < 60; ++i) step();
+    // Then onto each stone still lying there, as a player walks the breaker
+    // onto what is left: every one the chisel sits on has to break.
+    for (int round = 0; round < 6; ++round) {
+        std::vector<glm::vec3> targets;
+        const kke::RigidBreakables& rb = breakables.rigid();
+        for (uint32_t obj : breakables.ids()) {
+            const kke::RigidFracture* f = rb.fracture(obj);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
+                if (!rb.chunkPresent(obj, c)) continue;
+                const std::string m = wear.materialOf(obj, c);
+                if ((m != "asphalt" && m != "gravel") || pieceWidth(rb, obj, c) <= 0.05f) continue;
+                const glm::vec3 at = glm::vec3(rb.chunkTransform(obj, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+                if (at.x >= lo.x && at.x <= hi.x && at.z >= lo.y && at.z <= hi.y) targets.push_back(at);
+            }
+        }
+        if (targets.empty()) break;
+        for (const glm::vec3& t : targets)
+            for (int b = 0; b < 30; ++b) {
+                kke_destruct::hammerBlow(world, breakables, wear, glm::vec3(t.x, 0.9f, t.z), glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, 1.0f);
+                step();
+            }
+        for (int i = 0; i < 30; ++i) step();
+    }
+    const int left = stonesLeft(true);
+    EXPECT_EQ(left, 0) << "of " << before << " stones bigger than 5 cm in the patch at the start";
 }
