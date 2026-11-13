@@ -249,6 +249,7 @@ struct RigidWorld::Impl : public JPH::ContactListener {
         if (!cloth) {
             cloth = std::make_unique<detail::ClothSystem>(system, Layers::kCloth, *temp, jobs.get(), settings.clothSubsteps, settings.clothSubstepFocus);
             cloth->setRestSubsteps(settings.clothRestSubsteps);
+            cloth->setRestDrawn(settings.clothRestDrawn);
             cloth->setGpu(clothGpu);
         }
         return *cloth;
@@ -1891,6 +1892,11 @@ void RigidWorld::setClothRestSubsteps(int substeps) {
     m->settings.clothRestSubsteps = substeps;
     if (m->cloth) m->cloth->setRestSubsteps(substeps);
 }
+void RigidWorld::setClothRestDrawn(bool on) {
+    m->settings.clothRestDrawn = on;
+    if (m->cloth) m->cloth->setRestDrawn(on);
+}
+
 void RigidWorld::setClothSubstepFocus(bool on) {
     m->settings.clothSubstepFocus = on;
     if (m->cloth) m->cloth->setFocus(on);
