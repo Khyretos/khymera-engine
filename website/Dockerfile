@@ -27,7 +27,11 @@ COPY tools/docs_site/ tools/docs_site/
 COPY docs/ docs/
 # The Lua API reference is generated from the engine's bindings.
 COPY engine/src/ engine/src/
-COPY games/template/ games/template/
+# The demo pages come from games/<demo>/README.md, and llms-full.txt quotes
+# AGENTS.md, the skills and files under games/.
+COPY games/ games/
+COPY skills/ skills/
+COPY AGENTS.md ./
 ARG SITE_URL=https://engine.kreative-kompas.com/
 RUN KKE_DOCS_SITE_URL="${SITE_URL}docs/" mkdocs build --strict -d /out/docs
 

@@ -7,5 +7,7 @@
 !mkdocs.yml
 !tools/docs_site/
 !engine/src/
-!games/template/
+!games/
+!skills/
+!AGENTS.md
 **/__pycache__
