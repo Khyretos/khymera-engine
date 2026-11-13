@@ -107,7 +107,7 @@ Each one is a CMake option; the default is in brackets.
 | Library | Key | Version | Option | What it's for | Licence | What the licence asks |
 |---|---|---|---|---|---|---|
 | ENet | `enet` | v1.3.18 | `KKE_ENABLE_NET` [on] | Networking transport | MIT | Keep the copyright notice |
-| Opus | `opus` | v1.5.2 | `KKE_ENABLE_VOICE` [on] | Voice chat codec | BSD-3-Clause, plus royalty-free patent licences from the codec's patent holders | Keep the notice; don't use the authors' names to promote your game |
+| Opus | `opus` | v1.6.1 | `KKE_ENABLE_VOICE` [on] | Voice chat codec | BSD-3-Clause, plus royalty-free patent licences from the codec's patent holders | Keep the notice; don't use the authors' names to promote your game |
 | RNNoise | `rnnoise` | v0.2 | `KKE_ENABLE_VOICE` [on] | Microphone noise suppression | BSD-3-Clause | Keep the notice; no endorsement |
 | RNNoise model | `rnnoise_model` (`media.xiph.org/rnnoise/models/rnnoise_data-0b50c45.tar.gz`, pinned by SHA-512) | 0b50c45 (the model of v0.2) | `KKE_ENABLE_VOICE` [on] | The trained weights RNNoise 0.2 needs, as C source: a regular and a "little" model (`KKE_RNNOISE_MODEL`) | BSD-3-Clause (the files carry no header of their own; they are RNNoise's generated source, distributed by Xiph for it and trained on public data, RNNoise's README) | As RNNoise |
 | SpeexDSP | `speexdsp` | SpeexDSP-1.2.1 | `KKE_ENABLE_VOICE` [on] | Echo cancelling for voice chat | BSD-3-Clause | Keep the notice; no endorsement |
