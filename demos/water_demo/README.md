@@ -24,8 +24,8 @@ The demo teaches three engine pieces that work together:
 
 Start here for water a player can splash in: pools, flooding rooms,
 buckets, boats on a pond, a dam breaking in a level. For the open sea use
-`kke::Ocean` (games/sea_demo); for lava and small pours with temperature,
-`kke::ParticleFluid` (games/melt_demo).
+`kke::Ocean` (demos/sea_demo); for lava and small pours with temperature,
+`kke::ParticleFluid` (demos/melt_demo).
 
 ## Run it
 

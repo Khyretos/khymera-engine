@@ -14,11 +14,11 @@ built, and why. It is the starting point for any third-person action
 game: a platformer, a parkour or traversal game, a physics playground, a
 co-op or online game with a character you walk around.
 
-![Vaulting and climbing on the parkour lane](../../website/static/media/vault-climb.webp)
+![Vaulting and climbing on the parkour lane](../../docs/website/static/media/vault-climb.webp)
 
 Other pictures from this demo: `ledge-hang.webp`, `parkour.webp`,
 `crate-rain.webp` (the stress test) and `split-screen.webp`, all in
-`website/static/media/`.
+`docs/website/static/media/`.
 
 ## Run it
 
@@ -253,7 +253,7 @@ once round the oval on the track and the HUD gives the lap time (physics
 time, so it is the same on a slow PC).
 
 **The airfield** (zone 4): a stunt plane at the west end of the runway.
-It flies on the Flying demo's flight model (`games/flying_demo/Flight.h`,
+It flies on the Flying demo's flight model (`demos/flying_demo/Flight.h`,
 compiled into this game): lift, drag, stalls and the nose that comes up
 by itself at take-off speed, so full throttle and a straight run is a
 take-off. A kinematic Jolt body follows it, so it pushes crates and people
@@ -774,7 +774,7 @@ It is all or nothing: before loading, every object is looked up in the
 asset catalog, and if any is missing the log says which pack is needed and
 nothing is placed. The comment: "half the art would look like a bug".
 
-`findScenes` lists `scenes/*.scene.json` (found by walking up from the
+`findScenes` lists `assets/scenes/*.scene.json` (found by walking up from the
 working folder, or `KKE_SCENES_DIR`). The Scenes panel's Go button calls
 `visitScene`, which loads the scene the first time at its own origin
 200 m along X per scene, adds a flat ground box if the file has one,
@@ -789,7 +789,7 @@ data model, `"demo"`, and binds `HudState` fields to it (`move`, `speed`,
 `trick`, `station`, `station_text`, `menu_hint`, `station_live`,
 `panels`, `online`, `players`). The document,
 [ui/showcase_hud.rml](ui/showcase_hud.rml), shares `theme.rcss` from
-`games/rmlui_demo/ui/`.
+`demos/rmlui_demo/ui/`.
 
 `updateHud` runs every frame. It turns the Locomotion state and speed into
 a word (Standing, Walking over 0.2 m/s, Running over 2.2, Sprinting over
@@ -1039,15 +1039,15 @@ The course itself needs no asset pack. What it loads:
   [SCENES.md](../../docs/SCENES.md#showcase-course-art-gamesshowcasecourse_artscenejson).
   If any one is missing the course stays plain and the log names the
   missing asset and packs.
-- **Synty scenes** (optional, Scenes panel): `scenes/farm.scene.json`
-  (POLYGON Farm), `scenes/forest_trail.scene.json` (POLYGON Nature),
-  `scenes/town_block.scene.json` (POLYGON Town). Missing assets are skipped
+- **Synty scenes** (optional, Scenes panel): `assets/scenes/farm.scene.json`
+  (POLYGON Farm), `assets/scenes/forest_trail.scene.json` (POLYGON Nature),
+  `assets/scenes/town_block.scene.json` (POLYGON Town). Missing assets are skipped
   and counted in the status line.
 - **Synty characters** (optional): any skinned `SK_Character*` from an
   installed pack, from the Character panel.
 - **Fonts**: Noto Sans Regular, Bold, Italic and Noto Color Emoji (SIL
   Open Font License 1.1, `assets/fonts/`).
-- **UI theme**: `games/rmlui_demo/ui/theme.rcss`.
+- **UI theme**: `demos/rmlui_demo/ui/theme.rcss`.
 - **Sky and ambience**: the `clear_day` mood ([MOODS.md](../../docs/MOODS.md)).
 - Licences for everything: [DEPENDENCIES.md](../../docs/DEPENDENCIES.md).
 
@@ -1059,7 +1059,7 @@ Synty packs are never committed. Get them with `tools/fetch_assets.sh`
 1. **Script game or C++ game?** For a Lua game run `tools/new_game
    my_game`: it copies `games/template/` (with its own `PlayerModule`),
    names it and adds it to the build. Read
-   [skills/make-a-game](../../skills/make-a-game/SKILL.md) first. For a C++
+   [docs/skills/make-a-game](../../docs/skills/make-a-game/SKILL.md) first. For a C++
    game like this one, copy `games/showcase/` to `games/my_game/`, rename
    the executable in `CMakeLists.txt` and the namespace, and add
    `add_subdirectory(games/my_game)` to the root `CMakeLists.txt`.

@@ -416,7 +416,7 @@ const SkyEnvironment& SkyResolver::resolve(const Sky& sky, const Fog& fog, const
     return m_env;
 }
 
-// Mirrors applyWeather in shaders/pbr_common.glsl.
+// Mirrors applyWeather in engine/shaders/pbr_common.glsl.
 float snowAmount(float snowCover, float up, float noise) {
     const float slope = glm::smoothstep(0.35f, 0.8f, up); // steep faces shed it
     const float c = std::clamp(snowCover, 0.0f, 1.0f) * slope;
@@ -434,7 +434,7 @@ float puddleAmount(float wetness, float up, float noise) {
     return flat * (1.0f - glm::smoothstep(edge - 0.05f, edge + 0.05f, noise));
 }
 
-// Mirrors the cloud layer in shaders/sky.frag.
+// Mirrors the cloud layer in engine/shaders/sky.frag.
 float cloudDensity(float clouds, float noise) {
     const float c = std::clamp(clouds, 0.0f, 1.0f);
     if (c <= 0.0f) return 0.0f;
@@ -456,7 +456,7 @@ SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player) {
     return d;
 }
 
-// Mirrors starTwinkle in shaders/sky.frag. Scintillation: the air bends a star's light
+// Mirrors starTwinkle in engine/shaders/sky.frag. Scintillation: the air bends a star's light
 // this way and that, so its brightness flickers a few times a second; through more air
 // (near the horizon) it flickers more. Two waves at unrelated rates never repeat in step.
 float starTwinkle(float twinkle, float t, float seed, float up) {

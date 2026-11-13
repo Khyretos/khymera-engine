@@ -51,7 +51,7 @@ public:
     // point of its guide.
     static glm::vec3 coilOffset(const HairStyle& style, const Hair& hair, float s, const glm::vec3& t, const glm::vec4& frame, glm::vec3* change = nullptr);
     // A plait's offset across its line (x, y: along the frame's normal and
-    // binormal; z = 0) and its change along s: shaders/hair_common.glsl's
+    // binormal; z = 0) and its change along s: engine/shaders/hair_common.glsl's
     // plaitOffset. strands 1..3, width = HairStyle::plaitRadius.
     static glm::vec3 plaitOffset(int strands, float width, float turns, float phase, const glm::vec2& rope, float s, glm::vec3* change = nullptr);
     // The head as a sphere now (xyz = centre, w = radius; 0 = none): drawn
@@ -61,7 +61,7 @@ public:
     glm::vec4 headSphere(const glm::mat4& head) const;
     // Where a drawn hair's point at s (0 root .. 1 tip) may be at the
     // nearest: the head sphere's radius plus `lift`, reached a little way
-    // past the root (shaders/hair_common.glsl's keepOffHead mirrors it).
+    // past the root (engine/shaders/hair_common.glsl's keepOffHead mirrors it).
     static glm::vec3 keepOffHead(const glm::vec3& p, const glm::vec4& sphere, float lift, float length, float s);
     // Unwinding of a coil pulled `pulled` x its rest length (1 / (1 -
     // shrinkage) = straight), never below `hold` (HairStyle::coilHold).

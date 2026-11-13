@@ -22,7 +22,7 @@ animation** (two-bone IK on all four limbs of an animated character, hands
 that close on what they hold). [DESIGN.md](DESIGN.md) is the plan this
 game was built from; this README is how the built game works.
 
-![Climb Race: two climbers on their faces, the HUD in the corner](../../website/static/media/climb-race.webp)
+![Climb Race: two climbers on their faces, the HUD in the corner](../../docs/website/static/media/climb-race.webp)
 
 ## Run it
 
@@ -110,7 +110,7 @@ controls.
 
 ### The start menu
 
-![The start menu: three players and CPU climbers lined up in front of the mountain](../../website/static/media/climb-lobby.webp)
+![The start menu: three players and CPU climbers lined up in front of the mountain](../../docs/website/static/media/climb-lobby.webp)
 
 The climbers stand in a row in front of the mountain, each above their
 player's card. Up to four players join (split screen: side by side for
@@ -198,11 +198,11 @@ done, in a race of CPU climbers only). A results list shows every
 climber in finishing order: their time (or the height they reached), and
 a note for a medal, a new best, "out", or how many times they fell.
 
-![The results list](../../website/static/media/climb-results.webp)
+![The results list](../../docs/website/static/media/climb-results.webp)
 
 ### Mountains and the tour
 
-![Six mountains, each with its own sky](../../website/static/media/climb-mountains.webp)
+![Six mountains, each with its own sky](../../docs/website/static/media/climb-mountains.webp)
 
 Six mountains, easiest first, each with its own mood (sky and light). At
 first only Pebble Hill (and Random) is open: finish a mountain, at any
@@ -248,8 +248,8 @@ Player 1's **Mode** row (the host's, online):
 Medals and best times count in every mode. Every best run on a tour
 mountain is kept as its ghost.
 
-![Rockfall](../../website/static/media/climb-rockfall.webp)
-![Time trial: racing the ghost](../../website/static/media/climb-ghost.webp)
+![Rockfall](../../docs/website/static/media/climb-rockfall.webp)
+![Time trial: racing the ghost](../../docs/website/static/media/climb-ghost.webp)
 
 ### Online
 
@@ -645,7 +645,7 @@ for two, quarters for three and four. With three, a fourth view
 leader. In the lobby a fixed camera looks at the line-up; each climber
 stands where a ray through its card's screen position meets the meadow.
 
-![Three players: the fourth quarter watches the whole mountain](../../website/static/media/climb-split-three.webp)
+![Three players: the fourth quarter watches the whole mountain](../../docs/website/static/media/climb-split-three.webp)
 
 ### The start menu (Lobby.cpp)
 
@@ -1039,7 +1039,7 @@ KKE_SKIP_INTRO=1 KKE_CLIMB_MOUNTAIN=granite_tower KKE_CLIMB_AUTOPILOT=1 KKE_CLIM
 - **Generated**: the rock, holds, ledges, rocks, markers and meadow are
   meshes made in code.
 - **UI**: `ui/climb_hud.rml`, the shared theme
-  `games/rmlui_demo/ui/theme.rcss`, and the Noto Sans fonts from
+  `demos/rmlui_demo/ui/theme.rcss`, and the Noto Sans fonts from
   `assets/fonts/` (all copied by CMakeLists.txt).
 - **Moods**: `assets/moods/*.yaml` (`golden_hour`, `morning`,
   `clear_day`, `sunset`, `overcast`, `misty_morning`).

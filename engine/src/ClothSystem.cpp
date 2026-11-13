@@ -1748,7 +1748,7 @@ void ClothSystem::searchOnCpu(size_t triTotal, size_t edgeTotal, float cell) {
     for (const Worker& w : m_workers) m_eePairs.insert(m_eePairs.end(), w.ee.begin(), w.ee.end());
 }
 
-// The same queries on the GPU (kke::ClothGpu, shaders/cloth_pairs.comp):
+// The same queries on the GPU (kke::ClothGpu, engine/shaders/cloth_pairs.comp):
 // everything they read packed into one buffer of 32-bit words, the header
 // first (the shader's H_ words). False: the CPU must do it.
 bool ClothSystem::searchOnGpu(size_t triTotal, size_t edgeTotal, float cell) {

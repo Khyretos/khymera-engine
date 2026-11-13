@@ -2,15 +2,15 @@
 
 Renovate is a bot that reads the version numbers in the repository, looks up
 whether a newer version exists, and opens a pull request for each one it
-finds. `renovate.json` at the repository root tells it where our version
+finds. `.github/renovate.json` at the repository root tells it where our version
 numbers are. **Renovate never merges here** (`automerge` is off): a pull
 request is a proposal, and it is merged by hand after the build and the
 tests pass.
 
-Without `renovate.json`, Renovate only saw the container images, the CI
+Without `.github/renovate.json`, Renovate only saw the container images, the CI
 actions and the docs site's Python packages. The 50 or so code libraries are
 pinned in ways it does not understand by itself (`GIT_TAG` lines in CMake,
-copies in `external/`), so the list of outdated libraries had to be made by
+copies in `third_party/`), so the list of outdated libraries had to be made by
 hand (task 102, `research/library-updates.md`). The rules below close that
 gap.
 
@@ -18,12 +18,12 @@ gap.
 
 | Where the version is | Rule | Example |
 |---|---|---|
-| `GIT_REPOSITORY` + `GIT_TAG` in `CMakeLists.txt` and `cmake/*.cmake` | CMake FetchContent | SDL, Dear ImGui, Jolt, spdlog, Opus (27 libraries) |
+| `GIT_REPOSITORY` + `GIT_TAG` in `CMakeLists.txt` and `build-setup/cmake/*.cmake` | CMake FetchContent | SDL, Dear ImGui, Jolt, spdlog, Opus (27 libraries) |
 | `GIT_TAG` that is a commit hash | commit pin | stb (it has no releases) |
 | `ARG ..._VERSION=` in a Dockerfile with a `# renovate:` comment above it | Dockerfile ARG | Node, Hugo, NDK, bundletool, libfuse |
 | Hugo's download line in `.forgejo/workflows/docs.yml` | Hugo | |
 | The Steam Audio zip and the Lua tarball URLs | their own rules | |
-| The first line of `external/*/KKE_VENDORED.md` | copies in `external/` | astcenc, cgltf, FlatBuffers, HarfBuzz, OpenXR, RmlUi backends, simde, FSR SDK, SPIRV-Cross |
+| The first line of `third_party/*/KKE_VENDORED.md` | copies in `third_party/` | astcenc, cgltf, FlatBuffers, HarfBuzz, OpenXR, RmlUi backends, simde, FSR SDK, SPIRV-Cross |
 | `FROM` lines, workflow `image:` and `uses:` lines, `requirements.txt`, the Font Awesome link on the website | Renovate's built-in rules | Ubuntu, Alpine, MegaLinter, actions/checkout |
 
 To see exactly what it finds, run it on a checkout without touching
@@ -31,7 +31,7 @@ anything (Node 24 or newer):
 
 ```sh
 npx renovate --platform=local --dry-run=extract        # LOG_LEVEL=debug prints the full list
-npx --package renovate renovate-config-validator renovate.json
+npx --package renovate renovate-config-validator .github/renovate.json
 ```
 
 ## What a pull request cannot do by itself
@@ -43,7 +43,7 @@ label that says so.
   (Lua, Steam Audio, Node, libfuse, squashfuse). Renovate changes the version;
   the checksum has to be replaced by hand in the same pull request, from the
   project's own download page.
-- **`vendored`**: the library is a copy in `external/`. Renovate only changes
+- **`vendored`**: the library is a copy in `third_party/`. Renovate only changes
   the version written in the folder's `KKE_VENDORED.md`; the files are copied
   by hand, by the recipe in that same file.
 - **`needs-port`**: a new Lua minor version or a new FSR SDK is real work,
@@ -61,7 +61,7 @@ not the version in it).
   is in the URL.
 - The RNNoise model, the fonts in `assets/fonts`, the sky images: plain
   files.
-- Copies in `external/` that are pinned to a commit and not a tag (bc7enc,
+- Copies in `third_party/` that are pinned to a commit and not a tag (bc7enc,
   hfsm2, tinybvh, FSR 2, ImGuizmo, luacheck), and Tracy.
 - wayland-scanner (its version comes from the installed Wayland), Emscripten
   and the Vulkan SDK on the build machines, apt packages (they follow the

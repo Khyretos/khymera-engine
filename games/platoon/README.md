@@ -27,7 +27,7 @@ The input, HUD, people and scenery come from the shared
 [command kit](../command_kit/README.md), which the
 [pet companion](../pet_companion/README.md) demo uses too.
 
-![The squad moving in a wedge](../../website/static/media/platoon-wedge.webp)
+![The squad moving in a wedge](../../docs/website/static/media/platoon-wedge.webp)
 
 ## Run it
 

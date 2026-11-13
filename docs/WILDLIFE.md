@@ -1,6 +1,6 @@
 # Wildlife round the town
 
-The crowd demo's town (games/crowd_demo, [LIVING_TOWN.md](LIVING_TOWN.md))
+The crowd demo's town (demos/crowd_demo, [LIVING_TOWN.md](LIVING_TOWN.md))
 has a wild edge: a ring of meadow and forest between the town and the
 mountains, with a lake, a farm with its paddock and five cottages, and the
 animals that live there. It runs on the engine's animal AI (`kke::ai`,
@@ -9,8 +9,8 @@ animals that live there. It runs on the engine's animal AI (`kke::ai`,
 trees, wind, weather and day ([TERRAIN.md](TERRAIN.md)).
 
 Code: `games/crowd_demo/Wildlife.h/.cpp` (the ring and the animals, pure
-CPU), `games/crowd_demo/data/wildlife.json` (which animals, their models,
-clips and numbers), `games/crowd_demo/scripts/island.lua` (the lake, the
+CPU), `demos/crowd_demo/data/wildlife.json` (which animals, their models,
+clips and numbers), `demos/crowd_demo/scripts/island.lua` (the lake, the
 building pads and the grass), `CrowdDemoModule.cpp` (baking, placing,
 the panel, the follow camera).
 

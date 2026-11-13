@@ -35,7 +35,7 @@ Kees's idea, the backend as a module so games never change, is sound. It is
 how Unreal, Godot and bgfx work. Some things already hold:
 
 - Games don't touch Vulkan. Lua, scenes and assets know nothing about the
-  backend, and only one game file calls Vulkan (`games/rmlui_demo/BackdropModule.cpp`).
+  backend, and only one game file calls Vulkan (`demos/rmlui_demo/BackdropModule.cpp`).
 - Shaders are GLSL compiled to SPIR-V. An OpenGL 4.6 backend can load
   SPIR-V. For GL 4.3 and GLES, SPIRV-Cross (Apache-2.0) turns it back
   into the GLSL they need, as a build step.

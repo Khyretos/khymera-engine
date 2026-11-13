@@ -24,7 +24,7 @@ namespace kke {
 //    no precomputed area texture is needed.
 // 3. Blend: each pixel mixes in its four neighbours by those shares.
 //
-// This is the CPU copy and the tests' reference; shaders/smaa_*.comp do the
+// This is the CPU copy and the tests' reference; engine/shaders/smaa_*.comp do the
 // same per pixel (kke::SmaaPass).
 struct SmaaSettings {
     float threshold = 0.1f; // brightness difference (perceptual, 0..1) that makes an edge

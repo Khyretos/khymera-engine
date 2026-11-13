@@ -16,13 +16,13 @@ struct ReflectionRays;
 class VulkanDevice;
 
 // Ray-traced sun shadows (ENG-F07, kke/ShadowRays.h): after the frame, one
-// compute dispatch (shaders/shadow_rays.comp) casts a ray towards the sun
+// compute dispatch (engine/shaders/shadow_rays.comp) casts a ray towards the sun
 // from each pixel the setting traces, through the frame's kke::RayScene,
 // and writes how lit it is and its view depth. The next frame's lit shaders
 // read it (kke::LightingBuffer binding 8), reprojected; where they can't,
-// the shadow map answers. With ray query (shaders/shadow_rays.comp), or,
+// the shadow map answers. With ray query (engine/shaders/shadow_rays.comp), or,
 // with `software`, through a software kke::RayScene's buffers
-// (shaders/shadow_rays_sw.comp, ENG-F86). KKE_SHADOW_RAY_TIMING=1 logs the
+// (engine/shaders/shadow_rays_sw.comp, ENG-F86). KKE_SHADOW_RAY_TIMING=1 logs the
 // pass's GPU time every 120 frames.
 class ShadowRayPass {
 public:

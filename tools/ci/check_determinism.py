@@ -38,7 +38,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SCAN_DIRS = ["engine", "games"]
+SCAN_DIRS = ["engine", "games", "demos"]
 CPP = (".cpp", ".cc", ".h", ".hpp", ".inl")
 LUA = (".lua",)
 

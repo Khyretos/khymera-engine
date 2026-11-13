@@ -1,4 +1,4 @@
-// Occlusion culling (ENG-F13): the depth map shaders/depth_map.glsl makes,
+// Occlusion culling (ENG-F13): the depth map engine/shaders/depth_map.glsl makes,
 // and the CPU's test of a model's box against it.
 
 #include "kke/Occlusion.h"

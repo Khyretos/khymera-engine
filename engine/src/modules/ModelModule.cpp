@@ -226,7 +226,7 @@ void ModelModule::init(Application& app) {
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }
     {
-        // ENG-G08: skinning on the GPU (shaders/skin.comp) unless
+        // ENG-G08: skinning on the GPU (engine/shaders/skin.comp) unless
         // KKE_CPU_SKINNING=1 (the CPU path, for comparisons).
         const char* cpuSkinning = std::getenv("KKE_CPU_SKINNING");
         // On only once the pipeline exists: other modules still load models

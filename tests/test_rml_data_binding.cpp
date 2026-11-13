@@ -9,7 +9,7 @@
 //   [rmlui:warn] Data array index out of bounds.
 //   [rmlui:warn] Could not get value from data variable 'toasts[0].kind'.
 // (spam "Loot" in the RmlUi demo's HUD, then wait for the toasts to
-// expire). Fixed by cmake/patches/rmlui-data-for-sort-order.patch.
+// expire). Fixed by build-setup/cmake/patches/rmlui-data-for-sort-order.patch.
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>
@@ -115,7 +115,7 @@ protected:
 NullRenderer RmlDataBinding::s_renderer;
 CapturingSystem RmlDataBinding::s_system;
 
-// Same markup as games/rmlui_demo/ui/hud.rml's toast list.
+// Same markup as demos/rmlui_demo/ui/hud.rml's toast list.
 constexpr const char* kToastRml =
     "<div class=\"toast\" data-for=\"t : toasts\" data-class-loot=\"t.kind == 'loot'\" "
     "data-class-warn=\"t.kind == 'warn'\">{{ t.text }}</div>";

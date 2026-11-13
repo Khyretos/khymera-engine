@@ -1,4 +1,4 @@
-// The destruction demo's implosion (games/destruction_demo/Demolition.h) with
+// The destruction demo's implosion (demos/destruction_demo/Demolition.h) with
 // no window: the same four-floor frame building and the same charges, on a
 // plain ground, run for a few seconds. A building brought down well ends in
 // a pile on its footprint, not standing a storey lower.

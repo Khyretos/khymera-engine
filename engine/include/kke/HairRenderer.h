@@ -17,7 +17,7 @@ class Application;
 
 // Draws a head of hair on the GPU (docs/HAIR.md): each frame only the
 // simulated guide strands are uploaded (RigidWorld::hairPositions, a few
-// kilobytes); a compute pass (shaders/hair_points.comp) builds every drawn
+// kilobytes); a compute pass (engine/shaders/hair_points.comp) builds every drawn
 // hair's points around them once, and the vertex shaders (hair.vert,
 // hair_shadow.vert) make each a camera-facing ribbon. hair.frag shades it
 // as a round fibre with two highlights. It casts shadows too.

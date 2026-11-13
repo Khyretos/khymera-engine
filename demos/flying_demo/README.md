@@ -21,7 +21,7 @@ vehicle moved, chained for a multiplier), and for **arcade combat**
 (guns with a little aim help, damage sent over the network, planes that
 dent, burn and break up).
 
-![Flying: a Stunts round with the Synty stunt plane, smoke on](../../website/static/media/flying-stunts.webp)
+![Flying: a Stunts round with the Synty stunt plane, smoke on](../../docs/website/static/media/flying-stunts.webp)
 
 ## Run it
 
@@ -448,7 +448,7 @@ synthesised impact.
 
 ## Make a game like this
 
-1. Copy `games/flying_demo` to `games/<yours>`, rename the target in its
+1. Copy `demos/flying_demo` to `games/<yours>`, rename the target in its
    CMakeLists.txt and add `add_subdirectory(games/<yours>)` to the root
    CMakeLists.txt.
 2. Change the vehicle: `FlightSettings` for another plane, or replace

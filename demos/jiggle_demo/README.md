@@ -28,9 +28,9 @@ has none). Start here for characters with hair, tails, capes,
 antennae or soft bodies; for slimes, jelly or gummy creatures; or for any
 cartoon squash-and-stretch.
 
-![Translucent jelly with balls bouncing off it](../../website/static/media/jelly.webp)
+![Translucent jelly with balls bouncing off it](../../docs/website/static/media/jelly.webp)
 
-![Soft-tissue bones on a jogging character](../../website/static/media/jiggle-body.webp)
+![Soft-tissue bones on a jogging character](../../docs/website/static/media/jiggle-body.webp)
 
 ## Run it
 
@@ -66,7 +66,7 @@ KKE_JIGGLE_SCENE=body KKE_JIGGLE_TWIN=1 ./jiggle_demo
 | `KKE_ANIMATIONS_DIR` | where `UAL1_Standard.fbx` is (else `assets/animations/`) |
 
 The benchmark suite runs it with `KKE_JIGGLE_MOVE=4`
-([benchmarks/suite.yaml](../../benchmarks/suite.yaml)). Rebindings are
+([tools/benchmarks/suite.yaml](../../tools/benchmarks/suite.yaml)). Rebindings are
 saved to `jiggle_demo_input.json`.
 
 ## Controls
@@ -454,14 +454,14 @@ body file is missing, the demo logs it at info level, the panel's Body
 section shows the message ("Body not found:
 assets/bodies/vitruvian_voluptuous.glb ..."), and the body scene shows only
 the floor. The jelly scene works either way. If `UAL1_Standard.fbx` is
-missing, the demo logs it at info (BUG-080 in BUGS.md, fixed) and says so in
+missing, the demo logs it at info (BUG-080 in docs/BUGS.md, fixed) and says so in
 the panel.
 
 The `playful` mood is a gradient sky with no picture and no ambience.
 
 ## Make a game like this
 
-1. **Copy the folder.** `cp -r games/jiggle_demo games/my_soft`, rename the
+1. **Copy the folder.** `cp -r demos/jiggle_demo games/my_soft`, rename the
    target in [CMakeLists.txt](CMakeLists.txt) (including the `game.json`
    copy), the namespace `kke_jiggle` and `name()`, and add
    `add_subdirectory(games/my_soft)` to the root `CMakeLists.txt`.

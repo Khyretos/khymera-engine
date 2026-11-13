@@ -101,5 +101,5 @@ if(NOT EXISTS ${_kke_ws_exe} OR NOT _kke_ws_old_stamp STREQUAL _kke_ws_stamp)
     file(WRITE ${_kke_ws_dir}/stamp.txt "${_kke_ws_stamp}")
 endif()
 
-set(WAYLAND_SCANNER ${_kke_ws_exe} CACHE FILEPATH "wayland-scanner used by SDL (cmake/wayland_scanner.cmake)" FORCE)
+set(WAYLAND_SCANNER ${_kke_ws_exe} CACHE FILEPATH "wayland-scanner used by SDL (build-setup/cmake/wayland_scanner.cmake)" FORCE)
 message(STATUS "Using wayland-scanner ${KKE_WAYLAND_SCANNER_VERSION} built from source (system one is older)")

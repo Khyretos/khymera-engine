@@ -40,7 +40,7 @@ struct LightingUBOData {
                          // freeing this 64 bytes out of the push constant was what made room for
                          // real per-object metallic/roughness within the 128-byte guaranteed-minimum
                          // push constant limit)
-    // The sky and fog (kke/Sky.h); shaders/lighting_ubo.glsl names each.
+    // The sky and fog (kke/Sky.h); engine/shaders/lighting_ubo.glsl names each.
     // The curve, exposure and look are the tone-map pass's (kke/ToneMap.h).
     glm::vec4 skyZenith;
     glm::vec4 skyHorizon;

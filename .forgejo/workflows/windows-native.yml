@@ -101,7 +101,7 @@ jobs:
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
-            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
+            -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |

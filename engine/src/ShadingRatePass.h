@@ -19,7 +19,7 @@ class VulkanDevice;
 // Variable-rate shading's GPU side (ENG-F06, kke/ShadingRate.h). Owns one
 // shading-rate image per frame in flight (R8_UINT, a texel per
 // VulkanDevice::shadingRateTexel() pixels), attached to the 3D pass, and
-// fills it before the pass: one compute dispatch (shaders/shading_rate.comp)
+// fills it before the pass: one compute dispatch (engine/shaders/shading_rate.comp)
 // with the rules of kke::shadingrate, or a clear to full rate when off. Also
 // a flat (full-rate) image for offscreen passes laid out like the scene's
 // (thumbnails). Owned by kke::Renderer; exists only when the device has a

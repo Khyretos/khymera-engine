@@ -43,7 +43,7 @@ from there.
 | **Scripting** | Lua 5.5, Garry's Mod-style hooks and timers, hot reload, sandboxed |
 
 What is solid, partial or not started yet, system by system, is in the
-[roadmap](../ROADMAP.md); known defects are in [BUGS.md](../BUGS.md).
+[roadmap](ROADMAP.md); known defects are in [docs/BUGS.md](BUGS.md).
 
 ## Start here
 

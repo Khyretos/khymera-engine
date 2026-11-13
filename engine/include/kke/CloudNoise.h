@@ -7,7 +7,7 @@
 
 namespace kke {
 
-// The noise the volumetric clouds are cut from (the living sky, shaders/lighting_ubo.glsl
+// The noise the volumetric clouds are cut from (the living sky, engine/shaders/lighting_ubo.glsl
 // cloudVolumeDensity). Two tileable 3D textures, the layout of Andrew Schneider's
 // "Real-time volumetric cloudscapes" (GPU Pro 7, Guerrilla's Nubis) as written by
 // diharaw/volumetric-clouds (MIT, Dihara Wijetunga; src/shader/noise.glsl and the

@@ -1,6 +1,6 @@
 #pragma once
 
-// The crowd demo's world (games/crowd_demo/README.md "World"): the big crowd's
+// The crowd demo's world (demos/crowd_demo/README.md "World"): the big crowd's
 // square with a world round it, built from whatever asset packs are installed.
 // A ring road and pavement round the square, four districts of buildings
 // facing it (city, sci-fi, fantasy, country: each from its own packs, the

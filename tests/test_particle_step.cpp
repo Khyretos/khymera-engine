@@ -1,4 +1,4 @@
-// GPU particles stepped each frame (ENG-F11): the step shaders/effect_step.glsl
+// GPU particles stepped each frame (ENG-F11): the step engine/shaders/effect_step.glsl
 // runs, its turbulence and its bounce, against kke::ParticleSim (the CPU
 // fallback) and the library's rules for gpu layers.
 

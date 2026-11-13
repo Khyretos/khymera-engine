@@ -1,5 +1,5 @@
 #version 450
-// A trail's strip (shaders/effect_trail.glsl): soft across its width, as
+// A trail's strip (engine/shaders/effect_trail.glsl): soft across its width, as
 // premultiplied colour, so one shader serves light added onto the image
 // (sparks, glows) and see-through trails (smoke).
 layout(location = 0) in vec3 fragColor;

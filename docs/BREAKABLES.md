@@ -203,7 +203,7 @@ average, against 16.7 ms a frame at 60 fps. Tests: tests/test_stress_solver.cpp,
 tests/test_structures.cpp.
 
 The melt demo's block carries its weight the same way, voxel bricks for
-pieces (games/melt_demo/README.md "Carrying its weight").
+pieces (demos/melt_demo/README.md "Carrying its weight").
 
 ## Crumbling: pieces into smaller pieces
 
@@ -301,18 +301,18 @@ triangles per voxel face, a million vertices for a four-floor building;
 merged it is about a tenth, the same surface. Squares the Voronoi cut went
 across stay as they were. Tests: tests/test_structures.cpp.
 
-The destruction demo (games/destruction_demo/README.md) uses all of it.
+The destruction demo (demos/destruction_demo/README.md) uses all of it.
 
 ## Where it's used
 
-- `games/synty_demo`: crates, barrels, chest (wood), barrier and flag
+- `demos/synty_demo`: crates, barrels, chest (wood), barrier and flag
   pole (metal). "Drop onto a crate" (C, pad B) drops a ragdoll onto them.
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,
   pack props break by themselves ("Props break in Play"). Without FEMFX
   they break on Jolt: the gun and the bat crack them where they land
   (`RigidBreakables::strike`), falling and thrown things break them too;
   the Throw tool's ball is FEMFX only.
-- `games/destruction_demo`: walls of brick, concrete, planks and glass
+- `demos/destruction_demo`: walls of brick, concrete, planks and glass
   to throw a steel ball at, and a shooting range with real bullets,
   holes, chips, dust, sparks and dented steel plates.
 

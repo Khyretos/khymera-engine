@@ -2,11 +2,11 @@
 # Ranks the engine's systems on this machine, one demo per call
 # (docs/PROFILING.md "Ranking the systems").
 #
-#   benchmarks/profile.sh BIN_DIR OUT_DIR ID...   measure these demos (ids: --list)
-#   benchmarks/profile.sh BIN_DIR OUT_DIR --list  the ids
-#   PROFILE_CAPTURE=1 benchmarks/profile.sh ...   also a Perfetto capture of each
+#   tools/benchmarks/profile.sh BIN_DIR OUT_DIR ID...   measure these demos (ids: --list)
+#   tools/benchmarks/profile.sh BIN_DIR OUT_DIR --list  the ids
+#   PROFILE_CAPTURE=1 tools/benchmarks/profile.sh ...   also a Perfetto capture of each
 #                                                 (300 frames from frame 1200)
-#   python3 benchmarks/rank_systems.py OUT_DIR --out PROFILE.md   the ranking
+#   python3 tools/benchmarks/rank_systems.py OUT_DIR --out PROFILE.md   the ranking
 #
 # BIN_DIR is the build's bin folder (it holds benchmark/kke_benchmark and the
 # demos). Every demo runs at a pinned 1280x720 window (KKE_WINDOW), uncapped,
@@ -24,12 +24,12 @@ fi
 BIN=$(cd "$1" && pwd)
 OUT=$2
 shift 2
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
 BENCH="$BIN/benchmark/kke_benchmark"
 [ -x "$BENCH" ] || { echo "no $BENCH: build the kke_benchmark target first" >&2; exit 1; }
 mkdir -p "$OUT"
 SUITE="$OUT/profile_suite.yaml"
-sed "s|@REPO@|$REPO|g" "$REPO/benchmarks/profile_suite.yaml" > "$SUITE"
+sed "s|@REPO@|$REPO|g" "$REPO/tools/benchmarks/profile_suite.yaml" > "$SUITE"
 
 if [ "$1" = "--list" ]; then
     exec "$BENCH" --suite "$SUITE" --list

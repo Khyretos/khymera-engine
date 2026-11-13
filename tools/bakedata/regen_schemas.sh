@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the committed FlatBuffers readers from engine/schemas/*.fbs
 # (docs/BAKING_DATA.md). Needs flatc of the version vendored in
-# external/flatbuffers (v25.12.19; the generated headers check it). Only the
+# third_party/flatbuffers (v25.12.19; the generated headers check it). Only the
 # runtime is vendored; no flatc yet? Build one from that tag:
 #   git clone --depth 1 -b v25.12.19 https://github.com/google/flatbuffers /tmp/flatbuffers
 #   cmake -S /tmp/flatbuffers -B /tmp/flatc -DCMAKE_BUILD_TYPE=Release \

@@ -111,7 +111,7 @@ each pixel read once (same rates, checked tile for tile on lavapipe); step 4 mea
 
 ### HW-021 · MLS-MPM water on the GPU (dev box)
 
-docs/OPTIMIZATION.md #46: games/water_demo runs its water (a dam break
+docs/OPTIMIZATION.md #46: demos/water_demo runs its water (a dam break
 in a tank, with floating crates) on the GPU. The sandbox only has
 lavapipe, where it matches the CPU but can't say how fast it is. On the
 RX 9070 XT:
@@ -350,21 +350,21 @@ several times each.
 
 - Do shattered objects show **all** their pieces, including the inside
   faces along the cracks? (Before this change, most pieces were
-  invisible — see BUGS.md BUG-026.)
+  invisible — see docs/BUGS.md BUG-026.)
 - Does anything fall through the floor, jitter forever, or float?
 - After things settle, does the Physics panel show `(0 awake)`?
 - Do shadows follow the pieces?
 - Is the floor a pale green, and the shards pastel pink/yellow/green?
   That's how it looks in the sandbox's software renderer both before
   and after this change. If it looks different on a real GPU, that's
-  worth a screenshot — it may be related to BUGS.md BUG-021.
+  worth a screenshot — it may be related to docs/BUGS.md BUG-021.
 **Send back:** yes/no per bullet, plus a screenshot of a big pile.
 **Result:** —
 
 ### HW-006 · Clean exit (dev box)
 
 Close each demo (`physics_demo`, `kke_demo`, `rmlui_demo`, `imgui_demo`)
-with the window's close button. None should crash (BUGS.md BUG-025 used
+with the window's close button. None should crash (docs/BUGS.md BUG-025 used
 to crash all of them on exit). **Send back:** any crash output.
 **Result:** —
 
@@ -373,7 +373,7 @@ to crash all of them on exit). **Send back:** any crash output.
 While doing HW-001/HW-005, watch the log for
 `FEMFX hit a scene capacity limit`. It shouldn't appear. If it does,
 send the line — the hex flags say exactly which limit
-(`FM_WARNING_FLAG_*` in `external/FEMFX/amd_femfx/inc/AMD_FEMFX.h`).
+(`FM_WARNING_FLAG_*` in `third_party/FEMFX/amd_femfx/inc/AMD_FEMFX.h`).
 **Result:** —
 
 ### HW-008 · UI showcase on a real desktop (dev box)
@@ -409,7 +409,7 @@ Then try another pack you own: unzip it the same way and point
 the log line `loaded '...': ... bone(s), ... animation(s), bounds ...`
 and any `texture ... not found` warnings for the other pack's files are
 what matter. (A quick way to load one: change a path in
-`games/synty_demo/SyntySceneModule.cpp`.)
+`demos/synty_demo/SyntySceneModule.cpp`.)
 **Send back:** screenshot, plus any warnings/errors from the log.
 **Result:** —
 

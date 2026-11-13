@@ -84,7 +84,7 @@ public:
     // of the last frame. Off, they are drawn in slot order (cheaper, and fine for small or sparse ones).
     void setGpuSort(bool on) { m_sortGpu = on; }
     bool gpuSort() const { return m_sortGpu; }
-    // ENG-F11: a GPU particle's trail is drawn in this many pieces (shaders/effect_trail_gpu.vert).
+    // ENG-F11: a GPU particle's trail is drawn in this many pieces (engine/shaders/effect_trail_gpu.vert).
     static constexpr int kTrailSegments = 8;
 
 private:
@@ -101,7 +101,7 @@ private:
     // How a CPU particle looks now: its colour, fade (0..1) and radius, curves included.
     void look(const Particle& p, glm::vec3& color, float& fade, float& radius) const;
 
-    // ENG-F11: a piece of a trail or ribbon (shaders/effect_trail.vert), between two points.
+    // ENG-F11: a piece of a trail or ribbon (engine/shaders/effect_trail.vert), between two points.
     struct TrailPiece {
         glm::vec3 a, b;
         glm::vec3 dirA, dirB;
@@ -127,7 +127,7 @@ private:
         glm::vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides, 4 = trail)
         glm::vec4 trail;        // seconds of trail, its width (x the radius)
     };
-    // A stepped particle's state (shaders/effect_step.glsl), on the GPU only.
+    // A stepped particle's state (engine/shaders/effect_step.glsl), on the GPU only.
     struct GpuStepped {
         glm::vec4 posBirth; // where it is now, the birth time this state belongs to
         glm::vec4 velRest;  // velocity, 1 when it came to rest on something

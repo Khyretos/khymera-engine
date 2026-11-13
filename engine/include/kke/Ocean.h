@@ -12,7 +12,7 @@ namespace kke {
 // surface points in circles, which gives sharp crests and flat troughs
 // like real swell, at the cost of a few sin/cos per wave.
 //
-// The same math runs on the GPU (shaders/ocean.vert, with the parameters
+// The same math runs on the GPU (engine/shaders/ocean.vert, with the parameters
 // from toGpu()) and on the CPU here, so floating objects ride exactly the
 // waves that are drawn. Dispersion is real (omega = sqrt(g k)): long waves
 // travel faster than short ones, which is most of why it looks right.
@@ -27,7 +27,7 @@ struct GerstnerWave {
 class OceanWaves {
 public:
     // 4 waves: what fits in the 128 bytes of push constants every Vulkan
-    // device guarantees (shaders/ocean.vert), so CPU and GPU match exactly.
+    // device guarantees (engine/shaders/ocean.vert), so CPU and GPU match exactly.
     static constexpr int kMaxWaves = 4;
 
     OceanWaves();                          // a pleasant default swell
@@ -53,7 +53,7 @@ public:
     glm::vec3 normal(const glm::vec2& xz, float t) const;
     glm::vec3 velocity(const glm::vec2& xz, float t) const;
 
-    // Packed for shaders/ocean.vert's push constants (7 vec4):
+    // Packed for engine/shaders/ocean.vert's push constants (7 vec4):
     // out[0..3] = vec4(dir.x, dir.y, k = 2 pi / wavelength, amplitude) per wave,
     // out[4] = Q per wave, out[5] = omega per wave, out[6] = phase per wave.
     void toGpu(std::vector<glm::vec4>& out) const;

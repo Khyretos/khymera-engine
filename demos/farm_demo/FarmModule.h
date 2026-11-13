@@ -28,7 +28,7 @@ namespace farm {
 // come over to have a look, pigs root in their pen, horses spook, and a
 // fox in the woods keeps away from you. Barking (Space) is a noise every
 // animal in range hears. Fences, the barn and the trees are obstacles on
-// a navmesh built from the scene itself (scenes/farm.scene.json).
+// a navmesh built from the scene itself (assets/scenes/farm.scene.json).
 class FarmModule : public kke::Module {
 public:
     const char* name() const override { return "Farm"; }

@@ -19,7 +19,7 @@ namespace kke {
 
 namespace {
 
-// shaders/cloth_pairs.comp's header: where the answers may go.
+// engine/shaders/cloth_pairs.comp's header: where the answers may go.
 constexpr uint32_t kVtCapWord = 7, kEeCapWord = 8;
 
 } // namespace

@@ -59,8 +59,8 @@ import java.util.zip.ZipOutputStream;
  * upright (KKE_ORIENTATION): a run's id is "<suite id>@landscape" or
  * "<suite id>@portrait", and its report and log are named after it.
  *
- * Reads assets/kke_suite.json, which android/build_apk.py makes from
- * benchmarks/suite.yaml.
+ * Reads assets/kke_suite.json, which build-setup/android/build_apk.py makes from
+ * tools/benchmarks/suite.yaml.
  */
 public class BenchmarkActivity extends Activity {
     private static final int REQUEST_DEMO = 1;

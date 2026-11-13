@@ -4,7 +4,7 @@ Capes, flags, curtains, blankets, sheets, tablecloths and nets. Cloth lives
 in a `kke::RigidWorld` next to the rigid bodies and characters, so it drapes
 over boxes, catches balls and gets pushed aside by people walking through it.
 The API is in [`kke/Cloth.h`](../engine/include/kke/Cloth.h) and
-`RigidWorld::addCloth`. The demo is [games/cloth_demo](../games/cloth_demo/README.md).
+`RigidWorld::addCloth`. The demo is [demos/cloth_demo](../demos/cloth_demo/README.md).
 
 ## Which solver, and why
 
@@ -62,7 +62,7 @@ world.clothPositions(id, positions);          // one per mesh vertex, world spac
 
 Drawing: `DynamicMeshRenderer::drawCloth(ctx, fabric)` (in
 `kke/SphereImpostors.h`) draws the mesh two-sided with the fabric's look
-(`shaders/cloth.frag`). The cloth demo shows how it rebuilds the mesh each
+(`engine/shaders/cloth.frag`). The cloth demo shows how it rebuilds the mesh each
 frame from `clothPositions` and `clothNormals`.
 
 ## Fabrics
@@ -249,7 +249,7 @@ much either way, within their run-to-run scatter. It saved 2% of the
 passes over all; two second throws from a metre cost 14 to 16% more,
 because a crossing at the rest count starts the half second of all the
 sub-steps again. The numbers to go by are soucouyant's
-(`benchmarks/profile.sh` with and without `KKE_CLOTH_REST_SUBSTEPS=3`).
+(`tools/benchmarks/profile.sh` with and without `KKE_CLOTH_REST_SUBSTEPS=3`).
 
 It is off by default because it is a trade and a small one. What was
 tried on the way (cloud):
@@ -631,7 +631,7 @@ Rules of thumb:
 
 `./build/bin/cloth_demo`, scenes 1 to 6 (or `KKE_CLOTH_SCENE`): fabrics,
 bed, nets, cape, stress, hair. `P` (X on a controller) cycles Full, Basic
-and Off so you can see and time the difference. See [games/cloth_demo/README.md](../games/cloth_demo/README.md).
+and Off so you can see and time the difference. See [demos/cloth_demo/README.md](../demos/cloth_demo/README.md).
 
 ## Hair
 

@@ -1,5 +1,7 @@
 build/
 build-*/
+# build-setup/ is how the engine is built (CMake helpers, Docker, Android), not a build folder.
+!build-setup/
 .cache/
 compile_commands.json
 *.spv
@@ -23,7 +25,7 @@ cooked-art/
 # them in the user's cache folder; this catches KKE_THUMBNAIL_CACHE=./thumbnails).
 thumbnails/
 
-# docker-compose cross builds (docker/build.sh)
+# docker-compose cross builds (build-setup/docker/build.sh)
 build-docker/
 dist/
 
@@ -36,11 +38,11 @@ assets/animations/*.glb
 site/
 __pycache__/
 
-# kke_server data from docker/server/docker-compose.yml
-docker/server/data/
-docker/server/directory/
-docker/server/valkey/
-docker/server/postgres/
+# kke_server data from build-setup/docker/server/docker-compose.yml
+build-setup/docker/server/data/
+build-setup/docker/server/directory/
+build-setup/docker/server/valkey/
+build-setup/docker/server/postgres/
 
 # ImGui window layout, written wherever a demo runs
 imgui.ini

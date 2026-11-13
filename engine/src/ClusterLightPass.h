@@ -16,7 +16,7 @@ class VulkanDevice;
 
 // Many lights (ENG-F08, kke/ClusteredLights.h): the lights past the 16 key
 // ones go into a storage buffer each frame, and one compute dispatch
-// (shaders/cluster_lights.comp) lists per cell of the view the ones that
+// (engine/shaders/cluster_lights.comp) lists per cell of the view the ones that
 // touch it. The lit shaders read all three buffers (kke::LightingBuffer
 // bindings 9-11). Buffers per frame in flight.
 class ClusterLightPass {

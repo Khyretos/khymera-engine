@@ -364,7 +364,7 @@ TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
     EXPECT_NEAR(b.position.x + b.half.x, 12.0f, 1e-3f); // against the wall
 }
 
-// Per-pixel lights on normal-mapped sprites: the CPU mirror of shaders/sprite2d.frag.
+// Per-pixel lights on normal-mapped sprites: the CPU mirror of engine/shaders/sprite2d.frag.
 TEST(TwoD, NormalMappedPixelsFaceTheLight) {
     kke::Light2D lamp;
     lamp.position = glm::vec2(0.0f);

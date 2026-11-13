@@ -7,7 +7,7 @@ description: Write C++ for a KKE game or the engine - a new kke::Module, new Lua
 
 Try Lua first (lua-scripting skill). C++ is for new kinds of systems and
 for work too heavy for Lua. Engine changes (in `engine/`) also follow
-`AI_GUIDE.md`.
+`docs/AI_GUIDE.md`.
 
 ## A module
 

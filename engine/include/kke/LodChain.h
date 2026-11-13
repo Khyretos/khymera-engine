@@ -62,7 +62,7 @@ inline glm::vec2 lodKeepAll() { return { 0.0f, 2.0f }; }
 float lodDitherThreshold(int x, int y);
 // t after `dt` more seconds of a fade lasting `seconds` (0 or less: done at once).
 float advanceLodFade(float t, float dt, float seconds);
-// selectLod's decision in a form the CPU and shaders/gpu_cull.comp work out bit for bit the same
+// selectLod's decision in a form the CPU and engine/shaders/gpu_cull.comp work out bit for bit the same
 // (docs/OPTIMIZATION.md #58), so a picture with GPU culling on matches one with it off. No division or square
 // root: "size < switch * (1 - hysteresis)" with size = r * bias / (d * tanHalf) becomes
 // (r * bias)^2 < (switch * (1 - hysteresis) * tanHalf)^2 * d^2, and the squared limits are made once a frame

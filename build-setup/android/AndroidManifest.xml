@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The APK's manifest. android/build_apk.py fills in the placeholders in at-signs
+<!-- The APK's manifest. build-setup/android/build_apk.py fills in the placeholders in at-signs
      (package, label, version, which activity starts first). See
      docs/ANDROID.md. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

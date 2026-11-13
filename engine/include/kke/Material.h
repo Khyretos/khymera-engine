@@ -46,7 +46,7 @@ struct Material {
     // once yielding starts.
     float plasticCreep = 0.3f;
 
-    // Real PBR visual properties (see shaders/cube.frag's Cook-Torrance
+    // Real PBR visual properties (see engine/shaders/cube.frag's Cook-Torrance
     // implementation) -- deliberately living on the same Material a
     // spawned object's physics already reads from, not a separate
     // visual-only struct: a material's look and its physical behavior

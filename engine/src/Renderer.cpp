@@ -1147,7 +1147,7 @@ void Renderer::destroyPostPass() {
 }
 
 namespace {
-// shaders/tonemap_post.frag's push constants: the curve and look, then the
+// engine/shaders/tonemap_post.frag's push constants: the curve and look, then the
 // colour-blind correction's rows, then the upscaler (ENG-F14). 128 bytes: all Vulkan promises.
 struct PostPush {
     PostParams post;
@@ -1158,7 +1158,7 @@ static_assert(sizeof(PostPush) == 128, "the tone-map pass's push constants");
 } // namespace
 
 // One full-screen triangle: this frame's scene image through the tone
-// map, exposure and look (shaders/tonemap_post.frag), into the swapchain.
+// map, exposure and look (engine/shaders/tonemap_post.frag), into the swapchain.
 void Renderer::drawPostPass(VkCommandBuffer cmd) {
     if (!m_postPipeline || m_postFormat != m_swapChain->imageFormat()) {
         // The old pipeline may still be used by a frame in flight.

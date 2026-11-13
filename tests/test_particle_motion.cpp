@@ -9,7 +9,7 @@
 #include <string>
 
 // ENG-G18 part 4: GPU particles move by closed-form motion (the CPU copy of
-// shaders/effect_gpu.vert), checked here against the stepped simulation.
+// engine/shaders/effect_gpu.vert), checked here against the stepped simulation.
 
 using kke::ParticleSim;
 

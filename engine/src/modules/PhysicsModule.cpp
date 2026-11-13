@@ -318,7 +318,7 @@ struct ShadowPushConstants { glm::mat4 lightViewProj; glm::mat4 model; };
 // one camera. That's exactly why renderScale is a constructor
 // parameter (m_renderScale), not a fixed constant here anymore: a demo
 // with its own camera suited to real physics scale (see
-// games/physics_demo) can pass 1.0 and skip this workaround entirely.
+// demos/physics_demo) can pass 1.0 and skip this workaround entirely.
 // The simulation itself is completely untouched by this either way —
 // it only ever affects render-time positions.
 // A ball made from a grid box: every vertex of a cells^3 cube grid is
@@ -451,7 +451,7 @@ void PhysicsModule::init(Application& app) {
     // shatters into ~60 pieces, so after the first break FEMFX was
     // silently dropping pieces, contacts and constraint-solver verts.
     // Dropped contacts are the "falls through the floor" symptom from
-    // BUGS.md BUG-005, just further out. FEMFX reports every limit it
+    // docs/BUGS.md BUG-005, just further out. FEMFX reports every limit it
     // hits (FmWarningsReport) — fixedUpdate() now logs those, so if any
     // of these are still too small, the log says which one.
     // Proportions follow AMD's own TestScenes.h, scaled down.
@@ -771,7 +771,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshWithOptions(const TetMesh
 namespace {
 // Parts never fracture inside FEMFX: an unreachable threshold. Fracture
 // stays *enabled* only because that is when FEMFX computes the per-tet
-// stress KKE reads (FmGetTetMaxStress, see external/FEMFX/KKE_FORK.md).
+// stress KKE reads (FmGetTetMaxStress, see third_party/FEMFX/KKE_FORK.md).
 constexpr float kNoFemfxFracture = 1.0e20f;
 } // namespace
 
@@ -1178,7 +1178,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     }
 
     // Real fracture support, when requested — confirmed against AMD's
-    // own vendored sample code (external/FEMFX/samples/common/
+    // own vendored sample code (third_party/FEMFX/samples/common/
     // TestScenes.cpp), not guessed: FmComputeTetMeshBufferBounds
     // itself COMPUTES per-tet fracture group data into these two
     // arrays when given real (non-null) output pointers, sized to
@@ -1720,7 +1720,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
             }
         }
         for (ObjectHandle h : runaways) {
-            log::get(name())->warn("object {} exploded (non-finite or > 10 km away) and was removed - see BUGS.md BUG-043", h);
+            log::get(name())->warn("object {} exploded (non-finite or > 10 km away) and was removed - see docs/BUGS.md BUG-043", h);
             removeObject(h);
         }
     }
@@ -1858,7 +1858,7 @@ void PhysicsModule::buildSurface(const SpawnedTet& obj, std::vector<Vertex>& out
             glm::vec3 n = glm::cross(b - a, c - a);
             float len = glm::length(n);
             n = len > 1e-12f ? n / len : glm::vec3(0.0f, 1.0f, 0.0f);
-            // Box-projected UVs from REST positions (BUGS.md
+            // Box-projected UVs from REST positions (docs/BUGS.md
             // BUG-036): project onto the plane most facing this
             // face in the object's undeformed shape. Texture flows
             // continuously across a whole side, stays glued to the
@@ -2022,7 +2022,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
     // size for whatever camera this demo uses, positioned to match
     // the real physics ground's location. Deliberately NOT the full
     // 100-unit width of the actual physics collision volume: at
-    // renderScale=1.0 (see games/physics_demo), a camera close enough
+    // renderScale=1.0 (see demos/physics_demo), a camera close enough
     // to clearly frame a handful of falling objects is also close
     // enough that a full 100-unit floor fills the entire view with one
     // flat color — confirmed by bisection (disabling just this draw
@@ -2394,7 +2394,7 @@ void PhysicsModule::spawnScene(Scene scene) {
         material.fractureStressThreshold = 1.0e8f;
         // Empirically tuned the same way the fracture threshold above
         // was — not AMD's own reference value (2.5e6, see
-        // external/FEMFX/samples/common/TestScenes.cpp) taken on
+        // third_party/FEMFX/samples/common/TestScenes.cpp) taken on
         // faith, given this project's own actual stress values already
         // confirmed to run orders of magnitude smaller than AMD's
         // examples for fracture. Verified with a real, corrected
@@ -2790,7 +2790,7 @@ void PhysicsModule::renderUi() {
     if (ui::button(fa::Clapperboard, "Scene: Car Crash", "Spawn the car crash scene: metal that bends.")) spawnScene(Scene::CarCrash);
     // The old "Lava Melt" scene (a plastic block with lava cubes dropped on
     // it) is kept for the scripted benchmark only; real pouring and melting
-    // lives in games/melt_demo (kke::ParticleFluid + kke::MeltVolume).
+    // lives in demos/melt_demo (kke::ParticleFluid + kke::MeltVolume).
     ImGui::TextDisabled("Lava & melting: run melt_demo");
 
     if (ui::button(fa::TrashCan, "Clear all", "Remove everything spawned from this panel.")) clearAll();

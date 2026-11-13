@@ -17,7 +17,7 @@
 
 // Crowds: thousands of POLYGON City people in a small town, and a plane of
 // up to two million the GPU moves itself (kke::BigCrowdModule,
-// docs/BIG_CROWDS.md, games/crowd_demo/README.md).
+// docs/BIG_CROWDS.md, demos/crowd_demo/README.md).
 int main() {
     try {
         kke::Application app("Kreative Kompas Engine - Crowds", 1280, 720);

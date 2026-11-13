@@ -98,7 +98,7 @@ void ShowcaseModule::init(kke::Application& app) {
     buildLoadingModel();
 
     // KKE_UI_ROOT lets you point at the source folder
-    // (games/rmlui_demo/ui/) so .rcss edits + F5 show up without a rebuild.
+    // (demos/rmlui_demo/ui/) so .rcss edits + F5 show up without a rebuild.
     std::string root = "ui/";
     if (const char* env = kke::dev::env("KKE_UI_ROOT")) {
         root = env;
@@ -983,7 +983,7 @@ void ShowcaseModule::onEvent(const SDL_Event& event) {
 
 void ShowcaseModule::shutdown() {
     if (auto it = m_documents.find("inventory"); it != m_documents.end()) {
-        it->second->RemoveEventListener(Rml::EventId::Dragdrop, &m_dragListener); // see BUGS.md BUG-025
+        it->second->RemoveEventListener(Rml::EventId::Dragdrop, &m_dragListener); // see docs/BUGS.md BUG-025
     }
     for (auto& [id, doc] : m_documents) doc->Close();
     m_documents.clear();

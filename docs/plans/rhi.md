@@ -139,7 +139,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   on GL is within 0.31/255 of the Vulkan frame on average.
   The menus and developer panels draw on GL with RmlUi's and Dear ImGui's
   own GL3 renderers, over the window after the tone map (RmlUi's is
-  vendored in external/rmlui-gl3 with a run-time GL / GLES switch, and loads
+  vendored in third_party/rmlui-gl3 with a run-time GL / GLES switch, and loads
   the game's PNGs through the cooked-art reader like the Vulkan one). The
   menu shell, physics (cloth pairs on the CPU), the starter's player and
   the stats panel run there too; the stats panel has no GPU timings on GL.
@@ -158,7 +158,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   and uploads to itch.io as it is. Multiplayer over WebSockets (browsers
   have no UDP); FEMFX waits for its SIMD port (G11).
   *Done so far (1 Nov 2026, claude/web-export):* `emcmake cmake --preset web`
-  builds the engine and starter_game with Emscripten (cmake/web.cmake:
+  builds the engine and starter_game with Emscripten (build-setup/cmake/web.cmake:
   threads, exceptions, a fixed 1 GB memory, WebGL2); a web build always
   starts on the GL tier as GLES 3.0. The loop waits for the browser's
   animation frame in `Window::pollEvents` (Asyncify on main, run and

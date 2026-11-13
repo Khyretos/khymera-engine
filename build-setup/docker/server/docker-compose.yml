@@ -1,9 +1,9 @@
 # A KKE server with Docker (docs/SERVER_HOSTING.md "Docker"):
 #
-#   docker compose -f docker/server/docker-compose.yml up -d      start
-#   docker compose -f docker/server/docker-compose.yml logs -f    watch
+#   docker compose -f build-setup/docker/server/docker-compose.yml up -d      start
+#   docker compose -f build-setup/docker/server/docker-compose.yml logs -f    watch
 #   docker attach kke-server                                      console (help; Ctrl+P Ctrl+Q leaves)
-#   docker compose -f docker/server/docker-compose.yml down       stop (players are told, files saved)
+#   docker compose -f build-setup/docker/server/docker-compose.yml down       stop (players are told, files saved)
 #
 # Settings: the variables below, or a server.json in ./data. Everything the
 # server keeps (access list, leaderboards) is in ./data/save.
@@ -11,7 +11,7 @@ services:
   server:
     image: kke-server
     container_name: kke-server
-    build: { context: ../.., dockerfile: docker/server/Dockerfile }
+    build: { context: ../../.., dockerfile: build-setup/docker/server/Dockerfile }
     ports: [ "27960:27960/udp", "27960:27960/tcp" ] # TCP: browser players (WebSocket)
     volumes: [ "./data:/data" ]
     environment:

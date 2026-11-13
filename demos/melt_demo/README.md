@@ -15,7 +15,7 @@ particles read as a liquid. Start here for lava, water, slime, mud or
 honey in a game, for things that melt, burn away or erode, or for any
 effect where a solid turns into a liquid.
 
-![Lava pouring onto a block, melting it](../../website/static/media/melt.webp)
+![Lava pouring onto a block, melting it](../../docs/website/static/media/melt.webp)
 
 ## Run it
 
@@ -259,7 +259,7 @@ two-pass chamfer transform over the voxels. It is rebuilt only when a
 voxel crosses from solid to empty (density 0.5), not on every step that
 melts a little ([docs/OPTIMIZATION.md](../../docs/OPTIMIZATION.md) #32).
 Outside the grid the distance keeps growing, so the grid's own edge is not
-an invisible wall (BUG-049 in BUGS.md).
+an invisible wall (BUG-049 in docs/BUGS.md).
 
 ### Collapsing: `MeltVolume::collapse()`
 
@@ -468,12 +468,12 @@ CC0, in the repository), which the build copies next to every game
 ([docs/SCENES.md](../../docs/SCENES.md) "Moods"). No Synty pack is used.
 
 Only `AudioModule` plays mood ambience, which is why [main.cpp](main.cpp)
-adds one (BUG-079 in BUGS.md, fixed). Without the file it logs a warning
+adds one (BUG-079 in docs/BUGS.md, fixed). Without the file it logs a warning
 and the demo is silent.
 
 ## Make a game like this
 
-1. **Copy the folder.** `cp -r games/melt_demo games/my_lava`, rename the
+1. **Copy the folder.** `cp -r demos/melt_demo games/my_lava`, rename the
    target in [CMakeLists.txt](CMakeLists.txt) (including the `game.json`
    copy), the namespace `kke_melt` and `name()`, and add
    `add_subdirectory(games/my_lava)` to the root `CMakeLists.txt`.

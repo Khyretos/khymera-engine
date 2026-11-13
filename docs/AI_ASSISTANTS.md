@@ -12,11 +12,11 @@ and you.
 | File | What it is |
 |---|---|
 | [`AGENTS.md`](../AGENTS.md) | The entry point: which skill fits which job, and the rules that always apply |
-| [`skills/make-a-game`](../skills/make-a-game/SKILL.md) | From nothing to a whole game, one checked step at a time |
-| [`skills/lua-scripting`](../skills/lua-scripting/SKILL.md) | The whole Lua API on one page, the rules, and which recipe to start from |
-| [`skills/check-and-debug`](../skills/check-and-debug/SKILL.md) | Testing a change and reading errors, with or without running anything |
-| [`skills/explain-kke`](../skills/explain-kke/SKILL.md) | Explaining and teaching, from children to programmers |
-| [`skills/cpp-module`](../skills/cpp-module/SKILL.md) | C++ modules, Lua bindings and tests |
+| [`docs/skills/make-a-game`](skills/make-a-game/SKILL.md) | From nothing to a whole game, one checked step at a time |
+| [`docs/skills/lua-scripting`](skills/lua-scripting/SKILL.md) | The whole Lua API on one page, the rules, and which recipe to start from |
+| [`docs/skills/check-and-debug`](skills/check-and-debug/SKILL.md) | Testing a change and reading errors, with or without running anything |
+| [`docs/skills/explain-kke`](skills/explain-kke/SKILL.md) | Explaining and teaching, from children to programmers |
+| [`docs/skills/cpp-module`](skills/cpp-module/SKILL.md) | C++ modules, Lua bindings and tests |
 | [`llms.txt`](https://khyretos.github.io/kk-engine/llms.txt) | The index for assistants that read websites ([llmstxt.org](https://llmstxt.org)) |
 | [`llms-full.txt`](https://khyretos.github.io/kk-engine/llms-full.txt) | All of the above, plus the tutorials, cookbook and Lua API, in one file |
 
@@ -29,7 +29,7 @@ the C++ one compiles with warnings as errors.
 **A coding assistant working in the repository** (Claude Code, Codex,
 Cursor, Copilot, Gemini CLI, Aider and others) reads `AGENTS.md` by
 itself. Claude Code reads it through `CLAUDE.md` and picks up the
-skills from `.claude/skills/`, which points to `skills/`. Just ask:
+skills from `.claude/skills/`, which points to `docs/skills/`. Just ask:
 
 - "Make me a game where you collect coins before the time runs out."
 - "Add an enemy that chases me around the walls."
@@ -105,7 +105,7 @@ slower, but it works just as well.
 ## Keeping it right
 
 The skills name only functions that exist. When the engine gains or
-changes a Lua function, update `skills/lua-scripting/SKILL.md` along with
+changes a Lua function, update `docs/skills/lua-scripting/SKILL.md` along with
 [Scripting in Lua](SCRIPTING.md). `llms.txt` and `llms-full.txt` are
 generated from these files each time the docs site builds
 (`tools/docs_site/llms.py`), so they never go stale.

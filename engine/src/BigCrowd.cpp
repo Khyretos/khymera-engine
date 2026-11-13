@@ -1240,7 +1240,7 @@ void CrowdTown::write(std::vector<CrowdAgentGpu>& out, float alpha) const {
         g.look = crowdPackLook(w.body, w.layer, w.action, w.fromAction, w.blend);
         g.phase = w.phase;
         g.fromPhase = w.fromPhase;
-        g.spare = w.hidden ? -1.0f : 0.0f; // shaders/crowd_cull.comp draws nobody below 0
+        g.spare = w.hidden ? -1.0f : 0.0f; // engine/shaders/crowd_cull.comp draws nobody below 0
     }
 }
 

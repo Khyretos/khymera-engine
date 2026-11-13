@@ -14,7 +14,7 @@ layout(push_constant) uniform Sky { mat4 invViewProj; } pc;
 #include "lighting_ubo.glsl"
 #include "clouds_volume.glsl"
 
-// This frame's volumetric clouds from the cloud pass (kke::CloudPass, shaders/clouds.comp: marched at
+// This frame's volumetric clouds from the cloud pass (kke::CloudPass, engine/shaders/clouds.comp: marched at
 // half resolution and blended over frames), when lighting.cloudImage.x = 1.
 #ifndef KKE_GL_TIER // the GL tier has no cloud pass (KKE_CLOUDS_VOLUMETRIC is false there)
 layout(set = 0, binding = 24) uniform sampler2D cloudImage;

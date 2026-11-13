@@ -21,11 +21,11 @@ and what consoles take. Short version:
 | Platform | Status | Graphics | Build it with |
 |---|---|---|---|
 | Linux (x86-64) | ✅ works | Vulkan | `cmake --workflow --preset default` |
-| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose run --rm windows` ([BUILDING.md](BUILDING.md)). Every game's .exe carries the engine icon (assets/branding/kk-engine.rc); a game lists its own .rc in its sources to use its own |
+| Windows (x86-64) | ✅ works | Vulkan | MinGW cross build: `docker compose -f build-setup/docker-compose.yml run --rm windows` ([BUILDING.md](BUILDING.md)). Every game's .exe carries the engine icon (assets/branding/kk-engine.rc); a game lists its own .rc in its sources to use its own |
 | Steam Deck | ✅ works (it's Linux) | Vulkan | `cmake --workflow --preset steam-deck` |
 | PC handhelds (ROG Ally, Legion Go, MSI Claw) | ✅ works (Windows or Linux) | Vulkan | `cmake --workflow --preset handheld-pc` |
 | Old / low-end PCs | ✅ works | Vulkan, or software (lavapipe) | `cmake --workflow --preset low-end-pc` |
-| Android (arm64) | 🟡 APK builds in CI, FEMFX on NEON through SIMDe, a Google Play bundle (`--store`, not uploaded); on-screen touch controls | Vulkan | `cmake --workflow --preset android-arm64` + `android/build_apk.py`, or `docker compose run --rm android` ([ANDROID.md](ANDROID.md)) |
+| Android (arm64) | 🟡 APK builds in CI, FEMFX on NEON through SIMDe, a Google Play bundle (`--store`, not uploaded); on-screen touch controls | Vulkan | `cmake --workflow --preset android-arm64` + `build-setup/android/build_apk.py`, or `docker compose -f build-setup/docker-compose.yml run --rm android` ([ANDROID.md](ANDROID.md)) |
 | iPhone / iPad | 🟡 builds as an .app with Xcode on a Mac (simulator first); not run yet ([MACOS.md](MACOS.md)) | Vulkan via MoltenVK | a Mac with Xcode: `cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS` |
 | macOS (Intel and Apple Silicon) | 🟡 builds and unit tests on the macOS CI job; games start on MoltenVK, `.app` per game ([MACOS.md](MACOS.md)); waiting for a run on a real Mac | Vulkan via MoltenVK | a Mac: `cmake -S . -B build -G Ninja && cmake --build build`, then `tools/packaging/macos_app.sh` |
 | Web browser | 🟡 starter_game plays in Chromium (WebGL2); online play joins PC hosts and servers over WebSocket (no hosting, LAN search or join codes in a browser); FEMFX and what the GL tier doesn't draw yet are missing ([WEB.md](WEB.md)) | WebGL2 (the GL tier) | `emcmake cmake --preset web`, then `tools/packaging/web_export.py` ([WEB.md](WEB.md)) |
@@ -144,7 +144,7 @@ What that preset changes, and what it costs:
 | Your own game code | Whatever you write | Don't use AVX2 intrinsics without a CPU check |
 
 The same works for any other part: every library version is a line in
-`CMakeLists.txt` or `external/*/KKE_VENDORED.md`, so a game that has to
+`CMakeLists.txt` or `third_party/*/KKE_VENDORED.md`, so a game that has to
 run on old hardware can pin an older version of a library or switch an
 optional part off (`KKE_ENABLE_*`, `cmake -LH` lists them) and rebuild.
 We don't test or ship those builds. `low-end-pc` was last checked by hand
@@ -163,8 +163,8 @@ and a phone has to stay cool in a hand. What the engine does instead:
   half the cores by default, frame caps, a low cap in the background.
 - **Measures instead of guessing.** `kke_bench` writes the target and the
   platform backend into every report, and
-  `benchmarks/docker/compose.yml` has hardware profiles from a 1-core
-  floor to a Steam Deck-sized box (`docker compose -f benchmarks/docker/compose.yml run --rm steam-deck`).
+  `tools/benchmarks/docker/compose.yml` has hardware profiles from a 1-core
+  floor to a Steam Deck-sized box (`docker compose -f tools/benchmarks/docker/compose.yml run --rm steam-deck`).
   Containers match cores and memory, not speed, so the numbers that matter
   come from running `kke_bench` on the real device ([BENCHMARKS.md](BENCHMARKS.md)).
 - **Scales content**, not just resolution: debris budgets, physics LOD and

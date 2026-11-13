@@ -1,9 +1,10 @@
-"""MkDocs hooks for the KKE docs site (mkdocs.yml, docs/DOCS_SITE.md).
+"""MkDocs hooks for the KKE docs site (tools/docs_site/mkdocs.yml, docs/DOCS_SITE.md).
 
-- Links from docs/ to files outside it (../ROADMAP.md, ../games/...) become
+- Links from docs/ to files outside it (../games/..., ../engine/...) become
   links to the file on GitHub, and images to their raw copy, so the same
   Markdown reads right on GitHub and on the site.
-- Every demo's games/<demo>/README.md becomes the page demos/<demo>.md,
+- Every games/<name>/README.md and demos/<name>/README.md becomes the page
+  demos/<name>.md,
   with its links rewritten as if it had been written there: to other docs
   pages, to other demos' pages, or to GitHub.
 - The Lua API reference (reference/lua-api.md) is generated at build time
@@ -38,13 +39,15 @@ FENCE = re.compile(r"^(```|~~~)")
 
 
 def demo_readmes():
-    """{demo name: repo-relative README path} for every games/<demo>/README.md."""
-    games = os.path.join(ROOT, "games")
-    return {
-        name: "games/" + name + "/README.md"
-        for name in sorted(os.listdir(games))
-        if os.path.isfile(os.path.join(games, name, "README.md"))
-    }
+    """{name: repo-relative README path} for every games/<name>/README.md and
+    demos/<name>/README.md (games and feature demos share the Demos pages)."""
+    out = {}
+    for top in ("games", "demos"):
+        folder = os.path.join(ROOT, top)
+        for name in sorted(os.listdir(folder)):
+            if os.path.isfile(os.path.join(folder, name, "README.md")):
+                out[name] = top + "/" + name + "/README.md"
+    return dict(sorted(out.items()))
 
 
 # Site page -> the repo folder its Markdown was written in (demo pages).
@@ -65,7 +68,7 @@ def _outside(page_src, target):
             return joined, anchor, False  # a folder: browse it on GitHub
         # A demo page linking into docs/: a link to that page on the site.
         return posixpath.relpath(joined, posixpath.join("docs", posixpath.dirname(page_src))), anchor, True
-    demo = re.fullmatch(r"games/([\w-]+)/README\.md", joined)
+    demo = re.fullmatch(r"(?:games|demos)/([\w-]+)/README\.md", joined)
     if demo and demo.group(1) in demo_readmes():
         rel = posixpath.relpath("docs/demos/" + demo.group(1) + ".md",
                                 posixpath.join("docs", posixpath.dirname(page_src)))

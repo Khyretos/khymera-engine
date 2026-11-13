@@ -116,7 +116,7 @@ Every game gets text in most of the world's scripts without asking for it:
   `assets/fonts/` (about 1.6 MB together) and always loaded as fallback faces
   (kke/WorldFonts.h).
 - **Chinese, Japanese, Korean:** the Noto Sans CJK collection (about 19 MB)
-  is downloaded when the build is configured (cmake/world_fonts.cmake, checked
+  is downloaded when the build is configured (build-setup/cmake/world_fonts.cmake, checked
   against its SHA-256) and copied next to the game. The face follows the UI
   language, because Han characters are drawn differently per region: `ja`
   (and any other language) gets Japanese, `ko` Korean, `zh` / `zh-CN` /
@@ -127,7 +127,7 @@ Every game gets text in most of the world's scripts without asking for it:
   the system font on Android and macOS. A missing one is logged; its text then
   shows as boxes.
 
-**Shaping.** The UI draws text through HarfBuzz (external/rmlui-harfbuzz,
+**Shaping.** The UI draws text through HarfBuzz (third_party/rmlui-harfbuzz,
 kke/UiText.h), so letters that combine do: Devanagari conjuncts (क + ् + ष =
 क्ष) and vowel signs drawn before their letter, Thai vowel and tone marks
 stacked on their consonant, kerning in Latin text. A string is shaped run by

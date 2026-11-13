@@ -1,5 +1,5 @@
 # engine.kreative-kompas.com: the Kreative Kompas Engine showcase
-# (website/README.md). The feature showcase is data/features.yaml; devlog
+# (docs/website/README.md). The feature showcase is data/features.yaml; devlog
 # posts are content/devlog/*.md.
 baseURL = "https://engine.kreative-kompas.com/"
 locale = "en"

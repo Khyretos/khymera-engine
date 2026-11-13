@@ -14,7 +14,7 @@
 #include "kke/ResourceGovernor.h"
 #include "kke/Buoyancy.h"
 #include "kke/Locomotion.h"
-#include "Flight.h" // games/flying_demo: the plane's flight model
+#include "Flight.h" // demos/flying_demo: the plane's flight model
 #include "Geometry.h"
 #include "LavaStation.h"
 #include "Layout.h"
@@ -47,7 +47,7 @@ namespace Rml { class ElementDocument; }
 
 namespace kke_showcase {
 
-// The walkable showcase (ACTION_PLAN.md P1): a character you control in a
+// The walkable showcase (docs/ACTION_PLAN.md P1): a character you control in a
 // small level that touches every system — Jolt collision and rigid
 // bodies (walk, climb, push crates, ride a platform), the camera rig
 // (first/third person spring arm), the animator (idle/walk/jog/sprint
@@ -122,7 +122,7 @@ private:
     bool m_climbStepSet[2]{};
     void addAnimatorStates(kke::Animator& a);
     void animate(kke::Animator& a, const MotionInfo& m, float dt);
-    // Synty scenes (scenes/*.scene.json), each loaded on first visit at
+    // Synty scenes (assets/scenes/*.scene.json), each loaded on first visit at
     // its own spot far from the course.
     void findScenes();
     void visitScene(size_t index);
@@ -163,7 +163,7 @@ private:
     kke::NetModule* m_net = nullptr;
     std::map<uint8_t, Avatar> m_avatars;
 
-    // Split screen (ACTION_PLAN.md 1.3, SplitScreen.cpp): players 2-4 on
+    // Split screen (docs/ACTION_PLAN.md 1.3, SplitScreen.cpp): players 2-4 on
     // this machine, each with a controller, a character, a camera and a
     // part of the window. Player 1 keeps the keyboard and mouse (and any
     // controller nobody else has). A player without a controller runs
@@ -207,7 +207,7 @@ private:
     std::vector<glm::mat4> m_avatarCapsules; // no character model: boxes
     glm::vec3 m_lastFeet{0.0f};
 
-    // End-user stress test (ACTION_PLAN.md 1.7, StressTest.cpp): a fixed
+    // End-user stress test (docs/ACTION_PLAN.md 1.7, StressTest.cpp): a fixed
     // script (walk, crate rain, breaking) at an uncapped frame rate, then
     // one report: benchmark/stress_<time>_<host>.txt (+ .json). Panel
     // button, or KKE_STRESS_TEST=1 (runs at start, quits when done).
@@ -498,7 +498,7 @@ private:
     // Cars and the plane (Vehicles.cpp). Cars on Jolt's vehicle physics
     // (kke/Vehicle.h) at the race track: an oval with a lap timer, cones
     // and a jump. A stunt plane on the airfield's runway, flown by the
-    // Flying demo's flight model (games/flying_demo/Flight.h) on a
+    // Flying demo's flight model (demos/flying_demo/Flight.h) on a
     // kinematic body. Walk up and press pickup (F / X) to get in or out.
     enum class Ride : uint8_t { None, Car, Plane };
     struct Car {

@@ -11,7 +11,7 @@
 
 namespace kke {
 
-// A level made of pack assets, as JSON (scenes/*.scene.json): what to put
+// A level made of pack assets, as JSON (assets/scenes/*.scene.json): what to put
 // where, and how it collides. It names assets, never ships them: the
 // Synty packs stay in the git-ignored assets/synty/, found by name through
 // AssetCatalog, so anyone with the same packs gets the same scene.

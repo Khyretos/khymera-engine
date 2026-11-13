@@ -7,7 +7,7 @@
 #       [--deps build/_deps] > THIRD_PARTY_LICENSES.txt
 #
 # Used by tools/packaging/package.sh (release downloads) and
-# docker/server/Dockerfile (the dedicated-server image).
+# build-setup/docker/server/Dockerfile (the dedicated-server image).
 set -euo pipefail
 
 die() {
@@ -80,20 +80,20 @@ if [ -n "$deps" ] && [ -d "$deps/freetype-src" ]; then
 fi
 
 # Code and assets kept in this repository.
-add "AMD FEMFX" "$repo/external/FEMFX"
-add "bc7enc" "$repo/external/bc7enc"
-add "cgltf" "$repo/external/cgltf"
-add "HarfBuzz" "$repo/external/harfbuzz"
-add "HFSM2" "$repo/external/hfsm2"
-add "luacheck" "$repo/external/luacheck"
-add "RmlUi HarfBuzz font engine" "$repo/external/rmlui-harfbuzz"
-# external/tracy is not listed: KKE_ENABLE_TRACY cannot be on in a shipping build (cmake/tracy.cmake).
-add "tinybvh" "$repo/external/tinybvh"
+add "AMD FEMFX" "$repo/third_party/FEMFX"
+add "bc7enc" "$repo/third_party/bc7enc"
+add "cgltf" "$repo/third_party/cgltf"
+add "HarfBuzz" "$repo/third_party/harfbuzz"
+add "HFSM2" "$repo/third_party/hfsm2"
+add "luacheck" "$repo/third_party/luacheck"
+add "RmlUi HarfBuzz font engine" "$repo/third_party/rmlui-harfbuzz"
+# third_party/tracy is not listed: KKE_ENABLE_TRACY cannot be on in a shipping build (build-setup/cmake/tracy.cmake).
+add "tinybvh" "$repo/third_party/tinybvh"
 add "Noto fonts (assets/fonts)" "$repo/assets/fonts"
 add "Xelu's Free Controller & Key Prompts (assets/prompts/xelu, CC0)" "$repo/assets/prompts/xelu"
-for f in "$repo"/LICENSES/*.txt; do
+for f in "$repo"/third_party/LICENSES/*.txt; do
 	[ -f "$f" ] || continue
-	banner "$(basename "$f" .txt)" "LICENSES/$(basename "$f")"
+	banner "$(basename "$f" .txt)" "third_party/LICENSES/$(basename "$f")"
 	cat "$f"
 done
 
@@ -136,7 +136,7 @@ if [ "$platform" = macos ]; then
 fi
 
 # Windows builds link the MinGW-w64 runtime (CRT, winpthreads) statically
-# into every .exe/.dll (cmake/toolchains/mingw-w64-x86_64.cmake); its
+# into every .exe/.dll (build-setup/cmake/toolchains/mingw-w64-x86_64.cmake); its
 # licences ask for their notices to travel with the binaries. libstdc++
 # and libgcc are under the GCC Runtime Library Exception: no notice needed.
 if [ "$platform" = windows ]; then

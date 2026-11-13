@@ -2,7 +2,7 @@
 // the CPU copy and the tests' reference is engine/src/ParticleStep.cpp):
 // pulled to their emitter, carried by turbulence, or bouncing off whatever
 // was on screen last frame (its depth). Each particle's record was written
-// once at birth (shaders/effect_gpu.vert reads the same); its state here
+// once at birth (engine/shaders/effect_gpu.vert reads the same); its state here
 // is where it is now. A slot whose record is newer than its state starts
 // over from the record. #include after #version and the DEPTH_MS define.
 layout(local_size_x = 64) in;
@@ -17,7 +17,7 @@ struct GpuParticle {
     vec4 turn;         // angle, flip angle, flip, seed
     vec4 swirl;        // xyz = origin, w = vortex
     vec4 step;         // attract, turbulence, turbulence size, flags (1 = stepped, 2 = collides, 4 = trail)
-    vec4 trail;        // shaders/effect_gpu_motion.glsl
+    vec4 trail;        // engine/shaders/effect_gpu_motion.glsl
 };
 struct Stepped {
     vec4 posBirth; // xyz = where it is now, w = the birth time this state belongs to

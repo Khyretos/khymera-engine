@@ -1,4 +1,4 @@
-// The end-user stress test (ACTION_PLAN.md 1.7). Same script on every
+// The end-user stress test (docs/ACTION_PLAN.md 1.7). Same script on every
 // machine, so reports compare: graphics (the course, the character with
 // animation + IK, shadows), Jolt (a rain of 300 crates) and impacts:
 // FEMFX iron balls breaking glass, wood and stone, or, in a build

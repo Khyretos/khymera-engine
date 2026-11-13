@@ -1,4 +1,4 @@
-// The crowd demo's wild edge (games/crowd_demo/Wildlife.h, docs/WILDLIFE.md):
+// The crowd demo's wild edge (demos/crowd_demo/Wildlife.h, docs/WILDLIFE.md):
 // the species file, the ring round the town, and a day of the animals on
 // kke::ai with no renderer (pure CPU, deterministic).
 #include "Wildlife.h"
@@ -35,7 +35,7 @@ void setEnv(const char* name, const std::string& value) {
 WildManifest manifest() {
     WildManifest m;
     std::string error;
-    EXPECT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/games/crowd_demo/data/wildlife.json", m, &error)) << error;
+    EXPECT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife.json", m, &error)) << error;
     return m;
 }
 
@@ -297,7 +297,7 @@ TEST(Wildlife, YoungKeepToTheirMothers) {
     }
     EXPECT_GT(young, 8);
     EXPECT_GE(close * 10, young * 8) << close << " of " << young << " by their mothers";
-    // Drawn smaller (spare 2 + scale: shaders/crowd_common.glsl agentScale), the grown at their size.
+    // Drawn smaller (spare 2 + scale: engine/shaders/crowd_common.glsl agentScale), the grown at their size.
     std::vector<kke::CrowdAgentGpu> out;
     w.write(out);
     int small = 0;

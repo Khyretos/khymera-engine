@@ -372,7 +372,7 @@ same thing at all three levels:
 
 ## The farm demo
 
-`games/farm_demo` ([README](../games/farm_demo/README.md)) is the whole core
+`demos/farm_demo` ([README](../demos/farm_demo/README.md)) is the whole core
 in one small game. You play a dog, and sheep, cows, pigs, horses and a fox
 live on built-in species. The level has only small tweaks: each species
 gets a `homeRadius` and there are water and grain places. The navmesh is

@@ -1,4 +1,4 @@
--- The island under the crowd demo (games/crowd_demo/README.md "The island and the sky").
+-- The island under the crowd demo (demos/crowd_demo/README.md "The island and the sky").
 --
 -- CrowdDemoModule builds the town or the crowd's world in C++ on flat ground at height 0; this
 -- script puts land under and round it: a plain at the middle for what is built there, mountains

@@ -1,7 +1,7 @@
-# engine.kreative-kompas.com: the showcase (Hugo, website/) and the docs
+# engine.kreative-kompas.com: the showcase (Hugo, docs/website/) and the docs
 # (MkDocs, docs/ at /docs/) in one small nginx image. Build from the
-# repository root (website/docker-compose.yml does):
-#   docker build -f website/Dockerfile -t kke-website .
+# repository root (docs/website/docker-compose.yml does):
+#   docker build -f docs/website/Dockerfile -t kke-website .
 
 # --- The showcase site (Hugo extended, pinned) ---
 FROM debian:trixie-slim AS site
@@ -12,7 +12,7 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-cert
     | tar -xz -C /usr/local/bin hugo \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-COPY website/ ./
+COPY docs/website/ ./
 ARG SITE_URL=https://engine.kreative-kompas.com/
 RUN hugo --minify --gc --baseURL "${SITE_URL}" -d /out
 
@@ -22,7 +22,6 @@ ENV NO_MKDOCS_2_WARNING=true PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTIO
 WORKDIR /src
 COPY tools/docs_site/requirements.txt tools/docs_site/requirements.txt
 RUN pip install --no-cache-dir -q -r tools/docs_site/requirements.txt
-COPY mkdocs.yml ./
 COPY tools/docs_site/ tools/docs_site/
 COPY docs/ docs/
 # The Lua API reference is generated from the engine's bindings.
@@ -30,14 +29,14 @@ COPY engine/src/ engine/src/
 # The demo pages come from games/<demo>/README.md, and llms-full.txt quotes
 # AGENTS.md, the skills and files under games/.
 COPY games/ games/
-COPY skills/ skills/
+COPY demos/ demos/
 COPY AGENTS.md ./
 ARG SITE_URL=https://engine.kreative-kompas.com/
-RUN KKE_DOCS_SITE_URL="${SITE_URL}docs/" mkdocs build --strict -d /out/docs
+RUN KKE_DOCS_SITE_URL="${SITE_URL}docs/" mkdocs build --strict -f tools/docs_site/mkdocs.yml -d /out/docs
 
 # --- Serve (unprivileged nginx on port 8080) ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine
-COPY website/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docs/website/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=site /out /usr/share/nginx/html
 COPY --from=docs /out/docs /usr/share/nginx/html/docs
 EXPOSE 8080

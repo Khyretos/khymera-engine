@@ -8,7 +8,7 @@ target_link_libraries(kke_bench PRIVATE kke_engine)
 # It lives in its own folder, bin/benchmark/, with the suite next to it as
 # benchmark_suite.yaml, and finds the demos one folder up.
 # On Android (kke_add_game makes it a library) the app runs the demos and
-# calls it with --collect; the suite ships in the APK (android/).
+# calls it with --collect; the suite ships in the APK (build-setup/android/).
 kke_add_game(kke_benchmark kke_benchmark/main.cpp)
 target_link_libraries(kke_benchmark PRIVATE kke_engine)
 if(NOT ANDROID)

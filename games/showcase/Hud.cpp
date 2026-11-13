@@ -1,4 +1,4 @@
-// kke_demo's RmlUi HUD (ACTION_PLAN.md 1.4, issue #12) and its rows in the
+// kke_demo's RmlUi HUD (docs/ACTION_PLAN.md 1.4, issue #12) and its rows in the
 // shared pause menu. The HUD says what the character is doing and, near a
 // station, what to try there (live numbers where there are some). Esc or a
 // controller's Start or Select opens the pause menu (kke::GameShellModule,

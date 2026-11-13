@@ -1,6 +1,6 @@
 # Benchmark image for the hardware profiles (docs/BENCHMARKS.md). The
 # source tree is mounted at /src, not copied; build once with the "build"
-# service, then run any profile (benchmarks/docker/compose.yml).
+# service, then run any profile (tools/benchmarks/docker/compose.yml).
 FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -14,5 +14,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-ENTRYPOINT ["/src/benchmarks/docker/run.sh"]
+ENTRYPOINT ["/src/tools/benchmarks/docker/run.sh"]
 CMD ["run"]

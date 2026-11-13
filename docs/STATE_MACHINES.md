@@ -219,7 +219,7 @@ each getting 3 events and an update every frame, cost **0.14 ms a frame**,
 ## HFSM2: the compile-time option
 
 For C++ whose machine never changes shape, the engine also carries
-[HFSM2](https://github.com/andrew-gresyk/HFSM2) (MIT, `external/hfsm2`,
+[HFSM2](https://github.com/andrew-gresyk/HFSM2) (MIT, `third_party/hfsm2`,
 `#include <hfsm2/machine.hpp>`). Its states are C++ types, so the
 compiler builds the machine: in the same test as above it ran at about
 13 ns per event (0.04 ms a frame for the 1000 machines), roughly 4 times

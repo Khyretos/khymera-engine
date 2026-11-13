@@ -27,7 +27,7 @@ about ten minutes, send back the `.json` file and the `-shots.zip` from
 the `results` folder that opens at the end. README.txt in the download says the same. In a
 build tree it is `bin/benchmark/kke_benchmark`.
 
-It plays every demo in [`benchmarks/suite.yaml`](../benchmarks/suite.yaml)
+It plays every demo in [`tools/benchmarks/suite.yaml`](../tools/benchmarks/suite.yaml)
 one after the other, each in its own process with its own autopilot or bot
 mode, so nobody has to play and a demo that crashes, hangs or can't start
 is recorded as that while the rest still run. Each demo measures itself
@@ -113,9 +113,9 @@ To read results, or compare them (two engine versions on one machine
 show the gains, several machines show who struggles where):
 
 ```bash
-python3 benchmarks/results.py kke-benchmark-X.json               # one machine
-python3 benchmarks/results.py old.json new.json                  # side by side, % change
-python3 benchmarks/results.py --hitches kke-benchmark-X.json     # every hitch with its cause
+python3 tools/benchmarks/results.py kke-benchmark-X.json               # one machine
+python3 tools/benchmarks/results.py old.json new.json                  # side by side, % change
+python3 tools/benchmarks/results.py --hitches kke-benchmark-X.json     # every hitch with its cause
 ```
 
 Any game can record itself the same way without the launcher:
@@ -162,7 +162,7 @@ Cases for code that needs Jolt or Lua are left out of builds without them.
 
 The **Benchmarks** workflow (`.forgejo/workflows/benchmarks.yml`, on
 git.kreative-kompas.com) builds Release every night on `main`, on one fixed
-machine (soucouyant, in the CI image `docker/ci.Dockerfile`), runs kke_bench and the stress test (under
+machine (soucouyant, in the CI image `build-setup/docker/ci.Dockerfile`), runs kke_bench and the stress test (under
 Xvfb with Mesa's lavapipe software Vulkan, like the smoke tests), and
 appends the results to the
 [`benchmark-data` branch](https://github.com/Khyretos/kk-engine/tree/benchmark-data):
@@ -181,18 +181,18 @@ number: a machine that also runs other work varies between runs, so a single
 flag is a reason to look at the chart, not proof. The job does fail when
 a benchmark crashes, writes no report, or the build has a warning.
 
-`benchmarks/track.py` does the bookkeeping and needs only Python 3. To
-compare your own runs: `python3 benchmarks/track.py --history my-history
+`tools/benchmarks/track.py` does the bookkeeping and needs only Python 3. To
+compare your own runs: `python3 tools/benchmarks/track.py --history my-history
 --commit $(git rev-parse HEAD) --date now benchmark/*.json`.
 
 ## Hardware profiles
 
-`benchmarks/docker/compose.yml` runs both benchmarks inside limits, so
+`tools/benchmarks/docker/compose.yml` runs both benchmarks inside limits, so
 anyone can reproduce the low-end rows on whatever machine they have:
 
 ```bash
-docker compose -f benchmarks/docker/compose.yml run --rm build         # once: Release build in build-bench/
-docker compose -f benchmarks/docker/compose.yml run --rm floor-1c-2g   # reports in benchmark/floor-1c-2g/
+docker compose -f tools/benchmarks/docker/compose.yml run --rm build         # once: Release build in build-bench/
+docker compose -f tools/benchmarks/docker/compose.yml run --rm floor-1c-2g   # reports in benchmark/floor-1c-2g/
 ```
 
 | Profile | Cores | RAM | GPU |

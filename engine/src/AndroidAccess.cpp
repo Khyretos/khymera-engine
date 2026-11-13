@@ -1,7 +1,7 @@
 // kke::ui::AccessKitBridge on Android (docs/ACCESSIBILITY.md "Android"):
 // the game UI's tree for TalkBack. AccessKit's Android adapter wants a
 // View of its own; ours is SDL's surface, so the Java side
-// (android/java/.../KkeAccessibility.java) shows the tree as virtual views
+// (build-setup/android/java/.../KkeAccessibility.java) shows the tree as virtual views
 // of it. This keeps the tree as text for it to read, queues what TalkBack
 // asks for (done on the game's thread, takeActions), and the lines it
 // should say (announcements, captions).

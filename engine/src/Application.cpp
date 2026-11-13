@@ -97,7 +97,7 @@ namespace {
 // and the executable's own folder does, switch to the executable's folder
 // (docs/RELEASES.md). Returns what happened, for the log.
 //
-// "Compiled" counts, not the folder: the repo root has a shaders/ folder
+// "Compiled" counts, not the folder: the repo root has a engine/shaders/ folder
 // too, with the GLSL sources and no .spv, and treating it as the runtime
 // folder disabled the Models, UI and Scripts modules (BUG-093).
 bool hasCompiledShaders(const std::filesystem::path& dir) {

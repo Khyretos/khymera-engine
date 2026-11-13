@@ -32,7 +32,7 @@ sudo apt-get install -y \
 
 # The last line keeps SDL's configure free of warnings: EGL for its Wayland
 # backend, ALSA audio, libdecor (window borders on GNOME/Weston), and
-# expat/libxml2 so cmake/wayland_scanner.cmake can build the newer
+# expat/libxml2 so build-setup/cmake/wayland_scanner.cmake can build the newer
 # wayland-scanner SDL's protocol XML needs (Ubuntu 24.04 ships 1.22).
 
 # Strongly recommended, not required to build or run: Vulkan validation
@@ -247,7 +247,7 @@ crashing -- if it doesn't, that's a real remaining bug worth reporting
 with your exact GPU/driver combination.
 
 **Build warnings** -- a genuinely clean build (compiler warnings, not
-CMake messages) is expected now; if you see warnings from `external/
+CMake messages) is expected now; if you see warnings from `third_party/
 FEMFX` or SDL3's vendored source specifically, that's a regression
 worth reporting, not something to ignore. Newer compilers (GCC 15/16)
 include fewer standard headers through other headers, so a file must

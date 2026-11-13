@@ -1,6 +1,6 @@
 #pragma once
 
-// ENG-F14: CPU mirrors of shaders/upscale_fsr1.glsl's maths (tests).
+// ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests).
 
 namespace kke {
 

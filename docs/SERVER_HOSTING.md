@@ -32,7 +32,7 @@ KKE_SERVER_NAME="Kees's world" ./kke_server    # same, as environment (Docker)
 ```
 
 ```sh
-docker compose -f docker/server/docker-compose.yml up -d   # docs below
+docker compose -f build-setup/docker/server/docker-compose.yml up -d   # docs below
 ```
 
 Settings come from, later winning: built-in defaults, `server.json`,
@@ -534,18 +534,18 @@ Designed in from the first piece; hardened as the parts grow.
 
 ## Docker
 
-`docker/server/Dockerfile` builds a small image with only `kke_server`
+`build-setup/docker/server/Dockerfile` builds a small image with only `kke_server`
 and the few libraries it links (no GPU, no X). From the repo root:
 
 ```sh
-docker compose -f docker/server/docker-compose.yml up -d     # build and start
-docker compose -f docker/server/docker-compose.yml logs -f   # watch
+docker compose -f build-setup/docker/server/docker-compose.yml up -d     # build and start
+docker compose -f build-setup/docker/server/docker-compose.yml logs -f   # watch
 docker attach kke-server                                     # console; Ctrl+P Ctrl+Q leaves it running
-docker compose -f docker/server/docker-compose.yml down      # stop cleanly
+docker compose -f build-setup/docker/server/docker-compose.yml down      # stop cleanly
 ```
 
 The compose file sets the name, password, player count, roles and MOTD as
-variables, keeps everything in `docker/server/data` (`server.json` there is
+variables, keeps everything in `build-setup/docker/server/data` (`server.json` there is
 read too), and has a commented-out `directory` service for your own
 server list, and a commented-out `relay` service. Open UDP and TCP 27960 on the
 router or firewall for players from outside (27950 UDP and TCP for a directory,

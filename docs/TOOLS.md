@@ -285,7 +285,7 @@ can also live in `server.json` next to it or in `KKE_SERVER_*`
 environment variables, which is how the Docker setup works:
 
 ```bash
-docker compose -f docker/server/docker-compose.yml up -d
+docker compose -f build-setup/docker/server/docker-compose.yml up -d
 ```
 
 `--game ID` says which game's players may join (default `kke`); a game

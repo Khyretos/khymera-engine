@@ -83,7 +83,7 @@ class ParticleLibrary;
 //                                                          (PhysicsModule, FEMFX)
 //   ui.*         open, load, text, rml, class, property, show, close,
 //                onClick                                   (UiModule, RmlUi)
-//   scene.*      list, load, unload, spawnPoint            (ModelModule + scenes/)
+//   scene.*      list, load, unload, spawnPoint            (ModelModule + assets/scenes/)
 //   light.*      point, move, set, remove, count: lamps     (kke/ScriptLights.h)
 //   fx.*         play, start, move, stop, count, names, define, wind: particle
 //                effects by name (kke/ParticleLibrary.h, kke/ScriptFx.h)
@@ -163,11 +163,11 @@ public:
     bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
     // while you develop, games/<game> next to the executable when shipped).
-    // Its models/ folder joins the asset catalog and its scenes/ folder is
+    // Its models/ folder joins the asset catalog and its assets/scenes/ folder is
     // searched first by scene.list and scene.load.
     std::string gameFolder() const;
     // Where scene.load looks, in order: <game folder>/scenes, then the shared
-    // scenes/ folder (KKE_SCENES_DIR). Only folders that exist.
+    // assets/scenes/ folder (KKE_SCENES_DIR). Only folders that exist.
     std::vector<std::string> sceneFolders() const;
     // A file the game asks for by its path in the game's folder
     // ("models/axe.glb", "sounds/hit.wav", "scripts/hud.rml"): the highest

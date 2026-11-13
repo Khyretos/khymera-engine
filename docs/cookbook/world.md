@@ -140,7 +140,7 @@ A load can also answer `"pending"` and finish later with `world.done`
 
 ## Whole levels from scene files
 
-A scene is a file of placed models (`scenes/*.scene.json`), made in the
+A scene is a file of placed models (`assets/scenes/*.scene.json`), made in the
 sandbox editor. `scene.loadAsync` loads one in the background, so the game
 never stops; **G** swaps it for the next. The shipped scenes are built from
 Synty packs: without the packs installed they load empty and say how many

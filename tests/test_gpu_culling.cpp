@@ -13,7 +13,7 @@
 
 // docs/OPTIMIZATION.md #58. The GPU part runs in the demos (same picture as
 // the CPU path, checked with the speed-bench scale scene); here: the slots'
-// bookkeeping, and the layout shaders/gpu_cull.comp writes by, run on the
+// bookkeeping, and the layout engine/shaders/gpu_cull.comp writes by, run on the
 // CPU step for step.
 
 namespace {

@@ -38,7 +38,7 @@ float dofCircle(float distance, float focus, float focalLengthMm, float fStop, f
 // evenly in log distance (as near as far); a `current` of 0 (nothing yet) jumps straight to `target`.
 float dofFollow(float current, float target, float speed, float dt);
 // Sample `index` of `count` in the unit disc, as the gather uses them: golden-angle spiral, even by area,
-// sorted from the middle out (shaders/dof.glsl's dofTap).
+// sorted from the middle out (engine/shaders/dof.glsl's dofTap).
 glm::vec2 dofTap(int index, int count);
 
 } // namespace kke

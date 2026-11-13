@@ -14,7 +14,7 @@ game, a physics toy. It is also the game every Lua recipe in
 It teaches the basic shape every KKE game has: a list of engine modules,
 one small C++ module of your own, and Lua for everything else.
 
-![The starter game: the character, the stairs and the crates](../../website/static/media/starter-game.webp)
+![The starter game: the character, the stairs and the crates](../../docs/website/static/media/starter-game.webp)
 
 ## Run it
 
@@ -306,7 +306,7 @@ the executable for the UI.
    `scripts/` folder.
 4. Only when Lua cannot do something, add C++: a new binding in
    `PlayerModule::registerLua`, or a module of your own added in main.cpp
-   ([skills/cpp-module](../../skills/cpp-module/SKILL.md)).
+   ([docs/skills/cpp-module](../../docs/skills/cpp-module/SKILL.md)).
 5. Change the name, description and tags in `game.json` (the marketplace
    listing).
 

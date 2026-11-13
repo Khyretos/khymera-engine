@@ -516,12 +516,12 @@ foreach(shader logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag logo_te
                rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag xr_mirror.frag screen_gi.comp screen_gi_ms.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp ray_selftest.comp behind.comp behind_ms.comp translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp clouds.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp shadow_rays_sw.comp shadow_rays_sw_ms.comp sw_refit.comp sw_gather.comp sw_selftest.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp motion_objects.vert motion_objects.frag cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp shading_rate.comp
                motion_instanced.vert model_feedback.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag sprite2d.vert sprite2d.frag
                terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp)
-    engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_toon.frag terrain.frag ocean.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag sprite2d.frag
                effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_trail.frag)
-    engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_gl_shader(kke_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
@@ -534,7 +534,7 @@ foreach(font NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Thai and the Indic scripts (small Noto fonts, shipped), and the Noto Sans CJK collection when it was
-# fetched (cmake/world_fonts.cmake): the UI's fallback faces for every language (kke/WorldFonts.h, ENG-F84).
+# fetched (build-setup/cmake/world_fonts.cmake): the UI's fallback faces for every language (kke/WorldFonts.h, ENG-F84).
 foreach(script Thai Devanagari Bengali Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans${script}-Regular.ttf assets/fonts/NotoSans${script}-Regular.ttf)
 endforeach()
@@ -549,7 +549,7 @@ endforeach()
 # Quaternius' CC0 mannequin and its animations (docs/DEPENDENCIES.md): a
 # character without art is this, never a block, in every build and download.
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/animations/UAL1_Standard.fbx assets/animations/UAL1_Standard.fbx)
-kke_add_moods(kke_engine) # assets/moods and the CC0 skies (cmake/skies.cmake)
+kke_add_moods(kke_engine) # assets/moods and the CC0 skies (build-setup/cmake/skies.cmake)
 
 # Button prompt glyphs (kke/ButtonPrompts.h, Xelu's CC0 pack): the sets the
 # engine shows go next to every executable, as assets/prompts/xelu/<set>/.
@@ -586,16 +586,16 @@ target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font eng
 target_link_libraries(kke_engine PRIVATE kke_spirv_cross) # the GL backend's shaders (kke/rhi/GlDevice.h)
 target_link_libraries(kke_engine PRIVATE kke_rmlui_gl3) # the game UI on the GL tier (UiModule)
 target_link_libraries(kke_engine PRIVATE box2d) # kke/RigidWorld2D.h only (2D rigid bodies)
-# cgltf (MIT, one vendored header, external/cgltf/KKE_VENDORED.md): glTF 2.0
+# cgltf (MIT, one vendored header, third_party/cgltf/KKE_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../external/cgltf)
-# tinybvh (MIT, vendored headers, external/tinybvh/KKE_VENDORED.md): BVH builds
+target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cgltf)
+# tinybvh (MIT, vendored headers, third_party/tinybvh/KKE_VENDORED.md): BVH builds
 # for software ray tracing in src/SoftwareBvh.cpp. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../external/tinybvh)
-# HFSM2 (MIT, one vendored header, external/hfsm2/KKE_VENDORED.md): the compile-time
+target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/tinybvh)
+# HFSM2 (MIT, one vendored header, third_party/hfsm2/KKE_VENDORED.md): the compile-time
 # state machine for game C++ whose machine never changes shape (docs/STATE_MACHINES.md).
 # PUBLIC so games and modules can #include <hfsm2/machine.hpp>. SYSTEM: its warnings are not ours.
-target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../external/hfsm2/include)
+target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/hfsm2/include)
 
 target_link_libraries(kke_engine PUBLIC
     volk
@@ -738,13 +738,13 @@ if(ENGINE_ENABLE_LUA)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_LUA=1)
     target_link_libraries(kke_engine PUBLIC lua_lib)
     # The Lua script checker (kke/LuaCheck.h, docs/LUA_CHECK.md): luacheck
-    # (MIT, external/luacheck), the engine's own rules and the API index are
+    # (MIT, third_party/luacheck), the engine's own rules and the API index are
     # built into the engine, so the editor and tools/lua_check need no files.
-    file(GLOB_RECURSE _kke_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/external/luacheck/luacheck/*.lua)
+    file(GLOB_RECURSE _kke_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/third_party/luacheck/luacheck/*.lua)
     set(_kke_luacheck_embed "kke_check=${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua"
-                            "api.json=${CMAKE_SOURCE_DIR}/api/kke_lua_api.json")
+                            "api.json=${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json")
     foreach(_f ${_kke_luacheck_files})
-        file(RELATIVE_PATH _rel ${CMAKE_SOURCE_DIR}/external/luacheck ${_f})
+        file(RELATIVE_PATH _rel ${CMAKE_SOURCE_DIR}/third_party/luacheck ${_f})
         string(REGEX REPLACE "\\.lua$" "" _mod "${_rel}")
         string(REGEX REPLACE "/init$" "" _mod "${_mod}")
         string(REPLACE "/" "." _mod "${_mod}")
@@ -754,9 +754,9 @@ if(ENGINE_ENABLE_LUA)
     set(_kke_luacheck_cpp ${CMAKE_CURRENT_BINARY_DIR}/generated/LuaCheckFiles.cpp)
     add_custom_command(OUTPUT ${_kke_luacheck_cpp}
         COMMAND ${CMAKE_COMMAND} -DOUT=${_kke_luacheck_cpp} -DNAMESPACE=kke -DTABLE=kLuaCheckFiles
-                "-DFILES=${_kke_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/cmake/embed_files.cmake
+                "-DFILES=${_kke_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
         DEPENDS ${_kke_luacheck_files} ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua
-                ${CMAKE_SOURCE_DIR}/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/cmake/embed_files.cmake
+                ${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
         COMMENT "Embedding the Lua checker" VERBATIM)
     target_sources(kke_engine PRIVATE src/LuaCheck.cpp ${_kke_luacheck_cpp})
 else()
@@ -764,7 +764,7 @@ else()
 endif()
 
 if(KKE_ENABLE_TRACY)
-    target_link_libraries(kke_engine PUBLIC kke_tracy) # cmake/tracy.cmake
+    target_link_libraries(kke_engine PUBLIC kke_tracy) # build-setup/cmake/tracy.cmake
     target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=1)
 else()
     target_compile_definitions(kke_engine PUBLIC KKE_HAS_TRACY=0)
@@ -791,7 +791,7 @@ endif()
 if(KKE_ENABLE_FEMFX)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_FEMFX=1)
     target_link_libraries(kke_engine PUBLIC femfx)
-    # MUST match external/FEMFX/CMakeLists.txt's own compile options
+    # MUST match third_party/FEMFX/CMakeLists.txt's own compile options
     # exactly. FEMFX's headers are full of `inline` functions using
     # AVX2/FMA SIMD intrinsics directly (FmInitVector3, FmInitMatrix3,
     # etc.) — any translation unit that includes AMD_FEMFX.h and calls
@@ -899,7 +899,7 @@ if(KKE_PLATFORM_BACKEND_LIBRARIES)
     target_link_libraries(kke_engine PUBLIC ${KKE_PLATFORM_BACKEND_LIBRARIES})
 endif()
 
-# selectLodExact must round exactly as shaders/gpu_cull.comp does (GPU
+# selectLodExact must round exactly as engine/shaders/gpu_cull.comp does (GPU
 # culling pictures match the CPU path's): no fused multiply-adds there,
 # which -mfma (KKE_FEMFX_SIMD_FLAGS) would otherwise allow. kke/LodChain.h.
 if(MSVC)
@@ -909,7 +909,7 @@ else()
 endif()
 
 # Hot CPU loops stay optimized in Debug builds too (same reasoning as
-# FEMFX, BUGS.md BUG-029): texture mip generation, voxelization and
+# FEMFX, docs/BUGS.md BUG-029): texture mip generation, voxelization and
 # fracture setup are pure number crunching, 5-20x slower at -O0, and
 # nobody steps through them in a debugger. docs/OPTIMIZATION.md log #15.
 if(NOT MSVC)

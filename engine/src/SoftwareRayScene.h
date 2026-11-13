@@ -19,7 +19,7 @@ class VulkanDevice;
 // software mode. Every geometry's BVH lives in four shared device-local
 // buffers (CWBVH nodes and triangles; refitted nodes and their triangle
 // numbers), packed again when geometry comes or goes, the GPU copying what
-// it already has. Each frame: refit what moved (shaders/sw_refit.comp),
+// it already has. Each frame: refit what moved (engine/shaders/sw_refit.comp),
 // write the instances and the sun grid for the slot.
 class SoftwareRayScene {
 public:

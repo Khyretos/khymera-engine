@@ -11,7 +11,7 @@ namespace kke {
 class VulkanDevice;
 
 // Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2,
-// kke/Taa.h): one compute dispatch (shaders/taa.comp) mixes this frame into
+// kke/Taa.h): one compute dispatch (engine/shaders/taa.comp) mixes this frame into
 // the reprojected history, after SMAA, before the tone map. Two history
 // images take turns being read and written. Owned by kke::Renderer.
 class TaaPass {

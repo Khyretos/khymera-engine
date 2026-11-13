@@ -1,5 +1,5 @@
 #pragma once
-// The destruction demo's scenes and tools (games/destruction_demo/README.md):
+// The destruction demo's scenes and tools (demos/destruction_demo/README.md):
 // walls of brick, concrete, wood and glass to throw a steel ball at, and a
 // shooting range where bullets fly for real (kke::Projectiles), leave
 // holes (decals that stay on the piece they hit), knock chips off, punch

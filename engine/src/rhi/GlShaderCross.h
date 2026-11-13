@@ -2,7 +2,7 @@
 
 // Our Vulkan shaders as OpenGL ones (docs/plans/rhi.md, R2): SPIR-V in,
 // GLSL 330 core or GLSL ES 300 out, through SPIRV-Cross (Apache-2.0,
-// external/spirv-cross). The same .spv files, no second copy of any shader.
+// third_party/spirv-cross). The same .spv files, no second copy of any shader.
 //
 // What changes on the way:
 // - set S, binding B becomes a resource named kke_sS_bB (blocks: KkeSS_BBV in

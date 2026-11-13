@@ -104,7 +104,7 @@ struct Light {
     // Point lights only: how far the light reaches in metres; 0 = everywhere (no falloff, as before ranges existed), otherwise it fades smoothly to nothing at range (falloffAt).
     float range = 0.0f;
 
-    // The share of this light that reaches at: 1 for a directional light or range <= 0, else (1 - (d / range)^4)^2 clamped at 0, so 1 at the light and 0 at range; the shaders mirror it (lightFalloff in shaders/lighting_ubo.glsl).
+    // The share of this light that reaches at: 1 for a directional light or range <= 0, else (1 - (d / range)^4)^2 clamped at 0, so 1 at the light and 0 at range; the shaders mirror it (lightFalloff in engine/shaders/lighting_ubo.glsl).
     float falloffAt(const glm::vec3& at) const {
         if (isDirectional || range <= 0.0f) return 1.0f;
         const float t = glm::length(at - position) / range;
@@ -340,7 +340,7 @@ public:
     void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = std::move(camera); }
     bool cameraOverridden() const { return m_cameraSwapped; }
     Camera& gameCamera() { return m_cameraSwapped ? m_cameraUnderOverride : m_camera; }
-    // Split screen / picture-in-picture (ACTION_PLAN.md 1.3): each view
+    // Split screen / picture-in-picture (docs/ACTION_PLAN.md 1.3): each view
     // is a camera drawn into its part of the window (kke/Viewports.h for
     // the usual layouts), in order, so a picture-in-picture goes last.
     // Empty (the default) = one view of camera() over the whole window.

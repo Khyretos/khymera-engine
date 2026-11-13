@@ -19,6 +19,21 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GAMES = os.path.join(ROOT, "games")
+# Games and feature demos live in two folders side by side (games/, demos/).
+GAME_FOLDERS = [GAMES, os.path.join(ROOT, "demos")]
+
+
+def game_dir(name):
+    """The folder of game or demo `name` (games/<name> or demos/<name>)."""
+    for top in GAME_FOLDERS:
+        if os.path.isdir(os.path.join(top, name)):
+            return os.path.join(top, name)
+    return os.path.join(GAMES, name)
+
+
+def game_names():
+    """Every folder name in games/ and demos/, sorted."""
+    return sorted(n for top in GAME_FOLDERS if os.path.isdir(top) for n in os.listdir(top))
 CLASS = re.compile(
     r"class\s+(\w+)\s*(?:final\s*)?:\s*public\s+(?:kke::)?Module\b(.*?)\n\};", re.S
 )
@@ -58,10 +73,10 @@ def added_modules(game_dir, names):
 def main():
     fix = "--fix" in sys.argv[1:]
     # Two games may each have a ShowcaseModule: a game's own classes win.
-    everywhere = module_names([os.path.join(ROOT, "engine", "include"), GAMES])
+    everywhere = module_names([os.path.join(ROOT, "engine", "include")] + GAME_FOLDERS)
     checked, bad = 0, 0
-    for game in sorted(os.listdir(GAMES)):
-        path = os.path.join(GAMES, game, "game.json")
+    for game in sorted(game_names()):
+        path = os.path.join(game_dir(game), "game.json")
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8") as f:
@@ -70,8 +85,8 @@ def main():
             continue
         checked += 1
         listed = data["modules"]
-        names = {**everywhere, **module_names([os.path.join(GAMES, game)])}
-        added = added_modules(os.path.join(GAMES, game), names)
+        names = {**everywhere, **module_names([game_dir(game)])}
+        added = added_modules(game_dir(game), names)
         missing = sorted(added - set(listed))
         extra = [n for n in listed if n not in added]
         if not missing and not extra:

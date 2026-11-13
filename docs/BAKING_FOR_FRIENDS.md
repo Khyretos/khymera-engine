@@ -168,5 +168,5 @@ results to send back ([ANDROID.md](ANDROID.md) has the details).
 | A friend sees grey blocks instead of the art | They ran a file from another bake or the public download: send them this bake's file |
 
 Send the results files to Claude as they come in;
-`python3 benchmarks/results.py <file>.json` reads them, and screenshots
+`python3 tools/benchmarks/results.py <file>.json` reads them, and screenshots
 of the best and worst moment of every demo are in the `-shots.zip`.

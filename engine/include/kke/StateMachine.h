@@ -51,7 +51,7 @@ namespace kke::fsm {
 // Automatic transitions chain at most kMaxChain times per step, so two
 // states that keep sending each other back cannot hang a frame.
 //
-// HFSM2 (external/hfsm2, MIT) is the compile-time alternative for C++ code
+// HFSM2 (third_party/hfsm2, MIT) is the compile-time alternative for C++ code
 // whose machine never changes shape; tests/test_state_machine.cpp runs the
 // same machine through both and checks they agree.
 

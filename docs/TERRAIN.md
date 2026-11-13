@@ -195,7 +195,7 @@ there) and `grazedCount()`. Only grass is eaten, never what
 their meadows with it ([WILDLIFE.md](WILDLIFE.md)).
 
 Everything with `sway` above 0 bends in the wind
-(`shaders/wind_sway.glsl`): tips move most, roots stay, each plant has its
+(`engine/shaders/wind_sway.glsl`): tips move most, roots stay, each plant has its
 own phase so a field ripples instead of waving in step, and the shadows
 move with them. The wind is the weather's when there is weather
 (`weather.*`), else a light breeze; C++ sets it with
@@ -287,7 +287,7 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
     (a 64 MB cache holds 676 pages instead of 900). Off: two pages blended
     by hand, as first built.
   - `virtualCompressed` (default off): pages are packed to BC3 on the GPU
-    (`shaders/vt_pack_bc3.comp`, van Waveren's fast DXT encoder) after
+    (`engine/shaders/vt_pack_bc3.comp`, van Waveren's fast DXT encoder) after
     they are made. A quarter of the memory and of the bytes read per
     sample: 64 MB holds 2809 pages. Slightly softer: low-contrast detail
     (veins in grey rock) loses some contrast, mean error about 1 of 255.
@@ -313,11 +313,11 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
 `controlMap`, and `buildMesh` for a chunk's vertices.
 `kke::terrainGroundPattern` makes a layer's pattern; `kke::VirtualTexture`
 (`kke/VirtualTexture.h`) is the page table, page cache and feedback any
-owner can bake its own pages into (`shaders/terrain_vt.frag`,
+owner can bake its own pages into (`engine/shaders/terrain_vt.frag`,
 `terrain_vt_bake.vert/.frag` are the terrain's, shipped with the engine);
 `kke::TerrainLook`
 (`kke/TerrainLook.h`) owns the control map, the layer textures and the
-terrain shader (`shaders/terrain.vert`, `terrain.frag`; a game that draws
+terrain shader (`engine/shaders/terrain.vert`, `terrain.frag`; a game that draws
 terrain lists both with its shaders, or gets the flat colours). `kke::TerrainChunks`
 decides which chunk is drawn at which detail. `RigidWorld::Shape::HeightField`
 collides with exactly the triangles `heightAt` uses (each cell split on

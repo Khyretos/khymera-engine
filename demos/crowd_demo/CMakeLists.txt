@@ -20,7 +20,7 @@ foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.
                shadow_cutout.frag model.frag cube.vert cube.frag shadow.vert shadow.frag motion_objects.frag motion_instanced.vert
                crowd.vert crowd.frag crowd_card.vert crowd_card.frag crowd_shadow.vert crowd_motion.vert crowd_cull.comp crowd_sim.comp
                terrain.vert terrain.frag ocean.vert ocean.frag sky.vert sky.frag)
-    engine_add_shader(crowd_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(crowd_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # POLYGON City is found at runtime (assets/synty/ or KKE_SYNTY_DIR), never
 # copied or committed: it's licensed per user. Without it the animation

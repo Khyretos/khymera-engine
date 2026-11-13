@@ -5,7 +5,7 @@ machine. Each section says which project thread built it, how to start
 it, and what to look for. Tick a box when it's right. When something is
 wrong, leave the box empty and write what you saw on the **Fix:** line
 (a screenshot helps). Send the file back, or paste the sections with
-notes, and each note becomes a fix or a `BUGS.md` row.
+notes, and each note becomes a fix or a `docs/BUGS.md` row.
 
 This list is about **how things look, sound and feel**. Measurements
 that need real hardware (benchmarks, thread scaling, min-spec, voice

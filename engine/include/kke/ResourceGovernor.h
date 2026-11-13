@@ -4,7 +4,7 @@
 
 namespace kke {
 
-// The resource governor (ACTION_PLAN.md 1.6): "run with what it needs;
+// The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs;
 // take everything only if the user says so". Turns the player's
 // Performance settings and the machine into one budget that the engine
 // follows: how many worker threads physics may start, the frame cap, the

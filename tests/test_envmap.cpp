@@ -1,6 +1,6 @@
 // kke::EnvMap: the sky prefiltered for reflections (ENG-G06), the GGX
 // sampling it is built with, and the analytic environment BRDF the lit
-// shaders weight it by (shaders/pbr_common.glsl mirrors envBRDFApprox).
+// shaders weight it by (engine/shaders/pbr_common.glsl mirrors envBRDFApprox).
 
 #include "kke/EnvMap.h"
 #include "kke/Sky.h"

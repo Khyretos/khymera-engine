@@ -1,8 +1,8 @@
-# kke_demo: the walkable showcase (ACTION_PLAN.md P1).
+# kke_demo: the walkable showcase (docs/ACTION_PLAN.md P1).
 kke_add_game(kke_demo main.cpp ShowcaseModule.cpp StressTest.cpp SplitScreen.cpp Stations.cpp LavaStation.cpp Hud.cpp
     Geometry.cpp Spawner.cpp Carry.cpp Items.cpp InventoryScreen.cpp World.cpp Guns.cpp Range.cpp Vehicles.cpp Nature.cpp Parkour.cpp Online.cpp Weather.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/Flight.cpp) # the plane flies on the Flying demo's flight model
-target_include_directories(kke_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/flying_demo)
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp) # the plane flies on the Flying demo's flight model
+target_include_directories(kke_demo PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo)
 target_link_libraries(kke_demo PRIVATE kke_engine)
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/showcase/game.json)
 # The kinds of item (kke::ItemCatalog): names, sizes in the bag, weights, slots.
@@ -21,11 +21,11 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
     engine_copy_runtime_file(kke_demo ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 foreach(shader rml_ui.vert rml_ui.frag rml_gradient.frag)
-    engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag shadow.vert shadow.frag cube.vert cube.frag glow.frag terrain.vert terrain.frag ocean.vert ocean.frag sky.vert sky.frag impostor.vert impostor.frag fluid_depth.frag fluid_particle.vert fluid_particle_wide.vert fluid_blur.comp fluid_composite.frag fluid_thickness.frag fluid_water.frag
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag) # effect_*: particles (guns, blasts)
-    engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # Character animations (Quaternius' Universal Animation Library, CC0) are
 # found at runtime in assets/animations/ (see ShowcaseModule::setupPlayer).
@@ -33,13 +33,13 @@ endforeach()
 foreach(f showcase_hud.rml showcase_spawn.rml showcase_inventory.rml showcase_map.rml) # prefixed: rmlui_demo has a hud.rml in the same ui/
     engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/ui/${f} ui/${f})
 endforeach()
-engine_copy_runtime_file(kke_demo ${CMAKE_SOURCE_DIR}/games/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(kke_demo ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
 # Synty art around the stations: a scene placed on the course itself. It
 # names pack assets only; without the packs the course stays plain.
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/course_art.scene.json course/course_art.scene.json)
 # The shared scenes (Farm, Forest trail, Town block) next to the game, so a
 # packaged game or a macOS .app has them without the repository around it.
-file(GLOB kke_demo_scenes CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/scenes/*.scene.json)
+file(GLOB kke_demo_scenes CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/scenes/*.scene.json)
 foreach(f ${kke_demo_scenes})
     get_filename_component(name ${f} NAME)
     engine_copy_runtime_file(kke_demo ${f} scenes/${name})

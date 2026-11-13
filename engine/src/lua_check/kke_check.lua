@@ -1,7 +1,7 @@
 -- The engine's Lua script checker (docs/LUA_CHECK.md, kke/LuaCheck.h).
 --
 -- Runs in its own Lua state (never a game's), with luacheck's modules
--- (external/luacheck, MIT) preloaded. luacheck finds the usual slips
+-- (third_party/luacheck, MIT) preloaded. luacheck finds the usual slips
 -- (typo'd globals, unused locals, unreachable code); this file adds what
 -- only the engine knows: its API from the documented index (unknown
 -- functions, argument counts, hook names, deprecated functions), the

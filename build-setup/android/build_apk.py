@@ -2,7 +2,7 @@
 """Packs an Android build of KKE into an installable APK (docs/ANDROID.md).
 
     cmake --workflow --preset android-arm64
-    python3 android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
+    python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
 
 Every game the build made (lib<game>.so from kke_add_game) goes in, with a
 list to pick one from; --game picks one or more instead, and an APK with a
@@ -18,7 +18,7 @@ downloaded: the whole APK is made with the SDK's own command-line tools
 Signing: --keystore (with KKE_ANDROID_KEYSTORE_PASSWORD in the environment)
 signs with your key, so an update installs over the previous version. With
 no keystore, a bundle (.aab) uses the upload key in its documented place
-when it exists (android/upload_key.py, docs/ANDROID.md "Store builds");
+when it exists (build-setup/android/upload_key.py, docs/ANDROID.md "Store builds");
 otherwise a local key is made once in the build folder: fine for testing, but a phone only accepts
 an update signed by the same key. A password is never printed or put on a
 command line; the tools read it from the environment.
@@ -39,7 +39,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 MIN_SDK = 28  # Android 9: the engine's Vulkan and API floor (CMakePresets.json)
 TARGET_SDK = 35  # sideloaded APKs (docs/ANDROID.md)
@@ -112,7 +112,7 @@ SUITE = REPO / "benchmarks" / "suite.yaml"
 
 
 def benchmark_suite():
-    """The benchmark suite (benchmarks/suite.yaml) as JSON with every
+    """The benchmark suite (tools/benchmarks/suite.yaml) as JSON with every
     default filled in, for BenchmarkActivity."""
     try:
         import yaml
@@ -178,7 +178,7 @@ def config_home():
 
 
 def default_upload_key():
-    """Where android/upload_key.py makes the upload key (docs/ANDROID.md
+    """Where build-setup/android/upload_key.py makes the upload key (docs/ANDROID.md
     "Store builds"): outside the repository, never committed."""
     return config_home() / "kk-engine" / "android" / "upload.keystore"
 
@@ -214,7 +214,7 @@ def signing_key(args, build, store):
         return keystore, password, False
     if store:
         die(f"a store build is signed with the upload key, and there is none at {default_upload_key()}: "
-            "make it once with python3 android/upload_key.py (docs/ANDROID.md \"Store builds\")")
+            "make it once with python3 build-setup/android/upload_key.py (docs/ANDROID.md \"Store builds\")")
     keystore = build / "apk" / "local-test.keystore"
     password = "REMOVED"
     if not keystore.exists():
@@ -284,7 +284,7 @@ def main():
     ap.add_argument("--version-name", default="", help="default: git describe")
     ap.add_argument("--version-code", type=int, default=0, help="default: the number of commits")
     ap.add_argument("--keystore", default="",
-                    help="keystore to sign with (default: $KKE_ANDROID_KEYSTORE, else the upload key from android/upload_key.py if there is one); "
+                    help="keystore to sign with (default: $KKE_ANDROID_KEYSTORE, else the upload key from build-setup/android/upload_key.py if there is one); "
                          "password in $KKE_ANDROID_KEYSTORE_PASSWORD or <keystore>.password")
     ap.add_argument("--aab", action="store_true", help="write an Android App Bundle (.aab) instead of an APK (needs bundletool)")
     ap.add_argument("--store", action="store_true",

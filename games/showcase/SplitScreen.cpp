@@ -1,4 +1,4 @@
-// Split screen (ACTION_PLAN.md 1.3): up to four players on one machine,
+// Split screen (docs/ACTION_PLAN.md 1.3): up to four players on one machine,
 // each drawn in their own part of the window (Application::views(),
 // kke/Viewports.h). Players 2-4 each take the next controller; player 1
 // keeps the keyboard, mouse and everything nobody else took. A player

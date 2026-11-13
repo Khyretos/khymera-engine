@@ -15,7 +15,7 @@
 //
 // The weathers other than the starting day use the engine's own sky in
 // the mood's colours, so its clouds show (volumetric: sky.cloudVolume),
-// the way games/crowd_demo does it.
+// the way demos/crowd_demo does it.
 
 #include "ShowcaseModule.h"
 

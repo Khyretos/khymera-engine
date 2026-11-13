@@ -170,16 +170,16 @@ and the numbers put side by side. The benchmark report
   step on its own thread: not main-thread time, and not inside the
   module's total.
 
-`benchmarks/profile.sh` runs the demos of `benchmarks/profile_suite.yaml`
+`tools/benchmarks/profile.sh` runs the demos of `tools/benchmarks/profile_suite.yaml`
 (the friends' suite plus the demos it leaves out), one per call, at a
 pinned 1280x720 window, uncapped, with `KKE_FIXED_DT=60` so each frame
-does one 60 Hz frame's fixed-step work. `benchmarks/rank_systems.py` reads
+does one 60 Hz frame's fixed-step work. `tools/benchmarks/rank_systems.py` reads
 the results and writes the ranking as Markdown:
 
 ```bash
-benchmarks/profile.sh build/bin /tmp/prof showcase_walk     # one demo (repeat per id)
-benchmarks/profile.sh build/bin /tmp/prof --list            # the ids
-python3 benchmarks/rank_systems.py /tmp/prof --out PROFILE.md
+tools/benchmarks/profile.sh build/bin /tmp/prof showcase_walk     # one demo (repeat per id)
+tools/benchmarks/profile.sh build/bin /tmp/prof --list            # the ids
+python3 tools/benchmarks/rank_systems.py /tmp/prof --out PROFILE.md
 ```
 
 A system's score is the larger of its CPU and GPU ms (they run at the
@@ -216,7 +216,7 @@ counter covers VMA.
 ## Tracy: a live view (development builds)
 
 [Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in
-external/tracy, v0.15.0) is a second view of the same data while the game
+third_party/tracy, v0.15.0) is a second view of the same data while the game
 runs. Build with `-DKKE_ENABLE_TRACY=ON`, start the game, and connect Tracy's
 own viewer, version 0.15.0 (client and viewer must match), to localhost.
 

@@ -11,7 +11,7 @@ class VulkanDevice;
 
 // What see-through surfaces show behind them (ENG-F02 part 4, refraction):
 // between Renderer::pauseScenePass() and resumeScenePass(), one compute
-// dispatch (shaders/behind.comp) copies the scene drawn so far into an image
+// dispatch (engine/shaders/behind.comp) copies the scene drawn so far into an image
 // with each pixel's distance from the camera in alpha (0 = sky). The
 // translucent shaders read it this frame (kke::LightingBuffer, binding 6) at
 // the spot the refracted ray leads to (kke::refractedSample).

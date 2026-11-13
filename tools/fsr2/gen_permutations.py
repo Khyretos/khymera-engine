@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds FSR 2's Vulkan shader permutations (ENG-F14, external/fidelityfx-fsr2).
+"""Builds FSR 2's Vulkan shader permutations (ENG-F14, third_party/fidelityfx-fsr2).
 
 AMD generates <pass>_permutations.h with FidelityFX_SC, a Windows-only
 tool. This does the same job with glslangValidator or glslc and a small

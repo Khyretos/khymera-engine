@@ -7,7 +7,7 @@
 #include <string>
 
 // The enum's values are what the tone-map pass reads (PostParams.tone.x),
-// so they must match the branches in shaders/tonemap.glsl.
+// so they must match the branches in engine/shaders/tonemap.glsl.
 TEST(ToneMapper, DefaultsToAgXAtUnitExposure) {
     const kke::Lighting lighting;
     EXPECT_EQ(lighting.toneMapper, kke::ToneMapper::AgX);

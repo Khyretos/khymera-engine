@@ -1,7 +1,7 @@
 # Hardware profiles for the benchmark suite (docs/BENCHMARKS.md).
 #
-#   docker compose -f benchmarks/docker/compose.yml run --rm build          # once
-#   docker compose -f benchmarks/docker/compose.yml run --rm floor-1c-2g    # any profile
+#   docker compose -f tools/benchmarks/docker/compose.yml run --rm build          # once
+#   docker compose -f tools/benchmarks/docker/compose.yml run --rm floor-1c-2g    # any profile
 #
 # Reports land in benchmark/<profile>/ (git-ignored). Docker can limit
 # cores (cpuset) and RAM, and pass a real GPU through; it can't limit
@@ -10,7 +10,8 @@
 x-bench: &bench
   build: { context: ., dockerfile: Dockerfile }
   image: kke-bench
-  volumes: [ "../..:/src" ]
+  entrypoint: [ "/src/tools/benchmarks/docker/run.sh" ]
+  volumes: [ "../../..:/src" ]
   command: [ "run" ]
   memswap_limit: -1
 

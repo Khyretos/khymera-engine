@@ -19,7 +19,7 @@ that lives in this demo: a tennis game, a dress-up game or an RPG adds the
 same module, hears `onDone`, and gets the finished person. This demo is
 that module and nothing else.
 
-![A random person in the creator: the body in the middle, the body type tab on the right](../../website/static/media/character-creator.webp)
+![A random person in the creator: the body in the middle, the body type tab on the right](../../docs/website/static/media/character-creator.webp)
 
 Run it: `cd build/bin && ./character_creator`.
 
@@ -50,11 +50,11 @@ has. **Undo** and **Redo** go back up to 100 steps (one step per drag).
 **Copy code** puts the share code on the clipboard and **Paste code**
 reads one.
 
-![The face view: the head and neck tab](../../website/static/media/character-creator-face.webp)
+![The face view: the head and neck tab](../../docs/website/static/media/character-creator-face.webp)
 
-![The Hair tab: an afro grown from the head's own scalp](../../website/static/media/character-creator-hair.webp)
+![The Hair tab: an afro grown from the head's own scalp](../../docs/website/static/media/character-creator-hair.webp)
 
-![The Clothes tab: a tennis outfit, the skirt swinging as the figure turns](../../website/static/media/character-creator-clothes.webp)
+![The Clothes tab: a tennis outfit, the skirt swinging as the figure turns](../../docs/website/static/media/character-creator-clothes.webp)
 
 ## How it is built
 

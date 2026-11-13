@@ -17,7 +17,7 @@ namespace kke { class Application; }
 
 namespace kke_showcase {
 
-// kke_demo's lava station (ACTION_PLAN.md 1.4, issue #12): a spout pours
+// kke_demo's lava station (docs/ACTION_PLAN.md 1.4, issue #12): a spout pours
 // lava (kke::ParticleFluid) into a stone basin onto a block that melts
 // (kke::MeltVolume), as in melt_demo. The block cycles through ice, wax
 // and aluminium; the next one drops in when the block is gone or the

@@ -1,4 +1,4 @@
-// The KKE changes to FEMFX's scene step (task PF2c, external/FEMFX/KKE_FORK.md):
+// The KKE changes to FEMFX's scene step (task PF2c, third_party/FEMFX/KKE_FORK.md):
 // a long thin kinematic box (a tennis court's invisible wall) no longer pairs
 // with everything within its diagonal, a lone still kinematic box sleeps, a
 // mesh coming at it still wakes it and is stopped, and the step reports its

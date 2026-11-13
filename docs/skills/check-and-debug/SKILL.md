@@ -90,6 +90,6 @@ Say so once, then be the person's guide:
   where each frame's time went, every module's cost, and each hitch with
   its cause.
 - Someone sent a `kke-benchmark-*.json` from `kke_benchmark` (every demo
-  on their machine): `python3 benchmarks/results.py FILE.json` for the
+  on their machine): `python3 tools/benchmarks/results.py FILE.json` for the
   table and problems, `--hitches` for every hitch, two files to compare
   versions or machines. Keys: docs/BENCHMARKS.md "Benchmark for everyone".

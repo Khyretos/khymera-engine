@@ -12,7 +12,7 @@ class VulkanDevice;
 
 // The GPU side of kke::screenGi (ENG-F01): after the scene pass, one
 // compute dispatch over a half-resolution image reads the frame's depth and
-// light (shaders/screen_gi.comp) and writes each pixel's bounce light and
+// light (engine/shaders/screen_gi.comp) and writes each pixel's bounce light and
 // visibility, plus its view depth. The next frame's lit shaders read them
 // (kke::LightingBuffer, binding 2 and 3), reprojected with this frame's
 // camera: light reaches surfaces one frame late, every frame clean on its own.

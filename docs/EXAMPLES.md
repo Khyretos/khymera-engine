@@ -3,7 +3,7 @@
 Every example that comes with the engine, by chapter and by what it uses. Each one is a
 small, complete script that runs in the starter game: save it into the game's `scripts/`
 folder and it starts at once. The editor's Examples page shows the same list, from
-`api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
+`engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
 65 examples call 224 of the engine's 569 Lua functions, from 52 of its 52 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
@@ -242,7 +242,7 @@ so the gaps are plain to see.
 
 ## In the editor
 
-`api/kke_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,
+`engine/api/kke_examples.json` holds, for each example: `id`, `file`, `title`, `summary`, `chapter`,
 `page`, `picture`, `lines`, `level`, `functions`, `tables` and `hooks`. `byFunction` maps each
 function (`physics.box`) to the examples that call it, so a tooltip can offer "see it in
 maze.lua"; `tablesWithoutExamples` is the list of what still needs one.

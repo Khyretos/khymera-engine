@@ -16,7 +16,7 @@ namespace kke {
 //
 // The same engine and the same game run on every target. What a target
 // cannot do is make a phone as fast as a gaming PC; it makes the scaling
-// predictable, and kke_bench (benchmarks/) measures each one.
+// predictable, and kke_bench (tools/benchmarks/) measures each one.
 struct HardwareTarget {
     std::string name;        // "steam-deck", used by KKE_TARGET and CMake presets
     std::string displayName; // "Steam Deck"

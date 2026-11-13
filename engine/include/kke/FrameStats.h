@@ -7,7 +7,7 @@
 
 namespace kke {
 
-// Frame timing for the end-user stress test (ACTION_PLAN.md 1.7): every
+// Frame timing for the end-user stress test (docs/ACTION_PLAN.md 1.7): every
 // frame's time, split into named phases ("walk", "crates", "breaking"),
 // summarized the way players compare machines: average fps, 1% low,
 // percentiles, worst frame, and a one-word verdict. Pure data, unit-

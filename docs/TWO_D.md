@@ -315,7 +315,7 @@ every machine. `twod.gravity(x, y)` sets both.
 `twod.ambient(r, g, b)` is the light everywhere (1, 1, 1 = as painted, no
 lighting); `twod.light{pos, color, intensity, radius, height = 1}` → id adds
 a light that falls off smoothly to nothing at `radius`; `twod.lightAt(id,
-pos)` moves it. Lit per pixel in the shader (`shaders/sprite2d.frag`), up
+pos)` moves it. Lit per pixel in the shader (`engine/shaders/sprite2d.frag`), up
 to 64 lights on screen at once (with more, the 64 nearest the view).
 `unlit = true` sprites (a HUD, a glowing coin) ignore it.
 

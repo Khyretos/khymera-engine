@@ -1,5 +1,5 @@
 // kke/GpuSkin.h: GPU skinning (ENG-G08). The packing helpers lay out what
-// shaders/skin.comp reads, and skinPackedVertex is a line-for-line CPU copy
+// engine/shaders/skin.comp reads, and skinPackedVertex is a line-for-line CPU copy
 // of the shader, so these tests pin the shader's maths to the CPU path
 // (skinVertex plus skinJiggleDisplacement in ModelModule::skinInstance).
 

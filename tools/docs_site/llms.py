@@ -87,18 +87,18 @@ def llms_txt(site=SITE):
         "",
         f"- [AGENTS.md]({REPO}AGENTS.md): how to help someone make a game with KKE",
     ]
-    lines += [f"- [skills/{s}]({REPO}skills/{s}/SKILL.md): {_description(s)}" for s in SKILLS]
+    lines += [f"- [docs/skills/{s}]({REPO}docs/skills/{s}/SKILL.md): {_description(s)}" for s in SKILLS]
     lines += ["", "## Docs", ""]
     lines += [f"- [{_title(rel)}]({_url(rel, site)}): {note}" for rel, note in PAGES]
     lines += ["", "## Optional", "",
               f"- [Lua API reference]({site}reference/lua-api/): every binding, generated from the engine",
-              f"- [AI_GUIDE.md]({REPO}AI_GUIDE.md): the engine's architecture, for changing the engine itself",
+              f"- [docs/AI_GUIDE.md]({REPO}docs/AI_GUIDE.md): the engine's architecture, for changing the engine itself",
               f"- [All docs]({REPO}docs/README.md): one row per topic"]
     return "\n".join(lines) + "\n"
 
 
 def _skill(name):
-    return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+    return (ROOT / "docs" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
 
 
 def _description(name):
@@ -121,7 +121,7 @@ def llms_full_txt():
 
     add("AGENTS.md", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
     for s in SKILLS:
-        add(f"skills/{s}/SKILL.md", _skill(s))
+        add(f"docs/skills/{s}/SKILL.md", _skill(s))
     for rel, _ in PAGES:
         add("docs/" + rel, _page(rel))
     return "\n".join(parts)

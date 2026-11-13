@@ -11,7 +11,7 @@ namespace kke {
 class VulkanDevice;
 
 // Motion blur from the camera's movement (ENG-F10 part 4, kke/MotionBlur.h):
-// one compute dispatch (shaders/motion_blur.glsl) after depth of field,
+// one compute dispatch (engine/shaders/motion_blur.glsl) after depth of field,
 // before bloom and the tone map. Owned by kke::Renderer.
 class MotionBlurPass {
 public:

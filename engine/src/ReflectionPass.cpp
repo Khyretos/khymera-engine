@@ -21,7 +21,7 @@ struct ReflectPush {
 };
 static_assert(sizeof(ReflectPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
-// shaders/reflect.glsl's Rays block (binding 7).
+// engine/shaders/reflect.glsl's Rays block (binding 7).
 struct RayParams {
     glm::mat4 viewToWorld;
     glm::vec4 sunDirection; // w = the ray budget

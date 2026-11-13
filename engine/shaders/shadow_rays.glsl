@@ -16,7 +16,7 @@ float depthAt(ivec2 p) { return texelFetch(sceneDepth, p, 0).r; }
 layout(set = 0, binding = 1, rg16f) uniform writeonly image2D shadowOut; // r = lit 0..1, g = view depth (m), 0 = not traced
 
 #ifdef SOFTWARE_RAYS
-// No ray query (ENG-F86): the same rays through RayScene's software buffers (shaders/sw_rays.glsl).
+// No ray query (ENG-F86): the same rays through RayScene's software buffers (engine/shaders/sw_rays.glsl).
 layout(set = 0, binding = 2) uniform Rays {
     mat4 viewToWorld;  // inverse view
     vec4 sunDirection; // xyz = towards the sun

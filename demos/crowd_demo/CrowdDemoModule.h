@@ -1,6 +1,6 @@
 #pragma once
 
-// Crowds (games/crowd_demo/README.md, docs/BIG_CROWDS.md): thousands of
+// Crowds (demos/crowd_demo/README.md, docs/BIG_CROWDS.md): thousands of
 // POLYGON City people living in a small town, and a plane of up to a
 // million that the GPU moves itself, with or without collision. Both run
 // on kke::BigCrowdModule; this module builds the scenes, moves the town's

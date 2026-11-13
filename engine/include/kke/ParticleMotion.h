@@ -9,7 +9,7 @@ namespace kke {
 // Where a particle is `t` seconds after its birth, in closed form (ENG-G18
 // part 4): the motion kke::ParticleSim steps frame by frame, solved
 // exactly, so a GPU particle needs no state after its birth.
-// shaders/effect_gpu.vert evaluates the same formulas per vertex; this is
+// engine/shaders/effect_gpu.vert evaluates the same formulas per vertex; this is
 // their CPU copy and the tests' reference (tests/test_particle_motion.cpp).
 //
 // Exact for drag toward the wind, rise (or gravity), radius growth that

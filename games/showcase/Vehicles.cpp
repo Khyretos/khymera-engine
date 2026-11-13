@@ -7,7 +7,7 @@
 // (docs/VEHICLES.md). Drive a lap and the HUD times it.
 //
 // The airfield (layout::kZones[3]): a stunt plane at the west end of the
-// runway, flown by the Flying demo's flight model (games/flying_demo/
+// runway, flown by the Flying demo's flight model (demos/flying_demo/
 // Flight.h: lift, drag, stalls, the nose that lifts by itself at take-off
 // speed) and carried by a kinematic Jolt body, so it pushes crates and
 // people out of its way. Land on the runway or any flat field; anything

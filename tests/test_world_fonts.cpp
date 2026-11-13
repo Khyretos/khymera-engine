@@ -60,7 +60,7 @@ std::string fontsDir() {
     return "assets/fonts";
 }
 
-// The CJK collection is fetched at configure time (cmake/world_fonts.cmake) into the build's assets.
+// The CJK collection is fetched at configure time (build-setup/cmake/world_fonts.cmake) into the build's assets.
 std::string cjkFontsDir() {
     std::vector<fs::path> dirs = { "assets/fonts" };
     if (const char* base = SDL_GetBasePath()) dirs.push_back(fs::path(base) / "assets/fonts");

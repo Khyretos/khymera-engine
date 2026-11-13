@@ -1,5 +1,5 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Bloom, a step back up (shaders/bloom.glsl).
+// Bloom, a step back up (engine/shaders/bloom.glsl).
 #define STEP_UP
 #include "bloom.glsl"

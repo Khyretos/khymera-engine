@@ -28,7 +28,7 @@
 #include <cstdlib>
 #include <iostream>
 
-// kke_demo: the walkable showcase (see ShowcaseModule.h, ACTION_PLAN.md P1).
+// kke_demo: the walkable showcase (see ShowcaseModule.h, docs/ACTION_PLAN.md P1).
 int main() {
     try {
         kke::Application app("Kreative Kompas Engine - Showcase", 1280, 720);

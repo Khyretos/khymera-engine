@@ -2,7 +2,7 @@
 
 // CSS filters for the RmlUi Vulkan backend (ENG-G09): what `filter`,
 // `backdrop-filter` and a box-shadow's blur compile to, the push constants
-// of shaders/rml_filter.frag, and CPU copies of that shader's maths for
+// of engine/shaders/rml_filter.frag, and CPU copies of that shader's maths for
 // tests/test_rml_filters.cpp. kke::RmlVulkanRenderInterface runs them.
 
 #include <RmlUi/Core/Dictionary.h>
@@ -39,7 +39,7 @@ struct RmlBlurPlan {
 // The longest kernel arm one blur pass samples.
 constexpr int kRmlMaxBlurRadius = 32;
 
-// shaders/rml_filter.frag's push constants, byte for byte.
+// engine/shaders/rml_filter.frag's push constants, byte for byte.
 struct RmlFilterPush {
     glm::mat4 matrix{1.0f};
     glm::vec4 color{0.0f};

@@ -11,14 +11,14 @@ foreach(track ${RACING_TRACKS})
     get_filename_component(track_name ${track} NAME)
     engine_copy_runtime_file(racing ${track} tracks/${track_name})
 endforeach()
-engine_copy_runtime_file(racing ${CMAKE_SOURCE_DIR}/games/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(racing ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(racing ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag effect.vert effect_smoke.frag effect_spark.frag
                effect_glow.frag effect_flake.frag effect_ring.frag)
-    engine_add_shader(racing ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(racing ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The cars and props (Synty's POLYGON Street Racer) are found at runtime in
 # assets/synty (or KKE_ASSETS_DIR); without them the cars are blocks.

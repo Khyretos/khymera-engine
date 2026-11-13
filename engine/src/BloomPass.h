@@ -12,7 +12,7 @@ namespace kke {
 class VulkanDevice;
 
 // Bloom (ENG-F10, kke/Bloom.h): compute halvings of the scene light
-// (shaders/bloom_down.comp) and the build back up (bloom_up.comp), before
+// (engine/shaders/bloom_down.comp) and the build back up (bloom_up.comp), before
 // the tone map, which mixes the result in. Owned by kke::Renderer.
 class BloomPass {
 public:

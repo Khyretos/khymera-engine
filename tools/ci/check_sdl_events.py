@@ -23,7 +23,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SCAN = ["engine", "games", "tools", "tests", "samples"]
+SCAN = ["engine", "games", "demos", "tools", "tests", "samples"]
 SKIP_DIRS = {"build", "_deps", "external", "third_party", ".git"}
 EXTS = (".cpp", ".h", ".hpp", ".cc", ".mm")
 
@@ -54,7 +54,7 @@ def files_to_scan(args):
         return
     for top in SCAN:
         for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, top)):
-            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("build"))
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not (d.startswith("build") and d != "build-setup"))
             for name in sorted(filenames):
                 if name.endswith(EXTS):
                     yield os.path.join(dirpath, name)

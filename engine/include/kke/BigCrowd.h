@@ -149,7 +149,7 @@ glm::vec3 crowdSkinPosition(const CrowdBodyBake& bake, const glm::vec4* frame, c
 void crowdPackUv(const glm::vec2& uv, uint8_t out[4]);
 glm::vec2 crowdUnpackUv(const uint8_t in[4]);
 
-// One person, as the GPU reads them (32 bytes; shaders/crowd_common.glsl).
+// One person, as the GPU reads them (32 bytes; engine/shaders/crowd_common.glsl).
 struct CrowdAgentGpu {
     glm::vec4 posYaw{ 0.0f }; // feet, yaw in radians (0 = facing +Z, turning towards +X)
     uint32_t look = 0;        // body | layer << 8 | action << 16 | fromAction << 20 | blend << 24

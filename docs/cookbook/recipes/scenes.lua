@@ -1,5 +1,5 @@
 -- scenes.lua: whole levels from scene files. A scene is a list of placed
--- models (scenes/*.scene.json, made in the sandbox editor); this loads one
+-- models (assets/scenes/*.scene.json, made in the sandbox editor); this loads one
 -- beyond the starter level's north wall, in the background so the game
 -- never stops, and swaps it for the next with G. The scenes are built from
 -- Synty packs: without them installed a scene loads empty, and says how

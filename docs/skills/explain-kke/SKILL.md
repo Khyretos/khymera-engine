@@ -52,7 +52,7 @@ shows one idea at every level.
 
 - Architecture: a game is a `kke::Application` with a list of
   `kke::Module`s (`main.cpp`); Lua is the gameplay layer on top, sandboxed
-  and hot-reloaded. `docs/cookbook/cpp.md`, then `AI_GUIDE.md` for engine
+  and hot-reloaded. `docs/cookbook/cpp.md`, then `docs/AI_GUIDE.md` for engine
   internals.
 - Answer "why is it built this way" from the header comments in
   `engine/include/kke/*.h`, which each explain their design.

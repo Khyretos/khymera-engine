@@ -1,4 +1,4 @@
-# ACTION_PLAN.md — everything that's been asked for, in order
+# docs/ACTION_PLAN.md — everything that's been asked for, in order
 
 Ordered by one rule from the owner: **priority 1 is always the base
 engine and a playable demo where a character walks around and interacts
@@ -32,7 +32,7 @@ Detailed design notes live in the linked files; this is the index.
 | 2.2 | **Audio engine** | See docs/AUDIO.md: miniaudio output, own mixer (3D pan, distance, occlusion low-pass, voice budget), modal-synthesis impacts per material, Jolt contacts + FEMFX breaks make sound, wall occlusion by ray, sound visualizer + captions for deaf players | 🔨 core ✅ (`AudioMixer`, `ImpactSynth`, `AudioModule`, `SoundVisualizerModule`; 17 tests; in kke_demo, physics_demo, sandbox; `kke_audio_preview` writes WAVs). Next: footsteps, FEMFX impacts, reverb, HRTF |
 | 2.7 | **Lua gameplay scripting** (Garry's Mod style) | See docs/SCRIPTING.md: sandboxed Lua 5.5, hook/timer API, hot reload, console, physics/audio/input/camera bindings, error isolation, loop/memory limits | 🔨 core ✅ (`ScriptVM`, `ScriptModule`; 11 tests; kke_demo `scripts/toys.lua`). Next: model/FEMFX/UI/scene bindings, per-script environments, server-side scripts |
 | 2.3 | **Accessibility layer** | Sound visualization for deaf players (direction, intensity, material tags, user-tunable), audio cues + material-distinct sounds for blind players, captions, remappable input, contrast/size | 🔨 sound visualizer + captions, tunable and saved (docs/AUDIO.md); rest ⬜ |
-| 2.4 | **Benchmark images + BENCHMARKS.md** | See "Hardware profiles" below | ✅ docs/BENCHMARKS.md: `kke_bench` (headless CPU suite, 8 seeded cases), Docker profiles floor to high + GPU passthrough + custom (`benchmarks/docker/`), `KKE_VRAM_BUDGET_MB` (VMA heap cap), stress report lists modules and VRAM cap, Benchmarks CI workflow tracks every push to main on the `benchmark-data` branch, community rows via the Benchmark result issue template |
+| 2.4 | **Benchmark images + BENCHMARKS.md** | See "Hardware profiles" below | ✅ docs/BENCHMARKS.md: `kke_bench` (headless CPU suite, 8 seeded cases), Docker profiles floor to high + GPU passthrough + custom (`tools/benchmarks/docker/`), `KKE_VRAM_BUDGET_MB` (VMA heap cap), stress report lists modules and VRAM cap, Benchmarks CI workflow tracks every push to main on the `benchmark-data` branch, community rows via the Benchmark result issue template |
 | 2.5 | Cross-platform: Windows (MinGW in Docker: in progress; MSVC CI), Android (FEMFX SIMDe port), macOS/iOS (CI runners), Web (WebGPU backend) | docs/SCALING.md §D | 🔨 |
 | 2.6 | **Animation demo**: blend trees, state machines, IK (two-bone, look-at, foot placement), root motion, retargeting across Synty characters | Uses the Universal Animation Library you sent | ⬜ |
 
@@ -126,7 +126,7 @@ hardened later), FOSS, every OS.
 About Valve's Proton (Windows games on Linux): our games are native on
 Linux, so it isn't needed; Windows builds of KKE games should still run
 under Proton (Wine: the Windows build's unit tests already run under
-Wine in `docker/windows.Dockerfile`).
+Wine in `build-setup/docker/windows.Dockerfile`).
 
 ### Dedicated servers (2026-09-26)
 
@@ -135,7 +135,7 @@ Designed in docs/SERVER_HOSTING.md after Valheim, Core Keeper, Necesse and
 rewrites, a separate access file, remote admin off, a self-hostable
 directory and (next) relay so nothing needs a paid service. Built:
 `kke_server` with roles `players`, `physics`, `leaderboard`, `directory`,
-and `docker/server/`. Issues #41 (parent) to #46.
+and `build-setup/docker/server/`. Issues #41 (parent) to #46.
 
 ### Proposed layers (each a separate, replaceable module)
 

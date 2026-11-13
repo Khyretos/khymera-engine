@@ -10,7 +10,7 @@ namespace kke {
 
 class VulkanDevice;
 
-// Volumetric clouds at half resolution (the living sky; shaders/clouds.comp): a compute
+// Volumetric clouds at half resolution (the living sky; engine/shaders/clouds.comp): a compute
 // dispatch before the scene marches the clouds for every other pixel each way and blends
 // them with the last frames (two images, written in turn), and the sky (sky.frag, through
 // kke::LightingBuffer binding 24) reads the result with linear filtering. A quarter of the

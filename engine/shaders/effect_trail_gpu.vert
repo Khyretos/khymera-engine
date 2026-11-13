@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 // A GPU particle's trail (ENG-F11, kke::ParticleEffects): where it was over
 // the last `trail` seconds, from the same closed-form motion that places it
-// now (shaders/effect_gpu_motion.glsl) at earlier times, so it needs no
+// now (engine/shaders/effect_gpu_motion.glsl) at earlier times, so it needs no
 // history. A stepped particle only knows where it is now: its trail is a
 // straight one back along its velocity. One instance per slot, kSegments
 // pieces of six corners; point 0 is the particle, the last is the trail's end.

@@ -15,7 +15,7 @@ look-at, two-bone IK, foot placement). The docs include regions of these
 files word for word, and CI builds and runs it, so the recipes cannot
 quietly go stale.
 
-![The standing mannequin: head look-at, hand IK on the orb, a foot on the step](../../website/static/media/cookbook-mannequin.webp)
+![The standing mannequin: head look-at, hand IK on the orb, a foot on the step](../../docs/website/static/media/cookbook-mannequin.webp)
 
 ## Run it
 

@@ -4,7 +4,7 @@
 // jitter, depth-tested against the scene) and where it was last frame (its
 // last transform and, skinned, last frame's skinned vertices), so the
 // fragment knows how far that surface moved. Overwrites the camera-only
-// motion of shaders/motion_vectors.comp on the pixels it covers.
+// motion of engine/shaders/motion_vectors.comp on the pixels it covers.
 layout(location = 0) in vec3 inPosition;     // binding 0: this frame's vertices
 layout(location = 4) in vec3 inPrevPosition; // binding 1: last frame's (the same buffer for rigid meshes)
 layout(push_constant) uniform Push {

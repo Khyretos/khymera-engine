@@ -2,7 +2,7 @@
 //
 //   ./kke_server                       server.json next to it, or defaults
 //   ./kke_server --name "Kees's world" --password hunter2
-//   docker compose -f docker/server/docker-compose.yml up -d
+//   docker compose -f build-setup/docker/server/docker-compose.yml up -d
 //
 // Settings, later winning: defaults, server.json (or --config FILE),
 // KKE_SERVER_* environment variables, flags. Console commands on stdin

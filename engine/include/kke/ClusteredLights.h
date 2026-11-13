@@ -36,7 +36,7 @@ float clusterSliceDepth(const ClusterGrid& grid, float s);
 int clusterIndex(const ClusterGrid& grid, const glm::vec2& pixel, const glm::vec2& screen, float viewDepth);
 // For each cell, the lights (indices into `lights`) whose sphere touches it,
 // with a camera `view` and perspective `proj` (Vulkan's flipped Y). The CPU
-// copy of shaders/cluster_lights.comp.
+// copy of engine/shaders/cluster_lights.comp.
 std::vector<std::vector<uint32_t>> clusterLights(const ClusterGrid& grid, const std::vector<ClusterLight>& lights, const glm::mat4& view,
                                                  const glm::mat4& proj);
 

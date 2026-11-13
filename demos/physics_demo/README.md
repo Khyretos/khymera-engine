@@ -23,7 +23,7 @@ and level collision use Jolt instead; mixing the two worlds is
 [docs/PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md), which this demo
 does not use.
 
-There is no screenshot of this demo itself in `website/static/media/`.
+There is no screenshot of this demo itself in `docs/website/static/media/`.
 `glass-shatter.webp` there shows the same break-test kind of scene in
 `kke_demo`'s breaking yard.
 
@@ -38,7 +38,7 @@ in a default build the target does not exist. The `everything` and
 `low-end-pc` preset turns it off. On x86 FEMFX's code is compiled with
 AVX2 and FMA (`KKE_FEMFX_SIMD_FLAGS`: `-mavx2 -mfma`, or `/arch:AVX2` on
 MSVC), so the CPU must have them; on arm64 the same code runs on NEON
-through SIMDe (external/simde/KKE_VENDORED.md).
+through SIMDe (third_party/simde/KKE_VENDORED.md).
 
 ```bash
 cmake --workflow --preset everything          # FEMFX, GPU profiler, Lua; build/
@@ -217,7 +217,7 @@ if (m.pressed("phys.clear")) physics->clearAll();
 `applyMaterial` writes the preset into `PhysicsModule::selectedMaterial()`,
 which `spawnTetrahedronHere` and the Fracturable cube scene read. The
 scene list `kScenes` leaves out `Scene::LavaMelt`: "LavaMelt is kept for
-the scripted benchmark only; real melting lives in games/melt_demo."
+the scripted benchmark only; real melting lives in demos/melt_demo."
 
 ### Materials
 
@@ -382,7 +382,7 @@ them in developer builds.
   `PhysicsModule` and `OrbitCameraModule` got constructor parameters
   (`renderScale`, `initialObjectCount`, and the camera's distance, pitch,
   yaw, target) rather than copies ([docs/HISTORY.md](../../docs/HISTORY.md)
-  "games/physics_demo").
+  "demos/physics_demo").
 - **Six objects at the start, spread out.** "Enough to be visibly
   'several things happening,' spread out ... so they don't all land in
   one overlapping pile": `PhysicsModule::init` places them 2.5 m apart on
@@ -460,7 +460,7 @@ from grids of tets in code and textures are generated in
 `PhysicsModule::init`. From the engine's shared files it uses the
 `studio` mood, the Noto Sans Regular and Noto Color Emoji fonts copied by
 its [CMakeLists.txt](CMakeLists.txt), and FEMFX itself (vendored and
-patched at `external/FEMFX/`: MIT, with Sony's vector-maths library
+patched at `third_party/FEMFX/`: MIT, with Sony's vector-maths library
 inside under BSD-3-Clause, see
 [docs/DEPENDENCIES.md](../../docs/DEPENDENCIES.md)).
 
@@ -469,7 +469,7 @@ inside under BSD-3-Clause, see
 1. **Build with FEMFX.** `cmake --workflow --preset everything`, or add
    `-DKKE_ENABLE_FEMFX=ON`. Put your game's `add_subdirectory` inside an
    `if(KKE_ENABLE_FEMFX)` block like this demo's.
-2. **Copy the folder.** `cp -r games/physics_demo games/my_wrecker`,
+2. **Copy the folder.** `cp -r demos/physics_demo games/my_wrecker`,
    rename the target, the namespace `kke_physics_demo`, the module and the
    input file. (For a Lua game, `tools/new_game` and the `breakable`
    table in [docs/SCRIPTING.md](../../docs/SCRIPTING.md) give you
@@ -494,7 +494,7 @@ inside under BSD-3-Clause, see
    [OPTIMIZATION.md](../../docs/OPTIMIZATION.md),
    [SCALING.md](../../docs/SCALING.md),
    [HISTORY.md](../../docs/HISTORY.md) "Physics: AMD FEMFX integration",
-   and `games/melt_demo` for melting.
+   and `demos/melt_demo` for melting.
 
 Pitfalls the code shows:
 
@@ -514,7 +514,7 @@ Pitfalls the code shows:
   gravity and bounce in FEMFX's implicit solver. To throw one around from
   game code, steer it: `objectMotion` reads its centre and velocity,
   `changeVertexVelocities` kicks, spins or squashes it, `translateObject`
-  and `resetObject` put it somewhere. [Tennis](../tennis/README.md) flies
+  and `resetObject` put it somewhere. [Tennis](../../games/tennis/README.md) flies
   its ball on its own maths and steers the FEMFX body along, so the
   squash and the wobble stay FEMFX's.
 

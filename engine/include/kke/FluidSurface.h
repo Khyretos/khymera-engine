@@ -50,7 +50,7 @@ public:
     explicit FluidSurfaceRenderer(Application& app);
     ~FluidSurfaceRenderer();
 
-    // Uploaded as it is, one instance a particle (shaders/fluid_particle.vert reads this layout).
+    // Uploaded as it is, one instance a particle (engine/shaders/fluid_particle.vert reads this layout).
     struct Particle {
         glm::vec3 center;
         float radius;        // drawn radius (usually ~1.5x the simulation radius)
@@ -58,7 +58,7 @@ public:
         float glow = 0.0f;   // clear water: how much `color` tints the water seen through it (0 = none)
         float foam = 0.0f;   // clear water: 0 = clear .. 1 = white water (spray, breaking waves)
     };
-    // How the depth is smoothed (shaders/fluid_blur.comp).
+    // How the depth is smoothed (engine/shaders/fluid_blur.comp).
     //  Bilateral:   neighbours count less the more their depth differs; a
     //               bump as high as depthFalloff survives (lumpy, gel-like).
     //  NarrowRange: Truong & Yuksel 2018: neighbours within depthFalloff

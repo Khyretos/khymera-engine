@@ -2,7 +2,7 @@ name: Benchmarks
 
 # Forgejo port of the former .github/workflows/benchmarks.yml (Forgejo is the
 # main repository now; a branch GitHub pushed itself would be overwritten by
-# the push mirror). Runs on soucouyant in the CI image (docker/ci.Dockerfile),
+# the push mirror). Runs on soucouyant in the CI image (build-setup/docker/ci.Dockerfile),
 # so the recorded numbers come from one fixed machine. Nightly and by hand, like ci.yml:
 # main is pushed too often to build every commit here.
 #
@@ -145,13 +145,13 @@ jobs:
       - name: Compare (other branches)
         if: github.ref != 'refs/heads/main'
         run: |
-          python3 benchmarks/track.py --dry-run --history history --commit "${{ github.sha }}" \
+          python3 tools/benchmarks/track.py --dry-run --history history --commit "${{ github.sha }}" \
             --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --ref "${{ github.ref }}" bench-out/*.json | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       - name: Record and compare (main)
         if: github.ref == 'refs/heads/main'
         run: |
-          python3 benchmarks/track.py --history history --commit "${{ github.sha }}" \
+          python3 tools/benchmarks/track.py --history history --commit "${{ github.sha }}" \
             --date "$(git log -1 --format=%cI)" --ref "${{ github.ref }}" bench-out/*.json | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       - name: Push the history to the benchmark-data branch

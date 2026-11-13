@@ -24,7 +24,7 @@ float rand01(uint32_t a, uint32_t b) {
     return float(h & 0xFFFFFFu) / float(0x1000000);
 }
 
-// shaders/hair_common.glsl's partedBlend: how much of a neighbour's blend
+// engine/shaders/hair_common.glsl's partedBlend: how much of a neighbour's blend
 // is kept when two guides `root` apart at the scalp are `now` apart here.
 float partedBlend(float root, float now) {
     return std::clamp(2.0f - now / (1.5f * root + 0.005f), 0.0f, 1.0f);
@@ -366,7 +366,7 @@ void HairStrands::ribbons(const std::vector<glm::vec3>& guides, const glm::mat4&
         const glm::vec3* o2 = guides.data() + size_t(hair.other2) * size_t(m_strand) + 1;
         const glm::vec3 off = rot * hair.offset;
         // A guide at f segments from its follicle, on a Catmull-Rom curve
-        // through its points (as shaders/hair_common.glsl draws it).
+        // through its points (as engine/shaders/hair_common.glsl draws it).
         auto curve = [segs](const glm::vec3* q, float f) {
             const int k = std::clamp(int(f), 0, segs - 1);
             const float t = std::clamp(f - float(k), 0.0f, 1.0f);

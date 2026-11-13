@@ -15,7 +15,7 @@ namespace kke {
 class VulkanDevice;
 
 // Rays for refraction (ENG-F02 part 4, `reflections = kke / classic`): set 3
-// of the see-through surfaces' refracting pass (shaders/translucent_refract_rays.frag):
+// of the see-through surfaces' refracting pass (engine/shaders/translucent_refract_rays.frag):
 // the frame's kke::RayScene, how each instance looks (kke::RayMaterial, by
 // its custom index) and the light for a hit. KKE traces only where the
 // screen couldn't show what is behind the surface; classic traces every

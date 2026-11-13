@@ -23,7 +23,7 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/(^|/)CMakeLists\\.txt$/",
-        "/^cmake/.+\\.cmake$/"
+        "/^build-setup/cmake/.+\\.cmake$/"
       ],
       "matchStrings": [
         "GIT_REPOSITORY\\s+https://github\\.com/(?<depName>[^\\s]+?)(?:\\.git)?\\s+(?:#[^\\n]*\\s+)*GIT_TAG\\s+(?<currentValue>[^\\s]*\\d[.\\-]\\d[^\\s]*)"
@@ -96,10 +96,10 @@
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     },
     {
-      "description": "Copies in external/: the version written in each KKE_VENDORED.md. The pull request only changes that note; the files are copied by hand.",
+      "description": "Copies in third_party/: the version written in each KKE_VENDORED.md. The pull request only changes that note; the files are copied by hand.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^external/[^/]+/KKE_VENDORED\\.md$/"
+        "/^third_party/[^/]+/KKE_VENDORED\\.md$/"
       ],
       "matchStrings": [
         "github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)>?,?\\s+(?:at\\s+)?tag\\s+`?(?<currentValue>[^\\s`,]+)",
@@ -109,10 +109,10 @@
       "versioningTemplate": "loose"
     },
     {
-      "description": "The SPIRV-Cross copy in external/ (same note-only rule)",
+      "description": "The SPIRV-Cross copy in third_party/ (same note-only rule)",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^external/spirv-cross/README\\.kke$/"
+        "/^third_party/spirv-cross/README\\.kke$/"
       ],
       "matchStrings": [
         "SPIRV-Cross \\(Khronos Group\\), tag (?<currentValue>[^\\s,]+)"
@@ -123,9 +123,9 @@
   ],
   "packageRules": [
     {
-      "description": "Copies in external/: say in the pull request that the files must be copied by hand",
+      "description": "Copies in third_party/: say in the pull request that the files must be copied by hand",
       "matchFileNames": [
-        "external/**"
+        "third_party/**"
       ],
       "addLabels": [
         "vendored"
@@ -207,7 +207,7 @@
       "versioning": "regex:^release-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
-      "description": "RmlUi: the library and the two backend copies in external/ move together",
+      "description": "RmlUi: the library and the two backend copies in third_party/ move together",
       "matchPackageNames": [
         "mikke89/RmlUi"
       ],

@@ -1,12 +1,13 @@
-# The build context for docker/server/Dockerfile: the sources only (the
+# The build context for build-setup/docker/server/Dockerfile: the sources only (the
 # repo root's .dockerignore is for the website image). Never the asset
 # packs: they are licensed and mounted at run time instead.
 .git
 build*/
+!build-setup/
 dist/
 assets/synty/
-website/
-docker/server/data/
-docker/server/directory/
-docker/server/valkey/
-docker/server/postgres/
+docs/website/
+build-setup/docker/server/data/
+build-setup/docker/server/directory/
+build-setup/docker/server/valkey/
+build-setup/docker/server/postgres/

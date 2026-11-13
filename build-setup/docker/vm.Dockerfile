@@ -1,12 +1,12 @@
 # VM test image for .forgejo/workflows/vm-tests.yml (docs/VM_TESTS.md): the
-# CI toolchain image (docker/ci.Dockerfile: compilers, MinGW, the Android SDK
+# CI toolchain image (build-setup/docker/ci.Dockerfile: compilers, MinGW, the Android SDK
 # and NDK) plus what runs the VMs: QEMU with UEFI Secure Boot firmware and a
 # software TPM for Windows 11, xorriso and 7-Zip for its setup CD, the
 # OpenSSH client to drive it, and the Android emulator with an x86_64
 # system image (AOSP, no Google apps).
 #
 # Built by hand on soucouyant like the CI image, after kke-ci:1 is there:
-#   docker build -f docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/kke-vm:<n> .
+#   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/kke-vm:<n> .
 #   docker push git.kreative-kompas.com/khyretos/kke-vm:<n>
 # Bump <n> on every change to this file and in vm-tests.yml.
 ARG CI_IMAGE=git.kreative-kompas.com/khyretos/kke-ci:1

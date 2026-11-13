@@ -79,13 +79,13 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/tennis/Bot.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/NetTennis.cpp
     test_unity_store.cpp
-    ${CMAKE_SOURCE_DIR}/games/unity_import_demo/UnityStore.cpp
+    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/UnityStore.cpp
     test_flight.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/Flight.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/Course.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/FlyNet.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/Stunts.cpp
-    ${CMAKE_SOURCE_DIR}/games/flying_demo/Combat.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Course.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/FlyNet.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Stunts.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Combat.cpp
     test_combat.cpp
     test_hitboxes.cpp
     test_hitbox_history.cpp
@@ -94,12 +94,12 @@ add_executable(kke_tests
     test_big_crowd.cpp
     test_life_sim.cpp
     test_wildlife.cpp
-    ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLayout.cpp
-    ${CMAKE_SOURCE_DIR}/games/crowd_demo/TownLife.cpp
-    ${CMAKE_SOURCE_DIR}/games/crowd_demo/Interiors.cpp
-    ${CMAKE_SOURCE_DIR}/games/crowd_demo/Wildlife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Wildlife.cpp
     test_demolition.cpp
-    ${CMAKE_SOURCE_DIR}/games/destruction_demo/Demolition.cpp
+    ${CMAKE_SOURCE_DIR}/demos/destruction_demo/Demolition.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
@@ -285,15 +285,15 @@ if(KKE_ENABLE_JOLT AND KKE_ENABLE_NET)
     target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/party)
 endif()
 
-# ToneMapper.ValuesMatchTheShader reads shaders/tonemap.glsl (and
+# ToneMapper.ValuesMatchTheShader reads engine/shaders/tonemap.glsl (and
 # ToneMapCpu.PostPassEncodesForUnormTargets tonemap_post.frag). They are built
 # into the test binary because the Release workflow runs kke_tests from a
 # packaged build (no source tree, and the package ships only SPIR-V).
-file(READ ${CMAKE_SOURCE_DIR}/shaders/tonemap.glsl KKE_TONEMAP_GLSL)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/tonemap.glsl)
+file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap.glsl KKE_TONEMAP_GLSL)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap.glsl)
 configure_file(tonemap_glsl.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/tonemap_glsl.h @ONLY)
-file(READ ${CMAKE_SOURCE_DIR}/shaders/tonemap_post.frag KKE_TONEMAP_POST_FRAG)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/tonemap_post.frag)
+file(READ ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap_post.frag KKE_TONEMAP_POST_FRAG)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/shaders/tonemap_post.frag)
 configure_file(tonemap_post_frag.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/tonemap_post_frag.h @ONLY)
 target_include_directories(kke_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
@@ -312,15 +312,15 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/cookbook)
 # Climb Race's mountain files and race setup (test_climb_mountains.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/climb_race)
 # The Flying demo's flight model and island (test_flight.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/flying_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo)
 target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
 # Tennis's rules, flight maths and CPU footwork (test_tennis.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
 # The crowd demo's town and its life (test_life_sim.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/crowd_demo)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/destruction_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
 # The Unity import demo's pack library (test_unity_store.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/unity_import_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
 file(GLOB KKE_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)

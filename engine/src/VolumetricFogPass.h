@@ -15,9 +15,9 @@ class GroundMist;
 class VulkanDevice;
 
 // Volumetric fog (ENG-F03, kke/VolumetricFog.h): two compute dispatches
-// after the shadow pass, before the scene. shaders/volumetric_scatter.comp
+// after the shadow pass, before the scene. engine/shaders/volumetric_scatter.comp
 // lights each cell of a grid over the view frustum (the sun with its shadow,
-// the point lights) and shaders/volumetric_integrate.comp sums each column
+// the point lights) and engine/shaders/volumetric_integrate.comp sums each column
 // from the camera outwards. The lit shaders read the result this frame
 // (kke::LightingBuffer binding 7, lighting_ubo.glsl fogAlong).
 class VolumetricFogPass {

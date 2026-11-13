@@ -14,10 +14,10 @@ namespace kke {
 class VulkanDevice;
 
 // FSR 2.2 or FSR 3.1 temporal upscaling (ENG-F14, kke/Upscale.h; AMD
-// FidelityFX, MIT, external/fidelityfx-fsr2 and -fsr3; 3.1 through
+// FidelityFX, MIT, third_party/fidelityfx-fsr2 and -fsr3; 3.1 through
 // Fsr3Upscaler): this frame's HDR scene at render size, its depth and
 // motion vectors (made here from the depth and the two cameras:
-// shaders/motion_vectors.comp, then objects' own) in, the scene at display
+// engine/shaders/motion_vectors.comp, then objects' own) in, the scene at display
 // size out, sharpened. Both versions take the same inputs and jitter. The renderer jitters the camera with jitter(); the tone
 // map then reads output() as it is. Owned by kke::Renderer; only built
 // with KKE_HAS_FSR2 (exists() says).

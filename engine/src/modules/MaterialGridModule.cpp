@@ -275,7 +275,7 @@ void MaterialGridModule::shutdown() {
         // (at the latest in Rml::Shutdown(), from UiModule), and that
         // teardown calls OnDetach() on every listener still attached —
         // which was already deleted here: a use-after-free that crashed
-        // every demo on exit. See BUGS.md BUG-025.
+        // every demo on exit. See docs/BUGS.md BUG-025.
         for (int i = 0; i < kNumPresets; ++i) {
             if (Rml::Element* card = m_document->GetElementById(std::string("card-") + kPresets[i].id)) {
                 card->RemoveEventListener(Rml::EventId::Click, m_listener);

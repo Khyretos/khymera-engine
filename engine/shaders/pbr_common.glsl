@@ -57,7 +57,7 @@ float computeShadow(vec4 posLightSpace) {
     // A receiver past the light's far plane (depth > 1) compares as just inside it: a caster in the
     // map still shadows it, an empty (cleared to 1.0) texel leaves it lit. Unclamped, every empty
     // texel called it shadowed: a big flat ground seen from high up got a dark slab where it ran
-    // past that depth (games/crowd_demo's plane).
+    // past that depth (demos/crowd_demo's plane).
     float ref = min(projCoords.z, 0.99999) - 0.00025 / so.x;
     vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));
     // The taps stay inside this cascade's tile so none reads another cascade or view.
@@ -204,7 +204,7 @@ vec3 surfaceEmissive = vec3(0.0);
 
 // What a lit opaque surface writes as its alpha (ENG-F02): 2 + smoothness.
 // Translucent shaders, particles and the sky write 1 or less, so the
-// reflections pass (shaders/reflect.glsl) knows a reflecting surface by
+// reflections pass (engine/shaders/reflect.glsl) knows a reflecting surface by
 // alpha >= 2 and how sharp it is from the rest, with no extra target.
 float reflectionMark(float roughness) { return 2.0 + clamp(1.0 - roughness, 0.0, 1.0); }
 

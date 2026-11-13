@@ -1,5 +1,5 @@
 # clang-tidy checks for the engine's own code (docs/QUALITY.md "Static analysis").
-# Bug finders and slow code, no style rules. Third-party code (external/,
+# Bug finders and slow code, no style rules. Third-party code (third_party/,
 # _deps/) is never checked; every engine, game, tool and test source is,
 # with the headers next to it.
 #
@@ -28,5 +28,5 @@ Checks: >
   misc-definitions-in-headers,
   misc-misplaced-const
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*/(kk-engine[^/]*|engine)/(engine/(include|src)|games|tests|tools|benchmarks)/.*'
+HeaderFilterRegex: '.*/(kk-engine[^/]*|engine)/(engine/(include|src)|games|demos|tests|tools)/.*'
 FormatStyle: none

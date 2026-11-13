@@ -4,7 +4,7 @@
 The build itself uses -Wall -Wextra (with -Werror in CI). This adds the
 stricter clang warnings that catch real mistakes, runs them with
 -fsyntax-only over every file in compile_commands.json under engine/,
-games/, tools/, tests/ and benchmarks/ (never external/ or _deps/), and prints the
+games/, tools/, tests/ and tools/benchmarks/ (never third_party/ or _deps/), and prints the
 count per warning. Exit 1 when any is found, or when a file doesn't compile:
 a file that stops at an error is not checked, so it can't count as clean.
 
@@ -42,7 +42,7 @@ ERROR = re.compile(r"(/[^:]+):(\d+):(\d+): (?:fatal )?error: (.*)")
 
 
 def ours_file(path):
-    """A warning counts only in the engine's own code: not in external/, and not
+    """A warning counts only in the engine's own code: not in third_party/, and not
     in a FetchContent download (<build>/_deps/), which sits inside the repo when
     the build dir does (build-clang/ at the root). RmlUi, box2d, miniaudio and
     imgui headers are included with -I, so clang warns in them too."""

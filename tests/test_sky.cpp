@@ -191,7 +191,7 @@ TEST(Mood, EveryShippedMoodParsesAndUsesAFetchedSky) {
         EXPECT_FALSE(data.value("title", std::string()).empty()) << m.file << " has no title";
         if (data["sky"].contains("image")) {
             const std::string sky = data["sky"]["image"].get<std::string>();
-            EXPECT_TRUE(skies.count(sky)) << m.file << " uses sky '" << sky << "', which cmake/skies.cmake doesn't fetch";
+            EXPECT_TRUE(skies.count(sky)) << m.file << " uses sky '" << sky << "', which build-setup/cmake/skies.cmake doesn't fetch";
         }
     }
 }
@@ -276,7 +276,7 @@ TEST(Mood, SavingKeepsColoursAndFogShape) {
     fs::remove_all(dir);
 }
 
-// A living sky (shaders/sky.frag starTwinkle): stars flicker a few times a second, more through
+// A living sky (engine/shaders/sky.frag starTwinkle): stars flicker a few times a second, more through
 // the thick air near the horizon, and hold steady when twinkle is off.
 TEST(Sky, StarsTwinkleMoreNearTheHorizonAndStopWhenOff) {
     auto spread = [](float twinkle, float up) { // mean and standard deviation over ten seconds at 60 frames a second

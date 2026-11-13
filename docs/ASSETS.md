@@ -189,7 +189,7 @@ Two more tools turn the rest into our formats, one file per pack:
   texture path from the artist's machine, or none; Unity shows what the
   `.mat` says. `ModelLoadOptions::textureOverride` (asked for every
   material by name; a non-empty path wins over the file's) is how a game
-  uses it: games/unity_import_demo does.
+  uses it: demos/unity_import_demo does.
 - `<pack>/kke-effects.json` and `kke-effects-report.json`: every particle
   system in the pack's text prefabs rebuilt as `kke::ParticleLibrary`
   effects (docs/PARTICLE_EFFECTS.md), and for each one what every Unity
@@ -197,7 +197,7 @@ Two more tools turn the rest into our formats, one file per pack:
   spark, glow, flake, ring), not textures, so the look is close, not the
   same. Prefabs saved in Unity's binary format are not read yet.
 
-[games/unity_import_demo](../games/unity_import_demo/README.md) shows a
+[demos/unity_import_demo](../demos/unity_import_demo/README.md) shows a
 library unpacked this way: clips on their own skeleton and on our
 mannequin, every model, the animal packs roaming, and the effects.
 

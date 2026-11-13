@@ -10,7 +10,7 @@ namespace kke {
 
 namespace {
 
-// shaders/ray_trace.glsl's Rays block.
+// engine/shaders/ray_trace.glsl's Rays block.
 struct RayParams {
     glm::mat4 viewToWorld;
     glm::vec4 sunDirection; // w: the ray budget (none here)

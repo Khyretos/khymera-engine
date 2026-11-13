@@ -15,7 +15,7 @@ class TextInputContext;
 namespace kke::ui {
 
 // The game UI's font engine (docs/LOCALIZATION.md "Fonts"): RmlUi's HarfBuzz
-// engine (external/rmlui-harfbuzz), so Devanagari, Thai and the other scripts
+// engine (third_party/rmlui-harfbuzz), so Devanagari, Thai and the other scripts
 // that build syllables from several letters come out right, each run of a
 // string shaped with its own script's rules. Set it with
 // Rml::SetFontEngineInterface() before Rml::Initialise() and keep it alive

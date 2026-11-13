@@ -45,7 +45,7 @@ fits: there is no G-buffer to write into, and cut meshes cost CPU time per
 decal and don't follow moving things.
 
 KKE's decals are applied inside the shading instead (`applyDecals` in
-`shaders/pbr_common.glsl`, before each lit surface is lit). Each frame the
+`engine/shaders/pbr_common.glsl`, before each lit surface is lit). Each frame the
 decals' bounding spheres are listed per cell of the view, the same cells
 the many lights use (kke::ClusterLightPass, ENG-F08). Each pixel then
 walks only its cell's list: inside a decal's box and facing it, it mixes
@@ -62,7 +62,7 @@ the decal into its colour and roughness. So a decal:
 See-through surfaces (`DynamicMeshRenderer::drawTranslucent`: glass,
 jelly) take them too: what a decal lays on them (a bullet's crack in a
 pane) is lit as a matte surface and covers that much of the light the
-surface sends (shaders/translucent_light.frag). Where there are none it
+surface sends (engine/shaders/translucent_light.frag). Where there are none it
 costs one cell lookup.
 
 The texture is read with the pixel's own gradients (`textureGrad`), so it

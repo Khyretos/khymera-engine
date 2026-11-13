@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reads kke_benchmark results files (kke-benchmark-*.json) and compares them.
 
-    benchmarks/results.py FILE.json                 one machine: every demo, problems, hitches
-    benchmarks/results.py OLD.json NEW.json ...     side by side, change vs the first file
-    benchmarks/results.py --hitches FILE.json       every hitch with its cause and nearby log lines
+    tools/benchmarks/results.py FILE.json                 one machine: every demo, problems, hitches
+    tools/benchmarks/results.py OLD.json NEW.json ...     side by side, change vs the first file
+    tools/benchmarks/results.py --hitches FILE.json       every hitch with its cause and nearby log lines
 
 Several files from one machine (two engine versions) show performance
 gains or losses; files from different machines show which machines

@@ -10,14 +10,14 @@ Both indexes are made from the code itself, so they can't fall behind it.
 
 | file | what | kept in the repo? |
 |---|---|---|
-| `api/kke_lua_api.json` | every Lua table, function, hook and value type, with docs, examples and stable ids | yes; CI checks it is current |
-| `api/lua/*.lua` | the same as LuaCATS annotations (`---@meta`) for lua-language-server | yes |
+| `engine/api/kke_lua_api.json` | every Lua table, function, hook and value type, with docs, examples and stable ids | yes; CI checks it is current |
+| `engine/api/lua/*.lua` | the same as LuaCATS annotations (`---@meta`) for lua-language-server | yes |
 | `<build>/api/kke_cpp_api.json` | every public declaration under `engine/include/kke`, with docs from the comments | no: made from the headers (about 6 MB) |
 
 ## Lua: how it is made
 
 ```sh
-python3 tools/api_index/lua_index.py            # writes api/kke_lua_api.json and api/lua/*.lua
+python3 tools/api_index/lua_index.py            # writes engine/api/kke_lua_api.json and engine/api/lua/*.lua
 python3 tools/api_index/lua_index.py --check    # CI: fails when they are out of date or a doc is wrong
 python3 tools/api_index/lua_index.py --report   # documented, drafted and missing, per table
 python3 tools/api_index/lua_index.py --strict   # also fails on drafts (once every table is reviewed)
@@ -115,7 +115,7 @@ A table whose docs are still being written has `review: draft`. Draft entries ar
 
 ### lua-language-server
 
-`api/lua/` is a LuaCATS library. To use it in VS Code or Neovim, point lua-language-server at it:
+`engine/api/lua/` is a LuaCATS library. To use it in VS Code or Neovim, point lua-language-server at it:
 
 ```json
 { "workspace.library": ["<engine>/api/lua"], "runtime.version": "Lua 5.5" }
@@ -155,6 +155,6 @@ That index is for tooltips and the API browser. Real C++ autocomplete and diagno
 | highlighting and squiggles | `kke::LuaChecker::analyze` (docs/LUA_CHECK.md) |
 | C++ tooltips and API browser | `<build>/api/kke_cpp_api.json` |
 | C++ autocomplete and errors | clangd |
-| the Examples page, "see it in maze.lua" | `api/kke_examples.json` (`examples[]`, `byFunction`, `byTable`), made by `tools/api_index/examples_index.py`; the page is [EXAMPLES.md](EXAMPLES.md) |
+| the Examples page, "see it in maze.lua" | `engine/api/kke_examples.json` (`examples[]`, `byFunction`, `byTable`), made by `tools/api_index/examples_index.py`; the page is [EXAMPLES.md](EXAMPLES.md) |
 
 CI runs `lua_index.py --strict --check` and `examples_index.py --check` (the `api-docs` job), so the index can't fall behind the engine.

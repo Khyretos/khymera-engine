@@ -25,7 +25,7 @@ players, and online play where every machine flies the ball from the same
 hit. Start here for a sports game, any game with a ball, or any game
 where a soft body has to go exactly where the rules say.
 
-![The TV view of a CPU match: two players, the net, the fence, the next court](../../website/static/media/tennis.webp)
+![The TV view of a CPU match: two players, the net, the fence, the next court](../../docs/website/static/media/tennis.webp)
 
 Or pick **Sport center** in the menu: walk about all ten courts, step up
 to a free court's gate to play (someone else at the gate is your
@@ -549,7 +549,7 @@ sits between the stick and the shot buttons, or above them upright.
 ## Engine features it uses
 
 - FEMFX soft bodies and the steering calls (`PhysicsModule`, see the
-  [physics demo](../physics_demo/README.md))
+  [physics demo](../../demos/physics_demo/README.md))
 - Jolt characters and walls (`RigidBodyModule`)
 - The start menu (`LobbyModule`, [docs/LOBBY.md](../../docs/LOBBY.md))
 - Input with four players, rebinding and button glyphs
@@ -597,7 +597,7 @@ sits between the stick and the shot buttons, or above them upright.
 5. **Online, send what happened, not where things are.** A hit, a toss,
    the umpire's call: small events every machine applies the same way
    ([Net.cpp](Net.cpp)); only people's poses stream.
-6. **Read next:** [the physics demo](../physics_demo/README.md),
+6. **Read next:** [the physics demo](../../demos/physics_demo/README.md),
    [Climb Race](../climb_race/README.md) for more online play with local
    guests, [docs/LOBBY.md](../../docs/LOBBY.md).
 

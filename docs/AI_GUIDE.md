@@ -1,15 +1,15 @@
-# AI_GUIDE.md
+# docs/AI_GUIDE.md
 
 > **Helping someone make a game** (Lua, a new game folder, explaining)?
-> Start at [AGENTS.md](AGENTS.md) and its skills instead. This file is
+> Start at [AGENTS.md](../AGENTS.md) and its skills instead. This file is
 > for changing the engine itself.
 
 This file exists so that **any** AI model — not just the one that wrote
 this codebase — can pick up Kreative Kompas Engine and start contributing
 correctly without re-deriving its architecture from scratch. If you are an
 AI agent (Claude, a fork of this project's model, or anything else) reading
-this to orient yourself: start here, then check `ROADMAP.md` (what
-actually works right now, by system), `BUGS.md` (specific defects
+this to orient yourself: start here, then check `docs/ROADMAP.md` (what
+actually works right now, by system), `docs/BUGS.md` (specific defects
 already found, before you go looking for new ones or re-find an old one),
 and `docs/HARDWARE_TESTS.md` (what's waiting on, or has come back from, real
 hardware),
@@ -25,7 +25,7 @@ accessibility (non-programmers scripting games, programmers writing C++
 modules, teams doing both) while staying fully open-source and close to
 the hardware. It is built iteratively, in small verified slices, across
 many sessions — there is no expectation this is "finished" at any point
-you read this; check `ROADMAP.md` for current state.
+you read this; check `docs/ROADMAP.md` for current state.
 
 ## Non-negotiable rules for working on this codebase
 
@@ -80,20 +80,20 @@ you read this; check `ROADMAP.md` for current state.
    docs/HISTORY.md for what's already vetted). This is a hard constraint, not
    a preference, because of the Roblox-marketplace-like ambition — a
    closed dependency anywhere would compromise that.
-5. **Check `BUGS.md` and `ROADMAP.md` before starting work, and update
+5. **Check `docs/BUGS.md` and `docs/ROADMAP.md` before starting work, and update
    both as part of the change, not as an afterthought.** Before
-   debugging anything, search `BUGS.md` for the symptom, the file, or
+   debugging anything, search `docs/BUGS.md` for the symptom, the file, or
    the general area — a fix that already landed in one module has a
    real history of resurfacing as a "new" bug in a sibling module
    because nothing pointed back to the original. Before claiming a
    system works or starting work on one, check its row in
-   `ROADMAP.md`. When you fix a bug, add or update its row in
-   `BUGS.md` in the same session, with enough in "Root cause" and
+   `docs/ROADMAP.md`. When you fix a bug, add or update its row in
+   `docs/BUGS.md` in the same session, with enough in "Root cause" and
    "Fix" that someone hitting a similar symptom elsewhere can
    recognize the same pattern without re-deriving it. When a system's
-   status genuinely changes, update its row in `ROADMAP.md`. Treat
+   status genuinely changes, update its row in `docs/ROADMAP.md`. Treat
    leaving either file stale as a bug in your work, not a
-   documentation nice-to-have — see `BUGS.md`'s own intro for a real,
+   documentation nice-to-have — see `docs/BUGS.md`'s own intro for a real,
    concrete example of what letting this slide costs (a fix
    rediscovered as a "new" bug in a different module, and a README
    section that confidently claimed two different things that had

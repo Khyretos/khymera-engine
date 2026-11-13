@@ -1,13 +1,12 @@
-# Only what website/Dockerfile needs goes into the build context (the build
+# Only what docs/website/Dockerfile needs goes into the build context (the build
 # trees and fetched dependencies are gigabytes). The cross-build images in
-# docker/ use that folder as their context, so this doesn't affect them.
+# build-setup/docker/ use that folder as their context, so this doesn't affect them.
 *
-!website/
+!docs/website/
 !docs/
-!mkdocs.yml
 !tools/docs_site/
 !engine/src/
 !games/
-!skills/
+!demos/
 !AGENTS.md
 **/__pycache__

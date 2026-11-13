@@ -1,4 +1,4 @@
-# Runs kke_benchmark (every demo in benchmarks/suite.yaml, each in its own
+# Runs kke_benchmark (every demo in tools/benchmarks/suite.yaml, each in its own
 # process) in the Windows test VM. Games need the signed-in desktop, which
 # an SSH session doesn't have, so tools/vm/kke_vm.py calls this with -Start
 # over SSH: that registers it as a scheduled task on the desktop session and

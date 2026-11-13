@@ -84,7 +84,7 @@
     {
       "name": "android-arm64",
       "displayName": "Hardware: Android (arm64-v8a)",
-      "description": "Every game as an arm64 library for Android 9+, with the NDK in $ANDROID_NDK_HOME; android/build_apk.py then makes the APK (docs/ANDROID.md), or 'docker compose run --rm android' does both. FEMFX is on: its x86 SIMD runs on NEON through SIMDe (external/simde/KKE_VENDORED.md), so tennis and the physics demo build too; the android target is picked at runtime.",
+      "description": "Every game as an arm64 library for Android 9+, with the NDK in $ANDROID_NDK_HOME; build-setup/android/build_apk.py then makes the APK (docs/ANDROID.md), or 'docker compose -f build-setup/docker-compose.yml run --rm android' does both. FEMFX is on: its x86 SIMD runs on NEON through SIMDe (external/simde/KKE_VENDORED.md), so tennis and the physics demo build too; the android target is picked at runtime.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-android-arm64",
       "toolchainFile": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
@@ -102,7 +102,7 @@
       "name": "android-arm64-store",
       "inherits": "android-arm64",
       "displayName": "Hardware: Android store build (arm64-v8a, shipping)",
-      "description": "The android-arm64 build with KKE_SHIPPING on (no developer tools, docs/ANTI_CHEAT.md), for a Google Play bundle: android/build_apk.py --store --game NAME (docs/ANDROID.md \"Store builds\").",
+      "description": "The android-arm64 build with KKE_SHIPPING on (no developer tools, docs/ANTI_CHEAT.md), for a Google Play bundle: build-setup/android/build_apk.py --store --game NAME (docs/ANDROID.md \"Store builds\").",
       "binaryDir": "${sourceDir}/build-android-arm64-store",
       "cacheVariables": {
         "KKE_SHIPPING": "ON"

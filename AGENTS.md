@@ -11,11 +11,11 @@ Read the one that fits before you answer; you rarely need more than one.
 
 | The person wants to... | Read |
 |---|---|
-| start a new game, or grow one into a whole game | [skills/make-a-game](skills/make-a-game/SKILL.md) |
-| write or fix a script: levels, controls, enemies, rules, UI, saving | [skills/lua-scripting](skills/lua-scripting/SKILL.md) |
-| understand something, or learn ("how does...", "what is...") | [skills/explain-kke](skills/explain-kke/SKILL.md) |
-| test a change, or find out why something doesn't work | [skills/check-and-debug](skills/check-and-debug/SKILL.md) |
-| write C++: a new game module, new Lua functions, engine work | [skills/cpp-module](skills/cpp-module/SKILL.md) |
+| start a new game, or grow one into a whole game | [docs/skills/make-a-game](docs/skills/make-a-game/SKILL.md) |
+| write or fix a script: levels, controls, enemies, rules, UI, saving | [docs/skills/lua-scripting](docs/skills/lua-scripting/SKILL.md) |
+| understand something, or learn ("how does...", "what is...") | [docs/skills/explain-kke](docs/skills/explain-kke/SKILL.md) |
+| test a change, or find out why something doesn't work | [docs/skills/check-and-debug](docs/skills/check-and-debug/SKILL.md) |
+| write C++: a new game module, new Lua functions, engine work | [docs/skills/cpp-module](docs/skills/cpp-module/SKILL.md) |
 
 Small context window? Load only the skill you need: each works alone.
 Large one? <https://khyretos.github.io/kk-engine/llms-full.txt> is the
@@ -57,7 +57,7 @@ OUT_DIR` writes it locally).
 | `docs/ASSETS.md` | Asset folders, naming, which packs each game needs (`kke_assets`) |
 | `docs/TOOLS.md` | How to use the kke_ command-line tools |
 | `tools/check_game` | Runs a game headless and reports script errors |
-| `engine/` | The engine (C++20, Vulkan). See [AI_GUIDE.md](AI_GUIDE.md) before changing it |
+| `engine/` | The engine (C++20, Vulkan). See [docs/AI_GUIDE.md](docs/AI_GUIDE.md) before changing it |
 
-Changing the engine itself (not a game)? [AI_GUIDE.md](AI_GUIDE.md) has
+Changing the engine itself (not a game)? [docs/AI_GUIDE.md](docs/AI_GUIDE.md) has
 the architecture and the contributor rules; read it too.

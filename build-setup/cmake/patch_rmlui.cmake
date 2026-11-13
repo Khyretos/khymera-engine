@@ -2,7 +2,7 @@
 # RmlUi block in the top-level CMakeLists.txt). Idempotent: running it on an
 # already-patched tree changes nothing.
 #
-#   cmake -DRMLUI_SOURCE_DIR=<dir> -P cmake/patch_rmlui.cmake
+#   cmake -DRMLUI_SOURCE_DIR=<dir> -P build-setup/cmake/patch_rmlui.cmake
 #
 # Fix: a `data-for` element and the data views on its own attributes
 # (data-class-*, data-style-*, data-attr-*, ...) sit at the same tree depth,

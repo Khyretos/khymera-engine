@@ -129,7 +129,7 @@ jobs:
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
-            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
+            -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
@@ -188,8 +188,8 @@ jobs:
       - name: APKs
         run: |
           set -o pipefail
-          python3 android/build_apk.py --build build-android-x86_64 --out dist/kke-demos-android-x86_64.apk 2>&1 | tee apk.log
-          python3 android/build_apk.py --build build-android-x86_64 --benchmark --out dist/kke-benchmark-android-x86_64.apk 2>&1 | tee -a apk.log
+          python3 build-setup/android/build_apk.py --build build-android-x86_64 --out dist/kke-demos-android-x86_64.apk 2>&1 | tee apk.log
+          python3 build-setup/android/build_apk.py --build build-android-x86_64 --benchmark --out dist/kke-benchmark-android-x86_64.apk 2>&1 | tee -a apk.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log apk.log

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Makes, or checks, the Google Play upload key (docs/ANDROID.md "Store builds").
 
-    python3 android/upload_key.py            make it, once
-    python3 android/upload_key.py --check    is it there, and readable only by you?
+    python3 build-setup/android/upload_key.py            make it, once
+    python3 build-setup/android/upload_key.py --check    is it there, and readable only by you?
 
 The key lives outside the repository, in one documented place:
 
     ~/.config/kk-engine/android/upload.keystore            the key (PKCS12)
     ~/.config/kk-engine/android/upload.keystore.password   its password (chmod 600)
 
-($XDG_CONFIG_HOME instead of ~/.config when it is set.) android/build_apk.py
+($XDG_CONFIG_HOME instead of ~/.config when it is set.) build-setup/android/build_apk.py
 --store finds both there. The password is made at random and written only to
 that file: it is never printed, never put on a command line (keytool reads
 it from the environment) and never committed. Back both files up somewhere
@@ -65,7 +65,7 @@ def main():
 
     if args.check or keystore.exists():
         if not keystore.is_file() or not password_file.is_file():
-            die(f"no upload key at {keystore} (and {password_file}): run python3 android/upload_key.py")
+            die(f"no upload key at {keystore} (and {password_file}): run python3 build-setup/android/upload_key.py")
         for p in (keystore, password_file):
             if not private(p):
                 die(f"{p} can be read by other users: chmod 600 it")

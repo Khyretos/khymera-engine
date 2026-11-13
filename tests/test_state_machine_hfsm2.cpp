@@ -1,5 +1,5 @@
 // One machine through both state machines the engine has: kke::fsm (built
-// from data, kke/StateMachine.h) and HFSM2 (compile time, external/hfsm2).
+// from data, kke/StateMachine.h) and HFSM2 (compile time, third_party/hfsm2).
 // They must agree on which states are active after every event. This file
 // is also the example of using HFSM2 from engine or game C++.
 #include "kke/StateMachine.h"

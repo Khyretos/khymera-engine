@@ -21,7 +21,7 @@ namespace kke {
 
 namespace {
 
-// shaders/hair_common.glsl's HairGpu (std430).
+// engine/shaders/hair_common.glsl's HairGpu (std430).
 struct HairGpu {
     uint32_t guide, other, phaseBits, other2;
     glm::vec4 offset; // xyz, w = both blends (packUnorm2x16 bits)
@@ -30,7 +30,7 @@ struct HairGpu {
 };
 static_assert(sizeof(HairGpu) == 64);
 
-// shaders/hair_common.glsl's Frame, before the guide points.
+// engine/shaders/hair_common.glsl's Frame, before the guide points.
 struct FrameHeader {
     glm::mat4 head;
     glm::vec4 counts, shape, rootColor, tipColor, look, coil, headSphere;

@@ -13,7 +13,7 @@ class VulkanDevice;
 // The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md
 // #45): the 27-cell queries that cost about half of a kke::ParticleFluid
 // step on the CPU, done by one GPU thread per particle
-// (shaders/fluid_neighbours.comp). It runs on a queue of its own beside
+// (engine/shaders/fluid_neighbours.comp). It runs on a queue of its own beside
 // the frame, so the step waits only for the search.
 //
 //     fluid.setNeighbourSearch(kke::FluidGpu::create(app.device()));

@@ -241,7 +241,7 @@ None: shapes and the `studio` mood only.
 
 ## Make a game like this
 
-1. **Copy the folder.** `cp -r games/cloth_demo games/my_game`, rename the
+1. **Copy the folder.** `cp -r demos/cloth_demo games/my_game`, rename the
    target and namespace, and add `add_subdirectory(games/my_game)` inside
    an `if(KKE_ENABLE_JOLT)` block in the root `CMakeLists.txt`.
 2. **Give your character a cape or hair.** A cape: copy `buildCape`

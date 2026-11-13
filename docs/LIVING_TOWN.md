@@ -6,7 +6,7 @@ have a job with hours, and every day each one has a plan made from who they
 are. LifeSim keeps the clock and says where each person goes; the crowd's
 walkers (`kke::CrowdTown`, [BIG_CROWDS.md](BIG_CROWDS.md)) do the walking.
 
-The demo is `games/crowd_demo` (its README, "Life"): the POLYGON City town
+The demo is `demos/crowd_demo` (its README, "Life"): the POLYGON City town
 with 3,000 people. The plan for the later phases (needs, shops with stock
 and prices, friends and families, events, an optional narrator, wildlife on
 the island) is in the research report
@@ -73,7 +73,7 @@ life.jumpTo(17.25f, town);     // skip ahead: everyone where their plan says
 ```
 
 The demo's town is turned into places and jobs in
-`games/crowd_demo/TownLife.cpp`: one table of opening hours and jobs per kind
+`demos/crowd_demo/TownLife.cpp`: one table of opening hours and jobs per kind
 of place, easy to change.
 
 ## In the demo
@@ -102,7 +102,7 @@ another room (hidden as before). People move from the couch to bed without
 leaving, keep the same bed every night, and a save brings them back to
 their spots.
 
-The crowd demo furnishes (games/crowd_demo/Interiors.h):
+The crowd demo furnishes (demos/crowd_demo/Interiors.h):
 
 - **The five cottages** on the edge (POLYGON Farm farmhouses): a double
   and a single bed, a wardrobe, the kitchen, the couch (and the fireplace
@@ -127,7 +127,7 @@ when a body has it.
 ## What it costs
 
 Measured in the cloud (one run of a whole day, 3,000 people, x30, 30 ticks
-a second, 4 threads; see the table in games/crowd_demo/README.md): LifeSim's
+a second, 4 threads; see the table in demos/crowd_demo/README.md): LifeSim's
 part of a tick is a small fraction of the town's walking, and indoors people
 cost nothing on the GPU. Real-GPU numbers come from soucouyant.
 

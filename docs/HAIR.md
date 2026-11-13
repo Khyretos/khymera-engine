@@ -5,7 +5,7 @@ over the shoulders, and never go into the head. A few hundred **guide
 strands** per head are simulated; thousands of **drawn hairs** follow them,
 built on the GPU. The API is in [`kke/Hair.h`](../engine/include/kke/Hair.h),
 `RigidWorld::addHair` and [`kke/HairRenderer.h`](../engine/include/kke/HairRenderer.h).
-The demo is the Hair scene of [games/cloth_demo](../games/cloth_demo/README.md):
+The demo is the Hair scene of [demos/cloth_demo](../demos/cloth_demo/README.md):
 a hairdresser's catalog of every hair type, 1A to 4C, and hairstyles
 from an afro and bantu knots to box braids, cornrows and locs.
 
@@ -210,7 +210,7 @@ highlight's shift along the hair).
 
 `HairRenderer` uploads only the guide points each frame (for 160 guides,
 about 40 KB). Once a frame, a compute pass (`compute(cmd)`,
-`shaders/hair_points.comp`, `hair_common.glsl`) builds every drawn hair's
+`engine/shaders/hair_points.comp`, `hair_common.glsl`) builds every drawn hair's
 points from its guide and up to two neighbouring guides, weighted by how
 near their roots are to where the hair grows (`HairStyle::guidesPerHair`,
 1..3; Chai, Zheng and Zhou 2016 skin drawn hairs to several guides the

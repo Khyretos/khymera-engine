@@ -7,7 +7,7 @@ namespace kke {
 // Contact shadows (ENG-F16): a short march towards the sun through the
 // frame's depth, for the small shadows the shadow map is too coarse to
 // draw: where a foot meets the floor, a cup stands on a table, a crate
-// leans on a wall. After the frame a compute pass (shaders/
+// leans on a wall. After the frame a compute pass (engine/shaders/
 // contact_shadows.glsl, ContactShadowPass) writes how lit each pixel is;
 // the next frame's lit shaders multiply the sun's shadow with it,
 // reprojected (as the shadow rays are). Any GPU: no ray tracing needed.

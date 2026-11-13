@@ -1,7 +1,7 @@
 # Android (arm64-v8a) build environment for KKE: NDK r29, the SDK's
 # command-line tools (build-tools 35, platform 35), a JDK, CMake.
-# `docker compose run --rm android` builds the engine and every game, then
-# packs them into dist/android/kke-demos.apk (android/build_apk.py,
+# `docker compose -f build-setup/docker-compose.yml run --rm android` builds the engine and every game, then
+# packs them into dist/android/kke-demos.apk (build-setup/android/build_apk.py,
 # docs/ANDROID.md). FEMFX stays off on ARM until its SIMDe port.
 FROM ubuntu:24.04
 
@@ -23,7 +23,7 @@ RUN curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandl
     && yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null \
     && $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
-# bundletool (Apache-2.0): Google Play bundles, android/build_apk.py --store.
+# bundletool (Apache-2.0): Google Play bundles, build-setup/android/build_apk.py --store.
 # renovate: datasource=github-releases depName=google/bundletool
 ARG BUNDLETOOL_VERSION=1.18.3
 RUN mkdir -p /opt/bundletool && curl -fsSL -o /opt/bundletool/bundletool-all-${BUNDLETOOL_VERSION}.jar \
@@ -31,5 +31,5 @@ RUN mkdir -p /opt/bundletool && curl -fsSL -o /opt/bundletool/bundletool-all-${B
     && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  /opt/bundletool/bundletool-all-${BUNDLETOOL_VERSION}.jar" | sha256sum -c -
 
 WORKDIR /src
-ENTRYPOINT ["/src/docker/build.sh"]
+ENTRYPOINT ["/src/build-setup/docker/build.sh"]
 CMD ["android"]

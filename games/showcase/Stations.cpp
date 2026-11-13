@@ -1,4 +1,4 @@
-// kke_demo's stations (ACTION_PLAN.md 1.4, issue #12). The lava basin
+// kke_demo's stations (docs/ACTION_PLAN.md 1.4, issue #12). The lava basin
 // (LavaStation) and the pool: Jolt
 // bodies float in a walled basin with kke::boxBuoyancy (Archimedes at
 // sample points), on small Gerstner waves drawn by kke::OceanRenderer, the

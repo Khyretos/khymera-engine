@@ -204,7 +204,7 @@ struct ParallaxLayer {
     glm::vec2 positionFor(const glm::vec2& camera) const { return offset + camera * (1.0f - factor); }
 };
 
-// A point light in 2D (lit sprites take it per pixel in shaders/sprite2d.frag):
+// A point light in 2D (lit sprites take it per pixel in engine/shaders/sprite2d.frag):
 // falls off smoothly to nothing at `radius`.
 struct Light2D {
     glm::vec2 position{0.0f};
@@ -230,7 +230,7 @@ struct Light2D {
 // the light's radius. A point is lit when it is no farther than that (plus
 // the light's shadowDepth), blended between the two nearest directions for
 // a soft edge. Occluders are line segments: the outlines of solid tiles,
-// rigid bodies and twod.occluder shapes. shaders/sprite2d.frag samples the
+// rigid bodies and twod.occluder shapes. engine/shaders/sprite2d.frag samples the
 // same table; visibility() is its CPU mirror.
 struct ShadowMap2D {
     static constexpr int kBins = 512;

@@ -9,7 +9,7 @@ namespace {
 
 using Kind = ParticleSim::Kind;
 
-// The four waves (shaders/effect_step.comp's kWaves): a unit direction, the
+// The four waves (engine/shaders/effect_step.comp's kWaves): a unit direction, the
 // vector its curl turns around, and how fast it travels (per second).
 struct Wave {
     glm::vec3 k, a;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds KKE for one platform inside its container (see docker-compose.yml).
+# Builds KKE for one platform inside its container (see build-setup/docker-compose.yml).
 #   build.sh linux    -> dist/linux    (all games, tools, tests; tests are run unless RUN_TESTS=0)
 #   build.sh windows  -> dist/windows  (cross-compiled with MinGW-w64)
 #   build.sh android  -> dist/android  (kke-demos.apk, kke-benchmark.apk; arm64-v8a)
@@ -42,7 +42,7 @@ windows)
 	# KKE_BUILD_TYPE / KKE_VERSION_NAME: bake_with_art.sh --windows makes
 	# a Release build named like the Linux one it packages alongside.
 	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE="${KKE_BUILD_TYPE:-RelWithDebInfo}" -DKKE_ENABLE_FEMFX=ON -DKKE_ENABLE_VALIDATION="$validation" \
-		-DCMAKE_TOOLCHAIN_FILE="$src/cmake/toolchains/mingw-w64-x86_64.cmake" \
+		-DCMAKE_TOOLCHAIN_FILE="$src/build-setup/cmake/toolchains/mingw-w64-x86_64.cmake" \
 		${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"
 	cmake --build "$bld" -j "$jobs"
 	wine="$(command -v wine || command -v wine64 || true)"
@@ -53,7 +53,7 @@ windows)
 	;;
 android)
 	# The android-arm64 preset's settings (FEMFX on NEON through SIMDe,
-	# external/simde), then the APK (docs/ANDROID.md).
+	# third_party/simde), then the APK (docs/ANDROID.md).
 	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_FEMFX=ON \
 		-DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
 		-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
@@ -65,8 +65,8 @@ android)
 		apk_args=(--cooked "$KKE_COOKED")
 		suffix="-with-art"
 	fi
-	python3 "$src/android/build_apk.py" --build "$bld" "${apk_args[@]}" --out "$out/kke-demos$suffix.apk"
-	python3 "$src/android/build_apk.py" --build "$bld" --benchmark "${apk_args[@]}" --out "$out/kke-benchmark$suffix.apk"
+	python3 "$src/build-setup/android/build_apk.py" --build "$bld" "${apk_args[@]}" --out "$out/kke-demos$suffix.apk"
+	python3 "$src/build-setup/android/build_apk.py" --build "$bld" --benchmark "${apk_args[@]}" --out "$out/kke-benchmark$suffix.apk"
 	;;
 *)
 	echo "unknown platform '$platform' (linux | windows | android)" >&2

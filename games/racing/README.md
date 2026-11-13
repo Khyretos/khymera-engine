@@ -27,7 +27,7 @@ wrecked engine. With the Synty **POLYGON Street Racer** pack the cars,
 paint jobs and trackside props are Synty's; without it every car is a
 coloured block of the right size, and the game plays the same.
 
-![The grid in the start menu](../../website/static/media/racing-lobby.webp)
+![The grid in the start menu](../../docs/website/static/media/racing-lobby.webp)
 
 ## Run it
 

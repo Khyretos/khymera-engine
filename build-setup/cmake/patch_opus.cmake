@@ -2,7 +2,7 @@
 # Opus block in the top-level CMakeLists.txt). Idempotent: running it on an
 # already-patched tree changes nothing.
 #
-#   cmake -DOPUS_SOURCE_DIR=<dir> -P cmake/patch_opus.cmake
+#   cmake -DOPUS_SOURCE_DIR=<dir> -P build-setup/cmake/patch_opus.cmake
 #
 # Fix: GCC 16 in Release (-O3) warned -Wstringop-overflow twice in silk/decode_indices.c
 # ("writing 1 byte into a region of size 0") because it cannot see that psDec->nb_subfr

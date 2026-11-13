@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Entry point of the benchmark image (benchmarks/docker/compose.yml).
+# Entry point of the benchmark image (tools/benchmarks/docker/compose.yml).
 #
 #   run.sh build   configure + build a Release tree in /src/build-bench
 #   run.sh run     run kke_bench and the stress test with this container's

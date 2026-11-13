@@ -35,7 +35,7 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 
 ## Strict warnings
 
-`tools/quality/strict_warnings.py` compiles every engine, game, tool, test and benchmark source with the warnings below on top of the build's own, and counts what they find (never in `external/` or `_deps/`). It needs a clang build directory with `compile_commands.json`.
+`tools/quality/strict_warnings.py` compiles every engine, game, tool, test and benchmark source with the warnings below on top of the build's own, and counts what they find (never in `third_party/` or `_deps/`). It needs a clang build directory with `compile_commands.json`.
 
 `-Wshadow`, `-Wshadow-uncaptured-local`, `-Wshadow-field-in-constructor`, `-Wimplicit-fallthrough`, `-Woverloaded-virtual`, `-Wnon-virtual-dtor`, `-Wsuggest-override`, `-Wformat=2`, `-Wnull-dereference`, `-Wextra-semi`, `-Wunreachable-code`, `-Wcast-qual`, `-Wrange-loop-analysis`, `-Wloop-analysis`, `-Wcomma`, `-Wconditional-uninitialized`, `-Wsometimes-uninitialized`, `-Wdeprecated`, `-Wmissing-noreturn`, `-Wunused-lambda-capture`, and the conversions: `-Wconversion`, `-Wsign-conversion`, `-Wdouble-promotion`, `-Wold-style-cast`.
 
@@ -70,7 +70,7 @@ Every check is on except one: `bugprone-easily-swappable-parameters`, which flag
 | an enum the size of an `int` | `enum class X : uint8_t` |
 | `class Texture;` in RmlUi's Types.h next to `kke::Texture` | include `<RmlUi/Core/Texture.h>` in the header that includes RmlUi |
 
-Third-party code is never checked (the `HeaderFilterRegex` and the file list leave out `external/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
+Third-party code is never checked (the `HeaderFilterRegex` and the file list leave out `third_party/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
 
 ```sh
 run-clang-tidy-18 -p build -j 8 -quiet -clang-tidy-binary clang-tidy-18 "$PWD/(engine/src|games|tests|tools|benchmarks)/.*\.cpp$"
@@ -93,6 +93,6 @@ VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT bui
 ## What the editor takes from these
 
 - The Problems panel: `kke::Diagnostic` from the Lua checker, the node-graph checks and the script VM (kke/Diagnostic.h).
-- Autocomplete, hover and signature help: `api/kke_lua_api.json`, and clangd for C++.
-- The Examples page: `api/kke_examples.json`.
+- Autocomplete, hover and signature help: `engine/api/kke_lua_api.json`, and clangd for C++.
+- The Examples page: `engine/api/kke_examples.json`.
 - The coverage view: `build-cov/coverage/files.csv` (lines, functions and branches per file).

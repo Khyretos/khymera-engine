@@ -18,7 +18,7 @@ foreach(f ${GAME_SCRIPT_FILES})
     get_filename_component(fname ${f} NAME)
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/scripts/${fname})
 endforeach()
-# The game's own models, scenes and moods (models/, scenes/ and moods/, any
+# The game's own models, scenes and moods (models/, assets/scenes/ and moods/, any
 # subfolders): models.load, scene.load and mood.set find them by name, and
 # the F4 scene editor and the live editor (F2) save into them here while
 # you develop. Copied next to the executable like the scripts.
@@ -32,5 +32,5 @@ foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColo
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag)
-    engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()

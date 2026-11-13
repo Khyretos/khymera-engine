@@ -1,7 +1,7 @@
 // What see-through surfaces show behind them (ENG-F02 part 4,
 // kke::BehindPass): the scene drawn so far, copied before the translucent
 // draws, with the distance from the camera to each pixel's surface in alpha
-// (0 = sky). shaders/translucent_refract.frag reads it at the refracted spot.
+// (0 = sky). engine/shaders/translucent_refract.frag reads it at the refracted spot.
 // #include after #version and the DEPTH_MS define.
 layout(local_size_x = 8, local_size_y = 8) in;
 

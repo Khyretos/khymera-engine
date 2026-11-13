@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Ranks the engine's systems by what they cost a frame, over many demos.
 
-    benchmarks/rank_systems.py RESULTS... [--budget-ms 16.7] [--top 5] [--out PROFILE.md]
+    tools/benchmarks/rank_systems.py RESULTS... [--budget-ms 16.7] [--top 5] [--out PROFILE.md]
 
 RESULTS are kke_benchmark results files (kke-benchmark-*.json, one or many
 demos each) or single-game reports (KKE_BENCHMARK=<s> ./game writes one).
-Folders are searched for both. benchmarks/profile.sh makes them one demo at
+Folders are searched for both. tools/benchmarks/profile.sh makes them one demo at
 a time (docs/PROFILING.md "Ranking the systems").
 
 What a "system" is:

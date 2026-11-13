@@ -27,7 +27,7 @@ void packSkinData(const std::vector<glm::mat4>& skin, const std::vector<SkinJigg
     }
 }
 
-// skinPackedVertex: shaders/skin.comp line for line (keep the two in step): skinVertex's
+// skinPackedVertex: engine/shaders/skin.comp line for line (keep the two in step): skinVertex's
 // weighted sum of skin matrices, then the jiggle zones summed at the skinned position.
 void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPush& pc, uint32_t v, float* out) {
     const glm::vec4* b = bind + static_cast<size_t>(v) * kSkinBindVec4s;

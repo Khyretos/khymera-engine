@@ -91,4 +91,4 @@ auto fire = m_library->start("campfire", { camp });                 // keeps bur
 | [ParticlesDemoModule.h](ParticlesDemoModule.h) / [.cpp](ParticlesDemoModule.cpp) | the gallery |
 | [game.json](game.json) | the marketplace entry |
 | `engine/include/kke/ParticleEffects.h`, `ParticleLibrary.h` | the engine pieces |
-| `shaders/effect*.vert/frag` | how each kind is drawn |
+| `engine/shaders/effect*.vert/frag` | how each kind is drawn |

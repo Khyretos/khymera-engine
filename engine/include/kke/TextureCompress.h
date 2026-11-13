@@ -8,7 +8,7 @@
 namespace kke {
 
 // BC7 block compression (ENG-F60), with bc7enc (MIT / public domain,
-// external/bc7enc): 8 bits a texel instead of RGBA8's 32, sampled by the
+// third_party/bc7enc): 8 bits a texel instead of RGBA8's 32, sampled by the
 // GPU as it is, colour and alpha alike. Cooked offline by kke_texcook;
 // the decoder is the fallback on a GPU without BC formats.
 
@@ -23,7 +23,7 @@ void decodeBc7(const uint8_t* blocks, uint32_t width, uint32_t height, uint8_t* 
 // An image as kke::Texture would make it (buildMipChainRgba8: the same
 // mips and cutout fix), every level BC7: what kke_texcook writes.
 ktx2::Image cookBc7(const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, unsigned threads = 0);
-// ASTC (ENG-F60), with Arm's astc-encoder (Apache-2.0, external/astcenc):
+// ASTC (ENG-F60), with Arm's astc-encoder (Apache-2.0, third_party/astcenc):
 // the format phones sample natively (and most lack BC7). `block` 4 (4x4,
 // 8 bits a texel, near BC7's quality) or 6 (6x6, 3.56 bits: half the size,
 // softer). Same layout rules as encodeBc7. `quality` 0..100 (astcenc's

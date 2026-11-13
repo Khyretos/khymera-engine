@@ -43,8 +43,8 @@ running on a single-core minimum spec.
 | **Content** | `game.json` manifests, a marketplace index, level save/load, an asset catalog for Synty-style packs |
 
 What is solid, partial or not started yet, system by system:
-**[ROADMAP.md](ROADMAP.md)**. Known defects and their fixes:
-**[BUGS.md](BUGS.md)**.
+**[docs/ROADMAP.md](docs/ROADMAP.md)**. Known defects and their fixes:
+**[docs/BUGS.md](docs/BUGS.md)**.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ every platform. Run demos from `build/bin/`: shaders, fonts and each game's
 | `everything-release` | `everything`, optimized (`RelWithDebInfo`) in `build-release/`; use this to judge performance |
 
 Windows (MinGW cross build) and Android builds run in Docker
-(`docker compose run --rm windows`); macOS and MSVC builds run on GitHub
+(`docker compose -f build-setup/docker-compose.yml run --rm windows`); macOS and MSVC builds run on GitHub
 Actions. Platforms, hardware targets and consoles: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ## Demos
@@ -158,15 +158,15 @@ example per system; Lua scripting is covered in
 | Document | Contents |
 |---|---|
 | [Docs site](https://khyretos.github.io/kk-engine/) | Getting started, tutorials, the cookbook, guides and the Lua API reference, searchable |
-| [ROADMAP.md](ROADMAP.md) | Current state of every system and the next gap in each |
-| [BUGS.md](BUGS.md) | Every defect found, its cause and fix |
-| [ACTION_PLAN.md](ACTION_PLAN.md) | Everything asked for, in priority order |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Current state of every system and the next gap in each |
+| [docs/BUGS.md](docs/BUGS.md) | Every defect found, its cause and fix |
+| [docs/ACTION_PLAN.md](docs/ACTION_PLAN.md) | Everything asked for, in priority order |
 | [docs/BUILDING.md](docs/BUILDING.md) | Full build guide, system packages, troubleshooting |
 | [docs/](docs/README.md) | Design notes per system: audio, input, movement, networking, scripting, optimization, scaling and more |
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | Every third-party library, tool and asset, its licence and what it asks of your game |
 | [docs/HISTORY.md](docs/HISTORY.md) | The development log: how each system was built and verified |
 | [AGENTS.md](AGENTS.md) | For AI assistants helping you make a game: skills any model can follow ([how to use them](https://khyretos.github.io/kk-engine/AI_ASSISTANTS/)) |
-| [AI_GUIDE.md](AI_GUIDE.md) | Rules for AI agents working on the engine itself |
+| [docs/AI_GUIDE.md](docs/AI_GUIDE.md) | Rules for AI agents working on the engine itself |
 
 ## Tests and CI
 
@@ -183,9 +183,9 @@ tracks the numbers over time ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
 ## Contributing
 
 Issues, pull requests and questions are welcome: start with
-[CONTRIBUTING.md](CONTRIBUTING.md). Everyone follows the
-[Code of Conduct](CODE_OF_CONDUCT.md); security problems go through
-[SECURITY.md](SECURITY.md).
+[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Everyone follows the
+[Code of Conduct](docs/CODE_OF_CONDUCT.md); security problems go through
+[docs/SECURITY.md](docs/SECURITY.md).
 
 ## Support
 

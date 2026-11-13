@@ -9,7 +9,7 @@
 namespace kke {
 
 // Software ray tracing (ENG-F86): what kke::RayScene builds on the CPU when
-// the GPU has no ray query, for the compute shaders in shaders/sw_rays.glsl
+// the GPU has no ray query, for the compute shaders in engine/shaders/sw_rays.glsl
 // to trace. Each function here has the shader's own loop as a CPU twin, so
 // the layouts are tested without a GPU (tests/test_software_bvh.cpp).
 
@@ -31,7 +31,7 @@ bool compressedBvhOccluded(const CompressedBvh& bvh, const glm::vec3& origin, co
 
 // Triangles that move (a skinned character): a binary BVH built once from
 // one pose, whose boxes the GPU refits every frame from the vertices as
-// they are then (shaders/sw_refit.comp), level by level from the leaves.
+// they are then (engine/shaders/sw_refit.comp), level by level from the leaves.
 // The tree's shape stays, so it gets looser as the pose drifts from the
 // one it was built from; the hit test stays exact.
 struct RefitBvh {

@@ -6,7 +6,7 @@ without a single walk clip, heads that turn toward what they notice, and
 bodies that stagger when hit and catch themselves (or don't).
 
 > **Status (2026-09-27):** done: the engine side, the play-to-make blocks
-> (Shove, Look at, Look away) and `games/procedural_demo` are on main and
+> (Shove, Look at, Look away) and `demos/procedural_demo` are on main and
 > tested.
 
 Everything lives in [`kke/ProceduralAnim.h`](../engine/include/kke/ProceduralAnim.h)
@@ -404,13 +404,13 @@ in one build runs in any.
 
 ## Trying it
 
-`games/procedural_demo` (no Synty assets needed): a spider, a beetle, a dog
+`demos/procedural_demo` (no Synty assets needed): a spider, a beetle, a dog
 and a person, built from generated skeletons with no clips at all, walk over
 hills and a flight of steps. Click the ground and everyone comes to the
 flag; click the dog or the person to hit them (Shift for a hard hit that
 knocks them down; they get up again); click a bug and it runs off. 1 / 2 / 3
 make the dog walk, trot or gallop, 0 lets it pick by speed. See its
-[README](../games/procedural_demo/README.md) for the `KKE_PROC_*` switches.
+[README](../demos/procedural_demo/README.md) for the `KKE_PROC_*` switches.
 
 ![The procedural demo](images/procedural_demo.png)
 

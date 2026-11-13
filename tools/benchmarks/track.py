@@ -151,7 +151,7 @@ def write_readme(directory, history):
     lines = [
         "# KKE benchmark history",
         "",
-        "Written by `benchmarks/track.py` from the Benchmarks workflow on every push to `main`; "
+        "Written by `tools/benchmarks/track.py` from the Benchmarks workflow on every push to `main`; "
         "don't edit by hand. What the numbers mean: "
         "[docs/BENCHMARKS.md](https://github.com/Khyretos/kk-engine/blob/main/docs/BENCHMARKS.md).",
         "",

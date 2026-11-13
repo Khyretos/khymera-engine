@@ -4,7 +4,7 @@ Secondary motion as core engine functionality: soft parts of a character
 (breasts, glutes, belly, thighs, hair, tails) lag, overshoot and settle
 when the body moves, and whole soft objects (jelly, slime) dent and wobble.
 Everything is in `engine/include/kke/JigglePhysics.h`, pure CPU, no GPU
-types, tested in `tests/test_jiggle.cpp`. The demo is `games/jiggle_demo`.
+types, tested in `tests/test_jiggle.cpp`. The demo is `demos/jiggle_demo`.
 
 ## The pieces
 
@@ -112,7 +112,7 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
   `KKE_JELLY_LOOK=0..5` picks the flavour.
 
   The jelly is drawn with `DynamicMeshRenderer::drawTranslucent`, a
-  reusable translucent material (`shaders/translucent*.{glsl,frag}`): one
+  reusable translucent material (`engine/shaders/translucent*.{glsl,frag}`): one
   pass multiplies what's behind by the transmittance (Beer-Lambert through
   a thickness that grows toward the silhouette, so edges look richer, as
   real jelly does), a second adds Fresnel reflection, light scattered

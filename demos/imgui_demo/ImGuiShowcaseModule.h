@@ -13,7 +13,7 @@ namespace kke_demo {
 // compiled into this engine's imgui target (see root CMakeLists.txt),
 // and nothing defines IMGUI_DISABLE_DEMO_WINDOWS.
 //
-// Deliberately lives in games/imgui_demo/, not engine/kke/modules/ —
+// Deliberately lives in demos/imgui_demo/, not engine/kke/modules/ —
 // unlike OrbitCameraModule or GridModule, this isn't a building block
 // a real game would want; it's explicitly a "look what the UI library
 // can do" tech demo, matching where CubeModule/DestructionModule/

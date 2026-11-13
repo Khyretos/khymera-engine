@@ -11,13 +11,13 @@ foreach(mountain ${CLIMB_MOUNTAINS})
     get_filename_component(mountain_name ${mountain} NAME)
     engine_copy_runtime_file(climb_race ${mountain} mountains/${mountain_name})
 endforeach()
-engine_copy_runtime_file(climb_race ${CMAKE_SOURCE_DIR}/games/rmlui_demo/ui/theme.rcss ui/theme.rcss)
+engine_copy_runtime_file(climb_race ${CMAKE_SOURCE_DIR}/demos/rmlui_demo/ui/theme.rcss ui/theme.rcss)
 foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
     engine_copy_runtime_file(climb_race ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
                rml_ui.vert rml_ui.frag rml_gradient.frag)
-    engine_add_shader(climb_race ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(climb_race ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The climbers' bodies and clips (Quaternius' Universal Animation Library,
 # CC0) are found at runtime in assets/animations/ (or KKE_ANIMATIONS_DIR).

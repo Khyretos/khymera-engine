@@ -17,7 +17,7 @@ hits instead of playing a canned flinch. It is also the smallest complete
 example of the order the layers go in: controller, gait, arm swing, tail,
 look-at, then physics on top.
 
-![The creatures on the hills](../../website/static/media/procedural-creatures.webp)
+![The creatures on the hills](../../docs/website/static/media/procedural-creatures.webp)
 
 ## Run it
 
@@ -452,13 +452,13 @@ uses (in `assets/fonts/`, SIL Open Font License 1.1,
 
 ## Make a game like this
 
-1. Copy `games/procedural_demo` to `games/<your_game>`, rename the
+1. Copy `demos/procedural_demo` to `games/<your_game>`, rename the
    executable, namespace and module, give `game.json` a new id, and add the
    folder to the root `CMakeLists.txt` inside an `if(KKE_ENABLE_JOLT)`.
 2. Use real models when you have them. For a rigged animal with
    Quaternius-style bones, `kke::quadrupedLegChains` and
    `kke::legsFromSkeleton` give you the gait, as the
-   [pet companion](../pet_companion/README.md) does with its pug. For a
+   [pet companion](../../games/pet_companion/README.md) does with its pug. For a
    generated creature, copy `makeSpider` or `makeDog`.
 3. Replace `think` and `move` with your controller: player input,
    `kke::Locomotion`, or the AI core. Feed the gait a real velocity and a

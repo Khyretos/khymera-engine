@@ -4,7 +4,7 @@
     <link type="text/rcss" href="theme.rcss"/>
     <style>
         /* The nav bar floats over every screen; its body must not swallow
-           clicks meant for the screen underneath (BUGS.md BUG-012). */
+           clicks meant for the screen underneath (docs/BUGS.md BUG-012). */
         body { pointer-events: none; }
         #nav {
             pointer-events: auto;

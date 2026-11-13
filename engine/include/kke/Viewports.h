@@ -6,7 +6,7 @@
 
 namespace kke {
 
-// Split screen and picture-in-picture (ACTION_PLAN.md 1.3): where each
+// Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each
 // view goes in the window. Pure layout, unit-tested in
 // tests/test_viewports.cpp; Application::views() draws them.
 

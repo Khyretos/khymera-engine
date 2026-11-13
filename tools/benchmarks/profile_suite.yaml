@@ -1,4 +1,4 @@
-# What benchmarks/profile.sh runs to rank the engine's systems
+# What tools/benchmarks/profile.sh runs to rank the engine's systems
 # (docs/PROFILING.md "Ranking the systems"): every entry of suite.yaml,
 # then the demos the friends' benchmark leaves out, each in its own
 # autopilot where it has one and standing still where it has none (the

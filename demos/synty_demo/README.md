@@ -568,7 +568,7 @@ adds one (with its panel hidden) and the meadow loop plays.
 
 ## Make a game like this
 
-1. **Copy the folder.** `cp -r games/synty_demo games/my_game`, rename the
+1. **Copy the folder.** `cp -r demos/synty_demo games/my_game`, rename the
    target in [CMakeLists.txt](CMakeLists.txt) (and the `game.json` copy
    path), the namespace `kke_demo`, the module's `name()`, the input file
    name in [main.cpp](main.cpp), give `game.json` a new id, and add

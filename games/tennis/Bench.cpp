@@ -8,7 +8,7 @@
 // What it loads: FEMFX with ten balls and a string bed per racket (twenty
 // or forty), Jolt with a hundred characters, a hundred procedural bodies
 // (swings, walking, sitting, cheering) and the CPU players' thinking.
-// kke_benchmark runs both (benchmarks/suite.yaml).
+// kke_benchmark runs both (tools/benchmarks/suite.yaml).
 
 #include "TennisModule.h"
 

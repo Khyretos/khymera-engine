@@ -171,7 +171,7 @@ unsigned usableCpuCount() {
 #endif
 #ifdef __EMSCRIPTEN__
     // In a browser each thread is a Web Worker from a pool made with the page
-    // (cmake/web.cmake sizes it from KKE_WEB_CORES). A thread asked for when
+    // (build-setup/cmake/web.cmake sizes it from KKE_WEB_CORES). A thread asked for when
     // the pool is empty only starts once the main thread hands control back
     // to the browser, so a main thread that waits for it never does: the page
     // hangs. Every thread count in the engine comes from here, capped.
@@ -344,7 +344,7 @@ private:
 };
 
 // "kke_bundle.txt" in the APK lists every bundled file, one "size path"
-// per line after a first "bundle <build id>" line (android/build_apk.py
+// per line after a first "bundle <build id>" line (build-setup/android/build_apk.py
 // writes it). Once unpacked, the list is kept as "kke_bundle.unpacked":
 // the same text means this build is already in place.
 std::vector<std::string> bundlePaths(const std::string& manifest) {

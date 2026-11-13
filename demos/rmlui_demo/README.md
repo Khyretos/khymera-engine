@@ -16,7 +16,7 @@ one the engine's other games follow; `climb_race`, `duel`,
 `goblin_horde` and `command_kit` copy this demo's `theme.rcss` as their
 own base theme.
 
-![The RmlUi showcase](../../website/static/media/rmlui.webp)
+![The RmlUi showcase](../../docs/website/static/media/rmlui.webp)
 
 ## Run it
 
@@ -38,7 +38,7 @@ executable, and the fonts from `assets/fonts/`.
 |---|---|
 | `KKE_SKIP_INTRO=1` | Skips the engine's logo intro (developer builds). |
 | `KKE_SHOWCASE_START=<screen>` | Opens straight on one screen: `menu`, `settings`, `input`, `inventory`, `hud`, `dialog` or `loading`. Handy when you work on one `.rml` file, and for screenshots. |
-| `KKE_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KKE_UI_ROOT=../../games/rmlui_demo/ui ./rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
+| `KKE_UI_ROOT=<folder>` | Loads the documents from another folder instead of `ui/`. Point it at the source folder (`KKE_UI_ROOT=ui ./rmlui_demo`) and your `.rcss` edits show up when you press F5, without a rebuild. |
 | `KKE_VIRTUAL_INPUT=pad` (or `hosas,pad`, ...) | Attaches virtual controllers, so the Input screen has something to show without hardware ([docs/INPUT.md](../../docs/INPUT.md) "Testing without hardware"). |
 | `KKE_PROMPT_STYLE=xbox` (etc.) | Forces the button-prompt style. This demo does not show prompts yet (see "Button prompts" below). |
 
@@ -191,7 +191,7 @@ Each frame, in the order the engine calls them:
 4. **renderUi.** `UiModule` ticks RmlUi (`Context::Update()`: layout,
    animations, data bindings). It does this here and not in `update()`
    because `update()` is skipped while the simulation is paused, which
-   used to freeze every menu (BUGS.md BUG-032). The ImGui panels of
+   used to freeze every menu (docs/BUGS.md BUG-032). The ImGui panels of
    `StatsModule`, `DebugControlModule` and `OrbitCameraModule` are built
    here too.
 5. **renderShadow, render.** `BackdropModule` draws the floor and blocks
@@ -467,7 +467,7 @@ focus with `useItem()`, like a double-click.
 
 `shutdown()` removes the listener before closing the documents. Without
 that, RmlUi calls the listener after it is gone and the demo crashed on
-exit (BUGS.md BUG-025).
+exit (docs/BUGS.md BUG-025).
 
 ### The HUD
 
@@ -703,7 +703,7 @@ cast a shadow (it is skipped in `renderShadow()`).
    fixed keycaps ([docs/INPUT.md](../../docs/INPUT.md) "Button prompts").
 10. **Read next:** [docs/INPUT.md](../../docs/INPUT.md) (actions,
     controller navigation, prompts, split screen) and the RmlUi rules
-    in [BUGS.md](../../BUGS.md) (BUG-001, 012, 015, 022, 024, 025, 052).
+    in [docs/BUGS.md](../../docs/BUGS.md) (BUG-001, 012, 015, 022, 024, 025, 052).
 
 Pitfalls the code and comments reveal:
 

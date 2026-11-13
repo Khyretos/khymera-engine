@@ -138,13 +138,13 @@ struct WeatherQuality {
     float clouds = 1.0f;    // the cloud layer: thinner, 0 none
 };
 
-// The shader's weather maths on the CPU (shaders/pbr_common.glsl applyWeather,
-// shaders/sky.frag clouds), for tests and for games that ask "is it white here".
+// The shader's weather maths on the CPU (engine/shaders/pbr_common.glsl applyWeather,
+// engine/shaders/sky.frag clouds), for tests and for games that ask "is it white here".
 // `noise` is the shader's 0..1 value noise at that spot; `up` the normal's y.
 float snowAmount(float snowCover, float up, float noise);    // 0..1 snow on the surface
 float puddleAmount(float wetness, float up, float noise);    // 0..1 standing water
 float cloudDensity(float clouds, float noise);               // 0..1 cloud in front of the sky
-// How bright a star is right now (shaders/sky.frag starTwinkle): 1 = steady. `t` in seconds,
+// How bright a star is right now (engine/shaders/sky.frag starTwinkle): 1 = steady. `t` in seconds,
 // `seed` the star's own 0..1 number, `up` the direction's y (low stars twinkle more).
 float starTwinkle(float twinkle, float t, float seed, float up);
 

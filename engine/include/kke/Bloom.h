@@ -36,7 +36,7 @@ BloomImage bloomDownsample(const BloomImage& src, bool karis);
 // `fine` plus a 3x3 tent of `coarse` (half its size) read at fine's pixels.
 BloomImage bloomUpsample(const BloomImage& fine, const BloomImage& coarse);
 // The whole chain: the bloom image at half resolution, normalised so a flat
-// image blooms to itself. The CPU copy of shaders/bloom_*.comp.
+// image blooms to itself. The CPU copy of engine/shaders/bloom_*.comp.
 BloomImage bloom(const BloomImage& scene, const BloomSettings& settings);
 
 } // namespace kke

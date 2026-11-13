@@ -29,7 +29,7 @@ strategy game, a management game where you point at things and pick an
 action, or any game that must work equally well with a mouse, a
 controller and a finger.
 
-![Pet Companion, built on the command kit: the status panel, the picture buttons and the dog fetching](../../website/static/media/pet-fetch.webp)
+![Pet Companion, built on the command kit: the status panel, the picture buttons and the dog fetching](../../docs/website/static/media/pet-fetch.webp)
 
 ## Use it
 
@@ -65,7 +65,7 @@ command_kit_game(pet_companion)
 - `command_kit_game(<target>)` (defined in
   [CMakeLists.txt](CMakeLists.txt)) copies what the kit needs at run time
   next to the executable: `ui/command_hud.rml`, the shared
-  `ui/theme.rcss` from `games/rmlui_demo/ui/`, the fonts
+  `ui/theme.rcss` from `demos/rmlui_demo/ui/`, the fonts
   `NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` and `NotoColorEmoji.ttf`
   (the wheel and buttons use emoji icons), and the shaders a model game
   draws with (`cube`, `shadow`, `model`, `model_instanced`,
@@ -417,7 +417,7 @@ Companion: POLYGON Town and Quaternius Farm Animals; Platoon: POLYGON
 Prototype). A missing model makes `place` and `model` return 0.
 
 Run-time files copied by `command_kit_game`: `ui/command_hud.rml`,
-`theme.rcss` (from `games/rmlui_demo/ui/`), Noto Sans Regular and Bold and
+`theme.rcss` (from `demos/rmlui_demo/ui/`), Noto Sans Regular and Bold and
 Noto Color Emoji (SIL Open Font License, see
 [DEPENDENCIES.md](../../docs/DEPENDENCIES.md)). Button glyphs are Xelu's
 CC0 prompts, shipped with every game.

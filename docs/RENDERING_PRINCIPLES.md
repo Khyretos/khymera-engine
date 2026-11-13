@@ -18,7 +18,7 @@ checkerboard or interleaved rendering, not any effect whose raw output is
 a noisy pattern that only looks right after a temporal filter or a blur.
 This is the project owner's decision (Kees, 2026-09-26): it makes a game
 look bad, and no performance gain changes that. It is also in
-[AI_GUIDE.md](../AI_GUIDE.md) as a non-negotiable rule.
+[docs/AI_GUIDE.md](AI_GUIDE.md) as a non-negotiable rule.
 
 What to use instead, by problem:
 
@@ -68,7 +68,7 @@ areas), and the TAA / Nanite / "fake optimization" videos.
 Read from the code on 2026-09-26:
 
 - **Forward renderer**: one scene pass, lit in the fragment shader
-  (`shaders/pbr_common.glsl`: GGX, up to 16 lights, flat ambient, shadow on
+  (`engine/shaders/pbr_common.glsl`: GGX, up to 16 lights, flat ambient, shadow on
   light 0). No G-buffer.
 - **No anti-aliasing of any kind**: every attachment is
   `VK_SAMPLE_COUNT_1_BIT`, no post AA, nothing temporal.
@@ -198,7 +198,7 @@ camera moves), then cascades as already planned in #20:
 [#38](https://github.com/Khyretos/kk-engine/issues/38).
 
 **Upscaling (ENG-F14, 2026-10-31).** Below render scale 1 the tone-map
-pass brings the scene up FSR 1-style (`shaders/upscale_fsr1.glsl`, written
+pass brings the scene up FSR 1-style (`engine/shaders/upscale_fsr1.glsl`, written
 from AMD's published algorithm): a 12-tap edge-adaptive Lanczos-2 (EASU)
 with deringing, then RCAS-style sharpening from the four nearest source
 texels, both on the HDR light through a reversible tone map so bright
@@ -207,11 +207,11 @@ setting `upscaler` is `fsr1` (default) or `bilinear`, `upscaleSharpness`
 0 (most) to 2 (none), 0.2 by default; `KKE_UPSCALER` overrides.
 
 **FSR 2 (ENG-F14, 2026-10-31).** `upscaler = "fsr2"` uses AMD's FSR 2.2
-(MIT, vendored in external/fidelityfx-fsr2):
+(MIT, vendored in third_party/fidelityfx-fsr2):
 a temporal upscaler that builds the full-size picture from several jittered
 frames, so it is sharper and steadier than FSR 1 at render scale 0.5-0.67.
 The camera is jittered in FSR 2's pattern (it replaces TAA), motion vectors
-come from the depth and the two cameras (shaders/motion_vectors.comp), and
+come from the depth and the two cameras (engine/shaders/motion_vectors.comp), and
 the result goes into the tone map at display size. It falls back to FSR 1
 with MSAA, split screen, a build without it (`KKE_ENABLE_FSR2=OFF`, no
 Python 3 or glslang) or a device where it fails to start. AMD builds FSR 2's
@@ -225,7 +225,7 @@ motion; depth of field and motion blur are skipped while FSR 2 runs.
 that runs here; `"fsr3"`, `"fsr2"`, `"fsr1"` and `"bilinear"` ask for one.
 
 **FSR 3.1 (ENG-F14, 2026-10-31).** `upscaler = "fsr3"` uses the upscaler
-from AMD's FSR SDK 2.4.0 (FSR 3.1.6; MIT, vendored in external/fidelityfx-fsr3:
+from AMD's FSR SDK 2.4.0 (FSR 3.1.6; MIT, vendored in third_party/fidelityfx-fsr3:
 the upscaler and the SDK's Vulkan backend; until 2026-11-12 SDK 1.1.4). Same
 inputs, jitter and motion vectors as FSR 2 (Fsr2Pass makes them and hands
 them to engine/src/Fsr3Upscaler.cpp), a newer algorithm: less ghosting on
@@ -234,10 +234,10 @@ arm). Its shaders are built by `tools/fsr3/gen_permutations.py`. It needs
 `shaderStorageImageWriteWithoutFormat` (VulkanDevice turns it on where the
 GPU has it); where it can't start it falls back to FSR 2. FSR 2 and the SDK
 ship Vulkan helpers with the same names, so kke's FSR 3.1 build renames its
-copies (external/fidelityfx-fsr3/kke_names.h). The small fixes to AMD's
+copies (third_party/fidelityfx-fsr3/kke_names.h). The small fixes to AMD's
 files for Linux and for drivers without a hidden VRAM heap are marked
 `kke:` (KKE_VENDORED.md). Since SDK 2.x AMD publishes these shaders as HLSL
-only, so the GLSL side (external/fidelityfx-fsr3/sdk/glsl) is kke's to keep
+only, so the GLSL side (third_party/fidelityfx-fsr3/sdk/glsl) is kke's to keep
 in step; KKE_VENDORED.md says how. FSR 4, the SDK's newest upscaler, comes
 only as a signed Windows DLL for DirectX 12: kke cannot use it. Frame generation, FSR 3's other half, is below.
 
@@ -437,7 +437,7 @@ its box), the sun through a portal (the sun has its own shadowed light).
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After
-each frame a compute pass (`shaders/contact_shadows.glsl`) marches 35 cm
+each frame a compute pass (`engine/shaders/contact_shadows.glsl`) marches 35 cm
 towards the sun through the frame's depth in 16 steps from every pixel
 nearer than 60 m (fading out from 45 m); a surface in front of the march by
 less than 12 cm shades it. The next frame's lit shaders read the result
@@ -470,12 +470,12 @@ on a GPU without ray query, or by choice: `shadowRays` also takes
 software only where there is no ray query and the GPU has buffer device
 addresses). The rays are cast by the same compute pass; only "is anything
 in the way" changes, from `rayQueryEXT` to a BVH walked in the shader
-(shaders/sw_rays.glsl). The trees come from tinybvh (MIT,
-external/tinybvh): a static mesh gets a compressed 8-wide BVH (CWBVH, 80
+(engine/shaders/sw_rays.glsl). The trees come from tinybvh (MIT,
+third_party/tinybvh): a static mesh gets a compressed 8-wide BVH (CWBVH, 80
 bytes a node, triangles stored pre-transformed for a cheap hit test), built
 once on the CPU; a skinned or otherwise moving mesh gets a binary BVH whose
 boxes a compute shader refits every frame from the vertices, deepest level
-first (shaders/sw_refit.comp), so a walking person's shadow follows the
+first (engine/shaders/sw_refit.comp), so a walking person's shadow follows the
 pose. Instead of a TLAS, a 128 x 128 grid in the sun's view (as far as the
 shadow rays reach around the camera) lists the instances whose box crosses
 each cell; a ray looks only at its own cell's list and at the few
@@ -764,7 +764,7 @@ curve changes the look of every scene, so it lands as its own reviewed
 change, not a silent tweak.
 
 **Chosen (Kees, 2026-09-26): AgX by default, ACES and Reinhard on
-request.** The curve now lives once, in `shaders/tonemap.glsl`, and every
+request.** The curve now lives once, in `engine/shaders/tonemap.glsl`, and every
 lit shader calls it (`pbr_common.glsl`, `translucent_light.frag`,
 `ocean.frag`, `fluid_composite.frag`). A game picks it on its lighting:
 
@@ -783,7 +783,7 @@ colours as they are (the logo intro uses it).
 scene light into an RGBA16F image (`Renderer::kSceneColorFormat`); lit,
 unlit (grid, particles, debug lines) and additive shaders all write
 unbounded light and blend in it. The curve, exposure and look then run
-once per pixel in `shaders/tonemap_post.frag`, the first draw of the UI
+once per pixel in `engine/shaders/tonemap_post.frag`, the first draw of the UI
 pass: one full-screen triangle that samples the scene image (a linear
 sampler does the render-scale upscale, so there is no blit and no LDR
 copy), before the UI draws on top. `Renderer::setClearColor` keeps its
@@ -846,7 +846,7 @@ plain wall, deep shadow, fog. GPUs since RDNA 2 / Turing / Arc can run the
 fragment shader once for 2x2 or 4x4 pixels in chosen tiles while depth,
 coverage and edges stay per pixel (VK_KHR_fragment_shading_rate).
 
-**For KKE.** `kke/ShadingRate.h`, `ShadingRatePass`, `shaders/shading_rate.comp`.
+**For KKE.** `kke/ShadingRate.h`, `ShadingRatePass`, `engine/shaders/shading_rate.comp`.
 A shading-rate image (one texel per 8x8 pixels on RDNA) is the last attachment
 of the 3D pass and of every pass made like it; every graphics pipeline takes
 its rate from that image (`pipelinecache::createGraphics`). Before the pass a
@@ -865,7 +865,7 @@ compute dispatch fills it:
 
 It is not a lower render scale and not a dither: every pixel keeps its own
 depth and coverage, the coarse tiles are chosen from what is on screen, and
-nothing relies on TAA or a blur to hide a pattern (rule 7 of AI_GUIDE.md).
+nothing relies on TAA or a blur to hide a pattern (rule 7 of docs/AI_GUIDE.md).
 What it can show: shading detail inside a coarse tile is lost (a fine
 texture in a "flat" tile, a specular glint at the edge of the screen), and
 the adaptive rates are one frame late, so a fast camera can show a coarse

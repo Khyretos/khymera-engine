@@ -1,6 +1,6 @@
 #include "kke/SoftwareBvh.h"
 
-// tinybvh (MIT, external/tinybvh/KKE_VENDORED.md): scalar, single-threaded,
+// tinybvh (MIT, third_party/tinybvh/KKE_VENDORED.md): scalar, single-threaded,
 // float only, so the same build runs on every CPU we ship to. This is the
 // one file that compiles its implementation.
 #define TINYBVH_IMPLEMENTATION
@@ -98,7 +98,7 @@ CompressedBvh buildCompressedBvh(const std::vector<glm::vec3>& positions, const 
 }
 
 // tinybvh's isoccluded_cwbvh (kernels/traverse_cwbvh.cl, MIT; after
-// AlanWBFT's CUDA code), line for line as shaders/sw_rays.glsl has it.
+// AlanWBFT's CUDA code), line for line as engine/shaders/sw_rays.glsl has it.
 bool compressedBvhOccluded(const CompressedBvh& bvh, const glm::vec3& o, const glm::vec3& d, float tMax) {
     if (bvh.nodes.empty()) return false;
     constexpr int kStack = 32;

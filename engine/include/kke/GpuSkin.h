@@ -1,6 +1,6 @@
 #pragma once
 
-// GPU skinning (ENG-G08); kke::ModelModule packs these buffers and shaders/skin.comp reads them, writing kke::Vertex into each skinned part's vertex buffer; tests/test_gpu_skin.cpp checks the CPU copy of the shader against skinVertex.
+// GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned part's vertex buffer; tests/test_gpu_skin.cpp checks the CPU copy of the shader against skinVertex.
 // kSkinBindVec4s: vec4s per bind vertex: (position, uv.x), (normal, uv.y), weights, joints as floats.
 // kSkinVec4sPerBone: vec4s per skin matrix (its four columns).
 // kSkinVec4sPerZone: vec4s per jiggle zone: (centre, radius), (offset, 0).

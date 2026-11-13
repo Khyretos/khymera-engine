@@ -18,7 +18,7 @@ namespace {
 
 using Scene = kke::PhysicsModule::Scene;
 // The scenes worth a button (LavaMelt is kept for the scripted benchmark
-// only; real melting lives in games/melt_demo).
+// only; real melting lives in demos/melt_demo).
 const struct { Scene scene; const char* label; } kScenes[] = {
     { Scene::BreakTest, "Break test" },   { Scene::GlassSheet, "Glass sheet" },          { Scene::Brick, "Brick" },
     { Scene::RubberBall, "Rubber ball" }, { Scene::CarCrash, "Car crash" },              { Scene::FracturableCube, "Fracturable cube" },

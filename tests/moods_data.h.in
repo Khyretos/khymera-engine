@@ -9,5 +9,5 @@ inline const ShippedMood kShippedMoods[] = {
 @KKE_MOOD_ENTRIES@
 };
 
-// The sky names cmake/skies.cmake fetches, which moods may refer to.
+// The sky names build-setup/cmake/skies.cmake fetches, which moods may refer to.
 inline const char* kShippedSkies[] = { @KKE_SKY_NAMES@ };

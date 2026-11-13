@@ -1,7 +1,7 @@
 #pragma once
 
 // GPU culling's Vulkan side (docs/OPTIMIZATION.md #58): keeps the slots of
-// kke::GpuCullSlots on the GPU, runs shaders/gpu_cull.comp for every pass
+// kke::GpuCullSlots on the GPU, runs engine/shaders/gpu_cull.comp for every pass
 // (each view and each of its shadow cascades) and leaves an instance list
 // and one VkDrawIndexedIndirectCommand per model part, level and pass for
 // ModelModule's instanced pipelines to draw.

@@ -31,6 +31,21 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GAMES = os.path.join(ROOT, "games")
+# Games and feature demos live in two folders side by side (games/, demos/).
+GAME_FOLDERS = [GAMES, os.path.join(ROOT, "demos")]
+
+
+def game_dir(name):
+    """The folder of game or demo `name` (games/<name> or demos/<name>)."""
+    for top in GAME_FOLDERS:
+        if os.path.isdir(os.path.join(top, name)):
+            return os.path.join(top, name)
+    return os.path.join(GAMES, name)
+
+
+def game_names():
+    """Every folder name in games/ and demos/, sorted."""
+    return sorted(n for top in GAME_FOLDERS if os.path.isdir(top) for n in os.listdir(top))
 DOC = os.path.join(ROOT, "docs", "DEMO_COVERAGE.md")
 NOTES = os.path.join(ROOT, "tools", "ci", "demo_coverage_notes.json")
 START = "<!-- DEMO-COVERAGE-START (written by tools/ci/check_demo_coverage.py --write) -->"
@@ -207,19 +222,19 @@ def folder_files(folder, kinds=SOURCE):
 
 def shared_files(game):
     """Files of other games this game builds in (its CMakeLists.txt says which)."""
-    cmake = os.path.join(GAMES, game, "CMakeLists.txt")
+    cmake = os.path.join(game_dir(game), "CMakeLists.txt")
     if not os.path.isfile(cmake):
         return []
     with open(cmake, encoding="utf-8") as f:
         text = re.sub(r"#.*", "", f.read())
     out = []
-    for other, name in re.findall(r"games/(\w+)/([\w./]+\.(?:cpp|h))", text):
-        path = os.path.join(GAMES, other, name)
+    for other, name in re.findall(r"(?:games|demos)/(\w+)/([\w./]+\.(?:cpp|h))", text):
+        path = os.path.join(game_dir(other), name)
         if other != game and os.path.isfile(path):
             out.append(path)
     for other in re.findall(r"\bkke_(\w+)\b", text):  # a library made by another game folder
-        if other != game and os.path.isfile(os.path.join(GAMES, other, "CMakeLists.txt")):
-            out += folder_files(os.path.join(GAMES, other))
+        if other != game and os.path.isfile(os.path.join(game_dir(other), "CMakeLists.txt")):
+            out += folder_files(game_dir(other))
     return out
 
 
@@ -252,18 +267,18 @@ def load_notes():
 
 def load_demos(notes):
     demos = {}
-    for game in sorted(os.listdir(GAMES)):
-        path = os.path.join(GAMES, game, "game.json")
+    for game in sorted(game_names()):
+        path = os.path.join(game_dir(game), "game.json")
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8") as f:
             modules = json.load(f).get("modules", [])
-        files = folder_files(os.path.join(GAMES, game)) + shared_files(game)
+        files = folder_files(game_dir(game)) + shared_files(game)
         demos[game] = Demo(game, modules, files)
     # Games made only of scripts run inside another demo's program.
     for game, how in sorted(notes.get("hosted", {}).items()):
         host = demos[how["host"]]
-        files = folder_files(os.path.join(GAMES, game))
+        files = folder_files(game_dir(game))
         if how.get("with_host_files"):  # the host's own scene and scripts run too
             files += host.files
         demos[game] = Demo(game, host.modules, files, how["host"])
@@ -367,10 +382,10 @@ def main():
                 print(f"{name} {key}: " + ("; ".join(found) if found else "nothing"))
         return 0
     cells, errors = work_out(demos, notes)
-    for game in sorted(os.listdir(GAMES)):  # a new game folder must be a demo or say why not
-        folder = os.path.join(GAMES, game)
+    for game in sorted(game_names()):  # a new game folder must be a demo or say why not
+        folder = game_dir(game)
         if os.path.isdir(folder) and game not in demos and game not in notes.get("not_demos", {}):
-            errors.append(f"games/{game} has no game.json and no entry in demo_coverage_notes.json "
+            errors.append(f"{os.path.relpath(game_dir(game), ROOT)} has no game.json and no entry in demo_coverage_notes.json "
                           "(hosted or not_demos)")
     block = render(demos, cells)
     rel = os.path.relpath(DOC, ROOT)
@@ -400,7 +415,7 @@ def main():
         written = read_tables(old)
         for name in demos:
             if name not in written:
-                errors.append(f"{rel} has no row for {name} (games/{name})")
+                errors.append(f"{rel} has no row for {name} ({os.path.relpath(game_dir(name), ROOT)})")
                 continue
             for key in KEYS:
                 now, was = cells[name][key][0], written[name].get(key, "nothing")

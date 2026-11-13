@@ -1,5 +1,5 @@
 // Depth of field (ENG-F10 part 3): the thin-lens circle, the auto focus's
-// follow and the gather's samples, as shaders/dof.glsl uses them.
+// follow and the gather's samples, as engine/shaders/dof.glsl uses them.
 
 #include "kke/DepthOfField.h"
 

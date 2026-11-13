@@ -21,7 +21,7 @@ footsteps on different floors), or any physics game where things should
 sound like what they are made of. The engine side is explained in
 [docs/AUDIO.md](../../docs/AUDIO.md); this page explains the demo.
 
-There is no screenshot of this demo in `website/static/media/` yet.
+There is no screenshot of this demo in `docs/website/static/media/` yet.
 
 ## Run it
 
@@ -475,13 +475,13 @@ panel).
   controller can change everything.
 - **The sound ring is RmlUi, not ImGui.** Players who cannot hear need
   it in the finished game, and the ImGui panels are hidden by default and
-  missing from shipping builds (BUG-078 in BUGS.md, fixed). So the ring
+  missing from shipping builds (BUG-078 in docs/BUGS.md, fixed). So the ring
   and captions are drawn from `frameStart` with RmlUi; only the
   visualizer's settings window, a developer-style panel, stays ImGui.
 - **The controls line has a keyboard version.** `{camera.orbit}` and
   `{camera.zoom}` are bound only on a pad, so on a keyboard they would
   be blank. `hint()` shows a line that says "left-drag" and "the wheel"
-  in words instead (BUG-082 in BUGS.md, fixed for this demo).
+  in words instead (BUG-082 in docs/BUGS.md, fixed for this demo).
 
 ## Tuning
 
@@ -538,7 +538,7 @@ the engine's shared `assets/`:
 
 ## Make a game like this
 
-1. **Copy the folder.** `cp -r games/audio_demo games/my_sound_game`,
+1. **Copy the folder.** `cp -r demos/audio_demo games/my_sound_game`,
    rename the target in [CMakeLists.txt](CMakeLists.txt), the namespace
    `kke_audio_demo`, the module name and the input file name, and add
    `add_subdirectory(games/my_sound_game)` inside an `if(KKE_ENABLE_JOLT)`

@@ -8,7 +8,7 @@
 // simulation): change both together. One instance per ring slot; a slot
 // whose particle is not alive draws nothing. A particle stepped on the GPU
 // (ENG-F11: attract, turbulence, collide) takes where it is and how fast it
-// goes from its state (shaders/effect_step.glsl) instead.
+// goes from its state (engine/shaders/effect_step.glsl) instead.
 
 #include "lighting_ubo.glsl"
 #include "effect_quad.glsl"

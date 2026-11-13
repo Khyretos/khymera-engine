@@ -81,7 +81,7 @@ public:
 
     // Optional — CSS gradient decorators (linear-/radial-/conic-gradient,
     // and repeating- variants). Without these, RmlUi silently drew
-    // nothing for any gradient background. See shaders/rml_gradient.frag.
+    // nothing for any gradient background. See engine/shaders/rml_gradient.frag.
     Rml::CompiledShaderHandle CompileShader(const Rml::String& name, const Rml::Dictionary& parameters) override;
     void RenderShader(Rml::CompiledShaderHandle shader, Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation,
                       Rml::TextureHandle texture) override;

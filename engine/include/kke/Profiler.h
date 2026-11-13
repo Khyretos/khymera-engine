@@ -28,7 +28,7 @@ namespace kke {
 // Pure data and timing: unit-tested in tests/test_profiler.cpp. Application
 // feeds it from safeInvoke() and its frame loop.
 #ifndef KKE_HAS_TRACY
-#define KKE_HAS_TRACY 0 // set to 1 by cmake/tracy.cmake (KKE_ENABLE_TRACY)
+#define KKE_HAS_TRACY 0 // set to 1 by build-setup/cmake/tracy.cmake (KKE_ENABLE_TRACY)
 #endif
 
 class Profiler {

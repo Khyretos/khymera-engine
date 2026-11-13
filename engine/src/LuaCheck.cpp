@@ -19,7 +19,7 @@
 namespace kke {
 
 // The checker's Lua (luacheck's modules, engine/src/lua_check/kke_check.lua)
-// and the API index, embedded by cmake/embed_files.cmake.
+// and the API index, embedded by build-setup/cmake/embed_files.cmake.
 struct EmbeddedFile {
     const char* name;
     const unsigned char* data;

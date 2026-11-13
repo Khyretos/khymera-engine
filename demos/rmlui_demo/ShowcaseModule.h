@@ -24,7 +24,7 @@ namespace kke_demo {
 
 // The RmlUi showcase: six screens (main menu, settings, inventory, HUD,
 // dialogue/chat, loading) plus a nav bar, each a plain .rml/.rcss file
-// in games/rmlui_demo/ui/ bound to C++ state through RmlUi data models.
+// in demos/rmlui_demo/ui/ bound to C++ state through RmlUi data models.
 // The documents hold all the layout and styling — this class only owns
 // data and reacts to events, which is the split a game built on the
 // engine should copy: artists and modders edit RML/RCSS (F5 reloads

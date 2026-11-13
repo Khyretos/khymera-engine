@@ -16,7 +16,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 # relative to itself ($ORIGIN, $ORIGIN/.. for benchmark/), so a download
 # unpacked anywhere runs. Without this the .so files stayed in the build
 # folder and the games only started on the machine that built them.
-# Android packs its libraries itself (android/build_apk.py).
+# Android packs its libraries itself (build-setup/android/build_apk.py).
 if(UNIX AND NOT APPLE AND NOT ANDROID)
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/..")
@@ -50,8 +50,8 @@ option(KKE_ENABLE_VALKEY "Storage on a Valkey/Redis server (hiredis, BSD; docs/S
 option(KKE_ENABLE_POSTGRES "Storage in PostgreSQL (needs the system libpq, e.g. apt install libpq-dev; docs/STORAGE.md)" OFF)
 option(ENGINE_HEADLESS_TEST "Build the headless smoke-test target" ON)
 option(KKE_ENABLE_TESTS "Build the unit test suite (tests/)" ON)
-option(KKE_ENABLE_BENCHMARKS "Build kke_bench, the headless benchmark suite (benchmarks/, docs/BENCHMARKS.md)" ON)
-option(KKE_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT): static world collision, rigid bodies, character controller. See ACTION_PLAN.md 1.1." ON)
+option(KKE_ENABLE_BENCHMARKS "Build kke_bench, the headless benchmark suite (tools/benchmarks/, docs/BENCHMARKS.md)" ON)
+option(KKE_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT): static world collision, rigid bodies, character controller. See docs/ACTION_PLAN.md 1.1." ON)
 option(KKE_ENABLE_FEMFX "Build the vendored, patched AMD FEMFX deformable-physics library. See docs/HISTORY.md 'Physics: AMD FEMFX integration'." OFF)
 option(KKE_ENABLE_COVERAGE "Instrument builds for code coverage (gcc/clang --coverage). See docs/HISTORY.md 'Test suite & coverage'." OFF)
 set(KKE_COVERAGE_TOOL "gcov" CACHE STRING "With KKE_ENABLE_COVERAGE: gcov (gcc/clang --coverage, what CI's lcov report reads) or llvm (clang source-based coverage of this project's own code only, read by tools/coverage/report.py; docs/COVERAGE.md).")
@@ -81,13 +81,13 @@ if(KKE_ENABLE_COVERAGE)
 endif()
 
 include(FetchContent)
-include(cmake/web.cmake) # the web export's compile and link flags (EMSCRIPTEN only)
+include(build-setup/cmake/web.cmake) # the web export's compile and link flags (EMSCRIPTEN only)
 
 # FEMFX's SIMD code needs AVX2 + FMA on x86, and everything that includes
 # its headers must be compiled with the same flags (a mismatch was a real,
 # reproduced ABI crash, see engine/CMakeLists.txt). Spelled per compiler.
 # On other CPUs (arm64 phones) SIMDe turns the x86 intrinsics into NEON
-# (external/simde/KKE_VENDORED.md); AMD's code casts __m128 to __m128i by
+# (third_party/simde/KKE_VENDORED.md); AMD's code casts __m128 to __m128i by
 # reference, which NEON's vector types don't allow under strict aliasing.
 # In a browser (Emscripten) SIMDe builds them from WebAssembly's 128-bit
 # SIMD instead (-msimd128: every current browser has it).
@@ -111,7 +111,7 @@ endif()
 # ---------------------------------------------------------------------------
 # Only the *headers* are needed at build time: volk loads the Vulkan
 # driver at runtime. When there's no Vulkan SDK for the target (cross-
-# compiling for Windows from Linux, docker/windows.Dockerfile), the
+# compiling for Windows from Linux, build-setup/docker/windows.Dockerfile), the
 # official headers are fetched instead.
 find_package(Vulkan QUIET)
 if(NOT Vulkan_FOUND)
@@ -137,7 +137,7 @@ FetchContent_Declare(
     volk
     GIT_REPOSITORY https://github.com/zeux/volk.git
     # Same Vulkan SDK tag as Vulkan-Headers above and the vendored
-    # SPIRV-Cross (external/spirv-cross): move the three together.
+    # SPIRV-Cross (third_party/spirv-cross): move the three together.
     # (Not older than 1.4.304: before it CMake 4 warns about volk's
     # cmake_minimum_required.)
     GIT_TAG        vulkan-sdk-1.4.363.0
@@ -181,7 +181,7 @@ FetchContent_Declare(
     GIT_SHALLOW    TRUE
 )
 # SDL's Wayland protocol XML needs wayland-scanner 1.26+ (see the file).
-include(cmake/wayland_scanner.cmake)
+include(build-setup/cmake/wayland_scanner.cmake)
 # CMake 4.4 added policy CMP0219 (macro arguments keep their backslashes)
 # and warns when a project that predates it passes backslashes through a
 # macro. SDL 3.4.16 does that in its ELF dlopen-notes check, and its C
@@ -198,7 +198,7 @@ unset(CMAKE_POLICY_DEFAULT_CMP0219)
 # vary by system) — e.g. -Wdiscarded-qualifiers in SDL_string.c,
 # -Wunused-variable in the Wayland mouse backend. Not our code to fix,
 # and SDL3 is actively maintained upstream, not something this project
-# has taken ownership of patching the way external/FEMFX has. Given
+# has taken ownership of patching the way third_party/FEMFX has. Given
 # warnings from different SDL3 files surface on different systems'
 # platform-backend combinations, suppressing broadly for this one
 # third-party target is more robust than chasing individual warning
@@ -317,7 +317,7 @@ FetchContent_Declare(
     GIT_SHALLOW    TRUE
     # Makes data-for lists update before their rows (see the script for the
     # bug: "Data array index out of bounds" warnings when a list shrinks).
-    PATCH_COMMAND  ${CMAKE_COMMAND} -DRMLUI_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch_rmlui.cmake
+    PATCH_COMMAND  ${CMAKE_COMMAND} -DRMLUI_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_rmlui.cmake
     UPDATE_DISCONNECTED TRUE
 )
 FetchContent_MakeAvailable(rmlui)
@@ -339,7 +339,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 # ---------------------------------------------------------------------------
 # FlatBuffers — baked data (.kkb, docs/BAKING_DATA.md): scenes checked once
 # by kke_bakedata and read in place at load, verified first. Apache-2.0.
-# Only its header-only runtime is used, vendored in external/flatbuffers:
+# Only its header-only runtime is used, vendored in third_party/flatbuffers:
 # the generated readers are committed (engine/generated/baked/, from
 # engine/schemas/ by tools/bakedata/regen_schemas.sh), so no build,
 # Android's included, needs flatc.
@@ -347,7 +347,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 add_library(kke_flatbuffers INTERFACE)
 # The generated readers sit outside engine/src and come in as system
 # headers: generated code, like the vendored runtime, isn't ours to lint.
-target_include_directories(kke_flatbuffers SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/external/flatbuffers/include
+target_include_directories(kke_flatbuffers SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/flatbuffers/include
                                                             ${CMAKE_CURRENT_SOURCE_DIR}/engine/generated)
 
 # ---------------------------------------------------------------------------
@@ -407,11 +407,11 @@ target_compile_options(kke_monocypher PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<C
 
 # ---------------------------------------------------------------------------
 # bc7enc — BC7 texture compression and decoding (kke/TextureCompress.h,
-# ENG-F60). MIT or public domain; vendored in external/bc7enc (three
+# ENG-F60). MIT or public domain; vendored in third_party/bc7enc (three
 # files: no pull mirror needed). Optimized in Debug too: kke_texcook and
 # the decode fallback are pure number crunching.
-add_library(kke_bc7enc STATIC external/bc7enc/bc7enc.c external/bc7enc/bc7decomp.cpp)
-target_include_directories(kke_bc7enc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/bc7enc)
+add_library(kke_bc7enc STATIC third_party/bc7enc/bc7enc.c third_party/bc7enc/bc7decomp.cpp)
+target_include_directories(kke_bc7enc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/bc7enc)
 set_target_properties(kke_bc7enc PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
     target_compile_options(kke_bc7enc PRIVATE -w $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
@@ -419,7 +419,7 @@ endif()
 
 # ---------------------------------------------------------------------------
 # OpenXR — VR and AR headsets (kke/Xr.h, ENG-F20, docs/XR.md). The Khronos
-# loader (Apache-2.0 OR MIT), vendored in external/openxr. Linux and
+# loader (Apache-2.0 OR MIT), vendored in third_party/openxr. Linux and
 # Windows; nothing changes for a game until a headset is asked for
 # (KKE_XR=1 or kke::xr::request()).
 if(ANDROID OR APPLE)
@@ -429,15 +429,15 @@ else()
 endif()
 option(KKE_ENABLE_XR "OpenXR headsets (vendored Khronos loader)" ${_kke_xr_default})
 if(KKE_ENABLE_XR)
-    add_subdirectory(external/openxr)
+    add_subdirectory(third_party/openxr)
 endif()
 
 # HarfBuzz 15.1.0 — text shaping for the game UI (ENG-F84): Devanagari and the
 # other Indic scripts, Thai, combining marks. MIT ("Old MIT"); vendored in
-# external/harfbuzz (its src/ only, built as one unit: harfbuzz.cc), so CI
+# third_party/harfbuzz (its src/ only, built as one unit: harfbuzz.cc), so CI
 # needs no new pull mirror. With FreeType, for hb-ft.
-add_library(kke_harfbuzz STATIC external/harfbuzz/src/harfbuzz.cc)
-target_include_directories(kke_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/harfbuzz/src)
+add_library(kke_harfbuzz STATIC third_party/harfbuzz/src/harfbuzz.cc)
+target_include_directories(kke_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/harfbuzz/src)
 target_compile_definitions(kke_harfbuzz PRIVATE HAVE_FREETYPE=1)
 target_link_libraries(kke_harfbuzz PUBLIC Freetype::Freetype)
 set_target_properties(kke_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
@@ -445,32 +445,32 @@ if(NOT MSVC)
     target_compile_options(kke_harfbuzz PRIVATE -w $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
 endif()
 # RmlUi's HarfBuzz font engine (its sample, MIT), adapted in
-# external/rmlui-harfbuzz (KKE_VENDORED.md says what changed): shaping per
+# third_party/rmlui-harfbuzz (KKE_VENDORED.md says what changed): shaping per
 # script run, marks placed where the fallback font puts them, RmlUi's
 # public headers only (RmlUi is a DLL on Windows).
-file(GLOB KKE_RMLUI_HB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-harfbuzz/*.cpp)
+file(GLOB KKE_RMLUI_HB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rmlui-harfbuzz/*.cpp)
 add_library(kke_rmlui_harfbuzz STATIC ${KKE_RMLUI_HB_SOURCES})
-target_include_directories(kke_rmlui_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-harfbuzz)
+target_include_directories(kke_rmlui_harfbuzz SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rmlui-harfbuzz)
 target_link_libraries(kke_rmlui_harfbuzz PUBLIC RmlUi::Core kke_harfbuzz Freetype::Freetype)
 set_target_properties(kke_rmlui_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
     target_compile_options(kke_rmlui_harfbuzz PRIVATE -w)
 endif()
 
-# ImGuizmo (MIT), vendored in external/imguizmo (KKE_VENDORED.md): the
+# ImGuizmo (MIT), vendored in third_party/imguizmo (KKE_VENDORED.md): the
 # editor's move/rotate/scale handles, drawn through ImGui.
-add_library(kke_imguizmo STATIC ${CMAKE_CURRENT_SOURCE_DIR}/external/imguizmo/ImGuizmo.cpp)
-target_include_directories(kke_imguizmo SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/imguizmo)
+add_library(kke_imguizmo STATIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/imguizmo/ImGuizmo.cpp)
+target_include_directories(kke_imguizmo SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/imguizmo)
 target_link_libraries(kke_imguizmo PUBLIC imgui)
 set_target_properties(kke_imguizmo PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
     target_compile_options(kke_imguizmo PRIVATE -w)
 endif()
 
-# RmlUi's GL3 renderer (MIT), adapted in external/rmlui-gl3 (KKE_VENDORED.md):
+# RmlUi's GL3 renderer (MIT), adapted in third_party/rmlui-gl3 (KKE_VENDORED.md):
 # the game UI on the GL tier, desktop GL 3.3 or GLES 3 chosen at run time.
-add_library(kke_rmlui_gl3 STATIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-gl3/RmlUi_Renderer_GL3.cpp)
-target_include_directories(kke_rmlui_gl3 SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/rmlui-gl3)
+add_library(kke_rmlui_gl3 STATIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rmlui-gl3/RmlUi_Renderer_GL3.cpp)
+target_include_directories(kke_rmlui_gl3 SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rmlui-gl3)
 target_link_libraries(kke_rmlui_gl3 PUBLIC RmlUi::Core)
 set_target_properties(kke_rmlui_gl3 PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
@@ -480,14 +480,14 @@ endif()
 # ---------------------------------------------------------------------------
 # SPIRV-Cross — our SPIR-V shaders as GLSL 330 / GLSL ES 300 for the OpenGL
 # backend (kke/rhi/GlDevice.h, docs/plans/rhi.md R2). Apache-2.0 (spirv.hpp,
-# GLSL.std.450.h: MIT); vendored in external/spirv-cross, the GLSL path only.
+# GLSL.std.450.h: MIT); vendored in third_party/spirv-cross, the GLSL path only.
 add_library(kke_spirv_cross STATIC
-    external/spirv-cross/spirv_cfg.cpp
-    external/spirv-cross/spirv_cross.cpp
-    external/spirv-cross/spirv_cross_parsed_ir.cpp
-    external/spirv-cross/spirv_parser.cpp
-    external/spirv-cross/spirv_glsl.cpp)
-target_include_directories(kke_spirv_cross SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/spirv-cross)
+    third_party/spirv-cross/spirv_cfg.cpp
+    third_party/spirv-cross/spirv_cross.cpp
+    third_party/spirv-cross/spirv_cross_parsed_ir.cpp
+    third_party/spirv-cross/spirv_parser.cpp
+    third_party/spirv-cross/spirv_glsl.cpp)
+target_include_directories(kke_spirv_cross SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/spirv-cross)
 set_target_properties(kke_spirv_cross PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(NOT MSVC)
     target_compile_options(kke_spirv_cross PRIVATE -w) # third-party warnings are not ours
@@ -495,12 +495,12 @@ endif()
 
 # ---------------------------------------------------------------------------
 # astc-encoder — ASTC texture compression and decoding (kke/TextureCompress.h,
-# ENG-F60). Apache-2.0; vendored in external/astcenc (the codec library).
+# ENG-F60). Apache-2.0; vendored in third_party/astcenc (the codec library).
 # The portable SIMD path: SSE2 on x86-64 (every x86-64 CPU has it), NEON on
 # arm64, plain C++ elsewhere. Optimized in Debug too, like bc7enc.
-file(GLOB KKE_ASTCENC_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/astcenc/astcenc_*.cpp)
+file(GLOB KKE_ASTCENC_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/astcenc/astcenc_*.cpp)
 add_library(kke_astcenc STATIC ${KKE_ASTCENC_SOURCES})
-target_include_directories(kke_astcenc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/astcenc)
+target_include_directories(kke_astcenc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/astcenc)
 set_target_properties(kke_astcenc PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
     target_compile_definitions(kke_astcenc PUBLIC ASTCENC_SSE=20 ASTCENC_AVX=0 ASTCENC_POPCNT=0 ASTCENC_F16C=0 ASTCENC_NEON=0 ASTCENC_SVE=0)
@@ -515,7 +515,7 @@ endif()
 
 # ---------------------------------------------------------------------------
 # FidelityFX Super Resolution 2.2 — temporal upscaling (ENG-F14,
-# kke/Upscale.h). MIT; vendored in external/fidelityfx-fsr2 (the API and
+# kke/Upscale.h). MIT; vendored in third_party/fidelityfx-fsr2 (the API and
 # its Vulkan backend, no DX12, no tools). AMD builds its shader permutation
 # headers with a Windows-only compiler: tools/fsr2/gen_permutations.py
 # does the same with glslang at build time (needs Python 3).
@@ -533,7 +533,7 @@ if(KKE_ENABLE_FSR2)
     endif()
 endif()
 if(KKE_ENABLE_FSR2)
-    set(KKE_FSR2_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr2/src/ffx-fsr2-api)
+    set(KKE_FSR2_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr2/src/ffx-fsr2-api)
     set(KKE_FSR2_GEN ${CMAKE_CURRENT_BINARY_DIR}/fsr2_permutations)
     file(GLOB KKE_FSR2_SHADER_SOURCES ${KKE_FSR2_DIR}/shaders/*.h ${KKE_FSR2_DIR}/shaders/*.glsl)
     set(KKE_FSR2_HEADERS)
@@ -555,13 +555,13 @@ if(KKE_ENABLE_FSR2)
     target_link_libraries(kke_fsr2 PRIVATE volk)
     set_target_properties(kke_fsr2 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17) # std::wstring_convert, gone from newer standards
     if(NOT MSVC)
-        target_compile_options(kke_fsr2 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr2/kke_compat.h)
+        target_compile_options(kke_fsr2 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr2/kke_compat.h)
     endif()
 endif()
 
 # ---------------------------------------------------------------------------
 # FidelityFX Super Resolution 3.1 upscaler (ENG-F14, kke/Upscale.h). MIT;
-# vendored in external/fidelityfx-fsr3 (from the AMD FSR SDK 2.4.0, FSR 3.1.6: the
+# vendored in third_party/fidelityfx-fsr3 (from the AMD FSR SDK 2.4.0, FSR 3.1.6: the
 # upscaler, frame interpolation and optical flow for frame generation, the
 # shared Vulkan backend; not AMD's frame generation swapchain, no DX12, no
 # tools). Same build-time shader step as FSR 2: tools/fsr3/gen_permutations.py.
@@ -571,10 +571,10 @@ if(KKE_ENABLE_FSR3 AND NOT KKE_ENABLE_FSR2)
     set(KKE_ENABLE_FSR3 OFF)
 endif()
 if(KKE_ENABLE_FSR3)
-    set(KKE_FSR3_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/sdk)
+    set(KKE_FSR3_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/sdk)
     set(KKE_FSR3_GEN ${CMAKE_CURRENT_BINARY_DIR}/fsr3_permutations)
     # AMD's GPU headers (shared by HLSL and GLSL) and kke's GLSL side (sdk/glsl:
-    # the SDK is HLSL-only since 2.0, see external/fidelityfx-fsr3/KKE_VENDORED.md).
+    # the SDK is HLSL-only since 2.0, see third_party/fidelityfx-fsr3/KKE_VENDORED.md).
     file(GLOB KKE_FSR3_GPU_HEADERS ${KKE_FSR3_DIR}/api/internal/gpu/*.h ${KKE_FSR3_DIR}/glsl/*.h
         ${KKE_FSR3_DIR}/upscalers/fsr3/include/gpu/*/*.h ${KKE_FSR3_DIR}/framegeneration/fsr3/include/gpu/*/*.h
         ${KKE_FSR3_DIR}/glsl/*/*.h)
@@ -607,16 +607,16 @@ if(KKE_ENABLE_FSR3)
         ${KKE_FSR3_DIR}/api/internal/ffx_assert.cpp
         ${KKE_FSR3_DIR}/api/internal/ffx_message.cpp
         ${KKE_FSR3_DIR}/api/internal/ffx_object_management.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/kke_backends.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/kke_backends.cpp
         ${KKE_FSR3_HEADERS})
     # The engine includes <sdk/backend/vk/ffx_vk.h> and so on: the SDK's own layout.
-    target_include_directories(kke_fsr3 SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3)
-    target_include_directories(kke_fsr3 PRIVATE ${KKE_FSR3_GEN} ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/kke ${Vulkan_INCLUDE_DIRS})
+    target_include_directories(kke_fsr3 SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3)
+    target_include_directories(kke_fsr3 PRIVATE ${KKE_FSR3_GEN} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/kke ${Vulkan_INCLUDE_DIRS})
     target_compile_definitions(kke_fsr3 PUBLIC KKE_HAS_FSR3=1 FFX_GCC=1 PRIVATE FFX_FSR3UPSCALER=1 FFX_FI=1 FFX_OF=1)
     target_link_libraries(kke_fsr3 PRIVATE volk)
     set_target_properties(kke_fsr3 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 20) # std::span (SDK 2.x)
     if(NOT MSVC)
-        target_compile_options(kke_fsr3 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/external/fidelityfx-fsr3/kke_compat.h)
+        target_compile_options(kke_fsr3 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/kke_compat.h)
     endif()
 endif()
 
@@ -840,7 +840,7 @@ FetchContent_Declare(
     URL      https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
     URL_HASH SHA256=0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9
     # GCC 16 Release warning in sqlite3ColumnSetColl (BUG-087; see the script).
-    PATCH_COMMAND ${CMAKE_COMMAND} -DSQLITE_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch_sqlite.cmake
+    PATCH_COMMAND ${CMAKE_COMMAND} -DSQLITE_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_sqlite.cmake
 )
 FetchContent_MakeAvailable(sqlite)
 add_library(kke_sqlite STATIC ${sqlite_SOURCE_DIR}/sqlite3.c)
@@ -904,7 +904,7 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
         GIT_TAG        v1.6.1
         GIT_SHALLOW    TRUE
         # GCC 16 Release warnings in silk/decode_indices.c (BUG-087; see the script).
-        PATCH_COMMAND  ${CMAKE_COMMAND} -DOPUS_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/patch_opus.cmake
+        PATCH_COMMAND  ${CMAKE_COMMAND} -DOPUS_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_opus.cmake
         UPDATE_DISCONNECTED TRUE
     )
     FetchContent_MakeAvailable(opus)
@@ -974,12 +974,12 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
     target_include_directories(kke_rnnoise SYSTEM PUBLIC ${rnnoise_SOURCE_DIR}/include)
     target_include_directories(kke_rnnoise PRIVATE ${_kke_rnn} ${rnnoise_model_SOURCE_DIR}/src)
     # v0.2 includes "os_support.h" on every CPU that is not x86 and does not
-    # ship it (cmake/rnnoise_compat/os_support.h says why). Ours is used only
+    # ship it (build-setup/cmake/rnnoise_compat/os_support.h says why). Ours is used only
     # while the source tree has none of its own.
     if(EXISTS ${_kke_rnn}/os_support.h)
-        message(FATAL_ERROR "RNNoise now ships os_support.h: remove cmake/rnnoise_compat and this block")
+        message(FATAL_ERROR "RNNoise now ships os_support.h: remove build-setup/cmake/rnnoise_compat and this block")
     endif()
-    target_include_directories(kke_rnnoise PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/rnnoise_compat)
+    target_include_directories(kke_rnnoise PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/rnnoise_compat)
     # x86: SSE4.1 and AVX2 versions of the network's inner loops, picked when
     # the program starts (what RNNoise's configure calls --enable-x86-rtcd),
     # so one build runs on an old CPU and is fast on a new one. Each of the
@@ -1129,7 +1129,7 @@ endfunction()
 
 # A game's main target. On desktops it is an executable; on Android a game
 # is a shared library that SDL's Java activity loads and calls main() in
-# (android/, docs/ANDROID.md), so every game uses this instead of
+# (build-setup/android/, docs/ANDROID.md), so every game uses this instead of
 # add_executable and builds for both without changes.
 #
 # On iOS and iPadOS (P3, docs/MACOS.md "iPhone and iPad") a game is an .app
@@ -1144,7 +1144,7 @@ function(kke_add_game TARGET)
     elseif(IOS)
         kke_add_ios_game(${TARGET} ${ARGN})
     elseif(EMSCRIPTEN)
-        # The web (cmake/web.cmake, docs/WEB.md): <game>.js, .wasm and the
+        # The web (build-setup/cmake/web.cmake, docs/WEB.md): <game>.js, .wasm and the
         # worker script; tools/packaging/web_export.py adds the page and the
         # game's files.
         add_executable(${TARGET} ${ARGN})
@@ -1166,11 +1166,11 @@ function(kke_add_game TARGET)
     endif()
 endfunction()
 
-include(cmake/ios.cmake) # kke_add_ios_game
+include(build-setup/cmake/ios.cmake) # kke_add_ios_game
 
 # Shared GLSL included by several shaders (#include "pbr_common.glsl");
 # every shader rebuilds when one changes.
-file(GLOB KKE_SHADER_INCLUDES ${CMAKE_SOURCE_DIR}/shaders/*.glsl)
+file(GLOB KKE_SHADER_INCLUDES ${CMAKE_SOURCE_DIR}/engine/shaders/*.glsl)
 
 function(engine_add_shader TARGET SHADER_SOURCE)
     get_filename_component(SHADER_NAME ${SHADER_SOURCE} NAME)
@@ -1206,7 +1206,7 @@ function(engine_add_shader TARGET SHADER_SOURCE)
 
     string(REPLACE "." "_" SHADER_TARGET_NAME "shader_${SHADER_NAME}")
     # Guarded: a shader file used by more than one executable (as of
-    # games/physics_demo reusing kke_demo_game's cube.vert/frag for its
+    # demos/physics_demo reusing kke_demo_game's cube.vert/frag for its
     # own render bridge) would otherwise try to declare this same
     # target twice — CMake target names are global, not per-consumer.
     # The underlying compiled .spv output path is already shared/keyed
@@ -1274,13 +1274,13 @@ function(kke_use_character_creator TARGET)
                    hair.vert hair.frag hair_shadow.vert hair_points.comp cloth.frag
                    model_toon.frag model_outline.vert model_outline.frag
                    anime.vert anime.frag anime_outline.vert anime_outline.frag)
-        engine_add_shader(${TARGET} ${CMAKE_SOURCE_DIR}/shaders/${shader})
+        engine_add_shader(${TARGET} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
     endforeach()
 endfunction()
 
 function(kke_use_ui TARGET)
     foreach(shader rml_ui.vert rml_ui.frag rml_gradient.frag)
-        engine_add_shader(${TARGET} ${CMAKE_SOURCE_DIR}/shaders/${shader})
+        engine_add_shader(${TARGET} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
     endforeach()
     foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
         if(EXISTS ${CMAKE_SOURCE_DIR}/assets/fonts/${font})
@@ -1317,7 +1317,7 @@ if(KKE_ENABLE_JOLT)
     # (ARM builds use Jolt's NEON path automatically).
     if(EMSCRIPTEN)
         # In a browser, WebAssembly SIMD through Jolt's SSE 4.2 code
-        # (cmake/web.cmake turns -msimd128 on for everything).
+        # (build-setup/cmake/web.cmake turns -msimd128 on for everything).
         set(USE_WASM_SIMD ON CACHE BOOL "" FORCE)
     endif()
     FetchContent_Declare(
@@ -1376,7 +1376,7 @@ endif()
 # hitting this ordering issue rather than assuming it, see docs/HISTORY.md
 # "Physics: AMD FEMFX integration."
 if(KKE_ENABLE_FEMFX)
-    add_subdirectory(external/FEMFX)
+    add_subdirectory(third_party/FEMFX)
 endif()
 
 # Everything below is this project's own code: full warnings, and every
@@ -1393,10 +1393,10 @@ if(KKE_ENABLE_COVERAGE AND KKE_COVERAGE_TOOL STREQUAL "llvm")
     add_compile_options(-fprofile-instr-generate -fcoverage-mapping -O0 -g)
 endif()
 
-include(cmake/skies.cmake)
-include(cmake/world_fonts.cmake)
-include(cmake/accesskit.cmake)
-include(cmake/tracy.cmake) # KKE_ENABLE_TRACY: Tracy live profiler view (docs/PROFILING.md)
+include(build-setup/cmake/skies.cmake)
+include(build-setup/cmake/world_fonts.cmake)
+include(build-setup/cmake/accesskit.cmake)
+include(build-setup/cmake/tracy.cmake) # KKE_ENABLE_TRACY: Tracy live profiler view (docs/PROFILING.md)
 add_subdirectory(engine)
 
 # (The CGAL-based offline tetrahedralizer that used to live in tools/ was
@@ -1429,7 +1429,7 @@ if(NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
     add_subdirectory(tools/sync_canary) # proves Vulkan sync validation runs (docs/QUALITY.md)
 endif()
 if(KKE_ENABLE_BENCHMARKS)
-    add_subdirectory(benchmarks)
+    add_subdirectory(tools/benchmarks)
 endif()
 add_subdirectory(tools/audio_preview)
 if(EMSCRIPTEN AND KKE_ENABLE_NET)
@@ -1460,45 +1460,45 @@ if(KKE_ENABLE_JOLT)
 endif()
 
 # A dedicated physics demo, not another module bolted onto
-# kke_demo_game — see games/physics_demo/main.cpp's own comment for
+# kke_demo_game — see demos/physics_demo/main.cpp's own comment for
 # why: real physics units and kke_demo_game's small-scale content
 # don't share a sensible camera. Only meaningful with FEMFX actually
 # built; skipped entirely otherwise rather than building a binary that
 # can only print an error and exit.
 if(KKE_ENABLE_FEMFX)
-    add_subdirectory(games/physics_demo)
+    add_subdirectory(demos/physics_demo)
 endif()
 
-# A dedicated demo for Dear ImGui — see games/imgui_demo/main.cpp for
+# A dedicated demo for Dear ImGui — see demos/imgui_demo/main.cpp for
 # details. Always built (no gate) — has no dependency beyond the core
 # engine, unlike physics_demo.
-add_subdirectory(games/imgui_demo)
+add_subdirectory(demos/imgui_demo)
 
-# A dedicated demo for RmlUi — see games/rmlui_demo/main.cpp for
+# A dedicated demo for RmlUi — see demos/rmlui_demo/main.cpp for
 # details. Always built, same reasoning as imgui_demo above.
-add_subdirectory(games/rmlui_demo)
-add_subdirectory(games/synty_demo)
+add_subdirectory(demos/rmlui_demo)
+add_subdirectory(demos/synty_demo)
 add_subdirectory(games/sandbox)
-add_subdirectory(games/melt_demo)
+add_subdirectory(demos/melt_demo)
 # Breaking walls with a steel ball and bullets (needs Jolt: walls, bullets and chips are rigid bodies).
 if(KKE_ENABLE_JOLT)
-    add_subdirectory(games/destruction_demo)
+    add_subdirectory(demos/destruction_demo)
 endif()
-add_subdirectory(games/particles_demo)
-add_subdirectory(games/anim_demo)
-add_subdirectory(games/unity_import_demo)
-add_subdirectory(games/jiggle_demo)
-add_subdirectory(games/farm_demo)
-add_subdirectory(games/sea_demo)
+add_subdirectory(demos/particles_demo)
+add_subdirectory(demos/anim_demo)
+add_subdirectory(demos/unity_import_demo)
+add_subdirectory(demos/jiggle_demo)
+add_subdirectory(demos/farm_demo)
+add_subdirectory(demos/sea_demo)
 # Every audio case, one station each: walls and floors are Jolt bodies
 # (the sound's rays hit them), so it needs Jolt.
 if(KKE_ENABLE_JOLT)
-    add_subdirectory(games/audio_demo)
+    add_subdirectory(demos/audio_demo)
 endif()
-# A tank of MLS-MPM water with floating crates (games/water_demo/README.md).
+# A tank of MLS-MPM water with floating crates (demos/water_demo/README.md).
 # Jolt: the crates and the paddle.
 if(KKE_ENABLE_JOLT)
-    add_subdirectory(games/water_demo)
+    add_subdirectory(demos/water_demo)
 endif()
 # Climb Race: a generated mountain face, climbed hold by hold, against a
 # rival (games/climb_race/README.md). Jolt: the rock and the climbers;
@@ -1512,10 +1512,10 @@ if(KKE_ENABLE_JOLT AND KKE_NET_UDP)
     add_subdirectory(games/racing)
 endif()
 # Flying: stunt planes over a generated island, gamepads, keyboard and
-# mouse or flight sticks (games/flying_demo/README.md). Networking: it
+# mouse or flight sticks (demos/flying_demo/README.md). Networking: it
 # always adds kke::NetModule (online flights).
 if(KKE_NET_UDP)
-    add_subdirectory(games/flying_demo)
+    add_subdirectory(demos/flying_demo)
 endif()
 # Party: a show of minigames (obstacle course, flaming jump rope, glass
 # bridge, ...) on jelly beans, split screen and online (games/party/README.md).
@@ -1525,9 +1525,9 @@ if(KKE_ENABLE_JOLT AND KKE_NET_UDP AND KKE_ENABLE_VOICE)
     add_subdirectory(games/party)
 endif()
 # Procedural animation: creatures with no clips, hit reactions on joint
-# motors (games/procedural_demo/README.md). Jolt: the ground and ragdolls.
+# motors (demos/procedural_demo/README.md). Jolt: the ground and ragdolls.
 if(KKE_ENABLE_JOLT)
-    add_subdirectory(games/procedural_demo)
+    add_subdirectory(demos/procedural_demo)
 endif()
 # The command demos (docs/COMMANDS.md): a pet you tell what to do, and a
 # platoon. Jolt for the characters, Lua for order.* scripts.
@@ -1542,14 +1542,14 @@ endif()
 add_subdirectory(games/character_creator)
 
 # Cloth: fabrics, a bed, nets and a cape on Jolt soft bodies with the
-# engine's clipping protection (games/cloth_demo/README.md, docs/CLOTH.md).
+# engine's clipping protection (demos/cloth_demo/README.md, docs/CLOTH.md).
 if(KKE_ENABLE_JOLT)
-    add_subdirectory(games/cloth_demo)
+    add_subdirectory(demos/cloth_demo)
 endif()
 
 # Crowds: thousands of POLYGON City people in a town, a plane of millions
-# (games/crowd_demo/README.md, docs/BIG_CROWDS.md).
-add_subdirectory(games/crowd_demo)
+# (demos/crowd_demo/README.md, docs/BIG_CROWDS.md).
+add_subdirectory(demos/crowd_demo)
 
 # Duel: a one-on-one fist fight on kke::Combatant (games/duel/README.md).
 # Jolt: the ring, the fighters and knockdown ragdolls.

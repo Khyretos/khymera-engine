@@ -4,7 +4,7 @@ Any KKE game can be played in a VR headset through OpenXR, the open
 standard every PC headset speaks: SteamVR (Valve Index, Vive, Bigscreen),
 Meta's PC runtime (Quest over Link or Air Link), WiVRn and ALVR (a Quest
 streamed to Linux), Monado (Linux, and its simulated headset for tests).
-The engine carries the Khronos OpenXR loader itself (external/openxr), so
+The engine carries the Khronos OpenXR loader itself (third_party/openxr), so
 nothing else needs installing beyond the headset's own software.
 
 ## Turning it on

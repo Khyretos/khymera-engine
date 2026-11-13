@@ -1,7 +1,7 @@
 #pragma once
 
 // GPU culling's CPU side (docs/OPTIMIZATION.md #58): the slots the culling
-// shader (shaders/gpu_cull.comp) reads, one per rigid instance, and which
+// shader (engine/shaders/gpu_cull.comp) reads, one per rigid instance, and which
 // of them changed since the GPU last got them. Pure bookkeeping, no GPU:
 // tested in tests/test_gpu_culling.cpp. kke::GpuCuller uploads and runs it;
 // ModelModule fills it.

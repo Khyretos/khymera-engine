@@ -1,4 +1,4 @@
-Cloud lighting (shaders/sky.frag: hgPhase, dualLobePhase, cloudsOver)
+Cloud lighting (engine/shaders/sky.frag: hgPhase, dualLobePhase, cloudsOver)
 
 Adapted from Wicked Engine's volumetric clouds
 (https://github.com/turanszkij/WickedEngine, WickedEngine/shaders/volumetricCloud_renderCS.hlsl,

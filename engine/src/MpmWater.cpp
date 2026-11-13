@@ -31,7 +31,7 @@ inline glm::vec3 weightsOf(float fx) {
 }
 
 // Signed distance from p to a body (negative inside) and the outward
-// normal there. shaders/mpm_common.glsl has the same.
+// normal there. engine/shaders/mpm_common.glsl has the same.
 inline float bodyDistance(const glm::vec3& p, const glm::vec3& center, const glm::quat& rotation, const glm::vec3& half, bool sphere,
                           glm::vec3& normal) {
     const glm::vec3 r = p - center;

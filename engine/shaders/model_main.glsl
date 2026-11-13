@@ -12,7 +12,7 @@ layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (
 layout(location = 0) out vec4 outColor;
 
 #ifdef KKE_CROWD
-// Big crowds (kke::BigCrowdModule, shaders/crowd.frag): every body's colour
+// Big crowds (kke::BigCrowdModule, engine/shaders/crowd.frag): every body's colour
 // variants are layers of one array; the layer comes per person.
 layout(location = 9) flat in float fragLayer;
 layout(set = 2, binding = 0) uniform sampler2DArray albedoLayers;

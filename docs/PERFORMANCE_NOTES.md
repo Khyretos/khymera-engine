@@ -36,7 +36,7 @@ not physics. Min-spec claim as of now: **the full demo runs on one core
 and well under 2 GB; big fracture events run in slow motion (~10 FPS,
 ~0.4x speed) while debris is flying, then recover completely.**
 
-What changed, biggest effect first (each has a BUGS.md entry with the
+What changed, biggest effect first (each has a docs/BUGS.md entry with the
 evidence):
 
 1. **FEMFX sleeping actually works now** (BUG-028) — it was disabled,
@@ -273,7 +273,7 @@ current order of what's next):
 
 Item 3 (sleep) is done, plus the render-side half of it (sleeping
 objects skip their vertex rebuild/upload) — see "Status" at the top.
-Items 1, 2, 4-7 are still open. See `ROADMAP.md`'s
-Physics section for current status and `BUGS.md` for the active,
+Items 1, 2, 4-7 are still open. See `docs/ROADMAP.md`'s
+Physics section for current status and `docs/BUGS.md` for the active,
 unresolved hollow-tetrahedron rendering investigation, which is a
 separate, correctness (not performance) issue being worked in parallel.

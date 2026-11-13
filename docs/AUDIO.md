@@ -1,12 +1,12 @@
 # AUDIO.md — the audio engine
 
-ACTION_PLAN.md 2.2. What exists, how it works, why it's built this way,
+docs/ACTION_PLAN.md 2.2. What exists, how it works, why it's built this way,
 and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
 `kke/Footsteps.h`, `kke/RoomAcoustics.h`, `kke/modules/AudioModule.h`,
 `kke/modules/SoundVisualizerModule.h`, `kke/WavFile.h`; tests:
 `tests/test_audio.cpp`, `tests/test_footsteps.cpp`,
 `tests/test_room_acoustics.cpp`, `tests/test_wav_file.cpp`; listen:
-`kke_audio_preview` and the audio demo (`games/audio_demo`).
+`kke_audio_preview` and the audio demo (`demos/audio_demo`).
 
 ## What you get today
 

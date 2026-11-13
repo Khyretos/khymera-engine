@@ -1,5 +1,5 @@
-Volumetric cloud noise and density (engine/src/CloudNoise.cpp, shaders/lighting_ubo.glsl
-cloudVolumeDensity, shaders/sky.frag cloudVolume)
+Volumetric cloud noise and density (engine/src/CloudNoise.cpp, engine/shaders/lighting_ubo.glsl
+cloudVolumeDensity, engine/shaders/sky.frag cloudVolume)
 
 Adapted from diharaw/volumetric-clouds (https://github.com/diharaw/volumetric-clouds,
 src/shader/noise.glsl, shape_noise_cs.glsl, detail_noise_cs.glsl and clouds_fs.glsl at

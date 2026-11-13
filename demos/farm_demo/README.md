@@ -23,7 +23,7 @@ purpose (one module, about 570 lines): the AI core does the thinking, and
 the game only places animals, feeds it the player's position and copies the
 result onto models.
 
-![Sheep on the farm](../../website/static/media/farm-sheep.webp)
+![Sheep on the farm](../../docs/website/static/media/farm-sheep.webp)
 
 ## Run it
 
@@ -34,7 +34,7 @@ cd build/bin && ./farm_demo
 
 The executable is `farm_demo` ([CMakeLists.txt](CMakeLists.txt)). It is
 always built: the root `CMakeLists.txt` adds it with no `KKE_ENABLE_*`
-guard. The build copies `scenes/farm.scene.json` next to the executable;
+guard. The build copies `assets/scenes/farm.scene.json` next to the executable;
 without that file the farm does not start (see "The level" below).
 
 | Variable | Effect |
@@ -125,7 +125,7 @@ RmlUi panel `buildPanel` fills once in `init` (its text rows read live values).
 
 ### The level
 
-`loadLevel()` reads `scenes/farm.scene.json` from the executable's folder
+`loadLevel()` reads `assets/scenes/farm.scene.json` from the executable's folder
 with `kke::SceneFile::load`. If that fails, the error goes to the panel and
 `init` stops: no navmesh, no AI, no animals. The scene also sets the mood,
 the sun and the ambient light.
@@ -358,7 +358,7 @@ the two Synty packs from the owner's share (it needs `KKE_SHARE_HASH`).
 
 | Pack | Files | Used for |
 |---|---|---|
-| **POLYGON Farm** (Synty) | the 60 objects of `scenes/farm.scene.json` ([list](../../docs/SCENES.md#farm-demo-scenesfarmscenejson)) | the level |
+| **POLYGON Farm** (Synty) | the 60 objects of `assets/scenes/farm.scene.json` ([list](../../docs/SCENES.md#farm-demo-scenesfarmscenejson)) | the level |
 | **POLYGON Dogs** (Synty) | `Unity_SK_Animals_Dog_01` (GermanShepherd and Fox parts); clips from `Animations/`: `Locomotion/_POLYGON_Dog_Locomotion_Standing/Walking/Running.fbx`, `Actions_Standing/_POLYGON_Dog_Action_Standing_Eat/Drink/Sniff/Bark/TailWag.fbx`, `Attack/_POLYGON_Dog_Attack_Bite.fbx`, `Sleep/_POLYGON_Dog_Sleep_Idle.fbx` | the player and the fox |
 | **Farm Animals Animated by Quaternius** (CC0) | `Sheep`, `Cow`, `Pig`, `Horse` | the livestock |
 
@@ -375,7 +375,7 @@ What happens when a pack is missing:
 
 ## Make a game like this
 
-1. Start from this folder: copy `games/farm_demo` to `games/<your_game>`,
+1. Start from this folder: copy `demos/farm_demo` to `games/<your_game>`,
    rename the executable in `CMakeLists.txt`, the namespace `farm` and the
    class `FarmModule`, and give `game.json` a new `id` and `title`. Add
    `add_subdirectory(games/<your_game>)` to the root `CMakeLists.txt` (or
@@ -418,4 +418,4 @@ Pitfalls the code shows:
 | [FarmModule.cpp](FarmModule.cpp) | input actions, level and navmesh, species and herds, dog, camera, teaching, the RmlUi panel (`buildPanel`) |
 | [CMakeLists.txt](CMakeLists.txt) | the `farm_demo` executable, copies `game.json`, the scene file and shaders |
 | [game.json](game.json) | the marketplace entry (id, title, tags, modules) |
-| [../../scenes/farm.scene.json](../../scenes/farm.scene.json) | the level: objects, spawn, sun, ground |
+| [../../assets/scenes/farm.scene.json](../../assets/scenes/farm.scene.json) | the level: objects, spawn, sun, ground |

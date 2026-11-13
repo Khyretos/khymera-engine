@@ -1,23 +1,26 @@
 # The docs site: https://khyretos.github.io/kk-engine/ (docs/DOCS_SITE.md).
 # Built from docs/ by .forgejo/workflows/docs.yml on every push to main.
-# Locally: pip install -r tools/docs_site/requirements.txt && mkdocs serve
+# Locally: pip install -r tools/docs_site/requirements.txt && mkdocs serve -f tools/docs_site/mkdocs.yml
 site_name: Kreative Kompas Engine
 site_description: A modular, open-source Vulkan game engine in C++17, with Lua scripting.
-# The Docker image (website/) builds it for engine.kreative-kompas.com/docs/.
+# The Docker image (docs/website/) builds it for engine.kreative-kompas.com/docs/.
 site_url: !ENV [KKE_DOCS_SITE_URL, "https://khyretos.github.io/kk-engine/"]
 repo_url: https://github.com/Khyretos/kk-engine
 repo_name: Khyretos/kk-engine
 edit_uri: edit/main/docs/
 copyright: MIT licence. KKE is written by Claude (Anthropic) working in the repository.
 
-docs_dir: docs
+# This file lives in tools/docs_site/; mkdocs reads folders relative to it.
+docs_dir: ../../docs
+site_dir: ../../site
 # docs/README.md is the index for people browsing docs/ on GitHub; the site
 # has its own front page (index.md).
 exclude_docs: |
   README.md
+  website/
 
 hooks:
-  - tools/docs_site/hooks.py
+  - hooks.py
 
 theme:
   name: material
@@ -103,7 +106,7 @@ nav:
       - Multiplayer: cookbook/networking.md
       - Play to make: cookbook/play-to-make.md
       - C++: cookbook/cpp.md
-  # Pages made from games/<demo>/README.md by tools/docs_site/hooks.py.
+  # Pages made from games/<name>/README.md and demos/<name>/README.md by tools/docs_site/hooks.py.
   - Demos:
       - demos/index.md
       - Start here:

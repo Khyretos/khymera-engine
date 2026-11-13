@@ -22,7 +22,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SCAN_DIRS = ["engine", "games", "tools", "tests", "benchmarks"]
+SCAN_DIRS = ["engine", "games", "demos", "tools", "tests"]
 INCLUDE_DIRS = [os.path.join(ROOT, "engine", "include"), os.path.join(ROOT, "engine", "src")]
 EXTENSIONS = (".cpp", ".cc", ".h", ".hpp", ".inl")
 

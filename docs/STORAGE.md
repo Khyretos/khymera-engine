@@ -83,7 +83,7 @@ schedule and keeps the newest few (docs/SERVER_HOSTING.md "Saves").
 `sqlite:<saveDir>/server.db`. The console's `status` shows which. The
 password in a postgres URL is shown as `***`.
 
-`docker/server/docker-compose.yml` has commented-out Valkey and Postgres
+`build-setup/docker/server/docker-compose.yml` has commented-out Valkey and Postgres
 services next to the game server: uncomment one and set
 `KKE_SERVER_STORAGE` to point at it.
 

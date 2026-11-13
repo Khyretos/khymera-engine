@@ -1,6 +1,6 @@
 // Motion blur from the camera's movement (ENG-F10 part 4): each pixel's
 // motion through the depth and last frame's camera, the smear's length and
-// the depth weighing, as shaders/motion_blur.glsl uses them.
+// the depth weighing, as engine/shaders/motion_blur.glsl uses them.
 
 #include "kke/MotionBlur.h"
 

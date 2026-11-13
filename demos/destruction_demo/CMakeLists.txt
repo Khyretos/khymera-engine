@@ -16,7 +16,7 @@ foreach(f ${GAME_SCRIPT_FILES})
     get_filename_component(fname ${f} NAME)
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/scripts/${fname})
 endforeach()
-# The game's own models, scenes and moods (models/, scenes/ and moods/, any
+# The game's own models, scenes and moods (models/, assets/scenes/ and moods/, any
 # subfolders): models.load, scene.load and mood.set find them by name, and
 # the F4 scene editor and the live editor (F2) save into them here while
 # you develop. Copied next to the executable like the scripts.
@@ -33,5 +33,5 @@ foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.ve
                # dust and sparks (kke::ParticleEffects), glass (drawTranslucent)
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag
                translucent_absorb.frag translucent_light.frag translucent_refract.frag)
-    engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()

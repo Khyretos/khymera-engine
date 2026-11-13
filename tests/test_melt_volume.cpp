@@ -232,7 +232,7 @@ TEST(MeltVolume, WithoutWeightAThinStalkStandsAsBefore) {
 
 namespace {
 
-// The melt demo's pour (games/melt_demo): a 1200 C stream from 1.5 m onto
+// The melt demo's pour (demos/melt_demo): a 1200 C stream from 1.5 m onto
 // the middle of a block of ice, `seconds` long. Returns the block.
 struct Pour {
     kke::ParticleFluid fluid;

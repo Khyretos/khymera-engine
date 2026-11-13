@@ -24,7 +24,7 @@ struct ShadowRayPush {
 };
 static_assert(sizeof(ShadowRayPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
-// shaders/ray_trace.glsl's Rays block.
+// engine/shaders/ray_trace.glsl's Rays block.
 struct RayParams {
     glm::mat4 viewToWorld;
     glm::vec4 sunDirection; // w: the ray budget (none here)

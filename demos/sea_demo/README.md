@@ -15,7 +15,7 @@ free sail), a settings panel for wind, waves, guns and enemies, and
 everything a naval game needs underneath. Start here for a pirate game, a
 naval shooter, a sailing game or anything that floats.
 
-![A brig under sail on the swell](../../website/static/media/sea.webp)
+![A brig under sail on the swell](../../docs/website/static/media/sea.webp)
 
 ## Run it
 
@@ -242,7 +242,7 @@ overboard are boxes built in code. The log lists every file it loaded ("pack ass
 
 ## Make a game like this
 
-1. **Copy the folder** (`cp -r games/sea_demo games/my_ships`), rename the
+1. **Copy the folder** (`cp -r demos/sea_demo games/my_ships`), rename the
    target in CMakeLists.txt, the namespace `kke_sea` and add the folder to
    the root CMakeLists.txt.
 2. **Add or change ships** as rows in `kClasses`: Synty names, size,

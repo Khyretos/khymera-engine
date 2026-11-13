@@ -39,7 +39,7 @@ The three modes are the daltonisation of Machado, Oliveira and Fernandes
 (2009): what a person with that deficiency can't see (the difference between
 the picture and their simulated view) is added back into the channels they
 can. It is one 3x3 matrix per pixel in the tone-map pass
-(`shaders/tonemap_post.frag`), after the look and grade, before the sRGB
+(`engine/shaders/tonemap_post.frag`), after the look and grade, before the sRGB
 encode: spatial, nothing temporal. Greys stay grey. Strength 0.5 is half the
 shift. It is a correction, not a cure, and not a simulation: to see what a
 colour-blind player sees, test with a simulation tool.
@@ -71,7 +71,7 @@ use the menus with the tools they already know:
   on the main thread. Announcements (`announce`, captions) go to a live
   region, so the screen reader says them in its own voice. AccessKit is Rust:
   it is built when cargo is installed (`KKE_ENABLE_ACCESSKIT`,
-  cmake/accesskit.cmake).
+  build-setup/cmake/accesskit.cmake).
 - **Without a screen reader** (or without AccessKit in the build), with the
   Screen reader switch on, the engine speaks itself: each focus change as
   "Start game, button", "Music volume, slider, 80", "Subtitles, check box,
@@ -88,7 +88,7 @@ says something without moving focus ("Saved", "Round 2").
 - **Android** (TalkBack): AccessKit's Android adapter wants a View of its
   own, and the game draws into SDL's surface, so the engine does it itself.
   engine/src/AndroidAccess.cpp keeps the tree as text, and
-  android/java/.../KkeAccessibility.java shows it to Android as virtual views
+  build-setup/android/java/.../KkeAccessibility.java shows it to Android as virtual views
   of the surface (an `AccessibilityNodeProvider`): roles as Android class
   names, check state, slider range, the focused node, explore by touch.
   TalkBack's actions (focus, click, scroll forward/back on a slider, set text)

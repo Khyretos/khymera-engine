@@ -14,7 +14,7 @@ does its code look like". It is not the starting point for menus or HUDs
 that players see; that is [RmlUi](../rmlui_demo/README.md) (see "ImGui or
 RmlUi?" below).
 
-No screenshot of this demo is in `website/static/media/`.
+No screenshot of this demo is in `docs/website/static/media/`.
 
 ## Run it
 
@@ -31,7 +31,7 @@ cd build/bin
 `KKE_SKIP_INTRO=1 ./imgui_demo` skips the logo intro (developer builds).
 
 ImGui remembers window positions and sizes in `imgui.ini` in the folder
-you run from. Delete it to get the first-run layout back (AI_GUIDE.md
+you run from. Delete it to get the first-run layout back (docs/AI_GUIDE.md
 warns that a stale `imgui.ini` silently overrides layout changes).
 
 In a shipping build (`-DKKE_SHIPPING=ON`) this demo shows only the grid:
@@ -154,7 +154,7 @@ CMake into the build folder's `_deps`).
   `renderUi()`. (One exception exists: `OrbitCameraModule::update()` reads
   `ImGui::GetIO()` to know when the mouse belongs to a panel.)
 - ImGui's colours are converted to linear once at startup, because the
-  swapchain is sRGB (BUGS.md BUG-021).
+  swapchain is sRGB (docs/BUGS.md BUG-021).
 - `DebugUi::setVisible(false)` keeps the ImGui frame running (so every
   `renderUi()` stays valid) but draws nothing and ignores the mouse, so a
   hidden overlay cannot block clicks meant for the game or RmlUi. In
@@ -236,7 +236,7 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
 | Feature | Header / module | Doc |
 |---|---|---|
 | ImGui backend (SDL3 + Vulkan), overlay visibility | [kke/DebugUi.h](../../engine/include/kke/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.93.0, MIT) |
-| `renderUi()` panels, `setUiVisible()` | [kke/Module.h](../../engine/include/kke/Module.h) | [skills/cpp-module](../../skills/cpp-module/SKILL.md) |
+| `renderUi()` panels, `setUiVisible()` | [kke/Module.h](../../engine/include/kke/Module.h) | [docs/skills/cpp-module](../../docs/skills/cpp-module/SKILL.md) |
 | Developer tools compiled out of shipping builds | [kke/DevTools.h](../../engine/include/kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
 | Reference grid | `GridModule` ([kke/modules/GridModule.h](../../engine/include/kke/modules/GridModule.h)) | |
 | Orbit camera with UI mouse capture | `OrbitCameraModule` ([kke/modules/OrbitCameraModule.h](../../engine/include/kke/modules/OrbitCameraModule.h)) | |

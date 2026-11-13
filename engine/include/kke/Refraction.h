@@ -12,7 +12,7 @@ namespace kke {
 // scene image made before the glass is read there. Unlike a plain grab pass,
 // a sample that lands on something nearer than the glass (in front of it)
 // is not used: the straight-through pixel is, so nothing in front smears
-// into the glass. The CPU copy of shaders/translucent_refract.frag and the
+// into the glass. The CPU copy of engine/shaders/translucent_refract.frag and the
 // tests' reference.
 struct RefractionSample {
     glm::vec2 uv{0.0f}; // where to read the scene behind (0..1, top left 0)

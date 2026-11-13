@@ -3,8 +3,8 @@
 > This is the engine's original README, kept whole as a development log:
 > how each system was built, what went wrong, and how it was verified, in
 > the order it happened. Mentions of "this README" mean this file. For the
-> current state of each system see [ROADMAP.md](../ROADMAP.md), for defects
-> [BUGS.md](../BUGS.md), and for getting started the
+> current state of each system see [docs/ROADMAP.md](ROADMAP.md), for defects
+> [docs/BUGS.md](BUGS.md), and for getting started the
 > [project README](../README.md). Links to the other design notes point at
 > their current home in `docs/`.
 
@@ -47,7 +47,7 @@ to regenerate the 3D outlines: `assets/README.md` → Branding. Not done yet:
 a macOS `.icns` + bundle `Info.plist`.
 
 **Licence:** MIT (see `LICENSE`). Vendored and fetched libraries keep
-their own licences (e.g. `external/FEMFX/`, fonts in `assets/fonts/`).
+their own licences (e.g. `third_party/FEMFX/`, fonts in `assets/fonts/`).
 The Kreative Kompas logo and banner are the project's branding; Synty
 packs are never part of the repo.
 
@@ -57,7 +57,7 @@ will reach people (free-only launch plan, funding ladder) is in
 `GO_TO_MARKET.md`; open work is tracked as GitHub issues by milestone.
 
 **For AI agents working on this codebase** (this one, a fork, a future
-model): read `AI_GUIDE.md` first. It's a short, model-agnostic orientation
+model): read `docs/AI_GUIDE.md` first. It's a short, model-agnostic orientation
 doc — this README is where the actual depth lives, but the guide tells
 you the non-negotiable rules (verify before claiming done, small slices,
 update the Roadmap below, no closed-source dependencies) before you start.
@@ -201,7 +201,7 @@ just "it compiles."
 | Data/manifests | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | `game.json` manifests, the marketplace index — see "Game folder convention & marketplace" |
 | Testing | [GoogleTest](https://github.com/google/googletest) 1.18.0 | unit tests for pure-logic code — see "Test suite & coverage" |
 | Logging | [spdlog](https://github.com/gabime/spdlog) 1.17.0 | async, non-blocking, colored, formatted logging — see "Logging" |
-| Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `external/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KKE_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
+| Physics | [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (patched fork, vendored at `third_party/FEMFX/`) | deformable-material FEM physics — cloth/cushions, impact deformation, density-based destruction, melting. Opt-in via `KKE_ENABLE_FEMFX`. See "Physics: AMD FEMFX integration" |
 | Images       | [stb](https://github.com/nothings/stb)      | fetched, not consumed yet — no texture loading until there's a texture |
 | Scripting    | [Lua](https://www.lua.org) 5.5.1 (MIT), compiled as C++ | gameplay scripts, Garry's Mod-style hooks/timers, hot reload, sandboxed — see [SCRIPTING.md](SCRIPTING.md) |
 | Particles    | custom (GPU compute, see below)              | see "Why a custom particle system" |
@@ -227,7 +227,7 @@ real Blinn-Phong shading (diffuse **and** specular highlights, not
 just flat diffuse) for whichever are enabled.
 
 **Verified as genuinely multiple lights, not just one moved into a
-UBO**: `games/physics_demo` now runs a warm key light plus a second,
+UBO**: `demos/physics_demo` now runs a warm key light plus a second,
 cooler-toned fill light from roughly the opposite side — confirmed
 with real screenshots that the floor is visibly, measurably brighter
 with both lights active than with the single default light alone, the
@@ -432,7 +432,7 @@ executable at build time, and relative paths assume that location.
 ### Other platforms: Docker builds
 
 Like your other projects, each platform builds in its own container
-(`docker-compose.yml`, `docker/`); the source is mounted, output goes to
+(`build-setup/docker-compose.yml`, `build-setup/docker/`); the source is mounted, output goes to
 `dist/<platform>/`:
 
 ```bash
@@ -480,7 +480,7 @@ on actual hardware, not anticipated in advance:
   default warnings only. Our own code now builds with `-Wall -Wextra`,
   every warning that turned up was fixed rather than silenced, and
   CI's plain build uses `-DKKE_WARNINGS_AS_ERRORS=ON` so a new one fails
-  the build. See BUGS.md BUG-058.)
+  the build. See docs/BUGS.md BUG-058.)
 - **No single-command build** — `CMakePresets.json` added (see above).
 
 ### Headless smoke test (what we used to verify this milestone)
@@ -945,7 +945,7 @@ most *robust* fit — matching this engine's actual synchronization model
 rather than adapting someone else's — was to write the compute→graphics
 particle pipeline directly against this engine's own primitives. That's
 what `ParticleModule` is: a storage buffer holding particle state, a
-compute shader (`shaders/particle.comp`) integrating and respawning
+compute shader (`engine/shaders/particle.comp`) integrating and respawning
 particles in place every frame with no CPU readback, and a graphics
 pipeline (`particle.vert`/`.frag`) reading that same buffer to draw point
 sprites. It's the same architectural shape as Momentous/Sparkle, just
@@ -1038,7 +1038,7 @@ and `.cpp`) is the whole thing: geometry compiles into the engine's own
 `Buffer` objects, textures (currently: glyph atlases only) get a real
 VMA-backed `VkImage` + `VkSampler` + descriptor set, and untextured draws
 share the exact same pipeline via a persistent 1×1 white texture rather
-than a separate shader variant. `shaders/rml_ui.vert`/`.frag` do the
+than a separate shader variant. `engine/shaders/rml_ui.vert`/`.frag` do the
 actual pixel-to-NDC transform and texture-times-vertex-color shading.
 
 ## Test suite & coverage
@@ -1161,7 +1161,7 @@ actual failure log and reproducing it locally before fixing — see
 ## Physics: AMD FEMFX integration
 
 [FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (AMD, GPUOpen, MIT/
-MITx11 licensed) is vendored — patched — at `external/FEMFX/`, gated
+MITx11 licensed) is vendored — patched — at `third_party/FEMFX/`, gated
 behind `KKE_ENABLE_FEMFX` (default `OFF`). It's a multithreaded CPU
 library for deformable material physics via the Finite Element Method:
 tetrahedral meshes with per-element material parameters controlling
@@ -1223,7 +1223,7 @@ actual public API entry points (`FmSetupScene`, `FmSceneConstraintSolve`)
 documented in FEMFX's own header. A real external program was written,
 compiled against it, linked, and *run* successfully before considering
 this done. All of that was then confirmed a second time inside this
-engine's own CMake build (`external/FEMFX/CMakeLists.txt`) — not just
+engine's own CMake build (`third_party/FEMFX/CMakeLists.txt`) — not just
 the standalone premake build used to originally find and fix the
 errors — since a working standalone build and a working integrated
 build are two different claims. One real mistake caught in that second
@@ -1356,11 +1356,11 @@ offline cooking option.
 ## The demo suite
 
 Beyond `kke_demo_game` (the general building-block showcase) and
-`games/physics_demo` (see below), there are now dedicated demos for
+`demos/physics_demo` (see below), there are now dedicated demos for
 individual capabilities, matching the same "one focused demo per
 thing, verified visually before moving on" discipline throughout.
 
-### `games/imgui_demo`
+### `demos/imgui_demo`
 
 Wraps Dear ImGui's own built-in `ImGui::ShowDemoWindow()` rather than
 hand-curating a widget list — confirmed before building this that
@@ -1376,10 +1376,10 @@ list (Basic, Tree Nodes, Text Input, Tabs, Plotting, Drag and Drop,
 and more). Always built (no `KKE_ENABLE_*` gate needed — no
 dependency beyond the core engine).
 
-### `games/rmlui_demo` — the UI showcase
+### `demos/rmlui_demo` — the UI showcase
 
 A selectable set of real game screens, each a plain `.rml`/`.rcss` file in
-`games/rmlui_demo/ui/` bound to C++ state (`ShowcaseModule`) through
+`demos/rmlui_demo/ui/` bound to C++ state (`ShowcaseModule`) through
 RmlUi data models. The nav bar at the top switches screens; `Esc`
 returns to the main menu, `F1` toggles the ImGui developer overlay, `F5`
 reloads stylesheets.
@@ -1409,7 +1409,7 @@ the backend: RmlUi *filters and layers* (`filter: blur()`,
 `box-shadow`, `drop-shadow`), which need render-to-texture — those
 properties are silently ignored for now.
 
-### `games/synty_demo` — Synty assets, skinning and bones
+### `demos/synty_demo` — Synty assets, skinning and bones
 
 Loads Synty POLYGON FBX files directly (via `kke::loadModel`, backed by
 ufbx) and builds a small level from the Prototype pack: floor tiles,
@@ -1527,7 +1527,7 @@ model in them.
    *as itself* (its texture, variant and grid). Fresh crack faces are
    drawn in the prop's own colours.
 4. Props arm 0.75-2 s after spawning, once settled: only stress *added*
-   by a hit breaks them (BUGS.md BUG-043).
+   by a hit breaks them (docs/BUGS.md BUG-043).
 
 Setup costs ~12-17 ms per prop. Honest limits: inside the sandbox,
 placed static meshes don't collide with FEMFX (balls and debris only hit
@@ -1537,7 +1537,7 @@ no asset thumbnails yet (the renderer can't draw into an ImGui image);
 debris is slow to fall asleep, which keeps one core busy (~10-20 ms/step
 for ~70 pieces) until it does — next on the physics list.
 
-### `games/sea_demo` — a boat, the sea, float or sink
+### `demos/sea_demo` — a boat, the sea, float or sink
 
 `cd build/bin && ./sea_demo`. Drive the boat with the **arrow keys**,
 **left-click** to throw things overboard (**1-5** picks: foam, wooden
@@ -1555,7 +1555,7 @@ How it works (the approach most games use — "feels right", cheap):
   the point, so tilting creates righting torque on its own. Density
   decides: water is 1025 kg/m³. Heave damping (radiation damping, the
   cheap way) and a low centre of mass (ballast) keep the boat from being
-  launched off crests or capsizing — both found by testing, see BUGS.md
+  launched off crests or capsizing — both found by testing, see docs/BUGS.md
   BUG-044.
 - `kke::OceanRenderer` — camera-following grid (snapped so it doesn't
   swim), Fresnel sky reflection, sun glint, crest foam, horizon haze,
@@ -1565,7 +1565,7 @@ Honest limits: the sea is opaque (no refraction, underwater parts
 hidden), bodies are boxes (Synty boats/props as floaters: next), no
 FEMFX objects float yet, spray is simple ballistic particles.
 
-### `games/jiggle_demo` — jiggle physics
+### `demos/jiggle_demo` — jiggle physics
 
 `cd build/bin && ./jiggle_demo` (`Tab` switches scenes). A strawberry
 jelly with balls raining onto it (they dent it, it throws them back), and
@@ -1574,7 +1574,7 @@ jogs, jumps and stops on UAL clips, with an optional twin without jiggle
 to compare. Engine pieces: `kke::JiggleRig`, `kke::JiggleSkin`,
 `kke::JellyBody`, `kke::addHumanoidSoftTissue` — see [JIGGLE.md](JIGGLE.md).
 
-### `games/audio_demo` — every audio case, one station each
+### `demos/audio_demo` — every audio case, one station each
 
 `cd build/bin && ./audio_demo` (headphones recommended). Ten stations on
 one long field: open field, small stone room, great hall, padded room,
@@ -1609,7 +1609,7 @@ the frame FIFO, falls back to Binaural with the reason logged if it can't
 start. The audio demo's tour ran with it (headless, recorded); 7 tests.
 Off by default (a 150 MB download), and not in CI yet.
 
-### `games/melt_demo` — pour lava, melt things
+### `demos/melt_demo` — pour lava, melt things
 
 `cd build/bin && ./melt_demo` (`KKE_MELT_PRESET=0..3` picks the block).
 Lava pours from a spout onto a block of ice, wax, chocolate or aluminium.
@@ -1647,12 +1647,12 @@ values are tuned to *feel* right, not measured. FEMFX has no liquids, so
 this is separate from it; the old physics_demo "Lava Melt" scene only
 remains in the scripted benchmark.
 
-### `games/physics_demo` — a dedicated demo, because the shared one couldn't show this legibly
+### `demos/physics_demo` — a dedicated demo, because the shared one couldn't show this legibly
 
 `kke_demo_game`'s render bridge worked, but was genuinely hard to
 see: a single small tetrahedron at a render scale (0.02) tuned to fit
 a camera built for a unit cube, not real physics content. Rather than
-keep tuning that mismatch, `games/physics_demo` is a real, separate
+keep tuning that mismatch, `demos/physics_demo` is a real, separate
 game folder with its own camera and its own scale — `OrbitCameraModule`
 and `PhysicsModule` both gained constructor parameters
 (`initialDistance`/`initialPitch`/`initialYaw`/`initialTarget`, and
@@ -1860,7 +1860,7 @@ Usage: `kke_physics_benchmark [numTets] [numSteps] [forceMultiWorkers]`.
 - **This is a vendored copy of a patched fork, not a real fork.**
   Ideally these ~30+ fixes live in an actual git fork hosted somewhere
   reachable, fetched via `FetchContent` like every other dependency in
-  this engine — vendoring the source directly into `external/FEMFX/`
+  this engine — vendoring the source directly into `third_party/FEMFX/`
   is the practical choice for now, not the intended long-term shape.
 
 ## GPU profiler (VulkanProfiler) integration
@@ -2129,8 +2129,8 @@ shape:
 
 ## Known simplifications (intentional, still worth fixing)
 
-**This section is being retired in favor of `ROADMAP.md` (current
-capability state, by system) and `BUGS.md` (specific defects, symptom →
+**This section is being retired in favor of `docs/ROADMAP.md` (current
+capability state, by system) and `docs/BUGS.md` (specific defects, symptom →
 root cause → fix, cross-referenceable by ID) — both maintained as
 living, structured files rather than README prose.** The entries below
 are kept only as a pointer, not duplicated and re-maintained here,
@@ -2138,13 +2138,13 @@ specifically because letting the same information live in two places
 is exactly how this section itself went stale in the past — it claimed
 RmlUi's `LoadTexture` was still a stub, and separately claimed resize
 handling was fully verified, in both cases after later work in the
-very same project had already changed that (see `BUGS.md` BUG-004 and
+very same project had already changed that (see `docs/BUGS.md` BUG-004 and
 BUG-018 for the real, current, corrected state of each). If you're
-looking for "does X work yet," start in `ROADMAP.md`; if you're
+looking for "does X work yet," start in `docs/ROADMAP.md`; if you're
 debugging something and want to know if it's a known issue, start in
-`BUGS.md`.
+`docs/BUGS.md`.
 
-A few things not yet tracked as a specific system in `ROADMAP.md`
+A few things not yet tracked as a specific system in `docs/ROADMAP.md`
 because they're small, standalone facts rather than a whole subsystem:
 shader paths are relative to the working directory, not the executable
 path (fine for `./build/bin/kke_demo` run from within `build/bin/`, will
@@ -2160,8 +2160,8 @@ ceiling.
 
 ## Roadmap
 
-**For current, structured state, use `ROADMAP.md` (capability status by
-system) and `BUGS.md` (specific defects, cross-referenceable by ID)
+**For current, structured state, use `docs/ROADMAP.md` (capability status by
+system) and `docs/BUGS.md` (specific defects, cross-referenceable by ID)
 instead of reading this section top-to-bottom.** This section remains
 as the fuller narrative — the reasoning, the false starts, the "tried X
 first, it was wrong, here's why" — kept in chronological order because
@@ -2187,7 +2187,7 @@ own intro for the discipline expected).
   the scripted benchmark on one core: 0.6 → 11.0 FPS average with six
   times as many pieces, and a settled 475-piece pile costs ~0.2 ms per
   physics step. Numbers and next steps in `PERFORMANCE_NOTES.md`
-  ("Status"), evidence per fix in `BUGS.md` BUG-025..BUG-030, and what
+  ("Status"), evidence per fix in `docs/BUGS.md` BUG-025..BUG-030, and what
   still needs real hardware in `HARDWARE_TESTS.md`.
 
 - ~~**Material toughness ordering was backwards — Rubber shattered
@@ -3115,7 +3115,7 @@ own intro for the discipline expected).
   project had honestly flagged (`enableFracture=false` everywhere, no
   exceptions) — closed properly, not just flipped on:
   - **Researched what "showing off FEMFX" actually means first**:
-    `external/FEMFX/samples/common/TestScenes.cpp`, vendored alongside
+    `third_party/FEMFX/samples/common/TestScenes.cpp`, vendored alongside
     the library itself, is AMD's own real reference demo. It fractures
     wood panels with a fired projectile, piles up dozens of soft-body
     blocks and ducks, lets material parameters change live (including
@@ -3331,7 +3331,7 @@ own intro for the discipline expected).
   four rapid resize cycles in a row without issue, followed by a full
   test-suite pass.
 - ~~**A dedicated, visually legible physics demo**~~ Done — see
-  "`games/physics_demo` — a dedicated demo" above for the real camera/
+  "`demos/physics_demo` — a dedicated demo" above for the real camera/
   scale/ground-size work this took, verified with real screenshots at
   each step. Now genuinely being used as the actual demo, not deferred.
 - ~~**ImGui showcase demo**~~ and ~~**RmlUi showcase demo**~~ Done —
@@ -3399,7 +3399,7 @@ own intro for the discipline expected).
   the same pipeline via a persistent 1×1 white default texture. Verified
   with real anti-aliased, word-wrapped text on screen.
 - ~~**`LoadTexture` (image files) is still a stub.**~~ **Done** — see
-  `BUGS.md` BUG-004 for the fix and `ROADMAP.md`'s Rendering section for
+  `docs/BUGS.md` BUG-004 for the fix and `docs/ROADMAP.md`'s Rendering section for
   current state. This was the path `<img>` and
   `background-image: url(...)` come through; real `stb_image` decoding
   now feeds the same `GenerateTexture`-style upload path text rendering
@@ -3486,7 +3486,7 @@ own intro for the discipline expected).
 
 *Read [Gaffer On Games](https://gafferongames.com/) and study
 [GGPO](https://github.com/pond3r/ggpo) before implementing either of the
-two items below — see `AI_GUIDE.md`'s "Further reading" for why each is
+two items below — see `docs/AI_GUIDE.md`'s "Further reading" for why each is
 relevant to which one.*
 
 - **Client-server, authoritative** (MMORPG, chat, one shared destructible
@@ -3515,7 +3515,7 @@ relevant to which one.*
 ### Procedural generation — two different problems sharing one pattern
 
 *[Procedural Content Generation in Games](http://pcgbook.com/) (free
-book — see `AI_GUIDE.md`'s "Further reading") covers the actual
+book — see `docs/AI_GUIDE.md`'s "Further reading") covers the actual
 algorithm families for both items below in real depth.*
 
 - **Streaming/open-world (survival game)**: noise/heightmap-based

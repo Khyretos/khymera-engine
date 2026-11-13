@@ -166,11 +166,11 @@ void SandboxModule::init(kke::Application& app) {
     if (!folder.empty() || !m_gameFolder.empty()) openAssetFolder(folder);
     else kke::log::get(name())->info("no asset folder found - the Assets panel lists where it looked and takes a path");
     // Save next to the scenes kke_demo loads (its Scenes panel lists every
-    // scenes/*.scene.json), so a level built here is playable there.
+    // assets/scenes/*.scene.json), so a level built here is playable there.
     const std::string scenes = kke::findAssetFolder("scenes", { "KKE_SCENES_DIR" }, base ? base : "");
     if (!scenes.empty())
         m_layoutPath = (std::filesystem::path(scenes) / "sandbox.scene.json").string();
-    // A game's level: saved in the game's own scenes/, which its Lua
+    // A game's level: saved in the game's own assets/scenes/, which its Lua
     // scene.load("<level>") reads first (docs/SCENES.md).
     if (!m_gameFolder.empty()) {
         m_layoutPath = (std::filesystem::path(m_gameFolder) / "scenes" / (m_gameLevel + ".scene.json")).string();
@@ -1697,7 +1697,7 @@ kke::SceneFile SandboxModule::toScene() const {
 bool SandboxModule::saveLayout(const std::string& path) {
     try {
         const kke::SceneFile scene = toScene();
-        // A game's first level: its scenes/ folder may not exist yet.
+        // A game's first level: its assets/scenes/ folder may not exist yet.
         if (!m_gameFolder.empty() && std::filesystem::path(path).has_parent_path())
             std::filesystem::create_directories(std::filesystem::path(path).parent_path());
         scene.save(path);

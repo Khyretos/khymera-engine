@@ -18,7 +18,7 @@ namespace kke {
 
 namespace {
 
-// shaders/fluid_neighbours.comp's push constants.
+// engine/shaders/fluid_neighbours.comp's push constants.
 struct Push {
     uint32_t count, tableSize, stride, cellOffset;
     float invCell, radius2;

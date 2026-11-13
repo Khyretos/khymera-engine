@@ -13,5 +13,5 @@ RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-in
 # Ubuntu installs wine64 outside PATH.
 ENV PATH=/usr/lib/wine:$PATH
 WORKDIR /src
-ENTRYPOINT ["/src/docker/build.sh"]
+ENTRYPOINT ["/src/build-setup/docker/build.sh"]
 CMD ["windows"]

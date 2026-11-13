@@ -2,7 +2,7 @@
 # SQLite block in the top-level CMakeLists.txt). Idempotent: running it on an
 # already-patched tree changes nothing.
 #
-#   cmake -DSQLITE_SOURCE_DIR=<dir> -P cmake/patch_sqlite.cmake
+#   cmake -DSQLITE_SOURCE_DIR=<dir> -P build-setup/cmake/patch_sqlite.cmake
 #
 # Fix: GCC 16 in Release (-O3) warned -Wstringop-overread in sqlite3ColumnSetColl
 # ("'strlen' reading 1 or more bytes from a region of size 0", source likely at

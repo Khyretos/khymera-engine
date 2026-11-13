@@ -18,7 +18,7 @@ namespace kke {
 // for tools/lua_check and for CI.
 //
 // - Syntax, with Lua 5.5's own parser, so "it checks" means "it loads".
-// - The engine API from the documented index (api/kke_lua_api.json, made by
+// - The engine API from the documented index (engine/api/kke_lua_api.json, made by
 //   tools/api_index/lua_index.py): unknown tables and functions (with "did
 //   you mean"), too few or too many arguments, unknown hook names,
 //   deprecated and experimental functions, sandbox functions that are not
@@ -28,7 +28,7 @@ namespace kke {
 //   step 0) and functions that call themselves on every path. These are
 //   what the ScriptVM's instruction budget would stop at run time
 //   (kke/ScriptVM.h); the checker says so before it happens.
-// - The usual Lua slips, from luacheck (MIT, external/luacheck): typo'd
+// - The usual Lua slips, from luacheck (MIT, third_party/luacheck): typo'd
 //   globals, unused and shadowed locals, unreachable code, values set and
 //   never used, unbalanced assignments.
 //
@@ -81,9 +81,9 @@ struct LuaToken {
 class LuaChecker {
 public:
     // With the engine API index built into the engine (made from
-    // api/kke_lua_api.json at build time).
+    // engine/api/kke_lua_api.json at build time).
     LuaChecker();
-    // With another index (a newer api/kke_lua_api.json, a game's own).
+    // With another index (a newer engine/api/kke_lua_api.json, a game's own).
     // Unreadable or invalid: the built-in index, and loadError() says why.
     explicit LuaChecker(const std::filesystem::path& apiIndexJson);
     ~LuaChecker();

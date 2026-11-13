@@ -50,7 +50,7 @@ public:
     }
 
     // For RigidWorld: the queries packed by the cloth pass (the layout is
-    // shaders/cloth_pairs.comp's), answered as pairs of pass-wide indices
+    // engine/shaders/cloth_pairs.comp's), answered as pairs of pass-wide indices
     // and a flag per vertex. False: the CPU must do it.
     bool search(std::vector<uint32_t>& words, uint32_t vertices, uint32_t edges, std::vector<uint32_t>& vt, std::vector<uint32_t>& ee,
                 std::vector<uint32_t>& flags);

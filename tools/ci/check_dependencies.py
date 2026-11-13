@@ -10,7 +10,7 @@ It finds dependencies where they come in, and gives each one a key:
             CPMAddPackage(NAME <name>)         -> <name>
             find_package(<Name>)               -> <Name>
             pkg_check_modules(<VAR> ... <mod>) -> <mod>
-  vendored  external/<dir>, LICENSES/<file>    -> <dir> / <file>
+  vendored  third_party/<dir>, third_party/LICENSES/<file>    -> <dir> / <file>
   assets    assets/<dir>/<file> (not branding) -> <file>
             a pack: assets/<dir>/<pack>/... with its own
             LICENSE.txt                        -> <pack>
@@ -20,7 +20,7 @@ It finds dependencies where they come in, and gives each one a key:
             pip requirements files             -> <package>
   downloads https://github.com/<o>/<r>/releases, curl/wget URLs
                                                -> <o>/<r>, or the host
-  web       <link>/<script> URLs in website/   -> cdnjs library or host
+  web       <link>/<script> URLs in docs/website/   -> cdnjs library or host
 
 A dependency counts as listed when its key appears in DEPENDENCIES.md in
 backticks, e.g. `sdl3`. Adding one? Add its row (docs/DEPENDENCIES.md
@@ -43,11 +43,11 @@ CMAKE_BUILTIN = {"PkgConfig", "Threads", "Git", "Python3", "Python"}
 def walk(top="."):
     for base, dirs, files in os.walk(os.path.join(ROOT, top)):
         rel = os.path.relpath(base, ROOT)
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("build")
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (d.startswith("build") and d != "build-setup")
                          and not (rel == "." and d == "dist"))
         # Vendored code carries its own build files: it is one entry.
-        if rel == "external":
-            dirs[:] = []
+        if rel == "third_party":
+            dirs[:] = [d for d in dirs if d == "LICENSES"]
         for f in sorted(files):
             yield os.path.relpath(os.path.join(base, f), ROOT)
 
@@ -168,22 +168,22 @@ def main():
             text = read(path)
             package_installs(path, text, found)
             downloads(path, text, found)
-        if parts[0] == "website" and name.endswith(".html"):
+        if parts[:2] == ["docs", "website"] and name.endswith(".html"):
             web(path, read(path), found)
-        if parts[0] == "assets" and len(parts) >= 3 and parts[1] != "branding" \
+        if parts[0] == "assets" and len(parts) >= 3 and parts[1] not in ("branding", "scenes") \
                 and not re.search(r"(README|LICEN[CS]E)", name, re.I):
             # A pack (hundreds of files under one licence) is one entry.
             if len(parts) >= 4 and os.path.isfile(os.path.join(ROOT, *parts[:3], "LICENSE.txt")):
                 found.setdefault(parts[2], os.path.join(*parts[:3]))
             else:
                 found.setdefault(name, path)
-        if parts[0] == "LICENSES" and len(parts) == 2:
+        if parts[:2] == ["third_party", "LICENSES"] and len(parts) == 3:
             found.setdefault(name, path)
-    external = os.path.join(ROOT, "external")
+    external = os.path.join(ROOT, "third_party")
     if os.path.isdir(external):
         for d in sorted(os.listdir(external)):
-            if os.path.isdir(os.path.join(external, d)):
-                found.setdefault(d, os.path.join("external", d))
+            if d != "LICENSES" and os.path.isdir(os.path.join(external, d)):
+                found.setdefault(d, os.path.join("third_party", d))
 
     try:
         doc = read(os.path.relpath(DOC, ROOT))

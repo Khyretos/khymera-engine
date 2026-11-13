@@ -5,9 +5,9 @@
 #   tools/packaging/appimage.sh --runtime FILE [--out DIR] kk-engine-<version>-linux-x86_64.tar.gz
 #
 # Normally run in its container, which builds the runtime:
-#   docker compose run --rm appimage dist/kk-engine-<version>-linux-x86_64.tar.gz
+#   docker compose -f build-setup/docker-compose.yml run --rm appimage dist/kk-engine-<version>-linux-x86_64.tar.gz
 #
-# --runtime FILE  the AppImage type 2 runtime (docker/appimage.Dockerfile builds it)
+# --runtime FILE  the AppImage type 2 runtime (build-setup/docker/appimage.Dockerfile builds it)
 # --out DIR       where the .AppImage goes (default: next to the .tar.gz)
 #
 # Output: kk-engine-<version>-x86_64.AppImage plus a .sha256. It holds
@@ -50,7 +50,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$tarball" ] || die "which download? Give the kk-engine-<version>-linux-x86_64.tar.gz package.sh made"
 [ -f "$tarball" ] || die "'$tarball' does not exist"
-[ -n "$runtime" ] && [ -f "$runtime" ] || die "--runtime: the AppImage runtime file (docker compose run --rm appimage ... has it)"
+[ -n "$runtime" ] && [ -f "$runtime" ] || die "--runtime: the AppImage runtime file (docker compose -f build-setup/docker-compose.yml run --rm appimage ... has it)"
 command -v mksquashfs >/dev/null || die "mksquashfs is not installed (squashfs-tools)"
 base="$(basename "$tarball" .tar.gz)"
 [[ "$base" =~ ^kk-engine-(.+)-linux-x86_64$ ]] || die "'$tarball' is not named like package.sh's kk-engine-<version>-linux-x86_64.tar.gz"
@@ -132,7 +132,7 @@ if command -v desktop-file-validate >/dev/null; then
 fi
 # The licences of what is inside the runtime ride along with the others.
 notice="$(dirname "$runtime")/LICENSES-runtime.txt"
-[ -f "$notice" ] || die "$notice is missing: the runtime's licences must ship with it (docker/appimage.Dockerfile makes it)"
+[ -f "$notice" ] || die "$notice is missing: the runtime's licences must ship with it (build-setup/docker/appimage.Dockerfile makes it)"
 {
 	echo
 	echo "================================================================"

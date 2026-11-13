@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check [ROADMAP.md](https://github.com/Khyretos/kk-engine/blob/main/ROADMAP.md) and the open issues first: it may already be planned. Rough ideas are welcome in Discussions (Ideas) too.
+        Check [docs/ROADMAP.md](https://github.com/Khyretos/kk-engine/blob/main/docs/ROADMAP.md) and the open issues first: it may already be planned. Rough ideas are welcome in Discussions (Ideas) too.
   - type: textarea
     id: problem
     attributes:
@@ -47,4 +47,4 @@ body:
     attributes:
       label: Contributing
       options:
-        - label: I'd like to work on this myself (see CONTRIBUTING.md).
+        - label: I'd like to work on this myself (see docs/CONTRIBUTING.md).

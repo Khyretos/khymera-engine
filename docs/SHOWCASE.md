@@ -154,4 +154,4 @@ What it loads:
 - Optional: any Synty `SK_Character` as the player (Character panel), and
   the Synty scenes. Synty packs are never committed. Each scene lists
   what it uses in [SCENES.md](SCENES.md).
-- UI: Noto Sans fonts and the RmlUi theme from `games/rmlui_demo/ui/`.
+- UI: Noto Sans fonts and the RmlUi theme from `demos/rmlui_demo/ui/`.

@@ -1,7 +1,7 @@
 /*
  * KKE UI Showcase — shared theme.
  *
- * Rules of thumb for this engine's RmlUi setup (see BUGS.md):
+ * Rules of thumb for this engine's RmlUi setup (see docs/BUGS.md):
  *   - Sizes in dp, never px. UiModule scales dp with window height and
  *     the player's UI-scale setting (BUG-022).
  *   - RmlUi has no browser default stylesheet: block elements need

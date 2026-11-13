@@ -32,7 +32,7 @@ The input, HUD, people and scenery come from the shared
 [command kit](../command_kit/README.md), which the [platoon](../platoon/README.md)
 demo uses too.
 
-![Playing fetch with the pug](../../website/static/media/pet-fetch.webp)
+![Playing fetch with the pug](../../docs/website/static/media/pet-fetch.webp)
 
 ## Run it
 

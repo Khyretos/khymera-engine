@@ -10,7 +10,7 @@ namespace kke {
 class VulkanDevice;
 
 // FSR 3 frame generation (ENG-F14; AMD FidelityFX SDK 1.1 frame
-// interpolation and optical flow, MIT, external/fidelityfx-fsr3): from this
+// interpolation and optical flow, MIT, third_party/fidelityfx-fsr3): from this
 // frame's finished picture (tone mapped, without the HUD) and FSR 3.1's
 // dilated depth, dilated motion and reconstructed previous depth, a picture
 // halfway between the last frame and this one. The renderer presents it

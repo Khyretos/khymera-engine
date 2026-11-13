@@ -40,7 +40,7 @@ KKE_MOOD=night ./climb_race
 
 The sky pictures are CC0 "pure skies" from [Poly Haven](https://polyhaven.com)
 (2K HDR). The build downloads them once and checks each against its
-SHA-256 (`cmake/skies.cmake`); with `-DKKE_FETCH_SKIES=OFF`, or offline,
+SHA-256 (`build-setup/cmake/skies.cmake`); with `-DKKE_FETCH_SKIES=OFF`, or offline,
 the moods fall back to a gradient sky and say so once in the log. The
 sounds are CC0 loops from [OpenGameArt](https://opengameart.org) in
 `assets/ambience/`. Credits: [DEPENDENCIES.md](DEPENDENCIES.md).
@@ -263,7 +263,7 @@ any strength in between.
   lightning's flash on top. It does this without fighting the day/night clock or a mood: it remembers
   what it wrote, field by field, and when something else changes a value that is the new base for it.
   `weather.stop()` puts back what is still its own.
-- **Wet and snowy surfaces** (every lit mesh, `applyWeather` in shaders/pbr_common.glsl). Wet: rough,
+- **Wet and snowy surfaces** (every lit mesh, `applyWeather` in engine/shaders/pbr_common.glsl). Wet: rough,
   porous surfaces darken (to about half), everything turns glossier, walls less than floors; once the
   ground is soaked (wetness above about 0.45) puddles form on flat ground in the low spots, dark and
   mirror-smooth. Snow: lies on faces that point up (none on walls), in patches first where the cover
@@ -361,7 +361,7 @@ The types are in `engine/include/kke/Sky.h` and `Mood.h`.
 ## How it's drawn
 
 - The sky is one full-screen triangle at the far plane, drawn first in
-  every view (`kke::SkyRenderer`, `shaders/sky.frag`), then fogged and
+  every view (`kke::SkyRenderer`, `engine/shaders/sky.frag`), then fogged and
   tone mapped like every lit surface so the horizon meets the land's haze
   in the same colour. An image sky is uploaded once as half floats and
   sampled at full resolution with no mip levels (no seam where it wraps).
@@ -371,7 +371,7 @@ The types are in `engine/include/kke/Sky.h` and `Mood.h`.
   per pixel for their ambient. With no sky it is exactly the old flat
   `ambientColor`.
 - All of it lives in the lighting buffer every lit shader already reads
-  (`shaders/lighting_ubo.glsl`): no extra passes, no temporal
+  (`engine/shaders/lighting_ubo.glsl`): no extra passes, no temporal
   accumulation, nothing dithered ([RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md)).
 - Shiny surfaces reflect the sky (`kke::EnvMap`): the same fill light,
   sun left out, prefiltered once per sky into six levels from mirror to

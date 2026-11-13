@@ -52,7 +52,7 @@ way: honesty is the only position that survives. Some communities
 leads with **what it does, shown in video**, and states the AI part
 plainly with what makes it trustworthy: every slice built and run before
 being called done, 170+ unit tests, CI, validation layers, zero-warnings
-policy, BUGS.md with root causes. The angle "one person + Claude built
+policy, docs/BUGS.md with root causes. The angle "one person + Claude built
 a physics engine that runs on a potato" is itself a story people share.
 Never hide it; hiding it and being found out kills the project.
 
@@ -68,7 +68,7 @@ Cheap things that compound. None of them need the engine to be done.
 | 2.2 | Licence (#13): MIT, chosen by Kees 2026-09-26 | Claude (done) | free |
 | 2.3 | Claim the name everywhere so nobody else takes it: itch.io, YouTube, Bluesky, Mastodon (mastodon.gamedev.place), Reddit, a Discord server | **Kees** (accounts must be yours) | free |
 | 2.4 | Also enable GitHub Sponsors (0% fees, needs a Stripe/bank payout profile) and put it next to Ko-fi in FUNDING.yml | **Kees** signs up, Claude adds the line | free |
-| 2.5 | Start a devlog: one short post per month (what landed, one GIF). Claude drafts from `git log` + BUGS.md + headless captures; Kees posts it | Claude drafts, **Kees** posts | free |
+| 2.5 | Start a devlog: one short post per month (what landed, one GIF). Claude drafts from `git log` + docs/BUGS.md + headless captures; Kees posts it | Claude drafts, **Kees** posts | free |
 | 2.6 | Build a GIF/screenshot library: every time a visual feature lands, capture it headlessly (Xvfb + ffmpeg) and keep the best in `docs/media/` | Claude | free |
 | 2.7 | Record the good footage on a real GPU (lavapipe renders correctly but slowly; trailers need 60 fps). OBS is free | **Kees** records, Claude writes the shot list and edits notes | free |
 | 2.8 | Repo is public (it always was; confirmed 2026-09-26). Stars and feedback can accumulate before launch, and the devlog links to it. Rule: nothing private (asset share hash, paid packs, keys) ever goes in a commit | Claude (done) | free |
@@ -118,7 +118,7 @@ when there's something new, answer every issue and Discussion.
   kit and rules.
 - **Sample games:** small, complete, open-source games made in Lua on KKE
   (Claude builds them; each doubles as a tutorial and a devlog post).
-- **Good first issues** labelled for contributors; CONTRIBUTING.md (#17).
+- **Good first issues** labelled for contributors; docs/CONTRIBUTING.md (#17).
 - **Discord** with channels for help, showcase and devlog; GitHub
   Discussions for searchable Q&A.
 - **Marketplace (#19)** with the free GitHub-backed index: every game
@@ -134,7 +134,7 @@ and that's normal for engines: they fund traction, not plans.
 | 1 | **Ko-fi** (live) + **GitHub Sponsors** | Being visible | Ko-fi takes 0% on donations; Sponsors 0% for personal accounts. Put perks on tiers: name in credits, early devlog, vote on the next feature |
 | 2 | **itch.io "name your price"** on the demo and later on sample games | Launch | Free to list; itch's cut is set by the creator (can be 0%) |
 | 3 | **Open Collective** (optional) | A few regular backers | Transparent budget, good if others start contributing |
-| 4 | **Grants for open-source tools** | Public repo, licence, traction, a clear plan (this file + ROADMAP.md) | Candidates to check when we're ready (terms change, verify at the time): Epic MegaGrants (has funded open-source tools such as Blender and Godot), GitHub Accelerator / GitHub Secure Open Source fund (when open), NLnet / NGI Zero (EU, needs an internet/open-standards angle; the networking stack could qualify), Dutch Stimuleringsfonds Creatieve Industrie game schemes (if Kees is NL-based). Claude writes the applications; **Kees** signs and submits |
+| 4 | **Grants for open-source tools** | Public repo, licence, traction, a clear plan (this file + docs/ROADMAP.md) | Candidates to check when we're ready (terms change, verify at the time): Epic MegaGrants (has funded open-source tools such as Blender and Godot), GitHub Accelerator / GitHub Secure Open Source fund (when open), NLnet / NGI Zero (EU, needs an internet/open-standards angle; the networking stack could qualify), Dutch Stimuleringsfonds Creatieve Industrie game schemes (if Kees is NL-based). Claude writes the applications; **Kees** signs and submits |
 | 5 | **Services** | Launch + a few users | Paid support, porting a game to KKE, custom modules. Only when it doesn't slow the engine down |
 | 6 | **Early investor / publisher** | Traction numbers | What they'll ask: stars and growth, monthly active devs, games shipped, community size, revenue from steps 1-5, and a path to money (marketplace cut, pro services, hosted servers). Claude prepares a one-page pitch and a short deck from real numbers when there are numbers to show |
 

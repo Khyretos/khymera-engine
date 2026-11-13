@@ -4,11 +4,11 @@ Google Play would: bundletool makes the APKs for that phone from the bundle
 and adb installs them (docs/ANDROID.md "Store builds"). For testing a store
 bundle before it goes anywhere; nothing is uploaded.
 
-    python3 android/install_aab.py dist/android/tennis.aab
+    python3 build-setup/android/install_aab.py dist/android/tennis.aab
 
-Signs the phone's APKs with the same key as android/build_apk.py would
+Signs the phone's APKs with the same key as build-setup/android/build_apk.py would
 (--keystore, $KKE_ANDROID_KEYSTORE, or the upload key from
-android/upload_key.py; password from $KKE_ANDROID_KEYSTORE_PASSWORD or
+build-setup/android/upload_key.py; password from $KKE_ANDROID_KEYSTORE_PASSWORD or
 <keystore>.password), so it installs over an earlier test install. The
 password goes to bundletool in a file only you can read, never on the
 command line.

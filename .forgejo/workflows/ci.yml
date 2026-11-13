@@ -5,7 +5,7 @@
 # Differences from the GitHub version:
 # - Runs nightly on main and by hand.
 # - Jobs run on any free worker (ubuntu-latest) inside the CI
-#   toolchain image built from docker/ci.Dockerfile, which already has the
+#   toolchain image built from build-setup/docker/ci.Dockerfile, which already has the
 #   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r28c in
 #   kke-ci:2, r29 from the next image tag), so no job
 #   installs packages. Changing the toolchain = edit that file, push a new
@@ -132,7 +132,7 @@ jobs:
       - name: The MakeHuman cooker writes the pack the engine reads
         run: python3 -W error tools/makehuman/test_cook_human.py
 
-  # The editor's IntelliSense, tooltips and Examples page read api/ (docs/API_INDEX.md,
+  # The editor's IntelliSense, tooltips and Examples page read engine/api/ (docs/API_INDEX.md,
   # docs/EXAMPLES.md): every Lua function described, no drafts, tips short enough,
   # documented return counts matching the bindings, and both files up to date.
   api-docs:
@@ -141,9 +141,9 @@ jobs:
       image: git.kreative-kompas.com/khyretos/kke-ci:2
     steps:
       - uses: actions/checkout@v4
-      - name: Every Lua function, hook and type is documented (api/kke_lua_api.json)
+      - name: Every Lua function, hook and type is documented (engine/api/kke_lua_api.json)
         run: python3 -W error tools/api_index/lua_index.py --strict --check
-      - name: The examples catalogue is up to date (api/kke_examples.json)
+      - name: The examples catalogue is up to date (engine/api/kke_examples.json)
         run: python3 -W error tools/api_index/examples_index.py --check
 
   # Every std:: name must come from a header the file includes. CI's GCC 13
@@ -198,7 +198,7 @@ jobs:
         run: >
           run-clang-tidy-18 -p build-clang -j "$KKE_JOBS" -quiet
           -clang-tidy-binary clang-tidy-18
-          "$PWD/(engine/src|games|tests|tools|benchmarks)/.*\.cpp$"
+          "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
@@ -246,7 +246,7 @@ jobs:
       # recipes, tutorials) have no errors or warnings, strict mode included. The
       # cookbook game adds `view` and `player`; a recipe may leave the knob VOLUME unset.
       - name: Lua checker on the engine's own scripts
-        run: ./build/bin/kke_lua_check --strict --globals view,player,VOLUME games docs/cookbook/recipes docs/tutorials
+        run: ./build/bin/kke_lua_check --strict --globals view,player,VOLUME games demos docs/cookbook/recipes docs/tutorials
 
       - name: Headless smoke tests — do the demos actually run?
         run: |
@@ -483,8 +483,8 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kke.keystore"
             ks=(--keystore "$RUNNER_TEMP/kke.keystore")
           fi
-          python3 android/build_apk.py --build build-android-arm64 --out dist/kke-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
-          python3 android/build_apk.py --build build-android-arm64 --benchmark --out dist/kke-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/kke-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/kke-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log apk.log

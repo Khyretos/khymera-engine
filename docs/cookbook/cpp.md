@@ -117,7 +117,7 @@ Run them with `./build/bin/kke_tests`, or one suite:
   warning at all fails. Fix them as they come.
 - **Reading the engine**: every `engine/include/kke/*.h` starts with a
   comment saying what it's for and why it's built that way, and
-  [`AI_GUIDE.md`](../../AI_GUIDE.md) is the map of the codebase.
+  [`docs/AI_GUIDE.md`](../AI_GUIDE.md) is the map of the codebase.
 - **Where the design lives**: the [guides](../SCRIPTING.md) are one page
-  per system; the [roadmap](../../ROADMAP.md) says what's solid and what
+  per system; the [roadmap](../ROADMAP.md) says what's solid and what
   isn't yet.

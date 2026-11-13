@@ -1,6 +1,6 @@
 // Inline ray queries through a kke::RayScene and how a hit looks (ENG-F02):
-// shared by reflections (shaders/reflect.glsl) and refraction
-// (shaders/translucent_refract.glsl). #define RAY_SET, RAY_TLAS,
+// shared by reflections (engine/shaders/reflect.glsl) and refraction
+// (engine/shaders/translucent_refract.glsl). #define RAY_SET, RAY_TLAS,
 // RAY_MATERIALS and RAY_PARAMS (and RAY_BUDGET for a ray count) first.
 #extension GL_EXT_ray_query : require
 #extension GL_EXT_buffer_reference : require

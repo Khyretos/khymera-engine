@@ -43,7 +43,7 @@ struct PipelineConfig {
     // Source colors are already multiplied by their own alpha (RmlUi 6
     // hands over premultiplied vertex colors and textures). Blending
     // those with SRC_ALPHA applies alpha twice — translucent content
-    // comes out too dark and muddy. See BUGS.md BUG-021.
+    // comes out too dark and muddy. See docs/BUGS.md BUG-021.
     bool premultipliedAlpha = false;
     // Set to override the colour blend factors outright (alpha keeps the
     // defaults above): e.g. ZERO/SRC_COLOR multiplies what's behind by the

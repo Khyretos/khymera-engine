@@ -9,7 +9,7 @@
 #include <cmath>
 #include <string>
 
-// ENG-G17: the CPU mirror of shaders/tonemap.glsl (clear colours,
+// ENG-G17: the CPU mirror of engine/shaders/tonemap.glsl (clear colours,
 // thumbnails) and the tone-map pass's push constants. Expected values come
 // from an independent NumPy version of the same formulas.
 

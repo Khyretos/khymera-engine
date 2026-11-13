@@ -11,14 +11,14 @@ mirror copies that branch to GitHub, where GitHub Pages serves it for free
 
 ```bash
 pip install -r tools/docs_site/requirements.txt
-mkdocs serve           # http://127.0.0.1:8000, rebuilds as you save
-mkdocs build --strict  # what CI runs: any warning fails the build
+mkdocs serve -f tools/docs_site/mkdocs.yml           # http://127.0.0.1:8000, rebuilds as you save
+mkdocs build --strict -f tools/docs_site/mkdocs.yml  # what CI runs: any warning fails the build
 ```
 
-- **Pages and menus:** `mkdocs.yml` at the repository root. A new doc in
+- **Pages and menus:** `tools/docs_site/mkdocs.yml` at the repository root. A new doc in
   `docs/` also needs a line in its `nav:` (and a row in
   [docs/README.md](https://github.com/Khyretos/kk-engine/blob/main/docs/README.md) for people browsing on GitHub).
-- **Links out of `docs/`** (`../ROADMAP.md`, `../games/...`) are written as
+- **Links out of `docs/`** (`ROADMAP.md`, `../games/...`) are written as
   ordinary relative links, so they work on GitHub; on the site
   `tools/docs_site/hooks.py` turns them into links to the file on GitHub.
 - **The Lua API reference** is generated on every build from the engine's

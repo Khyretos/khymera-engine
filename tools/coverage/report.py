@@ -37,7 +37,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 # What the report is about: the engine's own code. Tests, tools, games and
 # third-party code are left out (they are not what the tests test).
-IGNORE = r"(_deps/|external/|/tests/|/benchmarks/|/games/|/tools/|lua-pkg/|sqlite|/usr/)"
+IGNORE = r"(_deps/|third_party/|/tests/|/games/|/demos/|/tools/|lua-pkg/|sqlite|/usr/)"
 # The three parts of the engine (docs/COVERAGE.md "Reading the numbers"), so a
 # GPU pass at 0% doesn't hide a physics file at 60%. Unit tests should reach
 # nearly all of "logic"; "gpu" and "modules" need a GPU or a running game.

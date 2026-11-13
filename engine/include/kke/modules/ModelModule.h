@@ -46,7 +46,7 @@ namespace kke {
 // a character). CPU skinning keeps this simple and needs no new shader
 // or vertex format; a Synty character is ~2k triangles, which costs a
 // fraction of a millisecond. GPU skinning is the upgrade path for crowds
-// (see ROADMAP.md).
+// (see docs/ROADMAP.md).
 //
 // Usage:
 //   auto& models = app.addModule<kke::ModelModule>();   // before init
@@ -71,7 +71,7 @@ public:
     void frameStart(const UpdateContext& ctx) override; // last frame's transforms, for motion vectors
     void render(const RenderContext& ctx) override;
     void renderShadow(const ShadowRenderContext& ctx) override;
-    // ENG-G08: skins every visible skinned instance on the GPU (shaders/skin.comp).
+    // ENG-G08: skins every visible skinned instance on the GPU (engine/shaders/skin.comp).
     void computeEveryFrame(VkCommandBuffer cmd) override;
     void onSettingsChanged(const EngineSettings& settings) override; // graphics.autoLod, graphics.lodBias
     void shutdown() override;
@@ -124,7 +124,7 @@ public:
     int setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture = "");
     // Goes up whenever a material's glow changes (Application's probe scene signature reads it).
     uint64_t materialVersion() const { return m_materialVersion; }
-    // Wind sway (ENG-F79, shaders/wind_sway.glsl): how much an instance
+    // Wind sway (ENG-F79, engine/shaders/wind_sway.glsl): how much an instance
     // bends in the wind, 0 = rigid (the default), 1 = grass, 0.2-0.4 trees.
     // Instanced draws only (2+ copies of a rigid model: scattered foliage).
     void setSway(InstanceId instance, float sway);
@@ -345,7 +345,7 @@ private:
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
     // feedback: texture streaming's slot for its maps (ENG-F61; model.frag's keep.w), 0 = none.
     struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; };
-    // skinBind: a skinned part's bind vertices for shaders/skin.comp
+    // skinBind: a skinned part's bind vertices for engine/shaders/skin.comp
     // (packSkinBind), uploaded once; null on the CPU skinning path.
     // One level of detail of a part: a simpler index list over the part's own vertices.
     struct GpuLod {

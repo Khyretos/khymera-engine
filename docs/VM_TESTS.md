@@ -9,7 +9,7 @@ soucouyant, instead of only under Wine and as a compile:
 |---|---|---|
 | Machine | Windows 11 Enterprise evaluation in QEMU/KVM, 8 CPUs, 8 GB, Secure Boot and a TPM | The Android emulator, Android 15 (API 35) x86_64, 4 cores, 4 GB, 720x1600 screen |
 | Build tested | The release package (MinGW-w64), as players download it | An x86_64 build of the APKs (`android-x86_64` preset), same code as the phones' arm64 one |
-| What runs | `kke_tests.exe` (every unit test), then `kke_benchmark`: every demo in `benchmarks/suite.yaml`, each in its own process, on the VM's desktop | The demos app opens; then the benchmark app runs every demo, sideways and upright |
+| What runs | `kke_tests.exe` (every unit test), then `kke_benchmark`: every demo in `tools/benchmarks/suite.yaml`, each in its own process, on the VM's desktop | The demos app opens; then the benchmark app runs every demo, sideways and upright |
 | Vulkan | Mesa's lavapipe (on the CPU) | lavapipe inside the emulator (`-gpu lavapipe`) |
 | Expected time (not measured yet) | About 1.5 h, plus 30 min when the image is made | About 1-2 h |
 
@@ -119,7 +119,7 @@ settings.
 5. **The VM image** (in the repository, after `kke-ci:1` exists):
 
    ```bash
-   docker build -f docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/kke-vm:1 .
+   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/kke-vm:1 .
    docker push git.kreative-kompas.com/khyretos/kke-vm:1
    ```
 
@@ -148,8 +148,8 @@ APKs:
 
 ```bash
 cmake --workflow --preset android-x86_64
-python3 android/build_apk.py --build build-android-x86_64 --out dist/kke-demos-android-x86_64.apk
-python3 android/build_apk.py --build build-android-x86_64 --benchmark --out dist/kke-benchmark-android-x86_64.apk
+python3 build-setup/android/build_apk.py --build build-android-x86_64 --out dist/kke-demos-android-x86_64.apk
+python3 build-setup/android/build_apk.py --build build-android-x86_64 --benchmark --out dist/kke-benchmark-android-x86_64.apk
 ```
 
 Exit codes: 0 passed, 1 a test failed (the summary says which), 2 the VM

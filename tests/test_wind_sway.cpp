@@ -1,4 +1,4 @@
-// Wind sway for foliage (ENG-F79, kke/WindSway.h = shaders/wind_sway.glsl).
+// Wind sway for foliage (ENG-F79, kke/WindSway.h = engine/shaders/wind_sway.glsl).
 
 #include "kke/WindSway.h"
 

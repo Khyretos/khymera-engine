@@ -60,9 +60,9 @@ with the optimizer), and `-Werror` covers only the engine's own code. So the
 CI workflow also has a **release-build** job, and both release jobs end the
 same way: `tools/ci/check_warnings.sh` fails on any compiler, linker or CMake
 warning in the configure and build logs, third-party code included. Fixed so
-far: RmlUi's `flat_map::operator[]` (cmake/patch_rmlui.cmake), and SDL's
+far: RmlUi's `flat_map::operator[]` (build-setup/cmake/patch_rmlui.cmake), and SDL's
 "XML failed validation" from Ubuntu's old wayland-scanner
-(cmake/wayland_scanner.cmake builds 1.26).
+(build-setup/cmake/wayland_scanner.cmake builds 1.26).
 
 The same check on your own machine is one command, and it belongs before
 every hand-off, with the newest compiler at hand:
@@ -86,7 +86,7 @@ branding, game manifests) except the unit-test binary, logs, `imgui.ini` and
 link by-products, plus `README.txt`, `LICENSE.txt` and
 `THIRD_PARTY_LICENSES.txt` (the licence of every bundled library, collected
 by `tools/packaging/third_party_licenses.sh` from the build's `_deps/`,
-`external/FEMFX`, the fonts, `LICENSES/` and, on Windows, the MinGW-w64
+`third_party/FEMFX`, the fonts, `third_party/LICENSES/` and, on Windows, the MinGW-w64
 runtime; the full list is [DEPENDENCIES.md](DEPENDENCIES.md)).
 
 **Paid art packs are never shipped.** Synty packs are found at run time from
@@ -98,8 +98,8 @@ show their "assets not found" screen in a download.
 ## Running from any folder
 
 Games open shaders, fonts and manifests by relative path. When the working
-directory has no compiled shaders (`shaders/*.spv`) but the executable's
-folder does (the repository root's `shaders/` holds only the GLSL sources),
+directory has no compiled shaders (`engine/shaders/*.spv`) but the executable's
+folder does (the repository root's `engine/shaders/` holds only the GLSL sources),
 `kke::Application` switches to the executable's folder before anything is
 loaded (engine/src/Application.cpp, `enterRuntimeDirectory`), and logs that
 it did. So `./build/bin/kke_demo` from the repository root, a desktop

@@ -130,7 +130,7 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
 
 ## How it works
 
-- **Flags for everything** (`cmake/web.cmake`): every library is compiled
+- **Flags for everything** (`build-setup/cmake/web.cmake`): every library is compiled
   with `-pthread` and `-fexceptions`, no shared libraries, and each game
   links with WebGL2, a growing memory and a pool of workers started with
   the page (`KKE_WEB_WORKER_POOL`, 4 x `KKE_WEB_CORES` + 9 = 25; the engine counts at most `KKE_WEB_CORES`, 4, cores in a browser).
@@ -142,7 +142,7 @@ screenshot into the page's memory, where `Module.FS.readFile('/shot.png')` reads
   back, so `Window::pollEvents` waits for the next animation frame once a
   frame. Asyncify keeps `Application::run`'s loop and every local in it as
   they are: only the functions on the stack at that moment (`main`,
-  `Application::run`, `Window::pollEvents`, `cmake/web_asyncify.json`) are
+  `Application::run`, `Window::pollEvents`, `build-setup/cmake/web_asyncify.json`) are
   rewritten, so the rest of the engine runs at full speed. The browser
   paces animation frames to the display, so that is the vsync.
 - **Hardware target:** `web` (kke/HardwareTarget.h): 1024 shadow tiles, no
@@ -195,8 +195,8 @@ python3 tools/web_net_probe/run_probe.py build-web --voice send --name Talker --
 
 A web build with `-DKKE_ENABLE_FEMFX=ON` compiles AMD FEMFX to WebAssembly:
 its x86 SSE/AVX2 code runs on WebAssembly SIMD through SIMDe, as on phones
-(external/simde/KKE_VENDORED.md). Every library in a web build is compiled
-with `-msimd128` (cmake/web.cmake; every current browser has it), Jolt uses
+(third_party/simde/KKE_VENDORED.md). Every library in a web build is compiled
+with `-msimd128` (build-setup/cmake/web.cmake; every current browser has it), Jolt uses
 its SSE 4.2 path there too (`USE_WASM_SIMD`).
 
 Checked with `kke_physics_lab` in Node against the x86 build on the same PC:

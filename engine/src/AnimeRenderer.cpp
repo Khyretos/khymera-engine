@@ -22,14 +22,14 @@ namespace kke {
 
 namespace {
 
-// shaders/anime_common.glsl's AnimePush.
+// engine/shaders/anime_common.glsl's AnimePush.
 struct AnimePush {
     glm::mat4 model;
     glm::vec4 head, forward, look;
 };
 static_assert(sizeof(AnimePush) == 112);
 
-// shaders/anime_common.glsl's ToonParams (std140).
+// engine/shaders/anime_common.glsl's ToonParams (std140).
 struct ToonGpu {
     glm::vec4 color, shade, params, rim, rim2, emission, outline, outline2;
 };

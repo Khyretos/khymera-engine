@@ -67,7 +67,7 @@ std::string hostName();
 // Linux: $XDG_CACHE_HOME or ~/.cache. Windows: %LOCALAPPDATA%.
 std::string userCacheDir();
 
-// Where the game's own files (shaders/, assets/, ui/, ...) are when they
+// Where the game's own files (engine/shaders/, assets/, ui/, ...) are when they
 // don't sit next to the executable, "" when they do (every desktop).
 // Android keeps them inside the APK, where the engine can't open them by
 // path: the first start after an install or update unpacks them into the

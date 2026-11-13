@@ -289,7 +289,7 @@ Pipeline& ParticleEffects::trailPipeline(Kind kind, bool gpu) {
 
 namespace {
 
-// The step's per-frame uniforms (shaders/effect_step.glsl's Frame).
+// The step's per-frame uniforms (engine/shaders/effect_step.glsl's Frame).
 struct StepFrame {
     glm::mat4 viewProj, invViewProj;
     glm::vec4 timeStep; // time, seconds since the last step, 1 when the depth is there
@@ -315,7 +315,7 @@ VkPipeline ParticleEffects::stepPipeline(bool multisampled) {
     return p;
 }
 
-// ENG-F11: before the 3D pass, every stepped particle moves one step (shaders/effect_step.glsl), bouncing
+// ENG-F11: before the 3D pass, every stepped particle moves one step (engine/shaders/effect_step.glsl), bouncing
 // off the last frame's depth when it collides. Kinds with none are left alone; a game with none pays nothing.
 void ParticleEffects::step(VkCommandBuffer cmd) {
     takeBorn();
@@ -511,7 +511,7 @@ void computeBarrier(VkCommandBuffer cmd, VkPipelineStageFlags dstStage, VkAccess
 } // namespace
 
 // ENG-F11: smoke and flakes on the GPU drawn back to front. A bitonic sort of (distance, slot) pairs
-// (shaders/effect_sort.comp): the keys, every block of 512 sorted in shared memory, then for each larger
+// (engine/shaders/effect_sort.comp): the keys, every block of 512 sorted in shared memory, then for each larger
 // stage its steps across blocks one dispatch each and the rest inside blocks. 262,144 particles take
 // 45 dispatches; nothing comes back to the CPU. The eye is the first view's of the last frame.
 // KKE_PARTICLE_SORT_CHECK=1: the order this frame index sorted last time, read back once its fence

@@ -11,7 +11,7 @@ namespace kke {
 class VulkanDevice;
 
 // Contact shadows (ENG-F16, kke/ContactShadows.h): after the frame, one
-// compute dispatch (shaders/contact_shadows.comp) marches a short way
+// compute dispatch (engine/shaders/contact_shadows.comp) marches a short way
 // towards the sun through the frame's depth from each pixel and writes how
 // lit it is and its view depth. The next frame's lit shaders read it
 // (kke::LightingBuffer binding 16), reprojected, and multiply the sun's

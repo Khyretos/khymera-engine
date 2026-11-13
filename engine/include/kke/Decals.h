@@ -37,7 +37,7 @@ struct Decal {
 
 using DecalId = uint32_t;
 
-// A decal as the lit shaders read it (shaders/lighting_ubo.glsl's DecalData, std430).
+// A decal as the lit shaders read it (engine/shaders/lighting_ubo.glsl's DecalData, std430).
 struct GpuDecal {
     glm::mat4 worldToDecal; // the box to -1..1 on each axis, z along the normal
     glm::vec4 colorOpacity; // linear tint, opacity (with its fade)

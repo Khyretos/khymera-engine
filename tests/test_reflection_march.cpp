@@ -10,7 +10,7 @@
 #include <vector>
 
 // ENG-F02: the screen-space march of reflections (the CPU copy of
-// shaders/reflect.glsl), on a ray-cast view: the camera 1.5 m over a floor,
+// engine/shaders/reflect.glsl), on a ray-cast view: the camera 1.5 m over a floor,
 // looking along -z at a wall 8 m away (2 m wide, 2.5 m high).
 
 namespace {

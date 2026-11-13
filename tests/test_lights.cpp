@@ -179,7 +179,7 @@ TEST(ScriptLights, AnotherScriptNeverTakesASwitchedOffLight) {
 }
 
 // Shaders that declare their own copy of the lighting UBO's start must keep
-// the light count of shaders/lighting_ubo.glsl, or every field after the
+// the light count of engine/shaders/lighting_ubo.glsl, or every field after the
 // lights (viewProj above all) is read from the wrong offset. ENG-G07 first
 // missed model_instanced.vert this way: instanced models vanished.
 TEST(Lights, EveryShaderCopyOfTheUboHasAllLights) {

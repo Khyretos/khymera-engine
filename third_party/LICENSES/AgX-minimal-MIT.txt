@@ -1,4 +1,4 @@
-AgX tone mapping (shaders/tonemap.glsl: toneMapAgX, agxSigmoid)
+AgX tone mapping (engine/shaders/tonemap.glsl: toneMapAgX, agxSigmoid)
 
 Adapted from Benjamin Wrensch's "Minimal AgX Implementation"
 (https://iolite-engine.com/blog_posts/minimal_agx_implementation), whose

@@ -120,7 +120,7 @@ public:
     // Flowing ripples: the waves are read upstream by how far the water
     // came, in two cycles half a period apart, each faded out as it
     // restarts (ocean.vert does the same). Offsets in seconds of flow.
-    static constexpr float kFlowPeriod = 3.0f; // shaders/ocean.vert's too
+    static constexpr float kFlowPeriod = 3.0f; // engine/shaders/ocean.vert's too
     struct FlowBlend {
         float a, b, weightA;
     };

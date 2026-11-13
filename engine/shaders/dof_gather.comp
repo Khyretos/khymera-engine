@@ -1,5 +1,5 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-// Depth of field, the blur (shaders/dof.glsl).
+// Depth of field, the blur (engine/shaders/dof.glsl).
 #define DOF_GATHER
 #include "dof.glsl"

@@ -1,4 +1,4 @@
-Texture streaming (engine/src/TextureStreaming.cpp, shaders/model_main.glsl: writeTextureFeedback)
+Texture streaming (engine/src/TextureStreaming.cpp, engine/shaders/model_main.glsl: writeTextureFeedback)
 
 Adapted from Wicked Engine (https://github.com/turanszkij/WickedEngine):
 wiResourceManager.cpp UpdateStreamingResources and shaders/globals.hlsli

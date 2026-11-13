@@ -2,7 +2,7 @@
 # tools/packaging/package.sh) into one double-clickable file,
 # kk-engine-<version>-x86_64.AppImage (tools/packaging/appimage.sh).
 #
-#   docker compose run --rm appimage dist/kk-engine-<version>-linux-x86_64.tar.gz
+#   docker compose -f build-setup/docker-compose.yml run --rm appimage dist/kk-engine-<version>-linux-x86_64.tar.gz
 #
 # An AppImage is the AppImage project's "type 2 runtime" (a small static
 # program, MIT) followed by a squashfs image of the folder. The runtime is

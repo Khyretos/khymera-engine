@@ -34,9 +34,9 @@ It is the starting point for level editors, "build then play" games,
 physics toy boxes, and any game that wants players (or designers) to
 wire up behaviour without writing code.
 
-![Sandbox in Play mode](../../website/static/media/sandbox.webp)
+![Sandbox in Play mode](../../docs/website/static/media/sandbox.webp)
 
-![Sandbox animals](../../website/static/media/sandbox-animals.webp)
+![Sandbox animals](../../docs/website/static/media/sandbox-animals.webp)
 
 ![The bat's recipe in the node graph editor](../../docs/images/node-editor.png)
 
@@ -75,7 +75,7 @@ Environment variables (all read in `SandboxModule::init()` or
 |---|---|
 | `KKE_SKIP_INTRO=1` | Skips the logo intro (engine-wide, developer builds). |
 | `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | Where your packs are. |
-| `KKE_SCENES_DIR` | Where `scenes/` is; the default save path is `scenes/sandbox.scene.json` there. |
+| `KKE_SCENES_DIR` | Where `assets/scenes/` is; the default save path is `scenes/sandbox.scene.json` there. |
 | `KKE_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; anything else logs a warning. |
 | `KKE_SANDBOX_LAYOUT=file` | Loads a level at startup (screenshots, sharing). |
 | `KKE_SANDBOX_SAVE=file` | Saves the level right after startup. With `KKE_SANDBOX_LAYOUT` it converts an old layout file to a `kke.scene`. |
@@ -246,7 +246,7 @@ lands on top of whatever is under the cursor), edit, set the spawn point,
 mood, sun and up to 2 point lights, and save. The Assets panel sits on
 the left, the inspector (Tools, Selected, Physics toys, Look, Spawn and
 lights, Level) on the right, and "Back to Play" at the top. The saved
-file is a `kke.scene` in `scenes/`, so `kke_demo` lists it in its Scenes
+file is a `kke.scene` in `assets/scenes/`, so `kke_demo` lists it in its Scenes
 panel and you can walk your level there with collision.
 
 ## How it works
@@ -545,7 +545,7 @@ itself. The steps (from the comment above the function):
    colour as this prop uses it (`kke::interiorFillFromTexture`).
 5. Fracture arms 2 s after spawning (`armFractureAfterSeconds`), relative
    to the resting stress, so props do not break by themselves (BUG-043 in
-   [BUGS.md](../../BUGS.md)).
+   [docs/BUGS.md](../../docs/BUGS.md)).
 
 If the physics removes an object (its runaway guard), the prop is put
 back (`restoreProp()`). `throwBall()` fires a dense 0.22 m ball from the
@@ -888,7 +888,7 @@ renders of licensed packs).
    the executable in `CMakeLists.txt`, the namespace `kke_sandbox`, and
    the `id` and `title` in `game.json`, and add
    `add_subdirectory(games/my_game)` to the root `CMakeLists.txt`. See
-   the [cpp-module skill](../../skills/cpp-module/SKILL.md).
+   the [cpp-module skill](../../docs/skills/cpp-module/SKILL.md).
 4. **Change the palette first.** Blocks come from
    `kke::defaultPlayBlocks()`. Your game can build its own
    `std::vector<kke::PlayBlock>` in `init()` instead (id, label, kind,
@@ -908,7 +908,7 @@ renders of licensed packs).
    panels only.
 8. **Test headless** with replays (`KKE_SANDBOX_REPLAY`) and
    `KKE_SANDBOX_LAYOUT` / `KKE_SANDBOX_SAVE`, and check the log for
-   warnings ([check-and-debug skill](../../skills/check-and-debug/SKILL.md)).
+   warnings ([check-and-debug skill](../../docs/skills/check-and-debug/SKILL.md)).
 
 Pitfalls the code shows:
 

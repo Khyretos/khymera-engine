@@ -2,7 +2,7 @@
 
 // The sky prefiltered for reflections (ENG-G06). kke::SkyResolver builds one per
 // sky (SkyEnvironment::reflections); kke::SkyRenderer uploads it as one RGBA16F
-// texture with a mip per level, which shaders/pbr_common.glsl samples at the surface's roughness.
+// texture with a mip per level, which engine/shaders/pbr_common.glsl samples at the surface's roughness.
 
 #include <glm/glm.hpp>
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prints the licence notices of the Rust crates a build linked in (today:
-AccessKit's, cmake/accesskit.cmake), for THIRD_PARTY_LICENSES.txt.
+AccessKit's, build-setup/cmake/accesskit.cmake), for THIRD_PARTY_LICENSES.txt.
 
     python3 tools/packaging/rust_licenses.py <Cargo.lock> [<registry src dir> ...]
 

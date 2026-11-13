@@ -108,7 +108,7 @@ cmake --build build-ios --config Release --target kke_demo -- -sdk iphonesimulat
 for the simulator, `ios-arm64` for a phone. The SDK's folder layout differs
 between versions: look for `MoltenVK.xcframework`.)
 
-What `kke_add_game` does on iOS (`cmake/ios.cmake`):
+What `kke_add_game` does on iOS (`build-setup/cmake/ios.cmake`):
 
 - The game is an `.app` with `tools/packaging/ios/Info.plist.in` (iPhone
   and iPad, full screen, both orientations, iOS 15+, microphone text).

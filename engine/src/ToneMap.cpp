@@ -9,8 +9,8 @@ namespace kke {
 
 namespace {
 
-// The constants are shaders/tonemap.glsl's (Wrensch's minimal AgX, MIT,
-// LICENSES/AgX-minimal-MIT.txt); glm::mat3 takes columns in the same order
+// The constants are engine/shaders/tonemap.glsl's (Wrensch's minimal AgX, MIT,
+// third_party/LICENSES/AgX-minimal-MIT.txt); glm::mat3 takes columns in the same order
 // as GLSL's mat3 constructor.
 const glm::mat3 kAgxInset(0.842479062253094f, 0.0423282422610123f, 0.0423756549057051f, 0.0784335999999992f, 0.878468636469772f,
                           0.0784336f, 0.0792237451477643f, 0.0791661274605434f, 0.879142973793104f);

@@ -30,12 +30,12 @@ function(kke_add_ios_game TARGET)
     endif()
     set(KKE_GAME_MAIN_CALL "kke_game_main(${_args})")
     set(_entry ${CMAKE_CURRENT_BINARY_DIR}/${TARGET}_ios_main.cpp)
-    configure_file(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/packaging/ios/ios_main.cpp.in ${_entry} @ONLY)
+    configure_file(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/ios_main.cpp.in ${_entry} @ONLY)
     add_executable(${TARGET} MACOSX_BUNDLE ${ARGN} ${_entry})
     set_source_files_properties(${_mainSources} PROPERTIES COMPILE_DEFINITIONS main=kke_game_main)
     string(REPLACE "_" "-" _id ${TARGET})
     set_target_properties(${TARGET} PROPERTIES
-        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/packaging/ios/Info.plist.in
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/Info.plist.in
         MACOSX_BUNDLE_GUI_IDENTIFIER com.kreativekompas.${_id}
         MACOSX_BUNDLE_BUNDLE_NAME ${TARGET}
         MACOSX_BUNDLE_SHORT_VERSION_STRING 0.1.0
@@ -49,7 +49,7 @@ function(kke_add_ios_game TARGET)
     endif()
     add_custom_command(TARGET ${TARGET} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -DBIN=${CMAKE_RUNTIME_OUTPUT_DIRECTORY} -DAPP=$<TARGET_BUNDLE_DIR:${TARGET}>
-                -DMOLTENVK=${KKE_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../assets/branding/logo-1024.png
-                -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/packaging/ios/fill_bundle.cmake
+                -DMOLTENVK=${KKE_IOS_MOLTENVK} -DICON=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../assets/branding/logo-1024.png
+                -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/packaging/ios/fill_bundle.cmake
         COMMENT "Filling ${TARGET}.app")
 endfunction()

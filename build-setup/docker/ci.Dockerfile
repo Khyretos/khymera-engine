@@ -9,7 +9,7 @@
 #
 # Job containers on soucouyant have no Docker daemon, so this image is built
 # by hand on soucouyant and pushed to the Forgejo registry:
-#   docker build -f docker/ci.Dockerfile -t git.kreative-kompas.com/khyretos/kke-ci:<n> .
+#   docker build -f build-setup/docker/ci.Dockerfile -t git.kreative-kompas.com/khyretos/kke-ci:<n> .
 #   docker push git.kreative-kompas.com/khyretos/kke-ci:<n>
 # then the workflows' `container: image:` lines move to <n>. Bump <n> on every
 # change to this file; never overwrite a tag CI already uses.

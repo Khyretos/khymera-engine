@@ -1,5 +1,5 @@
 # Linux build environment for KKE (Ubuntu 24.04, GCC 13 + Clang 18).
-# Used by docker-compose.yml (service "linux") and tools/bake: the Linux
+# Used by build-setup/docker-compose.yml (service "linux") and tools/bake: the Linux
 # downloads are built here, not on the baker's own distribution, so they need
 # only glibc 2.39 (Ubuntu 24.04, the same base as the public release builds).
 # The packages match .github/workflows/release.yml (ALSA for sound, libdecor
@@ -18,5 +18,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-ENTRYPOINT ["/src/docker/build.sh"]
+ENTRYPOINT ["/src/build-setup/docker/build.sh"]
 CMD ["linux"]

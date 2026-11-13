@@ -15,10 +15,10 @@
 #   --only LIST     comma-separated: linux, appimage, windows, android (default: all four)
 #   --jobs N        parallel compile jobs (default: one per 2.5 GB of RAM, at most one per core)
 #
-# Everything is built in Docker (docker-compose.yml), one platform after the
+# Everything is built in Docker (build-setup/docker-compose.yml), one platform after the
 # other, never two at once, so a 32 GB PC keeps up:
 #   linux     Ubuntu 24.04 container: runs on any distribution with glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+)
-#   appimage  the Linux download as one file (docker/appimage.Dockerfile)
+#   appimage  the Linux download as one file (build-setup/docker/appimage.Dockerfile)
 #   windows   MinGW-w64 cross build
 #   android   NDK r29, the demos APK and the benchmark APK
 # With art, a short benchmark run on this PC (needs a screen) records which art
@@ -92,7 +92,9 @@ if [ -z "$jobs" ]; then
 fi
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || die "--jobs must be a number, got '$jobs'"
 cd "$repo"
-# Extra configure arguments for every container (mirrors, -DKKE_FETCH_SKIES=OFF; docker/build.sh).
+# The containers are described in build-setup/docker-compose.yml.
+export COMPOSE_FILE="$repo/build-setup/docker-compose.yml"
+# Extra configure arguments for every container (mirrors, -DKKE_FETCH_SKIES=OFF; build-setup/docker/build.sh).
 env_args=(-e JOBS="$jobs")
 [ -z "${KKE_CMAKE_ARGS:-}" ] || env_args+=(-e KKE_CMAKE_ARGS="$KKE_CMAKE_ARGS")
 # in_docker [-e VAR=VALUE...] SERVICE [ARGS...]: one container run. Containers

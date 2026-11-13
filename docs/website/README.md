@@ -7,7 +7,7 @@ site (khyretos.github.io/kk-engine) stays as a docs-only mirror.
 ## Run it
 
 ```bash
-cd website
+cd docs/website
 docker compose up -d --build      # http://localhost:8080
 ```
 
@@ -38,10 +38,10 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 ## Work on it
 
 ```bash
-cd website && hugo server          # http://localhost:1313, live reload (Hugo extended 0.158+)
+cd docs/website && hugo server          # http://localhost:1313, live reload (Hugo extended 0.158+)
 ```
 
-The docs aren't in `hugo server`; `mkdocs serve` at the repository root
+The docs aren't in `hugo server`; `mkdocs serve -f tools/docs_site/mkdocs.yml` at the repository root
 serves them (docs/DOCS_SITE.md).
 
 ## Update it

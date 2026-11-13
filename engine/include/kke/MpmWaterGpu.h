@@ -13,7 +13,7 @@ class VulkanDevice;
 
 // kke::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live
 // in GPU memory and every substep is four compute passes
-// (shaders/mpm_p2g_tiled.comp, mpm_grid.comp, mpm_bodies.comp, mpm_g2p.comp),
+// (engine/shaders/mpm_p2g_tiled.comp, mpm_grid.comp, mpm_bodies.comp, mpm_g2p.comp),
 // after a sort by grid block once a step (mpm_sort_*.comp, setSorted),
 // all recorded into one submit a step; the step then reads back positions,
 // velocities and what the water did to the bodies. Melting and freezing
@@ -37,7 +37,7 @@ public:
     MpmWaterGpu& operator=(const MpmWaterGpu&) = delete;
 
     // Fixed point of the grid's mass and momentum (per particle mass) and
-    // of the bodies' impulses (N s): shaders/mpm_common.glsl has the same.
+    // of the bodies' impulses (N s): engine/shaders/mpm_common.glsl has the same.
     static constexpr float kGridScale = 524288.0f;  // 2^19
     static constexpr float kImpulseScale = 16384.0f; // 2^14
     // Params::thermal: the grid's mass x temperature, and how many heat
@@ -65,7 +65,7 @@ public:
     // Sorted (on by default; KKE_MPM_GPU_SORT=0 turns it off): once a step
     // the particles are sorted by grid block on the GPU, and each substep's
     // particles -> grid pass adds them up in shared memory first
-    // (shaders/mpm_p2g_tiled.comp), with about 4 atomic adds on the grid a
+    // (engine/shaders/mpm_p2g_tiled.comp), with about 4 atomic adds on the grid a
     // particle instead of 108; grid -> particles walks the same order, so
     // neighbouring threads read neighbouring nodes. The grid sums are
     // integers, so both ways give the same water to the last bit. Off: the

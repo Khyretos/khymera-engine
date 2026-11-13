@@ -1,5 +1,5 @@
 // ENG-G09: the CPU half of the RmlUi Vulkan backend's layers and filters
-// (kke/RmlFilters.h). The GPU half (layer targets, shaders/rml_filter.frag)
+// (kke/RmlFilters.h). The GPU half (layer targets, engine/shaders/rml_filter.frag)
 // is checked by the picture check on rmlui_demo; the shader's maths are
 // line-for-line copies of the functions tested here.
 

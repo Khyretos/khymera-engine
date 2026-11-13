@@ -14,10 +14,10 @@ engine_copy_runtime_file(physics_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json mark
 # bridge (see PhysicsModule.cpp's own comment on why — they already do
 # exactly what a physics-driven mesh needs, no new shaders required).
 # rml_ui.vert/frag: UiModule's real Vulkan text rendering.
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/cube.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/cube.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/shadow.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/shadow.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/rml_ui.vert)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/rml_ui.frag)
-engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/shaders/rml_gradient.frag)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/cube.vert)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/cube.frag)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/shadow.vert)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/shadow.frag)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_ui.vert)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_ui.frag)
+engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/rml_gradient.frag)

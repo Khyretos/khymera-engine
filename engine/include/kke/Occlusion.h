@@ -31,7 +31,7 @@ struct DepthMap {
 // The map's size for a `w` x `h` depth image.
 glm::uvec2 depthMapSize(uint32_t w, uint32_t h);
 // The map of a `w` x `h` depth image (NDC depth, larger farther), on the CPU: the tests' reference
-// for shaders/depth_map.comp.
+// for engine/shaders/depth_map.comp.
 DepthMap buildDepthMap(const float* depth, uint32_t w, uint32_t h, const glm::mat4& viewProj);
 // True when the world box `mn`..`mx` is certainly hidden behind what the map saw. Conservative:
 // a box crossing the camera's plane, off the map's screen or over more than kMaxCells cells counts

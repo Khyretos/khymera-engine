@@ -15,7 +15,7 @@ class Buffer;
 class VulkanDevice;
 
 // Depth of field (ENG-F10 part 3, kke/DepthOfField.h): four compute steps
-// (shaders/dof.glsl) after SMAA and TAA, before bloom and the tone map: the
+// (engine/shaders/dof.glsl) after SMAA and TAA, before bloom and the tone map: the
 // auto focus, a half-size image with each pixel's circle, the blur, and the
 // mix into the sharp image. Owned by kke::Renderer.
 class DofPass {

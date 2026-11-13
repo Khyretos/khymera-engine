@@ -572,7 +572,7 @@ private:
         // Fracture turns interior faces into new exterior ones, and
         // FEMFX's own exterior-face list tracks that, so crack surfaces
         // still show up. Flat-shaded, non-indexed: 3 unique vertices per
-        // face (see BUGS.md BUG-006 for why vertices aren't shared).
+        // face (see docs/BUGS.md BUG-006 for why vertices aren't shared).
         //
         // cpuVerts is rebuilt only while some piece of the object is
         // awake; once FEMFX puts every piece to sleep, the last build is
@@ -719,7 +719,7 @@ private:
     // Raised from the original 8 to a genuinely meaningful showcase
     // number, not a stress-test number either — see the class
     // comment's "honest current limits." AMD's own reference demo
-    // scenes (see external/FEMFX/samples/common/TestScenes.cpp,
+    // scenes (see third_party/FEMFX/samples/common/TestScenes.cpp,
     // vendored alongside the library itself) show piles of dozens of
     // soft-body objects at once (BLOCKS_SCENE, DUCKS_SCENE), not a
     // handful — 8 was never meant to represent a real ceiling, just

@@ -48,7 +48,7 @@ struct SpriteVertex {
 };
 static_assert(sizeof(SpriteVertex) == 52, "shaders/sprite2d.vert reads 52-byte vertices");
 
-// shaders/sprite2d.frag's light block.
+// engine/shaders/sprite2d.frag's light block.
 constexpr int kMaxLights2D = 64;
 struct LightsGpu {
     glm::vec4 ambient; // w: how many lights

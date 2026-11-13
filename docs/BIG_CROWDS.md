@@ -7,7 +7,7 @@ the people a game talks to. For everyone else, the town's passers-by, a
 stadium, an army on the horizon, there is `kke::BigCrowdModule`: a person is
 32 bytes, the GPU poses, culls and draws them, and a million fit.
 
-The demo is `games/crowd_demo` (README there): a POLYGON City town of
+The demo is `demos/crowd_demo` (README there): a POLYGON City town of
 thousands and a plane of up to two million.
 
 ## How it works
@@ -38,10 +38,10 @@ two clips' phases.
 
 1. last frame's people are copied aside (motion vectors, and the plane's step);
 2. the people are sent (a game moving them on the CPU, `setPeople`), or the
-   GPU moves them itself (`startPlane`, `shaders/crowd_sim.comp`: a grid of
+   GPU moves them itself (`startPlane`, `engine/shaders/crowd_sim.comp`: a grid of
    1 m cells, each person pushed off its neighbours and stepping to the
    right of anyone in its way);
-3. `shaders/crowd_cull.comp`, for each pass (the view and each shadow
+3. `engine/shaders/crowd_cull.comp`, for each pass (the view and each shadow
    cascade): the frustum test and a level from the person's height on the
    screen, then the people listed by body and level and one
    `VkDrawIndexedIndirectCommand` per body and level;
@@ -177,6 +177,6 @@ rule: the best look that holds 60 fps).
 
 `engine/include/kke/BigCrowd.h`, `engine/src/BigCrowd.cpp` (baking, the
 town), `engine/include/kke/modules/BigCrowdModule.h`,
-`engine/src/modules/BigCrowdModule.cpp` (the GPU), `shaders/crowd*.{vert,frag,comp,glsl}`,
-`tests/test_big_crowd.cpp`, `games/crowd_demo/`. The town's life:
+`engine/src/modules/BigCrowdModule.cpp` (the GPU), `engine/shaders/crowd*.{vert,frag,comp,glsl}`,
+`tests/test_big_crowd.cpp`, `demos/crowd_demo/`. The town's life:
 [LIVING_TOWN.md](LIVING_TOWN.md).

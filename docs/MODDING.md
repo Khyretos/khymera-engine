@@ -188,7 +188,7 @@ Switching applies at once: the pack's scripts load or unload, and
 A pack also replaces the game's other files by their path in the game's
 folder (any case): `models.load("models/axe.glb")`, `audio.play` /
 `audio.sound` and music layers, `scene.load` and `scene.list`
-(`scenes/<name>.scene.json`, `.yml` or `.yaml`), `ui.load` (the document in
+(`assets/scenes/<name>.scene.json`, `.yml` or `.yaml`), `ui.load` (the document in
 `scripts/`), and what documents reference (style sheets, images,
 templates). A file only a pack has works too. A pack's document that leaves
 out its style sheet or an image gets the game's. Files load through the

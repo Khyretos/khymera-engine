@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * The list of games in an APK that holds several (the demos APK). Reads
  * assets/kke_games.txt, one "library<TAB>title" per line, written by
- * android/build_apk.py, and starts GameActivity with the one picked.
+ * build-setup/android/build_apk.py, and starts GameActivity with the one picked.
  */
 public class LauncherActivity extends Activity {
     private final List<String> mLibraries = new ArrayList<>();

@@ -1,5 +1,5 @@
 // ENG-F14: FSR 1-style spatial upscaling inside the tone-map pass
-// (shaders/tonemap_post.frag), used when the scene is drawn at a render
+// (engine/shaders/tonemap_post.frag), used when the scene is drawn at a render
 // scale below 1. Written from AMD's published FSR 1 algorithm (EASU:
 // edge-adaptive 12-tap Lanczos-2 with deringing; RCAS: robust
 // contrast-adaptive sharpening), not a copy of its source. Both run on

@@ -40,7 +40,7 @@ class SoftwareRayScene;
 //
 // Software (ENG-F86, VulkanDevice::softwareRays): the same calls build
 // BVHs on the CPU instead (kke/SoftwareBvh.h), and skinned geometry is
-// refitted by a compute shader; shaders/sw_rays.glsl traces them. Only sun
+// refitted by a compute shader; engine/shaders/sw_rays.glsl traces them. Only sun
 // shadows are traced that way (each frame's instances are sorted into a
 // grid seen from the sun, setSunGrid), and hits carry no material.
 class RayScene {
@@ -171,7 +171,7 @@ private:
 // mismatch or without ray query.
 bool rayQuerySelfTest(VulkanDevice& device, std::string* report);
 // The same scene in a software RayScene (ENG-F86), points checked for the
-// sun's shadow with shaders/sw_rays.glsl against every triangle on the
+// sun's shadow with engine/shaders/sw_rays.glsl against every triangle on the
 // CPU. Runs with KKE_RAY_SELFTEST=1 wherever buffer device addresses are
 // (with or without ray query).
 bool softwareRaySelfTest(VulkanDevice& device, std::string* report);

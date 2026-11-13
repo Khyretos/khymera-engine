@@ -1,4 +1,4 @@
-# Tracy (BSD-3, external/tracy): the live profiler viewer as a second view of
+# Tracy (BSD-3, third_party/tracy): the live profiler viewer as a second view of
 # kke::Profiler's zones, frames and plots (docs/PROFILING.md "Tracy").
 # Off by default and never in a shipped game: the client opens a network port
 # for the viewer while the game runs.
@@ -9,8 +9,8 @@ if(KKE_ENABLE_TRACY AND KKE_SHIPPING)
 endif()
 
 if(KKE_ENABLE_TRACY)
-    add_library(kke_tracy STATIC ${CMAKE_SOURCE_DIR}/external/tracy/public/TracyClient.cpp)
-    target_include_directories(kke_tracy SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/external/tracy/public)
+    add_library(kke_tracy STATIC ${CMAKE_SOURCE_DIR}/third_party/tracy/public/TracyClient.cpp)
+    target_include_directories(kke_tracy SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/third_party/tracy/public)
     # TRACY_ON_DEMAND: nothing is collected until a viewer connects, so a run
     # without one costs a check per zone. TRACY_ONLY_LOCALHOST: the port only
     # listens on this machine.

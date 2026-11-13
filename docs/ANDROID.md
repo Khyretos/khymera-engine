@@ -53,7 +53,7 @@ makes private APKs with the art cooked in (below).
 ## The benchmark app
 
 KKE Benchmark runs the same suite as `kke_benchmark` on a PC
-(docs/BENCHMARKS.md, `benchmarks/suite.yaml`): **Run the benchmark**
+(docs/BENCHMARKS.md, `tools/benchmarks/suite.yaml`): **Run the benchmark**
 (every demo) or **Quick run**. Every demo runs twice: all of them
 sideways (landscape) first, then all of them upright (portrait); the
 screen turns by itself. Each demo starts on its own, plays by
@@ -87,7 +87,7 @@ instead: `runs.json` (each demo's status and time), `reports/<id>.json`
 and `logs/<id>.log`.
 
 ```
-python3 android/build_apk.py --build build-android-arm64 --benchmark --out dist/android/kke-benchmark.apk
+python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/android/kke-benchmark.apk
 ```
 
 ## Screen orientation
@@ -128,7 +128,7 @@ an edge (docs/INPUT.md "Phone, PC and console").
 With Docker (nothing else to install):
 
 ```
-docker compose run --rm android      # -> dist/android/kke-demos.apk
+docker compose -f build-setup/docker-compose.yml run --rm android      # -> dist/android/kke-demos.apk
 ```
 
 Or with the Android NDK r29 and SDK command-line tools installed
@@ -137,8 +137,8 @@ Or with the Android NDK r29 and SDK command-line tools installed
 
 ```
 cmake --workflow --preset android-arm64
-python3 android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
-python3 android/build_apk.py --build build-android-arm64 --game climb_race --out dist/android/climb-race.apk
+python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/android/kke-demos.apk
+python3 build-setup/android/build_apk.py --build build-android-arm64 --game climb_race --out dist/android/climb-race.apk
 ```
 
 `build_apk.py --help` lists the options (app name, package id, version,
@@ -207,7 +207,7 @@ What makes it store-ready:
   art (`--cooked` is refused).
 - **Target API 36** (Android 16): Play's floor for new apps and updates
   since 31 August 2026. It goes up every August; `PLAY_TARGET_SDK` in
-  `android/build_apk.py` is the one place to raise it. The manifest says
+  `build-setup/android/build_apk.py` is the one place to raise it. The manifest says
   `appCategory="game"`, so big screens keep the game's orientation.
 - **Native libraries uncompressed and 16 KB aligned** in the APKs Play
   makes from the bundle (64-bit only: arm64-v8a).
@@ -218,8 +218,8 @@ What makes it store-ready:
 Once, make the upload key (it never leaves your machine; back it up):
 
 ```
-python3 android/upload_key.py          # makes it, prints its SHA-256 fingerprint
-python3 android/upload_key.py --check  # later: is it there and private?
+python3 build-setup/android/upload_key.py          # makes it, prints its SHA-256 fingerprint
+python3 build-setup/android/upload_key.py --check  # later: is it there and private?
 ```
 
 It is kept in one place, outside the repository:
@@ -243,8 +243,8 @@ Play would install it:
 
 ```
 cmake --workflow --preset android-arm64-store
-python3 android/build_apk.py --build build-android-arm64-store --store --game tennis --out dist/android/tennis.aab
-python3 android/install_aab.py dist/android/tennis.aab
+python3 build-setup/android/build_apk.py --build build-android-arm64-store --store --game tennis --out dist/android/tennis.aab
+python3 build-setup/android/install_aab.py dist/android/tennis.aab
 ```
 
 Bundles need **bundletool** 1.18.3 (Apache-2.0, a Java jar from
@@ -267,7 +267,7 @@ build is higher, as Play requires.
 - **SDL3 runs the app.** SDL's Java activity (from the SDL source the build
   fetches, not copied into this repository) creates the window and the
   Vulkan surface and calls the game's ordinary `main()`.
-  `android/java/.../GameActivity.java` tells it which library to load;
+  `build-setup/android/java/.../GameActivity.java` tells it which library to load;
   `LauncherActivity.java` is the list of games; `BenchmarkActivity.java`
   runs the benchmark, passing each demo its settings as environment
   variables (GameActivity sets them before the library loads), and
@@ -294,7 +294,7 @@ build is higher, as Play requires.
 
 FEMFX (the soft and breakable bodies, the tennis ball) is written in x86
 SSE/AVX2 instructions. On arm64 the same code is built on NEON through
-SIMDe (external/simde/KKE_VENDORED.md), so the `android-arm64` preset
+SIMDe (third_party/simde/KKE_VENDORED.md), so the `android-arm64` preset
 builds FEMFX, tennis and the physics demo.
 
 What was checked, in an ARM64 emulator (qemu) on a PC, with

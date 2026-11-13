@@ -16,7 +16,7 @@ assignment. Start here for a fighting game, a boxing or wrestling game,
 any one-on-one melee, or any game where an animation has to last exactly
 as long as a rule says.
 
-![Two mannequin fighters in the ring, health and stamina bars at the top](../../website/static/media/duel.webp)
+![Two mannequin fighters in the ring, health and stamina bars at the top](../../docs/website/static/media/duel.webp)
 
 ## Run it
 
@@ -587,7 +587,7 @@ No Synty packs.
 - **Mannequin missing:** a warning ("the fighters are blocks") and each
   fighter is a grey box with a visor. The fight works the same.
 - **HUD:** `ui/duel_hud.rml`, the shared `theme.rcss` from
-  `games/rmlui_demo/ui/`, and the Noto Sans and Noto Color Emoji fonts
+  `demos/rmlui_demo/ui/`, and the Noto Sans and Noto Color Emoji fonts
   (SIL Open Font License), all copied next to the executable by
   [CMakeLists.txt](CMakeLists.txt). Button glyphs are Xelu's CC0 prompts.
 - **Mood:** `assets/moods/arena_night.yaml`.

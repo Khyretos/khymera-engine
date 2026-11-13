@@ -1,6 +1,6 @@
 #pragma once
 
-// The crowd demo's town (games/crowd_demo/README.md): a grid of city blocks
+// The crowd demo's town (demos/crowd_demo/README.md): a grid of city blocks
 // in POLYGON City pieces, the pavements people walk, the crossings they wait
 // at and the places they stop. Pure data, no GPU: CrowdDemoModule places the
 // pieces with ModelModule and hands the map and spots to kke::CrowdTown.

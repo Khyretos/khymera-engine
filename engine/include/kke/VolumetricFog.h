@@ -36,7 +36,7 @@ struct FogCell {
 // Integrates a column of cells from the camera outwards (Hillaire 2015's
 // energy-conserving step): for each slice, the light scattered towards the
 // camera up to its far edge (rgb) and how much of what lies behind gets
-// through (a, transmittance). The CPU copy of shaders/volumetric_integrate.comp.
+// through (a, transmittance). The CPU copy of engine/shaders/volumetric_integrate.comp.
 std::vector<glm::vec4> integrateFogColumn(const VolumetricFogSettings& s, const std::vector<FogCell>& column);
 
 } // namespace kke

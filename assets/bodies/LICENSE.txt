@@ -1,6 +1,6 @@
 vitruvian_voluptuous.glb
 ========================
-A full-figured woman for the jiggle demo (games/jiggle_demo): the Vitruvian body
+A full-figured woman for the jiggle demo (demos/jiggle_demo): the Vitruvian body
 from CharMorph (https://github.com/Upliner/CharMorph-Vitruvian), shaped with its
 own morphs (female, endomorph, breast size, glutes, hips, thighs; the breast,
 glute and hip morphs pushed to 1.7x their slider range), its scanned skin colour

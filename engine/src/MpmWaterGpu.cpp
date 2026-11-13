@@ -21,7 +21,7 @@ namespace kke {
 
 namespace {
 
-// shaders/mpm_common.glsl's push constants.
+// engine/shaders/mpm_common.glsl's push constants.
 struct Push {
     glm::vec4 origin, wallLo, wallHi, gravity;
     glm::ivec4 dims;

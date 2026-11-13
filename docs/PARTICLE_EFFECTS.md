@@ -23,7 +23,7 @@ growth, fade) and drawn as camera-facing quads:
 
 `kke::ParticleLibrary` (`kke/ParticleLibrary.h`) plays ready-made effects
 by name ("explosion", "campfire", "confetti", below), each written as a
-few lines of YAML or JSON you can copy and change. `games/particles_demo`
+few lines of YAML or JSON you can copy and change. `demos/particles_demo`
 shows every one of them.
 
 For a fountain of tens of thousands of GPU particles, see
@@ -212,7 +212,7 @@ cloudburst of tens of thousands of drops) are `gpu`.
 ### GPU particles
 
 A `gpu` layer's particle is written once, when it is born, into a slot on
-the GPU, and the vertex shader (`shaders/effect_gpu.vert`) works out where
+the GPU, and the vertex shader (`engine/shaders/effect_gpu.vert`) works out where
 it is from its birth and the time, in closed form: drag toward the wind,
 rise or gravity, growth, spin, tumbling, flutter and swirl. Nothing is
 simulated or uploaded per frame, so a downpour of 28,000 drops runs about
@@ -225,7 +225,7 @@ rests there. `ParticleEffects::setGpuParticles(false)` or
 
 **Stepped on the GPU (ENG-F11).** A `gpu` particle that attracts, has
 `turbulence` or collides has no closed form, so a compute pass
-(`shaders/effect_step.glsl`) steps it each frame before the 3D pass, from
+(`engine/shaders/effect_step.glsl`) steps it each frame before the 3D pass, from
 a state kept on the GPU; its record is still written only once. Nothing
 comes back to the CPU. `collide` there needs no physics: each particle is
 tested against the last frame's depth, so it bounces off (sparks, glows),
@@ -242,7 +242,7 @@ turbulence and depth collisions (+0.08 ms); the CPU's frame time stays
 the same, since nothing comes back from the GPU.
 
 **Sorted (ENG-F11).** See-through GPU particles (smoke, flakes) are drawn
-back to front like the CPU's: a compute pass (`shaders/effect_sort.comp`)
+back to front like the CPU's: a compute pass (`engine/shaders/effect_sort.comp`)
 works out each one's distance from the camera and bitonic-sorts the
 (distance, slot) pairs on the GPU, blocks of 512 in shared memory and the
 larger steps one dispatch each (45 dispatches for 262,144); the draw then
@@ -285,7 +285,7 @@ about 1000 to 2500.
 
 ## Where it's used
 
-games/particles_demo: every effect in the library, one at a time or all
+demos/particles_demo: every effect in the library, one at a time or all
 at once round a circle, with size and wind sliders (README.md there).
 
 games/racing: tyre smoke from wheelspin and slides, burnouts on the

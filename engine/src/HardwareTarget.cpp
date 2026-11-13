@@ -20,7 +20,7 @@ namespace {
 
 // The built-in tiers. Numbers are starting points chosen from the
 // device's screen and GPU class, not measurements; kke_bench's hardware
-// profiles (benchmarks/docker/compose.yml) are where they get checked.
+// profiles (tools/benchmarks/docker/compose.yml) are where they get checked.
 std::vector<HardwareTarget> builtinTargets() {
     return {
         { "desktop", "Desktop PC", "Engine defaults: any Windows, Linux or macOS PC with a real GPU.", 60.0f, "{}" },

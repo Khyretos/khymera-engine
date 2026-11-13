@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 // Big crowds (kke::BigCrowdModule): one person's mesh, posed from its body's
 // baked palette. gl_InstanceIndex picks the person from the list the culling
-// pass made (shaders/crowd_cull.comp). Fragment: crowd.frag (model.frag's
+// pass made (engine/shaders/crowd_cull.comp). Fragment: crowd.frag (model.frag's
 // lighting, the colour variant from an array layer).
 #define CROWD_GRAPHICS 1
 layout(location = 0) in vec3 inPosition;

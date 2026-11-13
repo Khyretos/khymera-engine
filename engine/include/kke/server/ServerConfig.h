@@ -21,7 +21,7 @@ struct ServerConfig {
     std::string password;              // "" = anyone may join
     std::string motd;                  // shown to each player who joins
     std::vector<std::string> roles{ "players" };
-    std::string scene;                 // a scenes/*.json whose collision the physics role loads
+    std::string scene;                 // a assets/scenes/*.json whose collision the physics role loads
     std::string scripts = "scripts";   // the scripts role: folder with the game's sv_*.lua / sh_*.lua
     std::string saveDir = "save";      // access.json, leaderboards.json, saves
     std::vector<std::string> directories; // "host:port" of directories to register with (public servers)

@@ -6,7 +6,7 @@ crates, and you see their shots. v2 (issue #28, first part): breakables
 break into the same pieces for everyone, what the host's scripts spawn
 appears for everyone, and the host refuses moves through walls and
 flights. The plan behind it, and what comes after
-it, is in ACTION_PLAN.md "Networking (2.1)".
+it, is in docs/ACTION_PLAN.md "Networking (2.1)".
 
 ## Try it
 
@@ -522,7 +522,7 @@ and a template for a menu-driven one:
   `checkMoves = false`: a mantle over an edge looks like going through the
   rock to the wall check; the speed limits still apply.
 
-The Flying demo (games/flying_demo/Net.cpp) does the same with planes,
+The Flying demo (demos/flying_demo/Net.cpp) does the same with planes,
 and raises the server's speed limits to a stunt plane's before hosting:
 `NetModule::movementLimits` (a `net::MovementLimits`: horizontal, rise
 and fall speed, slack, teleport cooldown) is what the host's server
@@ -756,7 +756,7 @@ leaves, the match ends).
 
 ## Not yet
 
-- Lockstep for RTS (ACTION_PLAN.md; rollback is done, see "Rollback"); with
+- Lockstep for RTS (docs/ACTION_PLAN.md; rollback is done, see "Rollback"); with
   input replay: player-vs-player collision, host-side respawns, and
   lag-compensated hit checks (rewinding the other players to what the
   shooter saw).
@@ -875,7 +875,7 @@ default), with nothing to sign up for:
   even when nobody can hear. Both together are the old way, for A/B
   timing. Cloud tennis_singles (lavapipe, a NULL microphone): Voice on the
   game thread 5.50 -> 0.08 ms a frame. End to end:
-  `benchmarks/voice_loopback.sh BIN_DIR` (two kke_demo over localhost,
+  `tools/benchmarks/voice_loopback.sh BIN_DIR` (two kke_demo over localhost,
   the host sending a tone; passes when the client plays it).
 
 Checked end to end: two kke_demo instances, the host sending a tone, the

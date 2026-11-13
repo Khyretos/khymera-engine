@@ -1,4 +1,4 @@
-// ENG-F14: the FSR 1-style upscaler's maths (kke/Upscale.h, shaders/upscale_fsr1.glsl).
+// ENG-F14: the FSR 1-style upscaler's maths (kke/Upscale.h, engine/shaders/upscale_fsr1.glsl).
 
 #include "kke/EngineSettings.h"
 #include "kke/Upscale.h"

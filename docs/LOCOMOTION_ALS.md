@@ -19,7 +19,7 @@ What ALS gives us, and where it lives:
 
 **Licence.** ALS-Community's `Source/` is MIT (copyright 2020 Doğa Can
 Yanıkoğlu and LongmireLocomotion); the notice is in
-[LICENSES/ALS-Community-MIT.txt](../LICENSES/ALS-Community-MIT.txt) and in
+[third_party/LICENSES/ALS-Community-MIT.txt](../third_party/LICENSES/ALS-Community-MIT.txt) and in
 [DEPENDENCIES.md](DEPENDENCIES.md). Its `Content/` folder (the mannequin
 animations, the mantle curves, the blueprints) comes from Epic's
 marketplace ALS V4 and is only for Unreal: none of it is used. The clips

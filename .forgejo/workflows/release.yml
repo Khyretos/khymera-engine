@@ -1,5 +1,5 @@
 # Forgejo port of .github/workflows/release.yml, run by git.kreative-kompas.com
-# on any free worker inside the CI toolchain image (docker/ci.Dockerfile; see the
+# on any free worker inside the CI toolchain image (build-setup/docker/ci.Dockerfile; see the
 # header of ci.yml). GitHub ignores the .forgejo folder, and Forgejo ignores
 # .github/workflows while this folder exists.
 #
@@ -21,7 +21,7 @@
 # them for real (GitHub then creates the version's tag on that commit).
 #
 # Both platforms build on Linux: Windows is cross-compiled with MinGW-w64
-# (same toolchain as docker/windows.Dockerfile; the C++ runtime is linked
+# (same toolchain as build-setup/docker/windows.Dockerfile; the C++ runtime is linked
 # statically, so no MinGW DLLs ship),
 # then its unit tests run on a real Windows runner. Paid art packs are
 # never part of a package: tools/packaging/package.sh refuses to package
@@ -193,7 +193,7 @@ jobs:
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DKKE_ENABLE_FEMFX=ON -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF "-DKKE_VERSION_NAME=$VERSION" \
-            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
+            -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
@@ -259,8 +259,8 @@ jobs:
           fi
           apk="dist/kk-engine-$VERSION-android-arm64.apk"
           bench="dist/kk-engine-benchmark-$VERSION-android-arm64.apk"
-          python3 android/build_apk.py --build build-android-arm64 --out "$apk" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee apk.log
-          python3 android/build_apk.py --build build-android-arm64 --benchmark --out "$bench" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee -a apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --out "$apk" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee apk.log
+          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out "$bench" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee -a apk.log
           (cd dist && for f in *.apk; do sha256sum "$f" > "$f.sha256"; done)
 
       - name: No warnings anywhere

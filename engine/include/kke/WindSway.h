@@ -4,7 +4,7 @@
 
 namespace kke {
 
-// ENG-F79: the CPU mirror of shaders/wind_sway.glsl (tests, and anything
+// ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything
 // that must know where a swaying tip is): how far a vertex at `localPos`
 // of an instance with matrix `model` bends with sway `sway` in the wind
 // `wind` = (x, z direction, m/s, seconds).

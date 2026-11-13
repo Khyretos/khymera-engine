@@ -23,7 +23,7 @@ namespace kke {
 //
 // A frame (i, j) of n looks along -impostorFrameDirection(i, j, n) at the
 // model; on the card, x runs along impostorFrameBasis' right and y along up.
-// shaders/impostor_card.vert uses the same three functions.
+// engine/shaders/impostor_card.vert uses the same three functions.
 struct ImpostorBakeOptions {
     int frames = 8;        // views per side (8 x 8 = 64)
     int frameSize = 128;   // pixels per side of one view

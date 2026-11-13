@@ -64,7 +64,7 @@ TEST(SceneFile, ErrorsNameTheProblem) {
     EXPECT_NE(msg(R"({"format":"kke.scene","version":1,"objects":[{"asset":"a","collision":"soft"}]})").find("soft"), std::string::npos);
 }
 
-// Every scene shipped in scenes/ parses.
+// Every scene shipped in assets/scenes/ parses.
 TEST(SceneFile, ShippedScenesParse) {
     namespace fs = std::filesystem;
     fs::path dir = fs::path(KKE_SOURCE_DIR) / "scenes";

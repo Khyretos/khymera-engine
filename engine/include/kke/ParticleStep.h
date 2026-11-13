@@ -9,7 +9,7 @@ namespace kke {
 // GPU particles that need a step each frame (ENG-F11). Most GPU particles
 // move in closed form from their birth (kke/ParticleMotion.h); one that is
 // pulled to its emitter (attract), carried by turbulence or bounces off the
-// world (collide) has state instead, moved by shaders/effect_step.comp each
+// world (collide) has state instead, moved by engine/shaders/effect_step.comp each
 // frame. This is that shader's step, on the CPU, so the tests can check it
 // against kke::ParticleSim's own (the CPU fallback). Collisions on the GPU
 // are against the last frame's depth: whatever is on screen, with no

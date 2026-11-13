@@ -127,7 +127,7 @@ public:
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
 
     // Trilinear between the eight nearest probes (clamped to the box): what
-    // shaders/lighting_ubo.glsl ambientAt() gives on the GPU. With visibility
+    // engine/shaders/lighting_ubo.glsl ambientAt() gives on the GPU. With visibility
     // (useVisibility() and the grid has distances) each probe is also weighed
     // by how well it sees the point and faces it, as the shader does when
     // probes.visibility is on.

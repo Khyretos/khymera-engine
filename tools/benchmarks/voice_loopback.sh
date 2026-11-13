@@ -5,7 +5,7 @@
 # play what arrives. Both print their counts when they quit
 # ("Voice chat: sent S frames, played P, ...; cleaned C").
 #
-#   benchmarks/voice_loopback.sh BIN_DIR [GAME] [SECONDS]
+#   tools/benchmarks/voice_loopback.sh BIN_DIR [GAME] [SECONDS]
 #       GAME: an executable in BIN_DIR with voice chat (default kke_demo;
 #             a bare KKE_NET tennis run has no walker of its own sending a
 #             position, so its proximity voice reaches nobody, before PF2d too)

@@ -25,7 +25,7 @@ class ElementDocument;
 class EventListener;
 }
 
-class RenderInterface_GL3; // external/rmlui-gl3
+class RenderInterface_GL3; // third_party/rmlui-gl3
 
 namespace kke {
 
@@ -78,7 +78,7 @@ public:
     UiModule();
     ~UiModule() override;
     const char* name() const override { return "UI"; }
-    bool drawsOnGlTier() const override { return true; } // RmlUi's GL3 renderer there (external/rmlui-gl3)
+    bool drawsOnGlTier() const override { return true; } // RmlUi's GL3 renderer there (third_party/rmlui-gl3)
 
     void init(Application& app) override;
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()

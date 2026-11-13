@@ -118,7 +118,7 @@ bool sameState(const kke::ParticleFluid& a, const kke::ParticleFluid& b) {
     return true;
 }
 
-// shaders/fluid_neighbours.comp, line for line on the CPU, as a search set
+// engine/shaders/fluid_neighbours.comp, line for line on the CPU, as a search set
 // on the fluid: pins the shader's algorithm, and the fluid's use of the
 // lists it returns, to the CPU's own search.
 struct ShaderCopy : kke::FluidNeighbourSearch {

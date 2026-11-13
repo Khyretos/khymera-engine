@@ -1,8 +1,8 @@
 # kke_server in a small image (docs/SERVER_HOSTING.md "Docker"): no GPU,
 # no X, just the server and the few libraries it links.
 #
-#   docker compose -f docker/server/docker-compose.yml up -d
-#   docker build -f docker/server/Dockerfile -t kke-server .     (from the repo root)
+#   docker compose -f build-setup/docker/server/docker-compose.yml up -d
+#   docker build -f build-setup/docker/server/Dockerfile -t kke-server .     (from the repo root)
 #
 # Settings: /data/server.json, or KKE_SERVER_* variables. Saves, the access
 # list and leaderboards live in /data/save. For the physics role, mount the

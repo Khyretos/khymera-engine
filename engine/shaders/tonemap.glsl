@@ -18,7 +18,7 @@
 // range, a polynomial sigmoid, back out, then to linear.
 // Matrices, EV range and sigmoid coefficients from Wrensch's "Minimal AgX
 // Implementation", MIT License, Copyright (c) 2024 Missing Deadlines
-// (Benjamin Wrensch); full notice in LICENSES/AgX-minimal-MIT.txt
+// (Benjamin Wrensch); full notice in third_party/LICENSES/AgX-minimal-MIT.txt
 // (docs/DEPENDENCIES.md).
 vec3 agxSigmoid(vec3 x) {
     vec3 x2 = x * x;

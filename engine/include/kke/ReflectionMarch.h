@@ -9,7 +9,7 @@ namespace kke {
 // The screen-space half of reflections (ENG-F02): from a surface point, its
 // reflected ray marched along its line on screen in equal steps, depth
 // interpolated perspective-correctly, then four halvings to the crossing.
-// The CPU copy of shaders/reflect.glsl and the tests' reference.
+// The CPU copy of engine/shaders/reflect.glsl and the tests' reference.
 struct ReflectionMarchView {
     int width = 0, height = 0;
     glm::mat4 proj{1.0f}; // view space -> clip (Vulkan's flipped Y)

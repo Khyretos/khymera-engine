@@ -25,7 +25,7 @@ namespace kke {
 // No noise and no blending of frames (docs/RENDERING_PRINCIPLES.md): the
 // slice directions and sample distances are the same for every pixel and
 // every frame. This is the CPU copy and the tests' reference; the shader
-// (shaders/screen_gi.comp) does the same per pixel.
+// (engine/shaders/screen_gi.comp) does the same per pixel.
 struct ScreenGiSettings {
     int slices = 4;          // directions on screen (each looks both ways)
     int steps = 8;           // depth samples each way

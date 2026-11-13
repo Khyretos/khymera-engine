@@ -15,7 +15,7 @@ tools/coverage/report.py build-cov --demo kke_demo --seconds 20   # also a game,
 tools/coverage/report.py build-cov --no-run    # report what earlier runs left
 ```
 
-The report is about the engine's own code. Tests, tools, games and `external/` are left out, because they are not what the tests test.
+The report is about the engine's own code. Tests, tools, games and `third_party/` are left out, because they are not what the tests test.
 
 It writes these files to `build-cov/coverage/`:
 

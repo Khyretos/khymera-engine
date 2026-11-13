@@ -931,7 +931,7 @@ void ScriptModule::bindScenes() {
     if (!models) return;
     ScriptVM& vm = *m_vm;
     // scene.list() -> { "forest_trail", "town_block", ... }: the game's own
-    // scenes/ folder and the shared one (sceneFolders()).
+    // assets/scenes/ folder and the shared one (sceneFolders()).
     vm.registerFunction("scene", "list", [this](lua_State* L) {
         lua_newtable(L);
         std::vector<std::string> names;
@@ -2776,7 +2776,7 @@ void ScriptModule::releaseAll() {
 std::filesystem::path ScriptModule::sceneFile(const std::string& name) const {
     // The first scenes folder that has it: the game's own, then the shared one.
     std::error_code ec;
-    // A pack's scenes/ first (ENG-G14), as .json, .yml or .yaml.
+    // A pack's assets/scenes/ first (ENG-G14), as .json, .yml or .yaml.
     for (const char* ext : { ".scene.json", ".scene.yml", ".scene.yaml" })
         if (std::filesystem::path file = m_mods.packFile("scenes/" + name + ext); !file.empty()) return file;
     for (const std::string& dir : sceneFolders()) {

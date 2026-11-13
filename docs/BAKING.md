@@ -55,7 +55,7 @@ a few GB for Android); later bakes reuse them.
 1. **Keys.** A new build id (`.kke-art.build`) for this bake, so this
    bake's programs read only this bake's cooked art, and a public bake can
    never read a private one's. `.kke-art.key` is made once.
-2. **Linux** in an Ubuntu 24.04 container (`docker/linux.Dockerfile`),
+2. **Linux** in an Ubuntu 24.04 container (`build-setup/docker/linux.Dockerfile`),
    Release, with the C++ runtime linked in. That is the same base as the
    public release, so the programs run on any Linux with glibc 2.39 or
    newer (Ubuntu 24.04+, Debian 13+, Fedora 40+), not only on the
@@ -68,12 +68,12 @@ a few GB for Android); later bakes reuse them.
    stripping, the check that refuses raw paid art, the check that every
    library the demos need exists).
 5. **AppImage**: the Linux download as one file
-   (`tools/packaging/appimage.sh` in `docker/appimage.Dockerfile`). Inside
+   (`tools/packaging/appimage.sh` in `build-setup/docker/appimage.Dockerfile`). Inside
    is exactly the `.tar.gz`'s folder, so the same demos and art.
-6. **Windows**: MinGW-w64 cross build in `docker/windows.Dockerfile`, then
+6. **Windows**: MinGW-w64 cross build in `build-setup/docker/windows.Dockerfile`, then
    `package.sh`.
-7. **Android**: NDK r29 in `docker/android.Dockerfile`, then
-   `android/build_apk.py` for the demos APK and the benchmark APK
+7. **Android**: NDK r29 in `build-setup/docker/android.Dockerfile`, then
+   `build-setup/android/build_apk.py` for the demos APK and the benchmark APK
    ([ANDROID.md](ANDROID.md)).
 
 The platforms build one after the other, never at the same time, so the

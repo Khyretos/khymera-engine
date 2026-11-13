@@ -28,7 +28,7 @@
 
 // The web (docs/WEB.md): a browser draws only when the page hands control
 // back, so the game's loop waits for the next animation frame here, once a
-// frame. Asyncify (cmake/web.cmake) saves the C++ stack while it waits, so
+// frame. Asyncify (build-setup/cmake/web.cmake) saves the C++ stack while it waits, so
 // Application::run keeps its plain while loop and every local in it. The
 // browser paces requestAnimationFrame to the display, which is the vsync.
 // It also times each frame's own work (from the wait's end to the next

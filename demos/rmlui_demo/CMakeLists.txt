@@ -16,5 +16,5 @@ foreach(ui_file ${KKE_SHOWCASE_UI_FILES})
 endforeach()
 
 foreach(shader cube.vert cube.frag shadow.vert shadow.frag rml_ui.vert rml_ui.frag rml_gradient.frag)
-    engine_add_shader(rmlui_demo ${CMAKE_SOURCE_DIR}/shaders/${shader})
+    engine_add_shader(rmlui_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()

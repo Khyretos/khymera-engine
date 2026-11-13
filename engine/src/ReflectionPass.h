@@ -35,7 +35,7 @@ struct ReflectionRays {
 
 // What smooth surfaces reflect, found in screen space (ENG-F02): after the
 // scene pass, one compute dispatch over a half-resolution image
-// (shaders/reflect.comp) marches each smooth surface's reflected ray through
+// (engine/shaders/reflect.comp) marches each smooth surface's reflected ray through
 // the frame's depth and writes the light where it meets something, plus the
 // pixel's view depth. The next frame's lit shaders read them
 // (kke::LightingBuffer, bindings 4 and 5) over the prefiltered sky,

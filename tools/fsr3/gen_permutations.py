@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds FSR 3.1's Vulkan shader permutations (ENG-F14, external/fidelityfx-fsr3).
+"""Builds FSR 3.1's Vulkan shader permutations (ENG-F14, third_party/fidelityfx-fsr3).
 
 AMD's SDK generates <pass>[_wave64][_16bit]_permutations.h with
 FidelityFX_SC, a Windows-only tool, from HLSL (since SDK 2.x HLSL is all it
-ships; the GLSL passes are kke's, external/fidelityfx-fsr3/sdk/glsl). This does the same job with
+ships; the GLSL passes are kke's, third_party/fidelityfx-fsr3/sdk/glsl). This does the same job with
 glslangValidator or glslc and a small SPIR-V reader: for each pass and each
 permutation kke uses it compiles the GLSL, reads which constant buffers,
 sampled images, storage images and storage buffers the SPIR-V binds (name,
@@ -194,7 +194,7 @@ def check_must_bind(name, spirv):
     missing = [r for r in MUST_BIND.get(name, []) if r not in bound]
     if missing:
         sys.exit(f"gen_permutations: {name}.glsl does not bind {', '.join(missing)} "
-                 f"(see external/fidelityfx-fsr3/KKE_VENDORED.md, \"Ours\")")
+                 f"(see third_party/fidelityfx-fsr3/KKE_VENDORED.md, \"Ours\")")
 
 
 def c_array(values):
@@ -260,7 +260,7 @@ def main():
         sys.exit(f"gen_permutations: unknown effect {effect} (one of {', '.join(EFFECTS)})")
     e = EFFECTS[effect]
     os.makedirs(out_dir, exist_ok=True)
-    # Since the SDK 2.x layout: SDK_DIR is external/fidelityfx-fsr3/sdk. AMD's shared GPU headers
+    # Since the SDK 2.x layout: SDK_DIR is third_party/fidelityfx-fsr3/sdk. AMD's shared GPU headers
     # sit in three places; the GLSL side (sdk/glsl, kept by kke since the SDK went HLSL-only) in one.
     includes = [os.path.join(include_dir, d) for d in
                 ("glsl", "api/internal/gpu", "upscalers/fsr3/include/gpu", "framegeneration/fsr3/include/gpu")]

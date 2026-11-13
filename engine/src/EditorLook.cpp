@@ -11,7 +11,7 @@ namespace {
 
 float encode(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f; }
 
-// shaders/lighting_ubo.glsl fogDepth: the fog's optical depth along a ray.
+// engine/shaders/lighting_ubo.glsl fogDepth: the fog's optical depth along a ray.
 float fogDepth(const Fog& fog, const glm::vec3& from, const glm::vec3& dir, float distance) {
     if (!fog.enabled || fog.density <= 0.0f) return 0.0f;
     const float b = std::max(fog.heightFalloff, 1e-4f);
@@ -65,7 +65,7 @@ std::vector<glm::vec3> skyDomeLight(const Sky& sky, const SkyImage* image, float
             const glm::vec3 d = sunDirectionFrom(azimuth, elevation);
             glm::vec3 light;
             if (sky.kind == Sky::Kind::Image && image) {
-                // shaders/sky.frag imageSky: turn the lookup by -yaw so the picture turns by +yaw.
+                // engine/shaders/sky.frag imageSky: turn the lookup by -yaw so the picture turns by +yaw.
                 const glm::vec3 turned(c * d.x + s * d.z, d.y, -s * d.x + c * d.z);
                 light = image->sample(turned) * imageScale;
             } else {
