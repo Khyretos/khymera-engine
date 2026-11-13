@@ -16,11 +16,21 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <string>
 #include "TestOptional.h"
 
 using namespace kke;
 
 namespace {
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
+void setEnv(const char* name, const std::string& value) {
+#if defined(_WIN32)
+    _putenv_s(name, value.c_str());
+#else
+    if (value.empty()) unsetenv(name);
+    else setenv(name, value.c_str(), 1);
+#endif
+}
 // A script's own global (scripts are isolated: each has its own _ENV).
 double globalNumber(ScriptVM& vm, const char* name, const std::string& source = "console") {
     vm.pushEnv(source);
@@ -997,8 +1007,8 @@ TEST(ScriptVM, HookCallsBehaveTheSameWithReusedCoroutines) {
 TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
     kke::ScriptVM vm;
     kke::ScriptModule::bindOptions(vm);
-    ::setenv("KKE_OPTION_BIOME_PICK", "2", 1);
-    ::unsetenv("KKE_OPTION_NOT_SET");
+    setEnv("KKE_OPTION_BIOME_PICK", "2");
+    setEnv("KKE_OPTION_NOT_SET", "");
     const bool ok = vm.runString(R"(
         assert(kke.option("biome_pick") == "2")
         assert(kke.option("Biome_Pick") == "2")
@@ -1006,7 +1016,7 @@ TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
         local fine, why = pcall(kke.option, "../etc")
         assert(not fine and tostring(why):find("letters, digits"), tostring(why))
     )", "options.lua");
-    ::unsetenv("KKE_OPTION_BIOME_PICK");
+    setEnv("KKE_OPTION_BIOME_PICK", "");
     if constexpr (kke::dev::kEnabled) {
         EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     }
