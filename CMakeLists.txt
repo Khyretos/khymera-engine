@@ -396,7 +396,7 @@ endif()
 FetchContent_Declare(
     monocypher
     GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
-    GIT_TAG        4.0.2
+    GIT_TAG        4.0.3
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(monocypher)
