@@ -554,7 +554,9 @@ TEST(Cloth, ACrossingAtTheRestCountEndsIt) {
 // layers for good (denim from a metre, 10 to 18 updates after the first:
 // 1,500 to 2,400 edges through, over 100,000 crossings undone and never
 // clean again; at 8 and 20 updates all stays apart). Enable it with the fix.
-TEST(Cloth, DISABLED_ASecondThrowOnAThrowStillLandingStaysApart) {
+// Task 134b: on since the fail-safe (KKE_CLOTH_FAIL_SAFE=0: 1,800 to 2,400
+// edges through, for good).
+TEST(Cloth, ASecondThrowOnAThrowStillLandingStaysApart) {
     for (const int second : { 10, 14, 18 }) {
         const RestRun all = landOnLayers(0, second, RestBy::Settings, "denim", 1.0f);
         std::printf("[ sub-steps ] second denim throw after %d updates: %u crossings undone, %d edges through\n", second, all.undone, all.worst);

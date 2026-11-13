@@ -94,7 +94,11 @@ constexpr float kCalmWind = 0.6f;          // m/s: wind (times ClothDesc::wind) 
 constexpr uint8_t kUnderWornUpdates = 20; // updates a world cloth's vertex counts as between a worn cloth and its body after it last was
 constexpr float kWindWake = 0.25f;         // m/s: change in the wind on a cloth asleep (times ClothDesc::wind) that wakes it
 constexpr float kCalmDamping = 0.06f;      // share of its speed it loses an update when fully calmed
-constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CPU pair search is timed again this often
+constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CPU pair search is timed again this often (at first)
+constexpr uint64_t kSearchProbeMost = 4096; // ... and at most this seldom, while it stays kProbeSlower times slower
+constexpr double kProbeSlower = 1.5;
+constexpr uint32_t kSafeRounds = 32;        // failSafe(): rounds of putting back at most (each only adds vertices)
+constexpr uint32_t kLookPairs = 2048;       // narrow-phase pairs in a step from which the threads look first (protect())
 constexpr float kCornerSlop = 0.25f;       // thicknesses: a solid's corner this far into a triangle is left be
 constexpr float kFlatContact = 0.9f;       // cos: vertices of a triangle resting on faces further apart than this straddle an edge
 constexpr float kDrawLiftMost = 0.016f;   // m: the most a triangle is lifted as drawn (awake), or kCornerLift thicknesses if more
@@ -322,7 +326,7 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     m_substeps = std::clamp(substeps, 1, 16);
     m_focus = focus;
     if (const char* e = std::getenv("KKE_CLOTH_FOCUS")) m_focus = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_LIFT_HOLD")) m_liftHold = *e == '1';
+    if (const char* e = std::getenv("KKE_CLOTH_LIFT_HOLD")) m_liftHold = *e == '1' ? 1 : *e == '0' ? 0 : -1;
     if (const char* e = std::getenv("KKE_CLOTH_REST_DRAWN")) {
         m_restDrawn = *e != '0';
         m_restDrawnFixed = true;
@@ -330,6 +334,8 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE")) m_untangle = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_NARROW_LOOK")) m_narrowLook = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE")) m_failSafe = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) {
         m_restSubsteps = std::clamp(std::atoi(e), 0, 16);
         m_restFixed = true;
@@ -959,6 +965,127 @@ void ClothSystem::setWind(const glm::vec3& v) {
     }
 }
 
+// The fail-safe (task 134b). The passes undo what crossed since the last
+// pass, pair after pair, at most kMaxPasses times; in a stack being hit
+// (a second throw landing on layers still settling) a pair put back can
+// push the next layer through, the passes run out with crossings left,
+// and from then on those layers stay through each other: the next pass
+// sees them on their new side and keeps them there.
+//
+// So after the passes, a last look on the threads: is any pair crossed
+// now (it went through between the last pass's positions and now)? The
+// vertices of each such pair go back where they were at the last pass,
+// which had nothing crossed, and the look runs again, as long as it finds
+// any: each round only adds vertices put back, and a pair whose vertices
+// are all back cannot be crossed, so it ends. Each group of vertices put
+// back together (joined through crossed pairs) then moves on as one, with
+// their mass-weighted mean velocity: an inelastic collision, so it does
+// not come straight back.
+//
+// The idea is the "rigid impact zones" fail-safe of Provot (1997) and
+// Bridson, Fedkiw and Anderson (2002), made simpler (back to the last
+// safe positions instead of a rigid motion), and the guarantee that a
+// state with nothing crossed stays so is that of Offset Geometric Contact
+// (Chen et al. 2025) and Wu et al. (2020): only move each vertex as far as
+// is safe. KKE_CLOTH_FAIL_SAFE=0: off.
+void ClothSystem::failSafe() {
+    const uint32_t pairCount = uint32_t(m_vtPairs.size() + m_eePairs.size());
+    if (pairCount == 0) return;
+    const uint16_t pass = m_pass;
+    const bool only = m_onlyCrossings;
+    m_pass = 1; // (every pair, not only those moved in the last pass)
+    m_onlyCrossings = true;
+    m_checkCrossed = true;
+    m_look.resize(pairCount);
+    bool any = false;
+    const uint32_t verts = m_vertBase.back();
+    auto find = [&](uint32_t v) {
+        while (m_safeGroup[v] != v) v = m_safeGroup[v] = m_safeGroup[m_safeGroup[v]];
+        return v;
+    };
+    auto putBack = [&](uint32_t ci, uint32_t v, uint32_t& group) {
+        Cloth& c = *m_active[ci];
+        if (c.invMass[v] <= 0.0f) return;
+        const uint32_t g = m_vertBase[ci] + v;
+        if (m_safeGroup[g] == UINT32_MAX) {
+            m_safeGroup[g] = g;
+            c.pos[v] = c.prev[v];
+            c.movedIn[v] = pass;
+            ++c.stats.failSafe;
+            ++m_safeVerts;
+        }
+        const uint32_t r = find(g);
+        if (group == UINT32_MAX) group = r;
+        else if (r != group) m_safeGroup[r] = group;
+    };
+    for (uint32_t round = 0; round < kSafeRounds; ++round) {
+        shapeTriangles();
+        parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
+            for (uint32_t i = begin; i < end; ++i) m_look[i] = narrowPair<true>(i) ? 1 : 0;
+        }, 1024);
+        uint32_t crossed = 0;
+        for (uint32_t i = 0; i < pairCount; ++i) {
+            if (!m_look[i]) continue;
+            // (A vertex untangle() just put back to its neighbours' side
+            // went through on purpose: it was through before.)
+            if (m_untangledNow && pairMovedIn(i, 0, true)) continue;
+            ++crossed;
+            if (!any) {
+                any = true;
+                m_safeGroup.assign(verts, UINT32_MAX);
+            }
+            uint32_t group = UINT32_MAX;
+            if (i < m_vtPairs.size()) {
+                const VtPair& pr = m_vtPairs[i];
+                const uint32_t oi = m_triCloth[pr.tri];
+                const Cloth& o = *m_active[oi];
+                const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
+                putBack(pr.cloth, pr.vertex, group);
+                for (int k = 0; k < 3; ++k) putBack(oi, t[k], group);
+            } else {
+                const EePair& pr = m_eePairs[i - m_vtPairs.size()];
+                const uint32_t ci = m_edgeCloth[pr.a], oi = m_edgeCloth[pr.b];
+                const Cloth& c = *m_active[ci];
+                const Cloth& o = *m_active[oi];
+                const uint32_t* ea = &c.edges[size_t(pr.a - c.edgeBase) * 2];
+                const uint32_t* eb = &o.edges[size_t(pr.b - o.edgeBase) * 2];
+                putBack(ci, ea[0], group);
+                putBack(ci, ea[1], group);
+                putBack(oi, eb[0], group);
+                putBack(oi, eb[1], group);
+            }
+        }
+        ++m_safeRounds;
+        if (crossed == 0) break;
+        if (round + 1 == kSafeRounds) m_safeLeft += crossed;
+    }
+    if (any) {
+        // Each group on with its mass-weighted mean velocity.
+        m_safeSum.assign(verts, glm::vec4(0.0f));
+        for (size_t ci = 0; ci < m_active.size(); ++ci) {
+            const Cloth& c = *m_active[ci];
+            for (uint32_t v = 0; v < c.pos.size(); ++v) {
+                const uint32_t g = m_vertBase[ci] + v;
+                if (m_safeGroup[g] == UINT32_MAX) continue;
+                const float m = 1.0f / c.invMass[v];
+                m_safeSum[find(g)] += glm::vec4(c.vel[v] * m, m);
+            }
+        }
+        for (size_t ci = 0; ci < m_active.size(); ++ci) {
+            Cloth& c = *m_active[ci];
+            for (uint32_t v = 0; v < c.pos.size(); ++v) {
+                const uint32_t g = m_vertBase[ci] + v;
+                if (m_safeGroup[g] == UINT32_MAX) continue;
+                const glm::vec4& sum = m_safeSum[find(g)];
+                c.vel[v] = glm::vec3(sum) / sum.w;
+            }
+        }
+    }
+    m_checkCrossed = false;
+    m_onlyCrossings = only;
+    m_pass = pass;
+}
+
 void ClothSystem::load(Cloth& c, JPH::Body& body) {
     const JPH::RMat44 com = body.GetCenterOfMassTransform();
     const auto& verts = softOf(body)->GetVertices();
@@ -1368,8 +1495,10 @@ void ClothSystem::protect() {
         triTotal += c->tris.size() / 3;
         edgeTotal += c->edges.size() / 2;
     }
+    m_protected = false;
     if (cell <= 0.0f || triTotal == 0) return;
     KKE_PROFILE_SCOPE("Cloth.protect");
+    m_protected = true;
     KKE_CLOTH_PART_AS(broadTimer, broad);
 
     // --- Broad phase, once per step: who could touch whom ------------------
@@ -1489,7 +1618,18 @@ void ClothSystem::protect() {
     const auto average = [](double& avg, double ms) { avg = avg > 0.0 ? avg + 0.2 * (ms - avg) : ms; };
     ++m_searches;
     ++m_parts.searches;
-    const bool probe = m_searches % kSearchProbe == 1;
+    // Time the slower one again from time to time: more seldom while it
+    // stays far slower, at once again when the scene's size doubles or halves.
+    if (m_gpu) {
+        const size_t size = triTotal + edgeTotal;
+        if (m_probeSize == 0 || size >= 2 * m_probeSize || 2 * size <= m_probeSize) {
+            if (m_probeSize != 0) m_nextProbe = m_searches;
+            m_probeSize = size;
+            m_probeGap = kSearchProbe;
+        }
+    }
+    const bool probe = m_searches == m_nextProbe;
+    if (probe) m_nextProbe += m_probeGap;
     bool gpu = false;
     if (m_gpu && (m_cpuFaster ? probe : !probe || m_gpuCheck)) {
         const auto t0 = clock();
@@ -1547,6 +1687,10 @@ void ClothSystem::protect() {
     }
 
     if (m_gpu) {
+        if (probe && m_gpuSearchMs > 0.0 && m_cpuSearchMs > 0.0) {
+            const double slow = std::max(m_gpuSearchMs, m_cpuSearchMs), fast = std::min(m_gpuSearchMs, m_cpuSearchMs);
+            m_probeGap = slow >= kProbeSlower * fast ? std::min(m_probeGap * 2, kSearchProbeMost) : kSearchProbe;
+        }
         if (m_gpuSearchMs > 0.0 && m_cpuSearchMs > 0.0) m_cpuFaster = m_cpuSearchMs < m_gpuSearchMs;
         m_gpu->setTimes(m_gpuSearchMs, m_cpuSearchMs, m_cpuFaster);
     }
@@ -1567,18 +1711,44 @@ void ClothSystem::protect() {
     // Pushing touching pairs apart can push an edge through another too,
     // with nothing looking again: after a pass that undid nothing, one more
     // looks only for crossings among what it moved.
+    //
+    // Each pass after the first, the threads first look at every pair at
+    // once, writing nothing: "would the real test change anything now?"
+    // (in a settling bed: 1 in 2,500). (Not the first pass: there 78% of
+    // the pairs see a vertex moved by an earlier pair and must be tested
+    // again anyway, and the look only added to it. Letting those wait for
+    // the next pass instead was measured too: wind and pinch scenes clip.)
+    // Then one thread goes through the pairs in the old order and runs the
+    // real test only where the look said yes, or where an earlier pair of
+    // this pass moved one of its vertices. Any other pair would see just
+    // what its look saw (an answer depends only on its own vertices, and
+    // underWorn, set during a pass, only ever turns a change into none), so
+    // skipping it changes nothing: the same cloth, bit for bit, as testing
+    // every pair on one thread (KKE_CLOTH_NARROW_LOOK=0 does that).
     for (Cloth* c : m_active) c->movedIn.assign(c->pos.size(), 0);
     m_onlyCrossings = false;
+    m_verified = false;
     const uint32_t pairCount = uint32_t(m_vtPairs.size() + m_eePairs.size());
+    const bool look = m_narrowLook && pairCount >= kLookPairs && m_jobs && m_jobs->GetMaxConcurrency() > 1;
+    if (look) m_look.resize(pairCount);
     for (int pass = 0; pass < kMaxPasses; ++pass) {
         m_pass = uint16_t(pass + 1);
         ++m_parts.narrowPasses;
         if (pass > 0) shapeTriangles();
         uint32_t undone = 0;
-        for (uint32_t i = 0; i < pairCount; ++i) undone += narrowPair(i) ? 1u : 0u;
+        if (look && pass > 0) {
+            parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
+                for (uint32_t i = begin; i < end; ++i) m_look[i] = narrowPair<true>(i) ? 1 : 0;
+            }, 1024);
+            for (uint32_t i = 0; i < pairCount; ++i)
+                if (m_look[i] || pairMovedIn(i, m_pass)) undone += narrowPair<false>(i) ? 1u : 0u;
+        } else {
+            for (uint32_t i = 0; i < pairCount; ++i) undone += narrowPair<false>(i) ? 1u : 0u;
+        }
         if (undone > 0) {
             m_onlyCrossings = false;
         } else if (m_onlyCrossings) {
+            m_verified = true;
             break;
         } else {
             m_onlyCrossings = true;
@@ -1589,6 +1759,25 @@ void ClothSystem::protect() {
 // Pair i of the narrow phase (the vertex-triangle pairs, then the
 // edge-edge ones): skipped (pass after the first: nothing of it moved in
 // the last; too far apart), else tested. True: it undid a crossing.
+bool ClothSystem::pairMovedIn(uint32_t i, uint16_t pass, bool untangled) const {
+    // (untangled: instead, did the last untangle() move one of its vertices?)
+    auto moved = [&](const Cloth& c, uint32_t v) { return untangled ? c.untangleStamp.size() > v && c.untangleStamp[v] == m_untangleStampNow : c.movedIn[v] == pass; };
+    if (i < m_vtPairs.size()) {
+        const VtPair& pr = m_vtPairs[i];
+        const Cloth& c = *m_active[pr.cloth];
+        const Cloth& o = *m_active[m_triCloth[pr.tri]];
+        const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
+        return moved(c, pr.vertex) || moved(o, t[0]) || moved(o, t[1]) || moved(o, t[2]);
+    }
+    const EePair& pr = m_eePairs[i - m_vtPairs.size()];
+    const Cloth& c = *m_active[m_edgeCloth[pr.a]];
+    const Cloth& o = *m_active[m_edgeCloth[pr.b]];
+    const uint32_t* ea = &c.edges[size_t(pr.a - c.edgeBase) * 2];
+    const uint32_t* eb = &o.edges[size_t(pr.b - o.edgeBase) * 2];
+    return moved(c, ea[0]) || moved(c, ea[1]) || moved(o, eb[0]) || moved(o, eb[1]);
+}
+
+template <bool Look>
 bool ClothSystem::narrowPair(uint32_t i) {
     const uint16_t last = uint16_t(m_pass - 1); // after the first pass, only what the last pass moved can have changed
     if (i < m_vtPairs.size()) {
@@ -1606,7 +1795,7 @@ bool ClothSystem::narrowPair(uint32_t i) {
         const float reach = sph.w + std::max(c.thickness, o.thickness) + glm::length(c.pos[pr.vertex] - c.prev[pr.vertex] - o.triMove[tri]);
         const glm::vec3 dc = c.pos[pr.vertex] - glm::vec3(sph);
         if (glm::dot(dc, dc) > reach * reach) return false;
-        return testVertexTriangle(c, pr.vertex, o, tri);
+        return testVertexTriangle<Look>(c, pr.vertex, o, tri);
     }
     const EePair& pr = m_eePairs[i - m_vtPairs.size()];
     Cloth& c = *m_active[m_edgeCloth[pr.a]];
@@ -1616,7 +1805,7 @@ bool ClothSystem::narrowPair(uint32_t i) {
         const uint32_t* eb = &o.edges[size_t(pr.b - o.edgeBase) * 2];
         if (c.movedIn[ea[0]] != last && c.movedIn[ea[1]] != last && o.movedIn[eb[0]] != last && o.movedIn[eb[1]] != last) return false;
     }
-    return testEdgeEdge(c, pr.a - c.edgeBase, o, pr.b - o.edgeBase);
+    return testEdgeEdge<Look>(c, pr.a - c.edgeBase, o, pr.b - o.edgeBase);
 }
 
 // The broad phase's queries on the CPU (on Jolt's job system): vertices
@@ -1958,6 +2147,7 @@ bool ClothSystem::edgesNear(const Cloth& c, uint32_t e, uint32_t f) const {
     return false;
 }
 
+template <bool Look>
 bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     const uint32_t a0 = c.edges[size_t(e) * 2], a1 = c.edges[size_t(e) * 2 + 1];
     const uint32_t b0 = o.edges[size_t(f) * 2], b1 = o.edges[size_t(f) * 2 + 1];
@@ -1974,6 +2164,11 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     const float vol = glm::dot(o.pos[b0] - c.pos[a0], uab);
     const float volPrev = glm::dot(o.prev[b0] - c.prev[a0], glm::cross(c.prev[a1] - c.prev[a0], o.prev[b1] - o.prev[b0]));
     const float uab2 = glm::dot(uab, uab);
+    const bool tangled = tangledAt(std::max(std::max(c.undoneStreak[a0], c.undoneStreak[a1]), std::max(o.undoneStreak[b0], o.undoneStreak[b1])));
+    // Nearly parallel edges have no well-defined closest points to compare.
+    const bool crossing = vol * volPrev <= 0.0f && uab2 > 0.04f * glm::dot(ua, ua) * glm::dot(ub, ub);
+    // A pass that only undoes crossings: nothing to do for edges that can't have crossed.
+    if (m_onlyCrossings && (!crossing || tangled)) return false;
     float s, t;
     closestSegments(c.pos[a0], c.pos[a1], o.pos[b0], o.pos[b1], s, t);
     const glm::vec3 d = glm::mix(c.pos[a0], c.pos[a1], s) - glm::mix(o.pos[b0], o.pos[b1], t);
@@ -1984,9 +2179,6 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     glm::vec3 n;
     float gap;
     bool crossed = false;
-    const bool tangled = tangledAt(std::max(std::max(c.undoneStreak[a0], c.undoneStreak[a1]), std::max(o.undoneStreak[b0], o.undoneStreak[b1])));
-    // Nearly parallel edges have no well-defined closest points to compare.
-    const bool crossing = vol * volPrev <= 0.0f && uab2 > 0.04f * glm::dot(ua, ua) * glm::dot(ub, ub);
     // Which side of each other they were on: the closest points at the
     // last pass (only needed for edges that may have gone through).
     float sp = 0.0f, tp = 0.0f, lPrev = 0.0f;
@@ -2011,6 +2203,7 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     const float wsum = w0 * (1.0f - s) + w1 * s + w2 * (1.0f - t) + w3 * t;
     if (wsum <= 0.0f) return false;
     // (As testVertexTriangle: near, a band from kRestBand x thick up only stops the approach.)
+    if constexpr (Look) return true;
     const float target = crossed ? thick : std::max(gap, kRestBand * thick);
     const float lambda = (target - gap) / wsum;
     c.movedIn[a0] = c.movedIn[a1] = o.movedIn[b0] = o.movedIn[b1] = m_pass;
@@ -2039,6 +2232,7 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
     return crossed;
 }
 
+template <bool Look>
 bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tri) {
     const uint32_t* t = &o.tris[size_t(tri) * 3];
     const float thick = std::max(c.thickness, o.thickness);
@@ -2054,6 +2248,7 @@ bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tr
     if (&o != &c && !c.hair && !o.hair) {
         if (o.worn && !c.worn && sp < 0.0f && std::fabs(sp) < 4.0f * thick + c.motion[v] + o.motion[t[0]]) {
             if (inside(barycentric(c.prev[v], pa, pb, pd), 0.1f)) {
+                if constexpr (Look) return !m_checkCrossed; // (not a crossing: let through)
                 c.underWorn[v] = kUnderWornUpdates;
                 return false;
             }
@@ -2091,6 +2286,7 @@ bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tr
     // coming closer; under it, out to the band. Pushed out to the full
     // thickness every pass, the solver pulled it back the next and two
     // layers lying on each other (an armpit) never came to rest.
+    if constexpr (Look) return true;
     const float target = crossed ? thick : (std::fabs(s) >= kRestBand * thick ? std::fabs(s) : kRestBand * thick);
     const float lambda = (side * target - s) / wsum;
     c.movedIn[v] = o.movedIn[t[0]] = o.movedIn[t[1]] = o.movedIn[t[2]] = m_pass;
@@ -2386,6 +2582,7 @@ bool ClothSystem::anyAwake() const {
 
 int ClothSystem::beginStep() {
     m_stepMs = 0.0;
+    m_safeRounds = m_safeVerts = m_safeLeft = 0;
     m_collisionStep = 0;
     m_parts = {};
     m_passes = 0;
@@ -2397,6 +2594,7 @@ int ClothSystem::beginStep() {
         c.touchedSolid = false;
         c.stats.crossingsUndone = 0;
         c.stats.untangled = 0;
+        c.stats.failSafe = 0;
     }
     m_touched = false;
     // While crossings are being undone, all the sub-steps. Layers that
@@ -2466,7 +2664,7 @@ void ClothSystem::endStep() {
         for (auto& [id, c] : m_cloths) {
             JPH::Body* body = locks.TryGetBody(c.body);
             const bool awake = body && body->IsActive();
-            clearDrawLift(c, awake, m_liftHold);
+            clearDrawLift(c, awake, holdLift(c));
             if (c.level == ClothProtection::Off || !c.touchedSolid || c.tris.empty()) continue;
             if (awake) m_lifting.push_back({ &c, body });
         }
@@ -2648,13 +2846,16 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
     setupTimer.stop();
     protect();
     m_focusNow = false;
+    m_untangledNow = false;
     if (m_between && m_untangle && ++m_untangleClock % kUntangleEvery == 0) {
         KKE_CLOTH_PART(untangle);
         untangle();
+        m_untangledNow = true;
     }
     KKE_CLOTH_PART(after);
     for (Cloth* c : m_active) heatPatches(*c);
     std::vector<JPH::BodyID> sleep;
+    bool clamped = false;
     for (Cloth* c : m_active) {
         if (c->stats.crossingsUndone > 0) m_undid = true;
         if (c->stats.selfContacts > 0) m_touched = true;
@@ -2676,8 +2877,18 @@ void ClothSystem::protectAll(const JPH::BodyLockInterface& locks) {
             const float reach = std::min(c->reach[i] + 3.0f * c->thickness, kMostPerPass * (c->thickness + 0.1f * c->meanEdge));
             const glm::vec3 d = c->pos[i] - c->solved[i];
             const float l2 = glm::dot(d, d);
-            if (l2 > reach * reach) c->pos[i] = c->solved[i] + d * (reach / std::sqrt(l2));
+            if (l2 > reach * reach) {
+                c->pos[i] = c->solved[i] + d * (reach / std::sqrt(l2));
+                clamped = true;
+            }
         }
+    }
+    // What the passes (and the clamp just above) left crossed, put back
+    // where it was at the last pass: nothing goes through for good. (Not
+    // needed when the passes ended with one that found nothing crossed,
+    // and nothing moved since.)
+    if (m_failSafe && m_protected && (!m_verified || clamped || m_untangledNow)) failSafe();
+    for (Cloth* c : m_active) {
         if (m_between && c->stepBody && !c->hair) {
             if (!settle(*c)) {
                 c->liftForSleep = false;
@@ -3163,6 +3374,7 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
         }
     }
     if (drawOnly) {
+        const bool hold = holdLift(c);
         c.drawLift.resize(verts.size(), JPH::Vec3::sZero());
         c.drawLiftHold.resize(verts.size(), 0);
         for (const uint32_t v : c.cornerLifted) {
@@ -3172,13 +3384,13 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
             // (Along the way it needs now at least as far as it needs: a
             // lift kept from before may point another way.)
             const float need = c.cornerLift[v].Length();
-            if (!m_liftHold) {
+            if (!hold) {
                 if (c.cornerLift[v].LengthSq() > shown.LengthSq()) shown = c.cornerLift[v];
             } else if (need > 0.0f) {
                 const JPH::Vec3 out = c.cornerLift[v] / need;
                 shown += out * std::max(0.0f, need - shown.Dot(out));
             }
-            c.drawLiftHold[v] = m_liftHold ? kDrawLiftHold : 0;
+            c.drawLiftHold[v] = hold ? kDrawLiftHold : 0;
             c.cornerLift[v] = JPH::Vec3::sZero();
         }
         c.cornerLifted.clear();
@@ -3193,7 +3405,7 @@ void ClothSystem::solidCorners(Cloth& c, JPH::Body& body, bool drawOnly) {
         // drawn lift already kept it off the solid). Drawn lifted again
         // on top, a table cloth's edge jumped up 1 to 2 cm as it fell
         // asleep, and then sank back for a second.
-        if (m_liftHold) {
+        if (holdLift(c)) {
             c.drawLift.resize(verts.size(), JPH::Vec3::sZero());
             if (c.drawLift[v].IsNearZero()) c.drawLifted.push_back(v);
             c.drawLift[v] -= up;

@@ -417,23 +417,24 @@ torso's frame (`ClothLook.TheCapeDoesNotTwitch`, 20 s): the largest jump
 in one frame 252 mm before, 97 mm now; p99 220 mm, now 65 mm. What is
 left is the hem's corner snapping like a flag's, about once a lap.
 
-### Trials left off (task 134)
+### Table cloths that settle calmly, and the bed's gap (tasks 134, 134b)
 
-Two look fixes work on their own scene and are kept as switches, off,
-for the cloth round near the end of the plan:
-
-- `KKE_CLOTH_LIFT_HOLD=1`: a drawn lift off a table's edge is kept 90
-  updates after it was last needed, and kept as the cloth falls asleep.
-  Without it a tablecloth's edge rises 13 mm at once every 10 to 40
-  frames and sinks back slowly ("bubbles up and down"), and jumps 1 to
-  2 cm as it falls asleep. With it nothing moves more than 0.3 mm a
-  frame after the landing (`ClothLook.DISABLED_TheTableclothsSettleCalmly`),
-  but `Cloth.AwakeInWindNoTableEdgeShowsThrough` gets one more triangle
-  with the edge through it (4, limit 3).
-- `Settings::clothRestDrawn` / `KKE_CLOTH_REST_DRAWN=1`: drawn layers laid
-  onto what they rest on (bed gaps 16, 13 and 7 mm become 1.5 mm, the
-  simulation unchanged), but where layers fold the drawn ones cross
-  (a bed: 522 edges through).
+- **Held drawn lifts.** A drawn lift off a table's edge used to rise
+  13 mm at once every 10 to 40 frames and sink back slowly ("bubbles up
+  and down", Kees's look check), and jump 1 to 2 cm as the cloth fell
+  asleep. Now, while a cloth is being helped to rest (`calm`, not in
+  wind), a lift is kept 90 updates after it was last needed, and kept as
+  the cloth falls asleep: after the landing nothing moves more than
+  0.3 mm a frame (`ClothLook.TheTableclothsSettleCalmly`). In wind it
+  sinks back as before: held there, a lift pointing the way it was needed
+  a moment ago let a table's edge show through one more triangle
+  (`Cloth.AwakeInWindNoTableEdgeShowsThrough`). `KKE_CLOTH_LIFT_HOLD=1`
+  holds always, `=0` never (as before task 134b).
+- **The bed's gap** is drawn away, not simulated away: sheets are drawn
+  with their thickness ("Drawn with thickness" below). The earlier trial
+  `Settings::clothRestDrawn` / `KKE_CLOTH_REST_DRAWN=1` (drawn layers laid
+  onto what they rest on: 1.5 mm, but where layers fold the drawn ones
+  cross, 522 edges in a bed) stays off.
 
 ### The bed: landings and solid edges
 
@@ -462,6 +463,76 @@ triangles into the mattress and pillows once it has all settled:
   step, the solver pulls the cloth back taut over the edge each time,
   and the cover loses its grip and creeps off the bed. While a cover
   moves, a solid's edge can still show through it by a few millimetres.
+
+### Nothing through for good: the fail-safe (task 134b)
+
+A second throw landing on a throw that had not settled yet went through
+the layers under it and stayed there (1,800 to 2,400 edges through, never
+clean again). The passes undo crossings pair after pair, at most four
+times a step; in a stack being hit, a pair put back pushes the next layer
+through, the passes run out with crossings left, and the clamp after the
+passes (no vertex moved further than a few thicknesses) can leave some
+too. The next step's pass then sees those layers on their new side and
+keeps them there.
+
+Now, after the passes and the clamp, the threads look at every pair once
+more: is it crossed now (through since the last pass)? The vertices of
+every crossed pair go back to where they were at the last pass, when
+nothing was crossed, and the look runs again until it finds nothing: each
+round only adds vertices put back, and a pair with all its vertices back
+can't be crossed, so it always ends. The vertices put back together (joined
+through crossed pairs) then move on as one, with their mass-weighted mean
+velocity, so they don't come straight back (an inelastic collision).
+Vertices `untangle()` just put back to their neighbours' side are left
+alone: they went through on purpose. When the passes ended with one that
+found nothing crossed and nothing moved after it, the look is skipped: the
+fail-safe costs nothing in a scene with nothing to fix (the Bed's pass
+time is the same with it on or off).
+
+The idea is the "rigid impact zones" fail-safe of Provot (1997) and
+Bridson, Fedkiw and Anderson (2002), simpler (back to the last safe
+positions instead of a rigid motion); that a state with nothing crossed
+stays so when no vertex moves past a safe bound is the guarantee of Wu,
+Kim and Wang (2020) and of Offset Geometric Contact (Chen et al. 2025),
+here with a bound of zero for the vertices that need one.
+`ClothStats::failSafe` counts the vertices put back last step.
+`KKE_CLOTH_FAIL_SAFE=0` turns it off.
+
+In the 14 review scenes kept from PF3 (things arriving on layers at rest,
+`perf/pf3/review-scenarios.cpp` in the project files), most edges through
+at any moment, off and on:
+
+| Scene | Off | On |
+| --- | --- | --- |
+| Second throw (denim, 1 m, 6 timings) | 2,050 (1,160 left at the end) | 0 |
+| A heap of four throws | 1,590 (1,008 left) | 0 |
+| Wind 2.5 m/s on layers | 50 | 20 |
+| 20 kg box dragged over three layers | 2,308 (4,998 left) | 1,730 (3,590 left) |
+| Ball through layers, slope, pinches | the same | the same |
+
+The box is what is left: Jolt's soft solver is constraint-based, and at a
+mass ratio of thousands to one (a box on grams of cloth) such solvers
+converge slowly (Macklin et al. 2020, "Primal/Dual Descent Methods for
+Dynamics"), so the box crushes the layers into each other step after step.
+A fix belongs with the contact between cloth and heavy solids, not here.
+
+### Drawn with thickness (task 134b)
+
+The solver keeps layers at least 0.8 of the thicker one's thickness apart
+(the rest band) and a thickness off solids. Drawn as surfaces with no
+thickness, that showed as daylight between a bed's layers (12.8 mm between
+the wool blanket and the silk sheet). Now the cloth demo draws every sheet
+as a thin slab: its front `kke::kClothShellShare` (0.4) times its
+thickness out along the normals, its back as far in, and the open border
+closed by a strip (`kke::clothBorder`, found once per mesh, and
+`kke::clothShell`, after the smoothing). Two layers' slabs never meet: no
+point moves more than its own share, and two layers' shares add up to at
+most the gap the solver keeps. Between the blanket and the sheet, 4.8 mm
+is left (`ClothLook.SheetsAreDrawnAsSlabsThatDontMeet`), and a table's
+edge just under a sheet hides inside the slab. Nothing simulated changes;
+the cost is twice the drawn vertices. Garments are drawn as before (worn
+over a body, a slab's back would sink into it). `KKE_CLOTH_SHELL=0` draws
+the sheets as surfaces again.
 
 ## Making clothes
 
@@ -585,6 +656,20 @@ sub-steps all the time: about 2.9 times its cost with `clothSubsteps = 1`
 (1.6 times with 2). `clothRestSubsteps` lets it take fewer once its layers
 lie still ("Fewer sub-steps at rest").
 
+The narrow passes after the first look on every thread first (task
+134b): "would the real test change anything for this pair now?", writing
+nothing. Then one thread runs the real test, in the old order, only for
+pairs that said yes or that an earlier pair of the same pass moved. Any
+other pair would see what its look saw, so the cloth is the same bit for
+bit (`KKE_CLOTH_NARROW_LOOK=0` runs every pair on one thread, to check
+that). In a settling bed one pair in 2,500 says yes in those passes; the
+Bed's narrow stage got 16% faster on 4 cloud threads. The first pass gains
+nothing from it (78% of its pairs see a vertex an earlier pair moved), and
+letting those wait for the next pass made the wind and pinch scenes clip.
+`kke_tests --gtest_also_run_disabled_tests --gtest_filter=ClothBench.*`
+times the bed's pass without a window and prints a hash of where every
+vertex ended up.
+
 Nearly all of Full's cost is finding which parts are near which (the
 fixing itself is under 5%). What keeps that down:
 
@@ -624,8 +709,11 @@ The engine turns it on by itself (`RigidBodyModule`); a game with its own
 `create()` gives null where there is no such queue, and the CPU searches
 as before. The CPU also takes over for a step whenever there are more pairs
 than the GPU's buffers hold (they grow for the next one), and for as long
-as it is the faster of the two: the pass times both (the slower one again
-every 64 searches) and uses the faster. On a phone (Adreno 730) the GPU,
+as it is the faster of the two: the pass times both and uses the faster.
+The slower one is timed again after 64 searches; each time it is still
+1.5 times slower or more, the wait doubles (up to 4,096 searches), and a
+scene that doubles or halves in size starts over at 64 (task 134b: each
+timing of a slower GPU was a spike in the frame). On a phone (Adreno 730) the GPU,
 busy drawing, took 16.8 ms a search in the bed, more than the CPU.
 
 | Variable | What |

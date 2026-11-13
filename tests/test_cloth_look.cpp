@@ -260,10 +260,9 @@ TEST(ClothLook, TheCapeDoesNotTwitch) {
 // 0.1) from the gusts that fly the banners. Each drape falls, then must
 // come to rest within a few seconds and stay at rest: no bubbling at the
 // table's edges.
-// DISABLED until the cloth round near the end (task 134 hand-off): passes
-// with KKE_CLOTH_LIFT_HOLD=1, which costs Cloth.AwakeInWindNoTableEdgeShowsThrough
-// one more triangle with the table's edge through it (4, limit 3).
-TEST(ClothLook, DISABLED_TheTableclothsSettleCalmly) {
+// (Task 134b: on since drawn lifts are held while a cloth is helped to rest;
+// KKE_CLOTH_LIFT_HOLD=0 makes it fail as it did in Kees's look check.)
+TEST(ClothLook, TheTableclothsSettleCalmly) {
     kke::RigidWorld w;
     addGround(w);
     const char* names[] = { "silk", "cotton", "denim", "wool", "leather", "satin" };
@@ -414,4 +413,37 @@ TEST(ClothLook, DISABLED_TheBedsLayersLieFlatOnEachOther) {
         EXPECT_LT(mean, double(envOr("KKE_LOOK_GAP_LIMIT", 0.004f))) << layers[k].name << " floats over what it lies on";
         EXPECT_LT(double(watch[k].settledAt(0.0005f)) / 60.0, 12.0) << layers[k].name << " never settled";
     }
+}
+
+// Drawn with thickness (kke::clothShell, task 134b): a sheet's border is
+// found once (clothBorder, also on clothSmooth's split vertices), the slab
+// doubles the vertices and closes the border, and two layers lying the
+// solver's gap apart are drawn as slabs that don't meet.
+TEST(ClothLook, SheetsAreDrawnAsSlabsThatDontMeet) {
+    const int n = 5;
+    const kke::ClothMesh lower = kke::clothGrid(glm::vec3(0.0f), 1.0f, 1.0f, n, n, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
+    std::vector<glm::vec3> nrm;
+    kke::clothNormals(lower.positions, lower.indices, nrm);
+    for (const int level : { 1, 2, 3 }) {
+        kke::ClothDrawMesh m;
+        kke::clothSmooth(lower.positions, nrm, lower.uvs, lower.indices, level, m);
+        std::vector<uint32_t> border;
+        kke::clothBorder(m.positions, m.indices, border);
+        EXPECT_EQ(border.size(), size_t(2 * 4 * (n - 1) * level)) << "level " << level << ": only the sheet's outline is its border";
+        const size_t verts = m.positions.size(), tris = m.indices.size() / 3;
+        kke::clothShell(m, 0.01f, border);
+        EXPECT_EQ(m.positions.size(), 2 * verts);
+        EXPECT_EQ(m.indices.size() / 3, 2 * tris + border.size()); // two triangles per border edge
+        for (size_t i = 0; i < verts; ++i) {
+            EXPECT_NEAR(std::fabs(m.positions[i].y - m.positions[verts + i].y), 0.02f, 1e-5f);
+            EXPECT_NEAR(glm::dot(m.normals[i], m.normals[verts + i]), -1.0f, 1e-5f);
+        }
+    }
+    // A wool blanket (16 mm) with a silk sheet (4 mm) on it, as near as the
+    // solver lets them rest (0.8 of the thicker): the blanket's top is drawn
+    // under the sheet's underside.
+    const float wool = 0.016f, silk = 0.004f, gap = 0.8f * std::max(wool, silk);
+    const float blanketTop = kke::kClothShellShare * wool, sheetUnderside = gap - kke::kClothShellShare * silk;
+    EXPECT_LT(blanketTop, sheetUnderside);
+    std::printf("[ shell ] blanket and sheet at rest: drawn %.1f mm apart (as surfaces: %.1f mm)\n", double(1000.0f * (sheetUnderside - blanketTop)), double(1000.0f * gap));
 }

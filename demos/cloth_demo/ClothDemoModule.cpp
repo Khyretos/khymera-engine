@@ -133,6 +133,7 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
     if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(std::atof(e));
     if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(std::atoi(e), 1, 4);
+    if (const char* e = std::getenv("KKE_CLOTH_SHELL")) m_clothShell = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(std::atoi(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
     if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(std::atoi(e), 1, 400);
     if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(std::atoi(e), 4, 128);
@@ -924,19 +925,35 @@ void ClothDemoModule::logCost(float dt) {
 }
 
 // A cloth's drawn vertices: as simulated, or smoothed (kke::clothSmooth)
-// m_clothSmooth x finer. Only touches p, so cloths run this in parallel;
-// the upload comes after, on this thread.
+// m_clothSmooth x finer; shell: then drawn with its thickness
+// (kke::clothShell). Only touches p, so cloths run this in parallel; the
+// upload comes after, on this thread.
 void ClothDemoModule::drawSmooth(Piece& p, const std::vector<glm::vec3>& pos, const std::vector<glm::vec3>& nrm, const std::vector<glm::vec2>& uvs,
-                                 const std::vector<uint32_t>& idx) const {
+                                 const std::vector<uint32_t>& idx, bool shell) const {
     const bool hasUv = uvs.size() == pos.size();
     p.upload = true;
-    if (m_clothSmooth <= 1) {
+    if (m_clothSmooth <= 1 && !shell) {
         p.verts.resize(pos.size());
         for (size_t i = 0; i < pos.size(); ++i) p.verts[i] = kke::Vertex{ pos[i], p.fabric.color, nrm[i], hasUv ? uvs[i] : glm::vec2(0.0f) };
         p.smoothed.indices = idx;
         return;
     }
-    kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, p.smoothed);
+    if (m_clothSmooth <= 1) {
+        p.smoothed.positions = pos;
+        p.smoothed.normals = nrm;
+        p.smoothed.uvs = hasUv ? uvs : std::vector<glm::vec2>{};
+        p.smoothed.indices = idx;
+    } else {
+        kke::clothSmooth(pos, nrm, uvs, idx, m_clothSmooth, p.smoothed);
+    }
+    if (shell) {
+        // (The border only changes with the smoothness: kept.)
+        if (p.borderOf != p.smoothed.indices.size()) {
+            kke::clothBorder(p.smoothed.positions, p.smoothed.indices, p.border);
+            p.borderOf = p.smoothed.indices.size();
+        }
+        kke::clothShell(p.smoothed, kke::kClothShellShare * p.fabric.thickness, p.border);
+    }
     p.verts.resize(p.smoothed.positions.size());
     for (size_t i = 0; i < p.verts.size(); ++i)
         p.verts[i] = kke::Vertex{ p.smoothed.positions[i], p.fabric.color, p.smoothed.normals[i], p.smoothed.uvs.empty() ? glm::vec2(0.0f) : p.smoothed.uvs[i] };
@@ -954,11 +971,11 @@ void ClothDemoModule::buildSurface(Piece& p) const {
             p.drawPos[i] = p.pos[p.mesh.drawFrom[i]];
             p.drawNrm[i] = p.nrm[p.mesh.drawFrom[i]];
         }
-        drawSmooth(p, p.drawPos, p.drawNrm, p.mesh.drawUvs, p.mesh.drawIndices);
+        drawSmooth(p, p.drawPos, p.drawNrm, p.mesh.drawUvs, p.mesh.drawIndices, false); // (worn over a body: drawn as it is)
         return;
     }
     kke::clothNormals(p.pos, p.mesh.indices, p.nrm);
-    drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices);
+    drawSmooth(p, p.pos, p.nrm, p.mesh.uvs, p.mesh.indices, m_clothShell);
 }
 
 void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
