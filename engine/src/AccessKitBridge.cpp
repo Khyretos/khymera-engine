@@ -134,6 +134,16 @@ struct AccessKitBridge::State {
         accesskit_tree_info* info = accesskit_tree_info_new(kRootId);
         accesskit_tree_info_set_toolkit_name(info, "Kreative Kompas Engine");
         accesskit_tree_update_set_tree_info(update, info);
+        // A screen reader that is already running asks for the tree before the
+        // first publish(): then there is no root yet, the live region would hang
+        // under nothing and AccessKit aborts. An empty window root holds it.
+        if (s->tree.nodes.empty()) {
+            AccessNode root;
+            root.id = kRootId;
+            root.role = AccessRole::Window;
+            s->tree.nodes.push_back(std::move(root));
+            s->tree.focus = kRootId;
+        }
         for (const AccessNode& n : s->tree.nodes) accesskit_tree_update_push_node(update, n.id, akNode(n));
         accesskit_tree_update_push_node(update, kLiveId, akLive(s->live, s->liveAssertive));
         s->sent = s->tree;
