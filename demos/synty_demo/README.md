@@ -61,39 +61,34 @@ Rebindings are saved to `synty_demo_input.json`.
 
 ## Controls
 
-The actions are made in `SyntySceneModule::defineInput`
-([SyntySceneModule.cpp](SyntySceneModule.cpp)) for player 1, in the
-"Characters" group and the default `game` context.
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
 
-| Action | Keyboard / mouse | Controller |
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Ragdoll the selected character (`synty.ragdoll`) | R | X (west) |
-| Ragdoll everyone | Shift+R | the panel's "Ragdoll everyone" button |
-| Everyone stands up (`synty.stand`) | T | Y (north) |
-| Throw the selected one through a glass pane (`synty.glass`), FEMFX builds | G | A (south) |
-| Drop the selected one onto a crate (`synty.crates`), FEMFX builds | C | B (east) |
-| Show bones on / off (`synty.bones`) | B | left stick click |
-| Previous / next character (`synty.prev`, `synty.next`) | [ / ] | LB / RB |
-| Turn the camera (`camera.orbit`) | left-drag | right stick |
-| Pan the camera | right-drag | no controller binding yet |
-| Zoom (`camera.zoom`) | mouse wheel | d-pad up (closer) / down (further) |
-| Settings panel (`panel.toggle`) | F3 or Esc, or click it | View (Back) |
-| Engine developer panels (ImGui) | F1 | none (developer tools) |
-| Quit | the panel's Quit row (Esc opens the panel) | the panel's Quit row |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Character | X or Q / Z, keys 1-9 | d-pad right / left |
+| Ragdoll the selected character | left click | R2 |
+| Ragdoll everyone | Space | A |
+| Everyone stands up | R | hold Y |
+| Through a glass pane | F | X |
+| Drop onto a crate | E | Y (a quick press) |
+| Show bones | V | click the right stick |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [SyntySceneModule.cpp](SyntySceneModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
-- Shift+R is a raw key event in `onEvent`, not an action, so it cannot be
-  rebound. `readInput` ignores `synty.ragdoll` while Shift is held, so
-  Shift+R does "everyone" and not also "the selected one".
 - F1 is also handled in `onEvent`. `main.cpp` calls
   `setDeveloperPanelsKey(false)` on the panel so the demo's own F1 switch
   is the only one; it shows and hides the camera, physics, debug control
   and stats windows listed in `setEnginePanels`. It works in any build,
   not only developer builds.
-- The camera is `OrbitCameraModule` in its default `Viewer` controls with
-  `setPadControls(true)` ([main.cpp](main.cpp)). Pad panning
-  (`setPadPan`) is not turned on, so the left stick does nothing here.
 - Button names are positions: on a PlayStation pad A is Cross, B is
   Circle, X is Square, Y is Triangle.
 
@@ -105,7 +100,7 @@ It starts open with the game keeping the controls; the mouse can click
 and drag any row. `panel.toggle` (View on a pad, F3 on the keyboard) makes
 it Active: up and down pick a row, left and right change it (hold to
 sweep), A presses, B hands control back. While it is Active, player 1's
-`game` context is off, so A does not also throw someone through glass.
+`game` context is off, so the game's buttons rest meanwhile.
 The last row, "Hide panel", collapses it.
 Esc works like a pause menu: it opens the panel with the keyboard on
 it, and Esc again goes back to the game. So Esc does not close the

@@ -80,6 +80,19 @@ public:
     // isn't driving anything else and the player aims with the middle of
     // the screen (kke::DemoPanelModule::setPadCrosshair).
     void setPadPan(bool enabled) { m_padPan = enabled; }
+    // The shared demo controls (kke/DemoControls.h, set by
+    // kke::DemoControlsModule): "move" (WASD, left stick) moves the point
+    // the camera looks at across the ground, "sprint" (Shift, a left-stick
+    // click) hurries it, "look.rate" (right stick) turns, "camera.closer"
+    // (d-pad up/down) and the wheel zoom. The mouse turns with a
+    // right-drag and pans with a middle-drag, so a left click stays the
+    // demo's main action. Replaces the pad controls above.
+    void setWalkControls(bool enabled);
+    bool walkControls() const { return m_walk; }
+    // With walk controls: whether "move" moves the view (on by default).
+    // Off for a demo where the stick walks a character the camera follows.
+    void setWalkMoves(bool enabled) { m_walkMoves = enabled; }
+    bool walkMoves() const { return m_walkMoves; }
     const TouchGestures& touches() const { return m_touches; }
 
 private:
@@ -109,6 +122,8 @@ private:
     bool m_touchGestures = true;
     bool m_padControls = false;
     bool m_padPan = false;
+    bool m_walk = false;
+    bool m_walkMoves = true;
     void definePadActions();
 };
 

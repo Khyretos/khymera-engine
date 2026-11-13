@@ -4,6 +4,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/StatsModule.h"
@@ -21,6 +22,8 @@ int main() {
         app.camera().farPlane = 300.0f;
         app.camera().fovDegrees = 55.0f;
         app.addModule<kke::InputModule>("farm_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Farm", "Animals that learn and a navigation mesh");

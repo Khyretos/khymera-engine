@@ -43,6 +43,14 @@ public:
     void onEvent(const SDL_Event& event) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
+    // Something else has the sticks (the crane's cab): the character stands
+    // still and only the camera turns.
+    void setControlsTaken(bool taken) { m_controlsTaken = taken; }
+    bool controlsTaken() const { return m_controlsTaken; }
+    // The mouse turns the camera (after a click on the view; Esc lets go).
+    bool mouseCaptured() const { return m_captured; }
+    // The left button is still down from the click that grabbed the mouse.
+    bool grabClickHeld() const { return m_grabClick; }
 
 private:
     void registerLua();
@@ -57,7 +65,10 @@ private:
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
     bool m_captured = false;
+    bool m_grabClick = false;
     bool m_jumpQueued = false;
+    bool m_controlsTaken = false;
+    float m_aimBlend = 0.0f;          // 0 hip, 1 aiming down (L2 / right mouse)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };

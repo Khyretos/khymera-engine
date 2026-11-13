@@ -1085,7 +1085,7 @@ Pitfalls the code shows:
   to `renderer().retire()`.
 - `defineCharacterActions` binds many keys; clear the ones you reuse
   (Climb Race clears `fire`, `aim`, `interact` and `crouch`) and check for
-  overlaps with engine actions such as `audio.ping` (Q, d-pad down).
+  overlaps with engine actions such as `audio.ping` (Ctrl+Q).
 - Mark RmlUi variables dirty only when they change; rebuilding lists every
   frame is fine, relayout every frame is not.
 - A generator shared between machines must not use `std::` random

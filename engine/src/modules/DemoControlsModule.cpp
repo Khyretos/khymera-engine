@@ -1,0 +1,369 @@
+#include "kke/modules/DemoControlsModule.h"
+
+#include "kke/Application.h"
+#include "kke/Log.h"
+#include "kke/RmlTextSafety.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/UiModule.h"
+
+#include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/ElementDocument.h>
+#include <SDL3/SDL.h>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <typeindex>
+
+namespace kke {
+
+namespace {
+
+// How long a button stays lit after a press too short to see.
+constexpr float kLitSeconds = 0.25f;
+
+// The bar draws itself (no theme file), like DemoPanelModule's panel, so
+// it looks the same in every demo. It never takes the mouse. Block and
+// inline boxes only: an inline-block box here shrank to one word wide
+// (RmlUi's shrink-to-fit inside an absolute box).
+const char* kBarRml = R"(
+<rml>
+<head>
+    <title>Controls</title>
+    <style>
+        body { font-family: Noto Sans; color: #e8ecf4; pointer-events: none; width: 100%; height: 100%; }
+        div { display: block; }
+        #bar { position: absolute; left: 0; width: 100%; bottom: 10dp; text-align: center; }
+        #bar.top { bottom: auto; top: 8dp; }
+        .box { display: block; width: 86%; margin-left: auto; margin-right: auto; padding: 5dp 10dp; border-radius: 9dp; background-color: #0e1322cc; border: 1dp #2f3a5c; }
+        .line { font-size: 17dp; padding: 2dp 0; }
+        .line img { font-size: 17dp; }
+        .basics { font-size: 14dp; color: #aab3cc; }
+        .basics img { font-size: 14dp; }
+        .note { font-size: 14dp; color: #cfd6e6; }
+        .chip { display: inline; padding: 1dp 6dp; margin: 1dp 3dp; border-radius: 6dp; border: 1dp #00000000; }
+        /* Lit while its button is down: the player sees the press landed. */
+        .chip.on { background-color: #4f7cff; border-color: #cfd9ff; color: #ffffff; }
+        .pick { color: #ffffff; font-weight: bold; padding: 0 4dp; }
+        .count { color: #8b93aa; font-size: 12dp; padding-right: 4dp; }
+        .title { color: #9fb4e0; }
+    </style>
+</head>
+<body><div id="bar"></div></body>
+</rml>
+)";
+
+std::string countText(int i, int n) { return std::to_string(i + 1) + "/" + std::to_string(n); }
+
+} // namespace
+
+DemoControlsModule::DemoControlsModule(Layout layout) : m_layout(layout) {}
+DemoControlsModule::~DemoControlsModule() = default;
+
+std::vector<ModuleDependency> DemoControlsModule::dependencies() const {
+    return { { std::type_index(typeid(InputModule)), true, "the shared actions and the button pictures" },
+             { std::type_index(typeid(UiModule)), false, "draws the controls bar" } };
+}
+
+void DemoControlsModule::init(Application& app) {
+    m_app = &app;
+    m_input = app.getModule<InputModule>();
+    for (int p = 0; p < m_input->players(); ++p) {
+        InputMap& m = m_input->map(p);
+        if (m_layout == Layout::Shared) demo_controls::define(m);
+        else if (!m.action(demo_controls::kBar)) {
+            // Only the bar's own key: a vehicle demo keeps its layout.
+            m.defineAction({ demo_controls::kBar, "Controls bar: big / small", "Menus" });
+            m.addBinding(InputModule::bind(demo_controls::kBar, InputModule::key(SDL_SCANCODE_H)));
+        }
+    }
+    applyLabels();
+    if (const char* bar = std::getenv("KKE_CONTROLS_BAR")) {
+        const std::string b = bar;
+        m_bar = b == "small" ? Bar::Small : b == "off" || b == "0" ? Bar::Hidden : Bar::Full;
+        m_barChosen = true;
+    }
+}
+
+void DemoControlsModule::afterInit(Application& app) {
+    // Every module has defined its actions now: they are the defaults the
+    // Controls page's Reset goes back to, under the player's own changes.
+    applyLabels();
+    m_input->commitDefaults();
+    if (auto* orbit = app.getModule<OrbitCameraModule>(); orbit && m_layout == Layout::Shared) orbit->setWalkControls(true);
+    for (const std::string& p : audit()) log::get(name())->warn("controls: {}", p);
+    build();
+}
+
+void DemoControlsModule::build() {
+    auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (!ui || !ui->context() || m_doc) return;
+    m_doc = ui->context()->LoadDocumentFromMemory(kBarRml, "demo_controls");
+    if (!m_doc) {
+        log::get(name())->error("could not build the controls bar");
+        return;
+    }
+    m_barEl = m_doc->GetElementById("bar");
+    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+}
+
+void DemoControlsModule::shutdown() {
+    if (m_doc) m_doc->Close();
+    m_doc = nullptr;
+    m_barEl = nullptr;
+}
+
+DemoControlsModule& DemoControlsModule::items(std::string title, std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set,
+                                              std::function<bool()> when) {
+    m_items = { std::move(title), std::move(names), std::move(get), std::move(set), std::move(when) };
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::scenes(std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set) {
+    m_scenes = { "Scene", std::move(names), std::move(get), std::move(set), {} };
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::prompt(std::string action, std::string label, std::function<bool()> when) {
+    m_prompts.push_back({ std::move(action), std::move(label), std::move(when), {} });
+    m_lit.push_back(0.0f);
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::onPress(std::string action, std::string label, std::function<void()> run, std::function<bool()> when) {
+    prompt(std::move(action), std::move(label), std::move(when));
+    m_prompts.back().run = std::move(run);
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::note(std::string text, std::function<bool()> when) {
+    m_notes.push_back({ std::move(text), std::move(when) });
+    return *this;
+}
+
+void DemoControlsModule::relabel(const std::string& action, const std::string& label) {
+    m_labels.emplace_back(action, label);
+    applyLabels();
+}
+
+void DemoControlsModule::applyLabels() {
+    for (int p = 0; m_input && p < m_input->players(); ++p) {
+        InputMap& m = m_input->map(p);
+        for (const auto& [action, label] : m_labels)
+            if (const ActionDef* d = m.action(action); d && d->label != label) {
+                ActionDef copy = *d;
+                copy.label = label;
+                m.defineAction(copy);
+            }
+    }
+}
+
+void DemoControlsModule::allowShared(const std::string& a, const std::string& b) { m_shared.push_back(a + "|" + b); }
+
+std::vector<std::string> DemoControlsModule::audit() const {
+    if (!m_input) return {};
+    return demo_controls::audit(m_input->map(0), m_shared, /*basics=*/m_layout == Layout::Shared);
+}
+
+bool DemoControlsModule::mouseOnUi() const {
+    return m_app && (m_app->uiCapturesMouse() || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse));
+}
+
+bool DemoControlsModule::typing() const { return ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput; }
+
+bool DemoControlsModule::mouseButtonDown(int button) const {
+    if (!m_app) return false;
+    // The window's state, fed by the events (and a replay's tape), not SDL's live mouse.
+    const auto& ms = m_app->window().mouseState();
+    return button == SDL_BUTTON_LEFT ? ms.leftButtonDown : button == SDL_BUTTON_RIGHT ? ms.rightButtonDown : button == SDL_BUTTON_MIDDLE && ms.middleButtonDown;
+}
+
+bool DemoControlsModule::clickOnUi(const std::string& action) const {
+    if (!m_mouseWasOnUi) return false;
+    const InputMap& m = m_input->map(0);
+    for (size_t i : m.bindingsFor(action))
+        if (m.bindings()[i].source.kind == SourceKind::MouseButton && mouseButtonDown(m.bindings()[i].source.code)) return true;
+    return false;
+}
+
+bool DemoControlsModule::pressed(const std::string& action) const {
+    if (!m_input || typing() || !m_input->map(0).pressed(action)) return false;
+    // A click on a menu or the panel is the menu's, not the game's.
+    return !clickOnUi(action);
+}
+
+bool DemoControlsModule::held(const std::string& action) const {
+    if (!m_input || typing() || !m_input->map(0).held(action)) return false;
+    return !clickOnUi(action);
+}
+
+void DemoControlsModule::setBar(Bar b) {
+    m_bar = b;
+    m_barChosen = true;
+    m_shown.clear();
+}
+
+void DemoControlsModule::frameStart(const UpdateContext& ctx) {
+    if (!m_input) return;
+    const InputMap& m = m_input->map(0);
+    // Where the mouse was when a button went down decides whose click it is
+    // for as long as it is held.
+    const bool anyDown = mouseButtonDown(SDL_BUTTON_LEFT) || mouseButtonDown(SDL_BUTTON_RIGHT) || mouseButtonDown(SDL_BUTTON_MIDDLE);
+    if (!anyDown) m_mouseWasOnUi = mouseOnUi();
+    // Keys typed into a text box (a search field) are not the game's.
+    if (typing()) {
+        draw();
+        return;
+    }
+    if (m_items.used()) {
+        const int cur = m_items.get();
+        const int next = demo_controls::Cycle::fromInput(m, cur, static_cast<int>(m_items.names.size()), false);
+        if (next != cur) m_items.set(next);
+    }
+    if (m_scenes.used()) {
+        const int cur = m_scenes.get();
+        const int next = demo_controls::Cycle::fromInput(m, cur, static_cast<int>(m_scenes.names.size()), true);
+        if (next != cur) m_scenes.set(next);
+    }
+    // H switches big and small; a bar the demo hid stays hidden.
+    if (m.pressed(demo_controls::kBar) && m_bar != Bar::Hidden) setBar(m_bar == Bar::Full ? Bar::Small : Bar::Full);
+    // Decide which handlers fire before running any: one may change what
+    // the others' `when` says (a press that switches the tool must not also
+    // use the new one).
+    std::vector<size_t> run;
+    for (size_t i = 0; i < m_prompts.size(); ++i) {
+        const Prompt& p = m_prompts[i];
+        const bool shown = !p.when || p.when();
+        if (shown && pressed(p.action)) {
+            m_lit[i] = kLitSeconds;
+            if (p.run) run.push_back(i);
+        } else m_lit[i] = std::max(0.0f, m_lit[i] - ctx.dt);
+    }
+    for (size_t i : run) m_prompts[i].run();
+    ++m_frames;
+    if (!m_reported && m_frames >= 3) {
+        m_reported = true;
+        writeReport();
+    }
+    draw();
+}
+
+DemoControlsModule::Bar DemoControlsModule::shownBar() const {
+    // On a touch screen the on-screen buttons carry their own labels and
+    // the bar would cover the view of a phone held upright: no bar unless
+    // the demo or KKE_CONTROLS_BAR asks for one (task 135).
+    if (!m_barChosen && m_input && m_input->promptStyle(0) == PromptStyle::Touch) return Bar::Hidden;
+    return m_bar;
+}
+
+std::string DemoControlsModule::barRml() const {
+    if (!m_input || shownBar() == Bar::Hidden) return {};
+    const InputMap& m = m_input->map(0);
+    const PromptStyle style = m_input->promptStyle(0);
+    const bool keyboard = style == PromptStyle::Keyboard;
+    std::string out = "<div class=\"box\">";
+    if (shownBar() == Bar::Small) return out + "<div class=\"basics\">" + m_input->promptText("{controls.bar} controls") + "</div></div>";
+
+    auto picker = [&](const List& l, const char* prev, const char* next, bool numbers) {
+        if (!l.used()) return std::string();
+        const int n = static_cast<int>(l.names.size());
+        const int cur = std::clamp(l.get(), 0, n - 1);
+        std::string s = "<div class=\"line\">" + m_input->promptRml(prev) + " <span class=\"title\">" + escapeRmlText(l.title) +
+                        "</span> <span class=\"pick\">" + escapeRmlText(l.names[static_cast<size_t>(cur)]) + "</span><span class=\"count\">" +
+                        countText(cur, n) + "</span>" + m_input->promptRml(next);
+        if (numbers && keyboard && n > 1) s += " <span class=\"count\">keys 1-" + std::to_string(std::min(n, 9)) + "</span>";
+        return s + "</div>";
+    };
+    out += picker(m_scenes, demo_controls::kScenePrev, demo_controls::kSceneNext, false);
+    out += picker(m_items, demo_controls::kItemPrev, demo_controls::kItemNext, true);
+
+    std::string chips;
+    for (size_t i = 0; i < m_prompts.size(); ++i) {
+        const Prompt& p = m_prompts[i];
+        if (p.when && !p.when()) continue;
+        if (!m.action(p.action)) continue;
+        const bool on = m_lit[i] > 0.0f || held(p.action); // not for a click the game ignored
+        // A button that has to be held (Y to start again) says so.
+        bool hold = false, other = false;
+        for (size_t b : m.bindingsFor(p.action)) {
+            const Binding& bd = m.bindings()[b];
+            if (demo_controls::isKeyboardMouse(bd.source) != keyboard) continue;
+            (bd.trigger == Trigger::Hold ? hold : other) = true;
+        }
+        const std::string label = hold && !other && p.label.rfind("hold", 0) != 0 ? "hold: " + p.label : p.label;
+        chips += std::string("<span class=\"chip") + (on ? " on" : "") + "\">" + m_input->promptRml(p.action, label) + "</span>";
+    }
+    if (!chips.empty()) out += "<div class=\"line\">" + chips + "</div>";
+    for (const Note& n : m_notes)
+        if (!n.when || n.when()) out += "<div class=\"note\">" + m_input->promptText(n.text) + "</div>";
+
+    // The basics, smaller: how to move, look and get to the settings.
+    const OrbitCameraModule* orbit = m_app ? m_app->getModule<OrbitCameraModule>() : nullptr;
+    std::string basics;
+    if (m_layout == Layout::Own) {
+    } else if (orbit && !orbit->walkMoves()) // the camera follows something, or stays put
+        basics = keyboard ? "{mouse:right} drag: camera" : "{look.rate} camera";
+    else if (orbit)
+        basics = keyboard ? "{move} move  ·  {mouse:right} drag: camera  ·  {sprint} faster" : "{move} move  ·  {look.rate} camera  ·  {sprint} faster";
+    else
+        basics = "{move} walk  ·  " + std::string(keyboard ? "{look}" : "{look.rate}") + " camera  ·  {sprint} sprint";
+    // Only buttons this device has: "{panel.toggle} settings" without one is just "settings".
+    auto bound = [&](const char* action) {
+        for (size_t i : m.bindingsFor(action))
+            if (demo_controls::isKeyboardMouse(m.bindings()[i].source) == keyboard) return true;
+        return false;
+    };
+    auto add = [&](const char* part) { basics += (basics.empty() ? "" : "  ·  ") + std::string(part); };
+    if (bound("panel.toggle")) add("{panel.toggle} settings");
+    add(keyboard ? "{key:Escape} menu" : "{start} menu");
+    if (keyboard && m.action(demo_controls::kBar)) add("{controls.bar} hide");
+    out += "<div class=\"basics\">" + m_input->promptText(basics) + "</div>";
+    return out + "</div>";
+}
+
+std::string DemoControlsModule::barText() const {
+    // The markup without tags: what a screen reader or a test reads.
+    std::string rml = barRml(), out;
+    bool tag = false;
+    for (char c : rml) {
+        if (c == '<') {
+            tag = true;
+            if (!out.empty() && out.back() != ' ') out += ' ';
+        } else if (c == '>') tag = false;
+        else if (!tag) out += c;
+    }
+    return out;
+}
+
+void DemoControlsModule::draw() {
+    if (!m_barEl) return;
+    const std::string rml = barRml();
+    if (rml != m_shown) {
+        m_shown = rml;
+        m_barEl->SetInnerRML(rml);
+    }
+    // On a phone the bottom of the screen is the touch sticks'.
+    m_barEl->SetClass("top", m_input && m_input->promptStyle(0) == PromptStyle::Touch);
+}
+
+void DemoControlsModule::writeReport() const {
+    const char* path = std::getenv("KKE_CONTROLS_REPORT");
+    if (!path || !*path || !m_input) return;
+    std::ofstream f(path);
+    if (!f) {
+        log::get(name())->warn("could not write the controls report to {}", path);
+        return;
+    }
+    f << "# Controls report (kke::DemoControlsModule)\n";
+    if (m_app && m_app->window().handle()) f << "demo: " << SDL_GetWindowTitle(m_app->window().handle()) << "\n";
+    const std::vector<std::string> problems = audit();
+    f << "problems: " << problems.size() << "\n";
+    for (const std::string& p : problems) f << "  PROBLEM " << p << "\n";
+    f << "bar: " << barText() << "\n";
+    f << "bindings:\n";
+    for (const std::string& line : demo_controls::describe(m_input->map(0))) f << "  " << line << "\n";
+}
+
+} // namespace kke

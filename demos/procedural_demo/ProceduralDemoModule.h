@@ -121,7 +121,6 @@ private:
     // groundOnly: call everyone there, never hit (the pad's call button).
     void click(float mouseX, float mouseY, bool hard, bool groundOnly);
     void defineInput();
-    void readInput();
     void buildPanel();
     // The tour (Tour.cpp): stations that each show one use, with a card
     // saying what you see, what it's for and what to try.

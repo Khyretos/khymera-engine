@@ -50,8 +50,14 @@ KKE_SEA_START=1 KKE_SEA_ENEMIES=3 tools/check_game sea_demo --seconds 30 --shot 
 
 ## Controls
 
-All actions are rebindable (Settings, Controls); `SeaDemoModule::defineInput`
-in [SeaDemoModule.cpp](SeaDemoModule.cpp) makes them.
+A ship sails the way sailing games do (the left stick sails and steers),
+so the sea demo keeps that layout; everything else is on the buttons every
+demo uses ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)):
+L2 aims, R2 fires, X throws, the d-pad picks, RB is the next ship. The bar
+at the bottom of the screen shows the buttons of the device in your hands
+and lights each one up while it is pressed. All actions are rebindable
+(Settings, Controls); `SeaDemoModule::defineInput` in
+[SeaDemoModule.cpp](SeaDemoModule.cpp) makes them.
 
 | Action | Keyboard / mouse | Controller |
 |---|---|---|
@@ -59,12 +65,13 @@ in [SeaDemoModule.cpp](SeaDemoModule.cpp) makes them.
 | Sails: up a step / down a step (oars: row) | W / S or Up / Down | left stick, up / down |
 | Aim the guns (shows the arc and where it lands) | hold right mouse button | hold LT |
 | Fire a broadside | left click or Space | RT |
-| Turn the camera | Q / E, or drag with the right or middle button | right stick |
+| Turn the camera | drag with the right or middle button | right stick |
 | Camera closer / further | mouse wheel | d-pad up / down |
-| Next ship | Tab | Y (north) |
-| Throw something overboard | T | d-pad right |
-| Next thing to throw | G (or keys 1-5) | d-pad left |
+| Next ship | Tab | RB |
+| Throw something overboard | F | X |
+| Next / previous thing to throw | X or Q / Z (or keys 1-5) | d-pad right / left |
 | Pause menu (Change ship, Restart, Settings) | Esc | Start |
+| Controls bar big / small | H | - |
 
 The guns fire to the side the camera looks at: look left of the bow and
 the port guns fire, right and the starboard guns fire. Look up to aim

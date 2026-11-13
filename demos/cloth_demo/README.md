@@ -69,19 +69,24 @@ Rebindings are saved to `cloth_demo_input.json` (the name passed to
 
 ## Controls
 
-Every binding is a rebindable action in the "Cloth" group, made in
-`ClothDemoModule::defineInput` ([ClothDemoModule.cpp](ClothDemoModule.cpp)).
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
 
-| Action | Keyboard / mouse | Controller |
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Next scene (`cloth.scene`) | Tab | RB |
-| Previous scene (`cloth.scene_back`) | \` | LB |
-| A scene directly (`cloth.scene1`..`6`) | 1 to 6 | |
-| Drop everything again (`cloth.redrop`) | R | A |
-| Clipping protection: Full, Basic, Off (`cloth.protection`) | P | X |
-| Gusts on or off (`cloth.gusts`) | G | Y |
-| Orbit, pan, zoom | left drag, right drag, wheel | right stick, d-pad |
-| Settings panel | F3, or click it | View |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Next / previous scene | Tab / ` (left of 1) | RB / LB |
+| Drop the cloth again | left click | R2 |
+| Start the scene again | R | hold Y |
+| Clipping protection: Full, Basic, Off | F | X |
+| Gusts on / off | E | Y (a quick press) |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [ClothDemoModule.cpp](ClothDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The settings panel (RmlUi, on the right) has the scene, the protection,
 the wind, each scene's own settings, and a Cost section. The Cost section

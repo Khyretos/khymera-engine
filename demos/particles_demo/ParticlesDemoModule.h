@@ -28,7 +28,6 @@ public:
 
 private:
     void defineInput();
-    void readInput();
     void buildPanel();
     void restart();       // stops everything, starts what's chosen
     void playOne(size_t index, const glm::vec3& at);

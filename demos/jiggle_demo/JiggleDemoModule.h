@@ -59,7 +59,6 @@ private:
     void jump();
     void squish();
     void defineInput();
-    void readInput();
     void buildPanel();
     kke::JiggleRig* jiggleRig();
     kke::JiggleSkin* jiggleSkin(); // the jiggling dancer's skin zones

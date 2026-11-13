@@ -58,22 +58,22 @@ Rebindings are saved to `audio_demo_input.json` (the name passed to
 
 ## Controls
 
-The demo's own actions are made in `AudioDemoModule::defineInput`
-([AudioDemoModule.cpp](AudioDemoModule.cpp)), in the "Audio demo" group.
-The camera and panel actions come from the engine.
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
 
-| Action | Keyboard / mouse | Controller |
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Previous station (`audio.prev`) | `[` | LB |
-| Next station (`audio.next`) | `]` | RB |
-| Start the station again (`audio.again`) | R | X (west) |
-| Ping your surroundings (`audio.ping`) | Q | A (south) |
-| Turn your head (the camera) | left-drag | right stick (`camera.orbit`) |
-| Closer / further | mouse wheel | d-pad up / down (`camera.zoom`) |
-| Move the camera's target | right-drag | no controller binding |
-| Give the panel the controls (`panel.toggle`) | F3 or Esc, or click the panel | View (Back) |
-| In the panel: choose a row / change it / press / leave | arrows, Enter, Esc | d-pad or left stick, A, B |
-| Developer panels (ImGui) | F1 (developer builds only) | no controller binding |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Next / previous station | Tab / ` (left of 1) | RB / LB |
+| Ping (on the Pings station) | left click | R2 |
+| Start the station again | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [AudioDemoModule.cpp](AudioDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -81,15 +81,6 @@ Notes from the code:
   PlayStation pad X is Square and A is Cross. The panel's help line shows
   the glyph of the device you last touched (`{action}` prompts,
   `kke::ButtonPrompts`).
-- The right stick and d-pad camera controls come from
-  `OrbitCameraModule::setPadControls(true)` in [main.cpp](main.cpp). Both
-  actions are in the `game` input context, as are the demo's four
-  actions, so they all rest while the panel has the controller (Active).
-  That is why the d-pad can move the panel's rows without also zooming.
-- The demo only defines `audio.ping`; it does not read it.
-  `AudioModule::update` pings whenever an action with that id exists and
-  is pressed, so one press gives one sweep. `readInput` has a comment
-  saying so.
 - The mouse only turns the camera when it is not over the panel
   (`OrbitCameraModule` checks `Application::uiCapturesMouse`).
 

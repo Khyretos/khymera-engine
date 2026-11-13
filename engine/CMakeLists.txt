@@ -191,6 +191,7 @@ set(ENGINE_SOURCES
     src/DevTools.cpp
     src/InputMap.cpp
     src/ButtonPrompts.cpp
+    src/DemoControls.cpp
     src/InputDevices.cpp
     src/PadReader.cpp
     src/modules/InputModule.cpp
@@ -353,6 +354,7 @@ set(ENGINE_SOURCES
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
+    src/modules/DemoControlsModule.cpp
     src/modules/UiModule.cpp
     src/modules/MarketplaceUiModule.cpp
     src/modules/LightingControlsModule.cpp
@@ -463,6 +465,7 @@ set(ENGINE_HEADERS
     include/kke/modules/MarketplaceUiModule.h
     include/kke/modules/LightingControlsModule.h
     include/kke/modules/DemoPanelModule.h
+    include/kke/modules/DemoControlsModule.h
     include/kke/modules/GameShellModule.h
     include/kke/modules/MaterialGridModule.h
     include/kke/modules/DebugControlModule.h

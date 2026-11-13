@@ -72,7 +72,6 @@ private:
     void throwAtProps();
     void rotateBone(Character& c, const char* bone, glm::vec3 eulerDegrees);
     void defineInput();
-    void readInput();
     void buildPanel();
     void select(int index);
     void ragdollAll(bool everyone);

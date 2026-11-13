@@ -7,6 +7,7 @@
 #include "kke/modules/UiModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/StatsModule.h"
 #if KKE_ENABLE_FEMFX
@@ -53,12 +54,14 @@ int main() {
         // where the objects actually land.
         // Controls are actions (keyboard, mouse or controller, rebindable).
         app.addModule<kke::InputModule>("physics_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::OrbitCameraModule>(
             /*initialDistance=*/15.0f,
             /*initialPitch=*/-0.4f,
             /*initialYaw=*/-0.6f,
             /*initialTarget=*/glm::vec3(0.0f, 1.0f, 1.0f)
-        ).setPadControls(true); // right stick turns, d-pad zooms
+        ); // WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule)
 
         // renderScale=1.0: real physics units, matching the camera
         // above rather than the 0.02 shrink kke_demo_game needs.

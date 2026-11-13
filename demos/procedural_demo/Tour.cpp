@@ -9,6 +9,8 @@
 #include "kke/ButtonPrompts.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/UiModule.h"
@@ -42,8 +44,8 @@ const Station kStations[] = {
       "while they move: where each foot goes, how the body sways, where the head looks, how they fall.",
       "Any game with creatures: it saves animating every case by hand, and the motion fits the ground "
       "and the hit it gets.",
-      "<prompt action=\"proc.next\" label=\"start the tour\"/>",
-      "<prompt action=\"proc.next\" label=\"start the tour\"/>",
+      "<prompt action=\"scene.next\" label=\"start the tour\"/>",
+      "<prompt action=\"scene.next\" label=\"start the tour\"/>",
       -1, -35.0f, -25.0f, 7.5f },
     { "Feet that find the ground",
       "The spider has 8 legs and the beetle 6. A foot lifts when it falls too far behind and lands where "
@@ -51,14 +53,14 @@ const Station kStations[] = {
       "Spiders, insects, crabs, robots and mechs: anything with many legs on slopes, stairs and rubble, "
       "with no clip for each case.",
       "click the ground: a flag, and they walk to it",
-      "<prompt action=\"proc.call\" label=\"a flag at the crosshair\"/>: they walk to it",
+      "<prompt action=\"interact\" label=\"a flag at the crosshair\"/>: they walk to it",
       0, -60.0f, -18.0f, 2.4f },
     { "Walk, trot, gallop",
       "One dog skeleton picks its gait from its speed, the way real animals do (the Froude number): it "
       "walks, trots and gallops by itself. The tail wags, faster when you come close.",
       "Dogs, horses, mounts and monsters of any size: one rig instead of a clip for every speed.",
-      "<prompt action=\"proc.gait\" label=\"pick the dog's gait\"/> (or the keys 0 to 3)",
-      "<prompt action=\"proc.gait\" label=\"pick the dog's gait\"/>",
+      "<prompt action=\"item.next\" label=\"pick the dog's gait\"/> (or the keys 1 to 4)",
+      "<prompt action=\"item.next\" label=\"pick the dog's gait\"/>",
       2, -20.0f, -15.0f, 3.2f },
     { "Looking at you",
       "Heads turn to follow the camera, as far as a neck can turn, and let go when you move away.",
@@ -71,14 +73,14 @@ const Station kStations[] = {
       "itself, a hard one knocks it down, then it gets up by itself. The tour hits it every few seconds.",
       "Brawlers, shooters, sports and slapstick: the reaction comes from the real hit, not a canned flinch.",
       "click the person to hit, Shift+click to hit hard",
-      "<prompt action=\"proc.hit\" label=\"hit\"/>   <prompt action=\"proc.hard\" label=\"hit hard\"/> at the crosshair",
+      "<prompt action=\"fire\" label=\"hit\"/>   <prompt action=\"use\" label=\"hit hard\"/> at the crosshair",
       3, -70.0f, -12.0f, 4.0f },
     { "Your turn",
       "Everything at once. docs/PROCEDURAL_ANIMATION.md shows the code for each part, and the same parts "
       "move characters in the other demos.",
       "Call them, hit them, change the dog's gait, fly around.",
-      "click the ground to call them, click one to hit it, <prompt action=\"proc.gait\" label=\"the dog's gait\"/>",
-      "<prompt action=\"proc.call\" label=\"call\"/>   <prompt action=\"proc.hit\" label=\"hit\"/>   <prompt action=\"proc.gait\" label=\"gait\"/>",
+      "click the ground to call them, click one to hit it, <prompt action=\"item.next\" label=\"the dog's gait\"/>",
+      "<prompt action=\"interact\" label=\"call\"/>   <prompt action=\"fire\" label=\"hit\"/>   <prompt action=\"item.next\" label=\"gait\"/>",
       -1, -35.0f, -25.0f, 7.5f },
 };
 constexpr int kStationCount = static_cast<int>(sizeof(kStations) / sizeof(kStations[0]));
@@ -105,7 +107,7 @@ const char* kCardRml = R"(
     <div class="row" id="what"></div>
     <div class="row"><span class="label">Use it for: </span><span id="use"></span></div>
     <div class="row"><span class="label">Try: </span><span id="try"></span></div>
-    <div class="dim"><prompt action="proc.prev" label="Back"/>   <prompt action="proc.next" label="Next"/>   <prompt action="proc.guide" label="Hide this card"/></div>
+    <div class="dim"><prompt action="scene.prev" label="Back"/>   <prompt action="scene.next" label="Next"/>   <span id="hide"><prompt action="controls.bar" label="Hide this card"/></span></div>
   </div>
 </body>
 </rml>
@@ -124,19 +126,13 @@ int ProceduralDemoModule::creatureIndex(Kind kind) const {
 }
 
 void ProceduralDemoModule::buildTour() {
-    if (auto* in = m_app->getModule<kke::InputModule>()) {
-        using IM = kke::InputModule;
-        kke::InputMap& m = in->map(0);
-        m.defineAction({ "proc.next", "Tour: next", "Tour" });
-        m.addBinding(IM::bind("proc.next", IM::key(SDL_SCANCODE_N)));
-        m.addBinding(IM::bind("proc.next", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-        m.defineAction({ "proc.prev", "Tour: back", "Tour" });
-        m.addBinding(IM::bind("proc.prev", IM::key(SDL_SCANCODE_B)));
-        m.addBinding(IM::bind("proc.prev", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
-        m.defineAction({ "proc.guide", "Show or hide the tour card", "Tour" });
-        m.addBinding(IM::bind("proc.guide", IM::key(SDL_SCANCODE_H)));
-        m.addBinding(IM::bind("proc.guide", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_STICK)));
-        in->commitDefaults();
+    // The tour's steps are the shared controls' scenes: LB/RB or Tab (kke/DemoControls.h).
+    if (auto* c = m_app->getModule<kke::DemoControlsModule>()) {
+        std::vector<std::string> titles;
+        for (const Station& st : kStations) titles.push_back(st.title);
+        c->scenes(titles, [this] { return m_station; }, [this](int i) { goToStation(i); });
+        c->relabel(kke::demo_controls::kSceneNext, "Tour: next");
+        c->relabel(kke::demo_controls::kScenePrev, "Tour: back");
     }
     auto* ui = m_app->getModule<kke::UiModule>();
     if (ui && ui->context()) {
@@ -187,13 +183,12 @@ void ProceduralDemoModule::goToStation(int index, bool moveCamera) {
 
 void ProceduralDemoModule::updateTour(float dt) {
     m_stationTime += dt;
-    if (auto* in = m_app->getModule<kke::InputModule>()) {
-        const kke::InputMap& m = in->map(0);
-        if (m.pressed("proc.next")) goToStation((m_station + 1) % kStationCount);
-        if (m.pressed("proc.prev")) goToStation((m_station + kStationCount - 1) % kStationCount);
-        if (m.pressed("proc.guide") && m_card) {
-            m_cardShown = !m_cardShown;
-            if (m_cardShown) m_card->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    // The card goes with the controls bar: H shows and hides both.
+    if (const auto* c = m_app->getModule<kke::DemoControlsModule>(); c && m_card) {
+        const bool shown = c->bar() == kke::DemoControlsModule::Bar::Full;
+        if (shown != m_cardShown) {
+            m_cardShown = shown;
+            if (shown) m_card->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
             else m_card->Hide();
         }
     }
@@ -206,6 +201,8 @@ void ProceduralDemoModule::updateTour(float dt) {
             m_cardPad = pad;
             const Station& s = kStations[m_station];
             setText(m_card, "try", pad ? s.tryPad : s.tryMouse);
+            // H hides the card; a controller has no button for it, so no prompt.
+            if (Rml::Element* hide = m_card->GetElementById("hide")) hide->SetProperty("display", pad ? "none" : "inline");
         }
     }
     // Station 5: hit the person every few seconds while it's on its feet,

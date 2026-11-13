@@ -6,6 +6,8 @@
 #include "kke/ModelAsset.h"
 #include "kke/Profiler.h"
 #include "kke/ai/Clips.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 
 #include <SDL3/SDL.h>
@@ -90,28 +92,31 @@ void FarmModule::init(kke::Application& app) {
     m_lineup = envOn("KKE_FARM_LINEUP");
     m_showNav = envOn("KKE_FARM_NAV");
 
-    // Controls: the usual character actions; Space barks.
+    // The controls every demo shares (kke/DemoControls.h): WASD or the left
+    // stick run, the mouse or the right stick look, Shift or a left-stick
+    // click sprints, R2 / a left click (or A / Space) barks, E / Y shows
+    // the lesson to the nearest animal, X / F lets them all learn, the
+    // d-pad or the number keys pick the lesson.
     kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in);
-    in.clearBindings("jump");
+    kke::demo_controls::define(in);
     using IM = kke::InputModule;
-    in.defineAction({ "bark", "Bark", "Dog", "game" });
     in.defineAction({ "farm.debug", "Show what the animals think", "Farm", "game" });
     in.defineAction({ "farm.nav", "Show where they can walk", "Farm", "game" });
-    in.addBinding(IM::bind("bark", IM::key(SDL_SCANCODE_SPACE)));
-    in.addBinding(IM::bind("bark", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
     in.addBinding(IM::bind("farm.debug", IM::key(SDL_SCANCODE_F1)));
-    // On a controller View opens the settings panel (kke::DemoPanelModule),
-    // which has both switches; F1 and F2 stay as keyboard shortcuts.
+    // On a controller the settings panel has both switches; F1 and F2 stay as keyboard shortcuts.
     in.addBinding(IM::bind("farm.nav", IM::key(SDL_SCANCODE_F2)));
-    // Teaching by example: pick a lesson, show it to the nearest animal
-    // ("interact": E), then let them learn.
-    in.defineAction({ "farm.lesson", "Next lesson", "Farm", "game" });
-    in.defineAction({ "farm.learn", "Let them learn", "Farm", "game" });
-    in.addBinding(IM::bind("farm.lesson", IM::key(SDL_SCANCODE_TAB)));
-    in.addBinding(IM::bind("farm.lesson", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-    in.addBinding(IM::bind("farm.learn", IM::key(SDL_SCANCODE_L)));
-    in.addBinding(IM::bind("farm.learn", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
+    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        m_controls = c;
+        c->items("Lesson", std::vector<std::string>(kLessons.begin(), kLessons.end()), [this] { return static_cast<int>(m_lesson); },
+                 [this](int i) { m_lesson = static_cast<decltype(m_lesson)>(i); });
+        c->prompt("fire", "bark");
+        c->prompt("interact", "show the lesson to the nearest animal");
+        c->prompt(kke::demo_controls::kUse, "let them learn");
+        c->relabel("fire", "Bark");
+        c->relabel("jump", "Bark");
+        c->relabel("interact", "Show the lesson to the nearest animal");
+        c->relabel(kke::demo_controls::kUse, "Let them learn");
+    }
     m_input->commitDefaults();
 
     m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
@@ -375,11 +380,19 @@ void FarmModule::showAnim(kke::ModelModule::InstanceId instance, const Look& loo
     m_models->playAnimation(instance, c.clip, anim != "attack" && anim != "bark", c.speed);
 }
 
+// The shared controls (kke::DemoControlsModule) leave out a click on a
+// menu; without them, the map as it is.
+bool FarmModule::pressed(const char* action) const {
+    if (m_controls) return m_controls->pressed(action);
+    return m_input->map(0).pressed(action);
+}
+
 void FarmModule::updatePlayer(float dt) {
     kke::InputMap& in = m_input->map(0);
     glm::vec2 move = in.axis2("move");
     bool fast = in.held("sprint");
-    bool bark = in.pressed("bark");
+    // The click that grabs the mouse is not a bark.
+    bool bark = (pressed("fire") && !m_grabClick) || pressed("jump");
     if (m_autopilot) {
         // Trot to the meadow gate, sprint into the flock, circle, bark.
         static const glm::vec3 route[] = { { -25, 0, -4 }, { -25, 0, 6 }, { -24, 0, 18 }, { -16, 0, 22 }, { -30, 0, 10 }, { -25, 0, -4 }, { 0, 0, 8 } };
@@ -463,9 +476,8 @@ void FarmModule::update(const kke::UpdateContext& ctx) {
     kke::InputMap& in = m_input->map(0);
     if (in.pressed("farm.debug")) m_showDebug = !m_showDebug;
     if (in.pressed("farm.nav")) m_showNav = !m_showNav;
-    if (in.pressed("farm.lesson")) m_lesson = (m_lesson + 1) % kLessons.size();
-    if (in.pressed("interact")) teachNearest();
-    if (in.pressed("farm.learn")) learnAll();
+    if (pressed("interact")) teachNearest();
+    if (pressed(kke::demo_controls::kUse)) learnAll();
 
     updatePlayer(dt);
     if (!m_lineup) m_ai.update(dt);
@@ -564,11 +576,11 @@ void FarmModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Farm");
-    s.text("You're the dog. {move} move  {sprint} run  {bark} bark  {look.rate} look");
+    s.text("You're the dog. {move} move  {sprint} run  {fire} bark  {look.rate} look");
     s.hint("Click to look around; Esc pauses (settings, controls, quit).", "");
     s.showIf([this] { return m_input->promptStyle() == kke::PromptStyle::Keyboard; });
-    s.text([this] { return std::string("Lesson: ") + kLessons[m_lesson] + ".  {farm.lesson} next lesson"; });
-    s.text("{interact} show the nearest animal  {farm.learn} let them learn");
+    s.text([this] { return std::string("Lesson: ") + kLessons[m_lesson] + ".  {item.next} next lesson"; });
+    s.text("{interact} show the nearest animal  {use} let them learn");
     s.text([this] { return m_status; }).showIf([this] { return !m_status.empty(); });
     // What just happened, newest last: one row per line of m_log (six kept).
     for (size_t i = 0; i < 6; ++i)
@@ -584,7 +596,10 @@ void FarmModule::buildPanel() {
 void FarmModule::onEvent(const SDL_Event& e) {
     if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT) {
         m_captured = true;
+        m_grabClick = true; // this click grabbed the mouse: it is not a bark
         SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) {
+        m_grabClick = false;
     } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && m_captured) {
         // Esc lets go of the mouse; the game shell opens its pause menu (Quit
         // is there; kke::GameShellModule).

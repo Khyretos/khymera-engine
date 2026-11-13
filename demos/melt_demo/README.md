@@ -45,27 +45,24 @@ Rebindings are saved to `melt_demo_input.json` (the name passed to
 
 ## Controls
 
-The actions are made in `MeltDemoModule::defineInput`
-([MeltDemoModule.cpp](MeltDemoModule.cpp)), in the "Melt" group and the
-`game` input context.
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
 
-| Action | Keyboard / mouse | Controller |
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Pour lava on / off (`melt.pour`) | Space | A (south) |
-| Next block, and start over (`melt.block`) | B | RB (right shoulder) |
-| Smooth liquid surface on / off (`melt.smooth`) | L | Y (north) |
-| Reset (`melt.reset`) | R | X (west) |
-| Turn the camera (`camera.orbit`) | left-drag | right stick |
-| Pan the camera | right-drag | no controller binding yet |
-| Zoom (`camera.zoom`) | mouse wheel | d-pad up (closer) / down (further) |
-| Settings panel (`panel.toggle`) | F3 or Esc, or click it | View (Back) |
-| Developer panels (ImGui) | F1, developer builds only | no controller binding yet |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Block material | X or Q / Z, keys 1-9 | d-pad right / left |
+| Next / previous shape | Tab / ` (left of 1) | RB / LB |
+| Pour lava on / off | left click | R2 |
+| Smooth liquid surface on / off | E | Y (a quick press) |
+| Start again | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
 
-The camera uses the orbit camera's default `Viewer` controls (left-drag
-orbits, right-drag pans, scroll zooms) and `setPadControls(true)` in
-[main.cpp](main.cpp) for the right stick and d-pad. Button names are
-positions, so on a PlayStation pad A is Cross, Y is Triangle and X is
-Square.
+The demo hangs its own jobs on the shared actions in [MeltDemoModule.cpp](MeltDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 ### The settings panel
 
@@ -76,8 +73,7 @@ any row. `panel.toggle` (View on a pad, F3 on the keyboard) makes it
 Active: up and down pick a row, left and right change it (hold to sweep),
 A presses, B or Esc hands control back. On the keyboard it reads the
 arrows, Enter and Esc directly. While it is Active, player 1's `game`
-context is off, so A does not also toggle the pour and the d-pad does not
-zoom. The last row, "Hide panel", collapses it.
+context is off, so the game's buttons rest meanwhile. The last row, "Hide panel", collapses it.
 Esc works like a pause menu: it opens the panel with the keyboard on
 it, and Esc again goes back to the game. So Esc does not close the
 window; the panel's "Quit" row, just above "Hide panel", does.

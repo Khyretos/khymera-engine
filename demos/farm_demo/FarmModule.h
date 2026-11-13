@@ -17,6 +17,7 @@
 #include <vector>
 
 namespace kke {
+class DemoControlsModule;
 class InputModule;
 }
 
@@ -70,6 +71,8 @@ private:
     kke::Application* m_app = nullptr;
     kke::ModelModule* m_models = nullptr;
     kke::InputModule* m_input = nullptr;
+    kke::DemoControlsModule* m_controls = nullptr; // the shared controls (kke/DemoControls.h)
+    bool pressed(const char* action) const;
     std::string m_status;
 
     kke::AssetCatalog m_catalog;
@@ -95,6 +98,7 @@ private:
     float m_barkTimer = 0.0f;
     kke::CameraRig m_rig;
     bool m_captured = false;
+    bool m_grabClick = false; // the left button is still down from the click that grabbed the mouse
     float m_mouseSensitivity = 0.15f, m_stickSpeed = 140.0f;
 
     // Autopilot (KKE_FARM_AUTOPILOT=1): the dog runs a lap through the

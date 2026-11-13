@@ -93,7 +93,6 @@ private:
     void logMeasured(const Station& s, const Measured& m) const;
     kke::Listener listener() const;
     void defineInput();
-    void readInput();
     void buildPanel();
 
     kke::Application* m_app = nullptr;

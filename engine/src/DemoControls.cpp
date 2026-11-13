@@ -1,0 +1,278 @@
+#include "kke/DemoControls.h"
+
+#include "kke/modules/InputModule.h"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <string_view>
+
+namespace kke::demo_controls {
+
+namespace {
+
+using IM = InputModule;
+
+// Contexts that are on together while a demo is played: the game's own
+// actions and the settings panel's toggle. "ui" (menu navigation) only
+// runs while a menu has the controls.
+bool playContext(const std::string& c) { return c == "game" || c == "panel"; }
+
+// Presses a player tells apart on one button: down (press, held, toggle,
+// release all react at once), a hold, a tap, a double tap.
+// A press fires as the button goes down, so a hold of the same button
+// starts with it: only a tap (fires on a quick release) is told apart
+// from a hold.
+int pressKind(Trigger t) {
+    switch (t) {
+    case Trigger::Tap: return 2;
+    case Trigger::DoubleTap: return 3;
+    default: return 0;
+    }
+}
+
+// A held key that another action uses as its chord's modifier: holding
+// Shift to sprint and pressing Tab would go back a scene.
+bool heldUse(Trigger t) { return t == Trigger::Continuous || t == Trigger::Hold || t == Trigger::Press || t == Trigger::Toggle; }
+
+bool sameSource(const InputSource& a, const InputSource& b) {
+    if (a.kind != b.kind || a.code != b.code || (a.device != 0 && b.device != 0 && a.device != b.device)) return false;
+    // Two halves of one axis are two controls (left and right on a stick).
+    return a.half == 0 || b.half == 0 || a.half == b.half;
+}
+
+bool sameMods(const std::vector<InputSource>& a, const std::vector<InputSource>& b) {
+    if (a.size() != b.size()) return false;
+    return std::all_of(a.begin(), a.end(), [&](const InputSource& s) { return std::find(b.begin(), b.end(), s) != b.end(); });
+}
+
+void defineIfMissing(InputMap& m, const ActionDef& def) {
+    if (!m.action(def.id)) m.defineAction(def);
+}
+
+} // namespace
+
+std::string itemAction(int index) { return "item." + std::to_string(index + 1); }
+
+bool isKeyboardMouse(const InputSource& s) {
+    return s.kind == SourceKind::Key || s.kind == SourceKind::MouseButton || s.kind == SourceKind::MouseWheel ||
+           s.kind == SourceKind::MouseMotion;
+}
+
+const std::vector<std::string>& basics() {
+    static const std::vector<std::string> list = { "move", "look", "sprint", "jump", "fire", "aim", kUse, "interact",
+                                                   kItemNext, kItemPrev, kSceneNext, kScenePrev, kReset };
+    return list;
+}
+
+namespace {
+// The camera is the mouse ("look") on a keyboard and the right stick
+// ("look.rate") on a controller: one basic, two actions.
+const char* padTwin(const std::string& action) { return action == "look" ? "look.rate" : action.c_str(); }
+} // namespace
+
+void define(InputMap& m) {
+    if (!m.action("move")) IM::defineCharacterActions(m);
+    defineIfMissing(m, { kUse, "Second action (set off, drop another)", "Combat" });
+    defineIfMissing(m, { kItemNext, "Next item", "Items" });
+    defineIfMissing(m, { kItemPrev, "Previous item", "Items" });
+    for (int i = 0; i < 9; ++i) defineIfMissing(m, { itemAction(i), "Item " + std::to_string(i + 1), "Items" });
+    defineIfMissing(m, { kSceneNext, "Next scene", "Scenes" });
+    defineIfMissing(m, { kScenePrev, "Previous scene", "Scenes" });
+    defineIfMissing(m, { kReset, "Start the scene again", "Scenes" });
+    defineIfMissing(m, { kCloser, "Camera closer / further (hold)", "Camera", "game", ActionType::Axis1D, true });
+    defineIfMissing(m, { kBar, "Controls bar: big / small", "Menus" });
+
+    auto bindOnce = [&](const char* action, auto&& add) {
+        if (m.bindingsFor(action).empty()) add();
+    };
+    bindOnce(kUse, [&] {
+        m.addBinding(IM::bind(kUse, IM::key(SDL_SCANCODE_F)));
+        m.addBinding(IM::bind(kUse, IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+    });
+    // Keys without Shift: Shift is held to sprint, and Shift+Q would then
+    // turn every Q into "previous". Z and X sit side by side like the d-pad.
+    bindOnce(kItemNext, [&] {
+        m.addBinding(IM::bind(kItemNext, IM::key(SDL_SCANCODE_Q)));
+        m.addBinding(IM::bind(kItemNext, IM::key(SDL_SCANCODE_X)));
+        m.addBinding(IM::bind(kItemNext, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
+    });
+    bindOnce(kItemPrev, [&] {
+        m.addBinding(IM::bind(kItemPrev, IM::key(SDL_SCANCODE_Z)));
+        m.addBinding(IM::bind(kItemPrev, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+    });
+    for (int i = 0; i < 9; ++i) {
+        const std::string id = itemAction(i);
+        if (m.bindingsFor(id).empty()) m.addBinding(IM::bind(id, IM::key(static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i))));
+    }
+    bindOnce(kSceneNext, [&] {
+        m.addBinding(IM::bind(kSceneNext, IM::key(SDL_SCANCODE_TAB)));
+        m.addBinding(IM::bind(kSceneNext, IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
+    });
+    bindOnce(kScenePrev, [&] {
+        // The key left of 1 (` on a US keyboard), not Shift+Tab: see Z above.
+        m.addBinding(IM::bind(kScenePrev, IM::key(SDL_SCANCODE_GRAVE)));
+        m.addBinding(IM::bind(kScenePrev, IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
+    });
+    bindOnce(kReset, [&] {
+        m.addBinding(IM::bind(kReset, IM::key(SDL_SCANCODE_R)));
+        // Held a second: a quick press of Y is "interact", never a reset by accident.
+        Binding y = IM::bind(kReset, IM::pad(SDL_GAMEPAD_BUTTON_NORTH), Trigger::Hold);
+        y.holdTime = 1.0f;
+        m.addBinding(y);
+        // Then "interact" on Y fires on a quick release (a tap), not as Y
+        // goes down: a hold to start again must not interact first.
+        std::vector<Binding> in;
+        for (size_t i : m.bindingsFor("interact")) in.push_back(m.bindings()[i]);
+        auto onY = [](const Binding& b) {
+            return b.source.kind == SourceKind::GamepadButton && b.source.code == SDL_GAMEPAD_BUTTON_NORTH && b.trigger == Trigger::Press && b.modifiers.empty();
+        };
+        if (std::any_of(in.begin(), in.end(), onY)) {
+            m.clearBindings("interact");
+            for (Binding b : in) {
+                if (onY(b)) {
+                    b.trigger = Trigger::Tap;
+                    b.tapTime = 0.35f;
+                }
+                m.addBinding(b);
+            }
+        }
+    });
+    bindOnce(kCloser, [&] {
+        Binding in = IM::bind(kCloser, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), Trigger::Continuous);
+        Binding out = IM::bind(kCloser, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), Trigger::Continuous);
+        out.scale = -1.0f;
+        m.addBinding(in);
+        m.addBinding(out);
+    });
+    bindOnce(kBar, [&] { m.addBinding(IM::bind(kBar, IM::key(SDL_SCANCODE_H))); });
+}
+
+std::string describe(const InputSource& s) {
+    char buf[96];
+    switch (s.kind) {
+    case SourceKind::Key: {
+        const char* n = SDL_GetScancodeName(static_cast<SDL_Scancode>(s.code));
+        std::snprintf(buf, sizeof(buf), "key %s", n && *n ? n : std::to_string(s.code).c_str());
+        return buf;
+    }
+    case SourceKind::MouseButton: {
+        static const char* names[] = { "?", "left", "middle", "right", "back", "forward" };
+        std::snprintf(buf, sizeof(buf), "mouse %s", s.code >= 1 && s.code <= 5 ? names[s.code] : std::to_string(s.code).c_str());
+        return buf;
+    }
+    case SourceKind::MouseWheel: return s.code == 0 ? "mouse wheel" : "mouse wheel sideways";
+    case SourceKind::MouseMotion: return s.code == 0 ? "mouse x" : "mouse y";
+    case SourceKind::GamepadButton: {
+        const char* n = SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(s.code));
+        std::snprintf(buf, sizeof(buf), "pad %s", n ? n : std::to_string(s.code).c_str());
+        return buf;
+    }
+    case SourceKind::GamepadAxis: {
+        const char* n = SDL_GetGamepadStringForAxis(static_cast<SDL_GamepadAxis>(s.code));
+        std::snprintf(buf, sizeof(buf), "pad %s%s", n ? n : std::to_string(s.code).c_str(), s.half > 0 ? "+" : s.half < 0 ? "-" : "");
+        return buf;
+    }
+    default: std::snprintf(buf, sizeof(buf), "%s %d", toString(s.kind), s.code); return buf;
+    }
+}
+
+std::vector<std::string> describe(const InputMap& m) {
+    std::vector<std::string> out;
+    for (const Binding& b : m.bindings()) {
+        const ActionDef* def = m.action(b.action);
+        std::string src;
+        for (const InputSource& mod : b.modifiers) src += describe(mod) + " + ";
+        src += describe(b.source);
+        if (b.sourceY.valid()) src += " / " + describe(b.sourceY);
+        out.push_back(b.action + "  \"" + (def ? def->label : std::string()) + "\"  " + (def ? def->context : std::string("?")) + "  " + src + "  " +
+                      toString(b.trigger));
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+std::vector<std::string> audit(const InputMap& m, const std::vector<std::string>& allowed, bool checkBasics) {
+    std::vector<std::string> problems;
+    for (const std::string& a : checkBasics ? basics() : std::vector<std::string>{}) {
+        const std::string twin = padTwin(a);
+        if (!m.action(a) || !m.action(twin)) {
+            problems.push_back("basic action '" + (m.action(a) ? twin : a) + "' is not defined");
+            continue;
+        }
+        bool kbm = false, pad = false;
+        for (size_t i : m.bindingsFor(a)) kbm = kbm || isKeyboardMouse(m.bindings()[i].source);
+        for (size_t i : m.bindingsFor(twin)) pad = pad || !isKeyboardMouse(m.bindings()[i].source);
+        if (!kbm) problems.push_back("basic action '" + a + "' has no keyboard or mouse binding");
+        if (!pad) problems.push_back("basic action '" + a + "' has no controller binding");
+    }
+    // "fly.*" matches every action that starts with "fly.".
+    auto matches = [](std::string_view pattern, const std::string& action) {
+        if (!pattern.empty() && pattern.back() == '*') return action.compare(0, pattern.size() - 1, pattern.substr(0, pattern.size() - 1)) == 0;
+        return pattern == action;
+    };
+    auto isAllowed = [&](const std::string& a, const std::string& b) {
+        for (const std::string& pair : allowed) {
+            const size_t bar = pair.find('|');
+            if (bar == std::string::npos) continue;
+            const std::string_view x = std::string_view(pair).substr(0, bar), y = std::string_view(pair).substr(bar + 1);
+            if ((matches(x, a) && matches(y, b)) || (matches(x, b) && matches(y, a))) return true;
+        }
+        return false;
+    };
+    const std::vector<Binding>& bs = m.bindings();
+    for (size_t i = 0; i < bs.size(); ++i) {
+        const ActionDef* di = m.action(bs[i].action);
+        if (!di || !playContext(di->context)) continue;
+        for (size_t j = i + 1; j < bs.size(); ++j) {
+            const ActionDef* dj = m.action(bs[j].action);
+            if (!dj || !playContext(dj->context) || bs[i].action == bs[j].action) continue;
+            // Mouse motion feeds "look" and anything else that wants it (a drone's turn): not a press.
+            if (bs[i].source.kind == SourceKind::MouseMotion) continue;
+            // A stick binding is two axes (source and sourceY): any of them shared counts.
+            auto shares = [](const Binding& a, const Binding& b) {
+                for (const InputSource* x : { &a.source, &a.sourceY })
+                    for (const InputSource* y : { &b.source, &b.sourceY })
+                        if (x->valid() && y->valid() && sameSource(*x, *y)) return true;
+                return false;
+            };
+            if (!shares(bs[i], bs[j]) || !sameMods(bs[i].modifiers, bs[j].modifiers)) continue;
+            if (pressKind(bs[i].trigger) != pressKind(bs[j].trigger)) continue;
+            if (isAllowed(bs[i].action, bs[j].action)) continue;
+            problems.push_back("'" + bs[i].action + "' and '" + bs[j].action + "' are both on " + describe(bs[i].source));
+        }
+    }
+    // A chord whose modifier another action holds on its own (Shift+Tab
+    // while Shift sprints).
+    for (const Binding& chord : bs) {
+        const ActionDef* dc = m.action(chord.action);
+        if (!dc || !playContext(dc->context)) continue;
+        for (const InputSource& mod : chord.modifiers)
+            for (const Binding& b : bs) {
+                const ActionDef* db = m.action(b.action);
+                if (!db || !playContext(db->context) || b.action == chord.action || !b.modifiers.empty() || !heldUse(b.trigger)) continue;
+                if (!sameSource(b.source, mod) || isAllowed(chord.action, b.action)) continue;
+                problems.push_back("'" + chord.action + "' needs " + describe(mod) + ", which is '" + b.action + "' on its own");
+            }
+    }
+    return problems;
+}
+
+int Cycle::step(int current, int count, int step) {
+    if (count <= 0) return 0;
+    const int c = std::clamp(current, 0, count - 1);
+    return ((c + step) % count + count) % count;
+}
+
+int Cycle::fromInput(const InputMap& m, int current, int count, bool scenes) {
+    if (count <= 0) return current;
+    if (m.pressed(scenes ? kSceneNext : kItemNext)) return step(current, count, 1);
+    if (m.pressed(scenes ? kScenePrev : kItemPrev)) return step(current, count, -1);
+    if (!scenes)
+        for (int i = 0; i < std::min(count, 9); ++i)
+            if (m.pressed(itemAction(i))) return i;
+    return current;
+}
+
+} // namespace kke::demo_controls

@@ -8,6 +8,8 @@
 #include "kke/Log.h"
 #include "kke/Profiler.h"
 #include "kke/SceneLoader.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -701,7 +703,6 @@ void JiggleDemoModule::updateBodies(float dt) {
 // ---------------------------------------------------------------------
 
 void JiggleDemoModule::update(const kke::UpdateContext& ctx) {
-    readInput();
     m_sceneIndex = m_scene == Scene::Jelly ? 0 : 1;
     const float dt = std::min(ctx.dt, 0.1f);
     if (m_scene == Scene::Jelly) updateJelly(dt);
@@ -762,50 +763,21 @@ void JiggleDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void JiggleDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Jiggle" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("jiggle.scene", "Jelly / body", SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("jiggle.go", "Rain balls on / off (jelly), jump (body)", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("jiggle.ball", "Big ball", SDL_SCANCODE_B, SDL_GAMEPAD_BUTTON_WEST);
-    action("jiggle.squish", "Squish", SDL_SCANCODE_P, SDL_GAMEPAD_BUTTON_NORTH);
-    action("jiggle.reset", "Reset the jelly", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_EAST);
-    action("jiggle.move", "Next move", SDL_SCANCODE_M, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    // Keys 1-5 pick a move directly (keyboard shortcuts, rebindable; a
-    // controller steps through them with jiggle.move).
-    const char* moves[] = { "Idle", "Walk", "Jog", "Sprint", "Tour" };
-    for (int i = 0; i < 5; ++i) {
-        const std::string id = "jiggle.move" + std::to_string(i + 1);
-        m.defineAction({ id, moves[i], "Jiggle" });
-        m.addBinding(IM::bind(id, IM::key(static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i))));
-    }
-    in->commitDefaults();
-}
-
-void JiggleDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    for (int k = 0; k < 5; ++k)
-        if (m.pressed("jiggle.move" + std::to_string(k + 1))) m_move = static_cast<Move>(k);
-    if (m.pressed("jiggle.scene")) setScene(m_scene == Scene::Jelly ? Scene::Body : Scene::Jelly);
-    if (m.pressed("jiggle.go")) {
-        if (m_scene == Scene::Jelly) m_rain = !m_rain;
-        else jump();
-    }
-    if (m_scene == Scene::Jelly) {
-        if (m.pressed("jiggle.ball")) dropBall(0.16f, 2.2f);
-        if (m.pressed("jiggle.squish")) squish();
-        if (m.pressed("jiggle.reset")) resetJelly();
-    } else if (m.pressed("jiggle.move")) {
-        m_move = static_cast<Move>((static_cast<int>(m_move) + 1) % (static_cast<int>(Move::Tour) + 1));
-    }
+    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // switch jelly and body, the d-pad or 1-5 pick the dancers' move.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    c->scenes({ "Jelly", "Body" }, [this] { return m_scene == Scene::Jelly ? 0 : 1; }, [this](int i) { setScene(i == 0 ? Scene::Jelly : Scene::Body); });
+    const auto jelly = [this] { return m_scene == Scene::Jelly; };
+    const auto body = [this] { return m_scene == Scene::Body; };
+    c->items("Move", { "Idle", "Walk", "Jog", "Sprint", "Tour" }, [this] { return static_cast<int>(m_move); },
+             [this](int i) { m_move = static_cast<Move>(i); }, body);
+    c->onPress("fire", "rain balls on / off", [this] { m_rain = !m_rain; }, jelly);
+    c->onPress(kke::demo_controls::kUse, "drop a big ball", [this] { dropBall(0.16f, 2.2f); }, jelly);
+    c->onPress("interact", "squish it", [this] { squish(); }, jelly);
+    c->onPress(kke::demo_controls::kReset, "reset the jelly", [this] { resetJelly(); }, jelly);
+    c->onPress("fire", "jump", [this] { jump(); }, body);
+    c->onPress("jump", "jump", [this] { jump(); }, body);
 }
 
 void JiggleDemoModule::squish() { m_jelly.poke(glm::vec3(0.0f, m_jelly.params().max.y, 0.0f), glm::vec3(0.0f, -6.0f, 0.0f), 0.35f); }
@@ -836,11 +808,11 @@ void JiggleDemoModule::buildPanel() {
     m_sceneIndex = m_scene == Scene::Jelly ? 0 : 1;
     auto& top = panel->section("Jiggle physics");
     top.choice("Scene", &m_sceneIndex, { "Jelly", "Body" }, [this] { setScene(m_sceneIndex == 0 ? Scene::Jelly : Scene::Body); });
-    top.text("{jiggle.scene} jelly / body").showIf(jelly);
+    top.text("{scene.next} jelly / body").showIf(jelly);
 
     auto& j = panel->section("Jelly");
     j.sectionIf(jelly);
-    j.text("{jiggle.go} rain  {jiggle.ball} big ball  {jiggle.squish} squish  {jiggle.reset} reset");
+    j.text("{fire} rain  {use} big ball  {interact} squish  {reset} reset");
     j.toggle("Rain balls", &m_rain);
     j.slider("Every", &m_rainInterval, 0.15f, 2.0f, "%.2f s", {}, 0.05f);
     j.button("Big ball", [this] { dropBall(0.16f, 2.2f); });
@@ -873,7 +845,7 @@ void JiggleDemoModule::buildPanel() {
     auto& b = panel->section("Body");
     b.sectionIf(body);
     b.text([this] { return m_bodiesReady ? m_characterName : m_bodyStatus; });
-    b.text("{jiggle.move} next move  {jiggle.go} jump").showIf([this] { return m_bodiesReady; });
+    b.text("{item.next} next move  {fire} jump").showIf([this] { return m_bodiesReady; });
 #if KKE_ENABLE_JOLT
     std::vector<std::string> styles(kHairStyles, kHairStyles + kHairStyleCount), colours;
     for (const HairColour& c : kHairColours) colours.push_back(c.name);

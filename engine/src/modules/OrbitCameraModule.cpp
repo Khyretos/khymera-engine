@@ -27,6 +27,16 @@ void OrbitCameraModule::setPadControls(bool enabled) {
     if (enabled && m_app) definePadActions();
 }
 
+void OrbitCameraModule::setWalkControls(bool enabled) {
+    m_walk = enabled;
+    if (!enabled || !m_app) return;
+    // The shared layout reads the sticks itself: the pad-only actions would
+    // put a second action on each stick (and the d-pad).
+    if (auto* input = m_app->getModule<InputModule>())
+        for (int p = 0; p < input->players(); ++p)
+            for (const char* a : { "camera.orbit", "camera.pan" }) input->map(p).clearBindings(a);
+}
+
 void OrbitCameraModule::definePadActions() {
     auto* input = m_app->getModule<InputModule>();
     if (!input) return;
@@ -84,8 +94,14 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     if (const auto* input = m_app->getModule<InputModule>(); input && input->touchHasMouse()) uiWantsMouse = true;
 
     bool editor = m_controls == Controls::Editor;
-    bool orbitButton = editor ? mouse.rightButtonDown : mouse.leftButtonDown;
-    bool panButton = editor ? mouse.middleButtonDown : mouse.rightButtonDown;
+    // With walk controls the left click stays the demo's (fire) and a
+    // right-drag turns; on a touch screen a one-finger drag (SDL's left
+    // button) still turns, as there is no right button.
+    bool touch = false;
+    if (const auto* input = m_app->getModule<InputModule>()) touch = input->promptStyle(0) == PromptStyle::Touch;
+    const bool rightDrags = editor || (m_walk && !touch);
+    bool orbitButton = rightDrags ? mouse.rightButtonDown : mouse.leftButtonDown;
+    bool panButton = rightDrags ? mouse.middleButtonDown : mouse.rightButtonDown;
     if (!uiWantsMouse && orbitButton) {
         m_yaw += mouse.deltaX * m_orbitSensitivity * m_sensitivityScale;
         m_pitch -= mouse.deltaY * m_orbitSensitivity * m_sensitivityScale * (m_invertY ? -1.0f : 1.0f);
@@ -99,8 +115,18 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
               t.pinch > 1e-3f ? 1.0f / t.pinch : 1.0f);
     }
 
+    // The shared demo controls (setWalkControls): the right stick turns, the d-pad zooms.
+    const InputMap* walk = nullptr;
+    if (m_walk)
+        if (auto* input = m_app->getModule<InputModule>()) walk = &input->map(0);
+    if (walk) {
+        const glm::vec2 turn = walk->axis2("look.rate");
+        const float zoom = walk->axis("camera.closer");
+        if (turn.x != 0.0f || turn.y != 0.0f || zoom != 0.0f)
+            nudge(turn.x * 2.2f * ctx.dt, turn.y * 1.6f * ctx.dt, 1.0f - zoom * 1.5f * ctx.dt); // look.rate has the player's speed and invert
+    }
     // A controller: the right stick turns, the d-pad zooms (setPadControls).
-    if (m_padControls) {
+    if (m_padControls && !walk) {
         if (auto* input = m_app->getModule<InputModule>()) {
             const InputMap& m = input->map(0);
             const glm::vec2 turn = m.axis2("camera.orbit");
@@ -130,7 +156,7 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     }
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
     // whenever one of its windows merely has focus (BUG-041).
-    if (editor && !ImGui::GetIO().WantTextInput) {
+    if (editor && !m_walk && !ImGui::GetIO().WantTextInput) { // with walk controls "move" does this (below)
         const bool* state = SDL_GetKeyboardState(nullptr);
         auto keys = [&](SDL_Scancode sc) { return state[sc] || m_keys.held(sc); };
         glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
@@ -146,8 +172,21 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
         camera.target += move * speed * ctx.dt;
     }
 
+    // WASD and the left stick move the target across the ground (setWalkControls).
+    // Not while a text box has the keyboard (a search field). The editor's
+    // free flight also goes up and down: jump (Space, A) and crouch (C, B).
+    if (walk && m_walkMoves && !ImGui::GetIO().WantTextInput) {
+        const glm::vec2 move = walk->axis2("move");
+        const float rise = editor ? (walk->held("jump") ? 1.0f : 0.0f) - (walk->held("crouch") ? 1.0f : 0.0f) : 0.0f;
+        if (move.x != 0.0f || move.y != 0.0f || rise != 0.0f) {
+            const glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
+            const glm::vec3 flatRight = glm::normalize(glm::vec3(right.x, 0.0f, right.z));
+            const float speed = std::max(2.0f, m_distance) * 0.6f * (walk->held("sprint") ? 2.5f : 1.0f);
+            camera.target += (flatRight * move.x + flatForward * move.y + glm::vec3(0.0f, rise, 0.0f)) * speed * ctx.dt;
+        }
+    }
     // The left stick moves the target across the ground (setPadPan).
-    if (m_padControls && m_padPan) {
+    if (m_padControls && m_padPan && !walk) {
         if (auto* input = m_app->getModule<InputModule>()) {
             const glm::vec2 pan = input->map(0).axis2("camera.pan");
             if (pan.x != 0.0f || pan.y != 0.0f) {
@@ -208,7 +247,10 @@ void OrbitCameraModule::onEvent(const SDL_Event& event) {
 void OrbitCameraModule::renderUi() {
     placeNextDebugWindow(ImVec2(340, 110), ImVec2(300, 0));
     ImGui::Begin(ui::title(fa::Video, "Camera").c_str());
-    if (m_controls == Controls::Editor) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");
+    if (m_controls == Controls::Editor && m_walk)
+        ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Space / C: up / down   Shift: faster");
+    else if (m_controls == Controls::Editor) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");
+    else if (m_walk) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Shift: faster   Right stick: turn");
     else ImGui::TextWrapped("Left-drag: orbit   Right-drag: pan   Scroll: zoom");
     ImGui::Checkbox("Auto-orbit", &m_autoOrbit);
     ui::tip("Circle the camera around its target by itself.");

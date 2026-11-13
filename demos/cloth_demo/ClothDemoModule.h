@@ -128,7 +128,6 @@ private:
     void updateMeshes(const glm::vec3& cameraPos);
     void applyProtection();
     void defineInput();
-    void readInput();
     void buildPanel();
 
     kke::Application* m_app = nullptr;

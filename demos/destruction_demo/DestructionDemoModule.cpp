@@ -1,4 +1,5 @@
 #include "DestructionDemoModule.h"
+#include "PlayerModule.h"
 
 #include "kke/Application.h"
 #include "kke/Mesh.h"
@@ -8,6 +9,8 @@
 #include "kke/RigidFracture.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/SphereImpostors.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -147,6 +150,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_rigid = app.getModule<kke::RigidBodyModule>();
     m_input = app.getModule<kke::InputModule>();
+    m_player = app.getModule<starter::PlayerModule>();
     kke::RigidWorld& world = m_rigid->world();
     m_breakables = std::make_unique<kke::ScriptBreakables>(world);
     m_shots = std::make_unique<kke::Projectiles>(world);
@@ -177,31 +181,69 @@ void DestructionDemoModule::shutdown() {
 
 void DestructionDemoModule::defineInput() {
     if (!m_input) return;
-    using IM = kke::InputModule;
+    // The controls every demo shares (kke/DemoControls.h): R2 / left click
+    // uses the tool, X / F sets charges off, the d-pad or 1-7 picks a tool,
+    // LB/RB or Tab the scene, R or a held Y rebuilds. Nothing here picks a
+    // key of its own; the bar at the bottom says what each button does now.
     kke::InputMap& m = m_input->map(0);
-    auto action = [&](const char* id, const char* label, kke::InputSource key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Destruction" });
-        m.addBinding(IM::bind(id, key));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("destruct.fire", "Fire / throw", IM::mouse(1), SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("destruct.ball", "Steel ball", IM::key(SDL_SCANCODE_1), SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-    action("destruct.pistol", "Pistol", IM::key(SDL_SCANCODE_2), SDL_GAMEPAD_BUTTON_DPAD_UP);
-    action("destruct.rifle", "Rifle", IM::key(SDL_SCANCODE_3), SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
-    action("destruct.reset", "Rebuild the scene", IM::key(SDL_SCANCODE_R), SDL_GAMEPAD_BUTTON_WEST);
-    // The crane (its scene: the d-pad drives it there instead of picking tools).
-    action("destruct.craneLeft", "Crane: turn left", IM::key(SDL_SCANCODE_J), SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-    action("destruct.craneRight", "Crane: turn right", IM::key(SDL_SCANCODE_L), SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
-    action("destruct.craneOut", "Crane: trolley out", IM::key(SDL_SCANCODE_I), SDL_GAMEPAD_BUTTON_NORTH);
-    action("destruct.craneIn", "Crane: trolley in", IM::key(SDL_SCANCODE_K), SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("destruct.ropeUp", "Crane: rope up", IM::key(SDL_SCANCODE_U), SDL_GAMEPAD_BUTTON_DPAD_UP);
-    action("destruct.ropeDown", "Crane: rope down", IM::key(SDL_SCANCODE_O), SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-    action("destruct.hammer", "Jackhammer", IM::key(SDL_SCANCODE_4), SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-    action("destruct.detonate", "Set the charges off", IM::key(SDL_SCANCODE_G), SDL_GAMEPAD_BUTTON_NORTH);
-    action("destruct.fifty", ".50 rifle", IM::key(SDL_SCANCODE_5), SDL_GAMEPAD_BUTTON_LEFT_STICK);
-    action("destruct.grenade", "Grenade", IM::key(SDL_SCANCODE_6), SDL_GAMEPAD_BUTTON_RIGHT_STICK);
-    action("destruct.c4", "C4 breaching charge", IM::key(SDL_SCANCODE_7), SDL_GAMEPAD_BUTTON_BACK);
-    m_input->commitDefaults();
+    kke::demo_controls::define(m);
+    m_controls = m_app->getModule<kke::DemoControlsModule>();
+    if (!m_controls) return;
+    kke::DemoControlsModule& c = *m_controls;
+    c.relabel("fire", "Use the tool (throw, shoot, hammer, place)");
+    c.relabel(kke::demo_controls::kUse, "Set the charges off");
+    c.relabel("interact", "Get in / out of the crane");
+    c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4" }, [this] { return m_tool; },
+            [this](int t) { m_tool = t; });
+    c.scenes({ "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house" },
+             [this] { return m_scene; }, [this](int s) { loadScene(s); });
+    auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
+    c.prompt("fire", "throw the ball", tool(kBall));
+    c.prompt("fire", "shoot (one shot a press)", [this] { return (m_tool == kPistol || m_tool == kRifle || m_tool == kFifty) && m_scene != kCar && !m_inCrane; });
+    c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
+    c.prompt("fire", "throw the grenade", tool(kGrenade));
+    c.prompt("fire", "stick a charge on the wall you look at", tool(kC4));
+    c.prompt(kke::demo_controls::kUse, "set the charges off", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
+    c.prompt("aim", "aim", [this] { return m_tool != kJackhammer && m_tool != kC4 && m_scene != kCar && !m_inCrane; });
+    c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
+    c.prompt("interact", "get in the crane", [this] { return m_scene == kCrane && !m_inCrane; });
+    c.prompt("move", "turn the crane, trolley out / in", [this] { return m_inCrane; });
+    c.prompt("fire", "lower the ball", [this] { return m_inCrane; });
+    c.prompt("aim", "raise the ball", [this] { return m_inCrane; });
+    c.prompt("interact", "get out", [this] { return m_inCrane; });
+    c.prompt(kke::demo_controls::kReset, "rebuild");
+    c.note("The grenade goes off a few seconds after it lands (fuse in the settings panel).", tool(kGrenade));
+    c.note("Up to 4 charges; then set them all off at once.", tool(kC4));
+    c.note("Walk up close: the hammer reaches 2.5 m.", tool(kJackhammer));
+}
+
+// Whether `action` is on the left mouse button while the click that
+// grabbed the mouse is still down (PlayerModule::grabClickHeld).
+bool DestructionDemoModule::grabClick(const char* action) const {
+    if (!m_player || !m_player->grabClickHeld() || !m_input) return false;
+    const kke::InputMap& m = m_input->map(0);
+    for (size_t i : m.bindingsFor(action)) {
+        const kke::InputSource& src = m.bindings()[i].source;
+        if (src.kind == kke::SourceKind::MouseButton && src.code == SDL_BUTTON_LEFT) return true;
+    }
+    return false;
+}
+
+bool DestructionDemoModule::pressed(const char* action) const {
+    if (m_controls) {
+        // The click that grabs the mouse is not a shot.
+        if (grabClick(action)) return false;
+        return m_controls->pressed(action);
+    }
+    return m_input && m_input->map(0).pressed(action);
+}
+
+bool DestructionDemoModule::held(const char* action) const {
+    if (m_controls) {
+        if (grabClick(action)) return false;
+        return m_controls->held(action);
+    }
+    return m_input && m_input->map(0).held(action);
 }
 
 void DestructionDemoModule::clearScene() {
@@ -354,6 +396,11 @@ void DestructionDemoModule::addCrates(const glm::vec3& at, int count) {
 
 void DestructionDemoModule::loadScene(int scene) {
     clearScene();
+    // A rebuild (or another scene) starts on foot, out of the crane's cab.
+    if (m_inCrane) {
+        m_inCrane = false;
+        if (m_player) m_player->setControlsTaken(false);
+    }
     m_scene = std::clamp(scene, 0, int(kSceneCount) - 1);
     // Everything stands in front of where the player starts (0, 0, 6), looking down -z.
     if (m_scene == kWalls) {
@@ -713,12 +760,14 @@ void DestructionDemoModule::updateCrane(float dt) {
     if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
     kke::RigidWorld& w = m_rigid->world();
     if (m_input) {
-        const kke::InputMap& m = m_input->map(0);
-        const float turn = (m.held("destruct.craneLeft") ? 1.0f : 0.0f) - (m.held("destruct.craneRight") ? 1.0f : 0.0f);
+        // In the cab (interact): the walking stick drives the crane, R2 / L2
+        // (left / right mouse) let the ball down and pull it up.
+        const glm::vec2 stick = m_inCrane ? m_input->map(0).axis2("move") : glm::vec2(0.0f);
+        const float turn = -stick.x;
         m_crane.yaw += turn * m_craneTurn * dt;
-        const float out = (m.held("destruct.craneOut") ? 1.0f : 0.0f) - (m.held("destruct.craneIn") ? 1.0f : 0.0f);
+        const float out = stick.y;
         m_crane.reach = std::clamp(m_crane.reach + out * 2.5f * dt, 4.0f, 18.0f);
-        const float down = (m.held("destruct.ropeDown") ? 1.0f : 0.0f) - (m.held("destruct.ropeUp") ? 1.0f : 0.0f);
+        const float down = m_inCrane ? (held("fire") ? 1.0f : 0.0f) - (held("aim") ? 1.0f : 0.0f) : 0.0f;
         if (down != 0.0f) {
             // A new rope length: the joint again, longer or shorter.
             const float len = std::clamp(m_crane.ropeLength + down * 2.0f * dt, 3.0f, m_crane.height - 1.0f);
@@ -791,21 +840,21 @@ void DestructionDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Destruction");
-    s.hint("Left mouse: throw or fire. 1 ball, 2 pistol, 3 rifle, 4 jackhammer, 5 .50, 6 grenade, 7 C4 (G sets it off). R rebuilds.", "RB: throw or fire. D-pad, sticks, back: tools. X rebuilds.");
+    s.note("The bar at the bottom says what every button does with the tool in your hands.");
     s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
-    s.text("C4: fire sticks a charge where you look (up to 4), G sets them off.").showIf([this] { return m_tool == kC4; });
-    s.text("Crane: J/L turn, I/K trolley out/in, U/O rope up/down (pad: d-pad, Y, LB).").showIf([this] { return m_scene == kCrane; });
+    s.text("C4: {fire} sticks a charge where you look (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
+    s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
     s.slider("Wrecking ball", &m_craneBallMass, 500.0f, 6000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 100.0f).showIf([this] { return m_scene == kCrane; });
     s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
-    s.text("Jackhammer: hold the fire button and look at the street (within 2.5 m).").showIf([this] { return m_scene == kStreet; });
+    s.text("Jackhammer: hold {fire} and look at the street (within 2.5 m).").showIf([this] { return m_scene == kStreet; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
-    s.button("Launch the car (fire button)", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
+    s.button("Launch the car", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
     s.slider("Car speed", &m_carSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_scene == kCar; });
     s.slider("Car mass", &m_carMass, 600.0f, 3000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 50.0f).showIf([this] { return m_scene == kCar; });
     s.slider("How much it crumples", &m_carSoftness, 0.0f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_scene == kCar; });
-    s.button("Set the charges off (G, pad Y)", [this] { detonate(); }).showIf([this] { return m_scene == kImplode; });
+    s.button("Set the charges off", [this] { detonate(); }).showIf([this] { return m_scene == kImplode; });
     s.slider("Charge power", &m_chargePower, 0.2f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_scene == kImplode; });
     s.slider("Outside columns after the core", &m_outerDelay, 0.0f, 1.5f, "%.2f s", [this] { loadScene(m_scene); }, 0.05f).showIf([this] { return m_scene == kImplode; });
     s.slider("Floors with charges", &m_chargedFloors, 1, 3, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kImplode; });
@@ -1377,28 +1426,30 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     kke::Stopwatch sw;
     const float dt = std::min(ctx.dt, 0.05f);
     if (m_input) {
-        const kke::InputMap& m = m_input->map(0);
-        if (m_scene != kCrane) { // there the d-pad drives the crane
-            if (m.pressed("destruct.ball")) m_tool = kBall;
-            if (m.pressed("destruct.pistol")) m_tool = kPistol;
-            if (m.pressed("destruct.rifle")) m_tool = kRifle;
-            if (m.pressed("destruct.hammer")) m_tool = kJackhammer;
+        // Tools and scenes follow the d-pad, the number keys, LB/RB and Tab
+        // through kke::DemoControlsModule (defineInput).
+        if (m_scene == kCrane && pressed("interact")) {
+            m_inCrane = !m_inCrane;
+            if (m_player) m_player->setControlsTaken(m_inCrane);
         }
-        if (m.pressed("destruct.fifty")) m_tool = kFifty;
-        if (m.pressed("destruct.grenade")) m_tool = kGrenade;
-        if (m.pressed("destruct.c4")) m_tool = kC4;
-        if (m_scene == kImplode && m.pressed("destruct.detonate")) detonate();
-        if (m.pressed("destruct.detonate")) breach();
-        if (m.pressed("destruct.reset")) loadScene(m_scene);
+        if (m_scene != kCrane && m_inCrane) {
+            m_inCrane = false;
+            if (m_player) m_player->setControlsTaken(false);
+        }
+        if (m_scene == kImplode && pressed(kke::demo_controls::kUse)) detonate();
+        if (pressed(kke::demo_controls::kUse)) breach();
+        if (pressed(kke::demo_controls::kReset)) loadScene(m_scene);
         m_cooldown -= dt;
-        if (m_scene == kCar) {
-            if (m.pressed("destruct.fire")) launchCar();
+        if (m_inCrane) {
+            // the crane has the triggers (updateCrane)
+        } else if (m_scene == kCar) {
+            if (pressed("fire")) launchCar();
         } else if (m_tool == kJackhammer) {
-            if (m.held("destruct.fire")) jackhammer(dt);
-        } else {
-            const bool once = m_tool == kBall || m_tool == kGrenade || m_tool == kC4 || m_tool == kFifty;
-            const bool wantsFire = once ? m.pressed("destruct.fire") : m.held("destruct.fire");
-            if (wantsFire && m_cooldown <= 0.0f) fire();
+            if (held("fire")) jackhammer(dt);
+        } else if (pressed("fire") && m_cooldown <= 0.0f) {
+            // One press, one shot, for every tool (Kees 2026-11-13: "click to
+            // shoot, not let it shoot automatically").
+            fire();
         }
     }
     // KKE_DESTRUCT_VIEW="x,y,z,tx,ty,tz": the camera fixed there, looking

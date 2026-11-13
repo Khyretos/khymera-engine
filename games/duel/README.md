@@ -73,7 +73,7 @@ Notes from the code:
 - The fight starts from `InputModule::defineCharacterActions`, then clears
   the bindings of the actions a boxer does not use (jump, sprint, fire,
   look and so on), including `voice.talk`, since the duel has no voice
-  chat. `audio.ping` (Q, D-pad down) keeps its engine default and plays
+  chat. `audio.ping` (Ctrl+Q) keeps its engine default and plays
   the AudioModule's accessibility ping.
 - During the between-rounds pause only player 1's `duel.again` skips the
   wait; at the end of the match either player's does.

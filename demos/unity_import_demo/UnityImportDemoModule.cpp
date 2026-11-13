@@ -8,6 +8,8 @@
 #include "kke/AnimPlayer.h"
 #include "kke/Mesh.h"
 #include "kke/ModelAsset.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -561,45 +563,58 @@ void UnityImportDemoModule::defineInput() {
     if (!in) return;
     using IM = kke::InputModule;
     kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, int pad) {
+    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // the place, the d-pad or Q the clip, model, animal or effect, X / F
+    // the next file or pack, R2 / a left click plays it again, Y / E the
+    // file tree, V / a right-stick click the drone camera.
+    kke::demo_controls::define(m);
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (c) {
+        c->scenes(std::vector<std::string>(kAreaNames, kAreaNames + kAreas), [this] { return static_cast<int>(m_area); },
+                  [this](int i) { goTo(static_cast<Area>(i)); });
+        c->relabel(kke::demo_controls::kSceneNext, "Next place");
+        c->relabel(kke::demo_controls::kScenePrev, "Previous place");
+        c->relabel(kke::demo_controls::kItemNext, "Next clip, model, animal or effect");
+        c->relabel(kke::demo_controls::kItemPrev, "Previous clip, model, animal or effect");
+        c->relabel(kke::demo_controls::kUse, "Next file or pack");
+        c->relabel("fire", "Play it again");
+        c->relabel("interact", "Browse files (tree)");
+        c->relabel("camera.toggle", "Drone camera on or off");
+        const auto orbit = [this] { return !m_drone; };
+        c->prompt(kke::demo_controls::kItemNext, "next", [this] { return !m_drone && m_area != Area::Models; });
+        c->prompt(kke::demo_controls::kItemNext, "next model", [this] { return !m_drone && m_area == Area::Models; });
+        c->prompt(kke::demo_controls::kUse, "next file or pack", [this] { return !m_drone && m_area != Area::Wildlife; });
+        c->prompt("fire", "play it again", [this] { return !m_drone && m_area != Area::Models; });
+        c->prompt("interact", "file tree");
+        c->prompt("camera.toggle", "drone camera", orbit);
+        c->prompt("move", "fly", [this] { return m_drone; });
+        c->prompt("drone.up", "up", [this] { return m_drone; });
+        c->prompt("drone.down", "down", [this] { return m_drone; });
+        c->prompt("camera.toggle", "back to orbit", [this] { return m_drone; });
+        // The drone climbs and sinks on the buttons the orbit camera's actions use: never both at once.
+        c->allowShared("drone.up", "jump");
+        c->allowShared("drone.up", "fire");
+        c->allowShared("drone.down", "aim");
+        c->allowShared("drone.down", "audio.ping"); // Ctrl+Q pings; Ctrl alone flies the drone down (only in the drone)
+    }
+    // What the shared layout has no button for: the previous file, the
+    // drone's height and speed.
+    auto action = [&](const char* id, const char* label, SDL_Scancode key) {
         m.defineAction({ id, label, "Unity import" });
         m.addBinding(IM::bind(id, IM::key(key)));
-        if (pad >= 0) m.addBinding(IM::bind(id, IM::pad(static_cast<SDL_GamepadButton>(pad))));
     };
-    action("unity.area", "Next place", SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_NORTH);
-    action("unity.next", "Next clip, model, animal or effect", SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("unity.previous", "Previous clip, model, animal or effect", SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("unity.nextFile", "Next file or pack", SDL_SCANCODE_RIGHTBRACKET, -1);
-    action("unity.previousFile", "Previous file or pack", SDL_SCANCODE_LEFTBRACKET, -1);
-    action("unity.play", "Play again", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("unity.animations", "Go to Animations", SDL_SCANCODE_1, -1);
-    action("unity.models", "Go to Models", SDL_SCANCODE_2, -1);
-    action("unity.wildlife", "Go to Wildlife", SDL_SCANCODE_3, -1);
-    action("unity.effects", "Go to Effects", SDL_SCANCODE_4, -1);
-    action("unity.browse", "Browse files (tree)", SDL_SCANCODE_B, SDL_GAMEPAD_BUTTON_BACK);
-    action("unity.drone", "Drone camera on or off", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_LEFT_STICK);
-    // The drone: WASD or the left stick, Q/E or the triggers, look with a
-    // mouse drag or the right stick, Shift or the right stick's press for speed.
-    auto axis = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadAxis padAxis, int8_t half) {
+    action("unity.previousFile", "Previous file or pack", SDL_SCANCODE_LEFTBRACKET);
+    action("drone.faster", "Drone faster", SDL_SCANCODE_EQUALS);
+    action("drone.slower", "Drone slower", SDL_SCANCODE_MINUS);
+    auto axis = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadAxis padAxis) {
         kke::ActionDef def{ id, label, "Drone camera" };
         def.type = kke::ActionType::Axis1D;
         m.defineAction(def);
-        if (key != SDL_SCANCODE_UNKNOWN) m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::padAxis(padAxis, half)));
+        m.addBinding(IM::bind(id, IM::key(key), kke::Trigger::Continuous));
+        m.addBinding(IM::bind(id, IM::padAxis(padAxis, 0), kke::Trigger::Continuous));
     };
-    axis("drone.forward", "Fly forward", SDL_SCANCODE_W, SDL_GAMEPAD_AXIS_LEFTY, -1);
-    axis("drone.back", "Fly back", SDL_SCANCODE_S, SDL_GAMEPAD_AXIS_LEFTY, 1);
-    axis("drone.left", "Fly left", SDL_SCANCODE_A, SDL_GAMEPAD_AXIS_LEFTX, -1);
-    axis("drone.right", "Fly right", SDL_SCANCODE_D, SDL_GAMEPAD_AXIS_LEFTX, 1);
-    axis("drone.up", "Fly up", SDL_SCANCODE_E, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
-    axis("drone.down", "Fly down", SDL_SCANCODE_Q, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
-    axis("drone.lookLeft", "Look left", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTX, -1);
-    axis("drone.lookRight", "Look right", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTX, 1);
-    axis("drone.lookUp", "Look up", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTY, -1);
-    axis("drone.lookDown", "Look down", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_AXIS_RIGHTY, 1);
-    action("drone.fast", "Fly fast", SDL_SCANCODE_LSHIFT, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
-    action("drone.faster", "Drone faster", SDL_SCANCODE_EQUALS, -1);
-    action("drone.slower", "Drone slower", SDL_SCANCODE_MINUS, -1);
+    axis("drone.up", "Drone: up", SDL_SCANCODE_SPACE, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    axis("drone.down", "Drone: down", SDL_SCANCODE_LCTRL, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
     in->commitDefaults();
 }
 
@@ -607,19 +622,19 @@ void UnityImportDemoModule::readInput() {
     auto* in = m_app->getModule<kke::InputModule>();
     if (!in) return;
     const kke::InputMap& m = in->map(0);
-    if (m.pressed("unity.browse")) setBrowserOpen(!m_browserOpen);
-    if (m.pressed("unity.drone")) setDrone(!m_drone);
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    auto pressed = [&](const char* a) { return c ? c->pressed(a) : m.pressed(a); };
+    // While the browser's search box has the keyboard, keys are for typing
+    // (E must not close the browser, = and - not change the drone's speed).
+    if (m_browserOpen && ImGui::GetIO().WantTextInput) return;
+    if (pressed("interact")) setBrowserOpen(!m_browserOpen);
+    if (pressed("camera.toggle")) setDrone(!m_drone);
     if (m.pressed("drone.faster")) m_droneSpeed = std::min(80.0f, m_droneSpeed * 1.5f);
     if (m.pressed("drone.slower")) m_droneSpeed = std::max(1.0f, m_droneSpeed / 1.5f);
-    // While the browser's search box has the keyboard, keys are for typing.
-    if (m_browserOpen && ImGui::GetIO().WantTextInput) return;
-    if (m.pressed("unity.area")) goTo(static_cast<Area>((static_cast<int>(m_area) + 1) % kAreas));
-    for (int i = 0; i < kAreas; ++i) {
-        static const char* const ids[kAreas] = { "unity.animations", "unity.models", "unity.wildlife", "unity.effects" };
-        if (m.pressed(ids[i])) goTo(static_cast<Area>(i));
-    }
-    const int step = m.pressed("unity.next") ? 1 : m.pressed("unity.previous") ? -1 : 0;
-    const int fileStep = m.pressed("unity.nextFile") ? 1 : m.pressed("unity.previousFile") ? -1 : 0;
+    // While the drone flies, the sticks and triggers are its.
+    if (m_drone) return;
+    const int step = pressed(kke::demo_controls::kItemNext) ? 1 : pressed(kke::demo_controls::kItemPrev) ? -1 : 0;
+    const int fileStep = pressed(kke::demo_controls::kUse) ? 1 : m.pressed("unity.previousFile") ? -1 : 0;
     auto wrap = [](int v, int n) { return n <= 0 ? 0 : ((v % n) + n) % n; };
     switch (m_area) {
     case Area::Animations:
@@ -632,7 +647,7 @@ void UnityImportDemoModule::readInput() {
             m_animFile = wrap(m_animFile + fileStep, static_cast<int>(files.size()));
             loadAnimFile();
         }
-        if (m.pressed("unity.play")) playAnimClip();
+        if (pressed("fire")) playAnimClip();
         break;
     case Area::Models:
         if (step != 0 && !m_modelPacks.empty()) {
@@ -651,7 +666,7 @@ void UnityImportDemoModule::readInput() {
             m_focusClip = 0;
             focusAnimal();
         }
-        if (m.pressed("unity.play") && m_focus >= 0) focusAnimal();
+        if (pressed("fire") && m_focus >= 0) focusAnimal();
         break;
     case Area::Effects:
         if (step != 0 && !m_effectPacks.empty()) {
@@ -662,7 +677,7 @@ void UnityImportDemoModule::readInput() {
             m_effectPack = wrap(m_effectPack + fileStep, static_cast<int>(m_effectPacks.size()));
             pickEffectPack();
         }
-        if (m.pressed("unity.play")) playEffect();
+        if (pressed("fire")) playEffect();
         break;
     }
 }
@@ -671,23 +686,23 @@ void UnityImportDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Unity import");
-    s.text("{unity.area} next place  {unity.previous} {unity.next} next item  {unity.previousFile} {unity.nextFile} next file or pack  {unity.play} play again");
+    s.text("{scene.next} next place  {item.prev} {item.next} next item  {unity.previousFile} {use} next file or pack  {fire} play again");
     s.choice("Place", &m_areaChoice, std::vector<std::string>(kAreaNames, kAreaNames + kAreas), [this] { goTo(static_cast<Area>(m_areaChoice)); });
-    s.button("Browse files as a tree (B)", [this] { setBrowserOpen(!m_browserOpen); });
+    s.button("Browse files as a tree", [this] { setBrowserOpen(!m_browserOpen); });
     // ---- The camera, always said: which one and how to move it.
     s.text([this] {
         if (m_drone) {
             char buf[320];
             std::snprintf(buf, sizeof(buf),
-                          "Camera: DRONE at %.0f m/s (C = back to orbit). WASD or the left stick fly, E/Q or the triggers up and down, drag the mouse "
-                          "or the right stick to look, hold Shift for 4x, + / - or the wheel for speed.",
+                          "Camera: DRONE at %.0f m/s (V or a right-stick click = back to orbit). WASD or the left stick fly, Space/Ctrl or the "
+                          "triggers up and down, drag the mouse or the right stick to look, hold Shift for 4x, + / - or the wheel for speed.",
                           static_cast<double>(m_droneSpeed));
             return std::string(buf);
         }
-        return std::string("Camera: ORBIT (C = drone, to fly anywhere). Drag the mouse to turn round, the wheel to zoom; in Wildlife it "
-                           "follows the animal picked.");
+        return std::string("Camera: ORBIT (V or a right-stick click = drone, to fly anywhere). WASD or the left stick move, a right-drag "
+                           "or the right stick turns round, the wheel zooms; in Wildlife it follows the animal picked.");
     });
-    s.button("Drone camera on or off (C)", [this] { setDrone(!m_drone); });
+    s.button("Drone camera on or off", [this] { setDrone(!m_drone); });
     s.slider("Drone speed", &m_droneSpeed, 1.0f, 80.0f, "%.0f m/s", nullptr, 1.0f);
     s.text([this] { return m_status; });
     s.note("Kees's Unity Asset Store packs, read by the engine itself: models and clips straight from the FBX files, clip splits and "
@@ -2010,12 +2025,15 @@ void UnityImportDemoModule::flyDrone(float dt) {
     bool fast = false;
     if (in) {
         const kke::InputMap& m = in->map(0);
-        move.z = m.axis("drone.forward") - m.axis("drone.back");
-        move.x = m.axis("drone.right") - m.axis("drone.left");
+        // The shared walk, camera and sprint actions (kke/DemoControls.h); up and down are the drone's own.
+        const glm::vec2 walk = m.axis2("move");
+        move.z = walk.y;
+        move.x = walk.x;
         move.y = m.axis("drone.up") - m.axis("drone.down");
-        look -= (m.axis("drone.lookRight") - m.axis("drone.lookLeft")) * 2.2f * dt;
-        lookUp += (m.axis("drone.lookUp") - m.axis("drone.lookDown")) * 1.6f * dt;
-        fast = m.held("drone.fast");
+        const glm::vec2 turn = m.axis2("look.rate");
+        look -= turn.x * 2.2f * dt;
+        lookUp += turn.y * 1.6f * dt;
+        fast = m.held("sprint");
     }
     if (!uiMouse && mouse.scrollDelta != 0.0f) m_droneSpeed = std::clamp(m_droneSpeed * std::pow(1.15f, mouse.scrollDelta), 1.0f, 80.0f);
     m_droneYaw += look;

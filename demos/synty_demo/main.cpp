@@ -3,6 +3,7 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -36,6 +37,8 @@ int main() {
         // Controls are actions (keyboard, mouse or controller, rebindable);
         // the demo's panel is RmlUi (kke::DemoPanelModule).
         app.addModule<kke::InputModule>("synty_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Characters", "Synty characters walking around");
@@ -43,7 +46,7 @@ int main() {
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::vector<kke::Module*> panels;
         auto& camera = app.addModule<kke::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.35f, /*yaw=*/2.85f, glm::vec3(0.0f, 0.9f, -1.5f));
-        camera.setPadControls(true); // right stick turns, d-pad zooms
+        // camera: WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule).
         panels.push_back(&camera);
         app.addModule<kke::ModelModule>();
 #if KKE_ENABLE_FEMFX

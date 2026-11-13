@@ -19,7 +19,6 @@ public:
     bool drawsOnGlTier() const override { return true; } // draws nothing itself
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
-    void update(const kke::UpdateContext& ctx) override;
 
 private:
     void applyMaterial();

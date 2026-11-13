@@ -150,6 +150,13 @@ public:
     glm::vec2 axis2(const std::string& a) const { return state(a).value2; }
     // Forget edges and toggles (after a rebind, a context switch, focus loss).
     void resetStates();
+    // A Toggle binding of `action` lets go by itself once the 2D `axis`
+    // action has rested (length under 0.2) for `seconds`: a sprint started
+    // with a click of the left stick ends when the stick comes back to the
+    // middle, as in most third-person games, so the player never has to
+    // click again to walk. Held (Continuous) bindings, such as Shift, are
+    // not touched. defineCharacterActions sets it for sprint and move.
+    void setToggleRelease(const std::string& action, const std::string& axis, float seconds);
 
     // An on-screen button (a phone's tappable prompt) holding a Button
     // action down, besides its bindings. A press and release between two
@@ -189,6 +196,12 @@ public:
     int load(const nlohmann::json& j);
     // Snapshot of the current bindings as the defaults, and back.
     void storeDefaults() { m_defaults = m_bindings; }
+    // Only for actions with no defaults yet: the earlier ones keep theirs.
+    // For a second commit after the player's own bindings were loaded,
+    // which must not become the defaults Reset goes back to.
+    void storeNewDefaults();
+    // The default bindings of `action` (storeDefaults).
+    std::vector<Binding> defaultsFor(const std::string& action) const;
     void restoreDefaults(const std::string& action = {});
 
 private:
@@ -218,6 +231,10 @@ private:
     std::vector<std::string> m_disabledContexts;
     std::vector<uint32_t> m_devices;
     double m_lastUpdate = -1.0;
+    // armed: the axis has moved since the toggle went on (a click with the
+    // stick at rest, then a push, must not end the toggle at once).
+    struct ToggleRelease { std::string action, axis; float seconds = 0.3f; double restedFor = 0.0; bool armed = false; };
+    std::vector<ToggleRelease> m_toggleReleases;
     PlayerFeel m_feel;
     ActionState m_none;
 };

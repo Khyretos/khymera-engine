@@ -5,6 +5,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
@@ -17,6 +18,7 @@
 #include "FlyingModule.h"
 
 #include <iostream>
+#include <string>
 #include <string_view>
 
 int main() {
@@ -28,6 +30,24 @@ int main() {
 
         app.addModule<kke::SettingsModule>("settings.json");
         app.addModule<kke::InputModule>("flying_input.json");
+        // A plane keeps the flight layout (left stick flies, the triggers are
+        // the throttle, like flight games); the HUD line shows its buttons,
+        // so the shared bar stays off. It still writes the controls report
+        // and audits clashes (tools/ci/check_demo_controls.sh).
+        auto& controls = app.addModule<kke::DemoControlsModule>(kke::DemoControlsModule::Layout::Own);
+        controls.setBar(kke::DemoControlsModule::Bar::Hidden);
+        // One button, a different job per mode or screen: A / Space / the
+        // left button smoke in a race and fire in a dogfight, A or Enter fly
+        // again on the results, View pauses in flight and goes to the start
+        // menu on the results. The pause menu's and the stick's menu
+        // actions are read only while that menu is open.
+        for (const char* pair : { "fly.*|pause.*", "stick.look|stick.*", "fly.smoke|fly.fire", "fly.smoke|fly.again", "fly.fire|fly.again", "fly.pause|fly.menu",
+                                  "stick.smoke|stick.fire", "stick.smoke|stick.again", "stick.fire|stick.again", "stick.smoke|stick.accept",
+                                  "stick.fire|stick.accept", "stick.again|stick.accept", "stick.camera|stick.back" }) {
+            const std::string_view p(pair);
+            const size_t bar = p.find('|');
+            controls.allowShared(std::string(p.substr(0, bar)), std::string(p.substr(bar + 1)));
+        }
         app.addModule<kke::ModelModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).

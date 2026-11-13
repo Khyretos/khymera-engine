@@ -5,6 +5,8 @@
 #include "kke/Log.h"
 #include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -253,7 +255,7 @@ void AudioDemoModule::buildWorld() {
         box({x - 1.3f, 0.0f, -8.3f}, {x + 1.3f, 3.0f, -8.0f}, Mat::Stone); // dead end behind you
         box({x - 1.3f, 3.0f, -8.3f}, {x + 1.3f, 3.3f, 6.0f}, Mat::Stone, false);
         station(Kind::Pings, "Navigation pings",
-                "Q (or the button) pings around you, clockwise from ahead: close walls ping high, open ways sound open. "
+                "A left click or R2 (Ctrl+Q, or the button) pings around you, clockwise from ahead: close walls ping high, open ways sound open. "
                 "Here: walls left and right, a dead end behind, a way out ahead and a side opening to the right.",
                 {x, kEar, -5.0f}, 9.0f, 0.0f);
     }
@@ -277,6 +279,9 @@ void AudioDemoModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_camera = app.getModule<kke::OrbitCameraModule>();
     m_camera->setDistanceLimits(2.0f, 60.0f);
+    // You listen from each station's ears: the stick turns your head, it
+    // does not walk the view away from them.
+    m_camera->setWalkMoves(false);
     m_audio->listenerOverride = [this] { return listener(); };
     buildWorld();
     m_tour = envOn("KKE_AUDIO_DEMO_TOUR");
@@ -462,7 +467,6 @@ void AudioDemoModule::logMeasured(const Station& s, const Measured& m) const {
 
 void AudioDemoModule::update(const kke::UpdateContext& ctx) {
     if (m_current < 0 || m_stations.empty()) return;
-    readInput();
     m_stationIndex = m_current;
     m_time += ctx.dt;
     tickStation(ctx.dt);
@@ -493,30 +497,20 @@ void AudioDemoModule::renderUi() {
 }
 
 void AudioDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Audio demo" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("audio.prev", "Previous station", SDL_SCANCODE_LEFTBRACKET, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("audio.next", "Next station", SDL_SCANCODE_RIGHTBRACKET, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("audio.again", "Start the station again", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_WEST);
-    action("audio.ping", "Ping (the Pings station)", SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_SOUTH);
-    in->commitDefaults();
-}
-
-void AudioDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in || m_current < 0) return;
-    const kke::InputMap& m = in->map(0);
-    if (m.pressed("audio.prev")) enter(m_current - 1);
-    if (m.pressed("audio.next")) enter(m_current + 1);
-    if (m.pressed("audio.again")) enter(m_current);
-    // audio.ping is AudioModule's own action: it pings on the press itself.
+    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // walk the stations, R starts one again, and on the Pings station R2 /
+    // a left click pings (Ctrl+Q does it anywhere, as in every game).
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    std::vector<std::string> titles;
+    for (const Station& st : m_stations) titles.push_back(st.title);
+    c->scenes(titles, [this] { return std::max(m_current, 0); }, [this](int i) { enter(i); });
+    c->relabel(kke::demo_controls::kSceneNext, "Next station");
+    c->relabel(kke::demo_controls::kScenePrev, "Previous station");
+    c->relabel(kke::demo_controls::kReset, "Start the station again");
+    auto pings = [this] { return m_current >= 0 && m_stations[size_t(m_current)].kind == Kind::Pings; };
+    c->onPress("fire", "ping", [this] { m_audio->ping(); }, pings);
+    c->onPress(kke::demo_controls::kReset, "start the station again", [this] { enter(m_current); });
 }
 
 // The demo's panel (RmlUi, kke::DemoPanelModule): View on a controller or
@@ -525,8 +519,8 @@ void AudioDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Audio demo");
-    s.hint("{audio.prev} {audio.next} station  {audio.again} again  left-drag turns your head, the wheel zooms",
-           "{audio.prev} {audio.next} station  {audio.again} again  {camera.orbit} turn your head  {camera.zoom} zoom");
+    s.hint("{scene.prev} {scene.next} station  {reset} again  right-drag turns your head, the wheel zooms",
+           "{scene.prev} {scene.next} station  {reset} again  {look.rate} turn your head  {camera.closer} zoom");
     std::vector<std::string> titles;
     titles.reserve(m_stations.size());
     for (const Station& st : m_stations) titles.push_back(st.title);
@@ -537,7 +531,7 @@ void AudioDemoModule::buildPanel() {
     s.text([this] { return m_current < 0 ? std::string() : "Listen for: " + m_stations[size_t(m_current)].listenFor; });
     auto pings = [this] { return m_current >= 0 && m_stations[size_t(m_current)].kind == Kind::Pings; };
     s.button("Ping now", [this] { m_audio->ping(); }).showIf(pings);
-    s.text("{audio.ping} ping").showIf(pings);
+    s.text("{fire} ping").showIf(pings);
     s.text([this] {
         if (m_current < 0) return std::string();
         std::string out;

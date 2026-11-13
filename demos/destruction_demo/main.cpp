@@ -5,6 +5,7 @@
 // holds the scenes and the tools, the yard is scripts/game.lua.
 #include "kke/Application.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -35,6 +36,7 @@ int main() {
 
         app.addModule<kke::SettingsModule>("settings.json"); // graphics, audio, accessibility
         app.addModule<kke::InputModule>("destruction_demo_input.json");       // rebindable controls
+        app.addModule<kke::DemoControlsModule>();             // the controls every demo shares, and the bar that shows them
         app.addModule<kke::RigidBodyModule>();                // Jolt physics
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)

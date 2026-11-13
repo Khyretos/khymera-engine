@@ -44,35 +44,29 @@ default): the ground and the ragdolls are Jolt bodies.
 
 ## Controls
 
-The mouse and the keys 0 to 3 are read as raw SDL events in
-`ProceduralDemoModule::onEvent`. Everything else is an action from
-`ProceduralDemoModule::defineInput` (player 1, the "Creatures" group, the
-default `game` context) or from the orbit camera, so it works on a
-controller and can be rebound; rebindings are saved to
-`procedural_demo_input.json`.
-
 A controller has no cursor, so it aims with the middle of the screen: the
 panel draws a small crosshair there (`setPadCrosshair(true)` in
 [main.cpp](main.cpp)) while you use a pad and the panel is not Active.
 The pad buttons do exactly what a click at the crosshair would.
 
-| Action | Keyboard and mouse | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Call everyone to a flag (`proc.call`) | left click the ground | A (south): a flag at the crosshair |
-| Hit the dog or the person (they stagger) (`proc.hit`) | left click them | X (west), aimed at the crosshair |
-| Hard hit (they fall, then get up) (`proc.hard`) | Shift + left click them | Y (north), aimed at the crosshair |
-| Scare a bug (it runs off) | left click it | X or Y at the crosshair |
-| Tour: next / previous station (`proc.next`, `proc.prev`) | N / B | d-pad right / left |
-| Tour: hide or show the card (`proc.guide`) | H | click the left stick |
-| Dog: next gait (`proc.gait`: auto, walk, trot, gallop) | G | RB (right shoulder) |
-| Dog: auto / walk / trot / gallop | 0 / 1 / 2 / 3 | the panel's "Dog gait" row |
-| Orbit the camera (`camera.orbit`) | right drag | right stick |
-| Pan the camera (`camera.pan`) | middle drag | left stick |
-| Zoom (`camera.zoom`) | mouse wheel | d-pad up (closer) / down (further) |
-| Move the camera target | WASD (Q / E down / up, Shift faster) | the left stick (above) |
-| Settings panel (`panel.toggle`) | F3 or Esc, or click it | View (Back) |
-| Engine developer panels (ImGui) | F1, developer builds only | none (developer tools) |
-| Quit | the panel's Quit row (Esc opens the panel) | the panel's Quit row |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Tour: next / back | Tab / ` (left of 1) | RB / LB |
+| Dog gait | X or Q / Z, keys 1-9 | d-pad right / left |
+| Call to it, or hit what is there (at the mouse; on a controller at the middle of the screen) | left click | R2 |
+| Hit it hard | F | X |
+| Call everyone there | E | Y (a quick press) |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [ProceduralDemoModule.cpp](ProceduralDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -81,11 +75,6 @@ Notes from the code:
   so X or Y with nothing under the crosshair also plants the flag.
 - A left click on the panel does not reach the scene: `onEvent` returns
   when `m_app->uiCapturesMouse()` (or ImGui wants the mouse).
-- The camera is `OrbitCameraModule` in `Editor` controls (left click is
-  free for the demo), with `setPadControls(true)` (right stick turns,
-  d-pad zooms) and `setPadPan(true)` (the left stick moves the point it
-  looks at across the ground). `KKE_PROC_FOCUS` sets the target every
-  frame, which overrides panning.
 - Button names are positions: on a PlayStation pad A is Cross, X is
   Square, Y is Triangle.
 

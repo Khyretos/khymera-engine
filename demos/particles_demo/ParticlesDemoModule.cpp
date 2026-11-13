@@ -3,6 +3,8 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Mesh.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
@@ -123,7 +125,6 @@ void ParticlesDemoModule::restart() {
 }
 
 void ParticlesDemoModule::update(const kke::UpdateContext& ctx) {
-    readInput();
     m_clock += ctx.dt;
     // Bursts again every few seconds (streams are still running).
     if (m_repeat && m_clock >= m_every) {
@@ -145,43 +146,24 @@ void ParticlesDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) { m_
 void ParticlesDemoModule::renderTranslucent(const kke::RenderContext& ctx) { m_fx->draw(ctx); }
 
 void ParticlesDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Particles" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("particles.play", "Play it again", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("particles.next", "Next effect", SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("particles.previous", "Previous effect", SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("particles.all", "All at once", SDL_SCANCODE_A, SDL_GAMEPAD_BUTTON_NORTH);
-    in->commitDefaults();
-}
-
-void ParticlesDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in || m_names.empty()) return;
-    const kke::InputMap& m = in->map(0);
-    const int n = static_cast<int>(m_names.size());
-    if (m.pressed("particles.play")) {
+    // The controls every demo shares (kke/DemoControls.h): the d-pad, Q or
+    // the number keys pick the effect, R2 / a left click plays it again.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c || m_names.empty()) return;
+    c->items("Effect", m_names, [this] { return m_current; }, [this](int i) {
+        m_current = i;
+        restart();
+    });
+    c->onPress("fire", "play it again", [this] {
         if (m_all) restart();
         else playOne(static_cast<size_t>(m_current), m_stones.empty() ? glm::vec3(0.0f) : m_stones[0]);
-    }
-    if (m.pressed("particles.next")) {
-        m_current = (m_current + 1) % n;
-        restart();
-    }
-    if (m.pressed("particles.previous")) {
-        m_current = (m_current + n - 1) % n;
-        restart();
-    }
-    if (m.pressed("particles.all")) {
+    });
+    c->onPress(kke::demo_controls::kUse, "all at once / one at a time", [this] {
         m_all = !m_all;
         restart();
-    }
+    });
+    c->relabel("fire", "Play the effect again");
+    c->relabel(kke::demo_controls::kUse, "All effects at once / one at a time");
 }
 
 // The settings (RmlUi, kke::DemoPanelModule): a controller opens them with
@@ -190,7 +172,7 @@ void ParticlesDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Particles");
-    s.text("{particles.previous} {particles.next} effect  {particles.play} play again  {particles.all} all at once");
+    s.text("{item.prev} {item.next} effect  {fire} play again  {use} all at once");
     s.choice("Effect", &m_current, m_names, [this] { restart(); });
     s.text([this] { return m_names.empty() ? std::string() : m_library->description(m_names[static_cast<size_t>(m_current)]); });
     s.toggle("All at once", &m_all, [this] { restart(); });

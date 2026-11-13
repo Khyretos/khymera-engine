@@ -3,6 +3,7 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -21,13 +22,14 @@ int main() {
         // Controls are actions (keyboard or controller, rebindable); the
         // settings panel is RmlUi (kke::DemoPanelModule).
         app.addModule<kke::InputModule>("melt_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Melt", "Heat things until they flow");
         // Plays the mood's ambience loop (the mood names it; BUG-079).
         app.addModule<kke::AudioModule>().setUiVisible(false);
-        app.addModule<kke::OrbitCameraModule>(/*distance=*/2.8f, /*pitch=*/-0.35f, /*yaw=*/0.6f, glm::vec3(0.0f, 0.45f, 0.0f))
-            .setPadControls(true); // right stick turns, d-pad zooms
+        app.addModule<kke::OrbitCameraModule>(/*distance=*/2.8f, /*pitch=*/-0.35f, /*yaw=*/0.6f, glm::vec3(0.0f, 0.45f, 0.0f)); // WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule)
         app.addModule<kke_melt::MeltDemoModule>();
         app.addModule<kke::DemoPanelModule>("Melt");
         app.addModule<kke::DebugControlModule>().setUiVisible(false);

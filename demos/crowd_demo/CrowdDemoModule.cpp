@@ -12,7 +12,9 @@
 #include "kke/SceneLoader.h"
 #include "kke/ScriptClock.h"
 #include "kke/TaskPool.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/ScriptTerrain.h"
@@ -956,6 +958,14 @@ void CrowdDemoModule::init(kke::Application& app) {
     setScene(m_scene);
     if (m_view == View::Free && m_orbit) m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor); // KKE_CROWD_VIEW=free
     buildPanel();
+    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // switch town and plane, the d-pad or the number keys pick the camera.
+    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)" },
+                 [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
+        c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
+    }
 }
 
 void CrowdDemoModule::shutdown() {
@@ -1009,6 +1019,13 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
         m_app->debugUi().setFpsCounter(m_fpsMode);
     }
     if (m_frameNo++ == m_switchAt) setScene(m_scene == Scene::Town ? Scene::Plane : Scene::Town);
+    // A player who walks or turns takes the camera: the flights and the
+    // fixed views hand over to the free camera from where they are.
+    if (m_view != View::Free && m_orbit)
+        if (auto* in = m_app->getModule<kke::InputModule>()) {
+            const kke::InputMap& m = in->map(0);
+            if (glm::length(m.axis2("move")) > 0.3f || glm::length(m.axis2("look.rate")) > 0.3f) setView(View::Free);
+        }
     applySky();
     applyClock();
     applyIsland();
@@ -1030,8 +1047,9 @@ void CrowdDemoModule::setView(View view) {
         const glm::vec3 f = d / dist;
         m_orbit->setView(c.target, dist, std::asin(std::clamp(f.y, -1.0f, 1.0f)), std::atan2(f.x, f.z));
     }
-    // Free flies like the editor's camera: WASD to move, Q/E down and up, Shift faster, right-drag to look,
-    // middle-drag to slide, the wheel to zoom.
+    // Free flies like the editor's camera with the shared demo controls: WASD or the left stick to move,
+    // Space / A up and C / B down, Shift faster, right-drag or the right stick to look, middle-drag to
+    // slide, the wheel to zoom.
     if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
     m_view = view;
     m_viewChoice = static_cast<int>(view);

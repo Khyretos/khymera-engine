@@ -3,6 +3,7 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -25,12 +26,14 @@ int main() {
         app.setMood("clear_day");
         app.camera().farPlane = 800.0f;
         app.addModule<kke::InputModule>("crowd_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Crowds", "A town of thousands, a plane of millions");
         // The free camera (Camera: Free): mouse or a controller's sticks.
         auto& orbit = app.addModule<kke::OrbitCameraModule>(/*distance=*/60.0f, /*pitch=*/-0.5f, /*yaw=*/0.6f, glm::vec3(0.0f, 0.0f, 0.0f));
-        orbit.setPadControls(true);
+        // orbit: WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule).
         orbit.setDistanceLimits(2.0f, 3000.0f);
         app.addModule<kke::ModelModule>();
         app.addModule<kke::BigCrowdModule>();

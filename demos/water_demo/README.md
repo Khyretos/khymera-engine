@@ -64,13 +64,24 @@ CPU, bodies in the water, the fastest particle, GPU steps and late ones (and in 
 
 Actions (rebindable in `water_demo_input.json`, keyboard or controller):
 
-| Action | Keyboard | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Make a wave | Space | A / Cross |
-| Drop a crate | C | B / Circle |
-| Drop a stone block | V | Right shoulder |
-| Reset (the dam breaks again) | R | X / Square |
-| Clear water / raw particles | L | Y / Triangle |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Water: clear water or particles | X or Q / Z, keys 1-9 | d-pad right / left |
+| Make a wave | left click | R2 |
+| Drop a crate | F | X |
+| Drop a stone block | E | Y (a quick press) |
+| The dam breaks again | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [WaterDemoModule.cpp](WaterDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The panel (F3, or a controller's View button) has the same buttons, the
 water's thickness (viscosity: 0 is water, 0.01 is syrup), how murky it is,

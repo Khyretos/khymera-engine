@@ -310,7 +310,43 @@ void InputMap::update(const InputState& state, double now) {
         s.heldFor = s.held ? (p.held ? p.heldFor + dt : 0.0) : 0.0;
         m_states[a] = s;
     }
+    // Toggles that let go once their axis rests (setToggleRelease): seen
+    // this update, so the action stops on the next one.
+    // It counts only once the axis has moved since the toggle went on, and
+    // "rest" is a stick let go (a slow walk is still moving).
+    for (ToggleRelease& t : m_toggleReleases) {
+        bool on = false;
+        for (size_t i = 0; i < n; ++i)
+            on = on || (m_bindings[i].action == t.action && m_bindings[i].trigger == Trigger::Toggle && m_runtime[i].toggled);
+        if (!on) {
+            t.armed = false;
+            t.restedFor = 0.0;
+            continue;
+        }
+        if (glm::length(this->state(t.axis).value2) >= 0.05f) {
+            t.armed = true;
+            t.restedFor = 0.0;
+            continue;
+        }
+        if (!t.armed) continue;
+        t.restedFor += dt;
+        if (t.restedFor < static_cast<double>(t.seconds)) continue;
+        for (size_t i = 0; i < n; ++i)
+            if (m_bindings[i].action == t.action && m_bindings[i].trigger == Trigger::Toggle) m_runtime[i].toggled = false;
+        t.armed = false;
+        t.restedFor = 0.0;
+    }
     m_lastUpdate = now;
+}
+
+void InputMap::setToggleRelease(const std::string& action, const std::string& axis, float seconds) {
+    for (ToggleRelease& t : m_toggleReleases)
+        if (t.action == action) {
+            t.axis = axis;
+            t.seconds = seconds;
+            return;
+        }
+    m_toggleReleases.push_back({ action, axis, seconds, 0.0, false });
 }
 
 void InputMap::setScreenButton(const std::string& action, bool down) {
@@ -332,6 +368,22 @@ const ActionState& InputMap::state(const std::string& action) const {
 void InputMap::resetStates() {
     for (Runtime& r : m_runtime) r = Runtime{};
     for (ActionState& s : m_states) s = ActionState{};
+}
+
+void InputMap::storeNewDefaults() {
+    std::vector<Binding> d = m_defaults;
+    for (const Binding& b : m_bindings) {
+        const bool known = std::any_of(m_defaults.begin(), m_defaults.end(), [&](const Binding& x) { return x.action == b.action; });
+        if (!known) d.push_back(b);
+    }
+    m_defaults = std::move(d);
+}
+
+std::vector<Binding> InputMap::defaultsFor(const std::string& action) const {
+    std::vector<Binding> out;
+    for (const Binding& b : m_defaults)
+        if (b.action == action) out.push_back(b);
+    return out;
 }
 
 void InputMap::restoreDefaults(const std::string& action) {

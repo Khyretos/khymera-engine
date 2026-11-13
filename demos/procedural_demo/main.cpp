@@ -4,6 +4,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -27,13 +28,15 @@ int main() {
         // the panel is RmlUi (kke::DemoPanelModule). A controller aims with
         // the crosshair: the left stick moves the view, the right one turns it.
         app.addModule<kke::InputModule>("procedural_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Procedural Animation", "Gaits, looking around, reaching and ragdolls");
         // Plays the mood's ambience loop (BUG-086).
         app.addModule<kke::AudioModule>().setUiVisible(false);
         auto& camera = app.addModule<kke::OrbitCameraModule>(6.5f, -0.4f, -0.6f, glm::vec3(0.5f, 0.3f, 0.0f));
-        camera.setPadControls(true);
+        // camera: WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule).
         camera.setPadPan(true);
         app.addModule<procedural_demo::ProceduralDemoModule>();
         auto& panel = app.addModule<kke::DemoPanelModule>("Procedural animation");

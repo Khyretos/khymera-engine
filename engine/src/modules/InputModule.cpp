@@ -169,6 +169,7 @@ void InputModule::defineCharacterActions(InputMap& m) {
     m.addBinding(bind("jump", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
     m.addBinding(bind("sprint", key(SDL_SCANCODE_LSHIFT), Trigger::Continuous));
     m.addBinding(bind("sprint", pad(SDL_GAMEPAD_BUTTON_LEFT_STICK), Trigger::Toggle));
+    m.setToggleRelease("sprint", "move", 0.3f); // a stick-click sprint ends when the stick comes back to the middle
     m.addBinding(bind("walk", key(SDL_SCANCODE_LALT), Trigger::Continuous));
     m.addBinding(bind("crouch", key(SDL_SCANCODE_C), Trigger::Toggle));
     m.addBinding(bind("crouch", pad(SDL_GAMEPAD_BUTTON_EAST), Trigger::Toggle));
@@ -183,7 +184,12 @@ void InputModule::defineCharacterActions(InputMap& m) {
     m.addBinding(bind("camera.toggle", key(SDL_SCANCODE_V)));
     m.addBinding(bind("camera.toggle", pad(SDL_GAMEPAD_BUTTON_RIGHT_STICK)));
     m.addBinding(bind("camera.zoom", { SourceKind::MouseWheel, 0, 0, 0 }, Trigger::Continuous));
-    m.addBinding(bind("audio.ping", key(SDL_SCANCODE_Q)));
+    // Ctrl+Q, not Q alone: a ping out of nowhere when a player reaches for
+    // a nearby key was a surprise (Kees 2026-11-13, task 118). Q picks the
+    // next item in games that have items (kke/DemoControls.h).
+    Binding ping = bind("audio.ping", key(SDL_SCANCODE_Q));
+    ping.modifiers.push_back(key(SDL_SCANCODE_LCTRL));
+    m.addBinding(ping);
     m.addBinding(bind("voice.talk", key(SDL_SCANCODE_B))); // held while down
 }
 
@@ -492,8 +498,10 @@ void InputModule::animateVirtualDevices(float t) {
 }
 
 void InputModule::commitDefaults() {
-    for (auto& m : m_maps) m->storeDefaults();
-    load();
+    // After the player's file was loaded the bindings of the actions
+    // committed before are theirs, not defaults: only new actions add.
+    for (auto& m : m_maps) m_userLoaded ? m->storeNewDefaults() : m->storeDefaults();
+    m_userLoaded = load() || m_userLoaded;
     m_touchActions = 0; // guess the touch layout again from the actions there are now
 }
 
@@ -678,6 +686,25 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
     }
 }
 
+namespace {
+// Files saved before version 2 have the ping on plain Q, where the shared
+// demo controls now put "next item" (task 131): it moves to Ctrl+Q, as
+// the new default has it. A game whose own default is plain Q keeps it.
+void migratePing(InputMap& m) {
+    auto plainQ = [](const Binding& b) { return b.source.kind == SourceKind::Key && b.source.code == SDL_SCANCODE_Q && b.modifiers.empty(); };
+    const std::vector<Binding> defaults = m.defaultsFor("audio.ping");
+    if (std::any_of(defaults.begin(), defaults.end(), plainQ)) return;
+    std::vector<Binding> ping;
+    for (size_t i : m.bindingsFor("audio.ping")) ping.push_back(m.bindings()[i]);
+    if (std::none_of(ping.begin(), ping.end(), plainQ)) return;
+    m.clearBindings("audio.ping");
+    for (Binding b : ping) {
+        if (plainQ(b)) b.modifiers.push_back(InputModule::key(SDL_SCANCODE_LCTRL));
+        m.addBinding(b);
+    }
+}
+} // namespace
+
 bool InputModule::load() {
     std::string error;
     bool exists = false;
@@ -696,6 +723,7 @@ bool InputModule::load() {
             // Actions the file doesn't mention yet (added by an update) keep their defaults.
             for (const ActionDef& a : m_maps[p]->actions())
                 if (m_maps[p]->bindingsFor(a.id).empty()) m_maps[p]->restoreDefaults(a.id);
+            if (j.value("version", 1) < 2) migratePing(*m_maps[p]);
         }
         if (const auto t = j.find("touch"); t != j.end() && t->is_object()) {
             m_touchSaved = t->dump();
@@ -709,7 +737,7 @@ bool InputModule::load() {
 }
 
 bool InputModule::save() const {
-    nlohmann::json j{ { "version", 1 }, { "devices", m_devices.saveDevices() }, { "players", nlohmann::json::array() } };
+    nlohmann::json j{ { "version", 2 }, { "devices", m_devices.saveDevices() }, { "players", nlohmann::json::array() } };
     for (const auto& m : m_maps) j["players"].push_back(m->save());
     j["touch"] = m_touch.save();
     const std::string target = datafile::saveTarget(m_path).string(); // input.yml stays YAML

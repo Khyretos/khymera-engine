@@ -53,7 +53,6 @@ private:
         glm::vec3 halfExtents, color;
     };
     void defineInput();
-    void readInput();
     void buildPanel();
     void buildTank();
     // The panel's Water detail and filter into the cell size and both surfaces' settings.

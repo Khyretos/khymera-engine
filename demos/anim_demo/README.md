@@ -56,13 +56,18 @@ KKE_ANIM_MOVE=0,1 KKE_ANIM_CIRCLE=8 ./demos/anim_demo   # walk in circles by its
 
 ## Controls
 
-| Action | Keyboard / mouse | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Move (the mannequin faces the camera's way) | WASD | left stick |
-| Walk instead of run | the walk key of the character controls | the walk button |
-| Turn the camera | left-drag | right stick |
-| Zoom | wheel | d-pad |
-| Settings panel | F3, or click | View |
+| Walk the mannequin (the camera follows) | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [AnimDemoModule.cpp](AnimDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Rebindings are saved to `anim_demo_input.json`. The panel has the live
 blend weights, "Show the rest pose", and the tentacles' bend limit

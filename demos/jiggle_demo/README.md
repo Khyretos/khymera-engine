@@ -71,45 +71,28 @@ saved to `jiggle_demo_input.json`.
 
 ## Controls
 
-The actions are made in `JiggleDemoModule::defineInput`
-([JiggleDemoModule.cpp](JiggleDemoModule.cpp)), in the "Jiggle" group and
-the `game` input context.
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
 
-| Action | Scene | Keyboard / mouse | Controller |
-|---|---|---|---|
-| Switch jelly / body (`jiggle.scene`) | both | Tab | LB (left shoulder) |
-| Rain balls on / off (`jiggle.go`) | jelly | Space | A (south) |
-| Jump (`jiggle.go`) | body | Space | A (south) |
-| Drop a big ball (`jiggle.ball`) | jelly | B | X (west) |
-| Squish from above (`jiggle.squish`) | jelly | P | Y (north) |
-| Reset the jelly (`jiggle.reset`) | jelly | R | B (east) |
-| Next move (`jiggle.move`) | body | M | RB (right shoulder) |
-| Pick a move: idle, walk, jog, sprint, tour (`jiggle.move1` to `jiggle.move5`) | body | 1 to 5 | the panel's "Move" row |
-| Turn the camera (`camera.orbit`) | both | left-drag | right stick |
-| Pan the camera | both | right-drag | no controller binding yet |
-| Zoom (`camera.zoom`) | both | mouse wheel | d-pad up (closer) / down (further) |
-| Settings panel (`panel.toggle`) | both | F3 or Esc, or click it | View (Back) |
-| Developer panels (ImGui) | both | F1, developer builds only | no controller binding yet |
+| What | Keyboard / mouse | Controller |
+|---|---|---|
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Jelly / Body | Tab / ` (left of 1) | RB / LB |
+| Move (Body): idle, walk, jog, sprint, tour | X or Q / Z, keys 1-9 | d-pad right / left |
+| Jelly: rain balls on / off. Body: jump | left click | R2 |
+| Drop a big ball (Jelly) | F | X |
+| Squish it (Jelly) | E | Y (a quick press) |
+| Reset the jelly | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [JiggleDemoModule.cpp](JiggleDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
-- `readInput` only reads `jiggle.ball`, `jiggle.squish` and
-  `jiggle.reset` in the jelly scene, and `jiggle.move` only in the body
-  scene.
-- `jiggle.move1` to `jiggle.move5` are keyboard-only actions, one per
-  move, bound to keys 1 to 5. They can be rebound like the others and
-  rest while the panel is Active. `readInput` reads them in both scenes,
-  so a move picked in the jelly scene is the one she runs when you
-  switch. They have no pad binding; on a pad, RB cycles through the same
-  five moves.
-- The camera uses the orbit camera's default `Viewer` controls and
-  `setPadControls(true)` ([main.cpp](main.cpp)). In the body scene with
-  "Camera follows" and "Side view" on, the demo turns the camera every
-  frame to keep looking at her side as she runs round the circle. How far
-  you turn it yourself (mouse or right stick) is kept as an offset from
-  that side view (`m_sideYawOffset`), so turning left and right still
-  works; pitch and zoom work as usual. Turn "Side view" off to orbit
-  freely while it follows.
 - Button names are positions: on a PlayStation pad A is Cross, B is
   Circle, X is Square, Y is Triangle.
 
@@ -122,8 +105,7 @@ game keeping the controls; the mouse can click and drag any row.
 `panel.toggle` (View on a pad, F3 on the keyboard) makes it Active: up and
 down pick a row, left and right change it (hold to sweep), A presses, B or
 Esc hands control back. On the keyboard it reads the arrows, Enter and Esc
-directly. While it is Active, player 1's `game` context is off, so A does
-not also toggle the rain and B does not reset the jelly. The last row,
+directly. While it is Active, player 1's `game` context is off, so the game's buttons rest meanwhile. The last row,
 "Hide panel", collapses it.
 Esc works like a pause menu: it opens the panel with the keyboard on
 it, and Esc again goes back to the game. So Esc does not close the

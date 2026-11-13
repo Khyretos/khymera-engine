@@ -121,18 +121,25 @@ materials): names and numbers only, so it can be shared without the packs.
 
 ## Controls
 
-| Action | Keyboard / mouse | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Next place | Tab, or 1-4 for one | Y |
-| Next / previous clip, model, animal or effect | Right / Left | RB / LB |
-| Next / previous file (Animations) or pack (Models, Effects) | ] / [ | the panel |
-| Play again | Space | A |
-| Turn the camera | drag with the mouse | right stick |
-| Zoom | mouse wheel | d-pad up / down |
-| Browse every pack as a tree of folders and files, with a search box | B | Back |
-| Drone camera on or off | C | left stick press |
-| Drone: fly / up and down / look / faster | WASD / Q E / drag the mouse / Shift (wheel sets the speed) | left stick / triggers / right stick / right stick press |
-| Drone speed up / down | = / - (or the "Drone speed" slider) | the panel |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Next / previous place | Tab / ` (left of 1) | RB / LB |
+| Next / previous clip, model, animal or effect | X or Q / Z | d-pad right / left |
+| Next file or pack ([ goes back) | F | X |
+| Play it again | left click | R2 |
+| Browse files (tree) | E | Y (a quick press) |
+| Drone camera on / off (the drone: left stick flies, right stick turns, Space / RT up, Ctrl / LT down, = / - speed) | V | click the right stick |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [UnityImportDemoModule.cpp](UnityImportDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The panel's first line always says which camera is on and how to fly it.
 The orbit camera stays above the ground and out of rocks and trees (it comes closer instead).

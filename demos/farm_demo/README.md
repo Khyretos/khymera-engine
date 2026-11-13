@@ -51,20 +51,23 @@ Any value other than empty or `0` turns a switch on (`envOn` in
 
 ## Controls
 
-| Action | Keyboard and mouse | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Move | WASD | left stick |
-| Run | hold Left Shift | click the left stick (toggles) |
-| Look around | move the mouse after a left click captures it | right stick |
-| Bark | Space | A (south) |
-| Open the panel (settings, the two switches below, Quit) | F3 or Esc | View / Back |
-| Show what the animals think | F1, or "What they think" in the panel | "What they think" in the panel |
-| Draw the navmesh | F2, or "Where they walk" in the panel | "Where they walk" in the panel |
-| Next lesson (graze, rest, investigate, watch, regroup, flee, wander) | Tab | D-pad right |
-| Show the nearest animal the lesson | E | Y (north) |
-| Let every species that was shown something learn | L | D-pad up |
-| Ping the surroundings (hear the fences and the barn) | Q | D-pad down |
-| Quit | Esc, then Quit | View, then Quit |
+| Walk | W A S D | left stick |
+| Camera | mouse | right stick |
+| Sprint | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Lesson to teach | X or Q / Z, keys 1-9 | d-pad right / left |
+| Bark (also Jump) | left click | R2 |
+| Show the lesson to the nearest animal | E | Y (a quick press) |
+| Let them learn | F | X |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [FarmModule.cpp](FarmModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 All of these are rebindable actions in the `InputModule`; the user's
 bindings are saved to `farm_input.json`. Esc releases the mouse in

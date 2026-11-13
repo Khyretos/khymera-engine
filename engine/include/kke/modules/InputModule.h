@@ -127,6 +127,9 @@ public:
     using UiHitTest = std::function<bool(float nx, float ny)>;
     void setUiHitTest(UiHitTest test) { m_uiHit = std::move(test); }
 
+    // The bindings now are the defaults (Reset goes back to them), then the
+    // player's file is loaded over them. Safe to call again after more
+    // actions are defined: actions committed before keep their defaults.
     void commitDefaults();
     bool save() const;
     bool load();
@@ -250,6 +253,7 @@ private:
     std::vector<uint64_t> m_lookFingers; // fingers on free screen (the look drag's): gestures as well // pads whose first rumble (sent or refused) is in the log
 
     std::string m_path;
+    bool m_userLoaded = false; // the player's file was loaded: the bindings are partly theirs
     InputDevices m_devices;
     std::vector<std::unique_ptr<InputMap>> m_maps;
     double m_now = 0.0;

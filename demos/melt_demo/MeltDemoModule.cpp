@@ -4,6 +4,8 @@
 #include "kke/Log.h"
 #include "kke/Mesh.h"
 #include "kke/Profiler.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
@@ -250,7 +252,6 @@ void MeltDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
 }
 
 void MeltDemoModule::update(const kke::UpdateContext&) {
-    readInput();
     const BlockPreset& p = kPresets[m_preset];
     auto upload = [&p](const kke::MeltVolume& vol, kke::DynamicMeshRenderer& mesh) {
         const auto& pos = vol.meshPositions();
@@ -345,34 +346,26 @@ void MeltDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void MeltDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Melt" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("melt.pour", "Pour lava on / off", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("melt.reset", "Reset", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_WEST);
-    action("melt.smooth", "Smooth liquid surface", SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_NORTH);
-    action("melt.block", "Next block", SDL_SCANCODE_B, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    in->commitDefaults();
-}
-
-// Keys and pad buttons (actions, rebindable in the input file).
-void MeltDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    if (m.pressed("melt.pour")) m_pouring = !m_pouring;
-    if (m.pressed("melt.reset")) reset();
-    if (m.pressed("melt.smooth")) m_smoothSurface = !m_smoothSurface;
-    if (m.pressed("melt.block")) {
-        m_preset = (m_preset + 1) % kPresetCount;
+    // The controls every demo shares (kke/DemoControls.h): R2 / a left
+    // click pours, the d-pad or the number keys pick the block, LB/RB or
+    // Tab its shape.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    std::vector<std::string> names;
+    for (const BlockPreset& p : kPresets) names.push_back(p.name);
+    c->items("Block", names, [this] { return m_preset; }, [this](int i) {
+        m_preset = i;
         reset();
-    }
+    });
+    c->scenes({ "Block", "Arch", "Table", "Cap on a stalk" }, [this] { return m_shape; }, [this](int i) {
+        m_shape = i;
+        reset();
+    });
+    c->relabel(kke::demo_controls::kSceneNext, "Next shape");
+    c->relabel(kke::demo_controls::kScenePrev, "Previous shape");
+    c->onPress("fire", "pour lava on / off", [this] { m_pouring = !m_pouring; });
+    c->onPress("interact", "smooth liquid surface on / off", [this] { m_smoothSurface = !m_smoothSurface; });
+    c->onPress(kke::demo_controls::kReset, "start again", [this] { reset(); });
 }
 
 // The settings (RmlUi, kke::DemoPanelModule): a controller opens them with
@@ -381,7 +374,7 @@ void MeltDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Melt");
-    s.text("{melt.pour} pour  {melt.block} next block  {melt.smooth} smooth surface  {melt.reset} reset");
+    s.text("{fire} pour  {item.next} next block  {scene.next} next shape  {interact} smooth surface  {reset} start again");
     std::vector<std::string> names;
     for (const BlockPreset& p : kPresets) names.push_back(p.name);
     s.choice("Block", &m_preset, names, [this] { reset(); });

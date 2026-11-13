@@ -4,6 +4,8 @@
 #include "kke/Log.h"
 #include "kke/Mesh.h"
 #include "kke/Profiler.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -370,7 +372,7 @@ void WaterDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     }
 }
 
-void WaterDemoModule::update(const kke::UpdateContext&) { readInput(); }
+void WaterDemoModule::update(const kke::UpdateContext&) {}
 
 void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
     if (ctx.sceneCovered) return;
@@ -599,39 +601,28 @@ void WaterDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void WaterDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Water" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("water.wave", "Make a wave", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("water.crate", "Drop a crate", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_EAST);
-    action("water.stone", "Drop a stone block", SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("water.reset", "Reset (the dam breaks again)", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_WEST);
-    action("water.smooth", "Clear water / particles", SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_NORTH);
-    in->commitDefaults();
-}
-
-void WaterDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    if (m.pressed("water.wave")) makeWave();
-    if (m.pressed("water.crate")) dropCrate(false);
-    if (m.pressed("water.stone")) dropCrate(true);
-    if (m.pressed("water.reset")) m_ice ? resetIce() : reset();
-    if (m.pressed("water.smooth")) m_smoothSurface = !m_smoothSurface;
+    // The controls every demo shares (kke/DemoControls.h): WASD / left stick
+    // move the view, right stick or a right-drag turns it, and the demo's
+    // actions sit on the shared buttons with the bar saying which is which.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    c->onPress("fire", "make a wave", [this] { makeWave(); });
+    c->onPress(kke::demo_controls::kUse, "drop a crate", [this] { dropCrate(false); });
+    c->onPress("interact", "drop a stone block", [this] { dropCrate(true); });
+    c->onPress(kke::demo_controls::kReset, "the dam breaks again", [this] { reset(); }, [this] { return !m_ice; });
+    c->onPress(kke::demo_controls::kReset, "start the ice again", [this] { resetIce(); }, [this] { return m_ice; });
+    c->items("Water", { "Clear water", "Particles" }, [this] { return m_smoothSurface ? 0 : 1; }, [this](int i) { m_smoothSurface = i == 0; });
+    c->relabel("fire", "Make a wave");
+    c->relabel(kke::demo_controls::kUse, "Drop a crate");
+    c->relabel("interact", "Drop a stone block");
+    c->relabel(kke::demo_controls::kReset, "Start the scene again");
 }
 
 void WaterDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Water");
-    s.text("{water.wave} wave  {water.crate} crate  {water.stone} stone  {water.smooth} clear water / particles  {water.reset} reset");
+    s.text("{fire} wave  {use} crate  {interact} stone  {item.next} clear water / particles  {reset} the dam breaks again");
     s.button("Make a wave", [this] { makeWave(); });
     s.button("Drop a crate", [this] { dropCrate(false); });
     s.button("Drop a stone block", [this] { dropCrate(true); });

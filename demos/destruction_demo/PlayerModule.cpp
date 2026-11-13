@@ -4,6 +4,7 @@
 
 #include "kke/Application.h"
 #include "kke/SphereImpostors.h"
+#include "kke/DemoControls.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -55,10 +56,11 @@ void PlayerModule::init(kke::Application& app) {
     m_rigid = app.getModule<kke::RigidBodyModule>();
     m_input = app.getModule<kke::InputModule>();
 
-    // The standard character controls: WASD, mouse, Space, Shift, C, V
-    // and the same on a controller. Players can rebind them.
+    // The controls every demo shares (kke/DemoControls.h): WASD and the
+    // left stick walk, the mouse and the right stick look, Shift or a
+    // left-stick click sprints, L2 / right mouse aims. Players can rebind them.
     kke::InputMap& in = m_input->map(0);
-    kke::InputModule::defineCharacterActions(in);
+    kke::demo_controls::define(in);
     in.defineAction({ "panels", "Developer panels", "Game", "game" });
     in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
     m_input->commitDefaults();
@@ -122,8 +124,11 @@ void PlayerModule::setCaptured(bool on) {
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
 void PlayerModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT)
+    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT) {
         setCaptured(true);
+        m_grabClick = true; // this click grabbed the mouse: it is not a shot
+    }
+    if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) m_grabClick = false;
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) setCaptured(false);
 }
 
@@ -148,7 +153,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // Move relative to where the camera looks. What "jump" turns into
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
     // call, from what it sees in front of the character.
-    const glm::vec2 move = in.axis2("move");
+    const glm::vec2 move = m_controlsTaken ? glm::vec2(0.0f) : in.axis2("move");
+    if (m_controlsTaken) m_jumpQueued = false;
+    // Aiming (L2 / right mouse): the view narrows, as in any shooter.
+    m_aimBlend = std::clamp(m_aimBlend + (in.held("aim") && !m_controlsTaken ? 1.0f : -1.0f) * dt * 8.0f, 0.0f, 1.0f);
+    m_rig.settings.fovDegrees = 60.0f - 22.0f * m_aimBlend;
+    m_rig.settings.armLength = 3.5f - 1.6f * m_aimBlend;
     kke::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;

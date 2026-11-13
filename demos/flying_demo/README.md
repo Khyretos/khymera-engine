@@ -65,7 +65,12 @@ Switches for demos and tests (developer builds):
 
 ## Controls
 
-Every binding is defined in `FlyingModule::defineActions`
+A plane flies the way flight games do (the left stick flies, the
+triggers are the throttle), so this demo keeps the flight layout instead
+of the walking one every other demo shares
+([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls));
+`tools/ci/check_demo_controls.sh` still checks it for two actions on one
+button. Every binding is defined in `FlyingModule::defineActions`
 ([Players.cpp](Players.cpp)) and can be rebound (F1, Input panel); the
 hint line at the bottom shows the buttons of the device you fly with.
 

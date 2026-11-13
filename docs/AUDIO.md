@@ -536,7 +536,7 @@ next, with its lowest point at the floor. It sounds like stone.
   cue, walls audibly muffle, sounds come through the doorway they really
   come through, and Binaural mode gives headphone users a real left/right.
   UI earcons (`AudioModule::playEarcon`, fired by UiModule for every
-  document) make menus usable by ear; navigation pings (`audio.ping`, Q)
+  document) make menus usable by ear; navigation pings (`audio.ping`, Ctrl+Q)
   tell you where the walls and the open ways are. Next: a "describe what I
   hear" mode.
 

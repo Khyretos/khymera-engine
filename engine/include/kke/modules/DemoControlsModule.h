@@ -1,0 +1,167 @@
+#pragma once
+
+#include "kke/DemoControls.h"
+#include "kke/Module.h"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace Rml {
+class Element;
+class ElementDocument;
+} // namespace Rml
+
+namespace kke {
+
+class InputModule;
+
+// The controls every demo shares (kke/DemoControls.h has the layout), and
+// a bar at the bottom of the screen that always says what the buttons do
+// right now, with the picture of each button for the device in the
+// player's hands. A button lights up while it is pressed, so the player
+// sees that the game heard it (Kees 2026-11-13: "I have no visual
+// feedback of what I'm doing or what I'm pressing").
+//
+//   app.addModule<kke::InputModule>("my_demo_input.json");
+//   app.addModule<kke::UiModule>();
+//   auto& controls = app.addModule<kke::DemoControlsModule>();
+//   // in the demo module's init():
+//   controls.items("Tool", { "Steel ball", "Pistol", "Grenade" },
+//                  [this] { return m_tool; }, [this](int t) { m_tool = t; });
+//   controls.prompt("fire", "throw", [this] { return m_tool == 0; });
+//   controls.prompt("use", "set it off", [this] { return m_tool == 2; });
+//   // in update(): if (controls.pressed("fire")) fire();
+//
+// The demo reads the shared actions ("fire", "use", "interact", "jump",
+// "reset"...) and never picks keys of its own for them; pressed() and
+// held() also leave out a click that landed on a menu or the settings
+// panel. Items (tools, effects, characters) follow the d-pad and the
+// number keys, scenes LB/RB and Tab, through items() and scenes().
+//
+// With a kke::OrbitCameraModule (the viewer demos) it turns on the
+// camera's walk controls: WASD and the left stick move the view, the
+// right stick and a right-drag turn it, Shift or a left-stick click
+// hurries, the d-pad up/down and the wheel zoom.
+//
+// KKE_CONTROLS_REPORT=<file> writes every binding and the audit's
+// findings (demo_controls::audit) there once the demo has started;
+// tools/ci/check_demo_controls.sh runs every demo with it.
+//
+// A vehicle demo (a plane, a ship) keeps its own layout, the way flight
+// and sailing games do (the left stick steers, the triggers are the
+// throttle): DemoControlsModule(Layout::Own) then adds no actions and
+// only audits clashes, so the controls report and the check still cover
+// it; the bar shows the demo's own prompts (or setBar(Bar::Hidden) when
+// its HUD already does).
+class DemoControlsModule : public Module {
+public:
+    enum class Layout : uint8_t { Shared, Own };
+    explicit DemoControlsModule(Layout layout = Layout::Shared);
+    ~DemoControlsModule() override;
+    const char* name() const override { return "DemoControls"; }
+    bool drawsOnGlTier() const override { return true; } // the bar is RmlUi
+    bool playerUi() const override { return true; }
+    std::vector<ModuleDependency> dependencies() const override;
+    void init(Application& app) override;
+    void afterInit(Application& app) override;
+    void frameStart(const UpdateContext& ctx) override;
+    void shutdown() override;
+
+    // What the d-pad left/right, Q and the number keys walk through.
+    // `title` is shown before the picked one ("Tool: Grenade 6/7").
+    // Only while `when` says so, when given (a list one scene has).
+    DemoControlsModule& items(std::string title, std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set,
+                              std::function<bool()> when = {});
+    // What LB/RB and Tab walk through.
+    DemoControlsModule& scenes(std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set);
+    // One button on the bar: "{fire} throw". Shown while `when` says so
+    // (always without one). Prompts show in the order they were added.
+    DemoControlsModule& prompt(std::string action, std::string label, std::function<bool()> when = {});
+    // A prompt that also does the thing: while `when` says so, a press of
+    // `action` runs `run` (at the start of the frame, before the game's
+    // update) and the bar shows "{action} label". The usual way for a demo
+    // to hang its own actions on the shared buttons:
+    //   controls.onPress("fire", "make a wave", [this] { makeWave(); });
+    DemoControlsModule& onPress(std::string action, std::string label, std::function<void()> run, std::function<bool()> when = {});
+    // A line of text under the buttons while `when` says so: what the
+    // current tool does ("Fuse 3 s: it bounces before it goes off").
+    // {action} placeholders become button pictures.
+    DemoControlsModule& note(std::string text, std::function<bool()> when = {});
+    // The label in the Controls table and the bindings screen for a
+    // shared action, as this demo uses it ("jump" -> "Drop a crate").
+    void relabel(const std::string& action, const std::string& label);
+    // Two actions this demo reads from one button on purpose (they are
+    // never on at the same time): audit() does not report them.
+    void allowShared(const std::string& a, const std::string& b);
+
+    // The action this frame, for the game (player 1). False while a menu
+    // or the settings panel has the controls, and for a mouse click that
+    // landed on one.
+    bool pressed(const std::string& action) const;
+    bool held(const std::string& action) const;
+
+    // The bar: shown (the default), small (only "H controls") or hidden
+    // (a cutscene, a capture). H switches big and small. A touch screen
+    // starts with none (shownBar()).
+    enum class Bar : uint8_t { Full, Small, Hidden };
+    void setBar(Bar b);
+    Bar bar() const { return m_bar; }
+    // What is drawn: bar(), except none on a touch screen unless setBar()
+    // or KKE_CONTROLS_BAR chose one (the touch buttons have labels).
+    Bar shownBar() const;
+    // The bar's text as it is now, without markup (tests, the report).
+    std::string barText() const;
+    // demo_controls::audit on player 1's map with this demo's shared pairs.
+    std::vector<std::string> audit() const;
+
+private:
+    struct Prompt {
+        std::string action, label;
+        std::function<bool()> when;
+        std::function<void()> run;
+    };
+    struct Note {
+        std::string text;
+        std::function<bool()> when;
+    };
+    struct List {
+        std::string title;
+        std::vector<std::string> names;
+        std::function<int()> get;
+        std::function<void(int)> set;
+        std::function<bool()> when;
+        bool used() const { return !names.empty() && get && set && (!when || when()); }
+    };
+    void build();
+    void draw();
+    void writeReport() const;
+    bool mouseOnUi() const;
+    bool typing() const;                // a text box has the keyboard
+    bool mouseButtonDown(int button) const;
+    bool clickOnUi(const std::string& action) const;
+    std::string barRml() const;
+
+    Application* m_app = nullptr;
+    InputModule* m_input = nullptr;
+    std::vector<Prompt> m_prompts;
+    std::vector<Note> m_notes;
+    std::vector<std::string> m_shared;
+    std::vector<std::pair<std::string, std::string>> m_labels; // relabel(), applied again once the actions exist
+    void applyLabels();
+    List m_items, m_scenes;
+    Layout m_layout = Layout::Shared;
+    Bar m_bar = Bar::Full;
+    bool m_barChosen = false;
+    Rml::ElementDocument* m_doc = nullptr;
+    Rml::Element* m_barEl = nullptr;
+    std::string m_shown;
+    std::vector<float> m_lit; // per prompt: seconds it stays lit after a press
+    bool m_mouseWasOnUi = false;
+    bool m_reported = false;
+    int m_frames = 0;
+};
+
+} // namespace kke

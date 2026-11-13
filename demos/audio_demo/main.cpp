@@ -3,6 +3,7 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -27,11 +28,12 @@ int main() {
         // Controls are actions (keyboard or controller, rebindable); the
         // demo's panel is RmlUi (kke::DemoPanelModule, on the right).
         app.addModule<kke::InputModule>("audio_demo_input.json");
+        // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
+        app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Audio Demo", "Sound stations: rooms, echoes, pings and music");
-        app.addModule<kke::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.55f, /*yaw=*/0.4f, glm::vec3(0.0f, 1.6f, 0.0f))
-            .setPadControls(true); // right stick turns you, d-pad zooms
+        app.addModule<kke::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.55f, /*yaw=*/0.4f, glm::vec3(0.0f, 1.6f, 0.0f)); // WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule)
         app.addModule<kke::RigidBodyModule>();
         app.addModule<kke::ModelModule>();
         app.addModule<kke::AudioModule>();

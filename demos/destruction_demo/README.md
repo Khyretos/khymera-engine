@@ -48,6 +48,30 @@ before that every hit takes a little out as dust. Loose pieces that land
 hard (7 m/s, a panel slider) break up again, down to 5 cm. Steel plates dent where they're hit
 (`kke::Dents`). The ball throws dust and chips where it lands.
 
+## Controls
+
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
+|---|---|---|
+| Walk | W A S D | left stick |
+| Camera | mouse | right stick |
+| Sprint | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Tool: steel ball, pistol, rifle, jackhammer, .50 rifle, grenade, C4 | X or Q / Z, keys 1-9 | d-pad right / left |
+| Next / previous scene | Tab / ` (left of 1) | RB / LB |
+| Use the tool: one throw or one shot a press; hold for the jackhammer; place a C4 charge | left click | R2 |
+| Aim (closer, narrower view) | right mouse | L2 |
+| Set the charges off (C4, implosion) | F | X |
+| Get in / out of the crane cab (crane scene); in the cab the left stick turns and reaches, R2 / left click lowers, L2 / right mouse raises | E | Y (a quick press) |
+| Jump | Space | A |
+| Rebuild | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [DestructionDemoModule.cpp](DestructionDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+
 ## Settings (panel)
 
 Ball speed and mass, bullet damage (x the bonds' wear) and push (x the

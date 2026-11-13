@@ -4,6 +4,8 @@
 #include "kke/BenchRecorder.h"
 #include "kke/ClothGpu.h"
 #include "kke/Log.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -1017,7 +1019,6 @@ void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
 
 void ClothDemoModule::update(const kke::UpdateContext& ctx) {
     if (ctx.dt > 0.0f) m_frameMs = m_frameMs * 0.95 + double(ctx.dt) * 1000.0 * 0.05;
-    readInput();
     const kke::Camera& cam = m_app->camera();
     int w = 0, h = 0;
     m_app->window().getFramebufferSize(w, h);
@@ -1085,44 +1086,25 @@ void ClothDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void ClothDemoModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Cloth" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        if (pad != SDL_GAMEPAD_BUTTON_INVALID) m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("cloth.scene", "Next scene", SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("cloth.scene_back", "Previous scene", SDL_SCANCODE_GRAVE, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("cloth.redrop", "Drop again", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("cloth.protection", "Clipping protection: Full, Basic, Off", SDL_SCANCODE_P, SDL_GAMEPAD_BUTTON_WEST);
-    action("cloth.gusts", "Gusts on / off", SDL_SCANCODE_G, SDL_GAMEPAD_BUTTON_NORTH);
-    // Keys 1-7 pick a scene directly (a controller steps with the shoulders).
-    for (int i = 0; i < kSceneCount; ++i) {
-        const std::string id = "cloth.scene" + std::to_string(i + 1);
-        m.defineAction({ id, kSceneNames[i], "Cloth" });
-        m.addBinding(IM::bind(id, IM::key(static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i))));
-    }
-    in->commitDefaults();
-}
-
-void ClothDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    for (int i = 0; i < kSceneCount; ++i)
-        if (m.pressed("cloth.scene" + std::to_string(i + 1))) setScene(Scene(i));
-    if (m.pressed("cloth.scene")) setScene(Scene((int(m_scene) + 1) % kSceneCount));
-    if (m.pressed("cloth.scene_back")) setScene(Scene((int(m_scene) + kSceneCount - 1) % kSceneCount));
-    if (m.pressed("cloth.redrop")) redrop();
-    if (m.pressed("cloth.gusts")) m_gusts = !m_gusts;
-    if (m.pressed("cloth.protection") && m_scene != Scene::Hair) {
+    // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
+    // walk the scenes, R2 / a left click drops the cloth again, X / F
+    // changes the clipping protection, Y / E the gusts.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    std::vector<std::string> names(kSceneNames, kSceneNames + kSceneCount);
+    c->scenes(names, [this] { return int(m_scene); }, [this](int i) { setScene(Scene(i)); });
+    auto cloth = [this] { return m_scene != Scene::Hair; };
+    c->onPress("fire", "drop it again", [this] { redrop(); });
+    c->onPress(kke::demo_controls::kReset, "start the scene again", [this] { redrop(); });
+    c->onPress(kke::demo_controls::kUse, "clipping protection: Full, Basic, Off", [this] {
         m_protection = m_protection == kke::ClothProtection::Full ? kke::ClothProtection::Basic
                        : m_protection == kke::ClothProtection::Basic ? kke::ClothProtection::Off : kke::ClothProtection::Full;
         applyProtection();
-    }
+    }, cloth);
+    c->onPress("interact", "gusts on / off", [this] { m_gusts = !m_gusts; });
+    c->relabel("fire", "Drop the cloth again");
+    c->relabel(kke::demo_controls::kUse, "Clipping protection: Full, Basic, Off");
+    c->relabel("interact", "Gusts on / off");
 }
 
 // The settings (RmlUi, kke::DemoPanelModule): View on a controller or F3
@@ -1140,7 +1122,7 @@ void ClothDemoModule::buildPanel() {
                    return &m_sceneIndex;
                }),
                std::vector<std::string>(kSceneNames, kSceneNames + kSceneCount), [this] { setScene(Scene(m_sceneIndex)); });
-    top.hint("{cloth.scene} next scene  {cloth.redrop} drop again", "{cloth.scene_back} {cloth.scene} scene  {cloth.redrop} drop again");
+    top.hint("{scene.next} next scene  {fire} drop again", "{scene.prev} {scene.next} scene  {fire} drop again");
     top.text([this] {
         switch (m_scene) {
         case Scene::Fabrics: return std::string("Left to right: satin, leather, wool, denim, cotton, silk.");
@@ -1165,7 +1147,7 @@ void ClothDemoModule::buildPanel() {
                    m_protection = kke::ClothProtection(m_protectionIndex);
                    applyProtection();
                });
-    top.note("Full: cloth can't pass through cloth, not even itself. Basic: through the world, not other cloth. Off: raw Jolt. {cloth.protection} change")
+    top.note("Full: cloth can't pass through cloth, not even itself. Basic: through the world, not other cloth. Off: raw Jolt. {use} change")
         .showIf(cloth);
     top.toggle("Sub-steps only where it matters", Panel::Ref<bool>([this] { return m_scene == Scene::Hair || m_protection != kke::ClothProtection::Full ? nullptr : &m_clothFocus; }),
                [this] { m_world->setClothSubstepFocus(m_clothFocus); });

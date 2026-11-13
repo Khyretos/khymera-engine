@@ -22,7 +22,12 @@
 #include <unordered_map>
 #include <vector>
 
+namespace starter {
+class PlayerModule;
+}
+
 namespace kke {
+class DemoControlsModule;
 class DynamicMeshRenderer;
 class InputModule;
 class ParticleEffects;
@@ -104,6 +109,12 @@ private:
     kke::Application* m_app = nullptr;
     kke::RigidBodyModule* m_rigid = nullptr;
     kke::InputModule* m_input = nullptr;
+    kke::DemoControlsModule* m_controls = nullptr; // the shared controls and their bar (may be missing in tests)
+    starter::PlayerModule* m_player = nullptr;
+    bool m_inCrane = false;                           // in the crane's cab: the sticks drive it
+    bool grabClick(const char* action) const;
+    bool pressed(const char* action) const;
+    bool held(const char* action) const;
     std::unique_ptr<kke::ScriptBreakables> m_breakables;
     std::unique_ptr<kke::Projectiles> m_shots;
     std::unique_ptr<kke::ParticleEffects> m_fx;

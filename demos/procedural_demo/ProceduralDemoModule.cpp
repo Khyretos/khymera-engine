@@ -3,6 +3,8 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/SphereImpostors.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -630,7 +632,6 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
 }
 
 void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
-    readInput();
     const float dt = std::min(ctx.dt, 1.0f / 20.0f);
     m_time += dt;
     updateTour(dt);
@@ -717,39 +718,39 @@ void ProceduralDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void ProceduralDemoModule::defineInput() {
+    // The controls every demo shares (kke/DemoControls.h). The mouse acts
+    // where it points (onEvent); a controller acts on the middle of the
+    // screen (the panel's crosshair): R2 hits or calls, X hits hard, Y
+    // calls everyone. The d-pad or 1-4 pick the dog's gait, LB/RB or Tab
+    // walk the tour.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
     auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    // A controller aims with the middle of the screen (the panel's
-    // crosshair); the left stick moves the view there.
-    auto action = [&](const char* id, const char* label, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Creatures" });
-        m.addBinding(IM::bind(id, IM::pad(pad)));
+    const auto keyboard = [in] { return in && in->promptStyle(0) == kke::PromptStyle::Keyboard; };
+    // Where an action lands: the mouse for the keyboard, else the crosshair.
+    const auto at = [this, keyboard](bool hard, bool call) {
+        float x = 0.0f, y = 0.0f;
+        if (keyboard()) SDL_GetMouseState(&x, &y);
+        else {
+            int w = 0, h = 0;
+            SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+            x = float(w) * 0.5f;
+            y = float(h) * 0.5f;
+        }
+        click(x, y, hard, call);
     };
-    action("proc.call", "Call everyone to the middle of the screen", SDL_GAMEPAD_BUTTON_SOUTH);
-    action("proc.hit", "Hit what's in the middle of the screen", SDL_GAMEPAD_BUTTON_WEST);
-    action("proc.hard", "Hit it hard", SDL_GAMEPAD_BUTTON_NORTH);
-    m.defineAction({ "proc.gait", "Dog: next gait", "Creatures" });
-    m.addBinding(IM::bind("proc.gait", IM::key(SDL_SCANCODE_G)));
-    m.addBinding(IM::bind("proc.gait", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-    in->commitDefaults();
-}
-
-void ProceduralDemoModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    int w = 0, h = 0;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
-    const float cx = float(w) * 0.5f, cy = float(h) * 0.5f;
-    if (m.pressed("proc.call")) click(cx, cy, false, true);
-    if (m.pressed("proc.hit")) click(cx, cy, false, false);
-    if (m.pressed("proc.hard")) click(cx, cy, true, false);
-    if (m.pressed("proc.gait")) {
-        m_gaitIndex = (m_gaitIndex + 1) % 4;
-        m_dogGait = gaitOf(m_gaitIndex);
-    }
+    c->items("Dog gait", { "Auto", "Walk", "Trot", "Gallop" }, [this] { return m_gaitIndex; }, [this](int i) {
+        m_gaitIndex = i;
+        m_dogGait = gaitOf(i);
+    });
+    c->onPress("fire", "call to it or hit what is there", [at, keyboard] {
+        if (!keyboard()) at(false, false); // a left click does it where it is (onEvent)
+    });
+    c->onPress(kke::demo_controls::kUse, "hit it hard", [at] { at(true, false); });
+    c->onPress("interact", "call everyone there", [at] { at(false, true); });
+    c->relabel("fire", "Call to it, or hit what is there");
+    c->relabel(kke::demo_controls::kUse, "Hit it hard");
+    c->relabel("interact", "Call everyone there");
 }
 
 // The panel (RmlUi, kke::DemoPanelModule) replaces the old ImGui HUD.
@@ -758,10 +759,10 @@ void ProceduralDemoModule::buildPanel() {
     if (!panel) return;
     auto& s = panel->section("Procedural animation");
     s.note("No animation clips: every step is planned.");
-    s.hint("{mouse:left} on the ground calls everyone; on the dog or the person hits them (Shift: hard); on a bug makes it run. "
-           "{mouse:right} drag turns the view. 0-3 or {proc.gait} dog gait",
-           "{proc.call} call everyone to the crosshair  {proc.hit} hit  {proc.hard} hit hard  {proc.gait} dog gait  "
-           "{camera.pan} move  {camera.orbit} turn  {camera.zoom} zoom");
+    s.hint("{mouse:left} on the ground calls everyone; on the dog or the person hits them ({use} or Shift: hard); on a bug makes it run. "
+           "{mouse:right} drag turns the view, {move} moves it. 1-4 or {item.next} dog gait",
+           "{interact} call everyone to the crosshair  {fire} hit  {use} hit hard  {item.next} dog gait  "
+           "{move} move  {look.rate} turn  {camera.closer} zoom");
     s.choice("Dog gait", &m_gaitIndex, { "Auto", "Walk", "Trot", "Gallop" }, [this] { m_dogGait = gaitOf(m_gaitIndex); });
     s.slider("Hit strength", &m_hitSpeed, 1.0f, 9.0f, "%.1f m/s", {}, 0.5f);
     for (size_t i = 0; i < m_creatures.size(); ++i) {
@@ -828,15 +829,6 @@ void ProceduralDemoModule::onEvent(const SDL_Event& event) {
     if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
         if ((ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse) || m_app->uiCapturesMouse()) return;
         click(event.button.x, event.button.y, (SDL_GetModState() & SDL_KMOD_SHIFT) != 0, false);
-    } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-        switch (event.key.key) {
-        case SDLK_0: m_gaitIndex = 0; break;
-        case SDLK_1: m_gaitIndex = 1; break;
-        case SDLK_2: m_gaitIndex = 2; break;
-        case SDLK_3: m_gaitIndex = 3; break;
-        default: return;
-        }
-        m_dogGait = gaitOf(m_gaitIndex);
     }
 }
 

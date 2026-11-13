@@ -1,6 +1,8 @@
 #include "PhysicsDemoModule.h"
 
 #include "kke/Application.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/MaterialGridModule.h"
@@ -39,25 +41,31 @@ void PhysicsDemoModule::init(kke::Application& app) {
     m_debris = static_cast<int>(physics->debrisBudget());
     applyMaterial();
 
-    auto* in = app.getModule<kke::InputModule>();
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Physics" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("phys.spawn", "Spawn a tetrahedron", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH);
-    action("phys.scene", "Spawn the chosen scene", SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_WEST);
-    action("phys.material", "Next material", SDL_SCANCODE_LEFTBRACKET, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("phys.next", "Next scene", SDL_SCANCODE_RIGHTBRACKET, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    action("phys.clear", "Clear everything", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_NORTH);
-    in->commitDefaults();
+    // The controls every demo shares (kke/DemoControls.h): R2 / a left
+    // click drops a tetrahedron, X / F the chosen scene, the d-pad or the
+    // number keys pick the material, LB/RB or Tab the scene, R clears.
+    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        std::vector<std::string> materials;
+        for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
+        c->items("Material", materials, [this] { return m_material; }, [this](int i) {
+            m_material = i;
+            applyMaterial();
+        });
+        std::vector<std::string> scenes;
+        for (const auto& sc : kScenes) scenes.push_back(sc.label);
+        c->scenes(scenes, [this] { return m_scene; }, [this](int i) { m_scene = i; });
+        c->onPress("fire", "drop a tetrahedron", [physics] { physics->spawnTetrahedronHere(); });
+        c->onPress(kke::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
+        c->onPress(kke::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
+        c->relabel("fire", "Drop a tetrahedron");
+        c->relabel(kke::demo_controls::kUse, "Drop the chosen scene");
+        c->relabel(kke::demo_controls::kReset, "Clear everything");
+    }
 
     auto* panel = app.getModule<kke::DemoPanelModule>();
     if (!panel) return;
     auto& s = panel->section("Physics");
-    s.text("{phys.spawn} spawn  {phys.scene} scene  {phys.material} material  {phys.next} next scene  {phys.clear} clear");
+    s.text("{fire} drop one  {use} drop the scene  {item.next} material  {scene.next} next scene  {reset} clear");
     std::vector<std::string> materials;
     for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
     s.choice("Material", &m_material, materials, [this] { applyMaterial(); });
@@ -106,19 +114,6 @@ void PhysicsDemoModule::applyMaterial() {
 
 void PhysicsDemoModule::spawnChosenScene() {
     m_app->getModule<kke::PhysicsModule>()->spawnScene(kScenes[m_scene].scene);
-}
-
-void PhysicsDemoModule::update(const kke::UpdateContext&) {
-    const kke::InputMap& m = m_app->getModule<kke::InputModule>()->map(0);
-    auto* physics = m_app->getModule<kke::PhysicsModule>();
-    if (m.pressed("phys.spawn")) physics->spawnTetrahedronHere();
-    if (m.pressed("phys.scene")) spawnChosenScene();
-    if (m.pressed("phys.material")) {
-        m_material = (m_material + 1) % kke::MaterialGridModule::presetCount();
-        applyMaterial();
-    }
-    if (m.pressed("phys.next")) m_scene = (m_scene + 1) % kSceneCount;
-    if (m.pressed("phys.clear")) physics->clearAll();
 }
 
 } // namespace kke_physics_demo

@@ -51,7 +51,6 @@ public:
 
 private:
     void defineInput();
-    void readInput();
     void buildPanel();
     kke::Application* m_app = nullptr;
     // The liquid's threads (the resource governor's share of the cores)

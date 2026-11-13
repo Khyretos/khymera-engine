@@ -105,6 +105,24 @@ The big number at the top left is the frame rate (green holds 60, amber 30,
 red under): the panel's "FPS on screen" turns it off or adds the frame time.
 It is the engine's own readout, in every game's Settings too.
 
+## Controls
+
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
+|---|---|---|
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Town / Plane (stress) | Tab / ` (left of 1) | RB / LB |
+| Camera view (moving or turning makes it Free) | X or Q / Z, keys 1-9 | d-pad right / left |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](CrowdDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+
 ## The panel
 
 | Row | What |

@@ -10,6 +10,8 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -145,9 +147,16 @@ void AnimDemoModule::init(kke::Application& app) {
         if (std::sscanf(view, "%f,%f,%f", &d, &pitch, &yaw) == 3)
             if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), d, pitch, yaw);
     }
-    if (auto* in = app.getModule<kke::InputModule>()) {
-        kke::InputModule::defineCharacterActions(in->map(0));
-        in->commitDefaults();
+    // The controls every demo shares (kke/DemoControls.h): the left stick or
+    // WASD walk the mannequin, the camera follows it and turns with the
+    // right stick or a right-drag.
+    if (auto* in = app.getModule<kke::InputModule>()) kke::demo_controls::define(in->map(0));
+    if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setWalkMoves(false);
+    if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        auto* in = app.getModule<kke::InputModule>();
+        c->prompt("move", "walk the mannequin");
+        // "walk" has a key (Alt) but no controller button: on a pad the stick walks when pushed a little.
+        c->prompt("walk", "hold: walk, not run", [in] { return in && in->promptStyle(0) == kke::PromptStyle::Keyboard; });
     }
     buildScenery();
     buildTentacles();

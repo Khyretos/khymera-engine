@@ -3,6 +3,8 @@
 
 #include "kke/Application.h"
 #include "kke/Log.h"
+#include "kke/DemoControls.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
@@ -248,7 +250,6 @@ void SyntySceneModule::rotateBone(Character& c, const char* boneName, glm::vec3 
 }
 
 void SyntySceneModule::update(const kke::UpdateContext& ctx) {
-    readInput();
     if (m_breakables) m_breakables->update();
     m_time += ctx.dt;
     m_models->setShowBones(m_showBones);
@@ -426,51 +427,37 @@ void SyntySceneModule::standUp(Character& c) {
 }
 
 void SyntySceneModule::onEvent(const SDL_Event& event) {
-    // Shift+R ragdolls everyone (the pad does it from the panel); the
-    // rest are actions (defineInput) so a controller does them too.
+    // F1: the engine's panels. Everything else is an action (defineInput).
     if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) return;
     if (event.key.key == SDLK_F1) {
         m_showEnginePanels = !m_showEnginePanels;
         for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
     }
-    if (event.key.key == SDLK_R && (event.key.mod & SDL_KMOD_SHIFT)) ragdollAll(true);
 }
 
 void SyntySceneModule::defineInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    using IM = kke::InputModule;
-    kke::InputMap& m = in->map(0);
-    auto action = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
-        m.defineAction({ id, label, "Characters" });
-        m.addBinding(IM::bind(id, IM::key(key)));
-        m.addBinding(IM::bind(id, IM::pad(pad)));
-    };
-    action("synty.ragdoll", "Ragdoll the selected character", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_WEST);
-    action("synty.stand", "Everyone stands up", SDL_SCANCODE_T, SDL_GAMEPAD_BUTTON_NORTH);
-    if (kHasGlass) action("synty.glass", "Through a glass pane", SDL_SCANCODE_G, SDL_GAMEPAD_BUTTON_SOUTH);
-    if (kHasGlass) action("synty.crates", "Drop onto a crate", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_EAST);
-    action("synty.bones", "Show bones", SDL_SCANCODE_B, SDL_GAMEPAD_BUTTON_LEFT_STICK);
-    action("synty.prev", "Previous character", SDL_SCANCODE_LEFTBRACKET, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
-    action("synty.next", "Next character", SDL_SCANCODE_RIGHTBRACKET, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    in->commitDefaults();
-}
-
-void SyntySceneModule::readInput() {
-    auto* in = m_app->getModule<kke::InputModule>();
-    if (!in) return;
-    const kke::InputMap& m = in->map(0);
-    if (m.pressed("synty.bones")) m_showBones = !m_showBones;
-    if (m_characters.empty()) return;
-    // Shift+R is "everyone" (onEvent); plain R is the selected one.
-    if (m.pressed("synty.ragdoll") && !(SDL_GetModState() & SDL_KMOD_SHIFT)) ragdollAll(false);
-    if (m.pressed("synty.stand"))
-        for (Character& c : m_characters) standUp(c);
-    if (kHasGlass && m.pressed("synty.glass")) throughGlass(m_characters[size_t(m_selected)]);
-    if (kHasGlass && m.pressed("synty.crates")) throwAtProps();
-    const int n = static_cast<int>(m_characters.size());
-    if (m.pressed("synty.prev")) select((m_selected + n - 1) % n);
-    if (m.pressed("synty.next")) select((m_selected + 1) % n);
+    // The controls every demo shares (kke/DemoControls.h): the d-pad, Q or
+    // the number keys pick the character, R2 / a left click ragdolls it,
+    // A / Space everyone, R stands them all up.
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c || m_characters.empty()) return;
+    std::vector<std::string> names;
+    for (const Character& ch : m_characters) names.push_back(ch.label);
+    c->items("Character", names, [this] { return m_selected; }, [this](int i) { select(i); });
+    c->onPress("fire", "ragdoll it", [this] { ragdollAll(false); });
+    c->onPress("jump", "ragdoll everyone", [this] { ragdollAll(true); });
+    c->onPress(kke::demo_controls::kReset, "everyone stands up", [this] {
+        for (Character& ch : m_characters) standUp(ch);
+    });
+    if (kHasGlass) {
+        c->onPress(kke::demo_controls::kUse, "through a glass pane", [this] { throughGlass(m_characters[size_t(m_selected)]); });
+        c->onPress("interact", "drop onto a crate", [this] { throwAtProps(); });
+    }
+    c->onPress("camera.toggle", "bones on / off", [this] { m_showBones = !m_showBones; });
+    c->relabel("fire", "Ragdoll the selected character");
+    c->relabel("jump", "Ragdoll everyone");
+    c->relabel(kke::demo_controls::kReset, "Everyone stands up");
+    c->relabel("camera.toggle", "Show bones");
 }
 
 void SyntySceneModule::select(int index) {
@@ -502,11 +489,9 @@ void SyntySceneModule::buildPanel() {
         s.note(looked);
         return;
     }
-    const std::string glass = kHasGlass ? "{synty.glass} through glass  {synty.crates} onto a crate  " : "";
-    s.hint("{synty.ragdoll} ragdoll  Shift+{synty.ragdoll} everyone  {synty.stand} stand up  " + glass +
-               "{synty.prev}{synty.next} who  {synty.bones} bones  F1 developer panels",
-           "{synty.ragdoll} ragdoll  {synty.stand} stand up  " + glass + "{synty.prev}{synty.next} who  " +
-               "{synty.bones} bones  {camera.orbit} look  {camera.zoom} zoom");
+    const std::string glass = kHasGlass ? "{use} through glass  {interact} onto a crate  " : "";
+    s.hint("{fire} ragdoll  {jump} everyone  {reset} stand up  " + glass + "{item.next} who  {camera.toggle} bones  F1 developer panels",
+           "{fire} ragdoll  {jump} everyone  {reset} stand up  " + glass + "{item.prev}{item.next} who  {camera.toggle} bones  {look.rate} look  {camera.closer} zoom");
     s.text([this] {
         char buf[192];
         // GPU culling (KKE_GPU_CULLING): the GPU picks what is drawn, so the CPU has no culled count to show.

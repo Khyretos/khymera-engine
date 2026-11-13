@@ -4,6 +4,7 @@
 #include "kke/Application.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -31,6 +32,9 @@ int main() {
         app.addModule<kke::SettingsModule>("settings.json");
         // Controls are actions (keyboard, mouse or a controller, remappable).
         app.addModule<kke::InputModule>("sea_demo_input.json");
+        // A ship keeps the sailing layout (left stick sails and steers, L2
+        // aims, R2 fires); the bar shows it (kke::DemoControlsModule).
+        app.addModule<kke::DemoControlsModule>(kke::DemoControlsModule::Layout::Own);
 #if KKE_ENABLE_FEMFX
         // The island fort's palisade (World.cpp): FEMFX wood that splinters.
         app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0).setDrawGround(false);

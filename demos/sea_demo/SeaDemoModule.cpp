@@ -10,6 +10,7 @@
 #include "kke/Log.h"
 #include "kke/Mesh.h"
 #include "kke/Picking.h"
+#include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -467,6 +468,7 @@ void SeaDemoModule::steerCaptain(Captain& c, float dt) {
     if (m.pressed("sea.fire")) fire(s, c.aimSideNow, c.elevation);
     if (m.pressed("sea.throw") && c.input == 0) throwObject(m_kind, false);
     if (m.pressed("sea.next")) m_kind = (m_kind + 1) % kKindCount;
+    if (m.pressed("sea.prev")) m_kind = (m_kind + kKindCount - 1) % kKindCount;
     for (int k = 0; k < kKindCount; ++k)
         if (m.pressed("sea.kind" + std::to_string(k + 1))) m_kind = k;
 }
@@ -855,6 +857,7 @@ void SeaDemoModule::defineInput() {
         m.defineAction({ "sea.ship", "Next ship", "Ship" });
         m.defineAction({ "sea.throw", "Throw something overboard", "Sea" });
         m.defineAction({ "sea.next", "Next thing to throw", "Sea" });
+        m.defineAction({ "sea.prev", "Thing to throw before", "Sea" });
         if (p > 0) continue; // the bindings: player 1's are copied to the others
         auto axis = [&](const char* action, kke::InputSource src, float scale) {
             kke::Binding b = IM::bind(action, src, kke::Trigger::Continuous);
@@ -873,6 +876,7 @@ void SeaDemoModule::defineInput() {
         axis("sea.sails", IM::key(SDL_SCANCODE_DOWN), -1.0f);
         axis("sea.sails", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY), -1.0f);
         m.addBinding(IM::bind("sea.aim", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER), kke::Trigger::Continuous));
+        m.addBinding(IM::bind("sea.aim", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
         m.addBinding(IM::bind("sea.fire", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
         m.addBinding(IM::bind("sea.fire", IM::mouse(SDL_BUTTON_LEFT)));
         m.addBinding(IM::bind("sea.fire", IM::key(SDL_SCANCODE_SPACE)));
@@ -882,16 +886,22 @@ void SeaDemoModule::defineInput() {
             b.deadzone = 0.15f;
             m.addBinding(b);
         }
-        axis("sea.look", IM::key(SDL_SCANCODE_E), 1.0f);
-        axis("sea.look", IM::key(SDL_SCANCODE_Q), -1.0f);
         axis("sea.zoom", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), 1.0f);
         axis("sea.zoom", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), -1.0f);
+        // The buttons every demo uses for these (kke/DemoControls.h, task
+        // 131): RB / Tab the next ship (the next scene), X / F throw (the
+        // second action), the d-pad left/right and X or Q / Z what to
+        // throw (the items). The camera is the mouse (right-drag) or the
+        // right stick.
         m.addBinding(IM::bind("sea.ship", IM::key(SDL_SCANCODE_TAB)));
-        m.addBinding(IM::bind("sea.ship", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
-        m.addBinding(IM::bind("sea.throw", IM::key(SDL_SCANCODE_T)));
-        m.addBinding(IM::bind("sea.throw", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-        m.addBinding(IM::bind("sea.next", IM::key(SDL_SCANCODE_G)));
-        m.addBinding(IM::bind("sea.next", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+        m.addBinding(IM::bind("sea.ship", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
+        m.addBinding(IM::bind("sea.throw", IM::key(SDL_SCANCODE_F)));
+        m.addBinding(IM::bind("sea.throw", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+        m.addBinding(IM::bind("sea.next", IM::key(SDL_SCANCODE_Q)));
+        m.addBinding(IM::bind("sea.next", IM::key(SDL_SCANCODE_X)));
+        m.addBinding(IM::bind("sea.next", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
+        m.addBinding(IM::bind("sea.prev", IM::key(SDL_SCANCODE_Z)));
+        m.addBinding(IM::bind("sea.prev", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
         // Keys 1-5 pick what to throw (keyboard shortcuts, rebindable).
         for (int k = 0; k < kKindCount; ++k) {
             const std::string id = "sea.kind" + std::to_string(k + 1);
@@ -901,6 +911,22 @@ void SeaDemoModule::defineInput() {
     }
     in->setPlayers(1);
     in->commitDefaults();
+
+    // The bar at the bottom says what each button does and lights it up
+    // while it is pressed (kke::DemoControlsModule, task 131).
+    if (auto* c = m_app->getModule<kke::DemoControlsModule>()) {
+        auto keyboard = [in] { return in->promptStyle(0) == kke::PromptStyle::Keyboard; };
+        c->prompt("sea.sails", "sails up / down")
+            .prompt("sea.steer", "steer")
+            .prompt("sea.aim", "hold: aim")
+            .prompt("sea.fire", "fire a broadside")
+            .prompt("sea.throw", "throw it overboard")
+            .prompt("sea.next", "what to throw")
+            .prompt("sea.ship", "next ship")
+            .note("{mouse:right} drag: camera  ·  wheel: closer", keyboard)
+            .note("{sea.look} camera  ·  {sea.zoom} closer", [keyboard] { return !keyboard(); });
+        c->note("keys 1-" + std::to_string(kKindCount) + ": pick what to throw", keyboard);
+    }
 }
 
 // The settings (RmlUi, kke::DemoPanelModule): the same rows work with a

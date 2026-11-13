@@ -37,14 +37,22 @@ KKE_PARTICLES_ALL=1 ./demos/particles_demo              # start with all at once
 
 ## Controls
 
-| Action | Keyboard / mouse | Controller |
+Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
+
+| What | Keyboard / mouse | Controller |
 |---|---|---|
-| Previous / next effect (`particles.previous`, `particles.next`) | Left / Right | LB / RB |
-| Play it again (`particles.play`) | Space | A (south) |
-| All at once on / off (`particles.all`) | A | Y (north) |
-| Turn the camera | left-drag | right stick |
-| Zoom | wheel | d-pad |
-| Settings panel | F3, or click | View |
+| Move the view | W A S D | left stick |
+| Turn the camera | right-drag | right stick |
+| Move faster | hold Shift | click the left stick |
+| Camera closer / further | wheel | d-pad up / down |
+| Effect | X or Q / Z, keys 1-9 | d-pad right / left |
+| Play the effect again | left click | R2 |
+| All effects at once / one at a time | F | X |
+| Settings panel | F3 | View |
+| Pause menu (Controls page: rebind, Reset) | Esc | Start |
+| Controls bar big / small | H | - |
+
+The demo hangs its own jobs on the shared actions in [ParticlesDemoModule.cpp](ParticlesDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Rebindings are saved to `particles_demo_input.json`. The panel also has
 "Bursts again by themselves" (and how often), a size slider (x0.25 to

@@ -115,6 +115,85 @@ after 0.4 s. Keys aren't bound to ui.* by default because the keyboard
 already reaches RmlUi directly (arrows, Enter, Tab, Esc); add them for a
 custom layout. Back and prev/next are the game's to interpret.
 
+## Demo controls
+
+Every demo uses one layout, the usual third-person game one, so a player
+who knows one demo (or any third-person game) knows them all
+(`kke/DemoControls.h`, `kke::DemoControlsModule`, task 131):
+
+| What | Controller | Keyboard and mouse |
+|---|---|---|
+| Walk, or move the view | left stick | W A S D |
+| Camera | right stick | the mouse (a right-drag in the viewer demos) |
+| Sprint | click the left stick (stops when the stick rests) | hold Shift |
+| Main action: shoot, throw, play | R2, one press is one shot | left click |
+| Aim | L2 | right mouse button |
+| Second action: set it off, drop another | X | F |
+| Interact: get in, show, call | Y (a quick press) | E |
+| Jump | A | Space |
+| Next / previous item (tool, effect, character) | d-pad right / left | X or Q / Z, or 1-9 for one |
+| Camera closer / further | d-pad up / down | mouse wheel |
+| Next / previous scene | RB / LB | Tab / ` (left of 1) |
+| Start the scene again | hold Y for a second | R |
+| First / third person | click the right stick | V |
+| Demo settings | View | F3 |
+| Pause menu (Controls page: rebind, Reset) | Start | Esc |
+| Controls bar big / small | | H |
+
+Button names are positions: on a PlayStation pad X is Square, Y is
+Triangle, A is Cross; R2 and L2 are RT and LT on an Xbox pad.
+
+**The bar.** `kke::DemoControlsModule` draws a bar at the bottom of the
+screen (RmlUi) that always says what the buttons do right now, with the
+picture of each button for the device in the player's hands, and lights a
+button up for a moment when it is pressed (and while it is held), so the
+player sees that the game heard it. It shows the item and scene pickers
+("Tool: Grenade 6/7"), the demo's prompts and notes, then the basics
+(walk, camera, settings, menu). H makes it small; `KKE_CONTROLS_BAR=small`
+or `off` starts it so (captures).
+
+**A demo** adds the module after `InputModule` and hangs its own jobs on
+the shared actions; it never picks keys of its own for them:
+
+```cpp
+app.addModule<kke::InputModule>("my_demo_input.json");
+app.addModule<kke::DemoControlsModule>();
+// in the demo module's init():
+auto& c = *app.getModule<kke::DemoControlsModule>();
+c.items("Tool", { "Steel ball", "Pistol", "Grenade" },
+        [this] { return m_tool; }, [this](int t) { m_tool = t; });
+c.onPress("fire", "make a wave", [this] { makeWave(); });
+c.prompt("use", "set it off", [this] { return m_tool == 2; });
+c.relabel("use", "Set the charges off"); // the Controls page's name
+// in update(): if (c.pressed("use")) detonate();
+```
+
+`pressed()` and `held()` leave out a click that landed on a menu or the
+settings panel. With a `kke::OrbitCameraModule` (the viewer demos) the
+module turns on the camera's walk controls (`setWalkControls`): the left
+stick and WASD move the view, the right stick and a right-drag turn it
+(a one-finger drag on a touch screen), the left click stays the demo's.
+A demo whose camera follows something calls `setWalkMoves(false)`.
+
+A vehicle keeps its own layout, the way flight and sailing games do:
+`DemoControlsModule(Layout::Own)` adds no actions and only checks for
+clashes (flying_demo, sea_demo). The sea demo still puts aim, fire,
+throw and the pickers on L2, R2, X and the d-pad.
+
+**The check.** `demo_controls::audit` reports a basic action with no
+key or no controller button, two actions on the same key or button at
+once (a press and a hold clash, as the press fires when the hold starts;
+a tap and a hold, or Q and Ctrl+Q, are different presses; "ui" menu
+actions don't count), and a chord on a key another action holds alone
+(Shift+Tab while Shift sprints). That is why "previous" is Z and the key
+left of 1, not Shift+Q and Shift+Tab, and why Y interacts on a quick
+press (a tap) while holding it starts the scene again. A demo lists the pairs it shares on purpose
+with `allowShared("drone.up", "jump")` (`"fly.*"` matches a prefix).
+`KKE_CONTROLS_REPORT=<file>` makes a demo write every binding and the
+findings once it runs; `tools/ci/check_demo_controls.sh` runs every demo
+so and fails on a finding, and `tests/test_demo_controls.cpp` checks the
+layout itself (one press one shot, the sprint stopping at rest, hold Y).
+
 ## Button prompts
 
 Prompts show a picture of the button to press, on the device the player
