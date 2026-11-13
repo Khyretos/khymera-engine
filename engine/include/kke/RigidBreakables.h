@@ -104,12 +104,27 @@ public:
         // under tonnes of slab, 370 bodies awake 30 s on, new contacts (and
         // impact sounds) every second. When the loose pieces' mass-weighted
         // speed (sqrt(2 x kinetic energy / mass)) has stayed under
-        // settleSpeed for settleAfter seconds and none is faster than
-        // settleFlying, they are all put to sleep together. A hit or a blast
-        // wakes them; they settle again. settleAfter 0 = off.
+        // settleSpeed for settleAfter seconds, they are all put to sleep
+        // together, all but those still faster than settleFlying (sliding
+        // or falling off the heap: they land and wake only what they hit).
+        // A hit or a blast wakes them; they settle again. settleAfter 0 = off.
         float settleAfter = 2.0f;     // s
         float settleSpeed = 0.15f;    // m/s
         float settleFlying = 0.75f;   // m/s
+        // A heap can also rock (or chip) for ever (task 132b: on soucouyant
+        // 370 bodies of the same implosion rocked at 0.2-0.4 m/s, 12 t slabs
+        // on 200 kg lumps, for 83 s; in the cloud the same heap slept after
+        // 6 s: which one you get is chaos). The heap is "down" once its
+        // speed is under settleCalmSpeed. settleCalm seconds after that its
+        // loose pieces lose their spin, their sideways and their upward
+        // speed at up to settleDamping per second (reached over a second;
+        // falling is left alone, so nothing floats down). settleMax seconds
+        // after it came down, whatever is slower than settleFlying sleeps
+        // anyway. settleCalm 0 / settleMax 0 = off.
+        float settleCalm = 0.5f;      // s
+        float settleCalmSpeed = 0.6f; // m/s
+        float settleDamping = 8.0f;   // 1/s
+        float settleMax = 2.0f;       // s
     };
 
     explicit RigidBreakables(RigidWorld& world);
@@ -220,6 +235,8 @@ public:
     void setStrengthScale(ObjectId object, float scale);
     size_t stressBreaksLastStep() const { return m_stressBreaks; } // bonds that gave under weight
     size_t settles() const { return m_settles; } // times the rubble was put to sleep (Options::settleAfter)
+    size_t forcedSettles() const { return m_forcedSettles; } // of those, by Options::settleMax (still rocking)
+    bool calming() const { return m_calming > 0.0f; } // Options::settleCalm is taking the rocking out of the rubble
     float rubbleSpeed() const { return m_settleSpeedNow; } // m/s, the awake loose pieces' mass-weighted speed
     double stressMsLastStep() const { return m_stressMs; }          // time the solver took
     int stressIterationsLastStep() const { return m_stressIterations; }
@@ -267,6 +284,8 @@ private:
     double m_time = 0.0;
     size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0, m_settles = 0;
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
+    float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
+    size_t m_forcedSettles = 0;
     double m_stressMs = 0.0;
     int m_stressIterations = 0;
 };

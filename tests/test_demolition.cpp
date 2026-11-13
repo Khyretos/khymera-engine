@@ -27,12 +27,12 @@ struct Implosion {
     std::vector<kke_destruct::Charge> charges;
     uint32_t id = 0;
     float time = 0.0f;
-    static kke::RigidWorld::Settings settings() {
+    static kke::RigidWorld::Settings settings(int threads) {
         kke::RigidWorld::Settings s;
-        s.threads = 0;
+        s.threads = threads;
         return s;
     }
-    explicit Implosion(int chargedFloors) : world(settings()), breakables(world) {
+    explicit Implosion(int chargedFloors, int threads = 0, float outerDelay = 0.15f) : world(settings(threads)), breakables(world) {
         kke::RigidWorld::BodyDesc g;
         g.shape = kke::RigidWorld::Shape::Box;
         g.motion = kke::RigidWorld::Motion::Static;
@@ -43,7 +43,7 @@ struct Implosion {
         kke::RigidFracture f = kke::makeStructure(building.parts, building.materials, building.structureOptions);
         std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.5f));
         id = breakables.makeStructure(std::move(f), glm::vec3(0.0f), building.options, std::move(colours), "test");
-        charges = kke_destruct::implosionCharges(building, glm::vec3(0.0f), chargedFloors, 0.15f);
+        charges = kke_destruct::implosionCharges(building, glm::vec3(0.0f), chargedFloors, outerDelay);
     }
     void step() {
         world.step(1.0f / 60.0f);
@@ -255,4 +255,55 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
     EXPECT_GT(flew, 0.1f) << "the blast moved nothing";
     EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u) << "it never settled again";
     EXPECT_EQ(s.breakables.rigid().settles(), 2u);
+}
+
+// Task 132b: on soucouyant the same implosion's heap rocked for 83 s (370
+// bodies awake at 0.2-0.4 m/s, 20-60 loud contacts a second: 12 t slabs
+// rocking on 200 kg lumps) where the cloud's slept after 6 s. A heap of
+// hulls is chaotic: another compiler, another thread count or a charge a
+// few ms later and it comes down another way. So the heap is brought down
+// several ways here (worker threads, the outer charges' delay), and every
+// one must be quiet (under 20 bodies awake, under 3 loud contacts a second,
+// from then on) within 9 s of the charges: the heap is down about 4.5 s
+// after them, so that is within about 4 s of it lying there.
+TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
+    struct Way {
+        int threads;
+        float delay;
+    };
+    const std::vector<Way> ways = { { 0, 0.15f }, { 3, 0.15f }, { 0, 0.11f }, { 0, 0.19f }, { 3, 0.23f } };
+    float worst = 0.0f;
+    for (const Way& way : ways) {
+        Implosion s(2, way.threads, way.delay);
+        ASSERT_NE(s.id, 0u);
+        s.breakables.crumbleSpeed = 7.0f; // as the demo
+        while (s.time < 1.3f) s.step();
+        float since = 0.0f, quietFrom = 0.0f;
+        size_t loud = 0, loudest = 0;
+        constexpr int kSeconds = 16;
+        for (int i = 0; i < 60 * kSeconds; ++i) {
+            kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
+            s.world.step(1.0f / 60.0f);
+            const std::vector<kke::RigidWorld::Contact> contacts = s.world.takeContacts();
+            for (const kke::RigidWorld::Contact& c : contacts)
+                if (c.speed > 0.8f) ++loud; // what kke::AudioModule would play (impactThreshold)
+            s.breakables.update(1.0f / 60.0f, contacts);
+            s.time += 1.0f / 60.0f;
+            since += 1.0f / 60.0f;
+            if (std::getenv("KKE_DEMOLITION_TRACE") && (i + 1) % 30 == 0)
+                std::printf("  %.1f s: %zu awake, speed %.3f m/s%s, %zu loud\n", double(since), s.world.lastStepParts().awakeBodies,
+                            double(s.breakables.rigid().rubbleSpeed()), s.breakables.rigid().calming() ? " (calming)" : "", loud);
+            if ((i + 1) % 60 == 0) { // each second: still noisy or awake? then it is quiet from the next one at the earliest
+                if (loud >= 3 || s.world.lastStepParts().awakeBodies >= 20) quietFrom = since;
+                if (since > 2.0f) loudest = std::max(loudest, loud);
+                loud = 0;
+            }
+        }
+        std::printf("threads %d, outer charges %.2f s later: quiet %.0f s after the charges (loudest second after 2 s: %zu contacts; %zu settles, %zu forced), %zu bodies awake at the end\n",
+                    way.threads, double(way.delay), double(quietFrom), loudest, s.breakables.rigid().settles(), s.breakables.rigid().forcedSettles(), s.world.lastStepParts().awakeBodies);
+        EXPECT_LE(quietFrom, 9.0f) << "threads " << way.threads << ", outer delay " << way.delay;
+        EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u);
+        worst = std::max(worst, quietFrom);
+    }
+    std::printf("the slowest heap went quiet %.0f s after the charges\n", double(worst));
 }
