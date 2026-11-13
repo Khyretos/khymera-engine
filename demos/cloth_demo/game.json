@@ -13,6 +13,7 @@
     "DemoPanel",
     "GameShell",
     "Input",
-    "Stats"
+    "Stats",
+    "DemoControls"
   ]
 }

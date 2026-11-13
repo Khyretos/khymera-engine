@@ -16,6 +16,7 @@
     "CrowdDemo",
     "DemoPanel",
     "DebugControl",
-    "Stats"
+    "Stats",
+    "DemoControls"
   ]
 }

@@ -23,6 +23,7 @@
     "Stats",
     "GameShell",
     "Physics",
-    "PhysicsBridge"
+    "PhysicsBridge",
+    "DemoControls"
   ]
 }

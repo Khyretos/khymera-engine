@@ -28,6 +28,7 @@
     "SeaDemo",
     "DemoPanel",
     "Stats",
-    "DebugControl"
+    "DebugControl",
+    "DemoControls"
   ]
 }

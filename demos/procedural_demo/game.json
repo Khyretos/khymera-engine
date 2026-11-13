@@ -15,6 +15,7 @@
     "DemoPanel",
     "GameShell",
     "Input",
-    "UI"
+    "UI",
+    "DemoControls"
   ]
 }

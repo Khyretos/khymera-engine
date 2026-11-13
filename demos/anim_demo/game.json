@@ -14,6 +14,7 @@
     "DemoPanel",
     "Input",
     "Stats",
-    "UI"
+    "UI",
+    "DemoControls"
   ]
 }

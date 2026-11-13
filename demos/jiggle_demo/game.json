@@ -14,6 +14,7 @@
     "GameShell",
     "Input",
     "JiggleDemo",
-    "Stats"
+    "Stats",
+    "DemoControls"
   ]
 }

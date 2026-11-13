@@ -18,6 +18,7 @@
     "PhysicsBridge",
     "RigidBodies",
     "Stats",
-    "SyntyScene"
+    "SyntyScene",
+    "DemoControls"
   ]
 }

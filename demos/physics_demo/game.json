@@ -18,7 +18,8 @@
     "GameShell",
     "Input",
     "PhysicsDemo",
-    "SoundVisualizer"
+    "SoundVisualizer",
+    "DemoControls"
   ],
   "requirements": {
     "minimum": {
