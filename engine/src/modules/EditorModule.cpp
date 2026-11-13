@@ -230,12 +230,22 @@ void EditorModule::onEvent(const SDL_Event& e) {
     if (dev::kEnabled && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F2) setOpen(!m_open);
 }
 
+std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {
+    if (item.kind != Item::Kind::Look) return item.label;
+    return "Mood: " + (mood.name.empty() ? std::string("(none)") : mood.name);
+}
+
+std::string EditorModule::selectedTitle() const {
+    if (!m_hasSelection) return {};
+    return m_app ? rowTitle(m_selected, m_app->mood()) : m_selected.label;
+}
+
 std::vector<EditorModule::Item> EditorModule::outline() const {
     std::vector<Item> out;
     if (!m_app) return out;
     Application& app = *m_app;
     out.push_back({ Item::Kind::Camera, 0, "Camera" });
-    out.push_back({ Item::Kind::Look, 0, "Mood: " + (app.mood().name.empty() ? std::string("(none)") : app.mood().name) });
+    out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
     const Lighting& l = app.lighting();
     for (int i = 0; i < Lighting::kMaxLights; ++i)
         if (l.lights[size_t(i)].enabled)
@@ -384,11 +394,12 @@ void EditorModule::inspectorPanel() {
         ImGui::TextDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
         ImGui::PopTextWrapPos();
     } else {
-        ui::heading(iconOf(m_selected), m_selected.label.c_str());
+        const std::string title = selectedTitle(); // the mood row follows a mood switch
+        ui::heading(iconOf(m_selected), title.c_str());
         ImGui::Separator();
         const std::vector<editor::Prop> list = props(m_selected);
         if (list.empty()) ImGui::TextDisabled("Nothing to show for this one (it may have just gone).");
-        propertyGrid(list, m_selected.label);
+        propertyGrid(list, title);
     }
     ImGui::End();
 }

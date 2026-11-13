@@ -995,7 +995,7 @@ void EditorModule::statusBar() {
             runCommand("run.toggle");
         if (m_hasSelection) {
             ImGui::SameLine();
-            flatButton(kindIcon(m_selected.kind), m_selected.label.c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
+            flatButton(kindIcon(m_selected.kind), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind));
         }
         if (!m_status.empty() && float(ImGui::GetTime()) < m_statusUntil) {

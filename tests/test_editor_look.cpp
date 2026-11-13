@@ -1,12 +1,15 @@
 // The editor's Lighting panel sums (kke/EditorLook.h) and the mood file it
-// saves (kke/Mood.h saveMoodChanges: the sky, fog colour, look and LUT).
+// saves (kke/Mood.h saveMoodChanges: the sky, fog colour, look and LUT),
+// and the mood row's title in the Inspector and the status bar.
 #include "kke/ColorLut.h"
 #include "kke/EditorLook.h"
 #include "kke/Mood.h"
+#include "kke/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
 
 #include "TestOptional.h"
+#include "moods_data.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,6 +32,22 @@ struct TempDir {
     }
     ~TempDir() { fs::remove_all(path); }
 };
+
+// A shipped mood (assets/moods/<name>.yaml), loaded the way the game
+// loads it (by its file, so the name is the file's).
+std::optional<kke::Mood> shippedMood(const fs::path& dir, const std::string& name) {
+    for (const ShippedMood& m : kShippedMoods)
+        if (m.file == name + ".yaml") {
+            const fs::path to = dir / m.file;
+            std::ofstream(to, std::ios::binary) << m.text;
+            std::string error;
+            std::optional<kke::Mood> mood = kke::loadMood(to.string(), &error);
+            EXPECT_TRUE(mood) << error;
+            return mood;
+        }
+    ADD_FAILURE() << "no shipped mood " << name;
+    return std::nullopt;
+}
 
 std::string readAll(const fs::path& p) {
     std::ifstream in(p, std::ios::binary);
@@ -307,4 +326,31 @@ TEST(EditorLook, WeatherHistoryKeepsTheLastMinutesAndEveryFlash) {
     EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Wind), 7.0f);
     EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Temperature), -3.0f);
     EXPECT_FLOAT_EQ(kke::editor::WeatherHistory::value(v, kke::editor::WeatherHistory::Sunlight), 0.4f);
+}
+
+// Task 128: the Inspector title and the status bar said "Mood: clear_day"
+// while golden_hour was loaded. The row was picked (and its label kept)
+// under the first mood; the title now follows the mood that is loaded.
+TEST(EditorLook, MoodRowTitleFollowsTheLoadedMood) {
+    using Item = kke::EditorModule::Item;
+    TempDir dir("kke_test_mood_title");
+    const std::optional<kke::Mood> clear = shippedMood(dir.path, "clear_day");
+    const std::optional<kke::Mood> golden = shippedMood(dir.path, "golden_hour");
+    ASSERT_TRUE(clear && golden);
+    EXPECT_EQ(golden->name, "golden_hour");
+
+    // Loaded straight away: the row says so.
+    const Item row{ Item::Kind::Look, 0, kke::EditorModule::rowTitle({ Item::Kind::Look, 0, {} }, *golden) };
+    EXPECT_EQ(row.label, "Mood: golden_hour");
+
+    // Picked under clear_day, then the game (or KKE_MOOD, or a Lighting card) switches.
+    const Item picked{ Item::Kind::Look, 0, kke::EditorModule::rowTitle({ Item::Kind::Look, 0, {} }, *clear) };
+    EXPECT_EQ(picked.label, "Mood: clear_day");
+    EXPECT_EQ(kke::EditorModule::rowTitle(picked, *golden), "Mood: golden_hour");
+    EXPECT_EQ(kke::EditorModule::rowTitle(picked, *clear), "Mood: clear_day"); // and back
+
+    // No mood at all, and rows that aren't the mood keep their own label.
+    EXPECT_EQ(kke::EditorModule::rowTitle(picked, kke::Mood{}), "Mood: (none)");
+    const Item sun{ Item::Kind::Light, 0, "Sun" };
+    EXPECT_EQ(kke::EditorModule::rowTitle(sun, *golden), "Sun");
 }

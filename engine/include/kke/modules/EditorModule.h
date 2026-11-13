@@ -70,6 +70,11 @@ public:
         std::string label; // what the row says
     };
     std::vector<Item> outline() const;
+    // What a row is called now. The mood row names the mood that is loaded,
+    // so a row picked before a mood switch (the game's own, KKE_MOOD, the
+    // Lighting panel's cards) still says the right one; other rows keep the
+    // label they were picked with.
+    static std::string rowTitle(const Item& item, const Mood& mood);
     // The inspector's properties for an item (kke/EditorProps.h): every value
     // with what it means, its unit and range, and how to change it.
     std::vector<editor::Prop> props(const Item& item) const;
@@ -102,8 +107,12 @@ public:
     const editor::Commands& commands() const { return m_commands; }
     bool runCommand(const std::string& id);
     const editor::Prefs& prefs() const { return m_prefs; }
-    // The selection, by the outliner row's label ("" for none).
+    // The selection, by the outliner row's label when it was picked ("" for
+    // none). Panels compare it to see whether something else was picked since.
     std::string selectedLabel() const { return m_hasSelection ? m_selected.label : std::string(); }
+    // The selection as the Inspector title and the status bar show it now
+    // (rowTitle: the mood row follows a mood switch).
+    std::string selectedTitle() const;
     // Picks the first scene row whose label contains `text` (any case).
     bool select(const std::string& text);
 
