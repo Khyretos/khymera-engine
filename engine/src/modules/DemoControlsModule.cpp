@@ -5,6 +5,9 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include "kke/LuaAux.h"
 #include "kke/modules/UiModule.h"
 
 #include <RmlUi/Core/Context.h>
@@ -64,7 +67,8 @@ DemoControlsModule::~DemoControlsModule() = default;
 
 std::vector<ModuleDependency> DemoControlsModule::dependencies() const {
     return { { std::type_index(typeid(InputModule)), true, "the shared actions and the button pictures" },
-             { std::type_index(typeid(UiModule)), false, "draws the controls bar" } };
+             { std::type_index(typeid(UiModule)), false, "draws the controls bar" },
+             { std::type_index(typeid(ScriptModule)), false, "the controls.* Lua bindings" } };
 }
 
 void DemoControlsModule::init(Application& app) {
@@ -85,6 +89,51 @@ void DemoControlsModule::init(Application& app) {
         m_bar = b == "small" ? Bar::Small : b == "off" || b == "0" ? Bar::Hidden : Bar::Full;
         m_barChosen = true;
     }
+    registerLua();
+}
+
+void DemoControlsModule::setScriptPrompts(std::vector<std::pair<std::string, std::string>> prompts) {
+    if (prompts == m_scriptPrompts) return;
+    m_scriptPrompts = std::move(prompts);
+    m_scriptLit.assign(m_scriptPrompts.size(), 0.0f);
+}
+
+void DemoControlsModule::registerLua() {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!scripts) return;
+    ScriptVM& vm = scripts->vm();
+    // controls.prompts{{action, label}, ...}: the script's buttons on the bar ({} or nil: none).
+    vm.registerFunction("controls", "prompts", [this](lua_State* L) {
+        std::vector<std::pair<std::string, std::string>> list;
+        if (lua_istable(L, 1)) {
+            const lua_Integer n = static_cast<lua_Integer>(lua_rawlen(L, 1));
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (!lua_istable(L, -1)) return luaL_error(L, "controls.prompts: entry %d is not {action, label}", static_cast<int>(i));
+                lua_rawgeti(L, -1, 1);
+                lua_rawgeti(L, -2, 2);
+                const char* action = lua_tostring(L, -2);
+                const char* label = lua_tostring(L, -1);
+                if (!action) return luaL_error(L, "controls.prompts: entry %d has no action", static_cast<int>(i));
+                list.emplace_back(action, label ? label : "");
+                lua_pop(L, 3);
+            }
+        } else if (!lua_isnoneornil(L, 1)) {
+            return luaL_error(L, "controls.prompts: give a list of {action, label}");
+        }
+        setScriptPrompts(std::move(list));
+        return 0;
+    });
+    // controls.note(text): a line under the buttons, {action} placeholders as pictures (nil: none).
+    vm.registerFunction("controls", "note", [this](lua_State* L) {
+        setScriptNote(lua_isnoneornil(L, 1) ? std::string() : std::string(luaL_checkstring(L, 1)));
+        return 0;
+    });
+    // controls.pressed(action): pressed this frame, not while a menu has the controls.
+    vm.registerFunction("controls", "pressed", [this](lua_State* L) {
+        lua_pushboolean(L, pressed(luaL_checkstring(L, 1)));
+        return 1;
+    });
 }
 
 void DemoControlsModule::afterInit(Application& app) {
@@ -247,6 +296,8 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
         } else m_lit[i] = std::max(0.0f, m_lit[i] - ctx.dt);
     }
     for (size_t i : run) m_prompts[i].run();
+    for (size_t i = 0; i < m_scriptPrompts.size(); ++i)
+        m_scriptLit[i] = pressed(m_scriptPrompts[i].first) ? kLitSeconds : std::max(0.0f, m_scriptLit[i] - ctx.dt);
     ++m_frames;
     if (!m_reported && m_frames >= 3) {
         m_reported = true;
@@ -300,9 +351,16 @@ std::string DemoControlsModule::barRml() const {
         const std::string label = hold && !other && p.label.rfind("hold", 0) != 0 ? "hold: " + p.label : p.label;
         chips += std::string("<span class=\"chip") + (on ? " on" : "") + "\">" + m_input->promptRml(p.action, label) + "</span>";
     }
+    for (size_t i = 0; i < m_scriptPrompts.size(); ++i) {
+        const auto& [action, label] = m_scriptPrompts[i];
+        if (!m.action(action)) continue;
+        const bool on = m_scriptLit[i] > 0.0f || held(action);
+        chips += std::string("<span class=\"chip") + (on ? " on" : "") + "\">" + m_input->promptRml(action, label) + "</span>";
+    }
     if (!chips.empty()) out += "<div class=\"line\">" + chips + "</div>";
     for (const Note& n : m_notes)
         if (!n.when || n.when()) out += "<div class=\"note\">" + m_input->promptText(n.make ? n.make() : n.text) + "</div>";
+    if (!m_scriptNote.empty()) out += "<div class=\"note\">" + m_input->promptText(m_scriptNote) + "</div>";
 
     // The basics, smaller: how to move, look and get to the settings.
     const OrbitCameraModule* orbit = m_app ? m_app->getModule<OrbitCameraModule>() : nullptr;

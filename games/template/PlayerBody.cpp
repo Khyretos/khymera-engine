@@ -1,4 +1,6 @@
 #include "PlayerBody.h"
+
+#include "kke/Equipment.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
@@ -92,7 +94,25 @@ int boneNamed(const kke::ModelData& m, const char* canonical) {
 
 } // namespace
 
-PlayerBody::PlayerBody() = default;
+// The held item (hold()).
+struct PlayerBody::Held {
+    kke::ModelModule::ModelId model = 0;
+    kke::ModelModule::InstanceId instance = 0;
+    kke::Equippable item;
+    float raise = 0.0f;        // 0 at the side .. 1 up
+    float raiseRate = 2.0f;    // per second
+    bool lowering = false;     // put away: lowered, then hidden
+    float bob = 0.0f;          // walk phase, radians
+    glm::mat4 world{1.0f};
+    bool placed = false;
+    kke::Equipment equip;      // the palms, measured on the mannequin's skin
+};
+
+PlayerBody::PlayerBody() : m_held(std::make_unique<Held>()) {}
+
+bool PlayerBody::holding() const { return m_held->model != 0; }
+
+float PlayerBody::heldRaise() const { return m_held->raise; }
 PlayerBody::~PlayerBody() = default;
 
 bool PlayerBody::load(kke::ModelModule& models) {
@@ -251,6 +271,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
     }
 
     m_ik = kke::CharacterIk(m_rig, data);
+    m_held->equip = kke::Equipment(*data); // the palms, measured on the mannequin's skin (hold())
     const glm::vec3 fwd = kke::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
     m_instance = models.spawn(m_model);
@@ -478,12 +499,114 @@ bool PlayerBody::wallUnderEdge(const kke::Locomotion& loco, kke::RigidWorld& wor
 void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet,
                         bool visible, float dt) {
     if (!m_instance) return;
+    m_visible = visible;
     m_models->setVisible(m_instance, visible);
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - loco.facingYaw()),
                                                    glm::vec3(0, 1, 0)));
     animate(loco, world);
     m_player->update(dt);
     pose(loco, world, id, dt);
+}
+
+// ---------------------------------------------------------------- something in the hand (task 133c)
+
+void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds) {
+    if (!m_models || !m_instance) return;
+    m_held->raiseRate = 1.0f / std::max(0.05f, raiseSeconds);
+    if (!model) { // lowered first, hidden when it's down (poseHeld)
+        m_held->lowering = m_held->model != 0;
+        return;
+    }
+    if (model != m_held->model) {
+        if (m_held->instance) m_models->remove(m_held->instance);
+        m_held->instance = m_models->spawn(model, m_models->transform(m_instance));
+        m_models->setPointShadowCaster(m_held->instance, false); // the light it carries isn't shaded by it
+        m_models->setVisible(m_held->instance, false); // until placeHeld puts it in the palm
+        m_held->raise = 0.0f;
+        m_held->placed = false;
+    }
+    m_held->model = model;
+    m_held->lowering = false;
+    kke::ItemGrip g;
+    g.name = "main";
+    g.frame = grip;
+    g.radius = std::max(0.005f, radius);
+    g.halfLength = 0.05f;
+    m_held->item = kke::Equippable{};
+    m_held->item.name = "held";
+    m_held->item.slots = kke::slotBit(kke::EquipSlot::RightHand);
+    m_held->item.grips = { g };
+    m_held->equip.unequip(kke::EquipSlot::RightHand);
+    m_held->equip.equip(kke::EquipSlot::RightHand, m_held->item, 0);
+}
+
+std::optional<glm::mat4> PlayerBody::heldTransform() const {
+    if (!m_held->model || !m_held->placed) return std::nullopt;
+    return m_held->world;
+}
+
+// Where the right hand goes this frame: the item held up in front of the
+// shoulder, upright and a little forward, bobbing with the steps; brought
+// up from the side when taken out, lowered when put away. Only on the
+// ground or in a jump: climbing and hanging need the hand (the item stays
+// in it, following the clip).
+void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
+    (void)pose;
+    if (!m_held->model || !m_held->equip.valid()) return;
+    const float dt = m_dt;
+    if (m_held->lowering) {
+        m_held->raise -= m_held->raiseRate * dt;
+        if (m_held->raise <= 0.0f) {
+            m_models->remove(m_held->instance);
+            m_held->equip.unequip(kke::EquipSlot::RightHand);
+            kke::Equipment hands = std::move(m_held->equip); // the palms stay; the item goes
+            *m_held = Held{};
+            m_held->equip = std::move(hands);
+            return;
+        }
+    } else {
+        m_held->raise = std::min(1.0f, m_held->raise + m_held->raiseRate * dt);
+    }
+    using State = kke::Locomotion::State;
+    const State st = loco.state();
+    if (st != State::Ground && st != State::Air) return;
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    const glm::vec3 feet(toWorld[3]);
+    glm::vec3 fwd = loco.facing();
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    // The steps rock it a little: one bob per step (two per stride).
+    const float speed = loco.groundSpeed();
+    m_held->bob = std::fmod(m_held->bob + dt * (2.0f + speed * 1.6f), glm::two_pi<float>());
+    const float bob = std::min(1.0f, speed / 3.0f) * 0.018f * std::sin(2.0f * m_held->bob);
+    const float t = m_held->raise * m_held->raise * (3.0f - 2.0f * m_held->raise); // smoothstep
+    const glm::vec3 down = feet + up * 0.86f + right * 0.22f + fwd * 0.06f;
+    const glm::vec3 raised = feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f;
+    const glm::vec3 at = glm::mix(down, raised, t);
+    // Upright, leaning a little forward; the palm faces in (toward the left), round the handle.
+    const glm::vec3 y = glm::normalize(up + fwd * glm::mix(0.6f, 0.18f, t));
+    const glm::vec3 z = glm::normalize(-right - y * glm::dot(-right, y));
+    const glm::vec3 x = glm::cross(y, z);
+    glm::mat4 itemWorld(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(at, 1.0f));
+    const glm::mat4 itemModel = glm::inverse(toWorld) * itemWorld;
+    const glm::mat4 handWorld = toWorld * m_held->equip.handFor(1, m_held->item, 0, itemModel);
+    glm::mat3 r(handWorld);
+    for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+    const glm::vec3 elbow = feet + up * 0.95f + right * 0.5f - fwd * 0.08f;
+    m_ik.hand(kke::CharacterIk::Right, glm::vec3(handWorld[3]), elbow, glm::normalize(glm::quat_cast(r)));
+}
+
+// After the arm IK: the fingers close round the handle and the item goes
+// where the hand holds it.
+void PlayerBody::placeHeld(const kke::Pose& pose) {
+    if (!m_held->instance) return;
+    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(kke::EquipSlot::RightHand, world);
+    m_held->placed = true;
+    m_models->setTransform(m_held->instance, m_held->world);
+    m_models->setVisible(m_held->instance, m_visible);
 }
 
 // What plays: Locomotion's state picks it, AnimPlayer fades between them.
@@ -647,8 +770,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     if (clipFeet && contactOn) contactIk(loco, world, pose);
     else m_prevHandOk[0] = m_prevHandOk[1] = false;
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
+    poseHeld(loco, pose);
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
+    if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
     kke::poseToLocals(pose, *locals);
+    placeHeld(pose);
 }
 
 // A hand holding an edge grabs its corner: the palm on the top, the

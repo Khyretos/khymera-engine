@@ -4,8 +4,10 @@
 #include "kke/Locomotion.h"
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
+#include "kke/modules/ModelModule.h"
 
 #include <memory>
+#include <optional>
 
 namespace kke {
 class DynamicMeshRenderer;
@@ -48,6 +50,17 @@ public:
     // way Lua uses player.position() and player.facing(). After init().
     glm::vec3 position() const;
     glm::vec3 facing() const;
+    // Carries `model` up in the right hand (a torch, a lantern; task 133c):
+    // held by its handle `grip` of the way up its height (the model stands
+    // along +Y), the handle `radius` thick. 0 puts it away. False without
+    // the animated body. Lua: player.hold.
+    bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f);
+    // Where the held item's top is (a torch's flame), nullopt when nothing is held.
+    std::optional<glm::vec3> heldTop() const;
+    // Walks him along `dir` (world, horizontal, length up to 1) while no
+    // one touches the move stick, the camera turning to look the way he
+    // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
+    void steer(std::optional<glm::vec3> dir, bool slow = false);
 
 private:
     void registerLua();
@@ -61,6 +74,9 @@ private:
     kke::CameraRig m_rig;
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
+    glm::vec3 m_heldTop{0.0f}; // the held model's top, model space (hold())
+    std::optional<glm::vec3> m_steer; // steer()
+    bool m_steerSlow = false;
     bool m_captured = false;
     bool m_jumpQueued = false;
     float m_mouseSensitivity = 0.12f; // degrees per pixel

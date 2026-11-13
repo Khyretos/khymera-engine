@@ -175,9 +175,12 @@ events:
   `ui.<earcon>` (focus, activate, back, error, toggle_on, toggle_off,
   tick), `ambience.<mood ambience>` (meadow_day, night_crickets, ...;
   before `assets/ambience/`), and whatever a game plays itself with
-  `AudioModule::playEvent("gun.rifle", position)`: the showcase uses
+  `AudioModule::playEvent("gun.rifle", position)` (Lua: `audio.event(name,
+  {pos, loop, volume, intensity, ...})`, which returns a voice to move,
+  fade and stop like `audio.play`'s): the showcase uses
   `gun.rifle`, `gun.pistol`, `gun.dry_fire`, `gun.reload`, `explosion`,
-  `tree.chop`, `tree.fall`, `plant.pick`. A name the file doesn't have
+  `tree.chop`, `tree.fall`, `plant.pick`; the dungeon demo `fire.torch`
+  (a looping crackle), `fire.ignite` and `music.dungeon`. A name the file doesn't have
   falls back a level: `impact.glass` -> `impact`.
 - **Where.** `KKE_SOUNDS_DIR`, else the nearest `assets/sounds` up from
   the working folder or the executable, like the Synty packs

@@ -463,6 +463,22 @@ something else last frame, the shadow map answers. Measured on the RX
 kke (+0.26, mostly building the ray scene of moving cars every frame),
 1.16 classic (+0.44).
 
+**A ray-traced lamp (task 133c, 2026-11-13).** One point light can have
+its shadows traced too: `Light::rayShadows` (Lua `light.point{shadows =
+true, rays = true}`), the first such light that casts shadows
+(`Lighting::rayShadowLight`). While the shadow rays are on, the same
+compute pass casts a second ray per pixel inside the light's range, from
+the surface towards the light, stopping `rayShadowNear` (30 cm) short of
+it so a torch's own head or a lantern's frame doesn't shade its flame; the
+result goes in the shadow-ray image's third channel (now RGBA16F: sun lit,
+view depth, lamp lit or -1, sun traced) and the lit shaders use it in
+place of the lamp's cube shadow map where it was traced. The ray scene is
+the full geometry while such a lamp is on (its shadows are close up), and
+the held item isn't a point-shadow caster (`ModelModule::setPointShadowCaster`),
+so the hand that carries the torch doesn't blot out its light. Ray query
+only: in software mode the lamp keeps its shadow map. The dungeon demo's
+torch is the case it was made for (demos/dungeon_demo).
+
 **Software ray tracing (ENG-F86, 2026-11-01).** The same shadow rays
 on a GPU without ray query, or by choice: `shadowRays` also takes
 `kke_software` and `classic_software` (and Lua `rays.shadows`), and

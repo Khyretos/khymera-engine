@@ -16,6 +16,7 @@ int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& 
         l.intensity = desc.intensity;
         l.range = desc.range;
         l.castsShadows = desc.shadows;
+        l.rayShadows = desc.rays;
         m_entries.push_back({i, owner});
         return i;
     }

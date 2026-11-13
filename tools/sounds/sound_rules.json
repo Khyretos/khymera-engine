@@ -61,6 +61,16 @@
 
     { "event": "water.splash",  "all": [["splash", "water impact", "plop"]], "maxSeconds": 3.0 },
     { "event": "cloth.rustle",  "all": [["cloth", "fabric", "clothes", "jacket", "flag"]], "not": ["tear", "rip"], "maxSeconds": 3.0 },
-    { "event": "thunder",       "all": [["thunder", "lightning"]], "maxSeconds": 15.0, "max": 4 }
+    { "event": "thunder",       "all": [["thunder", "lightning"]], "maxSeconds": 15.0, "max": 4 },
+    { "event": "fire.torch",    "all": [["fire", "torch", "flame", "campfire", "bonfire", "burning", "crackl", "fireplace"]],
+      "not": ["explosion", "gun", "fireball", "magic", "spell", "extinguish", "alarm", "firework", "shot", "shoot", "laser", "whoosh", "ignite"],
+      "minSeconds": 2.0, "maxSeconds": 120.0, "max": 3, "prefer": ["loop", "torch", "crackl", "burning", "campfire", "fireplace"] },
+    { "event": "fire.ignite",   "all": [["ignite", "ignition", "whoosh", "woosh", "flare", "lighter", "match"], ["fire", "torch", "flame", "match", "lighter", "burn"]],
+      "not": ["explosion", "gun", "fireball", "spell", "extinguish", "alarm", "firework", "shot", "laser"], "maxSeconds": 3.0, "max": 4,
+      "prefer": ["ignite", "torch", "whoosh", "match"] },
+    { "event": "music.dungeon", "all": [["spooky", "dungeon", "dark", "cave", "cavern", "myster", "ambient", "ambience", "horror", "crypt"]],
+      "not": ["boss", "battle", "happy", "cozy", "chiptune", "synthwave"],
+      "packs": ["Spooky Game Music Pack", "Fantasy Ambiences Music pack", "6 Fantasy Ambient Tracks"],
+      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "prefer": ["dungeon", "dark", "cave", "spooky", "myster", "loop"] }
   ]
 }

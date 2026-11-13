@@ -119,6 +119,14 @@ public:
     // demo_controls::audit on player 1's map with this demo's shared pairs.
     std::vector<std::string> audit() const;
 
+    // A demo written in Lua puts its buttons on the bar the same way
+    // (task 133c): controls.prompts{{"use", "light the torch"}, ...}
+    // replaces the script's buttons (lit while pressed, like prompt()'s),
+    // controls.note("text with {action} pictures") its line (nil: none),
+    // controls.pressed(action) is pressed(). The C++ side of the same:
+    void setScriptPrompts(std::vector<std::pair<std::string, std::string>> prompts);
+    void setScriptNote(std::string text) { m_scriptNote = std::move(text); }
+
 private:
     struct Prompt {
         std::string action, label;
@@ -151,6 +159,10 @@ private:
     InputModule* m_input = nullptr;
     std::vector<Prompt> m_prompts;
     std::vector<Note> m_notes;
+    std::vector<std::pair<std::string, std::string>> m_scriptPrompts; // setScriptPrompts (action, label)
+    std::vector<float> m_scriptLit;
+    std::string m_scriptNote;
+    void registerLua();
     std::vector<std::string> m_shared;
     std::vector<std::pair<std::string, std::string>> m_labels; // relabel(), applied again once the actions exist
     void applyLabels();

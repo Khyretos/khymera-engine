@@ -1,0 +1,30 @@
+table: controls
+module: DemoControlsModule
+tip: A Lua demo's buttons on the shared controls bar, and its presses.
+doc: |
+  The controls bar every demo shares (kke/DemoControls.h, docs/INPUT.md "Demo controls") shows the
+  buttons for what the player can do now. A demo written in Lua puts its own there: the shared
+  actions ("fire", "use", "interact", "item.next", ...) with words for what they do in this demo,
+  lit while pressed. Only in games with the DemoControls module.
+page: docs/INPUT.md
+functions:
+- name: prompts
+  tip: Replaces the script's buttons on the bar; {} or nil shows none.
+  doc: |
+    Each entry is {action, label}: the action's button picture as the player's device draws it, then
+    the words. Call it again whenever what the player can do changes (near a lamp, torch in hand);
+    the same list again costs nothing.
+  params: [{name: list, type: table|nil, doc: "{{\"use\", \"light the torch\"}, {\"interact\", \"light the lamp\"}}"}]
+  returns: []
+  errors: ["an entry that is not {action, label}"]
+  example: controls.prompts({ { "use", "take the torch" } })
+- name: note
+  tip: A line under the buttons; {action} placeholders become button pictures; nil hides it.
+  doc: The bar's text line for this demo, such as what the current tool does.
+  params: [{name: text, type: string|nil, doc: "\"Hold {use} near a lamp to light it\""}]
+  returns: []
+- name: pressed
+  tip: Whether player 1 pressed the action this frame, not while a menu has the controls.
+  doc: As input.pressed, but false while the pause menu or the settings panel has the controls, and for a click that landed on a menu.
+  params: [{name: action, type: string, doc: "A shared action: fire, use, interact, item.next, ..."}]
+  returns: [{name: pressed, type: boolean, doc: "Went down this frame"}]

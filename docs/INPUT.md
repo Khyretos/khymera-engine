@@ -168,6 +168,14 @@ c.relabel("use", "Set the charges off"); // the Controls page's name
 // in update(): if (c.pressed("use")) detonate();
 ```
 
+A demo written in Lua does the same from its script (task 133c):
+
+```lua
+controls.prompts { { "interact", "light the torch" }, { "fire", "strike" } } -- its buttons on the bar
+controls.note("Lights lit: 2 of 6")                                          -- a line under them ({action} for a picture)
+if controls.pressed("interact") then lightIt() end
+```
+
 `pressed()` and `held()` leave out a click that landed on a menu or the
 settings panel. With a `kke::OrbitCameraModule` (the viewer demos) the
 module turns on the camera's walk controls (`setWalkControls`): the left

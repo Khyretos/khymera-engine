@@ -1,0 +1,27 @@
+# Underground with no way out to the sky (task 133c): black air, no sun,
+# a breath of fill so a wall a step past the torch's reach is not a hole.
+# The torch, the lamps you light and the light they bounce do all the work.
+title: Dungeon
+description: Near-total darkness under the ground; the light is what you carry.
+sky:
+  zenith: "#000000"
+  horizon: "#020203"
+  ground: "#000000"
+  sunDisc: 0
+  sunGlow: 0
+  ambientStrength: 0.04
+sun:
+  azimuth: 60
+  elevation: 70
+  color: "#2a3040"
+  intensity: 0.0
+fog:
+  density: 0.006
+  heightFalloff: 0.05
+  maxOpacity: 0.85
+  color: "#000000"
+  sunScatter: 0
+look:
+  saturation: 1.05
+  power: 1.05
+exposure: 1.3

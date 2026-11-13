@@ -66,6 +66,45 @@ TEST(Lights, PointShadowSlotsGoToTheFirstCastingLights) {
     for (int s : lighting.pointShadowSlots()) EXPECT_EQ(s, -1);
 }
 
+// Task 133c: one point light's shadows can be ray-traced (a carried torch): the first enabled
+// light that casts point shadows with rayShadows set, none while shadows are off.
+TEST(Lights, RayShadowLightIsTheFirstCastingLightWithRays) {
+    Lighting lighting;
+    EXPECT_EQ(lighting.rayShadowLight(), -1);
+    lighting.lights[3] = pointAt(glm::vec3(1.0f), 8.0f);
+    lighting.lights[3].rayShadows = true; // rays, but no shadows: not it
+    lighting.lights[5] = pointAt(glm::vec3(2.0f), 8.0f);
+    lighting.lights[5].castsShadows = true; // shadows, no rays: not it
+    EXPECT_EQ(lighting.rayShadowLight(), -1);
+    lighting.lights[7] = pointAt(glm::vec3(3.0f), 8.0f);
+    lighting.lights[7].castsShadows = lighting.lights[7].rayShadows = true;
+    lighting.lights[9] = lighting.lights[7];
+    EXPECT_EQ(lighting.rayShadowLight(), 7);
+    lighting.lights[7].enabled = false; // switched off: the next one
+    EXPECT_EQ(lighting.rayShadowLight(), 9);
+    lighting.lights[0].castsShadows = lighting.lights[0].rayShadows = true; // the sun is never it
+    lighting.lights[0].isDirectional = true;
+    EXPECT_EQ(lighting.rayShadowLight(), 9);
+    lighting.shadowsEnabled = false;
+    EXPECT_EQ(lighting.rayShadowLight(), -1);
+}
+
+TEST(ScriptLights, RaysAskForRayTracedShadows) {
+    Lighting lighting;
+    ScriptLights sl;
+    ScriptLights::Desc d;
+    d.shadows = true;
+    d.rays = true;
+    const int s = sl.add(lighting, "torch.lua", d);
+    ASSERT_GE(s, 0);
+    EXPECT_TRUE(lighting.lights[static_cast<size_t>(s)].rayShadows);
+    EXPECT_EQ(lighting.rayShadowLight(), s);
+    d.rays = false;
+    const int plain = sl.add(lighting, "torch.lua", d);
+    ASSERT_GE(plain, 0);
+    EXPECT_FALSE(lighting.lights[static_cast<size_t>(plain)].rayShadows);
+}
+
 TEST(ScriptLights, AddTakesTheFirstFreeSlotAfterTheSun) {
     Lighting lighting;
     lighting.lights[1].enabled = true; // a game's own lamp

@@ -21,6 +21,8 @@ namespace {
 struct ShadowRayPush {
     glm::mat4 invProj;
     glm::vec4 limits; // size in pixels, KKE's nearest traced distance, the farthest
+    glm::vec4 point;  // the ray-shadowed point light: where, w its range (0 = none)
+    glm::vec4 pointOpts; // x: how far short of it rays stop
 };
 static_assert(sizeof(ShadowRayPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
@@ -150,7 +152,7 @@ void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
     ii.extent = { sceneExtent.width, sceneExtent.height, 1 };
     ii.mipLevels = 1;
     ii.arrayLayers = 1;
-    ii.format = VK_FORMAT_R16G16_SFLOAT;
+    ii.format = VK_FORMAT_R16G16B16A16_SFLOAT; // sun lit, view depth, point light lit, sun traced (shadow_rays.glsl)
     ii.tiling = VK_IMAGE_TILING_OPTIMAL;
     ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     ii.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
@@ -171,7 +173,7 @@ void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
 }
 
 void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::SceneImages& scene, const glm::mat4& view, const glm::mat4& proj,
-                           const ReflectionRays& rays, const ShadowRaySettings& settings) {
+                           const ReflectionRays& rays, const ShadowRaySettings& settings, const glm::vec4& point, float pointNear) {
     if (!scene.depth || !rays.scene || !rays.materials || !m_image.image || scene.extent.width != m_extent.width ||
         scene.extent.height != m_extent.height || rays.scene->software() != m_software) {
         m_ready = false;
@@ -248,7 +250,8 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const Renderer::
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline(scene.depthSamples > 1));
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     const ShadowRayPush push{ glm::inverse(proj),
-                              glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.kkeFrom, settings.maxDistance) };
+                              glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.kkeFrom, settings.maxDistance),
+                              m_software ? glm::vec4(0.0f) : point, glm::vec4(pointNear, 0.0f, 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     if (m_timing) {
         readTiming(s); // this slot's last measurement: its frame is done

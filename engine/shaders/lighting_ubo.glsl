@@ -15,7 +15,7 @@
 struct GPULight {
     vec4 directionOrPosition; // xyz = direction or position; w = 1.0 if positional (point), 0.0 if directional
     vec4 colorIntensity;      // rgb = color; a = intensity (<=0 means disabled)
-    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none)
+    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none), z = 1: ray-traced shadow (kke::Lighting::rayShadowLight)
 };
 
 layout(set = 0, binding = 0) uniform LightingUBO {
@@ -173,9 +173,25 @@ float shadowRayAt(vec3 worldPos) {
     vec4 c = lighting.shadowRayViewProj * vec4(worldPos, 1.0);
     vec2 uv = c.xy / c.w * 0.5 + 0.5;
     if (c.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) return -1.0;
-    vec2 t = texelFetch(shadowRayImage, ivec2(uv * lighting.shadowRays.yz), 0).rg;
-    if (t.y <= 0.0) return -1.0;
+    vec4 t = texelFetch(shadowRayImage, ivec2(uv * lighting.shadowRays.yz), 0);
+    if (t.y <= 0.0 || t.a < 0.5) return -1.0; // a: the sun's ray was cast there
     return abs(t.y - c.w) <= lighting.shadowRays.w * c.w + 0.05 ? t.x : -1.0;
+#endif
+}
+
+// Last frame's ray towards the ray-shadowed point light (kke::Light::rayShadows, task 133c): how
+// lit (0..1), or -1 where it wasn't cast or the pixel showed something else (the map answers).
+float pointRayAt(vec3 worldPos) {
+#ifdef KKE_GL_TIER
+    return -1.0;
+#else
+    if (lighting.shadowRays.x < 0.5) return -1.0;
+    vec4 c = lighting.shadowRayViewProj * vec4(worldPos, 1.0);
+    vec2 uv = c.xy / c.w * 0.5 + 0.5;
+    if (c.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) return -1.0;
+    vec4 t = texelFetch(shadowRayImage, ivec2(uv * lighting.shadowRays.yz), 0);
+    if (t.y <= 0.0 || t.z < 0.0) return -1.0; // z: -1 = no ray to the light
+    return abs(t.y - c.w) <= lighting.shadowRays.w * c.w + 0.05 ? t.z : -1.0;
 #endif
 }
 

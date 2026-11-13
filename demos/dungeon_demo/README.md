@@ -1,0 +1,88 @@
+# Dungeon by torchlight
+
+A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon**
+pieces, in near-total darkness (task 133c). One torch burns on the wall
+behind you at the start. Take it, carry it through the corridor, light the
+wall torches and the brazier on the way, and see what the light does:
+
+- **The torch is the light.** Its flame is a point light that flickers and
+  moves with your hand; outside its reach the dungeon is black.
+- **Ray-traced shadows from the torch** (`light.point{rays = true}`): on a
+  graphics card with ray queries the torch's shadows are traced for every
+  pixel, sharp near the pillars and from everything in the scene. Without
+  ray queries (or with the shadows set to "shadow map") it casts shadow-map
+  shadows. The torch's own head and your hand don't shade its light (the
+  rays start a little away from the flame, the held torch casts no point
+  shadow).
+- **Bounced light** (instant light probes, `probes.bake{instant = true}`):
+  the torch's light on the walls lights the floor and the ceiling in the
+  next frame, as you walk.
+- **Haze and mist**: a thin fog glows round the flames; a low mist lies in
+  the hall and parts round you.
+- **Glowing things**: a gem and an orb in the hall glow and light the
+  probes round them.
+- **Sound**: the torch crackles where it is, the cave drips, the hall
+  echoes (reverb zones), dungeon music plays quietly; all of it Kees's own
+  recordings through the sound library (no generated sounds).
+
+The level, the torch and every rule are Lua
+([scripts/dungeon.lua](scripts/dungeon.lua)); the character is the
+starter game's (`games/template/PlayerModule`), built from that folder.
+
+## Controls
+
+The controls every demo shares (`docs/INPUT.md` "Demo controls"); the bar
+at the bottom shows what each button does now.
+
+| What | Controller | Keyboard and mouse |
+|---|---|---|
+| walk, camera, sprint | left stick, right stick, click left stick | WASD, mouse, Shift |
+| take the torch, light a wall torch or the brazier | Y | E |
+| put the torch away / take it out | X | F |
+| strike with the torch (breaks the crates) | R2 | left click |
+| torch shadows: ray-traced, shadow map, off | RB / LB | Tab / ` |
+| start again (all lamps out) | hold Y | R |
+
+The Settings menu (Esc, then the Game tab) has the demo's own settings:
+torch brightness, torch reach, flame flicker, the hall's mist and how many
+of the wall torches nearest you cast shadows. The engine's own ones
+(ray-traced shadows, bounced light, light in the air) are on the Graphics
+and Effects tabs.
+
+## Run it
+
+```bash
+cd build/bin
+./demos/dungeon_demo
+KKE_OPTION_TOUR=1 ./demos/dungeon_demo          # walks the tour by itself (for videos)
+KKE_OPTION_SHADOWS=maps ./demos/dungeon_demo    # start with shadow-map torch shadows (rays, maps, off)
+KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare the cost)
+```
+
+| Option | Effect |
+|---|---|
+| `KKE_OPTION_TOUR=1` | takes the torch, lights the corridor's wall torches, the brazier and the hall's, strikes the crates |
+| `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
+| `KKE_OPTION_WALL_TURN=180` | turns every wall piece round (if the pack's walls face the wrong way) |
+| `KKE_OPTION_SCONCE_TURN=180` | the same for the wall torches |
+
+The pack is looked for in `assets/synty` (as every Synty demo). Each piece
+is measured when it loads, so the grid follows the pack's own sizes.
+Without the pack plain stone blocks stand in, the torch is a plain stick
+([models/torch.obj](models/torch.obj)), and the log says once which pieces
+are missing (`dungeon: N POLYGON_Dungeon pieces missing`).
+
+## How it is made
+
+- The map is a grid of letters at the top of `dungeon.lua` (`#` rock, `.`
+  floor, `L` a wall torch, `F` the brazier, `P` a pillar...). Every floor
+  cell gets a floor tile and a ceiling slab; every side that meets rock
+  gets a wall piece, its inner face on the cell's edge. Invisible static
+  boxes give the character the walls to bump into.
+- Every light is made when the level is built and switched off, the torch
+  first, so the engine's four point-shadow maps go to the torch, the
+  brazier and the lit wall torches nearest you (twice a second).
+- The held torch: `player.hold(model, {grip = 0.3})` puts it in the
+  mannequin's right hand (kke/Equipment.h: the palm measured on the skin,
+  the fingers closed round the handle, the arm up by IK);
+  `player.held()` gives the flame's position every frame.

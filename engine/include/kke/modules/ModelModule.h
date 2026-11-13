@@ -114,6 +114,11 @@ public:
     // The model an instance draws (0 for an unknown instance).
     ModelId instanceModel(InstanceId instance) const;
     void setVisible(InstanceId instance, bool visible);
+    // Off: the instance is left out of point lights' shadow maps and out of
+    // the ray scene (it still casts the sun's shadow map). For a lamp's own body that carries the light: a
+    // torch in a hand, a lantern round its bulb, which would otherwise shade
+    // everything from the light inside it (task 133c).
+    void setPointShadowCaster(InstanceId instance, bool casts);
     // Multiplies the material color (e.g. to tell identical dummies apart).
     void setTint(InstanceId instance, const glm::vec3& tint);
     // Glow (ModelMaterial::emissive): a model's material, by name ("" = every material of the
@@ -340,6 +345,7 @@ public:
     bool instancingEnabled() const { return m_instancing; }
 
 private:
+    void renderShadowPass(const ShadowRenderContext& ctx);
     // textureSet = this material's set 2 (surfaceSetFor); albedo = it has an
     // albedo texture (a texture override replaces only those).
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
@@ -692,6 +698,7 @@ private:
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
+    std::vector<InstanceId> m_noPointShadow; // setPointShadowCaster(false)
     ModelId m_nextModel = 1;
     InstanceId m_nextInstance = 1;
     bool m_showBones = false, m_showMeshes = true;

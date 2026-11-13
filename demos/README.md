@@ -11,6 +11,7 @@ what you see and which keys to press; the build puts the programs in
 | `cloth_demo/` | Cloth and other soft, thin things |
 | `crowd_demo/` | Thousands of people living in a small town |
 | `destruction_demo/` | Breaking things the way they really break |
+| `dungeon_demo/` | A dungeon in the dark, lit by the torch you carry |
 | `farm_demo/` | Animals that live their own lives (you are the dog) |
 | `flying_demo/` | Stunt planes |
 | `imgui_demo/` | Dear ImGui panels |

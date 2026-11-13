@@ -1,0 +1,35 @@
+{
+  "id": "engine.kke.dungeon_demo",
+  "title": "KKE Dungeon by Torchlight",
+  "description": "A cellar and a cave hall built from Synty's POLYGON Dungeon pieces, in near-total darkness. Take the torch off the wall and walk through: its flame is the light, with ray-traced shadows, light bounced off the walls and a little haze round the flame. Light the wall torches and the brazier on the way.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": ["demo", "rendering", "lighting", "ray tracing"],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "Player",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "Ray-traced torch shadows need a graphics card with ray queries (VK_KHR_ray_query); without one the torch casts shadow-map shadows. The Synty POLYGON_Dungeon pack is looked for in assets/synty; without it the dungeon is plain blocks."
+  }
+}

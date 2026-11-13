@@ -29,6 +29,17 @@ function audio.clearDucks() end
 ---@param opts? {volume?: number, attack?: number, release?: number} How
 function audio.duck(by, target, opts) end
 
+--- A sound event of the game's sound library (kke::SoundLibrary, docs/AUDIO.md "The sound
+--- library"): "footstep.stone", "ambience.cave_drips", "fire.torch". One of the event's recordings
+--- is picked each time (the heavy ones from `intensity` up) and played the way audio.play plays a
+--- file, so it can loop, follow something (audio.move) and fade (audio.volume, audio.stop). Nil and
+--- why when the library has no recording for it (then it is silent; never a generated sound).
+---@param name string The event's name, as in assets/sounds/sound_events.yaml
+---@param opts? {pos?: Vec, volume?: number, pitch?: number, loop?: boolean, category?: string, near?: number, range?: number, fade?: number, intensity?: number} How it plays: audio.play's fields and intensity
+---@return Handle|nil voice For stop, move, volume, playing
+---@return string|nil reason Why it wasn't played
+function audio.event(name, opts) end
+
 --- The engine's own impact synth (kke/ImpactSynth.h), the sound of that material being hit this hard.
 ---@param pos Vec Where
 ---@param material? integer|string An id or name from audio.materials()

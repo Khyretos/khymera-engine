@@ -53,7 +53,25 @@ public:
     void update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
                 float dt);
 
+    // Something carried up in the right hand, the way a torch is (task 133c,
+    // kke/Equipment.h): `model` held by its handle, `grip` the handle's frame
+    // in the model (origin on its axis where the palm's middle goes, +Y
+    // toward the end that matters: the flame), `radius` the handle's. The
+    // arm brings it up from the side over `raiseSeconds`, holds it out in
+    // front of the shoulder while walking, and the fingers close round the
+    // handle. model 0 puts it away (lowered, then hidden). The body's
+    // ModelModule instance is its own: not a shadow caster for point lights,
+    // so the light it carries isn't shaded by it.
+    void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f);
+    bool holding() const;
+    // The held model's world transform (where it is drawn), nullopt when nothing is held.
+    std::optional<glm::mat4> heldTransform() const;
+    // 0 = at the side .. 1 = held up.
+    float heldRaise() const;
+
 private:
+    void poseHeld(const kke::Locomotion& loco, kke::Pose& pose);
+    void placeHeld(const kke::Pose& pose);
     void loadHangClips(const std::string& exeDir);
     void alignHangClips();
     void bakeMantles();
@@ -108,6 +126,10 @@ private:
     bool m_dropping = false;    // let go of a ledge: the drop clip, then the fall
     bool m_hopping = false;     // a Leap from a hang (a hop clip), not from the ground
     float m_grabFrom[2] = {};   // seconds into each grab clip where the hands reach the edge
+    // The held item and the hands that hold it (hold(), kke/Equipment.h), in PlayerBody.cpp.
+    struct Held;
+    std::unique_ptr<Held> m_held;
+    bool m_visible = true; // the body is drawn (not first person)
     kke::watch::Scope m_watch; // last: it lets go of m_player before m_player goes
 };
 

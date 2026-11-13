@@ -98,6 +98,13 @@ struct Light {
     bool castsShadows = false;
 
     float shadowRange = 20.0f;
+    // Point lights that cast shadows (task 133c): ray-traced shadows instead of the map where the
+    // shadow rays trace (Application::setShadowRays not off, a GPU with ray query): sharp, exact
+    // and from everything in the scene, a hand-held torch's above all. The first such light only
+    // (Lighting::rayShadowLight); rays stop rayShadowNear metres short of it, so the lamp's own
+    // body (a torch's head, a lantern's frame) doesn't shade its light.
+    bool rayShadows = false;
+    float rayShadowNear = 0.3f;
     // Whether this light draws point shadows.
     bool castsPointShadow() const { return enabled && !isDirectional && castsShadows; }
 
@@ -152,6 +159,16 @@ struct Lighting {
             }
         }
         return slots;
+    }
+    // The key light whose shadows are ray-traced (Light::rayShadows): the first enabled point light
+    // that casts shadows with rayShadows set, while shadows are on; -1 for none.
+    int rayShadowLight() const {
+        if (!shadowsEnabled) return -1;
+        for (int i = 0; i < kMaxLights; ++i) {
+            const Light& l = lights[static_cast<size_t>(i)];
+            if (l.castsPointShadow() && l.rayShadows) return i;
+        }
+        return -1;
     }
     glm::vec3 ambientColor{0.15f, 0.15f, 0.15f}; // flat fill light so unlit faces read as dim, not pure black
     // Light 0's shadow map is still rendered either way (so toggling is

@@ -26,7 +26,7 @@ namespace {
 struct GPULight {
     glm::vec4 directionOrPosition; // xyz = direction or position; w = 1.0 if positional (point), 0.0 if directional
     glm::vec4 colorIntensity;      // rgb = color; a = intensity (<=0 means "treat as disabled")
-    glm::vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (Lighting::pointShadowSlots, -1 = none)
+    glm::vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (Lighting::pointShadowSlots, -1 = none), z = 1: ray-traced shadow (Lighting::rayShadowLight)
 };
 
 struct LightingUBOData {
@@ -310,6 +310,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         }
     }
     const std::array<int, Lighting::kMaxLights> slots = lighting.pointShadowSlots();
+    const int rayLight = lighting.rayShadowLight();
     for (int i = 0; i < Lighting::kMaxLights; ++i) {
         const Light& src = lighting.lights[static_cast<size_t>(i)];
         GPULight& dst = data.lights[i];
@@ -323,8 +324,9 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
             dst.directionOrPosition = glm::vec4(src.position, 1.0f);
         }
         dst.colorIntensity = glm::vec4(src.color, src.intensity);
-        // x = range (Light::falloffAt), y = its point-shadow slot, -1 when it has none or none is drawn this frame.
-        dst.params = glm::vec4(src.range, pointViewProjs ? static_cast<float>(slots[static_cast<size_t>(i)]) : -1.0f, 0.0f, 0.0f);
+        // x = range (Light::falloffAt), y = its point-shadow slot, -1 when it has none or none is drawn this frame,
+        // z = 1: its shadow comes from the shadow rays where they traced (Lighting::rayShadowLight).
+        dst.params = glm::vec4(src.range, pointViewProjs ? static_cast<float>(slots[static_cast<size_t>(i)]) : -1.0f, i == rayLight ? 1.0f : 0.0f, 0.0f);
     }
     data.ambient = glm::vec4(lighting.ambientColor, lighting.shadowsEnabled ? 1.0f : 0.0f); // a = shadows on/off, read by cube.frag
     data.cameraPos = glm::vec4(cameraPos, 0.0f);

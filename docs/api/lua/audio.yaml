@@ -71,6 +71,34 @@ functions:
   - {name: seconds, type: number, optional: true, doc: "Default 0"}
   returns: []
   errors: ["not a sound this script played"]
+- name: event
+  tip: Plays a recording of a sound-library event; returns the voice, or nil and why.
+  doc: |
+    A sound event of the game's sound library (kke::SoundLibrary, docs/AUDIO.md "The sound
+    library"): "footstep.stone", "ambience.cave_drips", "fire.torch". One of the event's recordings
+    is picked each time (the heavy ones from `intensity` up) and played the way audio.play plays a
+    file, so it can loop, follow something (audio.move) and fade (audio.volume, audio.stop). Nil and
+    why when the library has no recording for it (then it is silent; never a generated sound).
+  params:
+  - {name: name, type: string, doc: "The event's name, as in assets/sounds/sound_events.yaml"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How it plays: audio.play's fields and intensity"
+    fields:
+    - {name: pos, type: Vec, optional: true, doc: "Where it is heard from; left out: flat"}
+    - {name: volume, type: number, optional: true, default: "1", doc: "0..4"}
+    - {name: pitch, type: number, optional: true, default: "1", doc: "Times the recording's own pitch"}
+    - {name: loop, type: boolean, optional: true, default: "false", doc: "Play until stopped"}
+    - {name: category, type: string, optional: true, doc: "effects, footsteps, voice, ambience, ui, music, alerts"}
+    - {name: near, type: number, optional: true, default: "1", doc: "Metres: full volume inside"}
+    - {name: range, type: number, optional: true, default: "60", doc: "Metres: silent beyond"}
+    - {name: fade, type: number, optional: true, default: "0", doc: "Seconds to fade in"}
+    - {name: intensity, type: number, optional: true, default: "0.5", doc: "0..1: how hard (picks heavier recordings)"}
+  returns:
+  - {name: voice, type: Handle|nil, doc: "For stop, move, volume, playing"}
+  - {name: reason, type: string|nil, doc: "Why it wasn't played"}
+  errors: ["isn't a sound category", "this script already plays 64 sounds"]
 - name: playing
   tip: Whether one of this script's sounds is still playing.
   doc: False once the sound ended or was stopped (or dropped for louder ones).

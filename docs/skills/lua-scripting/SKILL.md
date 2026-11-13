@@ -110,6 +110,9 @@ hook.Add("InputStyle", "my.prompts", function(style) end)  -- device changed: re
 -- Camera and player (starter game)
 camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0))   player.facing()   -- inside hooks only
+player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand; its top
+player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
+controls.prompts{{"interact", "light it"}}   controls.note("2 of 6")   controls.pressed("interact")   -- the demo controls bar
 
 -- Mood: sky, sun, fog, colour look and background sound in one go (docs/MOODS.md)
 mood.set("golden_hour")   -- or "clear_day", "sunset", "dusk", "night", "misty_morning", "stormy", "playful", ...

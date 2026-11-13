@@ -1370,16 +1370,10 @@ void ScriptModule::bindAudio() {
         lua_pushinteger(L, id);
         return 1;
     });
-    // audio.play(sound, {pos, volume, pitch, loop, category, near, range, fade})
-    //   -> voice id, or nil + reason (no such file; dropped: too quiet or too far)
-    vm.registerFunction("audio", "play", [this, audio, soundArg](lua_State* L) {
-        std::string why;
-        SoundHandle s = soundArg(L, 1, "audio.play", &why);
-        if (!s) {
-            lua_pushnil(L);
-            lua_pushstring(L, why.c_str());
-            return 2;
-        }
+    // Plays `d` (its sound, gain and pitch set) with the options table at index 2 ({pos, volume, pitch,
+    // loop, category, near, range, fade}): audio.play's and audio.event's shared half.
+    // -> voice id, or nil + reason (dropped: too quiet or too far)
+    auto playVoice = [this, audio](lua_State* L, VoiceDesc d, const char* fn) -> int {
         const std::string src = m_vm->currentSource();
         // Ended sounds stay known (audio.stop on one is fine) until there are many.
         if (m_sounds.size() > 4096)
@@ -1388,9 +1382,7 @@ void ScriptModule::bindAudio() {
         size_t mine = 0;
         for (const Sound& o : m_sounds) mine += o.source == src && audio->mixer().isPlaying(o.voice);
         if (mine >= maxSoundsPerScript)
-            return luaL_error(L, "audio.play: this script already plays %d sounds (maxSoundsPerScript)", int(maxSoundsPerScript));
-        VoiceDesc d;
-        d.sound = s;
+            return luaL_error(L, "%s: this script already plays %d sounds (maxSoundsPerScript)", fn, int(maxSoundsPerScript));
         d.spatial = false;
         float volume = 1.0f; // the voice's fade gain, so audio.volume sets it outright
         if (lua_istable(L, 2)) {
@@ -1401,16 +1393,16 @@ void ScriptModule::bindAudio() {
             }
             lua_pop(L, 1);
             volume = std::clamp(finiteField(L, 2, "volume", 1.0f), 0.0f, 4.0f);
-            d.pitch = finiteField(L, 2, "pitch", 1.0f);
+            d.pitch *= finiteField(L, 2, "pitch", 1.0f);
             d.loop = ScriptVM::fieldBool(L, 2, "loop", false);
             d.minDistance = std::max(0.05f, finiteField(L, 2, "near", 1.0f));
             d.maxDistance = std::max(d.minDistance + 0.1f, finiteField(L, 2, "range", 60.0f));
             d.fadeIn = std::max(0.0f, finiteField(L, 2, "fade", 0.0f));
-            if (lua_getfield(L, 2, "category") != LUA_TNIL) d.category = checkCategory(L, -1, "audio.play");
+            if (lua_getfield(L, 2, "category") != LUA_TNIL) d.category = checkCategory(L, -1, fn);
             else d.category = d.spatial ? SoundCategory::Impact : SoundCategory::Ui;
             lua_pop(L, 1);
         } else if (!lua_isnoneornil(L, 2)) {
-            return luaL_error(L, "audio.play: the second argument is a table {pos =, volume =, loop =, ...}");
+            return luaL_error(L, "%s: the second argument is a table {pos =, volume =, loop =, ...}", fn);
         } else {
             d.category = SoundCategory::Ui;
         }
@@ -1424,6 +1416,34 @@ void ScriptModule::bindAudio() {
         m_sounds.push_back({ voice, src });
         lua_pushinteger(L, lua_Integer(voice));
         return 1;
+    };
+    // audio.play(sound, {pos, volume, pitch, loop, category, near, range, fade})
+    //   -> voice id, or nil + reason (no such file; dropped: too quiet or too far)
+    vm.registerFunction("audio", "play", [soundArg, playVoice](lua_State* L) {
+        std::string why;
+        SoundHandle s = soundArg(L, 1, "audio.play", &why);
+        if (!s) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        VoiceDesc d;
+        d.sound = std::move(s);
+        return playVoice(L, std::move(d), "audio.play");
+    });
+    // audio.event(name, {pos, volume, pitch, loop, category, near, range, fade, intensity})
+    //   -> voice id, or nil + reason: a sound event of the sound library (kke::SoundLibrary,
+    //   assets/sounds/sound_events.yaml), one of its recordings picked, played as audio.play plays.
+    vm.registerFunction("audio", "event", [audio, playVoice](lua_State* L) {
+        const std::string event = luaL_checkstring(L, 1);
+        const float intensity = lua_istable(L, 2) ? std::clamp(finiteField(L, 2, "intensity", 0.5f), 0.0f, 1.0f) : 0.5f;
+        VoiceDesc d;
+        if (!audio->eventVoice(event, intensity, 0, d)) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("no recording for '" + event + "' in the sound library").c_str());
+            return 2;
+        }
+        return playVoice(L, std::move(d), "audio.event");
     });
     // audio.stop(voice [, fade seconds])
     vm.registerFunction("audio", "stop", [audio, ownedVoice](lua_State* L) {

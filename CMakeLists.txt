@@ -1592,6 +1592,11 @@ if(KKE_ENABLE_JOLT)
     add_subdirectory(demos/destruction_demo)
 endif()
 add_subdirectory(demos/particles_demo)
+# A dungeon in the dark, lit by the torch you carry (demos/dungeon_demo/README.md).
+# Jolt: the character and the walls; Lua: the level.
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/dungeon_demo)
+endif()
 add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)

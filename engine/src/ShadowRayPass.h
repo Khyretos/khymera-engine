@@ -38,9 +38,11 @@ public:
     void prepare(VkExtent2D sceneExtent);
     // Records the rays into cmd after Renderer::endScenePass(). `rays` holds
     // this frame's built scene, its materials and the sun; rays->classic
-    // traces every pixel.
+    // traces every pixel. `point`: the ray-shadowed point light (kke::Light::rayShadows): xyz where it
+    // is, w its range, 0 for none; rays towards it stop `pointNear` short (its lamp's body). Hardware
+    // rays only: with software ones the point light keeps its shadow map.
     void record(VkCommandBuffer cmd, uint32_t frame, const Renderer::SceneImages& scene, const glm::mat4& view, const glm::mat4& proj,
-                const ReflectionRays& rays, const ShadowRaySettings& settings);
+                const ReflectionRays& rays, const ShadowRaySettings& settings, const glm::vec4& point = glm::vec4(0.0f), float pointNear = 0.3f);
     void invalidate() { m_ready = false; }
     bool ready() const { return m_ready; }
     VkImageView image() const { return m_image.view; } // GENERAL layout

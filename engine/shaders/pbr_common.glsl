@@ -381,6 +381,11 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         // in that slot's tiles of the point map.
         int slot = int(lighting.lights[i].params.y + 0.5);
         float thisLightShadow = isPositional ? (lighting.lights[i].params.y > -0.5 ? computePointShadow(i, slot, fragPosWorld, N) : 1.0) : (i == 0 ? shadow : 1.0);
+        // The ray-shadowed point light (task 133c): last frame's ray where it was cast, the map elsewhere.
+        if (isPositional && lighting.lights[i].params.z > 0.5) {
+            float pointRay = pointRayAt(fragPosWorld);
+            if (pointRay >= 0.0) thisLightShadow = pointRay;
+        }
 
         Lo += (kD * albedo / PI + specular) * radiance * NdotL * thisLightShadow;
     }

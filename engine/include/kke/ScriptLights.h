@@ -16,6 +16,7 @@ public:
         float intensity = 1.0f;
         float range = 10.0f;
         bool shadows = false;
+        bool rays = false; // shadows ray-traced where the shadow rays trace (Light::rayShadows)
     };
     // Adds a new point light to the first available free slot and returns its index, or -1 if none are free.
     // With the 16 key slots full, a light without shadows goes to Lighting::manyLights (slot 16 and up).

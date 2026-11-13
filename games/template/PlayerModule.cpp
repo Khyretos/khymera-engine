@@ -12,7 +12,7 @@
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
-#include <lua.h>
+#include "kke/LuaAux.h"
 
 #include <algorithm>
 #include <cmath>
@@ -116,15 +116,95 @@ void PlayerModule::registerLua() {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
         return 0;
     });
+    // player.hold(model [, {grip = 0.25, radius = 0.02}]) -> true, or false + reason; player.hold(nil) puts it away.
+    vm.registerFunction("player", "hold", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            lua_pushboolean(L, hold(0));
+            return 1;
+        }
+        const auto model = static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        float grip = 0.25f, radius = 0.02f;
+        if (lua_istable(L, 2)) {
+            grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
+            radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
+        }
+        if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
+        const bool ok = hold(model, grip, radius);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
+        return 2;
+    });
+    // player.held() -> the held item's top (a torch's flame) as a Vec, or nil.
+    vm.registerFunction("player", "held", [this](lua_State* L) {
+        const std::optional<glm::vec3> top = heldTop();
+        if (!top) {
+            lua_pushnil(L);
+            return 1;
+        }
+        kke::ScriptVM::pushVec3(L, *top);
+        return 1;
+    });
+    // player.steer(dir [, {slow = true}]): walks him that way while the stick is idle; player.steer(nil) stops.
+    vm.registerFunction("player", "steer", [this](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            steer(std::nullopt);
+            return 0;
+        }
+        const glm::vec3 dir = kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
+        if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
+        bool slow = false;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "slow");
+            slow = lua_toboolean(L, -1);
+            lua_pop(L, 1);
+        }
+        steer(dir, slow);
+        return 0;
+    });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
         kke::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
     });
 }
 
+void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
+    if (dir) {
+        dir->y = 0.0f;
+        const float len = glm::length(*dir);
+        if (len > 1.0f) *dir /= len;
+    }
+    m_steer = dir;
+    m_steerSlow = slow;
+}
+
 glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosition(m_player); }
 
 glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
+
+bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius) {
+    if (!m_mannequin) return false;
+    if (!model) {
+        m_mannequin->hold(0, glm::mat4(1.0f), radius);
+        return true;
+    }
+    auto* models = m_app->getModule<kke::ModelModule>();
+    const kke::ModelData* d = models ? models->model(model) : nullptr;
+    if (!d) return false;
+    const glm::vec3 lo = d->boundsMin, hi = d->boundsMax;
+    const glm::vec3 mid = (lo + hi) * 0.5f;
+    const float y = lo.y + std::clamp(grip, 0.0f, 1.0f) * (hi.y - lo.y);
+    m_heldTop = glm::vec3(mid.x, hi.y, mid.z);
+    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, y, mid.z)), radius);
+    return true;
+}
+
+std::optional<glm::vec3> PlayerModule::heldTop() const {
+    if (!m_mannequin) return std::nullopt;
+    const std::optional<glm::mat4> t = m_mannequin->heldTransform();
+    if (!t) return std::nullopt;
+    return glm::vec3(*t * glm::vec4(m_heldTop, 1.0f));
+}
 
 void PlayerModule::setCaptured(bool on) {
     m_captured = on;
@@ -167,6 +247,14 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
     li.fast = in.held("sprint");
     li.slow = in.held("walk");
+    // A script's walk (steer()) while the stick is idle; the camera eases round behind him.
+    if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
+        li.move = *m_steer;
+        li.slow = li.slow || m_steerSlow;
+        const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
+        const float diff = std::remainder(want - m_rig.yaw, 360.0f);
+        m_rig.addLook(diff * std::min(1.0f, dt * 2.0f), 0.0f);
+    }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground the game has no crouch yet.

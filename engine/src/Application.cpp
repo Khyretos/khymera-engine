@@ -2282,7 +2282,16 @@ void Application::run() {
                 ReflectionRays shadowRays = frameRays;
                 shadowRays.classic = m_shadowRays == ShadowRays::Classic; // every pixel, or only past the shadow map
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("shadow rays"));
-                m_shadowRayPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, shadowRays, m_shadowRaySettings);
+                // The torch's rays (Light::rayShadows, task 133c): towards the first ray-shadowed point light.
+                glm::vec4 point(0.0f);
+                float pointNear = 0.3f;
+                if (const int rl = m_lighting.rayShadowLight(); rl >= 0) {
+                    const Light& l = m_lighting.lights[static_cast<size_t>(rl)];
+                    point = glm::vec4(l.position, l.range > 0.0f ? l.range : l.shadowRange);
+                    pointNear = std::max(0.0f, l.rayShadowNear);
+                }
+                m_shadowRayPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, shadowRays, m_shadowRaySettings,
+                                        point, pointNear);
             } else if (m_shadowRayPass) {
                 m_shadowRayPass->invalidate();
             }
@@ -2455,7 +2464,10 @@ void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, cons
     m_rayScene->clear();
     m_rayMaterials.clear();
     // Full meshes when either ray user is classic; stand-ins otherwise.
-    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic, cmd, m_renderer->currentFrameIndex() };
+    // A ray-shadowed point light (Light::rayShadows) needs the real shapes too: its shadows are close up.
+    const bool pointRays = m_shadowRays != ShadowRays::Off && !m_raysSoftware && m_lighting.rayShadowLight() >= 0; // ray query only
+    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays, cmd,
+                             m_renderer->currentFrameIndex() };
     {
         KKE_PROFILE_SCOPE("ray scene: contributors");
         for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);

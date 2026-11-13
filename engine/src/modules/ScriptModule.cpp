@@ -409,6 +409,7 @@ void ScriptModule::bindAll() {
         d.intensity = ScriptVM::fieldNumber(L, 1, "intensity", d.intensity);
         d.range = ScriptVM::fieldNumber(L, 1, "range", d.range);
         d.shadows = ScriptVM::fieldBool(L, 1, "shadows", d.shadows);
+        d.rays = ScriptVM::fieldBool(L, 1, "rays", d.rays);
         // Its stable key for the editor; an edit saved for it wins over the script's numbers.
         const std::string src = m_vm->currentSource();
         const std::string key = std::filesystem::path(src).filename().string() + " light#" + std::to_string(++m_lightCount[src]);
@@ -445,6 +446,7 @@ void ScriptModule::bindAll() {
         l.intensity = ScriptVM::fieldNumber(L, 2, "intensity", l.intensity);
         l.range = ScriptVM::fieldNumber(L, 2, "range", l.range);
         l.castsShadows = ScriptVM::fieldBool(L, 2, "shadows", l.castsShadows);
+        l.rayShadows = ScriptVM::fieldBool(L, 2, "rays", l.rayShadows);
         l.enabled = ScriptVM::fieldBool(L, 2, "on", l.enabled);
         return 0;
     });

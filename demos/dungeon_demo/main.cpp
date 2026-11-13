@@ -1,0 +1,59 @@
+// The dungeon by torchlight demo (README.md, task 133c): a cellar and a
+// cave hall built from Synty's POLYGON_Dungeon pieces, in near-total
+// darkness. You take a torch off the wall and walk through: its flame is
+// the light, with shadows (ray-traced on a GPU that has ray queries, shadow
+// maps otherwise), bounced light off the walls (instant light probes) and a
+// little haze round the flame. The level, the torch and the lamps you can
+// light are Lua (scripts/dungeon.lua); the player is the starter game's
+// (games/template/PlayerModule), built from that folder, not copied.
+#include "kke/Application.h"
+#include "kke/modules/AudioModule.h"
+#include "kke/modules/DebugControlModule.h"
+#include "kke/modules/DemoControlsModule.h"
+#include "kke/modules/GameShellModule.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+#include "kke/modules/SettingsModule.h"
+#include "kke/modules/StatsModule.h"
+#include "kke/modules/UiModule.h"
+
+#include "PlayerModule.h" // games/template: the starter game's player
+
+#include <filesystem>
+#include <iostream>
+
+int main() {
+    try {
+        kke::Application app("Kreative Kompas Engine - Dungeon by Torchlight", 1280, 720);
+        // Dark until the script sets the demo's own mood (moods/dungeon.yaml:
+        // no sky, no sun, almost no fill; the light is what you carry).
+        app.setMood("cave");
+
+        app.addModule<kke::SettingsModule>("settings.json");     // graphics, audio, accessibility
+        app.addModule<kke::InputModule>("dungeon_demo_input.json"); // rebindable controls
+        app.addModule<kke::DemoControlsModule>();                 // the controls every demo shares, and the bar that shows them
+        app.addModule<kke::RigidBodyModule>();                    // Jolt: the character, the walls, the crates
+        app.addModule<kke::ModelModule>();                        // the Synty pieces (models.* in Lua)
+        app.addModule<kke::UiModule>();                           // HUD and menus
+        // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
+        app.addModule<kke::GameShellModule>("Dungeon by Torchlight", "Take the torch and find your way through the dark");
+        app.addModule<kke::AudioModule>().setUiVisible(false);
+        // scripts/*.lua, hot-reloaded: from this demo's source folder while
+        // you develop, else the copy next to the executable.
+        std::error_code ec;
+        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        // You start at the foot of the cellar stairs, facing in (-Z);
+        // dungeon.lua moves him to the map's start once it is built.
+        app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 0.0f);
+        app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
+        app.addModule<kke::StatsModule>();
+        app.run();
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal error: " << e.what() << '\n';
+        return 1;
+    }
+    return 0;
+}

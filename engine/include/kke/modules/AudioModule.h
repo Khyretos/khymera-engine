@@ -145,6 +145,10 @@ public:
     // The same, centred (menus, the player's own gun reload).
     uint32_t playEvent2D(std::string_view event, float gain = 1.0f, SoundCategory category = SoundCategory::Ui, uint32_t seed = 0);
     SoundLibrary& library() { return m_library; }
+    // The library's file for `event` into `d` (sound, gain, pitch), to play
+    // it your own way (looping, following something: Lua's audio.event);
+    // false when it has none (logged once, as playEvent).
+    bool eventVoice(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) { return fromLibrary(event, intensity, seed, d); }
     // Events asked for that had no file (each logged once).
     const std::unordered_set<std::string>& missingEvents() const { return m_missingEvents; }
     // Navigation pings: `pingRays` rays around the listener, level with it;

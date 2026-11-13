@@ -13,7 +13,9 @@ float depthAt(ivec2 p) { return texelFetch(sceneDepth, p, 0).r; }
 layout(set = 0, binding = 0) uniform sampler2D sceneDepth;
 float depthAt(ivec2 p) { return texelFetch(sceneDepth, p, 0).r; }
 #endif
-layout(set = 0, binding = 1, rg16f) uniform writeonly image2D shadowOut; // r = lit 0..1, g = view depth (m), 0 = not traced
+// r = lit by the sun 0..1, g = view depth (m), 0 = nothing traced, b = lit by the ray-shadowed point light 0..1
+// (kke::Light::rayShadows; -1 = no ray to it), a = 1 when the sun's ray was cast.
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D shadowOut;
 
 #ifdef SOFTWARE_RAYS
 // No ray query (ENG-F86): the same rays through RayScene's software buffers (engine/shaders/sw_rays.glsl).
@@ -47,7 +49,23 @@ bool sunBlocked(vec3 p) {
 layout(push_constant) uniform Push {
     mat4 invProj; // inverse of the frame's projection (Vulkan's flipped Y)
     vec4 limits;  // xy = size in pixels, z = KKE's nearest traced distance, w = the farthest (m)
+    vec4 point;   // the ray-shadowed point light (task 133c): xyz where it is, w its range (0 = none)
+    vec4 pointOpts; // x = how far short of it the rays stop (its lamp's body), metres
 } pc;
+
+#ifndef SOFTWARE_RAYS
+// Whether anything is between p and the point `to`, stopping `near` short of it (the lamp's own body).
+bool pointBlocked(vec3 p, vec3 to, float near) {
+    vec3 d = to - p;
+    float len = length(d);
+    if (len <= near + 0.03) return false;
+    rayQueryEXT s;
+    rayQueryInitializeEXT(s, standIns, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, p, 0.02, d / len, len - near);
+    while (rayQueryProceedEXT(s)) {
+    }
+    return rayQueryGetIntersectionTypeEXT(s, true) == gl_RayQueryCommittedIntersectionTriangleEXT;
+}
+#endif
 
 vec4 viewPos(ivec2 p) {
     float d = depthAt(p);
@@ -65,8 +83,18 @@ void main() {
     float dist = length(c.xyz);
     // kke::shadowRayTraced: classic traces everything in reach, KKE only past the shadow map.
     bool classic = rays.ambient.w > 0.5;
-    if (c.w == 0.0 || dist > pc.limits.w || (!classic && dist < pc.limits.z)) {
-        imageStore(shadowOut, p, vec4(0.0));
+    bool sunTraced = c.w != 0.0 && dist <= pc.limits.w && (classic || dist >= pc.limits.z);
+    // The ray-shadowed point light: every pixel in its reach, near or far (hardware rays only).
+    bool pointTraced = false;
+#ifndef SOFTWARE_RAYS
+    vec3 pointPos = pc.point.xyz;
+    if (c.w != 0.0 && pc.point.w > 0.0) {
+        vec3 wp = (rays.viewToWorld * vec4(c.xyz, 1.0)).xyz;
+        pointTraced = distance(wp, pointPos) < pc.point.w;
+    }
+#endif
+    if (!sunTraced && !pointTraced) {
+        imageStore(shadowOut, p, vec4(0.0, 0.0, -1.0, 0.0));
         return;
     }
     // The normal from the depth around it (as reflect.glsl does), to start the ray just off the surface.
@@ -78,8 +106,19 @@ void main() {
     if (dot(N, -c.xyz) < 0.0) N = -N;
     vec3 worldPos = (rays.viewToWorld * vec4(c.xyz, 1.0)).xyz;
     vec3 worldN = normalize(mat3(rays.viewToWorld) * N);
-    vec3 sun = normalize(rays.sunDirection.xyz);
-    // Facing away from the sun: in its own shadow, no ray needed.
-    float lit = dot(worldN, sun) <= 0.0 ? 0.0 : (sunBlocked(worldPos + worldN * (0.02 + 0.002 * dist)) ? 0.0 : 1.0);
-    imageStore(shadowOut, p, vec4(lit, -c.z, 0.0, 0.0));
+    vec3 start = worldPos + worldN * (0.02 + 0.002 * dist);
+    float lit = 0.0;
+    if (sunTraced) {
+        vec3 sun = normalize(rays.sunDirection.xyz);
+        // Facing away from the sun: in its own shadow, no ray needed.
+        lit = dot(worldN, sun) <= 0.0 ? 0.0 : (sunBlocked(start) ? 0.0 : 1.0);
+    }
+    float pointLit = -1.0;
+#ifndef SOFTWARE_RAYS
+    if (pointTraced) {
+        // Facing away from the light: in its own shadow (the lit shader's N.L is 0 there anyway).
+        pointLit = dot(worldN, pointPos - worldPos) <= 0.0 ? 0.0 : (pointBlocked(start, pointPos, pc.pointOpts.x) ? 0.0 : 1.0);
+    }
+#endif
+    imageStore(shadowOut, p, vec4(lit, -c.z, pointLit, sunTraced ? 1.0 : 0.0));
 }

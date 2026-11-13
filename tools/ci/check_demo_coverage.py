@@ -75,7 +75,7 @@ SYSTEMS = [
      ["Audio"], None),
     ("music", "Sound", "Music",
      "a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table)",
-     [], r"playMusic\(|MusicDirector|\bmusic\.\w+\("),
+     [], r"playMusic\(|MusicDirector|\bmusic\.\w+\(|\baudio\.music\(|\baudio\.event\(\s*\"music\."),
     ("weather", "World", "Weather",
      "rain, snow, storms, wet ground (ScriptWeather, the Lua weather table)",
      [], r"ScriptWeather|\bweather\.\w+\(|kke/Weather\.h"),
@@ -154,12 +154,12 @@ SYSTEMS = [
      [], r"kke/Combat\.h|kke/Hitbox\w*\.h|kke/Projectiles\.h"),
     ("items", "People", "Items in hand",
      "things a character holds or carries (Equipment, Inventory)",
-     [], r"kke/Equipment\.h|kke/Inventory\.h"),
+     [], r"kke/Equipment\.h|kke/Inventory\.h|\bplayer\.hold\("),
     ("acoustics", "Sound", "Rooms, steps and engines",
      "sound made by the place and the motion: room reverb, footsteps, synthesized hits and "
      "engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound)",
      [], r"kke/RoomAcoustics\.h|kke/ReverbZones\.h|kke/Footsteps\.h|kke/ImpactSynth\.h|"
-         r"kke/EngineSound\.h|playFootstep\(|->room\(|playImpact\("),
+         r"kke/EngineSound\.h|playFootstep\(|->room\(|playImpact\(|\baudio\.reverbZone\("),
     ("voice", "Sound", "Voice chat",
      "players talking to each other (the Voice module)",
      ["Voice"], None),
@@ -232,6 +232,9 @@ def shared_files(game):
         path = os.path.join(game_dir(other), name)
         if other != game and os.path.isfile(path):
             out.append(path)
+            header = os.path.splitext(path)[0] + ".h"  # a .cpp's own header is built in with it
+            if path.endswith(".cpp") and os.path.isfile(header) and header not in out:
+                out.append(header)
     for other in re.findall(r"\bkke_(\w+)\b", text):  # a library made by another game folder
         if other != game and os.path.isfile(os.path.join(game_dir(other), "CMakeLists.txt")):
             out += folder_files(game_dir(other))

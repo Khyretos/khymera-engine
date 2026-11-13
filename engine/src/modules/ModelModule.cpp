@@ -782,6 +782,7 @@ void ModelModule::remove(InstanceId id) {
         if (auto l = m_instances.find(inst.leader); l != m_instances.end() && l->second.followers) --l->second.followers; // frameStart removes it once unfollowed
     if (inst.isLeader) m_leaders.erase(inst.leaderKey);
     dropRigged(inst);
+    if (const auto np = std::find(m_noPointShadow.begin(), m_noPointShadow.end(), inst.id); np != m_noPointShadow.end()) m_noPointShadow.erase(np);
     m_instances.erase(it);
 }
 
@@ -812,6 +813,12 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
         it->second.visible = visible;
         refreshDrawEntry(it->second);
     }
+}
+
+void ModelModule::setPointShadowCaster(InstanceId id, bool casts) {
+    const auto at = std::find(m_noPointShadow.begin(), m_noPointShadow.end(), id);
+    if (casts && at != m_noPointShadow.end()) m_noPointShadow.erase(at);
+    if (!casts && at == m_noPointShadow.end() && m_instances.count(id)) m_noPointShadow.push_back(id);
 }
 
 void ModelModule::setTextureOverride(InstanceId id, const std::string& texturePath) {
@@ -2726,6 +2733,19 @@ void ModelModule::uploadInstances(int pass, uint32_t frameIndex, const std::vect
 }
 
 void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
+    // Lamp bodies (setPointShadowCaster) sit out a point light's pass: hidden for it, shown again after.
+    std::vector<Instance*> sitOut;
+    if (ctx.pointLight >= 0)
+        for (InstanceId id : m_noPointShadow)
+            if (auto it = m_instances.find(id); it != m_instances.end() && it->second.visible) {
+                it->second.visible = false;
+                sitOut.push_back(&it->second);
+            }
+    renderShadowPass(ctx);
+    for (Instance* inst : sitOut) inst->visible = true;
+}
+
+void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     m_occlusion = nullptr; // the light sees what the camera's map hides
     if (ctx.tile == 0) ++m_frame; // renderShadow runs first each frame (see Application's frame loop), once per view and cascade
     const int pass = static_cast<int>(kMaxViews + std::min(ctx.tile, kShadowPasses - 1));
@@ -3236,6 +3256,9 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
     uint32_t shown = 0, rigidParts = 0, skinnedParts = 0;
     for (auto& [iid, inst] : m_instances) {
         if (!inst.visible) continue;
+        // A carried lamp's own body (setPointShadowCaster false) is left out of the rays too, or the
+        // torch would shade its own flame in the ray-traced lamp shadows (Light::rayShadows).
+        if (!m_noPointShadow.empty() && std::find(m_noPointShadow.begin(), m_noPointShadow.end(), iid) != m_noPointShadow.end()) continue;
         ++shown;
         for (const StandIn::Part& part : rigidFor(inst.model, scene, context.classic).parts) {
             RayMaterial m = part.material;
