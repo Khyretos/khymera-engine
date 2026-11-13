@@ -18,7 +18,7 @@ jobs:
   megalinter:
     runs-on: kireserver # MegaLinter's images are 7-11 GB: kireserver only, as in the other repos
     container:
-      image: oxsecurity/megalinter-c_cpp:v9
+      image: ghcr.io/oxsecurity/megalinter-c_cpp:v10
     steps:
       - name: Check out (plain git)
         run: |
@@ -33,6 +33,9 @@ jobs:
           APPLY_FIXES: none
           DISABLE_ERRORS: "true"    # report only; set to "false" to fail the check on errors
           SHOW_ELAPSED_TIME: "true"
+          # v10 stops a linter after 5 minutes by default; the whole code base
+          # through cppcheck can take longer, so allow 30.
+          LINTER_TIMEOUT_SECONDS: "1800"
           FILEIO_REPORTER: "false"
           JSON_REPORTER: "true"          # read by the summary step
           MARKDOWN_SUMMARY_REPORTER: "false"
