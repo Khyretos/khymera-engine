@@ -78,10 +78,10 @@ struct WildEdge {
     struct Cottage {
         glm::vec2 pos{ 0.0f };
         float yaw = 0.0f; // faces the town
-        std::string model; // its building (furnished inside: Interiors.h)
+        // Built from the modular kit (TownKit.h, 7.5 x 5 m, the door to the town), furnished inside (Interiors.h).
     };
     std::vector<Cottage> cottages;
-    // The buildings on the edge (POLYGON Farm): the farm's and the cottages'.
+    // The buildings on the edge: the farm's (POLYGON Farm) and the cottages' (no model: the kit's).
     struct Building {
         std::string model;
         glm::vec2 pos{ 0.0f };

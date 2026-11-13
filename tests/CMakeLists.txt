@@ -93,8 +93,10 @@ add_executable(kke_tests
     test_mesh_lod.cpp
     test_big_crowd.cpp
     test_life_sim.cpp
+    test_town_kit.cpp
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Wildlife.cpp

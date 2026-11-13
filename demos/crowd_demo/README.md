@@ -14,17 +14,20 @@ cd build/bin
 POLYGON City (`POLYGON_City_Characters` and the city's source files) is found
 in `assets/synty/` or `KKE_ASSETS_DIR` / `KKE_SYNTY_DIR`, never copied or
 committed. Without it the animation library's mannequins walk a plain board.
+The shops, flats and cottages are built from POLYGON Shops' modular pieces;
+without that pack they are plain boxes of the same sizes.
 
 ## The scenes
 
 **Town** (default, 3000 people): 25 blocks of 30 m on a 210 m square. Shops
 with one to three floors of flats, office towers, the city hall, two parks
-and a plaza in the middle. POLYGON City's shops and flats are fronts on a
-plain box, made to stand in a row, so each shop block is built solid: every
-column in it has the same floors, the middle is filled to just under the
-roofs, and each corner has a flat facing each street (the one nudged 15 cm
-past the other's plain side), so only fronts show from the street and one
-roof colour from above. People walk the pavements, wait for green at the
+and a plaza in the middle. Each shops block is a ring of twelve buildings
+round a courtyard, built wall by wall from POLYGON Shops' modular pieces
+(TownKit.h, docs/LIVING_TOWN.md "Buildings"): glass shop fronts with a door
+and an awning, windows all round the flats, a floor and a ceiling in every
+room, one roofline per block. Every shop is furnished inside, the flats have
+living rooms you see through their windows, and at night the street lamps,
+the open shops and the flats light up (docs/LIVING_TOWN.md "Lights at night"). People walk the pavements, wait for green at the
 crossings (each light 18 s), sit on benches, wait at bus stops, look in shop
 windows, queue at the hot dog stand, watch the busker in the plaza and cheer,
 dance in the park, eat at the tables and stop to talk when they meet.
@@ -157,7 +160,10 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_WILD=0` | no wild edge |
 | `KKE_WILD_DENSITY=<percent>` | how many animals (100) |
 | `KKE_WILD_FOLLOW=1` | the camera follows an animal |
-| `KKE_CROWD_WALLS=0` | the furnished buildings' walls off (see the cottages, cafes, bakeries and shops inside) |
+| `KKE_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
+| `KKE_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
+| `KKE_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
+| `KKE_TOWN_FLATS=0` | the flats without furniture |
 | `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
 | `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |

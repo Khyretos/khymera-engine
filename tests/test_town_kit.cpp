@@ -1,0 +1,230 @@
+// The crowd demo's buildings from the modular kit (demos/crowd_demo/TownKit.h,
+// docs/LIVING_TOWN.md "Buildings", task 133): every room has a floor, a
+// ceiling, walls and windows, every interior stands inside its building, and
+// the town has its lights for the night.
+
+#include "Interiors.h"
+#include "TownKit.h"
+#include "TownLayout.h"
+
+#include "kke/Application.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <map>
+#include <set>
+#include <string>
+#include <tuple>
+
+namespace {
+
+using kke_crowd::KitRole;
+
+int count(const kke_crowd::KitBuilt& b, KitRole role) {
+    int n = 0;
+    for (const kke_crowd::KitPiece& p : b.pieces) n += p.role == role ? 1 : 0;
+    return n;
+}
+
+bool isWall(KitRole r) { return r <= KitRole::ShopGlassDoor; }
+
+// A wall piece's middle, at its foot, and the way its outside faces.
+glm::vec3 wallMid(const kke_crowd::KitPiece& p) {
+    const float a = glm::radians(p.yaw);
+    return p.pos + glm::vec3(std::cos(a), 0.0f, -std::sin(a)) * (kke_crowd::kKitModule * 0.5f);
+}
+glm::vec3 wallOut(const kke_crowd::KitPiece& p) {
+    const float a = glm::radians(p.yaw);
+    return { std::sin(a), 0.0f, std::cos(a) };
+}
+
+kke_crowd::KitPlan cottagePlan(float yaw) {
+    kke_crowd::KitPlan plan;
+    plan.yaw = yaw;
+    plan.origin = glm::vec3(10.0f, 2.0f, -4.0f);
+    plan.cells = glm::ivec2(3, 2);
+    plan.frontOnly = glm::ivec2(0, 1);
+    kke_crowd::KitUnit u;
+    u.size = plan.cells;
+    u.use = kke_crowd::KitUse::Cottage;
+    u.doorCell = 1;
+    plan.units.push_back(u);
+    return plan;
+}
+
+} // namespace
+
+TEST(TownKit, ACottageIsWholeFloorCeilingWallsWindowsDoorRoof) {
+    for (float yaw : { 0.0f, 37.0f, -120.0f }) {
+        const kke_crowd::KitPlan plan = cottagePlan(yaw);
+        const kke_crowd::KitBuilt b = kke_crowd::buildKit(plan);
+        EXPECT_EQ(count(b, KitRole::Floor), 6);
+        EXPECT_EQ(count(b, KitRole::Ceiling), 6);
+        EXPECT_EQ(count(b, KitRole::Roof), 6);
+        EXPECT_EQ(count(b, KitRole::RoofEdge), 10); // round the 7.5 x 5 m roof
+        EXPECT_EQ(count(b, KitRole::Pillar), 4);
+        EXPECT_EQ(count(b, KitRole::WallDoor), 1);
+        int walls = 0;
+        for (const kke_crowd::KitPiece& p : b.pieces) walls += isWall(p.role) ? 1 : 0;
+        EXPECT_EQ(walls, 10);
+        EXPECT_GE(count(b, KitRole::WallWindow), 4);
+        ASSERT_EQ(b.rooms.size(), 1u);
+        const kke_crowd::KitRoom& r = b.rooms[0];
+        EXPECT_NEAR(r.half.x, 3.75f - kke_crowd::kKitWallHalf, 1e-4f);
+        EXPECT_NEAR(r.half.y, 2.5f - kke_crowd::kKitWallHalf, 1e-4f);
+        // The room's front is the door's side, and the door is in the middle of it.
+        for (const kke_crowd::KitPiece& p : b.pieces) {
+            if (p.role != KitRole::WallDoor) continue;
+            const glm::vec3 local = wallMid(p) - r.mid;
+            const float a = glm::radians(kke_crowd::roomYaw(r));
+            const glm::vec2 front(std::sin(a), std::cos(a)), across(std::cos(a), -std::sin(a));
+            EXPECT_NEAR(glm::dot(glm::vec2(local.x, local.z), front), 2.5f, 1e-3f) << yaw;
+            EXPECT_NEAR(glm::dot(glm::vec2(local.x, local.z), across), 0.0f, 1e-3f) << yaw;
+        }
+        // Every wall stands on the footprint's edge with its outside facing away from the middle.
+        for (const kke_crowd::KitPiece& p : b.pieces) {
+            if (!isWall(p.role)) continue;
+            const glm::vec3 d = wallMid(p) - r.mid;
+            EXPECT_GT(glm::dot(glm::vec2(d.x, d.z), glm::vec2(wallOut(p).x, wallOut(p).z)), 2.4f) << kke_crowd::kitRoleName(p.role);
+        }
+    }
+}
+
+TEST(TownKit, TheCottagesFurnitureAndPeopleAreInside) {
+    const kke_crowd::KitPlan plan = cottagePlan(55.0f);
+    const kke_crowd::KitBuilt b = kke_crowd::buildKit(plan);
+    const kke_crowd::KitRoom& r = b.rooms.at(0);
+    const kke_crowd::Interior inside = kke_crowd::cottageInterior();
+    const float yaw = kke_crowd::roomYaw(r);
+    for (const kke_crowd::RoomPiece& p : inside.pieces)
+        EXPECT_TRUE(kke_crowd::insideRoom(r, kke_crowd::roomToWorld(r.mid, yaw, p.at, p.lift), 0.3f)) << p.model;
+    for (const kke_crowd::RoomSpot& s : inside.spots) EXPECT_TRUE(kke_crowd::insideRoom(r, kke_crowd::roomCrowdSpot(s, r.mid, yaw).pos, 0.15f));
+    // The doorway (x -1.25..1.25 at the front) is kept clear: nothing within a metre of it.
+    for (const kke_crowd::RoomPiece& p : inside.pieces) EXPECT_FALSE(std::fabs(p.at.x) < 1.25f && p.at.y > r.half.y - 1.0f) << p.model;
+}
+
+TEST(TownKit, ShopAndFlatInteriorsFitTheirRooms) {
+    kke_crowd::KitRoom r;
+    r.half = glm::vec2(2.5f - kke_crowd::kKitWallHalf);
+    for (kke::LifePlaceKind k : { kke::LifePlaceKind::Cafe, kke::LifePlaceKind::Bakery, kke::LifePlaceKind::Shop, kke::LifePlaceKind::CornerShop }) {
+        const kke_crowd::Interior inside = kke_crowd::shopInterior(k);
+        EXPECT_FALSE(inside.pieces.empty()) << kke::lifePlaceKindName(k);
+        int posts = 0;
+        for (const kke_crowd::RoomSpot& s : inside.spots) {
+            EXPECT_TRUE(kke_crowd::insideRoom(r, kke_crowd::roomPoint(r, s.at, s.height), 0.1f + s.spread)) << kke::lifePlaceKindName(k);
+            posts += s.use == kke_crowd::RoomSpot::Use::Post ? 1 : 0;
+        }
+        EXPECT_EQ(posts, 1) << kke::lifePlaceKindName(k); // staff behind the counter
+        for (const kke_crowd::RoomPiece& p : inside.pieces) EXPECT_TRUE(kke_crowd::insideRoom(r, kke_crowd::roomPoint(r, p.at, p.lift), 0.3f)) << p.model;
+    }
+    for (uint32_t look = 0; look < 8; ++look)
+        for (const kke_crowd::RoomPiece& p : kke_crowd::flatInterior(look).pieces)
+            EXPECT_TRUE(kke_crowd::insideRoom(r, kke_crowd::roomPoint(r, p.at, p.lift), 0.3f)) << p.model;
+}
+
+// Kees, 2026-11-13: "The interiors are literally outside ... the shop counters, you see the characters
+// outside with a counter." Every piece of furniture and every spot of a furnished place must be inside
+// its room, and every room inside its building.
+TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    ASSERT_FALSE(t.rooms.empty());
+    int furniture = 0;
+    for (const kke_crowd::TownPiece& p : t.pieces) {
+        if (p.room < 0) continue;
+        ++furniture;
+        EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(p.room)], p.pos, 0.3f)) << p.model << " at " << p.pos.x << ", " << p.pos.z;
+    }
+    EXPECT_GT(furniture, 1000);
+    int shops = 0, inside = 0;
+    for (const kke_crowd::TownPlace& place : t.places) {
+        if (place.room < 0) continue;
+        ++shops;
+        const kke_crowd::KitRoom& r = t.rooms[static_cast<size_t>(place.room)];
+        EXPECT_EQ(r.storey, 0);
+        std::vector<int> spots = place.seats;
+        if (place.post >= 0) spots.push_back(place.post);
+        for (int s : spots) {
+            const kke::CrowdSpot& sp = t.spots[static_cast<size_t>(s)];
+            EXPECT_TRUE(sp.inside);
+            EXPECT_TRUE(kke_crowd::insideRoom(r, sp.pos, 0.1f + sp.spread)) << kke::lifePlaceKindName(place.kind);
+            ++inside;
+        }
+        EXPECT_GE(place.post, 0) << kke::lifePlaceKindName(place.kind); // someone serves behind its counter
+        // Its door on the pavement, right in front of its shop door.
+        EXPECT_LT(glm::length(place.door - r.mid), 7.0f);
+    }
+    EXPECT_GT(shops, 150);
+    EXPECT_GT(inside, 500);
+    // No two rooms of one storey overlap (each building's walls are its own).
+    for (size_t a = 0; a < t.rooms.size(); ++a)
+        for (size_t b = a + 1; b < t.rooms.size(); ++b) {
+            const kke_crowd::KitRoom &ra = t.rooms[a], &rb = t.rooms[b];
+            if (ra.storey != rb.storey) continue;
+            EXPECT_FALSE(kke_crowd::insideRoom(ra, rb.mid, 0.0f)) << a << " " << b;
+        }
+}
+
+TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    // Per unit and storey: floors, ceilings, the street glass and windows.
+    std::map<std::pair<int, int>, std::map<KitRole, int>> n;
+    for (const kke_crowd::KitPiece& p : t.kit) ++n[{ p.unit, p.storey }][p.role];
+    for (const kke_crowd::KitRoom& r : t.rooms) {
+        auto& c = n[{ r.unit, r.storey }];
+        EXPECT_EQ(c[KitRole::Floor], 4);
+        EXPECT_EQ(c[KitRole::Ceiling], 4);
+        if (r.storey == 0) {
+            EXPECT_EQ(c[KitRole::ShopGlassDoor], 1);
+            EXPECT_GE(c[KitRole::ShopGlass], 1);
+        } else {
+            EXPECT_GE(c[KitRole::WallWindow] + c[KitRole::WallWindowWide], 2); // street and courtyard
+        }
+    }
+    // A roof over every top storey's cell, and no two walls in one place (they would flicker).
+    std::set<std::tuple<long, long, long>> walls;
+    int roofs = 0;
+    for (const kke_crowd::KitPiece& p : t.kit) {
+        roofs += p.role == KitRole::Roof ? 1 : 0;
+        if (!isWall(p.role)) continue;
+        const glm::vec3 m = wallMid(p);
+        EXPECT_TRUE(walls.insert({ std::lround(m.x * 10.0f), std::lround(m.y * 10.0f), std::lround(m.z * 10.0f) }).second) << m.x << ", " << m.y << ", " << m.z;
+    }
+    int shopsBlocksCells = 0;
+    for (const kke_crowd::KitRoom& r : t.rooms) shopsBlocksCells += r.storey == 0 ? 4 : 0;
+    EXPECT_EQ(roofs, shopsBlocksCells);
+}
+
+TEST(LivingTown, LightsForTheNight) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    int street = 0, shop = 0, flat = 0;
+    std::set<int> shopRooms;
+    for (const kke_crowd::TownLamp& l : t.lamps) {
+        switch (l.kind) {
+        case kke_crowd::TownLamp::Kind::Street:
+            ++street;
+            ASSERT_GE(l.piece, 0);
+            EXPECT_EQ(t.pieces[static_cast<size_t>(l.piece)].model, "SM_Prop_LightPole_Base_01");
+            break;
+        case kke_crowd::TownLamp::Kind::Shop:
+            ++shop;
+            shopRooms.insert(l.room);
+            EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(l.room)], l.pos));
+            break;
+        case kke_crowd::TownLamp::Kind::Flat:
+            ++flat;
+            EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(l.room)], l.pos));
+            EXPECT_GE(l.on, 16.0f);
+            break;
+        }
+    }
+    EXPECT_EQ(street, 5 * 5 * 8); // two on each side of every block
+    EXPECT_EQ(shop, static_cast<int>(shopRooms.size())); // one light a shop
+    for (const kke_crowd::TownPlace& p : t.places)
+        if (p.room >= 0) {
+            EXPECT_TRUE(shopRooms.count(p.room)) << "a shop with no light";
+        }
+    EXPECT_GT(flat, 100);
+    // Room in the engine's many lights for these, the cottages' and a game's own.
+    EXPECT_LE(static_cast<int>(t.lamps.size()) + 16, static_cast<int>(kke::Lighting::kMaxManyLights));
+}

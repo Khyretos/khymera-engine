@@ -385,14 +385,15 @@ void CrowdDemoModule::clearScene() {
     m_wild.clear();
     m_edgePlaced = false;
     m_poles.clear();
-    m_shells.clear();
-    m_behind.clear();
-    m_roomFloors.clear();
+    m_wallsHide.clear();
+    m_kitPieces = 0;
+    dropLamps();
     m_cottageRooms.clear();
 }
 
 void CrowdDemoModule::buildTown() {
     TownOptions o;
+    if (const char* v = std::getenv("KKE_TOWN_FLATS"); v && *v) o.furnishFlats = std::atoi(v) != 0;
     m_layout = kke_crowd::buildTown(o);
     m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
     // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
@@ -408,6 +409,9 @@ void CrowdDemoModule::buildTown() {
                                                                           : 0.0f;
         if (r > 0.0f) m_poles.emplace_back(p.pos.x + p.nudge.x, p.pos.z + p.nudge.z, r);
     }
+    std::vector<glm::mat4> pieceAt(m_layout.pieces.size(), glm::mat4(1.0f)); // where each piece went (the street lamps' bulbs)
+    for (size_t k = 0; k < m_layout.pieces.size(); ++k)
+        pieceAt[k] = glm::rotate(glm::translate(glm::mat4(1.0f), m_layout.pieces[k].pos), glm::radians(m_layout.pieces[k].yaw), glm::vec3(0, 1, 0));
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
@@ -436,16 +440,31 @@ void CrowdDemoModule::buildTown() {
             t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
             t = glm::scale(t, scale);
             if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+            pieceAt[k] = t;
             m_instances.push_back(m_models->spawn(id, t));
-            if (p.shell) m_shells.push_back(m_instances.back()); // a furnished shop's walls (and the flats over it)
-            if (p.behind) m_behind.push_back(m_instances.back()); // the block's middle, right behind those shops
+            // A flat's furniture and the shops' ceiling lights go with the walls in the walls-off view.
+            if (p.room >= 0) {
+                const KitRoom& r = m_layout.rooms[static_cast<size_t>(p.room)];
+                if (r.storey > 0 || p.model.find("Ceiling") != std::string::npos) m_wallsHide.push_back(m_instances.back());
+            }
         }
+        // The shops and flats, wall by wall (TownKit.h).
+        m_kitFromPack = m_kitBoxes = 0;
+        spawnKit(m_layout.kit);
+        kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from POLYGON Shops, {} plain stand-ins)", m_kitPieces, m_layout.rooms.size(), m_kitFromPack,
+                                    m_kitBoxes);
         makeSignals();
         applyWalls();
     } else {
-        // No pack: the town's ground as a grey board (the people still walk its pavements).
+        // No pack: the town's ground as a grey board (the people still walk its pavements), the
+        // buildings as plain boxes of the kit's sizes (rooms, windows and lights all the same).
         makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
+        m_kitFromPack = m_kitBoxes = 0;
+        spawnKit(m_layout.kit);
+        applyWalls();
     }
+    makeLamps(pieceAt);
+    makeTour();
     m_town.setMap(m_layout.map);
     m_town.setSpots(m_layout.spots);
     {
@@ -762,7 +781,7 @@ void CrowdDemoModule::setScene(Scene scene) {
         // The drone flies the plane; the town has its own flights.
         if (scene == Scene::Plane && m_view == View::FlyOver) m_view = View::Drone;
         if (scene == Scene::Town && m_view == View::Drone) m_view = View::FlyOver;
-        if (scene == Scene::Plane && m_view == View::Follow) m_view = View::Drone;
+        if (scene == Scene::Plane && (m_view == View::Follow || m_view == View::Shops)) m_view = View::Drone;
         m_viewChoice = static_cast<int>(m_view);
     }
     m_scene = scene;
@@ -883,6 +902,9 @@ void CrowdDemoModule::init(kke::Application& app) {
     bakeBodies();
     if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_CROWD_WALLS"); v && *v) m_wallsOff = std::atoi(v) == 0;
+    // KKE_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KKE_TOWN_LIGHT_BRIGHT=<x>.
+    if (const char* v = std::getenv("KKE_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
+    if (const char* v = std::getenv("KKE_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 10.0f);
     if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
@@ -904,7 +926,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" ? View::Free : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" ? View::Free : s == "shops" ? View::Shops : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -962,7 +984,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
     }
@@ -1032,6 +1054,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     stepTown(ctx.dt);
     lifeStats();
     updateSignals();
+    updateLamps(ctx.dt);
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
 }
@@ -1064,6 +1087,7 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
     if (m_view == View::Free) return false;
     if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
     if (m_view == View::Follow && m_scene == Scene::Town) return followCamera(camera, dt);
+    if (m_view == View::Shops && m_scene == Scene::Town && tourCamera(camera)) return true;
     const float t = m_viewTime;
     if (m_scene == Scene::Town) {
         if (m_view == View::Plaza) {
@@ -1419,7 +1443,7 @@ void CrowdDemoModule::addTrails() {
         m_cottageDoors.push_back(trail(c.pos - out * 8.0f)); // the door faces the town
         // Its beds, couch and chairs (their heights once the cottage stands on the island: placeEdge).
         CottageRoom room;
-        room.room = cottageInterior(c.model);
+        room.room = cottageInterior();
         room.firstSpot = static_cast<int>(m_layout.spots.size());
         for (const RoomSpot& r : room.room.spots) m_layout.spots.push_back(roomCrowdSpot(r, glm::vec3(c.pos.x, 0.0f, c.pos.y), c.yaw));
         m_cottageRooms.push_back(std::move(room));
@@ -1475,15 +1499,10 @@ void CrowdDemoModule::addEdgeLife(TownLife& life) {
 }
 
 void CrowdDemoModule::applyWalls() {
-    // Walls off: the furnished buildings' shells hidden (and the flats over the shops), the cottages' floors shown instead.
-    // The shops blocks' middles go too: each stands right behind two furnished shops, and with it up the
-    // street and plaza views showed its wall where the shop had been (soucouyant run, 2026-11-08).
-    for (kke::ModelModule::InstanceId id : m_shells) m_models->setVisible(id, !m_wallsOff);
-    for (kke::ModelModule::InstanceId id : m_behind) m_models->setVisible(id, !m_wallsOff);
-    for (kke::ModelModule::InstanceId id : m_roomFloors) m_models->setVisible(id, m_wallsOff);
-    if (m_wallsOff)
-        kke::log::get(name())->info("walls off: {} furnished buildings' walls and {} block middles hidden, {} cottage floors shown", m_shells.size(), m_behind.size(),
-                                    m_roomFloors.size());
+    // Walls off: the buildings' walls, ceilings, roofs and upper storeys (and the flats' furniture)
+    // hidden, the ground floors left, so the shops and cottages show from above with their people.
+    for (kke::ModelModule::InstanceId id : m_wallsHide) m_models->setVisible(id, !m_wallsOff);
+    if (m_wallsOff) kke::log::get(name())->info("walls off: {} pieces hidden", m_wallsHide.size());
 }
 
 float CrowdDemoModule::groundAt(float x, float z) const {
@@ -1497,7 +1516,7 @@ float CrowdDemoModule::clockHour() const { return m_lifeOn && m_life.size() > 0 
 void CrowdDemoModule::placeEdge() {
     if (!m_wildOn || m_edge.meadows.empty() || m_scene != Scene::Town) return;
     auto log = kke::log::get(name());
-    // The farm and the cottages (POLYGON Farm), each on the lowest ground under it: no corner in the air.
+    // The farm (POLYGON Farm) and the cottages (the kit's).
     int built = 0, furnished = 0;
     // A piece by its bounds (as the town's): footprint's middle at pos, bottom at pos.y, turned yaw degrees, stretched by `size`.
     auto place = [this](const std::string& model, glm::vec3 pos, float yaw, glm::vec3 size = glm::vec3(1.0f)) -> kke::ModelModule::InstanceId {
@@ -1513,39 +1532,82 @@ void CrowdDemoModule::placeEdge() {
         return m_instances.back();
     };
     for (const WildEdge::Building& b : m_edge.buildings) {
-        float y = groundAt(b.pos.x, b.pos.y);
-        for (int k = 0; k < 8; ++k) {
-            const float a = static_cast<float>(k) * 0.785398f;
-            y = std::min(y, groundAt(b.pos.x + std::sin(a) * b.radius * 0.7f, b.pos.y + std::cos(a) * b.radius * 0.7f));
-        }
-        const glm::vec3 at(b.pos.x, y - 0.05f, b.pos.y);
-        const kke::ModelModule::InstanceId shell = place(b.model, at, b.yaw);
-        if (!shell) continue;
-        ++built;
-        // A cottage: its furniture on its floor, its people's beds and seats at the floor's height.
-        for (size_t c = 0; c < m_edge.cottages.size() && c < m_cottageRooms.size(); ++c) {
-            if (glm::length(m_edge.cottages[c].pos - b.pos) > 0.01f) continue;
-            const CottageRoom& room = m_cottageRooms[c];
-            const glm::vec3 floor = at + glm::vec3(0.0f, room.room.floorHeight, 0.0f);
-            for (const RoomPiece& r : room.room.pieces) place(r.model, roomToWorld(floor, b.yaw, r.at, r.lift), b.yaw + r.turn);
-            for (size_t k = 0; k < room.room.spots.size(); ++k)
-                m_town.moveSpot(room.firstSpot + static_cast<int>(k), roomCrowdSpot(room.room.spots[k], floor, b.yaw).pos);
-            // The walls-off view's floor, in 2.5 m planks (SM_Bld_House_Interior_Floor_01).
-            for (const glm::vec4& f : room.room.floors) {
-                const int nx = std::max(1, static_cast<int>(std::ceil((f.z - f.x) / 2.5f - 0.01f)));
-                const int nz = std::max(1, static_cast<int>(std::ceil((f.w - f.y) / 2.5f - 0.01f)));
-                const glm::vec2 tile((f.z - f.x) / static_cast<float>(nx), (f.w - f.y) / static_cast<float>(nz));
-                for (int iz = 0; iz < nz; ++iz)
-                    for (int ix = 0; ix < nx; ++ix) {
-                        const glm::vec2 mid(f.x + (static_cast<float>(ix) + 0.5f) * tile.x, f.y + (static_cast<float>(iz) + 0.5f) * tile.y);
-                        if (const kke::ModelModule::InstanceId id =
-                                place("SM_Bld_House_Interior_Floor_01", roomToWorld(floor, b.yaw, mid, 0.01f), b.yaw, glm::vec3(tile.x / 2.5f, 1.0f, tile.y / 2.5f)))
-                            m_roomFloors.push_back(id);
-                    }
+        if (!b.model.empty()) {
+            // The farm's buildings (POLYGON Farm), each on the lowest ground under it: no corner in the air.
+            float y = groundAt(b.pos.x, b.pos.y);
+            for (int k = 0; k < 8; ++k) {
+                const float a = static_cast<float>(k) * 0.785398f;
+                y = std::min(y, groundAt(b.pos.x + std::sin(a) * b.radius * 0.7f, b.pos.y + std::cos(a) * b.radius * 0.7f));
             }
-            m_shells.push_back(shell);
-            ++furnished;
+            if (place(b.model, glm::vec3(b.pos.x, y - 0.05f, b.pos.y), b.yaw)) ++built;
+            continue;
         }
+        // A cottage, built from the kit (TownKit.h): 7.5 x 5 m, one room, the door in the middle of
+        // the front (towards the town), windows round it. Its floor on the highest ground under it, a
+        // stone plinth down to the lowest, so no wall stands in the hill and no floor hangs in the air.
+        size_t c = 0;
+        while (c < m_edge.cottages.size() && glm::length(m_edge.cottages[c].pos - b.pos) > 0.01f) ++c;
+        if (c >= m_edge.cottages.size()) continue;
+        constexpr glm::vec2 kHalf(1.5f * kKitModule, 1.0f * kKitModule);
+        float lo = 1e9f, hi = -1e9f;
+        for (float u : { -1.0f, 0.0f, 1.0f })
+            for (float v : { -1.0f, 0.0f, 1.0f }) {
+                const float a = glm::radians(b.yaw);
+                const glm::vec2 off(u * (kHalf.x + 0.3f), v * (kHalf.y + 0.3f));
+                const glm::vec2 p = b.pos + glm::vec2(off.x * std::cos(a) + off.y * std::sin(a), -off.x * std::sin(a) + off.y * std::cos(a));
+                const float g = groundAt(p.x, p.y);
+                lo = std::min(lo, g);
+                hi = std::max(hi, g);
+            }
+        KitPlan plan;
+        plan.yaw = b.yaw;
+        plan.cells = glm::ivec2(3, 2);
+        plan.frontOnly = glm::ivec2(0, 1);
+        plan.origin = glm::vec3(b.pos.x, hi + 0.15f, b.pos.y);
+        plan.origin = kitToWorld(plan, glm::vec3(-kHalf.x, 0.0f, -kHalf.y)); // cell (0, 0)'s corner
+        plan.origin.y = hi + 0.15f;
+        KitUnit unit;
+        unit.size = plan.cells;
+        unit.use = KitUse::Cottage;
+        unit.doorCell = 1;
+        unit.look = static_cast<uint8_t>(c);
+        plan.units.push_back(unit);
+        const KitBuilt kit = buildKit(plan);
+        spawnKit(kit.pieces);
+        {
+            // The plinth: a stone block under the floor, a little wider than the walls.
+            const std::string key = "crowd_cottage_plinth";
+            kke::ModelModule::ModelId id = 0;
+            if (auto it = m_modelIds.find(key); it != m_modelIds.end()) id = it->second;
+            else {
+                kke::ModelData d;
+                d.materials.resize(1);
+                d.materials[0].baseColor = glm::vec3(0.47f, 0.45f, 0.42f);
+                d.materials[0].roughness = 0.95f;
+                d.meshes.resize(1);
+                addBox(d.meshes[0], glm::vec3(-0.5f, 0.0f, -0.5f), glm::vec3(0.5f, 1.0f, 0.5f));
+                d.boundsMin = glm::vec3(-0.5f, 0.0f, -0.5f);
+                d.boundsMax = glm::vec3(0.5f, 1.0f, 0.5f);
+                id = m_models->add(std::move(d), key);
+                m_modelIds[key] = id;
+            }
+            const float bottom = lo - 0.3f, top = plan.origin.y + 0.01f;
+            glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(b.pos.x, bottom, b.pos.y));
+            t = glm::rotate(t, glm::radians(b.yaw), glm::vec3(0, 1, 0));
+            t = glm::scale(t, glm::vec3(kHalf.x * 2.0f + 0.3f, top - bottom, kHalf.y * 2.0f + 0.3f));
+            m_instances.push_back(m_models->spawn(id, t));
+        }
+        ++built;
+        if (c >= m_cottageRooms.size() || kit.rooms.empty()) continue;
+        // Its furniture on its floor, its people's beds and seats where they are.
+        const KitRoom& room = kit.rooms.front();
+        const CottageRoom& cr = m_cottageRooms[c];
+        const float yaw = roomYaw(room);
+        for (const RoomPiece& r : cr.room.pieces) place(r.model, roomToWorld(room.mid, yaw, r.at, r.lift), yaw + r.turn);
+        for (size_t k = 0; k < cr.room.spots.size(); ++k)
+            m_town.moveSpot(cr.firstSpot + static_cast<int>(k), roomCrowdSpot(cr.room.spots[k], room.mid, yaw).pos);
+        addCottageLamps(room);
+        ++furnished;
     }
     applyWalls();
     m_wild.settings().density = static_cast<float>(m_wildDensity) / 100.0f;
@@ -1679,7 +1741,8 @@ void CrowdDemoModule::buildPanel() {
     m_sceneChoice = static_cast<int>(m_scene);
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
-    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)" },
+    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)",
+                                                 "Into the shops (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });
@@ -1715,7 +1778,10 @@ void CrowdDemoModule::buildPanel() {
     });
     life.showIf([this] { return m_lifeOn; });
     life.toggle("Walls off (see inside)", &m_wallsOff, [this] { applyWalls(); });
-    life.note("The cottages and the town's cafes, bakeries and shops are furnished: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides those buildings, the flats over the shops and the plain buildings behind them.");
+    life.note("Every shop, flat and cottage is built wall by wall from POLYGON Shops' pieces, with its rooms inside: people sleep in the beds, sit at the tables and work behind the counters. Walls off hides the walls, ceilings and upper floors, so the rooms show from above.");
+    life.choice("Lights", &m_lampMode, { "At night", "Always on", "Off" }, [this] { m_lampsDirty = true; });
+    life.slider("Light brightness", &m_lampBright, 0.2f, 3.0f, "%.1f", [this] { m_lampsDirty = true; });
+    life.text([this] { return m_lamps.empty() ? std::string() : std::to_string(m_lampsLit) + " of " + std::to_string(m_lamps.size()) + " lights on (street lamps, shops, flats)"; });
     life.button("Follow someone (next)", [this] {
         m_followAnimal = -1;
         followNext();

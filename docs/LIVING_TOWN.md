@@ -104,20 +104,68 @@ their spots.
 
 The crowd demo furnishes (demos/crowd_demo/Interiors.h):
 
-- **The five cottages** on the edge (POLYGON Farm farmhouses): a double
-  and a single bed, a wardrobe, the kitchen, the couch (and the fireplace
-  in the smaller one), a table and chairs.
-- **The town's cafes, bakeries and shops** (not the corner shops): a
-  counter with two staff behind it; the cafes two tables of two, the
+- **The five cottages** on the edge: a double and a single bed, a
+  wardrobe, the kitchen, the couch, a table and chairs.
+- **Every shop in town** (cafes, bakeries, shops and corner shops): a
+  counter with its staff behind it; the cafes two tables of two, the
   bakeries a queue at the counter, the shops two shelves and the till.
+- **The flats over the shops**: a living room seen through the windows
+  (a couch, a rug, a table and chairs, a shelf). Nobody is seen in them yet:
+  people at home are still hidden there.
 
-All of it is Synty POLYGON Town and Coffee Shop furniture, placed by
-measured bounds. The panel's **Walls off (see inside)** hides those
-buildings (a shop with the flats above it), the plain buildings in
-each block's middle that stand right behind them (with those up, the
-street showed their wall where the shop had been), and lays a floor in
-the cottages, whose own floor is a metre up and goes with the walls.
-`KKE_CROWD_WALLS=0` starts with the walls off.
+All of it is Synty furniture (POLYGON Town, City, Office and Coffee Shop),
+placed by measured bounds inside rooms of the modular buildings below.
+The panel's **Walls off (see inside)** hides the walls, ceilings, roofs and
+upper storeys and leaves the ground floors, so every shop and cottage shows
+from above with its people. `KKE_CROWD_WALLS=0` starts with the walls off.
+
+## Buildings
+
+The shops, the flats and the cottages are not prefab buildings but are
+built wall by wall from POLYGON Shops' modular pieces
+(demos/crowd_demo/TownKit.h): 2.5 m walls (plain brick, a window, a wide
+window, a doorway, a shop window and a shop window with its door), 2.5 m
+floor and ceiling tiles, corner pillars, a cornice over the shops, awnings
+and a parapet round the flat roof. A prefab is a facade on a box: some had
+no windows, some no floors, and the rooms put into them stood half outside.
+Built from pieces, every room has a floor, a ceiling, four walls and
+windows, and the interiors are inside by construction (tests/test_town_kit.cpp
+checks every piece of furniture and every spot against its room's walls).
+
+A building is a grid of 2.5 m cells, each owned by a unit (a shop and the
+flats over it, or a cottage). The walls go on the cell edges: an edge
+between two units gets one plain wall, an edge to the outside gets a shop
+window or a door on the street side of the ground floor and windows above
+(`KitPlan::inside` says which side is the street). Each shops block is a
+ring of twelve such buildings, 5 x 5 m each, round a courtyard with two
+trees; all are as high as each other, so the block has one roofline. The
+cottages are 7.5 x 5 m, one room, the door towards the town, on a stone
+plinth that takes up the hill under them.
+
+The windows' glass is left out (the engine draws no see-through glass on
+models yet), so the rooms and their lights show from the street. Without
+POLYGON Shops installed each piece is a plain box of the same size and
+colour, so the town, its rooms and lights work the same (the cloud's
+pictures look like that).
+
+## Lights at night
+
+The town lights itself with the engine's many lights (kke/ClusteredLights.h,
+`Lighting::manyLights`): a warm lamp under the arm of each of the 200 street
+lamps (and a glowing bulb you can see), a ceiling light in every shop and a
+light in each flat. Street lamps come on when the sun is low (about ten
+degrees up, so the Light row's sunset lights them too). A shop is lit while
+it is open (half an hour either side of its hours), day or night, so a lit
+shop at night is one you can go into: the cafes and corner shops till 23:30.
+Each flat's household has its own evening: on between 16:30 and 19:30, off
+between 21:30 and 01:30. The panel's **Lights** row chooses at night, always
+on or off, **Light brightness** scales them all, and a line says how many
+are on. `KKE_TOWN_LIGHTS=night|on|off` and `KKE_TOWN_LIGHT_BRIGHT=<x>` set
+them from the start, `KKE_TOWN_FLATS=0` leaves the flats unfurnished (to
+measure what their furniture costs).
+
+The lights cast no shadows (the engine has four point-shadow slots), so a
+street lamp also lights the room behind the wall nearest it a little.
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
 sleeper is the last frame of its fall (`death01@end`) held still and laid
@@ -143,4 +191,5 @@ cost nothing on the GPU. Real-GPU numbers come from soucouyant.
   news from a log of what happened.
 - Wildlife round the town is built: [WILDLIFE.md](WILDLIFE.md), with cottage households (homes marked `first` are lived in before the flats) and farmers (`LifeJob::Farmer` at the `Farm`'s post).
 - More clips for the crowd bodies (eating, carrying shopping, a real sleeping loop).
-- Interiors for the flats over the shops and the corner shops; the camera taking the walls off by itself when it follows someone in.
+- People seen at home in the flats (beds, couch); the camera taking the walls off by itself when it follows someone in.
+- The kit's buildings merged into one model per block (fewer instances), if the soucouyant numbers ask for it.

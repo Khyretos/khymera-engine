@@ -1,0 +1,206 @@
+#include "TownKit.h"
+
+#include "kke/Index.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace kke_crowd {
+
+namespace {
+
+constexpr float kFloorLift = 0.02f;   // a floor tile over the ground it stands on (no fight with the pavement)
+constexpr float kCeilingDrop = 0.03f; // a ceiling tile under the next floor (one is face up, the other face down)
+constexpr float kRoofThickness = 0.2f;
+constexpr float kCorniceAt = 0.12f;   // the band's middle under the first floor's line
+
+// The four edge directions of a cell, grid frame (x, z): +z, +x, -z, -x.
+constexpr std::array<glm::ivec2, 4> kDirs{ { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
+
+float facingDeg(glm::vec2 n) { return glm::degrees(std::atan2(n.x, n.y)); }
+
+// Where a wall on the edge of cell (i, j) facing `n` has its pivot (the start of its run along the piece's +x).
+glm::vec2 wallPivot(int i, int j, glm::ivec2 n) {
+    const float M = kKitModule, x0 = static_cast<float>(i) * M, z0 = static_cast<float>(j) * M;
+    if (n.y > 0) return { x0, z0 + M };
+    if (n.y < 0) return { x0 + M, z0 };
+    if (n.x > 0) return { x0 + M, z0 + M };
+    return { x0, z0 };
+}
+
+glm::vec2 rotate(glm::vec2 v, float yawDeg) {
+    const float a = glm::radians(yawDeg), c = std::cos(a), s = std::sin(a);
+    return { v.x * c + v.y * s, -v.x * s + v.y * c };
+}
+
+} // namespace
+
+const char* kitRoleName(KitRole role) {
+    switch (role) {
+    case KitRole::Wall: return "wall";
+    case KitRole::WallWindow: return "window";
+    case KitRole::WallWindowWide: return "wide window";
+    case KitRole::WallDoor: return "door";
+    case KitRole::ShopGlass: return "shop window";
+    case KitRole::ShopGlassDoor: return "shop door";
+    case KitRole::Floor: return "floor";
+    case KitRole::Ceiling: return "ceiling";
+    case KitRole::Roof: return "roof";
+    case KitRole::RoofEdge: return "roof edge";
+    case KitRole::Pillar: return "pillar";
+    case KitRole::Cornice: return "cornice";
+    case KitRole::Awning: return "awning";
+    default: return "?";
+    }
+}
+
+glm::vec3 kitToWorld(const KitPlan& plan, glm::vec3 local) {
+    const glm::vec2 r = rotate({ local.x, local.z }, plan.yaw);
+    return plan.origin + glm::vec3(r.x, local.y, r.y);
+}
+
+float roomYaw(const KitRoom& room) { return room.yaw + facingDeg(room.front); }
+
+glm::vec3 roomPoint(const KitRoom& room, glm::vec2 at, float up) {
+    const glm::vec2 r = rotate(at, roomYaw(room));
+    return room.mid + glm::vec3(r.x, up, r.y);
+}
+
+bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin) {
+    const glm::vec3 d = p - room.mid;
+    const glm::vec2 local = rotate({ d.x, d.z }, -roomYaw(room));
+    return std::fabs(local.x) <= room.half.x - margin && std::fabs(local.y) <= room.half.y - margin && d.y >= -0.05f &&
+           d.y <= kKitStorey - kFloorLift - kCeilingDrop;
+}
+
+KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
+    KitBuilt out;
+    const float M = kKitModule, H = kKitStorey;
+    const int W = plan.cells.x, D = plan.cells.y;
+    // Who owns each cell.
+    std::vector<int> owner(static_cast<size_t>(std::max(0, W * D)), -1);
+    for (size_t u = 0; u < plan.units.size(); ++u) {
+        const KitUnit& k = plan.units[u];
+        for (int j = k.cell.y; j < k.cell.y + k.size.y; ++j)
+            for (int i = k.cell.x; i < k.cell.x + k.size.x; ++i)
+                if (i >= 0 && j >= 0 && i < W && j < D) owner[kke::toIndex(j * W + i)] = static_cast<int>(u);
+    }
+    auto ownerAt = [&](int i, int j, int storey) {
+        if (i < 0 || j < 0 || i >= W || j >= D) return -1;
+        const int u = owner[kke::toIndex(j * W + i)];
+        return u >= 0 && plan.units[static_cast<size_t>(u)].storeys > storey ? u : -1;
+    };
+    auto add = [&](KitRole role, glm::vec2 local, float y, float localYaw, int unit, int storey, uint8_t variant = 0) {
+        KitPiece p;
+        p.role = role;
+        p.pos = kitToWorld(plan, { local.x, y, local.y });
+        p.yaw = plan.yaw + localYaw;
+        p.unit = unit < 0 ? -1 : unit + firstUnit;
+        p.storey = storey;
+        p.variant = variant;
+        out.pieces.push_back(p);
+    };
+    auto isStreet = [&](int i, int j, glm::ivec2 n) {
+        if (plan.frontOnly != glm::ivec2(0)) return n == plan.frontOnly;
+        const glm::vec2 mid((static_cast<float>(i) + 0.5f) * M, (static_cast<float>(j) + 0.5f) * M);
+        return glm::dot(glm::vec2(n), mid - plan.inside) > 0.0f;
+    };
+
+    // Each unit's street edges at the ground, in order round it (the door goes on the doorCell-th).
+    std::vector<int> streetSeen(plan.units.size(), 0);
+    std::vector<glm::vec2> unitFront(plan.units.size(), glm::vec2(0.0f));
+
+    int maxStoreys = 0;
+    for (const KitUnit& k : plan.units) maxStoreys = std::max(maxStoreys, k.storeys);
+    for (int s = 0; s < maxStoreys; ++s) {
+        const float y = static_cast<float>(s) * H;
+        for (int j = 0; j < D; ++j)
+            for (int i = 0; i < W; ++i) {
+                const int u = ownerAt(i, j, s);
+                if (u < 0) continue;
+                const KitUnit& k = plan.units[static_cast<size_t>(u)];
+                const glm::vec2 corner(static_cast<float>(i) * M, static_cast<float>(j) * M);
+                add(KitRole::Floor, corner, y + kFloorLift, 0.0f, u, s);
+                add(KitRole::Ceiling, corner, y + H - kCeilingDrop, 0.0f, u, s);
+                for (const glm::ivec2 n : kDirs) {
+                    const int v = ownerAt(i + n.x, j + n.y, s);
+                    if (v == u) continue;
+                    const glm::vec2 pivot = wallPivot(i, j, n);
+                    const float yaw = facingDeg(glm::vec2(n));
+                    if (v >= 0) {
+                        // Between two units: one plain wall, once (seen from the first of the two).
+                        if (u < v) add(KitRole::Wall, pivot, y, yaw, u, s);
+                        continue;
+                    }
+                    const bool street = isStreet(i, j, n);
+                    KitRole role = KitRole::WallWindow;
+                    if (s == 0 && k.use == KitUse::Shop) {
+                        if (street) {
+                            const int at = streetSeen[static_cast<size_t>(u)]++;
+                            if (unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
+                            role = at == std::max(0, k.doorCell) ? KitRole::ShopGlassDoor : KitRole::ShopGlass;
+                            add(KitRole::Awning, pivot, y, yaw, u, s, static_cast<uint8_t>(k.look % 5));
+                        } else {
+                            role = KitRole::Wall; // the shop's back room side
+                        }
+                    } else if (s == 0 && k.use == KitUse::Cottage) {
+                        if (street) {
+                            const int at = streetSeen[static_cast<size_t>(u)]++;
+                            if (unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
+                            role = at == std::max(0, k.doorCell) ? KitRole::WallDoor : KitRole::WallWindow;
+                        } else {
+                            role = (i + j) % 2 == 0 ? KitRole::WallWindow : KitRole::Wall;
+                        }
+                    } else {
+                        // Flats: a window in every outside wall, some of them wide (by the unit's look and the cell).
+                        role = ((k.look + i + j) % 4 == 0) ? KitRole::WallWindowWide : KitRole::WallWindow;
+                        if (street && unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
+                    }
+                    add(role, pivot, y, yaw, u, s);
+                    if (s == 1 && street && k.use == KitUse::Shop) add(KitRole::Cornice, pivot, y - kCorniceAt, yaw, u, s);
+                    if (s == k.storeys - 1) add(KitRole::RoofEdge, pivot, y + H + kRoofThickness, yaw, u, s);
+                }
+                if (s == k.storeys - 1) add(KitRole::Roof, corner, y + H, 0.0f, u, s);
+            }
+        // Pillars on the outside corners (one of the four cells round a grid point built), where the two
+        // walls' ends leave a notch; an inside corner (three built) has none.
+        for (int b = 0; b <= D; ++b)
+            for (int a = 0; a <= W; ++a) {
+                int n = 0, any = -1;
+                for (const glm::ivec2 c : { glm::ivec2(a - 1, b - 1), glm::ivec2(a, b - 1), glm::ivec2(a - 1, b), glm::ivec2(a, b) }) {
+                    const int u = ownerAt(c.x, c.y, s);
+                    if (u < 0) continue;
+                    ++n;
+                    if (any < 0) any = u;
+                }
+                if (n == 1) add(KitRole::Pillar, { static_cast<float>(a) * M, static_cast<float>(b) * M }, y, 0.0f, any, s);
+            }
+    }
+
+    // The rooms: each unit's storeys, inside the walls, facing the unit's street.
+    for (size_t u = 0; u < plan.units.size(); ++u) {
+        const KitUnit& k = plan.units[u];
+        glm::vec2 front = unitFront[u];
+        if (front == glm::vec2(0.0f)) front = plan.frontOnly != glm::ivec2(0) ? glm::vec2(plan.frontOnly) : glm::vec2(0.0f, 1.0f);
+        const glm::vec2 lo(static_cast<float>(k.cell.x) * M, static_cast<float>(k.cell.y) * M);
+        const glm::vec2 size(static_cast<float>(k.size.x) * M, static_cast<float>(k.size.y) * M);
+        const glm::vec2 mid = lo + size * 0.5f;
+        // Half sizes across the front (x) and front to back (z) in the room's own frame.
+        const bool frontAlongZ = std::fabs(front.y) > 0.5f;
+        const glm::vec2 half = (frontAlongZ ? size : glm::vec2(size.y, size.x)) * 0.5f - glm::vec2(kKitWallHalf);
+        for (int s = 0; s < k.storeys; ++s) {
+            KitRoom r;
+            r.mid = kitToWorld(plan, { mid.x, static_cast<float>(s) * H + kFloorLift, mid.y });
+            r.half = half;
+            r.yaw = plan.yaw;
+            r.unit = static_cast<int>(u) + firstUnit;
+            r.storey = s;
+            r.front = front;
+            out.rooms.push_back(r);
+        }
+    }
+    return out;
+}
+
+} // namespace kke_crowd

@@ -182,9 +182,9 @@ WildEdge makeWildEdge(const WildManifest& manifest, float townHalf, uint64_t see
         WildEdge::Cottage c;
         c.pos = polar(a + rng.range(-6.0f, 6.0f), e.inner + rng.range(15.0f, 45.0f));
         c.yaw = yawTowards(c.pos, town);
-        c.model = rng.unit() < 0.5f ? "SM_Bld_Farmhouse_02" : "SM_Bld_Farmhouse_01";
+        (void)rng.unit(); // (was the farmhouse model's pick: the rest of the edge stays where it was)
         e.cottages.push_back(c);
-        e.buildings.push_back({ c.model, c.pos, c.yaw, 9.0f });
+        e.buildings.push_back({ "", c.pos, c.yaw, 6.0f }); // built from the kit (CrowdDemoModule::placeEdge)
     }
 
     // Water, fish and reeds round the lake; the farm's trough and grain.

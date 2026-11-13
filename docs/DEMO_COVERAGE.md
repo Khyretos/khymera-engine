@@ -95,7 +95,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
-| crowd_demo | 15 of 40 | 0 | 0 | 25 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, DebugControl, Stats, DemoControls |
+| crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, DebugControl, Stats, DemoControls |
 | destruction_demo | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
 | duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
@@ -151,7 +151,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Terrain (`terrain`) | 2 of 34 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
 | Fog and ground mist (`fog`) | 2 of 34 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
 | Wind on plants (`wind`) | 6 of 34 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
-| Lamps (`lights`) | 4 of 34 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
+| Lamps (`lights`) | 5 of 34 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 1 of 34 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
 | Decals and dents (`decals`) | 1 of 34 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 34 | cars with tyres, engines and gears (kke::Vehicle) |
@@ -300,7 +300,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | character_creator | no | no |
 | climb_race | no | no |
 | cloth_demo | no | no |
-| crowd_demo | no | no |
+| crowd_demo | yes | no |
 | destruction_demo | no | no |
 | duel | no | no |
 | farm_demo | no | no |
@@ -482,7 +482,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### crowd_demo
 
-- Missing: Destruction, Sound, Music, Cloth, Hair, Particle effects, Rigid bodies, Soft bodies, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Split screen and lobby, Online play.
+- Missing: Destruction, Sound, Music, Cloth, Hair, Particle effects, Rigid bodies, Soft bodies, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Split screen and lobby, Online play.
 
 ### destruction_demo
 

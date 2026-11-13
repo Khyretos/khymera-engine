@@ -1,0 +1,114 @@
+#pragma once
+
+// Buildings made from a modular kit (docs/LIVING_TOWN.md "Buildings"): the
+// crowd demo's shops, flats and cottages, put together wall by wall, floor by
+// floor, from Synty POLYGON Shops' building pieces (2.5 m wide, 3 m high)
+// instead of whole prefab buildings. A prefab is a facade on a box: some have
+// no windows, some no floors, and nothing inside lines up with them. Built
+// from pieces, every room has a floor, a ceiling, four walls and windows, and
+// what stands in it is inside by construction.
+//
+// Pure data, no GPU: a building is a grid of 2.5 m cells, each owned by a
+// unit (a shop and the flats over it, or a cottage); the walls go on the cell
+// edges, so the kit says nothing about where a building stands. The demo
+// (CrowdDemoModule::placeKit) gives each role a model, or a plain box when
+// the pack isn't installed.
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <vector>
+
+namespace kke_crowd {
+
+// The kit's measures (POLYGON Shops, measured with kke_model_info on the packs).
+inline constexpr float kKitModule = 2.5f;  // a wall's width, a floor tile's side
+inline constexpr float kKitStorey = 3.0f;  // floor to floor (the walls are 3.01 m: a centimetre of overlap)
+inline constexpr float kKitWallHalf = 0.13f; // half a wall's thickness (0.22-0.28 m)
+
+// What a piece is. Walls: pivot at the start of the wall's 2.5 m, running
+// along the piece's +x, its outside facing +z, bottom at pos.y. Floors and
+// ceilings: pivot at a corner, covering +x and +z. Pillars: pivot in the
+// middle. The others as walls (they hang on one).
+enum class KitRole : uint8_t {
+    Wall,          // plain brick
+    WallWindow,    // brick with a window (its glass left out: the room shows)
+    WallWindowWide,
+    WallDoor,      // brick with a doorway
+    ShopGlass,     // a shop window, floor to ceiling
+    ShopGlassDoor, // a shop window with the shop's door
+    Floor,
+    Ceiling,
+    Roof,          // the flat roof over a top storey's cell
+    RoofEdge,      // the parapet trim round a roof
+    Pillar,        // a building's outside corner
+    Cornice,       // the band between the shop and the flats
+    Awning,        // over a shop window
+    Count
+};
+const char* kitRoleName(KitRole role);
+
+struct KitPiece {
+    KitRole role = KitRole::Wall;
+    glm::vec3 pos{ 0.0f };
+    float yaw = 0.0f;     // degrees, as TownPiece: +z turned to (sin yaw, cos yaw)
+    int unit = -1;        // the unit it belongs to (party walls: the first of the two)
+    int storey = 0;
+    uint8_t variant = 0;  // which of the role's models (awning colours, window kinds)
+};
+
+// One room: a unit's storey, inside its walls.
+struct KitRoom {
+    glm::vec3 mid{ 0.0f }; // the floor's middle
+    glm::vec2 half{ 0.0f }; // half its inside size along the building's x and z
+    float yaw = 0.0f;       // the building's
+    int unit = -1;
+    int storey = 0;
+    glm::vec2 front{ 0.0f, 1.0f }; // its street side (room frame, unit length): where its door and windows are
+};
+
+enum class KitUse : uint8_t { Shop, Flats, Cottage };
+
+struct KitUnit {
+    glm::ivec2 cell{ 0 };     // its first cell (smallest i, j)
+    glm::ivec2 size{ 2, 2 };  // cells
+    int storeys = 1;
+    KitUse use = KitUse::Shop;
+    uint8_t look = 0;         // picks awnings and windows
+    int doorCell = -1;        // the shop door's / cottage door's module along its front, from the front's start (-1: the first)
+};
+
+// A building's ground plan: units on a grid, in a frame turned `yaw` degrees
+// about `origin` (cell (0, 0)'s corner).
+struct KitPlan {
+    glm::vec3 origin{ 0.0f };
+    float yaw = 0.0f;
+    glm::ivec2 cells{ 0 };   // the grid's size
+    std::vector<KitUnit> units;
+    // A cell edge faces the street when it looks away from this point (grid
+    // frame, metres): a block's middle, so the ring's inside edges face the
+    // courtyard. A cottage: its back.
+    glm::vec2 inside{ 0.0f };
+    // Faces looking this way (grid frame) are fronts, whatever `inside` says: the cottages' door side.
+    glm::ivec2 frontOnly{ 0 };
+};
+
+struct KitBuilt {
+    std::vector<KitPiece> pieces;
+    std::vector<KitRoom> rooms;
+};
+
+// Every piece of the plan's units, and their rooms.
+KitBuilt buildKit(const KitPlan& plan, int firstUnit = 0);
+
+// The plan frame's point (metres, y up) in the world.
+glm::vec3 kitToWorld(const KitPlan& plan, glm::vec3 local);
+
+// A point is inside a room (its walls' inner faces), `margin` metres clear of them, floor to ceiling.
+bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin = 0.0f);
+// The room frame (x across, +z to its street side) to the world, as Interiors' roomToWorld.
+glm::vec3 roomPoint(const KitRoom& room, glm::vec2 at, float up = 0.0f);
+// Degrees the room's +z (its street side) faces in the world.
+float roomYaw(const KitRoom& room);
+
+} // namespace kke_crowd

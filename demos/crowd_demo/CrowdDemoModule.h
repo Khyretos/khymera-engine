@@ -46,7 +46,7 @@ public:
     void shutdown() override;
 
     enum class Scene : uint8_t { Town, Plane };
-    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops };
 
 private:
     void findAssets();
@@ -59,6 +59,8 @@ private:
     void startPlane();
     void makeSignals();
     void updateSignals();
+    // A box's six faces into `m` (outward, counter-clockwise), for the stand-ins and the bulbs.
+    static void addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
     void makeGround(float side, float y, float squares, glm::vec3 a, glm::vec3 b);
     // The world round the plane (CrowdWorld.h): its models chosen once, then laid out for each size.
     void chooseWorldModels();
@@ -178,10 +180,49 @@ private:
         int firstSpot = 0;
     };
     std::vector<CottageRoom> m_cottageRooms;
-    std::vector<kke::ModelModule::InstanceId> m_shells, m_roomFloors;
-    std::vector<kke::ModelModule::InstanceId> m_behind; // the shops blocks' middles: hidden with the shells
     bool m_wallsOff = false; // KKE_CROWD_WALLS=0
     void applyWalls();
+
+    // The modular buildings (TownKit.h, CrowdDemoTown.cpp): each kit role's model (POLYGON Shops'
+    // piece, or a plain box of the same size when the pack isn't installed), placed by its pivot.
+    kke::ModelModule::ModelId kitModel(KitRole role, uint8_t variant);
+    kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
+    void spawnKit(const std::vector<KitPiece>& pieces);
+    std::map<int, kke::ModelModule::ModelId> m_kitModels; // role * 16 + variant
+    std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
+    int m_kitFromPack = 0, m_kitBoxes = 0; // roles drawn with the pack's piece / the stand-in (the log)
+    size_t m_kitPieces = 0;
+    // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.
+    std::vector<kke::ModelModule::InstanceId> m_wallsHide;
+    // Lights at night (TownLayout::lamps, kke::Lighting::manyLights): street lamps from dusk, shops while
+    // open, flats in their household's evening hours.
+    void makeLamps(const std::vector<glm::mat4>& pieceAt);
+    void addCottageLamps(const KitRoom& room);
+    void updateLamps(float dt);
+    // The Shops camera: down the pavement, in through a shop's door to its counter, out and on to the
+    // next (two shops of different kinds near the plaza), at walking pace, round and round.
+    struct TourStop {
+        glm::vec3 eye{ 0.0f }, look{ 0.0f };
+        float seconds = 1.0f; // to get here from the stop before
+    };
+    std::vector<TourStop> m_tour;
+    void makeTour();
+    bool tourCamera(kke::Camera& camera);
+    void dropLamps();
+    struct Lamp {
+        TownLamp::Kind kind = TownLamp::Kind::Street;
+        glm::vec3 pos{ 0.0f };
+        int place = -1;   // kke::LifeSim place whose hours a shop light keeps
+        float on = 0.0f, off = 0.0f;
+        kke::ModelModule::InstanceId bulb = 0; // a street lamp's glowing bulb
+    };
+    std::vector<Lamp> m_lamps;
+    size_t m_lampFirst = 0;     // where ours start in manyLights
+    int m_lampMode = 0;         // 0 at night (by the sun), 1 always on, 2 off (panel "Lights", KKE_TOWN_LIGHTS)
+    float m_lampBright = 1.0f;  // times each kind's own brightness (panel)
+    float m_lampClock = 1.0f;   // until the next check (four a second)
+    int m_lampsLit = 0;         // lit now (the panel)
+    bool m_lampsDirty = true;   // a setting changed: check now
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
 

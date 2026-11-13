@@ -1,10 +1,11 @@
 #pragma once
 
 // Furnished rooms for the crowd demo (docs/LIVING_TOWN.md "Interiors"):
-// what stands in a cottage on the town's edge and in the town's cafes,
-// bakeries and shops, and where people lie, sit and work in them. Pure data
-// in the room's own frame, metres: x across, +z towards the front (the
-// door, the street), y up from the floor. CrowdDemoModule and TownLayout
+// what stands in a cottage on the town's edge, in the town's cafes,
+// bakeries and shops and in the flats over them, and where people lie, sit
+// and work in them. Pure data in the room's own frame, metres: x across, +z
+// towards the front (the door, the street), y up from the floor, made for
+// the rooms of the modular kit (TownKit.h). CrowdDemoModule and TownLayout
 // put them in the world (roomToWorld) as model pieces and kke::CrowdSpot
 // spots with `inside` set, and kke::LifeSim sends people to them.
 
@@ -13,6 +14,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -39,18 +41,19 @@ struct RoomSpot {
 struct Interior {
     std::vector<RoomPiece> pieces;
     std::vector<RoomSpot> spots;
-    // Floor rectangles (x0, z0, x1, z1) for the walls-off view, when the building's own floor
-    // goes with its walls (the cottages' floors are a metre up).
-    std::vector<glm::vec4> floors;
-    float floorHeight = 0.0f; // the floor above the building's bottom
 };
 
-// The cottages' (POLYGON Farm SM_Bld_Farmhouse_01 and _02): a double and a single bed, a kitchen,
-// the couch and a table. Empty for another building.
-Interior cottageInterior(const std::string& building);
-// A town shop of kind Cafe, Bakery or Shop (a POLYGON City SM_Bld_Shop, 5 x 5 m): the counter,
-// staff behind it, tables or shelves for the customers. Empty for other kinds.
+// A room of the modular kit (TownKit.h), in its own frame: x across, +z to the street (the door and
+// the windows), the inside walls at +-half. What stands in it keeps 0.15 m clear of them.
+// A cottage (3 x 2 kit cells: 7.24 x 4.74 m inside, the door in the middle of the front): a double and
+// a single bed, the kitchen, the couch and a table.
+Interior cottageInterior();
+// A town shop of kind Cafe, Bakery, Shop or CornerShop (a kit shop, 4.74 m square inside, glass at the
+// front): the counter at the back, staff behind it, tables or shelves for the customers. Empty for other kinds.
 Interior shopInterior(kke::LifePlaceKind kind);
+// A flat over a shop (4.74 m square): a couch, a rug, a table and chairs, a shelf; `look` picks which.
+// Nobody is seen in the flats (kke::LifeSim keeps people at home out of sight), so it has no spots.
+Interior flatInterior(uint32_t look);
 
 // A point of a room whose middle is `mid` (its floor), turned `yaw` degrees (its front to
 // (sin yaw, cos yaw)), to the world.

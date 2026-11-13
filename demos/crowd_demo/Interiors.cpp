@@ -38,77 +38,73 @@ void bed(Interior& r, const char* model, glm::vec2 at, float turn, float top, st
 
 } // namespace
 
-Interior cottageInterior(const std::string& building) {
+Interior cottageInterior() {
+    // 7.24 x 4.74 m inside (x -3.62..3.62, z -2.37..2.37), the doorway in the middle of the front
+    // (x -1.25..1.25 at z 2.37) and windows either side of it and round the back: the beds on the
+    // left, the kitchen along the back on the right, the couch and the table between, the way to the
+    // door kept clear.
     Interior r;
-    r.floorHeight = 1.04f; // both farmhouses: the floor 0.87 m over the porch step's foot
-    if (building == "SM_Bld_Farmhouse_02") {
-        // One room, 7.4 x 4.8 m, the door in the middle of the front.
-        bed(r, "SM_Prop_Bed_Double_01", { -2.65f, -2.45f }, 0.0f, kDoubleBedTop, { -0.45f, 0.45f });
-        bed(r, "SM_Prop_Bed_Single_01", { -2.45f, 0.0f }, 90.0f, kSingleBedTop, { 0.0f });
-        r.pieces.push_back({ "SM_Prop_Wardrobe_01", { -0.9f, -3.45f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Kitchen_Fridge_01", { 0.2f, -3.35f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 1.2f, -3.25f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 2.2f, -3.25f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Fireplace_01", { 3.27f, -1.3f }, -90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Rug_01", { 2.6f, -1.3f }, 90.0f, 0.0f });
-        couch(r, { 1.75f, -1.3f }, 90.0f);
-        r.pieces.push_back({ "SM_Prop_DiningTable_01", { 0.3f, -0.6f }, 90.0f, 0.0f });
-        chair(r, "SM_Prop_DiningChair_01", { -0.68f, -1.1f }, 90.0f);
-        chair(r, "SM_Prop_DiningChair_01", { -0.68f, 0.0f }, 90.0f);
-        chair(r, "SM_Prop_DiningChair_01", { 0.3f, -1.98f }, 0.0f);
-        r.floors.push_back({ -3.8f, -3.75f, 3.6f, 1.05f });
-    } else if (building == "SM_Bld_Farmhouse_01") {
-        // The long room (the chimney in the middle of its back wall) and the front wing with the door.
-        bed(r, "SM_Prop_Bed_Double_01", { -4.6f, -3.3f }, 0.0f, kDoubleBedTop, { -0.45f, 0.45f });
-        bed(r, "SM_Prop_Bed_Single_01", { -2.3f, -3.25f }, 0.0f, kSingleBedTop, { 0.0f });
-        r.pieces.push_back({ "SM_Prop_Wardrobe_01", { -5.5f, -0.9f }, 90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Rug_01", { -0.2f, -1.6f }, 0.0f, 0.0f });
-        couch(r, { -0.2f, -0.5f }, 180.0f);
-        r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 1.75f, -4.1f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 2.75f, -4.1f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Kitchen_Fridge_01", { 3.65f, -4.2f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_DiningTable_01", { 0.9f, 1.4f }, 0.0f, 0.0f });
-        chair(r, "SM_Prop_DiningChair_01", { 0.4f, 0.42f }, 0.0f);
-        chair(r, "SM_Prop_DiningChair_01", { 1.4f, 0.42f }, 0.0f);
-        chair(r, "SM_Prop_DiningChair_01", { 0.4f, 2.38f }, 180.0f);
-        r.floors.push_back({ -5.8f, -4.6f, 4.0f, 0.2f });
-        r.floors.push_back({ -1.5f, 0.2f, 4.0f, 2.65f });
-    }
+    bed(r, "SM_Prop_Bed_Double_01", { -2.55f, -1.15f }, 0.0f, kDoubleBedTop, { -0.45f, 0.45f });
+    bed(r, "SM_Prop_Bed_Single_01", { -0.95f, -1.25f }, 0.0f, kSingleBedTop, { 0.0f });
+    r.pieces.push_back({ "SM_Prop_Wardrobe_01", { -3.05f, 1.55f }, 90.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 1.0f, -1.95f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Kitchen_Counter_02", { 2.0f, -1.95f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Kitchen_Fridge_01", { 2.95f, -1.95f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Rug_01", { 2.3f, 0.9f }, 0.0f, 0.0f });
+    couch(r, { 2.3f, 1.55f }, 180.0f);
+    r.pieces.push_back({ "SM_Prop_DiningTable_01", { 1.6f, -0.55f }, 90.0f, 0.0f });
+    chair(r, "SM_Prop_DiningChair_01", { 0.75f, -0.55f }, 90.0f);
+    chair(r, "SM_Prop_DiningChair_01", { 2.45f, -0.55f }, -90.0f);
     return r;
 }
 
 Interior shopInterior(kke::LifePlaceKind kind) {
-    // The shop's box is 5 x 5 m; the shop window's frame takes the front metre.
+    // 4.74 m square inside (x and z -2.37..2.37), the shop window and its door at the front (+z):
+    // the counter across the back (0.62 m deep), its staff between it and the back wall, the
+    // customers in front; every spot's spread (where people stand round it) inside the walls too.
     Interior r;
     switch (kind) {
     case kke::LifePlaceKind::Cafe:
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { -0.7f, -1.6f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_FridgeDrinks_01", { 1.75f, -2.3f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { -0.7f, -2.25f }, 0.0f, 0.0f, CrowdAction::Idle, 0.8f, 2 });
-        for (float x : { -1.2f, 1.2f }) {
-            r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Table_01", { x, -0.3f }, 0.0f, 0.0f });
-            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x - 0.9f, -0.3f }, 90.0f);
-            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x + 0.9f, -0.3f }, -90.0f);
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { -0.6f, -1.2f }, 0.0f, 0.0f });
+        r.pieces.push_back({ "SM_Prop_FridgeDrinks_01", { 1.65f, -1.95f }, 0.0f, 0.0f });
+        r.spots.push_back({ Use::Post, { -0.6f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
+        for (float x : { -1.05f, 1.05f }) {
+            r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Table_01", { x, 0.55f }, 0.0f, 0.0f });
+            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x - 0.7f, 0.55f }, 90.0f);
+            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x + 0.7f, 0.55f }, -90.0f);
         }
         break;
     case kke::LifePlaceKind::Bakery:
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.6f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, -1.6f }, 0.0f, 0.97f });
-        r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, -1.6f }, 0.0f, 0.97f });
-        r.spots.push_back({ Use::Post, { 0.0f, -2.25f }, 0.0f, 0.0f, CrowdAction::Idle, 0.8f, 2 });
-        r.spots.push_back({ Use::Seat, { 0.0f, -0.7f }, 180.0f, 0.0f, CrowdAction::Idle, 0.7f, 3 }); // the queue
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
+        r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, -1.2f }, 0.0f, 0.97f });
+        r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, -1.2f }, 0.0f, 0.97f });
+        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
+        r.spots.push_back({ Use::Seat, { 0.0f, -0.1f }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3 }); // the queue
         break;
     case kke::LifePlaceKind::Shop:
-        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -1.85f, -0.5f }, 90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { 1.85f, -0.5f }, -90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.95f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { 0.0f, -2.5f }, 0.0f, 0.0f, CrowdAction::Idle, 0.8f, 2 });
-        r.spots.push_back({ Use::Seat, { -1.15f, -0.5f }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 }); // at the shelves
-        r.spots.push_back({ Use::Seat, { 1.15f, -0.5f }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 });
-        r.spots.push_back({ Use::Seat, { 0.0f, -1.0f }, 180.0f, 0.0f, CrowdAction::Idle, 0.5f, 2 }); // at the till
+    case kke::LifePlaceKind::CornerShop:
+        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -1.9f, 0.3f }, 90.0f, 0.0f });
+        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { 1.9f, 0.3f }, -90.0f, 0.0f });
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
+        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
+        r.spots.push_back({ Use::Seat, { -1.2f, 0.3f }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 }); // at the shelves
+        r.spots.push_back({ Use::Seat, { 1.2f, 0.3f }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 });
+        r.spots.push_back({ Use::Seat, { 0.0f, -0.35f }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 }); // at the till
         break;
     default: break;
     }
+    return r;
+}
+
+Interior flatInterior(uint32_t look) {
+    // 4.74 m square, the windows at the front: a living room seen from the street.
+    Interior r;
+    r.pieces.push_back({ look % 2 == 0 ? "SM_Prop_Rug_01" : "SM_Prop_Rug_02", { 0.0f, 0.2f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Couch_01", { look % 3 == 0 ? -0.6f : 0.6f, -1.6f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "SM_Prop_Table_Round_01", { 1.25f, 1.05f }, 0.0f, 0.0f });
+    r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { 0.55f, 1.05f }, 90.0f, 0.0f });
+    r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { 1.95f, 1.05f }, -90.0f, 0.0f });
+    if (look % 4 != 3) r.pieces.push_back({ "SM_Prop_Shelf_Wall_01", { -2.05f, -0.2f }, 90.0f, 1.2f });
     return r;
 }
 

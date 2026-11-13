@@ -8,9 +8,16 @@
 // Every block is 6 x 6 tiles of 5 m (the pack's road and pavement tiles):
 // a ring of pavement round 4 x 4 tiles of shops, an office tower, the city
 // hall, a park or the plaza. Roads between blocks are two tiles wide.
+//
+// The shops blocks are built from the modular kit (TownKit.h): a ring of
+// twelve buildings, each a shop with flats over it, round a courtyard. Every
+// shop and flat is a room with a floor, a ceiling and windows, and its
+// furniture and people stand inside it (docs/LIVING_TOWN.md "Buildings").
 
 #include "kke/BigCrowd.h"
 #include "kke/LifeSim.h"
+
+#include "TownKit.h"
 
 #include <glm/glm.hpp>
 
@@ -34,11 +41,9 @@ struct TownPiece {
     std::string fallback;
     float fallbackScale = 1.0f;
     float fallbackLift = 0.0f;
-    // A furnished building's walls (a shop and the flats over it): hidden in the walls-off view.
-    bool shell = false;
-    // A shops block's middle (a column of shop and flats with nothing inside): it stands right behind
-    // the furnished shops, so the walls-off view hides it too, or it fills the gap the shop left.
-    bool behind = false;
+    // In a room (TownLayout::rooms): its furniture. Hidden with the walls in the walls-off view when the
+    // room is over the ground floor (the flats'), so the view from above sees the shops.
+    int room = -1;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
@@ -58,6 +63,20 @@ struct TownPlace {
     std::vector<int> seats;   // spots people there take (benches, tables, the audience, the queue)
     bool interior = false;    // furnished (Interiors.h): its people are seen inside, at `seats` and `post`
     int block = 0;            // which block (for names: "Flats 7B")
+    int room = -1;            // its room (TownLayout::rooms): a shop's ground floor
+};
+
+// A light the town switches on at night (CrowdDemoModule::updateLamps): a street lamp's, a shop's
+// or a flat's. Street lamps hang from their pole's arm: `piece` is the pole and `pos` the bulb in the
+// pole's own frame (its file's), so it follows however the pole is placed. Rooms' hang under the ceiling.
+struct TownLamp {
+    enum class Kind : uint8_t { Street, Shop, Flat };
+    Kind kind = Kind::Street;
+    glm::vec3 pos{ 0.0f };   // world (rooms) or the pole's frame (street)
+    int piece = -1;          // Street: the pole (TownLayout::pieces)
+    int room = -1;           // Shop, Flat: the room it lights
+    int place = -1;          // Shop: whose opening hours it keeps (TownLayout::places)
+    float on = 0.0f, off = 0.0f; // Flat: hours the household has it on (off < on: past midnight)
 };
 
 struct TownLayout {
@@ -66,6 +85,10 @@ struct TownLayout {
     std::vector<kke::CrowdSpot> spots;
     std::vector<TownSignal> signals;
     std::vector<TownPlace> places;
+    // The modular buildings (TownKit.h): their pieces and rooms, and the lights at night.
+    std::vector<KitPiece> kit;
+    std::vector<KitRoom> rooms;
+    std::vector<TownLamp> lamps;
     float extent = 0.0f;   // the town's side, metres (centred on 0)
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).
@@ -77,6 +100,7 @@ struct TownOptions {
     int blocks = 5;          // blocks per side
     float tile = 5.0f;       // the pack's tile size
     uint64_t seed = 11;      // which shop where, how many floors
+    bool furnishFlats = true; // the flats' living rooms (seen through their windows); KKE_TOWN_FLATS=0 leaves them bare
 };
 
 TownLayout buildTown(const TownOptions& options);
