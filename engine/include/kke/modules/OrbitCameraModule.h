@@ -50,6 +50,8 @@ public:
     enum class Controls : uint8_t { Viewer, Editor };
     void setControls(Controls c) { m_controls = c; }
     void setDistanceLimits(float minDistance, float maxDistance) { m_minDistance = minDistance; m_maxDistance = maxDistance; }
+    float minDistance() const { return m_minDistance; }
+    float maxDistance() const { return m_maxDistance; }
     // Radians; negative looks down. E.g. (-1.45, -0.12) keeps the view
     // above the ground and never quite level (a toy box, not a flight).
     void setPitchLimits(float minPitch, float maxPitch);

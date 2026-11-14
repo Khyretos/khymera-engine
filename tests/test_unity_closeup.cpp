@@ -9,6 +9,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -94,8 +95,8 @@ TEST(UnityCloseUp, TheHeadIsFoundWhereThePosePutsItNotWhereTheFileRests) {
     const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
     ASSERT_TRUE(h.valid);
     EXPECT_EQ(h.bone, Head);
-    // The head box: the head and the jaw under it (not the neck).
-    EXPECT_NEAR(h.centre.y, 1.375f, 0.01f);
+    // The head box: the skull on the head bone (not the neck, not the jaw under it).
+    EXPECT_NEAR(h.centre.y, 1.425f, 0.01f);
     EXPECT_NEAR(h.centre.z, 1.15f, 0.01f);
     EXPECT_NEAR(h.bodyMax.z, 1.35f, 1e-4f);
     EXPECT_NEAR(h.bodyMin.y, 0.0f, 1e-4f);
@@ -154,4 +155,41 @@ TEST(UnityCloseUp, WithoutAHeadBoneTheTopFrontIsTheHead) {
 TEST(UnityCloseUp, NothingDrawnIsNoCloseUp) {
     kke::ModelData empty;
     EXPECT_FALSE(findHead(empty, {}, glm::vec3(0, 0, 1)).valid);
+}
+
+TEST(UnityCloseUp, AnElephantsEarsAndTrunkDoNotMakeItsHeadTheWholeAnimal) {
+    // PC run of 137c: the elephant's "head" was 5.69 m across on a 6.33 m
+    // animal and the camera stood 7.97 m out. Ears and trunk hang on bones
+    // under the head; the skull is what the camera frames.
+    Animal a = makeAnimal(2.0f);
+    kke::ModelMesh& mesh = a.model.meshes.front();
+    // Two big ears, wide and tall, and a trunk to the ground, all on the jaw (a bone under the head).
+    addBox(mesh, Jaw, glm::vec3(-1.4f, 1.6f, 1.8f), glm::vec3(-0.3f, 3.2f, 2.2f));
+    addBox(mesh, Jaw, glm::vec3(0.3f, 1.6f, 1.8f), glm::vec3(1.4f, 3.2f, 2.2f));
+    addBox(mesh, Jaw, glm::vec3(-0.15f, 0.0f, 2.6f), glm::vec3(0.15f, 2.6f, 3.0f));
+    const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
+    ASSERT_TRUE(h.valid);
+    const float skull = glm::length(glm::vec3(0.3f, 0.25f, 0.4f) * 2.0f);
+    EXPECT_NEAR(h.size, skull, 0.01f);
+    const glm::vec3 back = backFor(0.6f);
+    const float d = closeUpDistance(h, back);
+    EXPECT_FALSE(inside(h.centre + back * d, h.bodyMin, h.bodyMax));
+    EXPECT_LT(d, 0.5f * glm::length(h.bodyMax - h.bodyMin)); // a close-up, not the elephant from afar
+}
+
+TEST(UnityCloseUp, AHeadIsNeverMostOfTheAnimal) {
+    // Everything skinned to the head bone (a blob of a rig): the head is capped.
+    Animal a = makeAnimal(1.0f);
+    for (kke::ModelVertex& v : a.model.meshes.front().vertices) v.joints.x = Head;
+    const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
+    const float longest = std::max({ h.bodyMax.x - h.bodyMin.x, h.bodyMax.y - h.bodyMin.y, h.bodyMax.z - h.bodyMin.z });
+    EXPECT_LE(h.size, kke_unity::kMaxHeadShare * longest + 1e-4f);
+}
+
+TEST(UnityCloseUp, ARatsHeadIsCloserThanTheOrbitCamerasUsualFloor) {
+    const Animal a = makeAnimal(0.12f);
+    const HeadFrame h = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
+    const float d = closeUpDistance(h, backFor(0.6f));
+    EXPECT_LT(d, 0.5f);                          // the orbit camera's default floor, which framed the rat whole
+    EXPECT_GE(d, kke_unity::kCloseMinDistance); // the demo lowers the floor to this
 }

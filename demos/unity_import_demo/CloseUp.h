@@ -23,6 +23,10 @@ struct HeadFrame {
     bool valid = false;       // false: nothing drawn to frame
 };
 inline constexpr float kMinHeadSize = 0.12f;
+inline constexpr float kMaxHeadShare = 0.35f;  // the head is at most this much of the animal's longest side
+inline constexpr int kMinSkullVertices = 8;    // fewer on the head bone itself: the head and the bones under it
+inline constexpr float kFraming = 1.4f;        // camera distance per metre of head
+inline constexpr float kCloseMinDistance = 0.15f; // a rat's head from 0.2 m (the orbit camera's own floor is 0.5 m)
 
 // The bone a head hangs on: "head" by canonicalBoneName, else the bone
 // nearest the root whose name holds "head" but is not its end, tip or top
@@ -31,8 +35,10 @@ int findHeadBone(const kke::ModelData& model);
 
 // The head of `model` posed by `world` (model-space bone transforms, as
 // ModelModule::boneWorld gives them; empty = the rest pose). The head is the
-// box of every vertex that hangs mostly on the head bone or a bone under it
-// (jaw, ears, a trunk). With no head bone, or no vertex on it, the top
+// box of the vertices that hang mostly on the head bone itself (the skull;
+// not the ears or the trunk under it); with fewer than kMinSkullVertices
+// there, every vertex on the head bone or a bone under it. Never more than
+// kMaxHeadShare of the animal's longest side. With no head bone, or no vertex on it, the top
 // front of the animal: the vertices in its upper half that lie furthest
 // along `forward` (its facing, model space).
 HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& world, const glm::vec3& forward);
