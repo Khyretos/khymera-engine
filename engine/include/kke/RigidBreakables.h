@@ -387,7 +387,6 @@ private:
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
-    size_t m_forcedSettles = 0;
     size_t m_fractures = 0, m_fracturePieces = 0;
     double m_fractureMs = 0.0;
     std::vector<glm::vec3> m_dust;
