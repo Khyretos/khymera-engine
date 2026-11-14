@@ -189,6 +189,40 @@ TEST(AnimRig, FootHalfOverAStepStandsOnIt) {
     EXPECT_NEAR(pos(m, p, r.end).y, 0.08f, 0.01f);             // the other foot stays on the floor
 }
 
+// Task 121b: a foot in the air over a much higher floor (the step behind
+// it, walking down stairs) is not pulled up to the hip, where the knee
+// folds flat and its side flips from frame to frame: it clears the floor
+// by a little, not by its whole swing, and stays at least minReach of the
+// leg from the hip. The old settings show what it did.
+TEST(AnimRig, ASwingingFootOverAHighStepKeepsItsReach) {
+    ModelData m = legs();
+    const kke::TwoBoneChain l = kke::findChain(m, "thigh_l", "calf_l", "foot_l");
+    const kke::TwoBoneChain r = kke::findChain(m, "thigh_r", "calf_r", "foot_r");
+    auto ground = [](const glm::vec3& from, glm::vec3& hit) {
+        hit = glm::vec3(from.x, from.x < 0.0f ? 0.45f : 0.0f, from.z);
+        return true;
+    };
+    auto run = [&](const kke::FootPlacer::Settings& s) {
+        kke::FootPlacer placer(m, l, r, 1, s);
+        Pose p;
+        for (int i = 0; i < 60; ++i) {
+            p = restPose(m);
+            // The clip swings the left foot 0.25 m up and a little forward.
+            kke::solveTwoBone(m, p, l, glm::vec3(-0.1f, 0.25f, 0.1f), glm::vec3(-0.1f, 0.5f, 1.0f));
+            placer.apply(m, p, ground, 1.0f / 60.0f);
+        }
+        return std::make_pair(glm::length(pos(m, p, l.end) - pos(m, p, l.upper)), pos(m, p, r.end).y);
+    };
+    const kke::FootPlacer::Settings now;
+    const auto [reach, rightY] = run(now);
+    EXPECT_GE(reach, now.minReach * 0.9f - 0.01f); // half the leg (0.45 m) at least
+    EXPECT_NEAR(rightY, 0.0f, 0.01f);              // the planted foot stays on its floor
+    kke::FootPlacer::Settings old;
+    old.swingClearance = -1.0f;
+    old.minReach = 0.0f;
+    EXPECT_LT(run(old).first, 0.3f); // before: folded up under the hip
+}
+
 // The shoulder girdle: overhead, the clavicle lifts (the shoulder rises);
 // reaching low in front, it barely moves.
 ModelData armsWithClavicles() {
