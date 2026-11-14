@@ -18,12 +18,7 @@ layout(set = 1, binding = 2) uniform sampler2D fluidThickness;
 // metre (r, g, b); deep colour + refraction strength.
 layout(push_constant) uniform PC { mat4 invProj; vec4 toWorld[3]; vec4 deepRefract; } pc;
 
-vec3 viewPos(vec2 uv) {
-    float z = texture(fluidDepth, uv).r;
-    vec4 v = pc.invProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
-    vec3 dir = v.xyz / v.w;
-    return dir / -dir.z * z;
-}
+#include "fluid_normal.glsl"
 
 vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 
@@ -32,21 +27,13 @@ void main() {
     float z = texture(fluidDepth, uv).r;
     if (z <= 0.0) discard;
     vec2 texel = 1.0 / vec2(textureSize(fluidDepth, 0));
-    vec3 P = viewPos(uv);
-    // The normal from depths 2 pixels apart (the nearer side, so a
-    // silhouette doesn't bend it): one pixel apart, the last bit of noise in
-    // the depth became a sparkle per pixel and the water read as grainy.
-    vec2 tx = vec2(texel.x * 2.0, 0.0), ty = vec2(0.0, texel.y * 2.0);
-    vec3 ddx = viewPos(uv + tx) - P, ddx2 = P - viewPos(uv - tx);
-    vec3 ddy = viewPos(uv + ty) - P, ddy2 = P - viewPos(uv - ty);
-    if (texture(fluidDepth, uv + tx).r <= 0.0) ddx = ddx2;
-    if (texture(fluidDepth, uv - tx).r <= 0.0) ddx2 = ddx;
-    if (texture(fluidDepth, uv + ty).r <= 0.0) ddy = ddy2;
-    if (texture(fluidDepth, uv - ty).r <= 0.0) ddy2 = ddy;
-    if (abs(ddx2.z) < abs(ddx.z)) ddx = ddx2;
-    if (abs(ddy2.z) < abs(ddy.z)) ddy = ddy2;
-    vec3 Nview = normalize(cross(ddx, ddy));
-    if (Nview.z < 0.0) Nview = -Nview;
+    vec3 P = fluidViewPosAt(uv, z);
+    // The normal from depths 2 pixels apart (one pixel apart, the last bit
+    // of noise in the depth became a sparkle per pixel), and 10 apart where
+    // the surface reaches that far: at 2 the bumps the blur leaves still
+    // drew dark and bright bars in the close view (task 147b; in the cloud
+    // the fine grain measured 12.2 -> 7.5, a flat normal gives 6.3).
+    vec3 Nview = fluidViewNormal(uv, P, z, texel * 2.0, 5.0);
     mat3 toWorld = mat3(pc.toWorld[0].xyz, pc.toWorld[1].xyz, pc.toWorld[2].xyz);
     vec3 N = normalize(toWorld * Nview);
     vec3 Pw = toWorld * P + lighting.cameraPos.xyz;
