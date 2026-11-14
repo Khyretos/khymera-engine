@@ -312,7 +312,8 @@ void RigidBreakables::settle(float dt) {
     // something still coming down or flying is far faster. Objects with
     // settling off don't count and aren't touched.
     double energy = 0.0, mass = 0.0;
-    float fastest = 0.0f, after = 0.0f, below = 0.0f, flying = 0.0f;
+    float after = 0.0f, below = 0.0f, flying = 0.0f;
+    float calmAfter = 0.0f, calmSpeed = 0.0f, damping = 0.0f, most = 0.0f;
     size_t awake = 0;
     for (auto& [id, o] : m_objects) {
         const Options& op = o.options;
@@ -320,32 +321,89 @@ void RigidBreakables::settle(float dt) {
         after = std::max(after, op.settleAfter);
         below = std::max(below, op.settleSpeed);
         flying = std::max(flying, op.settleFlying);
+        if (op.settleCalm > 0.0f) {
+            calmAfter = calmAfter > 0.0f ? std::min(calmAfter, op.settleCalm) : op.settleCalm;
+            calmSpeed = std::max(calmSpeed, op.settleCalmSpeed);
+            damping = std::max(damping, op.settleDamping);
+        }
+        if (op.settleMax > 0.0f) most = most > 0.0f ? std::min(most, op.settleMax) : op.settleMax;
         for (const Piece& p : o.bodies) {
             if (p.fixed || !m_world.isActive(p.body)) continue;
             ++awake;
             const float m = m_world.mass(p.body), v = glm::length(m_world.velocity(p.body));
             energy += 0.5 * double(m) * double(v) * double(v);
             mass += double(m);
-            fastest = std::max(fastest, v);
         }
     }
     const float speed = mass > 0.0 ? float(std::sqrt(2.0 * energy / mass)) : 0.0f;
     m_settleSpeedNow = speed;
     // Something just broke (a new piece starts at rest, maybe in mid-air): wait again.
-    if (!awake || speed > below || fastest > flying || m_splitsLastStep > 0 || m_stressBreaks > 0) {
+    const bool broke = m_splitsLastStep > 0 || m_stressBreaks > 0;
+    m_sinceBreak = broke ? 0.0f : m_sinceBreak + dt;
+    if (!awake) { // all at rest: the clocks start when something wakes
+        m_settled = m_calming = m_down = 0.0f;
+        return;
+    }
+    // The heap is down once its speed has dropped under settleCalmSpeed;
+    // anything that throws it about again (a blast, a ball) starts this again.
+    m_down = calmSpeed > 0.0f && speed < calmSpeed ? m_down + dt : 0.0f;
+    // Just after a settle, what stayed awake (sliding, falling off) lands
+    // and wakes a few neighbours: they were at rest a moment ago, so they
+    // get half the waits.
+    m_sinceSettle += dt;
+    const float again = m_sinceSettle < 5.0f ? 0.5f : 1.0f;
+    auto sleepAll = [&](float slowerThan) {
+        // All of it to sleep at once (one awake piece would wake its neighbours),
+        // all but what is still sliding or falling off the heap: that lands
+        // and wakes only what it hits.
+        for (auto& [id, o] : m_objects) {
+            if (o.options.settleAfter <= 0.0f || o.follower) continue;
+            for (const Piece& p : o.bodies)
+                if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan) m_world.sleep(p.body);
+        }
+        m_settled = m_calming = m_down = m_sinceSettle = 0.0f;
+        ++m_settles;
+    };
+    // Rocking or chipping that never stops: settleMax after the heap came
+    // down, what is slow sleeps anyway. Not in the half second after a break:
+    // a piece that just came loose starts at rest, maybe in mid-air, and by
+    // then it is falling faster than settleFlying.
+    if (most > 0.0f && m_down >= most * again && m_sinceBreak >= 0.5f) {
+        sleepAll(flying);
+        ++m_forcedSettles;
+        return;
+    }
+    // Calming: the heap has come down, but it may rock on the spot for ever
+    // (heavy slabs on small lumps, each step's contacts putting back what
+    // the last took out). Take the spin, the sideways and the upward speed
+    // out of its loose pieces, gently at first; falling is left as it is so
+    // a piece toppling off the heap still drops.
+    if (calmAfter > 0.0f && m_down >= calmAfter * again) {
+        m_calming += dt;
+        const float k = damping * std::min(m_calming, 1.0f);
+        const float keep = std::exp(-k * dt);
+        for (auto& [id, o] : m_objects) {
+            if (o.options.settleAfter <= 0.0f || o.options.settleCalm <= 0.0f || o.follower) continue;
+            for (const Piece& p : o.bodies) {
+                if (p.fixed || !m_world.isActive(p.body)) continue;
+                const glm::vec3 v = m_world.velocity(p.body);
+                m_world.setVelocity(p.body, glm::vec3(v.x * keep, v.y > 0.0f ? v.y * keep : v.y, v.z * keep));
+                m_world.setAngularVelocity(p.body, m_world.angularVelocity(p.body) * keep);
+            }
+        }
+    } else {
+        m_calming = 0.0f;
+    }
+    // The heap as a whole slow for long enough: it sleeps (one piece
+    // slipping down the side used to start the wait again for everything,
+    // so a big heap waited for minutes).
+    if (speed > below || broke) {
         m_settled = 0.0f;
         return;
     }
     m_settled += dt;
-    if (m_settled < after) return;
-    // Long enough: all of it to sleep at once (one awake piece would wake its neighbours).
-    for (auto& [id, o] : m_objects) {
-        if (o.options.settleAfter <= 0.0f || o.follower) continue;
-        for (const Piece& p : o.bodies)
-            if (!p.fixed && m_world.isActive(p.body)) m_world.sleep(p.body);
-    }
-    m_settled = 0.0f;
-    ++m_settles;
+    if (m_settled < after * again) return;
+    sleepAll(flying);
 }
 
 void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {

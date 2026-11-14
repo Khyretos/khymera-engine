@@ -175,7 +175,17 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         if (glm::length(f) > 1e-3f) m_loco->setFacing(glm::normalize(f));
     }
     m_faceCamera = false; // the demo says so again next frame while it should
+    if (m_autoWalk) {
+        li.move = glm::vec3(m_autoMove.x, 0.0f, m_autoMove.z);
+        li.fast = false;
+        li.slow = true;
+        li.goUp = false;
+    }
     m_loco->update(li, dt);
+    if (m_autoWalk) { // after the update: it would turn to where it walks
+        if (glm::length(glm::vec2(m_autoFace.x, m_autoFace.z)) > 1e-3f) m_loco->setFacing(m_autoFace);
+        m_autoWalk = false;
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
@@ -196,6 +206,30 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, m_app->camera());
+    // The side view: from the character's side, a little ahead and above,
+    // looking down at the focus (the breaker's chisel).
+    {
+        const bool want = m_sideWanted && m_rig.mode == kke::CameraRig::Mode::ThirdPerson;
+        m_sideWanted = false;
+        const float before = m_side;
+        m_side = std::clamp(m_side + (want ? dt : -dt) * 3.5f, 0.0f, 1.0f);
+        const glm::vec3 f = m_loco->facing();
+        glm::vec3 face(f.x, 0.0f, f.z);
+        face = glm::length(face) > 1e-4f ? glm::normalize(face) : glm::vec3(0.0f, 0.0f, -1.0f);
+        const glm::vec3 right = glm::normalize(glm::cross(face, glm::vec3(0.0f, 1.0f, 0.0f)));
+        kke::Camera& cam = m_app->camera();
+        if (before <= 0.0f && m_side > 0.0f) m_sideSign = glm::dot(cam.position - drawFeet, right) < 0.0f ? -1.0f : 1.0f;
+        if (m_side > 0.0f) {
+            const float s = m_side * m_side * (3.0f - 2.0f * m_side); // smoothstep
+            const glm::vec3 eye = m_sideFocus + glm::vec3(0.0f, 0.35f, 0.0f);
+            glm::vec3 out = right * (m_sideSign * 2.4f) + face * 1.0f + glm::vec3(0.0f, 1.2f, 0.0f);
+            const float len = glm::length(out);
+            const auto hit = world.raycast(eye, out / len, len);
+            if (hit.hit) out *= std::max(0.25f, (hit.distance - 0.2f) / len);
+            cam.position = glm::mix(cam.position, eye + out, s);
+            cam.target = glm::mix(cam.target, eye, s);
+        }
+    }
     if (m_shake > 1e-4f) {
         // A blast's shake: a random nudge each frame, dying away in ~0.5 s.
         auto r = [this] {

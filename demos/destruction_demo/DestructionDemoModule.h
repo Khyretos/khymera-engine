@@ -128,6 +128,7 @@ private:
     void addStreet(const glm::vec3& centre);
     void addShop(const glm::vec3& centre);
     void jackhammer(float dt);
+    void streetWalk(float dt); // headless street runs: walk the breaker over the whole street
     glm::mat4 breakerPlace(const glm::vec3& feet, const glm::vec3& facing); // where the breaker stands, its tip on the ground
     void launchCar();
     void updateCar();
@@ -306,6 +307,12 @@ private:
     int m_hammerBlows = 0; // headless runs: where in the spiral round the hole
     float m_hammerRate = 8.0f;       // blows per second (the breaker lifts and drops: you see each blow)
     float m_hammerPower = 1.0f;      // x
+    // The camera swings to your side while you hold the breaker (from
+    // behind, your body hides it). KKE_DESTRUCT_SIDECAM=0/1 overrides.
+    bool m_breakerSideView = true;
+    glm::vec3 m_streetCentre{0.0f, 0.0f, 4.2f};
+    int m_walkSpot = 0;          // headless street runs: the spot being hammered
+    float m_walkHold = 0.0f;     // s hammered there so far
     // The stunt car: a box body whose shell dents where it hits (kke::Dents).
     struct Car {
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;

@@ -36,6 +36,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 namespace kke_destruct {
 
@@ -71,6 +72,28 @@ float yawOf(const glm::vec3& v) { return std::atan2(-v.z, v.x); }
 
 glm::mat3 unscaled(const glm::mat4& m) {
     return glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2])));
+}
+
+// KKE_DESTRUCT_SPEED: "speed[@from[-to]]" (frames).
+struct SpeedSwitch {
+    float speed = 0.0f; // 0 = not set
+    int from = 1, to = 0;
+};
+SpeedSwitch speedSwitch(const char* e) {
+    SpeedSwitch s;
+    if (!e) return s;
+    float speed = 0.0f;
+    int from = 1, to = 0;
+    const int n = std::sscanf(e, "%f@%d-%d", &speed, &from, &to);
+    if (n < 1 || !(speed > 0.0f)) {
+        std::printf("[destruct] KKE_DESTRUCT_SPEED='%s' not understood (want e.g. 0.05 or 0.05@240 or 0.05@240-600)\n", e);
+        return s;
+    }
+    s.speed = std::clamp(speed, 0.02f, 1.0f);
+    s.from = n >= 2 ? std::max(from, 1) : 1;
+    s.to = n >= 3 ? to : 0;
+    std::printf("[destruct] game speed x%.2f from frame %d%s\n", double(s.speed), s.from, s.to > s.from ? (" to frame " + std::to_string(s.to)).c_str() : "");
+    return s;
 }
 
 bool autofireRun() {
@@ -696,6 +719,36 @@ void DestructionDemoModule::jackhammer(float dt) {
     if (m_player) m_player->shake(0.003f);
 }
 
+// Headless street runs (KKE_DESTRUCT_AUTOFIRE with the jackhammer): the
+// breaker is held the whole run, so walk it over the street the way you
+// would by hand: a second on a spot, half a metre on, row by row (task
+// 132b: standing still, it only dug one hole: 24, then 85 pieces).
+void DestructionDemoModule::streetWalk(float dt) {
+    if (!m_player) return;
+    constexpr int kCols = 7, kRows = 5;
+    constexpr float kStep = 0.5f, kHold = 1.0f;
+    const int spot = m_walkSpot % (kCols * kRows);
+    const int row = spot / kCols, col = spot % kCols;
+    const int c = row % 2 == 0 ? col : kCols - 1 - col; // back and forth
+    const glm::vec3 face(0.0f, 0.0f, -1.0f);
+    // The chisel's spot on the street, and where the feet go for it (breakerPlace: 0.62 m ahead).
+    const glm::vec3 chisel = m_streetCentre + glm::vec3((float(c) - float(kCols - 1) * 0.5f) * kStep, 0.0f, 1.1f - float(row) * kStep);
+    const glm::vec3 feet = m_player->feet();
+    glm::vec3 to = chisel - face * 0.62f - feet;
+    to.y = 0.0f;
+    const float d = glm::length(to);
+    if (d > 0.08f) {
+        m_player->autoWalk(to / d * std::clamp(d * 2.0f, 0.3f, 0.7f), face);
+        return;
+    }
+    m_player->autoWalk(glm::vec3(0.0f), face);
+    m_walkHold += dt;
+    if (m_walkHold < kHold) return;
+    m_walkHold = 0.0f;
+    ++m_walkSpot;
+    if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] breaker: spot %d done, on to the next\n", spot + 1);
+}
+
 void DestructionDemoModule::updateTools(float dt) {
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     const bool aiming = held("aim");
@@ -711,6 +764,12 @@ void DestructionDemoModule::updateTools(float dt) {
         // Face where you aim while aiming, shooting, throwing or placing.
         const bool face = onFoot && (aiming || m_aimHold > 0.0f || m_throwIn >= 0.0f || (m_tool == kC4 && m_cooldown > 0.0f));
         if (face) m_player->faceCamera(true);
+        // The breaker from the side (Kees 2026-11-13, through the 132 run:
+        // from behind, the body hides it): the camera looks at the chisel.
+        static const char* sideEnv = std::getenv("KKE_DESTRUCT_SIDECAM");
+        if (sideEnv) m_breakerSideView = std::atoi(sideEnv) != 0;
+        if (onFoot && m_tool == kJackhammer && m_breakerSideView && !m_player->firstPerson())
+            m_player->sideView(glm::vec3(breakerPlace(m_player->feet(), m_player->facing()) * glm::vec4(m_arsenal.breaker().tip, 1.0f)));
     }
     // The breaker: up off the chisel and down onto it with every blow; lifted to carry it.
     {
@@ -766,6 +825,18 @@ void DestructionDemoModule::updateTools(float dt) {
         else l.intensity = m_flashPeak * (m_flashLeft / std::max(m_flashTime, 1e-4f));
     }
     m_trails.update(dt);
+    // KKE_DESTRUCT_SPEED=0.05 (or 0.05@240: from frame 240 on, or
+    // 0.05@240-600: back to full speed at frame 600): the panel's game speed
+    // for videos (the range's bullets in flight). Frames count drawn frames.
+    {
+        static const SpeedSwitch env = speedSwitch(std::getenv("KKE_DESTRUCT_SPEED"));
+        static int frames = 0;
+        ++frames;
+        if (env.speed > 0.0f) {
+            if (frames == env.from) m_gameSpeed = env.speed;
+            if (env.to > env.from && frames == env.to) m_gameSpeed = 1.0f;
+        }
+    }
     if (std::fabs(m_app->timeScale() - m_gameSpeed) > 1e-4f) m_app->setTimeScale(m_gameSpeed);
 
     // This frame's lights: the bullets' heads, the grenades' fuse lights,
