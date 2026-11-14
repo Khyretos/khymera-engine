@@ -58,6 +58,8 @@ set(ENGINE_SOURCES
     src/GltfAsset.cpp
     src/Ragdoll.cpp
     src/Random.cpp
+    src/Wfc.cpp
+    src/WfcModels.cpp
     src/SceneBake.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp

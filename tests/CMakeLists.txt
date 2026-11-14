@@ -18,6 +18,7 @@ add_executable(kke_tests
     test_face_rig.cpp
     test_lod_chain.cpp
     test_background_jobs.cpp
+    test_wfc.cpp
     test_terrain_stream.cpp
     test_impostor.cpp
     test_model_asset.cpp
