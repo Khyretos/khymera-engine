@@ -192,7 +192,7 @@ std::string stepNote(const kke::RigidWorld& w, const std::vector<kke::RigidWorld
     for (const auto id : ids) {
         const kke::ClothStats st = w.clothStats(id);
         char b[128];
-        std::snprintf(b, sizeof b, " | c%u x%u u%u k%u%s", st.selfContacts, st.crossingsUndone, st.untangled, st.solidCorners, st.sleeping ? " zz" : "");
+        std::snprintf(b, sizeof b, " | c%u x%u u%u k%u f%u%s", st.selfContacts, st.crossingsUndone, st.untangled, st.solidCorners, st.failSafe, st.sleeping ? " zz" : "");
         s += b;
     }
     return s;

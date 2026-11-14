@@ -484,7 +484,7 @@ can't be crossed, so it always ends. The vertices put back together (joined
 through crossed pairs) then move on as one, with their mass-weighted mean
 velocity, so they don't come straight back (an inelastic collision).
 Vertices `untangle()` just put back to their neighbours' side are left
-alone: they went through on purpose. When the passes ended with one that
+alone where they went through their own cloth: on purpose. When the passes ended with one that
 found nothing crossed and nothing moved after it, the look is skipped: the
 fail-safe costs nothing in a scene with nothing to fix (the Bed's pass
 time is the same with it on or off).
@@ -515,6 +515,48 @@ mass ratio of thousands to one (a box on grams of cloth) such solvers
 converge slowly (Macklin et al. 2020, "Primal/Dual Descent Methods for
 Dynamics"), so the box crushes the layers into each other step after step.
 A fix belongs with the contact between cloth and heavy solids, not here.
+
+### The fail-safe and worn cloth (task 134b, round 2)
+
+On soucouyant the first fail-safe brought back the cape's twitch
+(`ClothLook.TheCapeDoesNotTwitch`: worst 184 mm against 96 with it off).
+When the hem folded over itself, or the cape went through a curtain, its
+vertices were put back where they were a step ago in the world, while the
+runner had moved on: left behind a whole step's move at once. Now:
+
+- **A worn cloth goes back where it was on the body:** where it was,
+  moved as its first joint moved over that collision step
+  (`blendPose`, the same blend `skinBetween()` skins with). Cloth of the
+  world it went through goes back with it, moved the same way: pushed
+  aside, as a body pushes a curtain. Only where that is still crossed is
+  it put back where it was in the world. In its group's velocity a worn
+  vertex counts 50 times its mass (the body drives it).
+  `KKE_CLOTH_FAIL_SAFE_WORN=0` treats it as any other cloth.
+- **Back a quarter of the way at a time:** each round puts a crossed
+  vertex a quarter further back, so it goes back only as far as it takes
+  (as a time of impact would), not all the way at once: a hem that stops
+  dead for a frame jerks. `KKE_CLOTH_FAIL_SAFE_HALF=0`: all the way at once.
+
+Cape (cloud, 9 winds from 0.3 to 2.5): worst 76 to 121 mm, as with the
+fail-safe off (94 to 128); 40 s runs within 10 % of it off.
+
+A harder heap (`Cloth.AHeapOfThrowsLandingTogetherStaysApart`: four throws
+a tenth of a second apart) found two ways through for good, also before:
+
+- `untangle()` looks at one cloth at a time and put a vertex back through
+  the next cloth; the fail-safe left it, as a move made on purpose. Now it
+  leaves only what went through its own cloth (14 edges to 6).
+- An edge crossing another near that edge's end is left to the end's
+  vertex against triangle test, but a vertex that can't move (pinned, or
+  its cloth asleep) has none. Now such an end counts in the edges' test
+  (`KKE_CLOTH_EDGE_ENDS=0`: as before). 6 edges to 0.
+
+In the review scenes, round 2 against the fail-safe off: second throw 0
+(off 2,132), heap 0 (1,510), wind 2.5 m/s 20 (1,398), box 1,620 (2,358),
+slope 196 at worst (86) and 0 at the end, pinches and the rest the same.
+The ball dropped through layers leaves about 1,000 edges through at the
+end, with and without the fail-safe and before round 2 on the same base:
+still open.
 
 ### Drawn with thickness (task 134b)
 
