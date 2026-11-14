@@ -292,6 +292,21 @@ private:
     // A vertex of pair i was last moved in that pass (untangled: by the last untangle()).
     bool pairMovedIn(uint32_t i, uint16_t pass, bool untangled = false) const;
     bool pairSelf(uint32_t i) const; // both sides of narrow pair i are of one cloth
+    // The first narrow pass in tiles, on threads (task 134c): the crossings
+    // undone, or UINT32_MAX when it can't (the old pass runs instead).
+    uint32_t tiledPass(uint32_t pairCount);
+    bool m_tiles = false;              // KKE_CLOTH_TILES=1: the first pass in tiles on the threads (off: one pair after another, one thread, as before task 134c)
+    static constexpr float kTileEdges = 1.5f;        // a tile's side: this many of the coarsest cloth's edges (or 3 thicknesses)
+    static constexpr uint32_t kTileColours = 27;     // 3 x 3 x 3
+    static constexpr int kTileAxis = 1023;           // tiles along an axis at most (10 bits; more: the old pass)
+    static constexpr uint32_t kMostTiles = 1u << 22; // tiles in all at most
+    static constexpr uint32_t kTileParallel = 1024;  // a colour with fewer pairs runs on one thread (not worth waking the others)
+    std::vector<uint32_t> m_vertTile;    // per vertex (pass-wide): its tile, x y z packed (UINT32_MAX: outside)
+    std::vector<uint32_t> m_pairTile;    // per pair: its tile, or the tile count (left over)
+    std::vector<uint32_t> m_tileRank;    // per tile: its place in colour order
+    std::vector<uint32_t> m_colourFirst; // per colour: its first tile (in rank), and the end
+    std::vector<uint32_t> m_tileStart, m_tileFill, m_tileOrder; // the pairs by tile rank
+    std::vector<uint32_t> m_tileCut;     // tiledPass(): a colour's tiles shared out over the threads
     bool m_narrowLook = true;          // KKE_CLOTH_NARROW_LOOK=0: every pair gets the real test, one thread (to check the look against)
     std::vector<uint8_t> m_look;       // protect(): per pair, this pass's look said yes
     // The fail-safe (failSafe()): with it on, a look answers "is this pair
@@ -413,6 +428,7 @@ private:
         std::vector<EePair> ee;
         double sized = 0.0;                         // box sizes summed, and how many (cell size)
         size_t boxes = 0;
+        size_t misses = 0;                          // a phase's own count (colouredPass: crossings undone)
     };
     std::vector<Worker> m_workers;
     struct Crew;

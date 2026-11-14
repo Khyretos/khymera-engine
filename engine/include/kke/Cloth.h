@@ -180,6 +180,7 @@ struct ClothStepParts {
     double corners = 0.0;  // triangles lifted off solids' corners (after the update)
     uint32_t substeps = 0, searches = 0, vtPairs = 0, eePairs = 0, narrowPasses = 0;
     uint32_t gpuSearches = 0;    // of `searches`, those the GPU answered (kke/ClothGpu.h)
+    uint32_t leftOver = 0;       // pairs the first narrow passes left for the end, one thread (task 134c; KKE_CLOTH_TILES)
     double slowestSearch = 0.0;  // ms: the update's slowest single search
 };
 

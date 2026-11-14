@@ -186,6 +186,16 @@ void setFlag(uint8_t& flag) {
 #endif
 }
 
+// Counts one more where other worker threads may count too (the
+// coloured first pass, task 134c).
+void countUp(uint32_t& n) {
+#if defined(__cpp_lib_atomic_ref)
+    std::atomic_ref<uint32_t>(n).fetch_add(1, std::memory_order_relaxed);
+#else
+    __atomic_fetch_add(&n, uint32_t(1), __ATOMIC_RELAXED);
+#endif
+}
+
 JPH::Vec3 toJ(const glm::vec3& v) { return JPH::Vec3(v.x, v.y, v.z); }
 glm::vec3 toG(JPH::Vec3Arg v) { return glm::vec3(v.GetX(), v.GetY(), v.GetZ()); }
 JPH::Mat44 toJ(const glm::mat4& m) {
@@ -353,6 +363,7 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_CREASES")) m_skipCreases = *e == '0';
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_NARROW_LOOK")) m_narrowLook = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_TILES")) m_tiles = *e == '1';
     if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE")) m_failSafe = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_WORN")) m_failSafeWorn = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_HALF")) m_safeHalf = *e != '0';
@@ -1559,6 +1570,7 @@ void ClothSystem::parallel(uint32_t count, const std::function<void(uint32_t, ui
         w.ee.clear();
         w.sized = 0.0;
         w.boxes = 0;
+        w.misses = 0;
     }
     if (threads == 1) {
         fn(0, count, m_workers[0]);
@@ -1822,7 +1834,11 @@ void ClothSystem::protect() {
         ++m_parts.narrowPasses;
         if (pass > 0) shapeTriangles();
         uint32_t undone = 0;
-        if (look && pass > 0) {
+        // (Whatever the threads: the same cloth with one as with many.)
+        const uint32_t tiled = pass == 0 && m_tiles && pairCount >= kLookPairs ? tiledPass(pairCount) : UINT32_MAX;
+        if (tiled != UINT32_MAX) {
+            undone = tiled;
+        } else if (look && pass > 0) {
             parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
                 for (uint32_t i = begin; i < end; ++i) m_look[i] = narrowPair<true>(i) ? 1 : 0;
             }, 1024);
@@ -1840,6 +1856,150 @@ void ClothSystem::protect() {
             m_onlyCrossings = true;
         }
     }
+}
+
+// The first narrow pass on threads (task 134c). Space is cut in cubes
+// (tiles) about an edge and a half wide, coloured 3 x 3 x 3 (27 colours).
+// A pair goes to the tile its first vertex is in, if each of its other
+// vertices is in that tile or one next to it; else it is left for the end
+// (a pair stretched further: hardly ever). Two tiles of one colour are
+// three apart, so pairs of theirs share no vertex: a colour's tiles run at
+// once, each tile's pairs in their old order. So the pass is the pairs one
+// after another in a set order (by colour, tile, old order; the left-over
+// pairs last), whatever the threads: the same cloth on any machine, with
+// any number of threads, but not the old order, so not the old cloth bit
+// for bit. (Gauss-Seidel in colours, as for constraints in "Vivace",
+// Fratarcangeli, Tibaldo and Pellacini 2016, with space tiles instead of a
+// graph of the pairs: a vertex is in 30 to 130 of them here, as many
+// colours, each too small to share out; tried, task 134c.)
+// Off by default (KKE_CLOTH_TILES=1 turns it on): in the PF3 review scenes
+// one second throw (denim from 1 m) kept 4 edges through for good with
+// it, none in the old order; the rest the same or fewer. Its speed shows
+// only on a desktop's cores (the cloud's 4 barely share work out).
+uint32_t ClothSystem::tiledPass(uint32_t pairCount) {
+    float edge = 0.0f;
+    glm::vec3 lo(FLT_MAX), hi(-FLT_MAX);
+    for (const Cloth* c : m_active) edge = std::max(edge, std::max(c->meanEdge, 3.0f * c->thickness));
+    // (The patches' bounds hold every vertex of a triangle; loose vertices, a net's threads, are added.)
+    for (uint32_t gp = 0; gp < m_patchTotal; ++gp) {
+        lo = glm::min(lo, m_patchLo[gp]);
+        hi = glm::max(hi, m_patchHi[gp]);
+    }
+    for (const Cloth* c : m_active)
+        for (size_t v = 0; v < c->pos.size(); ++v)
+            if (c->vertPatch[v] == UINT32_MAX) {
+                lo = glm::min(lo, c->pos[v]);
+                hi = glm::max(hi, c->pos[v]);
+            }
+    const float size = kTileEdges * edge;
+    if (!(size > 0.0f) || !std::isfinite(lo.x + lo.y + lo.z + hi.x + hi.y + hi.z)) return UINT32_MAX;
+    const glm::ivec3 dims = glm::ivec3(glm::floor((hi - lo) / size)) + 1;
+    if (glm::any(glm::greaterThan(dims, glm::ivec3(kTileAxis))) || int64_t(dims.x) * dims.y * dims.z > int64_t(kMostTiles)) return UINT32_MAX;
+    const uint32_t tiles = uint32_t(dims.x * dims.y * dims.z);
+    const float inv = 1.0f / size;
+    // Each vertex's tile, x y z in 10 bits each (UINT32_MAX: none, not finite).
+    const uint32_t verts = m_vertBase.back();
+    m_vertTile.resize(verts);
+    parallel(verts, [&](uint32_t begin, uint32_t end, Worker&) {
+        size_t ci = size_t(std::upper_bound(m_vertBase.begin(), m_vertBase.end(), begin) - m_vertBase.begin()) - 1;
+        for (uint32_t gv = begin; gv < end; ++gv) {
+            while (gv >= m_vertBase[ci + 1]) ++ci;
+            const glm::vec3 u = (m_active[ci]->pos[gv - m_vertBase[ci]] - lo) * inv;
+            if (!(u.x >= 0.0f && u.y >= 0.0f && u.z >= 0.0f && u.x < float(dims.x) && u.y < float(dims.y) && u.z < float(dims.z))) {
+                m_vertTile[gv] = UINT32_MAX;
+                continue;
+            }
+            const glm::uvec3 cell(u);
+            m_vertTile[gv] = cell.x | cell.y << 10 | cell.z << 20;
+        }
+    }, 4096);
+    // Each pair's tile (or `tiles`: left over), on the threads.
+    m_pairTile.resize(pairCount);
+    parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
+        for (uint32_t i = begin; i < end; ++i) {
+            uint32_t g[4];
+            if (i < m_vtPairs.size()) {
+                const VtPair& pr = m_vtPairs[i];
+                const uint32_t oi = m_triCloth[pr.tri];
+                const Cloth& o = *m_active[oi];
+                const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
+                g[0] = m_vertTile[m_vertBase[pr.cloth] + pr.vertex];
+                g[1] = m_vertTile[m_vertBase[oi] + t[0]];
+                g[2] = m_vertTile[m_vertBase[oi] + t[1]];
+                g[3] = m_vertTile[m_vertBase[oi] + t[2]];
+            } else {
+                const EePair& pr = m_eePairs[i - m_vtPairs.size()];
+                const uint32_t ci = m_edgeCloth[pr.a], oi = m_edgeCloth[pr.b];
+                const uint32_t* ea = &m_active[ci]->edges[size_t(pr.a - m_active[ci]->edgeBase) * 2];
+                const uint32_t* eb = &m_active[oi]->edges[size_t(pr.b - m_active[oi]->edgeBase) * 2];
+                g[0] = m_vertTile[m_vertBase[ci] + ea[0]];
+                g[1] = m_vertTile[m_vertBase[ci] + ea[1]];
+                g[2] = m_vertTile[m_vertBase[oi] + eb[0]];
+                g[3] = m_vertTile[m_vertBase[oi] + eb[1]];
+            }
+            bool near = g[0] != UINT32_MAX;
+            for (int k = 1; k < 4 && near; ++k) {
+                if (g[k] == UINT32_MAX) {
+                    near = false;
+                    break;
+                }
+                for (uint32_t shift : { 0u, 10u, 20u }) {
+                    const int d = int(g[k] >> shift & 1023u) - int(g[0] >> shift & 1023u);
+                    if (d < -1 || d > 1) near = false;
+                }
+            }
+            m_pairTile[i] = near ? (g[0] & 1023u) + uint32_t(dims.x) * ((g[0] >> 10 & 1023u) + uint32_t(dims.y) * (g[0] >> 20)) : tiles;
+        }
+    }, 2048);
+    // The tiles in colour order, then the pairs by tile (counting sort:
+    // each tile's pairs keep their old order).
+    m_tileRank.resize(tiles + 1);
+    m_colourFirst.assign(kTileColours + 1, 0);
+    {
+        uint32_t r = 0;
+        for (uint32_t colour = 0; colour < kTileColours; ++colour) {
+            m_colourFirst[colour] = r;
+            for (int z = int(colour / 9); z < dims.z; z += 3)
+                for (int y = int(colour / 3 % 3); y < dims.y; y += 3)
+                    for (int x = int(colour % 3); x < dims.x; x += 3) m_tileRank[uint32_t(x + dims.x * (y + dims.y * z))] = r++;
+        }
+        m_colourFirst[kTileColours] = r;
+        m_tileRank[tiles] = r; // left over: last
+    }
+    m_tileStart.assign(tiles + 2, 0);
+    for (uint32_t i = 0; i < pairCount; ++i) ++m_tileStart[m_tileRank[m_pairTile[i]] + 1];
+    for (uint32_t k = 0; k <= tiles; ++k) m_tileStart[k + 1] += m_tileStart[k];
+    m_tileFill.assign(m_tileStart.begin(), m_tileStart.end() - 1);
+    m_tileOrder.resize(pairCount);
+    for (uint32_t i = 0; i < pairCount; ++i) m_tileOrder[m_tileFill[m_tileRank[m_pairTile[i]]]++] = i;
+    uint32_t undone = 0;
+    for (uint32_t colour = 0; colour < kTileColours; ++colour) {
+        const uint32_t first = m_colourFirst[colour], count = m_colourFirst[colour + 1] - first;
+        const uint32_t pairs = m_tileStart[first + count] - m_tileStart[first];
+        if (pairs == 0) continue;
+        if (pairs < kTileParallel) {
+            for (uint32_t j = m_tileStart[first]; j < m_tileStart[first + count]; ++j) undone += narrowPair<false>(m_tileOrder[j]) ? 1u : 0u;
+            continue;
+        }
+        // Shared out by pairs, not by tiles (some tiles hold none): part p
+        // starts at the first tile at or past p / parts of the pairs.
+        const uint32_t parts = std::min(count, uint32_t(m_jobs ? std::max(1, m_jobs->GetMaxConcurrency()) : 1));
+        m_tileCut.resize(parts + 1);
+        for (uint32_t q = 0, k = first; q <= parts; ++q) {
+            const uint32_t want = m_tileStart[first] + uint32_t(uint64_t(pairs) * q / parts);
+            while (k < first + count && m_tileStart[k] < want) ++k;
+            m_tileCut[q] = q == parts ? first + count : k;
+        }
+        parallel(parts, [&](uint32_t begin, uint32_t end, Worker& w) {
+            size_t n = 0;
+            for (uint32_t j = m_tileStart[m_tileCut[begin]]; j < m_tileStart[m_tileCut[end]]; ++j) n += narrowPair<false>(m_tileOrder[j]) ? 1u : 0u;
+            w.misses = n;
+        }, 1);
+        for (const Worker& w : m_workers) undone += uint32_t(w.misses);
+    }
+    for (uint32_t j = m_tileStart[tiles]; j < pairCount; ++j) undone += narrowPair<false>(m_tileOrder[j]) ? 1u : 0u;
+    m_parts.leftOver += pairCount - m_tileStart[tiles];
+    return undone;
 }
 
 bool ClothSystem::pairSelf(uint32_t i) const {
@@ -2319,9 +2479,9 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
         o.vel[b0] -= n * (w2 * j);
         o.vel[b1] -= n * (w3 * j);
     }
-    ++c.stats.selfContacts;
+    countUp(c.stats.selfContacts);
     if (crossed) {
-        ++c.stats.crossingsUndone;
+        countUp(c.stats.crossingsUndone);
         c.undoneNow[a0] = c.undoneNow[a1] = 1;
         o.undoneNow[b0] = o.undoneNow[b1] = 1;
     }
@@ -2423,9 +2583,9 @@ bool ClothSystem::testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tr
         o.vel[t[1]] += dir * (wb * bc.y * j);
         o.vel[t[2]] += dir * (wd * bc.z * j);
     }
-    ++c.stats.selfContacts;
+    countUp(c.stats.selfContacts);
     if (crossed) {
-        ++c.stats.crossingsUndone;
+        countUp(c.stats.crossingsUndone);
         c.undoneNow[v] = 1;
     }
     return crossed;
