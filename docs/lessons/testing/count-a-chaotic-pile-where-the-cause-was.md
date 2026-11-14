@@ -3,7 +3,7 @@ id: testing/count-a-chaotic-pile-where-the-cause-was
 title: "Count a chaotic pile where the cause was, not across the whole object"
 area: testing
 kind: method
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [107c]
 tags: [destruction, physics, floating point, flaky tests, low-end-pc]

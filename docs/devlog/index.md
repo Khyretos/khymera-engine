@@ -21,12 +21,17 @@ plan is in [Going to market](../GO_TO_MARKET.md).
   synthesized sounds stay as the fallback ([Audio](../AUDIO.md), task 145).
 - **Touch buttons that say what they do** ([Touch](../TOUCH.md), tasks 131b
   and 131c); **editor panels that keep their share of the window** (task 150).
-- **A low-end build for CPUs without AVX2** that you make yourself
-  ([Platforms](../PLATFORMS.md), task 107).
+- **A plain message on a CPU without AVX2** instead of a crash, in the
+  terminal and in a window, and a low-end build you make yourself
+  ([Platforms](../PLATFORMS.md), tasks 107 and 107c).
 
-Next: human speed limits for every joint, hands that grip instead of
-passing through, a plain message on a CPU without AVX2 in every build,
-every demo in the editor, and a lessons database.
+- **Every demo and game opens in the editor** (F2 or `KKE_EDITOR=1`), with
+  its effects, sounds, scripts and events listed and editable (task 158).
+- **A lessons database**: every fix Kees asked for, with why, how and the
+  settings that worked ([Lessons](../lessons/index.md), task 155).
+
+Next: walking tall on straight knees, stairs foot over foot, a walking
+route with a crawl and a beam, and a city built procedurally from one seed.
 
 ## September 2026: the engine goes public
 
