@@ -235,20 +235,33 @@ TEST(RigidBreakables, DebrisKnocksThingsOverAndBreaksAgain) {
     const size_t afterFirst = br.bodyCount(wall);
     const size_t brokenFirst = br.fracture(wall)->brokenCount();
     ASSERT_GT(afterFirst, 1u);
-    // A group of pieces still holding together breaks again under a second shot.
-    size_t biggest = 0;
-    uint32_t inBiggest = 0;
-    for (uint32_t c = 0; c < br.fracture(wall)->chunks.size(); ++c) {
-        size_t n = 0;
-        for (uint32_t d = 0; d < br.fracture(wall)->chunks.size(); ++d) n += br.bodyOf(wall, d) == br.bodyOf(wall, c);
-        if (n > biggest) {
-            biggest = n;
-            inBiggest = c;
-        }
-    }
-    ASSERT_GT(biggest, 1u);
-    const glm::vec3 target = glm::vec3(br.chunkTransform(wall, inBiggest) * glm::vec4(br.fracture(wall)->chunks[inBiggest].centre, 1.0f));
-    ball(w, target + glm::vec3(0.0f, 1.5f, 0.0f), glm::vec3(0.0f, -25.0f, 0.0f), 10.0f);
+    // A group of pieces still holding together breaks again under a second
+    // shot onto one of its joints. Which groups are left and how they lie
+    // depends on the order the first hit's contacts are handled in (task 132c
+    // sorts them), and a loose piece lying on a joint would take the ball: it
+    // comes in from straight above or, if that is covered, at a slant from
+    // whichever side is open.
+    const kke::RigidFracture& wf = *br.fracture(wall);
+    auto at = [&](uint32_t c) { return glm::vec3(br.chunkTransform(wall, c) * glm::vec4(wf.chunks[c].centre, 1.0f)); };
+    bool aimed = false;
+    glm::vec3 target(0.0f), from(0.0f);
+    for (int up = 90; up >= 30 && !aimed; up -= 15)
+        for (int round = 0; round < (up == 90 ? 1 : 8) && !aimed; ++round)
+            for (const kke::RigidFracture::Bond& bd : wf.bonds) {
+                const auto body = br.bodyOf(wall, bd.a);
+                if (bd.broken() || body != br.bodyOf(wall, bd.b)) continue;
+                const float e = glm::radians(float(up)), az = glm::radians(45.0f * float(round));
+                const glm::vec3 dir(std::cos(e) * std::cos(az), std::sin(e), std::cos(e) * std::sin(az));
+                const glm::vec3 joint = 0.5f * (at(bd.a) + at(bd.b));
+                const kke::RigidWorld::RayHit hit = w.raycastWithDebris(joint + dir * 1.5f, -dir, 3.0f);
+                if (!hit.hit || hit.body != body) continue;
+                target = joint;
+                from = dir;
+                aimed = true;
+                break;
+            }
+    ASSERT_TRUE(aimed) << "no joint left in the open";
+    ball(w, target + from * 1.5f, -from * 25.0f, 10.0f);
     run(w, br, 90);
     EXPECT_GT(br.fracture(wall)->brokenCount(), brokenFirst);
     EXPECT_GT(br.bodyCount(wall), afterFirst);

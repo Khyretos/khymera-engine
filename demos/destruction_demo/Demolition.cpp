@@ -353,25 +353,34 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     out.normal = hit.normal;
     out.body = hit.body;
     kke::RigidBreakables& rb = breakables.rigid();
-    if (!pieceAt(rb, hit.body, hit.point, out.object, out.chunk)) {
-        // On the ground: a lump half pressed into it, right at the chisel's
-        // edge, still takes the blow (a ray down its middle can meet the
-        // ground first; Kees: "some stones will just not break").
+    const bool onPiece = pieceAt(rb, hit.body, hit.point, out.object, out.chunk);
+    if (!onPiece || rb.anchored(out.object, out.chunk)) {
+        // On the ground, or on what the ground holds (the road, its soil):
+        // a loose lump half pressed into it, right at the chisel's edge,
+        // still takes the blow (a ray down its middle can meet the ground
+        // first; Kees: "some stones will just not break"; task 132c: lumps
+        // sunk a centimetre into the soil, which no longer wears away).
         std::vector<kke::RigidWorld::BodyBox> near;
-        world.bodiesInBox(hit.point - glm::vec3(0.06f, 0.1f, 0.06f), hit.point + glm::vec3(0.06f, 0.04f, 0.06f), near);
+        world.bodiesInBox(hit.point - glm::vec3(0.06f, 0.1f, 0.06f), hit.point + glm::vec3(0.06f, 0.04f, 0.06f), near, true);
         float best = std::numeric_limits<float>::max();
+        uint32_t lumpObject = 0, lumpChunk = 0;
         for (const kke::RigidWorld::BodyBox& b : near) {
             uint32_t object = 0, chunk = 0;
-            if (b.motion == kke::RigidWorld::Motion::Static || !pieceAt(rb, b.id, hit.point, object, chunk)) continue;
+            if (b.motion == kke::RigidWorld::Motion::Static || b.id == hit.body || !pieceAt(rb, b.id, hit.point, object, chunk) ||
+                rb.anchored(object, chunk))
+                continue;
             const float d = glm::length(b.center - hit.point);
             if (d < best) {
                 best = d;
-                out.object = object;
-                out.chunk = chunk;
+                lumpObject = object;
+                lumpChunk = chunk;
                 out.body = b.id;
             }
         }
-        if (!out.object) {
+        if (lumpObject) {
+            out.object = lumpObject;
+            out.chunk = lumpChunk;
+        } else if (!onPiece) {
             out.material = "ground";
             return out;
         }

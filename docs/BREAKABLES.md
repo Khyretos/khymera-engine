@@ -278,7 +278,13 @@ street stayed awake for good (in the cloud about 170 of 200; soucouyant's
 
 The demo's chisel also gives a loose lump no more than its own speed
 (~3 m/s): the full 25 N s on a 1 kg bit of gravel threw it at 25 m/s,
-through the soil and the ground or 50 m up. Test:
+through the soil and the ground or 50 m up. The soil (the one piece the
+ground holds) no longer wears away: crumbled, everything bonded to it came
+loose as one body. A lump sunk a centimetre into it still takes the blow:
+the chisel looks for loose lumps round its tip, and that search has to
+see the rubble layer too (`RigidWorld::bodiesInBox(..., withDebris)`;
+crumbs are `debris` bodies, which the normal queries don't see).
+Tests: "TheJackhammerBreaksEveryStoneItSitsOn", and
 "TheStreetStaysHeldWhereverTheChiselDigs" walks the breaker over the
 whole street five ways; in the cloud 66 to 84 bodies are awake on average
 while it hammers (before: about 175), none 6 s after the last blow.
