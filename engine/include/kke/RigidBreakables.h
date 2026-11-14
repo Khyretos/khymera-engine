@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <map>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -125,6 +126,50 @@ public:
         float settleCalmSpeed = 0.6f; // m/s
         float settleDamping = 8.0f;   // 1/s
         float settleMax = 2.0f;       // s
+
+        // Real fracture (docs/BREAKABLES.md "Real fracture", task 144): a hard
+        // hit cuts the pieces round it with a pattern placed on the hit, small
+        // at the hit and growing away from it (Müller et al. 2013), before it
+        // damages the bonds; so what breaks off is shaped by where it was hit,
+        // how hard and what it is made of, not by how the object was cut when
+        // it was made. The crater's size comes from Hahn and Wojtan 2016: the
+        // hit's peak force from its Hertz contact time, against the material's
+        // tensile strength, capped by the volume its energy can crush. Local
+        // only (a networked copy keeps its own cut: turn it off there).
+        struct Fracture {
+            bool enabled = false;
+            bool contacts = true;      // hits by moving bodies that aren't ours (a ball, a car, a wrecking ball)
+            bool landing = false;      // also our own pieces landing (on the ground or each other)
+            bool blasts = true;        // blast(): cut round the charge
+            bool strikes = true;       // strike() with a speed (bullets, tools)
+            // For objects without materials of their own (RigidFracture::materials).
+            ImpactPatternKind pattern = ImpactPatternKind::Shards;
+            float young = 30.0e9f, poisson = 0.2f, tensile = 1.0e6f, crushEnergy = 0.5e6f;
+            float smallest = 0.04f;    // m: pieces at the hit
+            float growth = 0.45f;      // m bigger per m away from it
+            float reachScale = 1.0f;   // x the crater (a game's "how much breaks" knob)
+            float maxReach = 0.8f;     // m
+            float extent = 2.5f;       // x the crater: how far its cracks run (cells past it are big)
+            float contactRadius = 0.1f;// m: the hitter's radius, when not known
+            float hitterYoung = 200.0e9f; // Pa: what hits it (steel)
+            size_t maxCells = 32;      // pattern cells per hit
+            size_t chunksPerHit = 4;   // pieces cut per hit, nearest first
+            size_t piecesPerHit = 40;  // new pieces a hit may make (the nearest are cut first): the cost of a big hit stays in a frame
+            size_t perStep = 4;        // hits cut per step (the rest only damage bonds)
+            size_t maxChunks = 3000;   // pieces an object may grow to (a body holds 4096)
+            float smallestPiece = 0.03f; // m: pieces smaller than twice this are not cut again (Hahn 2016 §5.2)
+            float splinterStretch = 3.0f;// Splinters: x longer along the grain (the piece's longest side)
+            // Hahn 2016 §3: cracks start across the largest tension. For a
+            // structure, the bond loads round the hit give it; pieces come
+            // out this many times thinner along it (1 = off).
+            float stressStretch = 1.6f;
+            float cutStrength = 1.0f;  // x the material's strength for the new faces between cut pieces
+            // Cut pieces smaller than this (m, the side of a cube of the same
+            // volume) are dust: removed (takeDust() says where, to puff dust).
+            float dust = 0.018f;
+            float craterDamage = 1.25f; // x the crater: how far a cutting hit damages bonds
+        };
+        Fracture fracture;
     };
 
     explicit RigidBreakables(RigidWorld& world);
@@ -164,7 +209,25 @@ public:
     // on it damages the bonds of the body nearest the point, and the piece
     // it lands on gets the push (the whole body if nothing broke).
     // radius 0 = the object's own reach. Bonds broken.
-    size_t strike(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& push, float radius = 0.0f);
+    // `speed` (m/s, 0 = unknown): with Options::fracture on, the hit first cuts
+    // the pieces round it (fractureAt), then damages them.
+    size_t strike(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& push, float radius = 0.0f, float speed = 0.0f);
+    // Real fracture by hand (Options::fracture): the pieces round a hit at a
+    // world point, along `dir` (into the object), with `impulse` (N s) at
+    // `speed` (m/s), are cut with the material's pattern. `reach` > 0 sets
+    // the crater's radius (m) instead of working it out (a blast). Returns
+    // how many new pieces were made (0: too weak a hit, or nothing to cut).
+    // `crater` gets its radius (m) when something was cut: strike() and the
+    // contacts then damage only the bonds within Fracture::craterDamage x it,
+    // so what comes loose is the crater, not every fine piece in the old reach.
+    size_t fractureAt(ObjectId object, const glm::vec3& worldPoint, const glm::vec3& dir, float impulse, float speed, float reach = 0.0f,
+                      float contactRadius = 0.0f, float* crater = nullptr);
+    size_t fracturesLastStep() const { return m_fractures; }   // hits that cut pieces, since step() began
+    size_t fracturePieces() const { return m_fracturePieces; } // pieces cut, all time
+    double fractureMsLastStep() const { return m_fractureMs; }
+    // Where cuts made dust (world, since the last call), and how much in all (m^3).
+    std::vector<glm::vec3> takeDust() { return std::exchange(m_dust, {}); }
+    float dustVolume() const { return m_dustVolume; }
     // Loose pieces near a point are blown to dust: removed (a demolition
     // charge takes a section out of a column; cracked, it would still
     // stand on its own pieces). Bodies of at most `upTo` pieces, not held,
@@ -266,8 +329,19 @@ private:
         // Options::landingCrush: each piece's velocity last step (y = NaN: not moving), by piece so a
         // body split by the very hit it lands with still knows how fast it came down.
         std::vector<glm::vec3> lastVelocity;
+        glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // as placed (structures: the fixed part never turns)
+        // Real fracture: the weight solver keeps working on the pieces the
+        // object came with (its roots); a piece cut from one carries for it.
+        // Cutting adds no solver nodes, so the solve costs what it did.
+        uint32_t roots = 0, rootBonds = 0;
+        std::vector<uint32_t> rootOf;                    // per piece: the piece it was first cut from
+        std::unordered_map<uint64_t, uint32_t> rootBond; // (root a, root b) -> solver bond
+        uint32_t fractureSeed = 1;   // patterns: the same hits, the same cuts
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
+    size_t fractureBody(ObjectId id, Object& o, size_t body, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed, float reach,
+                        float contactRadius, float hitterYoung, float* crater = nullptr);
+    std::vector<uint32_t> cutChunk(Object& o, uint32_t chunk, const ImpactPattern& pattern, std::vector<glm::vec3>& dust);
     void crushOnLanding(ObjectId id, Object& o);
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
     void buildStress(Object& o, const glm::quat& rotation);
@@ -286,6 +360,10 @@ private:
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0;
+    size_t m_fractures = 0, m_fracturePieces = 0;
+    double m_fractureMs = 0.0;
+    std::vector<glm::vec3> m_dust;
+    float m_dustVolume = 0.0f;
     double m_stressMs = 0.0;
     int m_stressIterations = 0;
 };

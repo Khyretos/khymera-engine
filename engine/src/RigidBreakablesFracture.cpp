@@ -1,0 +1,511 @@
+// Real fracture for RigidBreakables (Options::fracture, task 144): the
+// pieces round a hit are cut with a pattern placed on the hit
+// (kke/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
+// Wojtan 2016), and bonded where they touch.
+#include "kke/RigidBreakables.h"
+#include "kke/Profiler.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <utility>
+
+namespace kke {
+
+namespace {
+
+struct Tri {
+    glm::vec3 p[3];
+    uint32_t neighbour; // crack faces: the piece on the other side; UINT32_MAX: the outside
+};
+
+void boundsOf(const std::vector<glm::vec3>& pts, glm::vec3& lo, glm::vec3& hi) {
+    lo = glm::vec3(1e30f);
+    hi = glm::vec3(-1e30f);
+    for (const glm::vec3& p : pts) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+}
+
+float boxDistance(const glm::vec3& p, const glm::vec3& lo, const glm::vec3& hi) { return glm::length(glm::max(glm::max(lo - p, p - hi), glm::vec3(0.0f))); }
+
+void fan(const std::vector<glm::vec3>& poly, std::vector<glm::vec3>& to) {
+    for (size_t i = 1; i + 1 < poly.size(); ++i) to.insert(to.end(), { poly[0], poly[i], poly[i + 1] });
+}
+
+glm::vec3 triNormal(const glm::vec3* p) {
+    const glm::vec3 n = glm::cross(p[1] - p[0], p[2] - p[0]);
+    const float len = glm::length(n);
+    return len > 1e-20f ? n / len : glm::vec3(0.0f);
+}
+
+} // namespace
+
+std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const ImpactPattern& pattern, std::vector<glm::vec3>& dust) {
+    RigidFracture& f = o.fracture;
+    const RigidFracture::Chunk parent = f.chunks[c]; // a copy: chunks grows below
+    std::vector<Tri> tris;
+    tris.reserve((parent.outerFaces.size() + parent.crackFaces.size()) / 3);
+    for (size_t t = 0; t + 2 < parent.outerFaces.size(); t += 3)
+        tris.push_back({ { parent.outerFaces[t], parent.outerFaces[t + 1], parent.outerFaces[t + 2] }, UINT32_MAX });
+    for (size_t t = 0; t + 2 < parent.crackFaces.size(); t += 3)
+        tris.push_back({ { parent.crackFaces[t], parent.crackFaces[t + 1], parent.crackFaces[t + 2] },
+                         t / 3 < parent.crackFaceNeighbour.size() ? parent.crackFaceNeighbour[t / 3] : c });
+    if (tris.size() < 4) return {};
+    // Its solid: exact when it is convex (every corner behind every face's
+    // plane: a piece cut exactly, kke::StructureOptions::exact), otherwise
+    // Müller's 26-dop round its corners (a voxel piece).
+    std::vector<glm::vec3> pts;
+    std::vector<glm::vec4> planes;
+    for (const Tri& t : tris) {
+        pts.insert(pts.end(), t.p, t.p + 3);
+        const glm::vec3 n = triNormal(t.p);
+        if (glm::dot(n, n) < 0.5f) continue;
+        const float d = glm::dot(n, t.p[0]);
+        if (std::none_of(planes.begin(), planes.end(), [&](const glm::vec4& q) { return glm::dot(glm::vec3(q), n) > 0.9999f && std::fabs(q.w - d) < 1e-4f; }))
+            planes.push_back(glm::vec4(n, d));
+    }
+    glm::vec3 lo, hi;
+    boundsOf(pts, lo, hi);
+    const float size = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+    bool convex = planes.size() >= 4;
+    for (size_t k = 0; k < planes.size() && convex; ++k)
+        for (const glm::vec3& p : pts)
+            if (glm::dot(glm::vec3(planes[k]), p) > planes[k].w + 5e-4f) {
+                convex = false;
+                break;
+            }
+    const ConvexSolid solid = convex ? planesSolid(planes, lo - glm::vec3(0.01f), hi + glm::vec3(0.01f)) : dopSolid(pts, 26);
+    if (solid.empty()) return {};
+    ImpactCut cut = cutWithPattern(solid, pattern);
+    if (cut.pieces.size() < 2) return {};
+    // Pieces smaller than Fracture::dust are blown off as dust (the slivers a
+    // cell's corner leaves on a piece's edge).
+    {
+        ImpactCut kept;
+        const float d = o.options.fracture.dust;
+        const float dustVolume = d * d * d;
+        for (size_t k = 0; k < cut.pieces.size(); ++k) {
+            const float v = cut.pieces[k].volume();
+            if (v < dustVolume) {
+                dust.push_back(cut.pieces[k].centre());
+                m_dustVolume += v;
+            }
+            if (v >= dustVolume) {
+                kept.pieces.push_back(std::move(cut.pieces[k]));
+                kept.cell.push_back(cut.cell[k]);
+                kept.planes.push_back(std::move(cut.planes[k]));
+            }
+        }
+        if (kept.pieces.size() < 2) {
+            // Nothing worth cutting after all: the dust stays part of it.
+            for (size_t k = 0; k < cut.pieces.size(); ++k)
+                if (cut.pieces[k].volume() < dustVolume) {
+                    dust.pop_back();
+                    m_dustVolume -= cut.pieces[k].volume();
+                }
+            return {};
+        }
+        cut = std::move(kept);
+    }
+    const uint32_t base = uint32_t(f.chunks.size());
+    std::vector<glm::vec3> triLo(tris.size()), triHi(tris.size());
+    for (size_t ti = 0; ti < tris.size(); ++ti) {
+        triLo[ti] = glm::min(tris[ti].p[0], glm::min(tris[ti].p[1], tris[ti].p[2]));
+        triHi[ti] = glm::max(tris[ti].p[0], glm::max(tris[ti].p[1], tris[ti].p[2]));
+    }
+    std::map<uint32_t, uint32_t> childOfCell;
+    for (size_t k = 0; k < cut.pieces.size(); ++k) childOfCell[cut.cell[k]] = base + uint32_t(k);
+    const float strength = (f.materials.empty() ? o.options.strength : f.materials[std::min<size_t>(parent.material, f.materials.size() - 1)].strength) *
+                           o.options.fracture.cutStrength;
+    float lowest = 1e30f;
+    for (const glm::vec3& p : parent.hull) lowest = std::min(lowest, p.y);
+
+    // The children: each the parent's own faces clipped to its cell (so an
+    // exact piece keeps its exact surface), plus the new cuts between them.
+    std::vector<RigidFracture::Chunk> kids(cut.pieces.size());
+    std::vector<std::vector<Tri>> kidTris(cut.pieces.size()); // its faces from the parent, for the bonds
+    std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> sibling; // (a, b) -> area, area x centre
+    std::map<std::pair<uint32_t, uint32_t>, glm::vec3> siblingNormal;
+    for (size_t k = 0; k < cut.pieces.size(); ++k) {
+        RigidFracture::Chunk& ch = kids[k];
+        const ConvexSolid& s = cut.pieces[k];
+        const uint32_t me = base + uint32_t(k);
+        ch.parent = c;
+        ch.material = parent.material;
+        ch.volume = s.volume();
+        ch.centre = s.centre();
+        glm::vec3 klo, khi;
+        s.bounds(klo, khi);
+        klo -= glm::vec3(1e-4f);
+        khi += glm::vec3(1e-4f);
+        for (size_t ti = 0; ti < tris.size(); ++ti) {
+            const Tri& t = tris[ti];
+            // Faces nowhere near this piece can't be on it.
+            if (glm::any(glm::greaterThan(triLo[ti], khi)) || glm::any(glm::lessThan(triHi[ti], klo))) continue;
+            std::vector<glm::vec3> poly(t.p, t.p + 3);
+            for (const glm::vec4& pl : cut.planes[k]) {
+                poly = clipPolygon(poly, glm::vec3(pl), pl.w);
+                if (poly.empty()) break;
+            }
+            if (poly.size() < 3 || polygonArea(poly) < 1e-10f) continue;
+            if (t.neighbour == UINT32_MAX) {
+                fan(poly, ch.outerFaces);
+            } else {
+                const size_t before = ch.crackFaces.size();
+                fan(poly, ch.crackFaces);
+                ch.crackFaceNeighbour.insert(ch.crackFaceNeighbour.end(), (ch.crackFaces.size() - before) / 3, t.neighbour);
+            }
+            for (size_t i = 1; i + 1 < poly.size(); ++i) kidTris[k].push_back({ { poly[0], poly[i], poly[i + 1] }, t.neighbour });
+        }
+        for (const ConvexPolygon& face : s.faces) {
+            if (!(face.tag & kSiblingTag)) continue;
+            auto it = childOfCell.find(face.tag & ~kSiblingTag);
+            const uint32_t other = it == childOfCell.end() ? c : it->second;
+            const size_t before = ch.crackFaces.size();
+            fan(face.corners, ch.crackFaces);
+            ch.crackFaceNeighbour.insert(ch.crackFaceNeighbour.end(), (ch.crackFaces.size() - before) / 3, other);
+            if (other == c || other <= me) continue; // the bond is counted from its lower side
+            auto& [area, at] = sibling[{ me, other }];
+            const float a = polygonArea(face.corners);
+            area += a;
+            at += polygonCentre(face.corners) * a;
+            siblingNormal[{ me, other }] = triNormal(face.corners.data());
+        }
+        // Collides as its solid, pulled in a little (so cut neighbours don't start overlapping).
+        const float shrink = std::min(0.005f, 0.1f * std::cbrt(std::max(ch.volume, 1e-12f)));
+        float low = 1e30f;
+        for (const glm::vec3& p : s.corners()) {
+            const glm::vec3 in = ch.centre - p;
+            const float len = glm::length(in);
+            ch.hull.push_back(len > 2.0f * shrink ? p + in / len * shrink : p);
+            low = std::min(low, p.y);
+        }
+        ch.anchor = parent.anchor && low <= lowest + 0.02f + 0.1f * size;
+    }
+
+    // Bonds the parent had go to the children that touch the same neighbour:
+    // where a child's face and the neighbour's lie in one plane facing each
+    // other (Müller 2013 §3.1 (c)), as much as they overlap.
+    std::vector<RigidFracture::Bond> made;
+    for (const auto& [pair, val] : sibling) {
+        RigidFracture::Bond b;
+        b.a = pair.first;
+        b.b = pair.second;
+        b.area = val.first;
+        b.centre = val.second / std::max(val.first, 1e-12f);
+        b.normal = siblingNormal[pair];
+        b.health = strength;
+        made.push_back(b);
+    }
+    std::vector<std::vector<glm::vec4>> kidPlanes(cut.pieces.size());
+    for (size_t k = 0; k < cut.pieces.size(); ++k)
+        for (const ConvexPolygon& face : cut.pieces[k].faces) {
+            const glm::vec3 fn = triNormal(face.corners.data());
+            kidPlanes[k].push_back(glm::vec4(fn, glm::dot(fn, face.corners[0])));
+        }
+    // Each child's faces on the parent's surface, by plane, for the bonds.
+    const std::vector<uint32_t> oldBonds = f.bondsOfChunk[c];
+    for (uint32_t bi : oldBonds) {
+        const RigidFracture::Bond old = f.bonds[bi];
+        const uint32_t nb = old.a == c ? old.b : old.a;
+        // A broken bond holds nothing: its children needn't know of it (and
+        // the faces along it show open whichever piece is behind them).
+        if (nb >= f.chunks.size() || old.broken()) continue;
+        glm::vec3 out = old.a == c ? old.normal : -old.normal;
+        if (glm::dot(out, out) < 1e-6f) out = f.chunks[nb].centre - parent.centre;
+        if (glm::dot(out, out) < 1e-12f) continue;
+        out = glm::normalize(out);
+        const float tol = 0.002f + 0.02f * size;
+        const float plane = glm::dot(out, old.centre);
+        // The neighbour's faces on that plane, facing back.
+        std::vector<Tri> theirs;
+        const RigidFracture::Chunk& n = f.chunks[nb];
+        auto gather = [&](const std::vector<glm::vec3>& faces) {
+            for (size_t t = 0; t + 2 < faces.size(); t += 3) {
+                const Tri tr{ { faces[t], faces[t + 1], faces[t + 2] }, 0 };
+                if (glm::dot(triNormal(tr.p), out) > -0.95f) continue;
+                if (std::fabs(glm::dot(out, tr.p[0]) - plane) > tol || std::fabs(glm::dot(out, tr.p[1]) - plane) > tol) continue;
+                theirs.push_back(tr);
+            }
+        };
+        gather(n.outerFaces);
+        gather(n.crackFaces);
+        std::vector<float> share(kids.size(), 0.0f), flat(kids.size(), 0.0f);
+        std::vector<glm::vec3> at(kids.size(), glm::vec3(0.0f));
+        float total = 0.0f;
+        // The parent's crack faces towards this neighbour are where they touch:
+        // each child's part of them is its share (no overlap tests needed).
+        for (size_t k = 0; k < kids.size(); ++k)
+            for (const Tri& mine : kidTris[k]) {
+                if (mine.neighbour != nb) continue;
+                const float a = 0.5f * glm::length(glm::cross(mine.p[1] - mine.p[0], mine.p[2] - mine.p[0]));
+                share[k] += a;
+                at[k] += (mine.p[0] + mine.p[1] + mine.p[2]) * (a / 3.0f);
+                total += a;
+            }
+        if (total < 0.5f * old.area) {
+            std::fill(share.begin(), share.end(), 0.0f);
+            std::fill(at.begin(), at.end(), glm::vec3(0.0f));
+            total = 0.0f;
+        } else {
+            theirs.clear(); // done
+        }
+        for (size_t k = 0; k < kids.size() && !theirs.empty(); ++k)
+            for (const Tri& mine : kidTris[k]) {
+                if (std::fabs(glm::dot(out, mine.p[0]) - plane) > tol) continue;
+                if (glm::dot(triNormal(mine.p), out) < 0.95f) continue;
+                flat[k] += polygonArea({ mine.p[0], mine.p[1], mine.p[2] });
+                glm::vec3 mlo, mhi;
+                boundsOf({ mine.p[0], mine.p[1], mine.p[2] }, mlo, mhi);
+                for (const Tri& t : theirs) {
+                    glm::vec3 tlo, thi;
+                    boundsOf({ t.p[0], t.p[1], t.p[2] }, tlo, thi);
+                    if (glm::any(glm::greaterThan(tlo, mhi + glm::vec3(tol))) || glm::any(glm::greaterThan(mlo, thi + glm::vec3(tol)))) continue;
+                    const std::vector<glm::vec3> o2 = overlapOnTriangle({ mine.p[0], mine.p[1], mine.p[2] }, t.p[0], t.p[1], t.p[2]);
+                    const float a = polygonArea(o2);
+                    if (a <= 0.0f) continue;
+                    share[k] += a;
+                    at[k] += polygonCentre(o2) * a;
+                    total += a;
+                }
+            }
+        if (total < 0.25f * old.area) {
+            // Faces that don't line up (a voxel piece's steps): shared out by
+            // each child's face on the plane, or all to the nearest child.
+            float sum = 0.0f;
+            for (float a : flat) sum += a;
+            if (sum <= 0.0f) {
+                size_t best = 0;
+                float bd = 1e30f;
+                for (size_t k = 0; k < kids.size(); ++k) {
+                    const float d = glm::length(kids[k].centre - old.centre);
+                    if (d < bd) {
+                        bd = d;
+                        best = k;
+                    }
+                }
+                flat[best] = 1.0f;
+                sum = 1.0f;
+            }
+            for (size_t k = 0; k < kids.size(); ++k) {
+                share[k] = old.area * flat[k] / sum;
+                at[k] = old.centre * share[k];
+            }
+        }
+        for (size_t k = 0; k < kids.size(); ++k) {
+            if (share[k] <= 0.0f) continue;
+            RigidFracture::Bond b;
+            const uint32_t me = base + uint32_t(k);
+            b.a = std::min(me, nb);
+            b.b = std::max(me, nb);
+            b.area = share[k];
+            b.centre = at[k] / share[k];
+            b.normal = b.a == me ? out : -out;
+            b.health = old.health; // the damage it had taken (broken stays broken)
+            made.push_back(b);
+        }
+        // The neighbour's crack faces towards the parent now face the child they touch.
+        RigidFracture::Chunk& nn = f.chunks[nb];
+        for (size_t t = 0; t < nn.crackFaceNeighbour.size(); ++t) {
+            if (nn.crackFaceNeighbour[t] != c || t * 3 + 2 >= nn.crackFaces.size()) continue;
+            const glm::vec3 mid = (nn.crackFaces[t * 3] + nn.crackFaces[t * 3 + 1] + nn.crackFaces[t * 3 + 2]) / 3.0f;
+            size_t best = 0;
+            float bd = 1e30f;
+            for (size_t k = 0; k < kidPlanes.size(); ++k) {
+                // Outside the solid by the most any face plane says (<= 0: inside).
+                float worst = -1e30f;
+                for (const glm::vec4& pl : kidPlanes[k]) worst = std::max(worst, glm::dot(glm::vec3(pl), mid) - pl.w);
+                if (worst < bd) {
+                    bd = worst;
+                    best = k;
+                }
+                if (bd <= 1e-4f) break;
+            }
+            nn.crackFaceNeighbour[t] = base + uint32_t(best);
+        }
+        f.bonds[bi].health = 0.0f; // the parent is gone: its bonds with it
+    }
+    std::vector<uint32_t> out;
+    const uint32_t root = c < o.rootOf.size() ? o.rootOf[c] : c;
+    for (size_t k = 0; k < kids.size(); ++k) {
+        f.chunks.push_back(std::move(kids[k]));
+        o.rootOf.push_back(root);
+        out.push_back(base + uint32_t(k));
+    }
+    f.bondsOfChunk.resize(f.chunks.size());
+    for (const RigidFracture::Bond& b : made) {
+        const uint32_t i = uint32_t(f.bonds.size());
+        f.bonds.push_back(b);
+        f.bondsOfChunk[b.a].push_back(i);
+        f.bondsOfChunk[b.b].push_back(i);
+    }
+    return out;
+}
+
+size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed,
+                                     float reach, float contactRadius, float hitterYoung, float* crater) {
+    const Options::Fracture& F = o.options.fracture;
+    RigidFracture& f = o.fracture;
+    if (!F.enabled || o.follower || index >= o.bodies.size() || f.chunks.size() >= F.maxChunks) return 0;
+    if (o.bodies[index].chunks.size() + F.maxCells * F.chunksPerHit > 4000) return 0; // a body holds 4096
+    // The piece it landed on says what it is made of.
+    uint32_t hit = UINT32_MAX;
+    float best = 1e30f;
+    std::vector<std::pair<float, uint32_t>> near;
+    for (uint32_t c : o.bodies[index].chunks) {
+        glm::vec3 lo, hi;
+        boundsOf(f.chunks[c].hull, lo, hi);
+        const float d = boxDistance(local, lo, hi);
+        near.emplace_back(d, c);
+        if (d < best) {
+            best = d;
+            hit = c;
+        }
+    }
+    if (hit == UINT32_MAX) return 0;
+    const RigidFracture::Material* m = f.materials.empty() ? nullptr : &f.materials[std::min<size_t>(f.chunks[hit].material, f.materials.size() - 1)];
+    const ImpactPatternKind kind = m ? m->pattern : F.pattern;
+    const float young = m ? m->young : F.young, poisson = m ? m->poisson : F.poisson;
+    const float tensile = m ? m->limits.tension : F.tensile, crush = m ? m->crushEnergy : F.crushEnergy;
+    if ((m && m->strength >= 1.0e8f) || crush >= 1.0e11f) return 0; // steel doesn't shatter
+    float r = reach;
+    if (!(r > 0.0f)) {
+        const float v = std::max(speed, 0.1f);
+        const float mass = impulse / v;
+        const float t = hertzContactTime(young, poisson, hitterYoung, 0.3f, mass, contactRadius > 0.0f ? contactRadius : F.contactRadius, v);
+        r = F.reachScale * impactReach(impulse, t, tensile, 0.5f * impulse * v, crush);
+    }
+    r = std::min(r, F.maxReach);
+    const float smallest = std::max(F.smallest, 0.005f);
+    if (!(r >= 1.5f * smallest)) return 0;
+    // The pieces in reach big enough to cut, nearest first.
+    const float minSize = 2.0f * std::max(smallest, F.smallestPiece);
+    std::sort(near.begin(), near.end());
+    std::vector<uint32_t> cands;
+    for (const auto& [d, c] : near) {
+        if (d >= r || cands.size() >= F.chunksPerHit) break;
+        glm::vec3 lo, hi;
+        boundsOf(f.chunks[c].hull, lo, hi);
+        // At least two of the pattern's cells across where it is, or it would
+        // only be cut into a big piece and slivers (Müller's welding, early).
+        const float cell = smallest + F.growth * d + (d > r ? 2.0f * F.growth * (d - r) : 0.0f);
+        if (std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) >= std::max(minSize, 2.0f * cell)) cands.push_back(c);
+    }
+    if (cands.empty()) return 0;
+
+    ImpactPatternOptions po;
+    po.kind = kind;
+    po.smallest = smallest;
+    po.growth = F.growth;
+    po.reach = r;
+    po.extent = std::max(r * F.extent, 2.0f * smallest);
+    po.maxCells = F.maxCells;
+    po.direction = glm::length(localDir) > 1e-6f ? localDir : glm::vec3(0.0f, -1.0f, 0.0f);
+    // The same hits give the same cuts: the pattern's spin from the hit
+    // number and where it landed (to the millimetre).
+    const glm::ivec3 q = glm::ivec3(glm::round(local * 1000.0f));
+    po.seed = (o.fractureSeed++ * 2654435761u) ^ (uint32_t(q.x) * 73856093u) ^ (uint32_t(q.y) * 19349663u) ^ (uint32_t(q.z) * 83492791u) ^ id;
+    if (kind == ImpactPatternKind::Splinters) {
+        // Along the grain: the hit piece's longest side.
+        glm::vec3 lo, hi;
+        boundsOf(f.chunks[hit].hull, lo, hi);
+        const glm::vec3 e = hi - lo;
+        po.grain = e.x >= e.y && e.x >= e.z ? glm::vec3(1, 0, 0) : e.y >= e.z ? glm::vec3(0, 1, 0) : glm::vec3(0, 0, 1);
+        po.stretch = F.splinterStretch;
+    } else if (kind == ImpactPatternKind::Shards && o.options.structural && F.stressStretch > 1.0f && !o.stress.bonds.empty()) {
+        // Hahn 2016 §3: cracks open across the largest tension. The bonds round
+        // the hit that are pulled (weight hanging on them, a bent slab's
+        // stretched side) give it.
+        glm::mat3 sigma(0.0f);
+        float top = 0.0f;
+        for (const StressSolver::Bond& b : o.stress.bonds) {
+            if (b.broken || b.area <= 0.0f) continue;
+            const float d = glm::length(b.centre - local);
+            if (d > 2.0f * r) continue;
+            const float pull = std::max(0.0f, -glm::dot(b.force, b.normal)) / b.area;
+            sigma += (pull * (1.0f - 0.5f * d / r)) * glm::outerProduct(b.normal, b.normal);
+        }
+        const glm::vec3 axis = largestPrincipal(sigma, &top);
+        if (top > 0.05f * tensile) {
+            po.grain = axis;
+            po.stretch = 1.0f / F.stressStretch;
+        }
+    }
+    const ImpactPattern pattern = makeImpactPattern(local, po);
+
+    Piece& p = o.bodies[index];
+    std::vector<uint32_t> chunks = p.chunks;
+    size_t madeNow = 0;
+    std::vector<glm::vec3> dust;
+    for (uint32_t c : cands) {
+        if (f.chunks.size() >= F.maxChunks || madeNow >= F.piecesPerHit) break;
+        const std::vector<uint32_t> kids = cutChunk(o, c, pattern, dust);
+        if (kids.empty()) continue;
+        chunks.erase(std::find(chunks.begin(), chunks.end(), c));
+        chunks.insert(chunks.end(), kids.begin(), kids.end());
+        madeNow += kids.size();
+    }
+    if (!madeNow) return 0;
+    const glm::mat4 toWorld = m_world.transform(p.body);
+    for (const glm::vec3& d : dust) m_dust.push_back(glm::vec3(toWorld * glm::vec4(d, 1.0f)));
+    if (m_dust.size() > 4096) m_dust.erase(m_dust.begin(), m_dust.end() - 4096);
+    // The body again, the same place and motion, with the new pieces.
+    const glm::vec3 pos = m_world.position(p.body);
+    const glm::quat rot = m_world.rotation(p.body);
+    const glm::vec3 vel = m_world.velocity(p.body), spin = m_world.angularVelocity(p.body);
+    const bool fixed = isFixed(o, chunks);
+    if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris; // a single piece was debris; now it is several
+    m_owner.erase(p.body);
+    m_world.remove(p.body);
+    std::sort(chunks.begin(), chunks.end());
+    // Bodies hold their pieces' centre as given: a compound's origin is the object's, so pos/rot stay right.
+    const BodyId b = makeBody(o, chunks, pos, rot, fixed ? glm::vec3(0.0f) : vel, fixed ? glm::vec3(0.0f) : spin, fixed);
+    p.chunks = std::move(chunks);
+    p.fixed = fixed;
+    p.body = b;
+    if (b != RigidWorld::kNoBody) {
+        m_owner[b] = id;
+    } else {
+        o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(index)); // the world is full: those pieces are gone
+    }
+    reindex(o);
+    ++o.version;
+    if (!o.lastVelocity.empty()) o.lastVelocity.resize(f.chunks.size(), glm::vec3(0.0f, std::numeric_limits<float>::quiet_NaN(), 0.0f));
+    o.stressDirty = true; // the solver's nodes stay the roots (stepStress)
+    ++m_fractures;
+    m_fracturePieces += madeNow;
+    if (crater) *crater = r;
+    return madeNow;
+}
+
+size_t RigidBreakables::fractureAt(ObjectId id, const glm::vec3& worldPoint, const glm::vec3& dir, float impulse, float speed, float reach,
+                                   float contactRadius, float* crater) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    Object& o = it->second;
+    if (!o.options.fracture.enabled || o.follower) return 0;
+    Stopwatch sw;
+    size_t index = 0;
+    float best = 1e30f;
+    for (size_t b = 0; b < o.bodies.size(); ++b) {
+        const glm::mat4 m = m_world.transform(o.bodies[b].body);
+        for (uint32_t c : o.bodies[b].chunks) {
+            const float d = glm::length(glm::vec3(m * glm::vec4(o.fracture.chunks[c].centre, 1.0f)) - worldPoint);
+            if (d < best) {
+                best = d;
+                index = b;
+            }
+        }
+    }
+    if (o.bodies.empty()) return 0;
+    const glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[index].body));
+    const size_t n = fractureBody(id, o, index, glm::vec3(inv * glm::vec4(worldPoint, 1.0f)), glm::mat3(inv) * dir, impulse, speed, reach, contactRadius,
+                                  o.options.fracture.hitterYoung, crater);
+    m_fractureMs += sw.ms();
+    return n;
+}
+
+} // namespace kke

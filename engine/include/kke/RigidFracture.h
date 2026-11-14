@@ -1,6 +1,7 @@
 #pragma once
 // RigidFracture: an object pre-cut into rigid pieces held by breakable
 // bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX").
+#include "kke/ImpactFracture.h"
 #include "kke/StressSolver.h"
 #include "kke/TetMeshAsset.h"
 
@@ -38,6 +39,9 @@ struct RigidFracture {
         // (a foundation, a wall it is built into: RayFire's "unyielding").
         uint8_t material = 0;
         bool anchor = false;
+        // Cut out of this piece where it was hit (RigidBreakables::Options::fracture);
+        // UINT32_MAX for a piece the object came with.
+        uint32_t parent = UINT32_MAX;
     };
     struct Bond {
         uint32_t a = 0, b = 0;         // a < b
@@ -55,6 +59,14 @@ struct RigidFracture {
         float density = 2500.0f;       // kg/m^3
         float strength = 1500.0f;      // N s per m^2 of bond: what a hit takes (setStrength)
         StressLimits limits;           // what it carries under weight
+        // Real fracture (RigidBreakables::Options::fracture, task 144): the cut a
+        // hit makes, how stiff it is (Young's modulus, Pa, and Poisson's ratio,
+        // for how long a hit lasts) and the energy it takes to break up a cubic
+        // metre of it (J/m^3: how big the crater is).
+        ImpactPatternKind pattern = ImpactPatternKind::Shards;
+        float young = 50.0e9f;
+        float poisson = 0.25f;
+        float crushEnergy = 0.8e6f;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;
@@ -119,6 +131,13 @@ struct StructureOptions {
     size_t maxPiecesPerPart = 48;
     float shrink = 0.005f;         // see makeRigidFracture
     bool mergeFaces = true;        // flat outside faces as few rectangles, not two triangles per voxel face (same surface)
+    // Pieces cut exactly (task 144): each box is split along the Voronoi
+    // planes themselves, so every piece is a convex solid with flat crack
+    // faces, bonded exactly where it touches its neighbours (Müller 2013 §3:
+    // pieces that share a face lie in the same plane with opposite normals).
+    // Off: the box is voxelized at `cell` and the voxels are cut (stepped
+    // crack faces, hulls that overlap a little).
+    bool exact = false;
 };
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options = {});
 

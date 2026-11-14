@@ -1,5 +1,6 @@
 // Structures made of boxes (kke::makeStructure, kke/RigidFracture.h).
 #include "kke/RigidFracture.h"
+#include "kke/ImpactFracture.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 
@@ -20,14 +21,21 @@ bool structureMaterial(const std::string& name, RigidFracture::Material& out) {
     struct Row {
         const char* name;
         float density, strength, compression, tension, shear;
+        ImpactPatternKind pattern;
+        float young, poisson, crush; // GPa, -, MJ/m^3
     };
     // Stone, concrete and brick are weak pulled (no rebar): a balcony or a
     // slab that loses a support snaps by bending. Brick joints (mortar)
-    // are weaker still. Steel takes everything; wood bends well.
+    // are weaker still. Steel takes everything; wood bends well. Stiffness
+    // (Young's modulus, Poisson's ratio) as measured; crush energy bent for
+    // games: how big a crater a hit leaves (task 144).
     static constexpr Row kRows[] = {
-        { "stone", 2500.0f, 1500.0f, 20.0f, 1.0f, 2.0f },   { "concrete", 2400.0f, 1200.0f, 25.0f, 1.2f, 2.5f },
-        { "brick", 1900.0f, 900.0f, 10.0f, 0.4f, 0.8f },    { "wood", 600.0f, 400.0f, 10.0f, 20.0f, 1.5f },
-        { "steel", 7850.0f, 1.0e9f, 250.0f, 250.0f, 150.0f }, { "glass", 2500.0f, 120.0f, 50.0f, 3.0f, 3.0f },
+        { "stone", 2500.0f, 1500.0f, 20.0f, 1.0f, 2.0f, ImpactPatternKind::Shards, 50.0f, 0.25f, 0.8f },
+        { "concrete", 2400.0f, 1200.0f, 25.0f, 1.2f, 2.5f, ImpactPatternKind::Shards, 30.0f, 0.2f, 0.6f },
+        { "brick", 1900.0f, 900.0f, 10.0f, 0.4f, 0.8f, ImpactPatternKind::Shards, 15.0f, 0.2f, 0.3f },
+        { "wood", 600.0f, 400.0f, 10.0f, 20.0f, 1.5f, ImpactPatternKind::Splinters, 11.0f, 0.35f, 0.25f },
+        { "steel", 7850.0f, 1.0e9f, 250.0f, 250.0f, 150.0f, ImpactPatternKind::Shards, 200.0f, 0.3f, 1.0e6f },
+        { "glass", 2500.0f, 120.0f, 50.0f, 3.0f, 3.0f, ImpactPatternKind::Web, 70.0f, 0.22f, 0.05f },
     };
     for (const Row& r : kRows)
         if (name == r.name) {
@@ -37,6 +45,10 @@ bool structureMaterial(const std::string& name, RigidFracture::Material& out) {
             out.limits.compression = r.compression * 1e6f;
             out.limits.tension = r.tension * 1e6f;
             out.limits.shear = r.shear * 1e6f;
+            out.pattern = r.pattern;
+            out.young = r.young * 1e9f;
+            out.poisson = r.poisson;
+            out.crushEnergy = r.crush * 1e6f;
             return true;
         }
     return false;
@@ -206,6 +218,80 @@ void mergeFlatFaces(std::vector<glm::vec3>& faces) {
     faces.swap(kept);
 }
 
+
+// One box cut exactly (StructureOptions::exact): Voronoi cells of seeds
+// thrown into it at least half a piece apart, each the box clipped by the
+// planes half way to the other seeds. Pieces are convex solids with flat
+// faces: their crack faces are those planes, and two pieces are bonded
+// over the face they share.
+RigidFracture exactPart(const StructurePart& part, size_t maxPieces) {
+    RigidFracture out;
+    const glm::vec3 half = part.size * 0.5f;
+    const ConvexSolid box = boxSolid(-half, half, 0);
+    std::vector<glm::vec3> seeds;
+    if (part.chunk > 0.0f) {
+        const float vol = part.size.x * part.size.y * part.size.z;
+        const size_t want = std::clamp<size_t>(size_t(std::lround(vol / (part.chunk * part.chunk * part.chunk))), 2, std::max<size_t>(2, maxPieces));
+        uint32_t s = part.seed * 2654435761u + 0x68e31da4u;
+        if (!s) s = 1;
+        auto next = [&s]() {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            return float(s >> 8) * (1.0f / float(1u << 24));
+        };
+        for (float gap = 0.5f * part.chunk; seeds.size() < want && gap > 0.05f * part.chunk; gap *= 0.8f)
+            for (size_t t = 0; t < want * 30 && seeds.size() < want; ++t) {
+                const glm::vec3 q = (glm::vec3(next(), next(), next()) * 2.0f - 1.0f) * half;
+                if (std::all_of(seeds.begin(), seeds.end(), [&](const glm::vec3& p) { return glm::length(p - q) >= gap; })) seeds.push_back(q);
+            }
+    }
+    std::vector<ConvexSolid> cells;
+    std::vector<uint32_t> seedOf;
+    if (seeds.size() >= 2) cells = voronoiCells(box, seeds, seedOf);
+    if (cells.empty()) {
+        cells.push_back(box);
+        seedOf.push_back(0);
+    }
+    std::vector<uint32_t> chunkOfSeed(std::max<size_t>(seeds.size(), 1), UINT32_MAX);
+    for (size_t k = 0; k < cells.size(); ++k) chunkOfSeed[seedOf[k]] = uint32_t(k);
+    std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined;
+    std::map<std::pair<uint32_t, uint32_t>, glm::vec3> normals;
+    for (size_t k = 0; k < cells.size(); ++k) {
+        RigidFracture::Chunk c;
+        c.volume = cells[k].volume();
+        c.centre = cells[k].centre();
+        for (const ConvexPolygon& f : cells[k].faces) {
+            const bool cut = (f.tag & kSiblingTag) != 0;
+            const uint32_t other = cut ? chunkOfSeed[f.tag & ~kSiblingTag] : UINT32_MAX;
+            std::vector<glm::vec3>& to = cut ? c.crackFaces : c.outerFaces;
+            for (size_t i = 1; i + 1 < f.corners.size(); ++i) {
+                to.insert(to.end(), { f.corners[0], f.corners[i], f.corners[i + 1] });
+                if (cut) c.crackFaceNeighbour.push_back(other == UINT32_MAX ? uint32_t(k) : other);
+            }
+            if (cut && other != UINT32_MAX && other > k) {
+                auto& [area, at] = joined[{ uint32_t(k), other }];
+                const float a = polygonArea(f.corners);
+                area += a;
+                at += polygonCentre(f.corners) * a;
+                normals[{ uint32_t(k), other }] = glm::normalize(glm::cross(f.corners[1] - f.corners[0], f.corners[2] - f.corners[0]));
+            }
+        }
+        c.hull = cells[k].corners();
+        out.chunks.push_back(std::move(c));
+    }
+    for (const auto& [pair, val] : joined) {
+        RigidFracture::Bond b;
+        b.a = pair.first;
+        b.b = pair.second;
+        b.area = val.first;
+        b.centre = val.second / std::max(val.first, 1e-12f);
+        b.normal = normals[pair];
+        out.bonds.push_back(b);
+    }
+    return out;
+}
+
 } // namespace
 
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
@@ -219,6 +305,17 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
         const float smallest = std::min({ part.size.x, part.size.y, part.size.z });
         const float cell = std::max(0.01f, std::min(options.cell, smallest * 0.5f));
         cellOf = std::min(cellOf, cell);
+        RigidFracture f;
+        if (options.exact) {
+            f = exactPart(part, options.maxPiecesPerPart);
+            // Pulled in a little, as makeRigidFracture does.
+            for (RigidFracture::Chunk& c : f.chunks)
+                for (glm::vec3& p : c.hull) {
+                    const glm::vec3 in = c.centre - p;
+                    const float len = glm::length(in);
+                    if (len > 2.0f * options.shrink) p += in / len * options.shrink;
+                }
+        } else {
         TetMeshData mesh = boxTets(part.size, cell);
         std::vector<uint32_t> chunkOfTet(mesh.tets.size(), 0);
         if (part.chunk > 0.0f) {
@@ -231,7 +328,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
             mesh = std::move(baked.cut.mesh);
             chunkOfTet = std::move(baked.cut.chunkOfTet);
         }
-        RigidFracture f = makeRigidFracture(mesh, chunkOfTet, 1.0f, options.shrink);
+        f = makeRigidFracture(mesh, chunkOfTet, 1.0f, options.shrink);
+        }
         const uint32_t base = uint32_t(out.chunks.size());
         const uint8_t mat = uint8_t(std::min<size_t>(part.material, materials.size() - 1));
         for (RigidFracture::Chunk& c : f.chunks) {
@@ -284,6 +382,23 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
                 });
             if (theirs.empty()) continue;
             std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined; // (mine, theirs) -> area, area x centre
+            if (options.exact) {
+                // Exact pieces: bonded by as much as their faces overlap.
+                for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
+                    onPlane(ca, 1.0f, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
+                        for (uint32_t cb = first[j]; cb < first[j + 1]; ++cb)
+                            onPlane(cb, -1.0f, [&](const glm::vec3& x, const glm::vec3& y, const glm::vec3& z) {
+                                glm::vec3 xs = x, ys = y, zs = z; // onto this side's plane
+                                xs[c.axis] = ys[c.axis] = zs[c.axis] = a[c.axis];
+                                const std::vector<glm::vec3> o = overlapOnTriangle({ a, b, d }, xs, ys, zs);
+                                const float area = polygonArea(o);
+                                if (area <= 1e-10f) return;
+                                auto& [sum, at] = joined[{ ca, cb }];
+                                sum += area;
+                                at += polygonCentre(o) * area;
+                            });
+                    });
+            } else
             for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
                 onPlane(ca, 1.0f, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
                     const glm::vec3 mid3 = (a + b + d) / 3.0f;
@@ -328,7 +443,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
         std::nth_element(areas.begin(), areas.begin() + std::ptrdiff_t(areas.size() / 2), areas.end());
         out.minBondArea = 0.25f * areas[areas.size() / 2];
     }
-    if (options.mergeFaces)
+    if (options.mergeFaces && !options.exact)
         for (RigidFracture::Chunk& c : out.chunks) mergeFlatFaces(c.outerFaces);
     out.materials = std::move(materials);
     // A hit breaks a bond as easily as its weaker side.
