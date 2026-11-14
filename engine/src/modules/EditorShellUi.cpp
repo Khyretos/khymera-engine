@@ -66,6 +66,11 @@ ui::Icon kindIcon(Kind k) {
     case Kind::Body: return nf::CodCircleLarge;
     case Kind::Probes: return nf::CodSymbolNamespace;
     case Kind::Portal: return nf::CodWindow;
+    case Kind::Effect: return nf::CodSparkle;
+    case Kind::Particles: return nf::CodFlame;
+    case Kind::Sound: return nf::CodUnmute;
+    case Kind::Script: return nf::CodFileCode;
+    case Kind::Event: return nf::CodSymbolEvent;
     case Kind::Module: return nf::CodExtensions;
     }
     return nf::CodCircle;
@@ -81,6 +86,11 @@ ui::Colour kindHue(Kind k) {
     case Kind::Body: return ui::Colour::Teal;
     case Kind::Probes: return ui::Colour::Lime;
     case Kind::Portal: return ui::Colour::Lime;
+    case Kind::Effect: return ui::Colour::Magenta;
+    case Kind::Particles: return ui::Colour::Lilac;
+    case Kind::Sound: return ui::Colour::Cyan;
+    case Kind::Script: return ui::Colour::Orange;
+    case Kind::Event: return ui::Colour::Periwinkle;
     case Kind::Module: return ui::Colour::Slate;
     }
     return ui::Colour::Slate;
@@ -104,6 +114,11 @@ const char* kindGroup(Kind k) {
     case Kind::Body: return "Physics bodies";
     case Kind::Probes: return "Light probes";
     case Kind::Portal: return "Light portals";
+    case Kind::Effect: return "Effects";
+    case Kind::Particles: return "Particle pools";
+    case Kind::Sound: return "Sounds";
+    case Kind::Script: return "Scripts";
+    case Kind::Event: return "Events";
     case Kind::Module: return "Modules";
     }
     return "";
@@ -118,6 +133,13 @@ const char* kindExplain(Kind k) {
     case Kind::Body: return "A physics body (Jolt): static, kinematic or dynamic. Shown live, not editable yet.";
     case Kind::Probes: return "The light probe grid that carries bounced light (GI) through the scene.";
     case Kind::Portal: return "An opening (window, door) that lets sky light into a room for the probes.";
+    case Kind::Effect:
+        return "A particle effect playing now: green emits until the game stops it, amber plays once, grey has stopped and its last particles are still in the air. "
+               "Pick one to see where it is and when it is done, move it, change its layers live, or play it again.";
+    case Kind::Particles: return "A pool of particles a module made: how many are in the air and where (the box). Effects play into it.";
+    case Kind::Sound: return "A sound playing now: its file, where it plays from, how loud it reaches you, how far through it is. Move it or stop it to listen.";
+    case Kind::Script: return "A Lua script of the game: what it made, the events it listens to and its timers, with their lines. Open it to change it; it reloads by itself.";
+    case Kind::Event: return "A hook event: what it means, how many times it ran, and which scripts listen to it (file and line).";
     case Kind::Module: return "An engine or game module: a system with its own update and, often, its own developer panel.";
     }
     return "";
@@ -342,7 +364,7 @@ void EditorModule::togglePanelArea() {
 
 bool EditorModule::select(const std::string& text) {
     const std::string want = lowerCase(text);
-    for (const Item& it : outline())
+    for (const Item& it : frameItems())
         if (lowerCase(it.label).find(want) != std::string::npos) {
             m_selected = it;
             m_hasSelection = true;
@@ -462,6 +484,9 @@ void EditorModule::registerCommands() {
         [this] { m_prefs.snap = !m_prefs.snap; editor::savePrefs(m_prefs); });
     add("scene.grid", "Scene", "Toggle Grid", "", nf::CodEditorLayout, "A grid on the ground (y = 0), drawn over the picture.",
         [this] { m_prefs.grid = !m_prefs.grid; editor::savePrefs(m_prefs); });
+    add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", nf::CodSparkle,
+        "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
+        [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
     add("scene.freeCamera", "Scene", "Toggle Free Camera", "", nf::CodDeviceCamera,
         "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
     add("scene.frame", "Scene", "Frame Selection", "F", nf::CodTarget, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
@@ -1086,8 +1111,20 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // Rows: everything but the modules (those are in Systems).
     std::vector<const Item*> rowsItems;
     std::vector<editor::TreeRow> rows;
+    // A town has tens of thousands of models: each group lists its first
+    // kMaxGroupRows (that pass the filter); the rest are counted under the tree.
+    constexpr int kMaxGroupRows = 400;
+    const std::string rowFilter = lowerCase(m_filter);
+    int perKind[int(Kind::Module) + 1] = {};
+    int hiddenRows = 0;
     for (const Item& it : items) {
         if (it.kind == Kind::Module) continue;
+        if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
+            continue;
+        if (++perKind[int(it.kind)] > kMaxGroupRows) {
+            ++hiddenRows;
+            continue;
+        }
         rowsItems.push_back(&it);
         rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes });
     }
@@ -1149,7 +1186,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         dl->AddText(ImVec2(textX, midY - fs * 0.5f), textCol, n.label.c_str());
         if (!item && hasKids && i != 0) {
             char count[24];
-            std::snprintf(count, sizeof count, "%zu", n.children.size());
+            size_t shownCount = n.children.size();
+            if (groupKind != Kind::Module && perKind[int(groupKind)] > int(shownCount)) shownCount = size_t(perKind[int(groupKind)]); // the whole group, listed or not
+            std::snprintf(count, sizeof count, "%zu", shownCount);
             dl->AddText(ImVec2(textX + ImGui::CalcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         }
         // Tooltips: what it is, and how to use it.
@@ -1231,6 +1270,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         return midY;
     };
     if (!nodes.empty()) draw(0, "");
+    if (hiddenRows > 0) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%d more not listed (each group shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
+                            hiddenRows, kMaxGroupRows);
+        ImGui::PopTextWrapPos();
+    }
     ImGui::EndChild();
 }
 

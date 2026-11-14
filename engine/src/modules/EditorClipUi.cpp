@@ -263,7 +263,7 @@ bool EditorModule::showClips(const std::string& player, const std::string& clip)
     m_showClips = true;
     m_prefs.showPanel = true;
     focusWindow(kClips);
-    const std::vector<AnimSource> sources = animSources(m_app);
+    const std::vector<AnimSource>& sources = animSources(m_app);
     bool found = player.empty() && c.has;
     for (const AnimSource& s : sources) {
         if (!s.clips || !s.rig) continue;
@@ -362,7 +362,7 @@ void EditorModule::clipFrame() {
         }
     }
     // The pick, this frame (a player can go away).
-    const std::vector<AnimSource> sources = animSources(m_app);
+    const std::vector<AnimSource>& sources = animSources(m_app);
     bool alive = false;
     for (const AnimSource& s : sources)
         if (s.key == c.picked && s.clips && s.rig) {
@@ -510,7 +510,7 @@ void EditorModule::clipPanel() {
         return;
     }
     const float fs = ImGui::GetFontSize();
-    const std::vector<AnimSource> sources = animSources(m_app);
+    const std::vector<AnimSource>& sources = animSources(m_app);
     // The toolbar: whose clips, then how they show.
     ui::icon(nf::CodPerson, ui::colour(ui::Colour::Orange));
     ImGui::SameLine();

@@ -34,6 +34,10 @@ class ParticleLibrary {
 public:
     explicit ParticleLibrary(ParticleSim& sim, uint32_t seed = 0x2545f491u);
     explicit ParticleLibrary(ParticleEffects& fx, uint32_t seed = 0x2545f491u) : ParticleLibrary(fx.sim(), seed) {}
+    ~ParticleLibrary();
+    // The editor lists every library by its address (kke/EditorWatch.h): not copied.
+    ParticleLibrary(const ParticleLibrary&) = delete;
+    ParticleLibrary& operator=(const ParticleLibrary&) = delete;
 
     // Where an effect plays.
     struct Spot {
@@ -147,18 +151,48 @@ public:
         std::vector<Layer> layers;
     };
     const Effect* effect(const std::string& name) const;
+    // The same, to change live (the editor's inspector): emitters playing it
+    // follow at once. A change to a curve, onDeath or the layer count needs
+    // add() again; the numbers, colours, kinds and shapes don't.
+    Effect* editEffect(const std::string& name);
+    // How long a particle of `effect` can live, at most (s): when the last
+    // one out of a stopped emitter is gone.
+    static float longestLife(const Effect& effect);
 
-private:
-    static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error);
+    // What is playing now, for the editor (docs/EDITOR.md "Effects"): every
+    // emitter, the ones play() made (they end by themselves, endsAt >= 0)
+    // and the ones start() made (endsAt < 0, until stop()).
     struct Emitter {
         EmitterId id = 0;
         const Effect* effect = nullptr;
+        std::string name;                  // the effect's
         Spot spot;
         float age = 0.0f;
         float endsAt = -1.0f;              // < 0: until stop()
+        float startedAt = 0.0f;            // on clock()
+        bool chained = false;              // played by another effect's onDeath
         std::vector<float> owed;           // per layer: particles due but not yet emitted
         std::vector<bool> burst;           // per layer: burst fired
     };
+    const std::vector<Emitter>& emitters() const { return m_emitters; }
+    // Emitters that stopped emitting lately (stopped, or a play() that is
+    // done), newest last, at most kFinishedKept: their particles are still in
+    // the air until doneAt. Effects onDeath played are left out (a chain
+    // can make dozens a frame).
+    struct Finished {
+        EmitterId id = 0;
+        std::string name;
+        Spot spot;
+        float startedAt = 0.0f, stoppedAt = 0.0f, doneAt = 0.0f; // on clock()
+        bool stopped = false; // stop() ended it (false: a play() that ran its course)
+    };
+    const std::vector<Finished>& finished() const { return m_finished; }
+    static constexpr size_t kFinishedKept = 32;
+    // Seconds update() has moved on since the library was made.
+    float clock() const { return m_clock; }
+
+private:
+    static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error);
     // `ribbon`: the stream id its particles join into (0: none).
     void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0);
     float random01();
@@ -167,7 +201,11 @@ private:
     ParticleSim& m_sim;
     std::map<std::string, Effect> m_effects;
     std::vector<std::string> m_deathNames; // the onDeath effects layers name
+    void finish(const Emitter& e, bool stopped);
     std::vector<Emitter> m_emitters;
+    std::vector<Finished> m_finished;
+    float m_clock = 0.0f;
+    bool m_chaining = false; // play() from an onDeath
     EmitterId m_nextId = 1;
     uint32_t m_rng;
 };

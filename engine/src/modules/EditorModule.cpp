@@ -1,4 +1,5 @@
 #include "kke/modules/EditorModule.h"
+#include "kke/Profiler.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
@@ -31,6 +32,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <unordered_map>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -95,6 +97,30 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* f = dev::env("KKE_EDITOR_FRAME"); f && *f == '1') frameSelection();
     }
     updateFlight(ctx.dt);
+    // KKE_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).
+    if (m_dumpAt == -1) {
+        m_dumpAt = -2;
+        if (const char* d = dev::env("KKE_EDITOR_DUMP"); d && *d) {
+            std::string spec = d;
+            m_dumpAt = 120;
+            if (const size_t colon = spec.rfind(':'); colon != std::string::npos && colon + 1 < spec.size() &&
+                                                      spec.find_first_not_of("0123456789", colon + 1) == std::string::npos) {
+                m_dumpAt = std::stoi(spec.substr(colon + 1));
+                spec.resize(colon);
+            }
+            m_dumpPath = spec;
+        }
+    }
+    if (m_dumpAt >= 0 && m_dumpFrames++ == m_dumpAt) {
+        watchRefresh();
+        const std::string text = dumpScene();
+        std::ofstream f(m_dumpPath, std::ios::binary);
+        f << text;
+        const size_t counts = text.find("counts:");
+        const std::string summary = counts == std::string::npos ? std::string() : text.substr(counts, text.find('\n', counts) - counts);
+        if (f) log::get(name())->info("Scene dump written to {}: {}", m_dumpPath, summary);
+        else log::get(name())->error("KKE_EDITOR_DUMP: could not write {}", m_dumpPath);
+    }
 }
 
 // editor.* in Lua (developer builds): the editor's edits from a script or the
@@ -243,7 +269,32 @@ std::string EditorModule::selectedTitle() const {
 
 std::vector<EditorModule::Item> EditorModule::outline() const {
     std::vector<Item> out;
-    if (!m_app) return out;
+    buildOutline(out, nullptr);
+    return out;
+}
+
+void EditorModule::appendModelRows(std::vector<Item>& out) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    // A town has tens of thousands of instances of a few hundred models: each model's file name once.
+    std::unordered_map<uint32_t, std::string> names;
+    const auto ids = models->instanceIds();
+    out.reserve(out.size() + ids.size());
+    for (ModelModule::InstanceId id : ids) {
+        auto [it, added] = names.try_emplace(uint32_t(models->instanceModel(id)));
+        if (added) {
+            const std::string path = models->modelPath(models->instanceModel(id));
+            const size_t slash = path.find_last_of("/\\");
+            it->second = (path.empty() ? std::string("model") : path.substr(slash == std::string::npos ? 0 : slash + 1)) + " #";
+        }
+        std::string label = it->second;
+        label += std::to_string(id);
+        out.push_back({ Item::Kind::Model, id, std::move(label) });
+    }
+}
+
+void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const {
+    if (!m_app) return;
     Application& app = *m_app;
     out.push_back({ Item::Kind::Camera, 0, "Camera" });
     out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
@@ -253,12 +304,8 @@ std::vector<EditorModule::Item> EditorModule::outline() const {
             out.push_back({ Item::Kind::Light, uint32_t(i), (i == 0 && l.lights[0].isDirectional ? std::string("Sun") : "Light " + std::to_string(i)) });
     for (size_t i = 0; i < l.manyLights.size(); ++i)
         if (l.manyLights[i].enabled) out.push_back({ Item::Kind::Light, uint32_t(Lighting::kMaxLights + i), "Lamp " + std::to_string(i) });
-    if (auto* models = app.getModule<ModelModule>())
-        for (ModelModule::InstanceId id : models->instanceIds()) {
-            std::string path = models->modelPath(models->instanceModel(id));
-            const size_t slash = path.find_last_of("/\\");
-            out.push_back({ Item::Kind::Model, id, (path.empty() ? std::string("model") : path.substr(slash == std::string::npos ? 0 : slash + 1)) + " #" + std::to_string(id) });
-        }
+    if (modelsAt) *modelsAt = out.size(); // frameItems() keeps the model rows a little while: not made here
+    else appendModelRows(out);
     if (auto* rb = app.getModule<RigidBodyModule>()) {
         std::vector<RigidWorld::BodyBox> boxes;
         rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
@@ -269,9 +316,9 @@ std::vector<EditorModule::Item> EditorModule::outline() const {
     }
     if (!app.lightProbes().empty()) out.push_back({ Item::Kind::Probes, 0, "Light probes" });
     for (size_t i = 0; i < l.portals.portals.size(); ++i) out.push_back({ Item::Kind::Portal, uint32_t(i), "Portal " + std::to_string(i) });
+    watchItems(out); // effects, particle pools, sounds, scripts, events (EditorWatchUi.cpp)
     const auto& mods = app.modules();
     for (size_t i = 0; i < mods.size(); ++i) out.push_back({ Item::Kind::Module, uint32_t(i), mods[i]->name() });
-    return out;
 }
 
 ui::Icon EditorModule::iconOf(const Item& item) {
@@ -283,6 +330,11 @@ ui::Icon EditorModule::iconOf(const Item& item) {
     case Item::Kind::Body: return fa::BoxesStacked;
     case Item::Kind::Probes: return fa::CircleNodes;
     case Item::Kind::Portal: return fa::DoorOpen;
+    case Item::Kind::Effect: return fa::WandMagicSparkles;
+    case Item::Kind::Particles: return fa::Fire;
+    case Item::Kind::Sound: return fa::VolumeHigh;
+    case Item::Kind::Script: return fa::FileCode;
+    case Item::Kind::Event: return fa::Bolt;
     case Item::Kind::Module: return fa::PuzzlePiece;
     }
     return fa::Cube;
@@ -503,6 +555,7 @@ void EditorModule::inspectorPanel() {
         const std::vector<editor::Prop> list = props(m_selected);
         if (list.empty()) ImGui::TextDisabled("Nothing to show for this one (it may have just gone).");
         propertyGrid(list, title);
+        watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }
     ImGui::End();
 }
@@ -553,6 +606,8 @@ bool EditorModule::save(std::string* message) {
 
 void EditorModule::renderUi() {
     if (!m_app) return;
+    m_frameItemsValid = false;
+    if (m_open) watchRefresh(); // effects, sounds, scripts and events as they are this frame (EditorWatchUi.cpp)
     if constexpr (dev::kEnabled) bindLua();
     if (!m_menuHooked) {
         m_prefs = editor::loadPrefs();
@@ -562,10 +617,17 @@ void EditorModule::renderUi() {
         m_app->debugUi().setMenuBar([this] { chrome(); });
         m_menuHooked = true;
     }
-    pollProblems();
+    {
+        KKE_PROFILE_SCOPE("Editor.problems");
+        pollProblems();
+    }
     if (!m_open) return;
     shortcuts();
-    const std::vector<Item> items = outline();
+    {
+        KKE_PROFILE_SCOPE("Editor.outline");
+        frameItems();
+    }
+    const std::vector<Item>& items = frameItems();
     // Screenshots and tests: KKE_EDITOR_SELECT=Sun picks the first row whose name has that in it.
     if (!m_hasSelection)
         if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want) select(want);
@@ -623,27 +685,94 @@ void EditorModule::renderUi() {
             if (w && w->DockId == 0 && problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
     }
+    // A module's panel that opens later (a demo's Scripts window, a panel
+    // a key brings up) and was never placed before: in with Problems, not
+    // floating over the scene tree or the game (task 158).
+    if (m_openFrames >= 3) {
+        ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
+        if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
+        const ImGuiWindowFlags notPanel = ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_ChildWindow;
+        for (ImGuiWindow* w : GImGui->Windows) {
+            if (!m_seenWindows.insert(w->ID).second) continue; // looked at once, the first frame it was there
+            const bool fresh = ImGui::FindWindowSettingsByID(w->ID) == nullptr;
+            if (!fresh || w->DockId != 0 || (w->Flags & notPanel) || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0 ||
+                std::strncmp(w->Name, "WindowOverViewport", 18) == 0 || std::strstr(w->Name, kSideBar) || std::strstr(w->Name, kInspector) ||
+                std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
+                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook))
+                continue;
+            if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
+        }
+    }
     if (m_openFrames < 3) ++m_openFrames;
-    sideBar(items);
-    inspectorPanel();
+    {
+        KKE_PROFILE_SCOPE("Editor.sideBar");
+        sideBar(items);
+    }
+    {
+        KKE_PROFILE_SCOPE("Editor.inspector");
+        inspectorPanel();
+    }
     problemsPanel();
-    outputPanel();
-    animationPanel();
-    machinePanel();
-    clipPanel();
-    lookPanel();
+    {
+        KKE_PROFILE_SCOPE("Editor.panels");
+        { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.anim"); animationPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.machine"); machinePanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
+    }
     if (m_tallFrames > 0) {
         --m_tallFrames;
         applyTallPanel();
     }
     if (m_openFrames >= 3) fitPanelsToWindow();
-    centre();
-    sceneOverlay();
+    {
+        KKE_PROFILE_SCOPE("Editor.centre");
+        centre();
+    }
+    {
+        KKE_PROFILE_SCOPE("Editor.sceneOverlay");
+        sceneOverlay();
+    }
     palette(items);
     if (!m_focusWindow.empty()) {
         ImGui::SetWindowFocus(m_focusWindow.c_str());
         m_focusWindow.clear();
     }
+    m_frameItemsValid = false; // outside the UI the scene changes: outline() again
+}
+
+const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
+    if (m_frameItemsValid) return m_frameItems;
+    m_frameItemsValid = true;
+    std::vector<Item> rest;
+    size_t at = 0;
+    buildOutline(rest, &at);
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const size_t count = models ? models->instanceCount() : 0;
+    ModelRows& m = m_modelRows;
+    if (count != m.count || ++m.age > 30) {
+        // The model rows again: when the count changes, and every half second
+        // (an instance gone since is skipped by whoever reads its row: it has
+        // no bounds and no props). A town's 30,000 cost milliseconds a frame.
+        std::vector<Item> rows;
+        appendModelRows(rows);
+        m.count = count;
+        m.age = 0;
+        m.prefix = at;
+        m.size = rows.size();
+        m_frameItems = std::move(rest);
+        m_frameItems.insert(m_frameItems.begin() + std::ptrdiff_t(at), std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+        return m_frameItems;
+    }
+    // The rest around the kept model rows: everything after them, then everything before.
+    const auto blockEnd = m_frameItems.begin() + std::ptrdiff_t(m.prefix + m.size);
+    m_frameItems.erase(blockEnd, m_frameItems.end());
+    m_frameItems.insert(m_frameItems.end(), std::make_move_iterator(rest.begin() + std::ptrdiff_t(at)), std::make_move_iterator(rest.end()));
+    m_frameItems.erase(m_frameItems.begin(), m_frameItems.begin() + std::ptrdiff_t(m.prefix));
+    m_frameItems.insert(m_frameItems.begin(), std::make_move_iterator(rest.begin()), std::make_move_iterator(rest.begin() + std::ptrdiff_t(at)));
+    m.prefix = at;
+    return m_frameItems;
 }
 
 } // namespace kke

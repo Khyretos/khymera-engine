@@ -18,6 +18,8 @@ public:
     void track(EmitterId id, const std::string& owner);
     // Returns true if `owner` started emitter `id` and it has not been stopped.
     bool owns(EmitterId id, const std::string& owner) const;
+    // The script that started emitter `id` ("" when no script did).
+    std::string ownerOf(EmitterId id) const;
     // Drops emitter `id` (fx.stop).
     void forget(EmitterId id);
     // Drops and returns every emitter `owner` started, for the caller to stop.

@@ -2,6 +2,8 @@
 #include "kke/QueueWait.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/GlFrame.h"
 #include "kke/Log.h"
 #include "kke/PipelineCache.h"
@@ -28,6 +30,8 @@ ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(
     const char* check = std::getenv("KKE_PARTICLE_SORT_CHECK");
     m_sortCheck = check && std::strcmp(check, "1") == 0;
     m_app.addFrameCompute(this, [this](VkCommandBuffer cmd) { step(cmd); });
+    // The editor's scene tree lists every pool, whoever made it (kke/EditorWatch.h).
+    if constexpr (dev::kEnabled) editor::watch::addPool(this, &m_sim);
 }
 
 // One pipeline per kind, made the first time that kind is drawn (a game
@@ -70,6 +74,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
 // Like DynamicMeshRenderer: an owner that drops one mid-game hands it to
 // renderer().retire(); at shutdown the device is idle first.
 ParticleEffects::~ParticleEffects() {
+    if constexpr (dev::kEnabled) editor::watch::removePool(this);
     m_app.removeFrameCompute(this);
     if (m_app.glTier()) return; // nothing of the GPU's was made there
     if (m_wantDepth) m_app.wantSceneDepth(this, false);

@@ -256,6 +256,9 @@ bool EditorModule::selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& h
         hi = p + glm::vec3(0.3f);
         return m_freeCam; // only seen from outside it
     }
+    case Kind::Effect:
+    case Kind::Particles:
+    case Kind::Sound: return watchBounds(item, lo, hi); // EditorWatchUi.cpp
     default: return false;
     }
 }
@@ -265,7 +268,7 @@ bool EditorModule::pickAt(float x, float y) {
     if (!viewMatrices(view, proj)) return false;
     const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
-    const std::vector<Item> items = outline();
+    const std::vector<Item>& items = frameItems();
     // Lights first, by their icon: a lamp inside a room is picked by clicking its bulb.
     const glm::mat4 viewProj = proj * view;
     const glm::vec4 rect = m_sceneUi;
@@ -283,6 +286,7 @@ bool EditorModule::pickAt(float x, float y) {
             best = &it;
         }
     }
+    if (!best) best = watchPick(items, viewProj, rect, x, y, iconRadius); // effects and sounds, by their markers
     if (!best) {
         std::vector<const Item*> owners;
         std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
@@ -423,6 +427,8 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
             }
         return false;
     }
+    case Kind::Effect:
+    case Kind::Sound: return watchGizmo(item, out); // EditorWatchUi.cpp: move it, live
     default: return false;
     }
 }
@@ -476,6 +482,11 @@ void EditorModule::sceneToolbar() {
     ImGui::SameLine();
     if (ui::toggle(nf::CodEditorLayout, "##grid", &m_prefs.grid, "Grid",
                    "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
+        editor::savePrefs(m_prefs);
+    ImGui::SameLine();
+    if (ui::toggle(nf::CodSparkle, "##markers", &m_prefs.showMarkers, "Effect and sound markers",
+                   "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
+                   "are fading; a sound's ring grows with how loud it reaches you."))
         editor::savePrefs(m_prefs);
     ui::popIconTint();
     ImGui::EndDisabled();
@@ -555,7 +566,7 @@ void EditorModule::sceneOverlay() {
     }
 
     // Lights as icons, so they can be seen and clicked.
-    const std::vector<Item> items = outline();
+    const std::vector<Item>& items = frameItems();
     ImFont* font = ui::font(ui::Font::Ui);
     const float iconSize = ImGui::GetFontSize() * 1.1f;
     for (const Item& it : items) {
@@ -576,8 +587,18 @@ void EditorModule::sceneOverlay() {
     // What a click would pick, faintly; the selection, clearly.
     const ImGuiIO& io = ImGui::GetIO();
     const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
-    m_hovered.reset();
-    if (mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse && !ImGuizmo::IsUsing()) {
+    // What is under the mouse, looked up again only when the mouse moves (or
+    // every 15 frames, for things moving under a still mouse): a town's
+    // 30,000 models make a pick a few milliseconds.
+    const bool canHover = mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse && !ImGuizmo::IsUsing();
+    const glm::vec2 mouseNow(io.MousePos.x, io.MousePos.y);
+    if (!canHover) {
+        m_hovered.reset();
+        m_hoverAge = 0;
+    } else if (mouseNow != m_hoverMouse || ++m_hoverAge >= 15) {
+        m_hoverMouse = mouseNow;
+        m_hoverAge = 0;
+        m_hovered.reset();
         const Item saved = m_selected;
         const bool had = m_hasSelection;
         if (pickAt(io.MousePos.x, io.MousePos.y)) m_hovered = m_selected;
@@ -593,6 +614,8 @@ void EditorModule::sceneOverlay() {
     clipOverlay(dl, viewProj, rect);
     // The Lighting panel's: a lamp's reach, the light probes and portals.
     lookOverlay(dl, viewProj, rect);
+    // Effects (green emitting, amber once, grey fading) and sounds, as markers (EditorWatchUi.cpp).
+    watchOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

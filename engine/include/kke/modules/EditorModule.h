@@ -33,6 +33,7 @@ struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
 struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
 struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
 struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
+struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
@@ -65,8 +66,13 @@ public:
 
     // The outliner's rows (also what tests and a text dump read).
     struct Item {
-        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Module } kind = Kind::Camera;
-        uint32_t id = 0;   // a light's slot, an instance's or body's id, a portal's index, a module's index
+        // Effect: a particle emitter playing now, or one that stopped whose
+        // particles are still in the air; Particles: a pool of particles (what
+        // the effects play into, and what code sprays into it directly);
+        // Sound: a voice playing now; Script: a Lua file; Event: a hook event
+        // (task 158, EditorWatchUi.cpp).
+        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Effect, Particles, Sound, Script, Event, Module } kind = Kind::Camera;
+        uint32_t id = 0;   // a light's slot, an instance's or body's id, a portal's index, a module's index (the watch kinds: EditorWatchUi.cpp)
         std::string label; // what the row says
     };
     std::vector<Item> outline() const;
@@ -196,6 +202,11 @@ public:
     // KKE_EDITOR_WEATHER: "storm", "rain:20" (over 20 seconds) or "1": shows it a few frames from now.
     void watchForWeather(const std::string& spec);
 
+    // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
+    // every scene tree row by group, with its first inspector values, as
+    // text. What a test or the PC job reads to see what a demo shows.
+    std::string dumpScene() const;
+
     static std::vector<std::string> layouts();
     bool saveLayout(const std::string& name) const;
     bool loadLayout(const std::string& name);
@@ -275,6 +286,15 @@ private:
     int lookViewShown() const;
     // Picks the scene row of this kind (Item::Kind) and id, as a click in the scene tree does.
     void pickInScene(int kind, uint32_t id);
+    // Effects, particle pools, sounds, scripts and events (EditorWatchUi.cpp, task 158).
+    WatchViewState& watchView() const;
+    void watchRefresh();                        // once a frame, while open: what the rows below read
+    void watchItems(std::vector<Item>& out) const;
+    void watchProps(const Item& item, std::vector<editor::Prop>& out) const;
+    bool watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
+    void watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
+    void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -305,6 +325,7 @@ private:
         std::string label;     // the undo step's name
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
+    bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
     bool claimEvent(const SDL_Event& e);
     HeldKeys m_heldKeys; // keys held, from their events: input tapes' keys too, which SDL_GetKeyboardState never sees
     void updateFlight(float dt);
@@ -376,6 +397,8 @@ private:
     std::function<void(const glm::mat4&)> m_gizmoSet;
     std::string m_gizmoLabel;
     std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
+    glm::vec2 m_hoverMouse{ -1.0f };       // where the mouse was when m_hovered was looked up
+    int m_hoverAge = 0;                    // frames since
     bool m_wantFreeCam = false;            // KKE_EDITOR_FREECAM=1: turn it on once the game has a camera
     int m_frames = 0;
     mutable std::shared_ptr<GraphViewState> m_graphView;
@@ -385,6 +408,9 @@ private:
     mutable std::shared_ptr<LookViewState> m_lookView;
     mutable std::shared_ptr<WeatherViewState> m_weatherView;
     mutable std::shared_ptr<LightsViewState> m_lightsView;
+    mutable std::shared_ptr<WatchViewState> m_watchView;
+    std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
+    int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
     bool m_tallPanel = false;
     int m_tallFrames = 0;
@@ -397,6 +423,19 @@ private:
     int m_fitSettle = 0;
     bool m_fitDirty = false, m_panelsTabbed = false;
     bool m_newPanelsChecked = false;
+    // outline() once a frame for the UI's many readers (a town has 30,000 models).
+    const std::vector<Item>& frameItems() const;
+    mutable std::vector<Item> m_frameItems;
+    mutable bool m_frameItemsValid = false;
+    struct ModelRows {
+        size_t count = size_t(-1); // ModelModule's instances when they were made
+        int age = 0;               // frames since
+        size_t prefix = 0, size = 0; // where they sit in m_frameItems
+    };
+    mutable ModelRows m_modelRows; // frameItems()' model rows, kept a little while
+    void buildOutline(std::vector<Item>& out, size_t* modelsAt) const; // modelsAt: leave the models out, say where they go
+    void appendModelRows(std::vector<Item>& out) const;
+    std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
     bool m_dockNew[4] = { false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).

@@ -60,7 +60,9 @@ part has a tooltip that says what it is and its shortcut.
 - **Activity bar** (far left) picks the side bar's view:
   - **Scene** shows the scene tree. The root is named after the game,
     with one node per kind: the camera, the look, lights, models,
-    physics bodies, probes and portals, and modules. Rows have
+    physics bodies, probes and portals, effects, particle pools, sounds,
+    scripts and events (see [Effects, sounds, scripts and
+    events](#effects-sounds-scripts-and-events-task-158)), and modules. Rows have
     coloured icons and guide lines. Script-placed models have an eye
     toggle. Right-click a row for its menu; duplicate and delete are
     greyed until phase 3.
@@ -763,6 +765,65 @@ The **Bounce light** view is the light that comes back off things:
 These are live: the game's script (or the player's settings) sets them
 when it starts, except the probes saved with **Save**.
 
+## Effects, sounds, scripts and events (task 158)
+
+Every demo and game opens in the editor (F2, or `KKE_EDITOR=1`), and the
+scene tree shows how it is made, not only its models and lights:
+
+| Group | What a row is | In the scene view |
+|---|---|---|
+| **Effects** | A particle effect playing now, whoever started it: a script's `fx.start`, a demo's own C++, a gun's flash. The row says the effect and who made it ("campfire #1 (ParticlesDemo)"). A row marked "fading" has stopped sending out particles; it stays until its last particle is gone. | A marker: **green** emits until the game stops it, **amber** plays once, **grey** has stopped and is fading out. |
+| **Particle pools** | A pool of particles a module made: what effects play into, and what code sprays smoke and sparks into directly. | Pick it: a box round every particle in the air. |
+| **Sounds** | A sound playing now, by its file ("night_crickets.flac #1"); sounds the engine makes itself (impacts, footsteps) by their kind. | A speaker marker with a ring that grows with how loud it reaches you. |
+| **Scripts** | A Lua file of the game. | |
+| **Events** | A hook event that ran or has a listener ("Think", "Hit", a game's own). | |
+
+What you can do with them:
+
+- **See when an effect starts and ends.** The inspector's State says
+  "emitting, until the game stops it", "playing once: emits 0.4 s more,
+  last particle gone in about 2.1 s" or "stopped: last particle gone in
+  about 1.2 s"; the Timing section has the numbers.
+- **Move** an effect or a sound with the Move tool (W), or type its
+  position. The game may move it again: an effect that follows a torch.
+- **Change an effect** while it plays: each layer (a burst or a stream of
+  one kind of particle) has its kind, burst size, stream rate, speeds,
+  spread, sizes, growth, life, colour, opacity, drag, rise and turbulence.
+  A change applies at once everywhere that effect plays in this game.
+  Not saved: **Copy as YAML** puts the effect with your changes on the
+  clipboard, to paste into the game's effects file
+  ([docs/PARTICLE_EFFECTS.md](PARTICLE_EFFECTS.md)).
+- **Play again** plays the effect once more at the same place (to see its
+  burst again); **Stop** stops it emitting, or stops a sound.
+- **A script** shows what it made (models, lights, bodies, sounds,
+  effects, each in its own group), its time per frame, every event it
+  listens to with the line its function starts on, and its timers (when
+  each fires next). **Open the file** opens it in your text editor; save it
+  and the game reloads it. **Reload** runs it again from its file.
+- **An event** shows what it means, how many times it ran since the start,
+  and every script listening to it, with the line.
+- The sparkle button on the scene toolbar (Scene: Toggle Effect and Sound
+  Markers) hides or shows the markers.
+
+How it finds them: every `kke::ParticleLibrary` and `kke::ParticleEffects`
+lists itself while it lives (`kke/EditorWatch.h`), named after the module
+whose code made it (Application runs each module call inside an
+`editor::watch::OwnerScope`), so a demo's C++ needs no editor code. Sounds
+come from the mixer's voices (`AudioMixer::activeSounds`: each carries its
+`SoundBuffer`, whose `name` is the file `AudioModule::loadSound` read).
+Scripts, hooks, timers and event counts come from `ScriptVM::listing()`.
+Developer builds only; a shipping build has none of it.
+
+### The audit: every demo in the editor
+
+`KKE_EDITOR_DUMP=file[:frame]` writes what the scene tree lists at that
+frame (120 by default) as text: whether the editor is open, the count per
+group, every row, and the first values of each effect, sound, script,
+event and light. `tools/editor/audit_demos.sh [BIN_DIR] [OUT_DIR]` runs
+every demo and game that way with the editor open and writes, per program,
+the dump, a picture of the editor and the log, and a table of them all in
+`report.md` (`KKE_AUDIT_FRAMES`, `KKE_WINDOW`).
+
 ## The inspector (phase 2)
 
 The inspector lists every value of the selection, grouped in sections
@@ -790,6 +851,11 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 | Model | position, turn or rotation, scale, tint, shown; file, size, copy |
 | Physics body | how it moves, centre, half size, velocity, spin, mass (read only) |
 | Probes, portal, module | what each has; module: panel shown, start order, needs |
+| Effect | the effect, who started it, whether it still emits and when its last particle is gone; where it plays, which way, size, amount; every layer's burst, rate, speeds, sizes, life, colour, opacity, drag, rise, turbulence |
+| Particle pool | who made it, particles in the air, room for, GPU-born, how many of each kind |
+| Sound | its file, kind, who played it; where, volume, loops, how far through; loudness now, distance, reach, through walls |
+| Script | its file, loaded, time per frame, what it made; the hooks it listens to and its timers, with their lines |
+| Event | what it means, how often it ran, who listens (script and line) |
 
 The values come from one list of properties per kind
 (`EditorModule::props`, kke/EditorProps.h), with what it means, its unit
@@ -820,6 +886,8 @@ there is something unsaved.
 | Lights on/off, shadows, alone (Lighting > Lights) | on, casts shadows | no (live only; the inspector's edits of a script's lamp are kept) |
 | Bounce light (Lighting > Bounce light) | screen GI and its settings, probes used, visibility, glow, bake, live, instant; portals' leak, place, tint, strength | probes: Save writes `probes/<name>.kkprobes`; the rest live only |
 | Clips (the clip viewer) | notes, trims, bone fixes, joint limits | yes: `editor_animation.json` in the scripts folder, played live at once |
+| Effects playing (the Effects group) | where, which way, size, amount; the effect's layers | no (live only): Copy as YAML gives the effect with your changes, for the game's effects file |
+| Sounds playing (the Sounds group) | where | no (live only) |
 
 A placed model is known by its script and the how-manyth `models.spawn`
 of that script it is (`level.lua#3`). Scripts run the same way every

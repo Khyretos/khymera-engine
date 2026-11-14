@@ -17,6 +17,7 @@
 #include "kke/EditorUi.h"
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
+#include "kke/Profiler.h"
 #include "kke/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
@@ -25,13 +26,14 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cmath>
 #include <cfloat>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace kke {
@@ -145,8 +147,16 @@ AnimViewState& EditorModule::animView() const {
 
 // Every player there is now: the ones games named (kke/LiveWatch.h), then the
 // models scripts placed that have one (anim.*), by instance.
-std::vector<AnimSource> animSources(Application* app) {
-    std::vector<AnimSource> out;
+// Asked by several panels each frame; worked out once per frame (a crowd has
+// tens of thousands of models to look through).
+const std::vector<AnimSource>& animSources(Application* app) {
+    static Application* s_app = nullptr;
+    static int s_frame = -1;
+    static std::vector<AnimSource> s_out;
+    const int frame = ImGui::GetCurrentContext() ? ImGui::GetFrameCount() : -1;
+    if (frame >= 0 && frame == s_frame && app == s_app) return s_out;
+    std::vector<AnimSource>& out = s_out;
+    out.clear();
     std::vector<uint64_t> named;
     for (const watch::Player& w : watch::players()) {
         if (!w.player) continue;
@@ -154,17 +164,42 @@ std::vector<AnimSource> animSources(Application* app) {
         if (w.instance) named.push_back(w.instance);
     }
     if (auto* models = app ? app->getModule<ModelModule>() : nullptr) {
-        for (const auto id : models->instanceIds()) {
-            if (std::find(named.begin(), named.end(), uint64_t(id)) != named.end()) continue;
-            AnimPlayer* p = models->findAnimPlayer(id);
+        // A crowd shares a few models: name, clips and rig once per model.
+        struct PerModel {
+            std::string stem;
+            AnimationSet* clips = nullptr;
+            const ModelData* rig = nullptr;
+        };
+        std::unordered_map<ModelModule::ModelId, PerModel> perModel;
+        // Walking every instance is the cost in a big scene (tens of thousands,
+        // spread over memory): do that twice a second, and in between ask
+        // only the ones that had a player whether they still do.
+        static std::vector<std::pair<ModelModule::InstanceId, AnimPlayer*>> s_animated;
+        static int s_scanned = -1000;
+        if (frame < 0 || app != s_app || frame - s_scanned >= 30 || frame < s_scanned) {
+            s_animated = models->animatedInstances();
+            s_scanned = frame;
+        } else {
+            for (auto& [id, p] : s_animated) p = models->findAnimPlayer(id);
+        }
+        out.reserve(out.size() + s_animated.size());
+        for (const auto& [id, p] : s_animated) {
             if (!p) continue;
-            const std::string path = models->modelPath(models->instanceModel(id));
-            const std::string stem = path.empty() ? std::string("model") : std::filesystem::path(path).stem().string();
+            if (std::find(named.begin(), named.end(), uint64_t(id)) != named.end()) continue;
             const auto model = models->instanceModel(id);
-            out.push_back(AnimSource{ "m:" + std::to_string(id), stem + " #" + std::to_string(id), p, uint64_t(id), models->animationSet(model).get(),
-                                      models->model(model) });
+            auto [it, fresh] = perModel.try_emplace(model);
+            if (fresh) {
+                const std::string path = models->modelPath(model);
+                it->second.stem = path.empty() ? std::string("model") : std::filesystem::path(path).stem().string();
+                it->second.clips = models->animationSet(model).get();
+                it->second.rig = models->model(model);
+            }
+            const std::string num = std::to_string(id);
+            out.push_back(AnimSource{ "m:" + num, it->second.stem + " #" + num, p, uint64_t(id), it->second.clips, it->second.rig });
         }
     }
+    s_app = app;
+    s_frame = frame;
     return out;
 }
 
@@ -235,7 +270,7 @@ void EditorModule::animationPanel() {
         }
     }
     // Every frame, shown or not: the list, the pick, and the events (so the log has them when it is opened).
-    a.sources = animSources(m_app);
+    { KKE_PROFILE_SCOPE("Editor.p.anim.sources"); a.sources = animSources(m_app); }
     // A model picked in the scene that has a player: show it.
     const bool sceneModel = m_hasSelection && m_selected.kind == Item::Kind::Model;
     if (sceneModel && (!a.lastSceneModel || a.lastSceneId != m_selected.id)) {

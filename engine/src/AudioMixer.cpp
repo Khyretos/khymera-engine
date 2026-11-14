@@ -397,6 +397,12 @@ std::vector<ActiveSound> AudioMixer::activeSounds() const {
         a.viaOpening = v.viaActive;
         a.category = v.desc.category;
         a.material = v.desc.material;
+        a.sound = v.desc.sound;
+        a.gain = v.desc.gain;
+        a.loop = v.desc.loop;
+        a.minDistance = v.desc.minDistance;
+        a.maxDistance = v.desc.maxDistance;
+        if (!v.desc.stream && v.desc.sound && v.desc.sound->sampleRate > 0) a.seconds = double(v.cursor) / 65536.0 / double(v.desc.sound->sampleRate);
         if (v.desc.spatial) {
             Spatial s = spatialize(m_listener, heardAt(v), v.desc.minDistance, v.desc.maxDistance);
             a.azimuth = s.azimuth;
@@ -433,7 +439,7 @@ void AudioMixer::mix(float* out, int frames) {
     const glm::vec3 lUp = glm::cross(lRight, lFwd);
     if (useHrtf && m_hrtfBlock.size() < size_t(frames)) m_hrtfBlock.resize(size_t(frames));
     const float invFrames = 1.0f / float(frames);
-    static const SoundBuffer kSilence{ { 0.0f }, 48000 };
+    static const SoundBuffer kSilence{ { 0.0f }, 48000, {} };
     // Buses glide, ducks follow the last block's loudness of what ducks them.
     const float blockSeconds = float(frames) / float(m_sampleRate);
     for (size_t c = 0; c < size_t(SoundCategory::Count); ++c) {

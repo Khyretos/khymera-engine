@@ -853,6 +853,7 @@ SoundHandle AudioModule::loadSound(const std::string& path) {
     auto buf = std::make_shared<SoundBuffer>();
     buf->sampleRate = settings.sampleRate;
     buf->samples.assign(static_cast<float*>(data), static_cast<float*>(data) + frames);
+    buf->name = path; // what the editor's scene tree calls it
     ma_free(data, nullptr);
     return buf;
 }

@@ -1,6 +1,8 @@
 #include "kke/ParticleLibrary.h"
 
 #include "kke/DataFile.h"
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/Log.h"
 
 #include <nlohmann/json.hpp>
@@ -405,6 +407,29 @@ ParticleLibrary::ParticleLibrary(ParticleSim& sim, uint32_t seed) : m_sim(sim), 
     std::string error;
     if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
         log::get("Particles")->error("built-in particle effects: {}", error);
+    if constexpr (dev::kEnabled) editor::watch::addLibrary(this, &m_sim); // the editor's scene tree (kke/EditorWatch.h)
+}
+
+ParticleLibrary::~ParticleLibrary() {
+    if constexpr (dev::kEnabled) editor::watch::removeLibrary(this);
+}
+
+void ParticleLibrary::finish(const Emitter& e, bool stopped) {
+    if constexpr (!dev::kEnabled) return;
+    if (e.chained || !e.effect) return;
+    if (m_finished.size() >= kFinishedKept) m_finished.erase(m_finished.begin());
+    m_finished.push_back({ e.id, e.name, e.spot, e.startedAt, m_clock, m_clock + longestLife(*e.effect), stopped });
+}
+
+float ParticleLibrary::longestLife(const Effect& effect) {
+    float most = 0.0f;
+    for (const Layer& l : effect.layers) most = std::max(most, l.life.max);
+    return most;
+}
+
+ParticleLibrary::Effect* ParticleLibrary::editEffect(const std::string& name) {
+    auto it = m_effects.find(name);
+    return it == m_effects.end() ? nullptr : &it->second;
 }
 
 bool ParticleLibrary::load(const std::filesystem::path& file, std::string* error) {
@@ -508,9 +533,13 @@ bool ParticleLibrary::play(const std::string& name, const Spot& spot) {
     for (const Layer& l : e->layers) ends = std::max(ends, l.delay + (l.rate > 0.0f ? (l.duration > 0.0f ? l.duration : 1.0f) : 0.0f));
     Emitter em;
     em.id = m_nextId++;
+    if (m_nextId == 0) m_nextId = 1;
     em.effect = e;
+    em.name = name;
     em.spot = spot;
     em.endsAt = ends;
+    em.startedAt = m_clock;
+    em.chained = m_chaining;
     m_emitters.push_back(std::move(em));
     update(0.0f); // the bursts with no delay go out now
     return true;
@@ -523,7 +552,9 @@ ParticleLibrary::EmitterId ParticleLibrary::start(const std::string& name, const
     em.id = m_nextId++;
     if (m_nextId == 0) m_nextId = 1;
     em.effect = e;
+    em.name = name;
     em.spot = spot;
+    em.startedAt = m_clock;
     m_emitters.push_back(std::move(em));
     return m_emitters.back().id;
 }
@@ -534,10 +565,15 @@ void ParticleLibrary::move(EmitterId id, const Spot& spot) {
 }
 
 void ParticleLibrary::stop(EmitterId id) {
+    for (const Emitter& e : m_emitters)
+        if (e.id == id) finish(e, true);
     m_emitters.erase(std::remove_if(m_emitters.begin(), m_emitters.end(), [id](const Emitter& e) { return e.id == id; }), m_emitters.end());
 }
 
-void ParticleLibrary::stopAll() { m_emitters.clear(); }
+void ParticleLibrary::stopAll() {
+    for (const Emitter& e : m_emitters) finish(e, true);
+    m_emitters.clear();
+}
 
 float ParticleLibrary::random01() {
     m_rng ^= m_rng << 13;
@@ -610,6 +646,7 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
 }
 
 void ParticleLibrary::update(float dt, const glm::vec3& wind) {
+    m_clock += dt;
     for (Emitter& em : m_emitters) {
         const std::vector<Layer>& layers = em.effect->layers;
         em.owed.resize(layers.size(), 0.0f);
@@ -640,7 +677,12 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
             }
         }
     }
-    m_emitters.erase(std::remove_if(m_emitters.begin(), m_emitters.end(), [](const Emitter& e) { return e.endsAt >= 0.0f && e.age >= e.endsAt; }),
+    m_emitters.erase(std::remove_if(m_emitters.begin(), m_emitters.end(),
+                                    [this](const Emitter& e) {
+                                        const bool done = e.endsAt >= 0.0f && e.age >= e.endsAt;
+                                        if (done) finish(e, false);
+                                        return done;
+                                    }),
                      m_emitters.end());
     m_sim.update(dt, wind);
     if (m_sim.deaths().empty()) return;
@@ -649,7 +691,9 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
     for (size_t i = 0; i < deaths.size() && i < static_cast<size_t>(kMaxDeathsPerUpdate); ++i) {
         const ParticleSim::Death& d = deaths[i];
         if (d.onDeath == 0 || d.onDeath > m_deathNames.size()) continue;
+        m_chaining = true;
         play(m_deathNames[d.onDeath - 1], Spot{ d.position, glm::vec3(0.0f, 1.0f, 0.0f), d.velocity, 1.0f, d.floor });
+        m_chaining = false;
     }
 }
 

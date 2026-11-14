@@ -18,6 +18,7 @@
 #include "CloudNoiseTextures.h"
 #include "CloudPass.h"
 #include "kke/modules/EditorModule.h"
+#include "kke/EditorWatch.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
 #include "RefractionRays.h"
@@ -692,6 +693,8 @@ private:
 
 void Application::safeInvoke(Module* m, const char* stage, const std::function<void()>& fn) {
     if (m_faultedModules.count(m)) return;
+    // What this module makes now (particle pools, effect libraries) is listed under its name in the editor.
+    const editor::watch::OwnerScope owner(dev::kEnabled ? m->name() : nullptr);
     const bool timed = m_bench && !m_benchModuleIndex.empty();
     // Every module call is timed, always: the Performance panel's per-module
     // table and a capture's zones come from this (kke/Profiler.h).
