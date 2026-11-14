@@ -3,7 +3,7 @@ id: animation/hold-a-tool-by-its-grips
 title: Hold a tool by its grips, wrist placed so the palm lands on them
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [132e]
 tags: [hands, grip, jackhammer, breaker, wrist, palm, fingers, clipping, reach, lean, twitch]
@@ -81,3 +81,9 @@ A hand that looks like it is "near" a handle but not holding it: check
 which point the IK places (wrist or palm), whether a rotation goes with
 it, and whether anything closes the fingers. Then check reach: shoulder
 to wrist target against the arm's length.
+
+## Soucouyant result (2026-11-14)
+
+Merged at 098df3ad with the real Synty breaker: both palms sit 2.0 mm onto
+the grips, the fingers close, and the rifle's two-hand hold still works.
+Waiting for Kees's look (showcase/physics/task132e/hands-close.mp4).
