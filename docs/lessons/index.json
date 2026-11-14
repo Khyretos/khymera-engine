@@ -2096,7 +2096,7 @@
    "title": "Systems list themselves so the editor can show every demo",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2139,7 +2139,7 @@
     "showcase/editor/task158/"
    ],
    "path": "editor/systems-list-themselves.md",
-   "words": 354
+   "words": 407
   },
   {
    "id": "effects/carried-flames-follow-their-torch",

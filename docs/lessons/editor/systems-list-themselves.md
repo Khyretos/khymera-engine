@@ -3,7 +3,7 @@ id: editor/systems-list-themselves
 title: Systems list themselves so the editor can show every demo
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [158]
 tags: [editor, scene tree, particles, sounds, scripts, meshes, liquids, demo panel]
@@ -65,3 +65,11 @@ runs every demo and game with the editor open; report.md has a Meshes column.
 The editor can only show what a system can list. Give each system a small way to
 say "here is what I have now" (a registry it joins when made), then the editor
 just reads. Build big lists once per frame and cap them.
+
+## Soucouyant result (2026-11-14)
+
+Round 158-2 merged at 3297eb0c: the Scripts panel is docked, the Crowds tab
+sits beside the Inspector, the lamp markers no longer clutter the view, and
+meshes are listed (water 3, cloth 28, ...). Still 0 meshes in audio, imgui,
+physics, rmlui, synty_demo, character_creator, rollback_fight and sandbox
+(round 158-3).
