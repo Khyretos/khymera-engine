@@ -3,7 +3,7 @@ id: effects/carried-flames-follow-their-torch
 title: A carried flame rides with its torch; a lying piece is held by its long side
 area: effects
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [133j]
 tags: [dungeon, torch, particles, follow, trail, held item, long axis, camera, close-up, mist, shadow rays]
@@ -61,3 +61,11 @@ the software GPU, the log line above).
 
 An effect on something that moves must move with it: give the emitter's particles a share of its motion,
 not only its velocity at birth. And never assume a model stands upright in its file: measure its long side.
+
+## Soucouyant result (2026-11-14)
+
+Merged at ff76c8dd: the puff trail behind the running torch is gone, and
+switching the mist off keeps the shadow rays. Still open (task 133k): on the
+Ornate_01 and _02 torches the held flame floats above or beside the basket
+(the wall torches are fine), and TorchStick_01 is held 0.83 m in front of
+the body, too far.

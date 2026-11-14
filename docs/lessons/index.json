@@ -2088,7 +2088,7 @@
    "title": "A carried flame rides with its torch; a lying piece is held by its long side",
    "area": "effects",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "133j"
@@ -2143,7 +2143,7 @@
     "world/place-by-the-part-that-matters"
    ],
    "path": "effects/carried-flames-follow-their-torch.md",
-   "words": 278
+   "words": 340
   },
   {
    "id": "effects/gpu-sorted-particles-and-trails",
