@@ -135,6 +135,10 @@ jobs:
         run: python3 -W error tools/ci/check_demo_coverage.py
       - name: The MakeHuman cooker writes the pack the engine reads
         run: python3 -W error tools/makehuman/test_cook_human.py
+      - name: Every lesson says what, why and how, and the index is current (task 155)
+        run: python3 -W error tools/ci/check_lessons.py
+      - name: The lessons tool finds, checks and indexes lessons (task 155)
+        run: python3 -W error -m unittest discover -s tools/lessons -p 'test_*.py'
 
   # The editor's IntelliSense, tooltips and Examples page read engine/api/ (docs/API_INDEX.md,
   # docs/EXAMPLES.md): every Lua function described, no drafts, tips short enough,

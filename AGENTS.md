@@ -16,6 +16,7 @@ Read the one that fits before you answer; you rarely need more than one.
 | understand something, or learn ("how does...", "what is...") | [docs/skills/explain-kke](docs/skills/explain-kke/SKILL.md) |
 | test a change, or find out why something doesn't work | [docs/skills/check-and-debug](docs/skills/check-and-debug/SKILL.md) |
 | write C++: a new game module, new Lua functions, engine work | [docs/skills/cpp-module](docs/skills/cpp-module/SKILL.md) |
+| change how something looks, moves, sounds or performs, or learn how Kees wants games to feel | [docs/lessons](docs/lessons/index.md): run `python3 tools/lessons/lessons.py find <words>` first |
 
 Small context window? Load only the skill you need: each works alone.
 Large one? <https://khyretos.github.io/kk-engine/llms-full.txt> is the
@@ -43,6 +44,11 @@ OUT_DIR` writes it locally).
 6. **Match the person.** A child or a beginner gets one small step at a
    time, in plain words, with something they can see change. Someone
    experienced gets the code and the why.
+7. **Look up the lesson first.** Before you tune how something looks,
+   moves or sounds, `python3 tools/lessons/lessons.py find <words>` shows
+   the fixes already made and the settings that worked
+   ([docs/lessons](docs/lessons/index.md)); the `feel/` lessons hold for
+   every game. A fix you make adds or updates its lesson.
 
 ## 3. Where things are
 

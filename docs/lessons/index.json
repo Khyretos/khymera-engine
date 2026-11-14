@@ -1,0 +1,5098 @@
+{
+ "format": "kke-lessons/1",
+ "about": "Kees's fixes and rules for how games should feel and look. Built by tools/lessons/lessons.py index from docs/lessons/<area>/<slug>.md; do not edit.",
+ "areas": {
+  "feel": {
+   "about": "cross-cutting rules for how every game looks, feels and runs",
+   "count": 6
+  },
+  "animation": {
+   "about": "bodies, weight, IK, hands and feet, clips",
+   "count": 8
+  },
+  "camera": {
+   "about": "framing, follow cameras, close-ups",
+   "count": 1
+  },
+  "cloth": {
+   "about": "cloth, capes, sheets, sewing, hair",
+   "count": 8
+  },
+  "controls": {
+   "about": "input layouts, touch buttons, prompts",
+   "count": 3
+  },
+  "destruction": {
+   "about": "breaking, fracture, rubble, tools and guns",
+   "count": 8
+  },
+  "effects": {
+   "about": "mist, water, spray, particles, sky effects",
+   "count": 11
+  },
+  "lighting": {
+   "about": "lights, shadows, night, moods, global illumination",
+   "count": 7
+  },
+  "sound": {
+   "about": "sound events, Kees's library, licences",
+   "count": 3
+  },
+  "world": {
+   "about": "towns, crowds, wildlife, dungeons, procedural places",
+   "count": 10
+  },
+  "assets": {
+   "about": "importing Synty, Unity and Mixamo assets",
+   "count": 4
+  },
+  "editor": {
+   "about": "the editor, its panels, themes and layout",
+   "count": 7
+  },
+  "ui": {
+   "about": "game menus, settings screens, HUD and text",
+   "count": 1
+  },
+  "performance": {
+   "about": "frame budget, profiling, making things cheaper",
+   "count": 11
+  },
+  "physics": {
+   "about": "rigid bodies, fluids, sleeping, determinism",
+   "count": 5
+  },
+  "platforms": {
+   "about": "web, phone, macOS, Windows, VR, OpenGL",
+   "count": 15
+  },
+  "libraries": {
+   "about": "updating third-party libraries and compilers",
+   "count": 21
+  },
+  "network": {
+   "about": "online play, rollback, replays",
+   "count": 3
+  },
+  "testing": {
+   "about": "how to prove a fix: checks, videos, measurements",
+   "count": 16
+  },
+  "process": {
+   "about": "how the work runs: threads, hand-offs, docs",
+   "count": 11
+  }
+ },
+ "kinds": [
+  "direction",
+  "fix",
+  "technique",
+  "method"
+ ],
+ "count": 159,
+ "by_task": {
+  "5": [
+   "libraries/a-float-in-printf-is-a-double"
+  ],
+  "5b": [
+   "libraries/prove-a-warning-fix-changed-nothing"
+  ],
+  "6": [
+   "libraries/a-checker-believes-only-a-test-it-can-see"
+  ],
+  "15b": [
+   "feel/no-dither-by-default"
+  ],
+  "15c": [
+   "process/the-last-one-to-write-wins"
+  ],
+  "15f": [
+   "process/a-callback-that-keeps-a-reference"
+  ],
+  "15k": [
+   "testing/measurement-must-not-include-the-measuring",
+   "testing/speed-videos-show-fps"
+  ],
+  "31b": [
+   "world/city-feels-lived-in"
+  ],
+  "34b": [
+   "process/every-demo-shows-everything",
+   "testing/a-table-stays-true-if-a-script-writes-it"
+  ],
+  "46c": [
+   "assets/test-with-the-target-asset-set",
+   "testing/no-stand-in-poses-in-videos"
+  ],
+  "58": [
+   "process/docs-for-everyone"
+  ],
+  "60": [
+   "process/docs-for-everyone",
+   "process/learn-reimplement-cite"
+  ],
+  "96": [
+   "effects/reactive-means-visible-motion",
+   "testing/a-reactive-effect-needs-proof-it-was-reached"
+  ],
+  "96b": [
+   "effects/mist-reacts-to-actions-and-wind",
+   "effects/reactive-means-visible-motion"
+  ],
+  "96c": [
+   "effects/mist-costs-a-quarter-ms"
+  ],
+  "96d": [
+   "effects/mist-moves-heavy-not-like-water"
+  ],
+  "102": [
+   "libraries/a-language-update-changes-user-scripts",
+   "libraries/a-newer-compiler-is-a-free-review",
+   "libraries/a-number-answers-only-its-question",
+   "libraries/boring-updates-are-the-goal",
+   "libraries/change-little-when-you-cannot-run-it",
+   "libraries/check-a-pinned-tag-exists",
+   "libraries/compare-the-output-not-screenshots",
+   "libraries/list-every-reader-when-a-value-moves",
+   "libraries/look-at-what-you-ship",
+   "libraries/low-risk-is-a-guess",
+   "libraries/run-every-path-that-talks-to-the-library",
+   "libraries/same-name-not-same-thing",
+   "libraries/settings-you-pass-need-checking-too",
+   "libraries/test-the-tool-with-the-tool",
+   "libraries/test-the-translation",
+   "libraries/write-tests-on-the-old-version-first",
+   "testing/a-test-you-never-saw-fail"
+  ],
+  "102g": [
+   "testing/run-the-other-configuration"
+  ],
+  "102h": [
+   "testing/a-local-shortcut-hides-later-steps"
+  ],
+  "104": [
+   "process/check-every-reader-of-a-setting"
+  ],
+  "107": [
+   "platforms/cpu-check-before-any-avx2-code"
+  ],
+  "117": [
+   "libraries/a-newer-compiler-is-a-free-review",
+   "libraries/change-one-thing-at-a-time",
+   "libraries/measure-the-switch-not-the-feature"
+  ],
+  "121": [
+   "animation/foot-locking-and-ik-dead-zones",
+   "animation/real-weight-starts-stops-and-planted-feet",
+   "animation/stance-leg-carries-the-weight",
+   "testing/measure-before-guessing"
+  ],
+  "121b": [
+   "animation/ledge-hang-hands-on-the-edge",
+   "assets/test-with-the-target-asset-set"
+  ],
+  "121c": [
+   "animation/hands-stop-at-surfaces",
+   "animation/ledge-hang-hands-on-the-edge"
+  ],
+  "122b": [
+   "animation/hands-stop-at-surfaces",
+   "animation/human-joint-limits",
+   "animation/stance-leg-carries-the-weight",
+   "feel/no-clipping"
+  ],
+  "124": [
+   "physics/nan-slips-through-range-checks"
+  ],
+  "124b": [
+   "physics/nan-slips-through-range-checks"
+  ],
+  "128": [
+   "editor/rebuild-what-can-change-behind-a-copy"
+  ],
+  "131": [
+   "controls/one-shared-layout",
+   "controls/press-and-hold-clash"
+  ],
+  "131b": [
+   "controls/touch-buttons-from-prompts"
+  ],
+  "131c": [
+   "controls/touch-buttons-from-prompts"
+  ],
+  "132": [
+   "destruction/rubble-goes-quiet",
+   "destruction/tools-are-obvious-and-physical"
+  ],
+  "132b": [
+   "destruction/rubble-goes-quiet"
+  ],
+  "132c": [
+   "destruction/street-holds-60-fps"
+  ],
+  "132d": [
+   "destruction/rubble-goes-quiet",
+   "physics/count-what-the-player-notices"
+  ],
+  "132e": [
+   "animation/hands-stop-at-surfaces"
+  ],
+  "133": [
+   "world/interiors-inside-their-rooms"
+  ],
+  "133b": [
+   "lighting/night-works-together"
+  ],
+  "133c": [
+   "lighting/lamps-fade-with-distance",
+   "testing/measure-before-guessing",
+   "testing/test-a-scripted-action-alone"
+  ],
+  "133d": [
+   "lighting/key-light-is-the-moon-at-night"
+  ],
+  "133e": [
+   "lighting/count-lights-per-pixel"
+  ],
+  "133f": [
+   "lighting/lamps-fade-with-distance"
+  ],
+  "133g": [
+   "performance/when-every-mode-slows-look-at-shared-work"
+  ],
+  "133h": [
+   "feel/no-clipping",
+   "world/place-by-the-part-that-matters"
+  ],
+  "133i": [
+   "lighting/shop-lights-cast-shadows",
+   "world/citizens-never-overlap"
+  ],
+  "134": [
+   "cloth/cape-does-not-twitch",
+   "cloth/cloth-comes-to-rest",
+   "feel/no-clipping",
+   "testing/measure-before-guessing"
+  ],
+  "134b": [
+   "cloth/cape-does-not-twitch"
+  ],
+  "134c": [
+   "cloth/a-cache-costs-to-fill",
+   "cloth/cape-does-not-twitch"
+  ],
+  "135": [
+   "controls/touch-buttons-from-prompts",
+   "platforms/phone-view-check"
+  ],
+  "136": [
+   "process/check-which-build-a-screenshot-came-from"
+  ],
+  "137": [
+   "assets/follow-the-source-engines-rules",
+   "feel/no-clipping"
+  ],
+  "137b": [
+   "assets/follow-the-source-engines-rules"
+  ],
+  "137c": [
+   "camera/close-up-frames-the-visible-part"
+  ],
+  "137d": [
+   "assets/follow-the-source-engines-rules"
+  ],
+  "137e": [
+   "assets/follow-the-source-engines-rules"
+  ],
+  "137f": [
+   "camera/close-up-frames-the-visible-part"
+  ],
+  "138": [
+   "assets/look-up-optional-files-on-their-own"
+  ],
+  "138b": [
+   "process/an-override-says-whose-choice-it-replaces"
+  ],
+  "139": [
+   "platforms/a-windows-only-failure-is-usually-a-real-bug"
+  ],
+  "140": [
+   "effects/water-spray-not-balls"
+  ],
+  "141": [
+   "platforms/a-probe-process-still-writes-to-the-terminal"
+  ],
+  "144": [
+   "destruction/feels-detailed-not-is-detailed",
+   "destruction/real-fracture-where-hit"
+  ],
+  "144b": [
+   "destruction/real-fracture-where-hit"
+  ],
+  "144c": [
+   "destruction/real-fracture-where-hit",
+   "testing/measure-before-guessing"
+  ],
+  "145": [
+   "sound/real-recordings-not-generated",
+   "sound/route-sounds-through-events"
+  ],
+  "145b": [
+   "sound/match-sound-names-by-whole-words",
+   "sound/real-recordings-not-generated"
+  ],
+  "146": [
+   "testing/rule-out-the-cheap-cause-first"
+  ],
+  "147": [
+   "effects/see-through-surfaces-and-screen-passes"
+  ],
+  "147b": [
+   "effects/see-through-surfaces-and-screen-passes"
+  ],
+  "148": [
+   "performance/a-setter-with-the-same-value-costs-nothing"
+  ],
+  "149": [
+   "editor/layout-as-shares"
+  ],
+  "150": [
+   "editor/layout-as-shares"
+  ],
+  "152": [
+   "platforms/cpu-check-before-any-avx2-code"
+  ],
+  "155": [
+   "testing/check-a-format-with-every-reader"
+  ],
+  "156": [
+   "world/city-feels-lived-in"
+  ],
+  "157": [
+   "world/city-feels-lived-in"
+  ],
+  "F06": [
+   "performance/variable-rate-shading"
+  ],
+  "F09": [
+   "performance/virtual-texturing-terrain"
+  ],
+  "F19": [
+   "platforms/2d-lights-shadows-and-editor-formats"
+  ],
+  "F20": [
+   "platforms/openxr-headless-monado",
+   "platforms/vr-eyes-off-screen-and-layers"
+  ],
+  "F30": [
+   "effects/water-that-looks-like-slime"
+  ],
+  "F34": [
+   "destruction/bonds-on-a-rigid-engine"
+  ],
+  "F54": [
+   "network/replays-tape-the-wire"
+  ],
+  "F55": [
+   "network/rollback-on-a-real-connection"
+  ],
+  "F59": [
+   "network/websocket-cross-play"
+  ],
+  "F61": [
+   "performance/texture-streaming-with-shader-feedback"
+  ],
+  "F73": [
+   "world/crowds-from-shared-poses"
+  ],
+  "F76": [
+   "world/terrain-holes-and-control-maps"
+  ],
+  "F85": [
+   "platforms/android-talkback-rtl-flow",
+   "platforms/crash-dumps-world-text-screen-readers"
+  ],
+  "F86": [
+   "lighting/shadow-rays-without-rt-hardware"
+  ],
+  "F87": [
+   "effects/rivers-from-lake-water"
+  ],
+  "F88": [
+   "animation/state-machines-from-data"
+  ],
+  "G11": [
+   "platforms/femfx-in-the-browser"
+  ],
+  "M2": [
+   "feel/game-vision"
+  ],
+  "M3": [
+   "feel/game-vision"
+  ],
+  "P3": [
+   "platforms/vulkan-on-apple-moltenvk"
+  ],
+  "P4": [
+   "platforms/gl-tier-beside-vulkan"
+  ],
+  "P5": [
+   "platforms/web-download-saves-sound",
+   "platforms/web-export-asyncify-and-webgl"
+  ],
+  "PF1": [
+   "feel/performance-first-60-fps",
+   "performance/rank-against-the-budget"
+  ],
+  "PF2": [
+   "physics/add-up-in-the-same-order"
+  ],
+  "PF2b": [
+   "performance/work-out-what-changed"
+  ],
+  "PF2c": [
+   "physics/a-box-is-only-as-good-as-its-fit"
+  ],
+  "PF2d": [
+   "performance/the-cheapest-work-is-unneeded-work"
+  ],
+  "PF3": [
+   "cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test",
+   "performance/threads-may-look-one-thread-decides"
+  ],
+  "PF4": [
+   "performance/find-out-what-runs-first",
+   "testing/measure-before-guessing"
+  ],
+  "PF6b": [
+   "process/a-callback-that-keeps-a-reference"
+  ],
+  "PF10": [
+   "feel/new-technique-is-a-mode",
+   "feel/no-dither-by-default"
+  ],
+  "earlier": [
+   "animation/porting-a-locomotion-system",
+   "assets/probe-before-guessing-asset-conventions",
+   "cloth/a-sleeping-body-is-still-an-obstacle",
+   "cloth/making-cloth-come-to-rest",
+   "cloth/sewing-panels-with-physics",
+   "cloth/why-simulated-hair-looks-bald",
+   "destruction/cut-convex-pieces-with-planes",
+   "destruction/stress-solver-makes-things-fall",
+   "editor/data-driven-picture-blocks",
+   "editor/handles-over-a-running-game",
+   "editor/node-graph-without-a-library",
+   "editor/problems-panel-from-spdlog",
+   "effects/gpu-sorted-particles-and-trails",
+   "effects/living-sky-twinkle-and-cloud-light",
+   "effects/volumetric-clouds-as-a-second-mode",
+   "lighting/instant-gi-cache-the-hits",
+   "performance/find-a-frame-gap-with-the-profiler",
+   "physics/determinism-and-baked-data",
+   "platforms/simd-port-and-store-builds",
+   "process/check-what-exists-before-building",
+   "testing/a-checker-zero-means-nothing",
+   "testing/check-the-docs-against-the-code",
+   "testing/unit-tests-pass-real-game-finds-gaps",
+   "ui/one-list-drives-the-settings-menu",
+   "world/a-living-town-is-a-schedule",
+   "world/a-million-animated-people",
+   "world/nav-links-and-own-blocks",
+   "world/wild-animals-that-read-as-alive"
+  ],
+  "rule": [
+   "cloth/cloth-comes-to-rest",
+   "destruction/feels-detailed-not-is-detailed",
+   "feel/every-effect-is-tunable",
+   "feel/game-vision",
+   "feel/new-technique-is-a-mode",
+   "feel/no-clipping",
+   "feel/performance-first-60-fps",
+   "process/docs-for-everyone",
+   "process/every-demo-shows-everything",
+   "process/learn-reimplement-cite",
+   "process/modular-lego-bricks",
+   "process/move-to-bottom-means-good-enough",
+   "testing/speed-videos-show-fps",
+   "testing/visual-work-needs-kees-look"
+  ],
+  "themes": [
+   "editor/name-colours-by-their-job"
+  ]
+ },
+ "lessons": [
+  {
+   "id": "animation/foot-locking-and-ik-dead-zones",
+   "title": "Locking planted feet in mocap, and a dead zone in IK",
+   "area": "animation",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "121"
+   ],
+   "tags": [
+    "foot lock",
+    "mocap",
+    "ik",
+    "quaternion"
+   ],
+   "what": "Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm.",
+   "why": "Planted feet are the base of weight in animation.",
+   "how": "Detect planted runs, hold the mean point, two-bone IK with a knee pole; replace the 'shortest rotation' dot>0.99999 cut-off with the half-way quaternion.",
+   "source": "thread lesson file lessons/foot-locking-and-ik-dead-zones.md",
+   "path": "animation/foot-locking-and-ik-dead-zones.md",
+   "words": 326
+  },
+  {
+   "id": "animation/hands-stop-at-surfaces",
+   "title": "Hands stop at the surface and grip real edges",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "122b",
+    "132e",
+    "121c"
+   ],
+   "tags": [
+    "hands",
+    "grip",
+    "lantern",
+    "contact",
+    "grab points",
+    "clipping",
+    "jackhammer",
+    "ledge"
+   ],
+   "what": "The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider.",
+   "why": "A hand slotting through an object reads as a bug and breaks the feel of weight and contact.",
+   "how": "The pick goes to the grip (Equipment::handFor, an upright carry frame) instead of the object's middle, a keep-out box stops the hand at the surface, and the grab waits until the hand is within 2.5 cm.",
+   "purpose": "Every grab, carry or tool hold in a game uses grip points; check each new prop's grip close up.",
+   "kees": "The hand is inside of the lantern ... a bounding box cannot go through another bounding box unless specific requirements or rules are applied.",
+   "source": "Kees 2026-11-14 17:31; 132e and 121c are the same rule for the jackhammer and the ledge fingers",
+   "settings": [
+    {
+     "name": "KKE_SKIN_PINS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "pins the Synty skin's hands and feet to the mannequin's ends"
+    },
+    {
+     "name": "grab distance",
+     "default": "2.5 cm",
+     "does": "the grab completes only when the hand is this close to the grip"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122b/"
+   ],
+   "related": [
+    "feel/no-clipping",
+    "animation/human-joint-limits",
+    "animation/ledge-hang-hands-on-the-edge"
+   ],
+   "path": "animation/hands-stop-at-surfaces.md",
+   "words": 137
+  },
+  {
+   "id": "animation/human-joint-limits",
+   "title": "Body parts move with human speed and acceleration limits",
+   "area": "animation",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "122b"
+   ],
+   "tags": [
+    "twitch",
+    "jitter",
+    "balance",
+    "joint limits",
+    "rate limiter",
+    "superpower",
+    "weight"
+   ],
+   "what": "Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception.",
+   "why": "A person balancing does not twitch an arm ten times; twitching is the clearest sign of a fake, weightless body.",
+   "how": "kke/MotionLimits.h PoseRateLimiter limits speed and acceleration per joint on what the procedural layers add to the clip (legs and pelvis are left to the foot lock). TwitchMeter measures drawn motion past the clip's own.",
+   "purpose": "Any game with procedural animation (IK, gestures, balance) keeps these limits on; lift them only for powers.",
+   "kees": "a muscle or a person cannot move within a certain speed ... when you try to balance yourself, you don't twitch your arm 10 times",
+   "source": "Kees 2026-11-14 17:31 (review of the 122 walking tour)",
+   "settings": [
+    {
+     "name": "KKE_BODY_LIMITS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "per-joint speed and acceleration limits on the procedural layers"
+    },
+    {
+     "name": "player.superpower(s)",
+     "range": "Lua",
+     "does": "lifts the limits for a superhuman move"
+    },
+    {
+     "name": "KKE_ANIM_STATS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "logs 'body limits' lines; tools/anim_weight/check_log.py reads them"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122b/"
+   ],
+   "related": [
+    "animation/hands-stop-at-surfaces",
+    "animation/stance-leg-carries-the-weight",
+    "feel/no-clipping"
+   ],
+   "path": "animation/human-joint-limits.md",
+   "words": 91
+  },
+  {
+   "id": "animation/ledge-hang-hands-on-the-edge",
+   "title": "Ledge hang: hands on the edge, not in the corner",
+   "area": "animation",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "121b",
+    "121c"
+   ],
+   "tags": [
+    "ledge",
+    "hang",
+    "hands",
+    "pops",
+    "ik",
+    "mixamo",
+    "camera",
+    "clipping"
+   ],
+   "what": "On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops.",
+   "why": "Kees hates clipping and wants weight in animations; a hang is a close-up moment where both show.",
+   "how": "Hands on the edge at the grip spot (handsOnEdge), grips ease in from the clip hand, no IK pops on stairs and shimmies, the drawn body follows the capsule over steps, and a hang camera that shows the character.",
+   "purpose": "Climbing and hanging in a game use the same grip-on-edge rule; test with the real clip set.",
+   "source": "121's PC run 2026-11-14 14:23; merged at 2fdc10a1",
+   "settings": [
+    {
+     "name": "FootPlacer swingClearance",
+     "default": "0.06 m",
+     "does": "foot clearance while swinging (stops the stairs-down knee flip)"
+    },
+    {
+     "name": "FootPlacer minReach",
+     "default": "0.5",
+     "does": "least reach before a foot target is used"
+    },
+    {
+     "name": "teleport threshold",
+     "default": "0.75 m a frame",
+     "does": "a bigger jump counts as a teleport, not a pop"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task121b/"
+   ],
+   "related": [
+    "assets/test-with-the-target-asset-set",
+    "animation/hands-stop-at-surfaces"
+   ],
+   "path": "animation/ledge-hang-hands-on-the-edge.md",
+   "words": 122
+  },
+  {
+   "id": "animation/porting-a-locomotion-system",
+   "title": "Porting a locomotion system from another engine (ALS mantle)",
+   "area": "animation",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "als",
+    "mantle",
+    "licence",
+    "locomotion"
+   ],
+   "what": "ALS-Community's code is MIT but its content is Epic marketplace content.",
+   "why": "Porting content would break the licence.",
+   "how": "Split code from content first and port only the code; see the body.",
+   "source": "thread lesson file als/lesson.md",
+   "path": "animation/porting-a-locomotion-system.md",
+   "words": 525
+  },
+  {
+   "id": "animation/real-weight-starts-stops-and-planted-feet",
+   "title": "Animations get weight: no pops, planted feet, a turn order",
+   "area": "animation",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "121"
+   ],
+   "tags": [
+    "weight",
+    "inertialization",
+    "pops",
+    "foot lock",
+    "stairs",
+    "turn order",
+    "settle"
+   ],
+   "what": "Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded.",
+   "why": "Weight is the top animation priority; pops and slides make any character look cheap.",
+   "how": "A pose pop detector first, then inertialization between clips, foot locking, a head-chest-hips turn order, settling, a swing-foot rise limit with look-ahead, and a ground-speed clamp on stairs.",
+   "purpose": "Keep these on in every game with characters; turn one off only to compare.",
+   "kees": "The hanging finally looks a lot better ... the toes, you can see that they are bent and it's not clipping",
+   "source": "Kees 2026-11-13 (animations feel weightless); OK 2026-11-14 17:20",
+   "settings": [
+    {
+     "name": "KKE_ANIM_WEIGHT",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 turns every 121 fix off (for before videos)"
+    },
+    {
+     "name": "KKE_INERTIA / KKE_FOOT_LOCK / KKE_TURN_ORDER / KKE_SETTLE / KKE_ANIM_FIXES",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "each fix on its own"
+    },
+    {
+     "name": "KKE_POSE_POPS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "logs every pose pop, split into 'in the clip' and 'made after'"
+    },
+    {
+     "name": "anim.inertialize",
+     "range": "Lua",
+     "does": "inertialized blend for a game's own clip switches"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task121/"
+   ],
+   "related": [
+    "animation/stance-leg-carries-the-weight",
+    "animation/ledge-hang-hands-on-the-edge"
+   ],
+   "path": "animation/real-weight-starts-stops-and-planted-feet.md",
+   "words": 128
+  },
+  {
+   "id": "animation/stance-leg-carries-the-weight",
+   "title": "The stance leg carries the weight and stays planted",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "122b",
+    "121"
+   ],
+   "tags": [
+    "foot slide",
+    "stance",
+    "stride",
+    "playback rate",
+    "weight",
+    "planted feet"
+   ],
+   "what": "Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it.",
+   "why": "Sliding feet are the main reason animations feel weightless, which Kees named as the animation priority.",
+   "how": "The UAL walk stride is 0.98 m/s but the controller walked at 1.6 m/s: match the clip's playback rate to the ground speed, lock the ball of the foot, transfer the weight and push the body from the stance foot.",
+   "purpose": "Every walking character matches clip speed to ground speed; never let the controller outrun the clip.",
+   "source": "Kees 2026-11-14 17:31 (body limits rule)",
+   "settings": [
+    {
+     "name": "KKE_STRIDE_MATCH",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "plays the walk clip at the rate that matches the ground speed"
+    },
+    {
+     "name": "KKE_STANCE_PUSH",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "pushes the body from the planted stance foot"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122b/"
+   ],
+   "related": [
+    "animation/real-weight-starts-stops-and-planted-feet",
+    "animation/human-joint-limits"
+   ],
+   "path": "animation/stance-leg-carries-the-weight.md",
+   "words": 32
+  },
+  {
+   "id": "animation/state-machines-from-data",
+   "title": "State machines from data, and HFSM2 next to them",
+   "area": "animation",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-07",
+   "tasks": [
+    "F88"
+   ],
+   "tags": [
+    "state machines",
+    "hfsm2",
+    "animation",
+    "ai"
+   ],
+   "what": "Data-driven state machines for designers, HFSM2 for code.",
+   "why": "Pick the runtime by who has to change the machine.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/state-machines-data-driven-and-hfsm2.md",
+   "path": "animation/state-machines-from-data.md",
+   "words": 683
+  },
+  {
+   "id": "assets/follow-the-source-engines-rules",
+   "title": "Draw imported assets by the source engine's rules",
+   "area": "assets",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "137",
+    "137b",
+    "137d",
+    "137e"
+   ],
+   "tags": [
+    "unity",
+    "import",
+    "alpha",
+    "materials",
+    "skeleton",
+    "binds",
+    "animals",
+    "missing faces"
+   ],
+   "what": "Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules.",
+   "why": "The same files looked fine in Unity and broken here; Kees judges by the look, not by our excuses.",
+   "how": "Copy the source engine's rules, not just its data: Unity ignores a texture's alpha on Opaque materials, finds materials by a fixed search, keeps the mesh's own binds when another file's clips drive it, and only takes the channels the clips key.",
+   "purpose": "When importing from another engine's store, read its rules first, then the files.",
+   "kees": "several animals, like the giraffe, the elephant, that have missing faces ... a tiger with the wrong texture applied",
+   "source": "Kees 2026-11-13 12:35 (look check, screenshot)",
+   "proof": [
+    "showcase/rendering/task137/",
+    "showcase/3d-gameplay/task137e/"
+   ],
+   "related": [
+    "assets/probe-before-guessing-asset-conventions",
+    "camera/close-up-frames-the-visible-part"
+   ],
+   "path": "assets/follow-the-source-engines-rules.md",
+   "words": 177
+  },
+  {
+   "id": "assets/look-up-optional-files-on-their-own",
+   "title": "Look up optional files on their own, across every folder",
+   "area": "assets",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "138"
+   ],
+   "tags": [
+    "asset search",
+    "folders",
+    "ual2",
+    "mixamo"
+   ],
+   "what": "A search returned the first folder that exists; later lookups of single files inherited it even when the file was elsewhere.",
+   "why": "Assets went missing from the play folder.",
+   "how": "Search each optional file across every candidate; keep the cheap early stop for callers that only need the folder.",
+   "source": "job sheet TEST-138.md",
+   "path": "assets/look-up-optional-files-on-their-own.md",
+   "words": 108
+  },
+  {
+   "id": "assets/probe-before-guessing-asset-conventions",
+   "title": "Probe the real asset before guessing its convention",
+   "area": "assets",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "synty",
+    "trees",
+    "materials",
+    "atlas"
+   ],
+   "what": "Synty trees rendered as stacked atlas boxes because the material convention was guessed.",
+   "why": "Guessed conventions break whole packs.",
+   "how": "Print what the asset really holds (materials, UVs, names) before writing the rule.",
+   "source": "thread lesson file lessons/probe-before-guessing-asset-conventions.md",
+   "path": "assets/probe-before-guessing-asset-conventions.md",
+   "words": 261
+  },
+  {
+   "id": "assets/test-with-the-target-asset-set",
+   "title": "Test with the same assets as the target machine",
+   "area": "assets",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "121b",
+    "46c"
+   ],
+   "tags": [
+    "assets",
+    "mixamo",
+    "cloud",
+    "pc",
+    "reproduce",
+    "clips"
+   ],
+   "what": "The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip.",
+   "why": "A fix measured on a different asset set measures a different game.",
+   "how": "Rebuild the PC's exact clip set in the cloud (same files, same names) before measuring; then each fix could be measured (379 -> 26 -> 1).",
+   "purpose": "Before tuning a game's look or motion, check that the asset set matches the machine that will judge it.",
+   "source": "job sheet TEST-121b",
+   "related": [
+    "animation/ledge-hang-hands-on-the-edge",
+    "testing/no-stand-in-poses-in-videos"
+   ],
+   "path": "assets/test-with-the-target-asset-set.md",
+   "words": 50
+  },
+  {
+   "id": "camera/close-up-frames-the-visible-part",
+   "title": "A close-up frames the face in the part of the view you can see",
+   "area": "camera",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "137c",
+    "137f"
+   ],
+   "tags": [
+    "camera",
+    "close-up",
+    "framing",
+    "panel",
+    "follow camera",
+    "rmlui"
+   ],
+   "what": "The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel.",
+   "why": "A close-up that misses the face, or puts it behind a panel, is useless for a look check or a game.",
+   "how": "Put the framing in the follow itself, measure the animal in the drawn pose, aim along where the snout points, and frame only the part of the view the panel leaves (lay the UI out first, then read its size).",
+   "purpose": "Any inspect or photo camera in a game frames against the visible view and the drawn pose.",
+   "source": "137c rounds and 137f, 2026-11-13/14",
+   "proof": [
+    "showcase/3d-gameplay/task137f/"
+   ],
+   "related": [
+    "assets/follow-the-source-engines-rules"
+   ],
+   "path": "camera/close-up-frames-the-visible-part.md",
+   "words": 135
+  },
+  {
+   "id": "cloth/a-cache-costs-to-fill",
+   "title": "Measure what a cache costs to fill before trusting what it saves",
+   "area": "cloth",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "134c"
+   ],
+   "tags": [
+    "cloth",
+    "cache",
+    "sub-steps",
+    "bed"
+   ],
+   "what": "One search per update for all six sub-steps gave the same cloth but made the bed slower.",
+   "why": "While everything falls, the list must cover a whole update.",
+   "how": "Measure the fill cost; see the body.",
+   "source": "thread lesson file cloth134c/lesson.md",
+   "path": "cloth/a-cache-costs-to-fill.md",
+   "words": 165
+  },
+  {
+   "id": "cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test",
+   "title": "A cheaper setting is only as safe as the worst thing you tested",
+   "area": "cloth",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "PF3"
+   ],
+   "tags": [
+    "cloth",
+    "performance",
+    "bed",
+    "sub-steps"
+   ],
+   "what": "Three passes while still instead of six looked safe until a throw landed.",
+   "why": "A setting tuned on the calm case breaks on the hard one.",
+   "how": "Test the worst case before shipping a cheaper setting; see the body.",
+   "source": "thread lesson file perf/pf3/lesson-r2.md",
+   "path": "cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md",
+   "words": 482
+  },
+  {
+   "id": "cloth/a-sleeping-body-is-still-an-obstacle",
+   "title": "A sleeping body is still an obstacle",
+   "area": "cloth",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-07",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "hair",
+    "cloth",
+    "sleep",
+    "collision"
+   ],
+   "what": "Hair rested on a sheet for 2.5 s, then fell through once the sheet slept.",
+   "why": "Sleeping must never switch collision off.",
+   "how": "Count sleeping cloth when deciding what is near; see the body.",
+   "source": "thread lesson file clothes/lesson.md",
+   "path": "cloth/a-sleeping-body-is-still-an-obstacle.md",
+   "words": 140
+  },
+  {
+   "id": "cloth/cape-does-not-twitch",
+   "title": "The cape does not twitch when sub-steps switch on",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "134",
+    "134b",
+    "134c"
+   ],
+   "tags": [
+    "cape",
+    "twitch",
+    "sub-steps",
+    "skinning",
+    "jolt",
+    "cloth",
+    "fail-safe"
+   ],
+   "what": "The cape twitched at random moments, table cloths bubbled at the edges, bed sheets left a gap between layers.",
+   "why": "A twitching cape is the most visible cloth bug in a game.",
+   "how": "With sub-steps on, Jolt interpolated skinned targets over one collision step, so the whole frame's body motion hit the first sixth. Skin per collision step (ClothSystem::skinBetween). 134b added a fail-safe that puts crossed vertices back to the last state with nothing crossed.",
+   "purpose": "Characters with capes or loose clothes keep skinBetween and the fail-safe on.",
+   "kees": "The cape twitches often ... it looks well, but it's not good enough",
+   "source": "Kees 2026-11-13 12:35",
+   "settings": [
+    {
+     "name": "KKE_CLOTH_SHELL",
+     "range": "0 or 1",
+     "does": "draw sheets as slabs"
+    },
+    {
+     "name": "KKE_CLOTH_LIFT_HOLD",
+     "range": "0 or 1",
+     "does": "hold the drawn lift while calm"
+    }
+   ],
+   "proof": [
+    "showcase/physics/134c-Cape-after.mp4"
+   ],
+   "related": [
+    "cloth/cloth-comes-to-rest",
+    "testing/measure-before-guessing"
+   ],
+   "path": "cloth/cape-does-not-twitch.md",
+   "words": 141
+  },
+  {
+   "id": "cloth/cloth-comes-to-rest",
+   "title": "Cloth must settle calmly: a tiny gap beats endless struggling",
+   "area": "cloth",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-07",
+   "tasks": [
+    "rule",
+    "134"
+   ],
+   "tags": [
+    "cloth",
+    "settle",
+    "sleep",
+    "contact",
+    "gap",
+    "rest band",
+    "jitter"
+   ],
+   "what": "Contact must not keep rejecting and struggling. As in real life things never quite touch: a tiny gap is fine. Cloth must come to rest under gravity and weight.",
+   "why": "Cloth that never stops moving looks broken even when nothing passes through anything.",
+   "how": "A rest tolerance band and damped relative motion instead of re-pushing every step; judge a fix by 'does it come to rest'. Anything that wakes bodies every frame (a kinematic move to the same pose, a wind change) blocks sleep: check wake sources first.",
+   "purpose": "Judge every cloth in a game by whether it settles; prefer a small gap over clipping.",
+   "source": "Kees 2026-11-07 22:00 (cloth_demo on monitor 1)",
+   "settings": [
+    {
+     "name": "kRestBand",
+     "default": "0.8 thickness",
+     "does": "rest tolerance (0.5 broke stacked sheets: 900 crossings)"
+    },
+    {
+     "name": "kWindWake",
+     "default": "0.25 m/s",
+     "does": "a sleeping cloth wakes only if the wind on it changed this much"
+    }
+   ],
+   "related": [
+    "feel/no-clipping",
+    "cloth/cape-does-not-twitch"
+   ],
+   "path": "cloth/cloth-comes-to-rest.md",
+   "words": 125
+  },
+  {
+   "id": "cloth/making-cloth-come-to-rest",
+   "title": "Making simulated cloth come to rest (the steps)",
+   "area": "cloth",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "cloth",
+    "sleep",
+    "rest",
+    "jolt"
+   ],
+   "what": "The steps that made Jolt XPBD cloth plus our self-collision settle.",
+   "why": "Cloth that never stops looks broken.",
+   "how": "Each step in the body is backed by a test.",
+   "source": "thread lesson file clothes/lesson-cloth-rest.md",
+   "path": "cloth/making-cloth-come-to-rest.md",
+   "words": 543
+  },
+  {
+   "id": "cloth/sewing-panels-with-physics",
+   "title": "Sewing cloth panels with a physics engine",
+   "area": "cloth",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-07",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "cloth",
+    "sewing",
+    "seams",
+    "garments"
+   ],
+   "what": "Two flat panels pulled together along seams round a body.",
+   "why": "Garments are made this way.",
+   "how": "Each stitch is a stiff edge constraint whose rest length shrinks from the current gap; see the body.",
+   "source": "thread lesson file clothes/lesson-sewing.md",
+   "path": "cloth/sewing-panels-with-physics.md",
+   "words": 178
+  },
+  {
+   "id": "cloth/why-simulated-hair-looks-bald",
+   "title": "Why simulated hair looks bald, and three cheap fixes",
+   "area": "cloth",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "hair",
+    "strands",
+    "density"
+   ],
+   "what": "Hair looks bald when too few hairs are drawn, not when the physics is wrong.",
+   "why": "Kees saw almost bald hair types.",
+   "how": "Count drawn hairs per area; see the body.",
+   "source": "thread lesson file hair/phase1/lesson.md",
+   "path": "cloth/why-simulated-hair-looks-bald.md",
+   "words": 267
+  },
+  {
+   "id": "controls/one-shared-layout",
+   "title": "Every demo uses the same third-person controls, shown on screen",
+   "area": "controls",
+   "kind": "direction",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "131"
+   ],
+   "tags": [
+    "controls",
+    "gamepad",
+    "keyboard",
+    "prompts",
+    "sprint",
+    "shoot",
+    "input"
+   ],
+   "what": "All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed.",
+   "why": "Kees could not find how to set off the grenade, the C4 or the jackhammer; controls must be intuitive and visible.",
+   "how": "kke/DemoControls.h + DemoControlsModule (added after InputModule); a controls report per demo fails on clashes or unbound basics.",
+   "purpose": "Start every game from the shared layout; add actions to its slots instead of inventing keys.",
+   "kees": "the controls aren't intuitive ... just walking with a joystick, camera manipulation with the other joystick, sprinting by holding the thumbstick, and with shift ... you should be able to click to shoot, not let it shoot automatically",
+   "source": "Kees 2026-11-13 12:35",
+   "settings": [
+    {
+     "name": "KKE_CONTROLS_REPORT",
+     "does": "writes the demo's controls report (used by tools/ci/check_demo_controls.sh)"
+    },
+    {
+     "name": "bar key H",
+     "does": "shows or hides the prompt bar (off with touch prompts)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task131b/",
+    "showcase/editor/task131c/"
+   ],
+   "related": [
+    "controls/press-and-hold-clash",
+    "controls/touch-buttons-from-prompts"
+   ],
+   "path": "controls/one-shared-layout.md",
+   "words": 82
+  },
+  {
+   "id": "controls/press-and-hold-clash",
+   "title": "A press and a hold on one button clash",
+   "area": "controls",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "131"
+   ],
+   "tags": [
+    "controls",
+    "hold",
+    "tap",
+    "press",
+    "modifier",
+    "shift",
+    "clash"
+   ],
+   "what": "The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts.",
+   "why": "Hidden double actions make controls feel random.",
+   "how": "Put a hold on a button only if its other job is a tap (fires on a quick release), and make the clash check treat press + hold as a clash. Same family: a modifier another action holds on its own (Shift for sprint) turns every plain key into its chord.",
+   "purpose": "When adding a hold action in a game, make the other action on that button a tap.",
+   "source": "job sheet TEST-131",
+   "related": [
+    "controls/one-shared-layout"
+   ],
+   "path": "controls/press-and-hold-clash.md",
+   "words": 28
+  },
+  {
+   "id": "controls/touch-buttons-from-prompts",
+   "title": "Touch buttons come from the prompts and say what they do",
+   "area": "controls",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "131b",
+    "131c",
+    "135"
+   ],
+   "tags": [
+    "touch",
+    "phone",
+    "buttons",
+    "prompts",
+    "labels",
+    "android"
+   ],
+   "what": "On the phone every demo showed every button a game could use, and the labels were generic (\"Next scene\" on a shadows button).",
+   "why": "A phone screen has no room for buttons that do nothing; a wrong label is a broken control.",
+   "how": "Derive the on-screen buttons from what the screen already tells the player (the prompts), let the prompts decide their words too, and change words in place so a finger on the stick is never let go.",
+   "purpose": "A game's touch layout is generated from its prompts, never hand-placed.",
+   "source": "Kees's phone check; 131b and 131c job sheets",
+   "proof": [
+    "showcase/editor/task131b/",
+    "showcase/editor/task131c/"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "platforms/phone-view-check"
+   ],
+   "path": "controls/touch-buttons-from-prompts.md",
+   "words": 66
+  },
+  {
+   "id": "destruction/bonds-on-a-rigid-engine",
+   "title": "Breakable objects as pieces held by bonds",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F34"
+   ],
+   "tags": [
+    "breakables",
+    "bonds",
+    "fracture",
+    "rigid bodies"
+   ],
+   "what": "Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine.",
+   "why": "The base every later destruction task builds on.",
+   "how": "See the body (kke/RigidFracture.h, kke/RigidBreakables.h).",
+   "source": "thread lesson file lessons/breakables-bonds-on-a-rigid-engine.md",
+   "path": "destruction/bonds-on-a-rigid-engine.md",
+   "words": 407
+  },
+  {
+   "id": "destruction/cut-convex-pieces-with-planes",
+   "title": "Cut a convex piece with planes, not voxels",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "fracture",
+    "voronoi",
+    "clipping",
+    "performance"
+   ],
+   "what": "Voxel cutting cost about 25 ms a piece and made crumbs 30% too big.",
+   "why": "Cheaper and more exact pieces.",
+   "how": "A Voronoi cell is convex: clip it with planes; see the body.",
+   "source": "thread lesson file destruction/lesson4.md",
+   "path": "destruction/cut-convex-pieces-with-planes.md",
+   "words": 194
+  },
+  {
+   "id": "destruction/feels-detailed-not-is-detailed",
+   "title": "Destruction should feel detailed, not be detailed",
+   "area": "destruction",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-14",
+   "tasks": [
+    "rule",
+    "144"
+   ],
+   "tags": [
+    "destruction",
+    "particles",
+    "debris",
+    "pieces",
+    "performance",
+    "look",
+    "parameter"
+   ],
+   "what": "Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look.",
+   "why": "Past a certain point extra pieces add nothing a player notices but cost frames; performance is key.",
+   "how": "Real fracture cuts only where hit and caps pieces per hit; dust, chips and sparks are particles; rubble settles and sleeps fast.",
+   "purpose": "When a game breaks things, spend the budget on what is seen up close and fake the rest with particles.",
+   "kees": "It does not need to look detailed, it just needs to feel detailed ... something like a parameter that could be adjusted to have a fine point between performance and look.",
+   "source": "Kees 2026-11-14 17:20",
+   "settings": [
+    {
+     "name": "RigidBreakables::Options::fracture.piecesPerHit",
+     "default": "40",
+     "does": "the most new pieces one hit may cut (cap)"
+    },
+    {
+     "name": "street maxDebris",
+     "default": "200",
+     "does": "loose pieces kept awake in the jackhammer street before old ones rest"
+    }
+   ],
+   "related": [
+    "destruction/real-fracture-where-hit",
+    "destruction/rubble-goes-quiet",
+    "feel/performance-first-60-fps"
+   ],
+   "path": "destruction/feels-detailed-not-is-detailed.md",
+   "words": 35
+  },
+  {
+   "id": "destruction/real-fracture-where-hit",
+   "title": "Walls break where they are hit (real-time fracture)",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "144",
+    "144b",
+    "144c"
+   ],
+   "tags": [
+    "fracture",
+    "voronoi",
+    "cracks",
+    "impact",
+    "material",
+    "crater",
+    "papers"
+   ],
+   "what": "Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material.",
+   "why": "Pre-cut pieces look the same every time; impact-shaped cracks sell the hit.",
+   "how": "Impact fracture after Mueller et al. 2013 (fracture patterns, volumetric approximate convex decomposition) and Hahn and Wojtan 2016 (fast boundary-element estimates): shards, splinters or web patterns clipped into the hit piece, a Hertz contact estimate, a crater; the weight solver stays on the root chunks so cutting adds no solver cost.",
+   "purpose": "Turn fracture on for hero objects; keep voxel pieces for heavy frame buildings.",
+   "kees": "looks very good",
+   "source": "Kees 2026-11-13 17:50 (papers); OK 2026-11-14 17:20",
+   "settings": [
+    {
+     "name": "RigidBreakables::Options::fracture",
+     "default": "off in the engine, on in the destruction demo",
+     "does": "real fracture on hits"
+    },
+    {
+     "name": "KKE_DESTRUCT_FRACTURE",
+     "range": "0 or 1",
+     "does": "0 = old pieces + voxel cut (before videos)"
+    },
+    {
+     "name": "piecesPerHit",
+     "default": "40",
+     "does": "cap on pieces cut by one hit"
+    },
+    {
+     "name": "KKE_DESTRUCT_SWING",
+     "range": "m/s[@frame]",
+     "does": "crane ball swing for the clip; 7+ m/s cuts"
+    }
+   ],
+   "proof": [
+    "showcase/physics/task144/",
+    "showcase/physics/task144c/"
+   ],
+   "sources": [
+    "Mueller",
+    "Chentanez",
+    "Kim 2013",
+    "Real Time Dynamic Fracture with Volumetric Approximate Convex Decompositions (SIGGRAPH)",
+    "Hahn",
+    "Wojtan 2016",
+    "Fast Approximations for Boundary Element Based Brittle Fracture Simulation (SIGGRAPH)"
+   ],
+   "related": [
+    "destruction/feels-detailed-not-is-detailed",
+    "destruction/street-holds-60-fps"
+   ],
+   "path": "destruction/real-fracture-where-hit.md",
+   "words": 139
+  },
+  {
+   "id": "destruction/rubble-goes-quiet",
+   "title": "Rubble settles and goes quiet within seconds",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "132",
+    "132b",
+    "132d"
+   ],
+   "tags": [
+    "rubble",
+    "sleep",
+    "settling",
+    "sounds",
+    "implosion",
+    "physics"
+   ],
+   "what": "After the implosion about 370 rubble bodies stayed awake and made 20 to 60 loud contacts a second for 83 s (2840 impact sounds in two idle minutes).",
+   "why": "Jittering, clattering rubble that never rests sounds and looks wrong and costs frames.",
+   "how": "RigidBreakables settling: after a short wait the whole pile sleeps at once; pieces still moving stay awake, calming damping eases the heap down, and a cap ends the wait.",
+   "purpose": "Use these defaults for any breakable heap in a game; count what the player hears, not internal events.",
+   "source": "132 and 132b PC runs 2026-11-13; docs/BREAKABLES.md 'Coming to rest'",
+   "settings": [
+    {
+     "name": "settleAfter",
+     "default": "2 s",
+     "does": "wait before the pile may sleep"
+    },
+    {
+     "name": "settleSpeed",
+     "default": "0.15 m/s",
+     "does": "below this a piece counts as still"
+    },
+    {
+     "name": "settleFlying",
+     "default": "0.75 m/s",
+     "does": "above this a piece is a mover and stays awake"
+    },
+    {
+     "name": "settleCalm / settleDamping",
+     "default": "0.5 s / 8 per s",
+     "does": "calming damping after the heap is down"
+    },
+    {
+     "name": "settleMax",
+     "default": "2 s after heap down",
+     "does": "the most the wait may run"
+    }
+   ],
+   "proof": [
+    "showcase/physics/task132b/"
+   ],
+   "related": [
+    "destruction/street-holds-60-fps",
+    "physics/count-what-the-player-notices"
+   ],
+   "path": "destruction/rubble-goes-quiet.md",
+   "words": 129
+  },
+  {
+   "id": "destruction/street-holds-60-fps",
+   "title": "Jackhammer street holds 60 fps with many loose pieces",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "132c"
+   ],
+   "tags": [
+    "jackhammer",
+    "street",
+    "performance",
+    "debris",
+    "bonds",
+    "anchor",
+    "soil"
+   ],
+   "what": "The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box.",
+   "why": "60 fps is the floor; a destruction scene that drops below it fails the budget.",
+   "how": "The cause was one blow on the soil (the single anchored piece) cutting the bonds of the whole road: 113 held pieces fell as one body. Soil toughness 0, no lift-out of anchor chunks; loose bits go kinematic when still; a push cap on loose bits; debris limit; only dirty mesh lists are sent.",
+   "purpose": "Never let one tool hit cut an anchor; profile by the worst frame, not the average.",
+   "source": "132b PC run 2026-11-14 01:29; merged at 91bc9ebf",
+   "settings": [
+    {
+     "name": "RigidBreakables restAfter / thaw / removeBelow",
+     "does": "loose bits go kinematic 'still' and wake on a hit"
+    },
+    {
+     "name": "chisel push cap",
+     "default": "3 m/s",
+     "does": "the most the breaker pushes a loose bit"
+    },
+    {
+     "name": "street maxDebris",
+     "default": "200",
+     "does": "loose pieces kept"
+    },
+    {
+     "name": "stressIterations",
+     "default": "16",
+     "does": "weight solver iterations in the street"
+    }
+   ],
+   "proof": [
+    "showcase/physics/task132c/"
+   ],
+   "related": [
+    "destruction/rubble-goes-quiet",
+    "destruction/feels-detailed-not-is-detailed"
+   ],
+   "path": "destruction/street-holds-60-fps.md",
+   "words": 83
+  },
+  {
+   "id": "destruction/stress-solver-makes-things-fall",
+   "title": "Make things fall when what holds them goes (stress solver)",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "stress",
+    "supports",
+    "buildings",
+    "collapse"
+   ],
+   "what": "A flood fill lets a slab hang off one thin sliver forever.",
+   "why": "Buildings fail when the joints left cannot carry the weight.",
+   "how": "A stress solver over the bonds; see the body.",
+   "source": "thread lesson file destruction/lesson.md",
+   "path": "destruction/stress-solver-makes-things-fall.md",
+   "words": 524
+  },
+  {
+   "id": "destruction/tools-are-obvious-and-physical",
+   "title": "Destruction tools are obvious and physical: real guns, bullets, prompts",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "132"
+   ],
+   "tags": [
+    "destruction",
+    "guns",
+    "bullets",
+    "grenade",
+    "c4",
+    "jackhammer",
+    "prompts",
+    "decals"
+   ],
+   "what": "Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke.",
+   "why": "A tool the player cannot figure out, or a stone that looks breakable and is not, feels broken.",
+   "how": "Tools held as Synty models (BattleRoyale guns, POLYGON_Construction breaker), one click per shot, visible bullets with ricochet, a hitscan toggle, thrown sticky C4 and an impact grenade with prompts, and debris made visible to rays so every stone can be hit.",
+   "purpose": "Every tool in a game shows how to use it on screen and uses a real model the character holds.",
+   "kees": "destruction is not very intuitive ... I do not know how to set it off ... we have so many gun models ... I would like physical bullets",
+   "source": "Kees 2026-11-13 12:35",
+   "settings": [
+    {
+     "name": "KKE_DESTRUCT_HITSCAN",
+     "range": "0 or 1",
+     "does": "instant hits instead of bullets in flight"
+    }
+   ],
+   "proof": [
+    "showcase/physics/task132/"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "destruction/rubble-goes-quiet"
+   ],
+   "path": "destruction/tools-are-obvious-and-physical.md",
+   "words": 71
+  },
+  {
+   "id": "editor/data-driven-picture-blocks",
+   "title": "Data-driven picture blocks, and stale objects after a killed build",
+   "area": "editor",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "visual scripting",
+    "blocks",
+    "build"
+   ],
+   "what": "Visual scripting blocks described by data; a killed build left stale objects.",
+   "why": "Kids and beginners script with blocks.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
+   "path": "editor/data-driven-picture-blocks.md",
+   "words": 312
+  },
+  {
+   "id": "editor/handles-over-a-running-game",
+   "title": "Editor handles over a running game without the game noticing",
+   "area": "editor",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "editor",
+    "input",
+    "gizmos",
+    "undo"
+   ],
+   "what": "Pick, drag handles and fly a free camera while gameplay never sees the editor's input.",
+   "why": "Editing a running game.",
+   "how": "Take input before the game sees it; see the body.",
+   "source": "thread lesson file editor/phase2/lesson.md",
+   "path": "editor/handles-over-a-running-game.md",
+   "words": 387
+  },
+  {
+   "id": "editor/layout-as-shares",
+   "title": "Editor layouts are stored as shares and refitted to the window",
+   "area": "editor",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "149",
+    "150"
+   ],
+   "tags": [
+    "editor",
+    "imgui",
+    "docking",
+    "layout",
+    "resize",
+    "panels"
+   ],
+   "what": "An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide.",
+   "why": "The game view must stay usable whatever the window size.",
+   "how": "ImGui docking gives every size change to the central node, so side panels keep their big-screen pixels; store the layout as shares and refit when the window size changes.",
+   "purpose": "Any docked tool UI stores shares, not pixels.",
+   "source": "job sheet TEST-149-150",
+   "proof": [
+    "showcase/editor/task150/"
+   ],
+   "path": "editor/layout-as-shares.md",
+   "words": 60
+  },
+  {
+   "id": "editor/name-colours-by-their-job",
+   "title": "Name colours by their job; a theme is a table",
+   "area": "editor",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "themes"
+   ],
+   "tags": [
+    "editor",
+    "themes",
+    "colours",
+    "contrast",
+    "accessibility"
+   ],
+   "what": "Four editor themes needed no change in any of the 12 panel files.",
+   "why": "Themes and accessibility stay cheap when no panel names a raw colour.",
+   "how": "Panels ask for ui::colour(Colour::Plum) (the panel) or Colour::Mist (the text); each theme is one table row. Tests compute contrast for every theme: 4.5 for text, 3 for icons.",
+   "purpose": "Game UIs name colours by role too, so a colour-blind or light theme is one row.",
+   "source": "job sheet TEST-themes",
+   "path": "editor/name-colours-by-their-job.md",
+   "words": 96
+  },
+  {
+   "id": "editor/node-graph-without-a-library",
+   "title": "A node graph editor in Dear ImGui without a node library",
+   "area": "editor",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "editor",
+    "node graph",
+    "imgui"
+   ],
+   "what": "Graphs on a canvas with pan, zoom, undo and the checker's findings.",
+   "why": "No extra library to maintain.",
+   "how": "See the body.",
+   "source": "thread lesson file editor/phase3/lesson.md",
+   "path": "editor/node-graph-without-a-library.md",
+   "words": 520
+  },
+  {
+   "id": "editor/problems-panel-from-spdlog",
+   "title": "Feed a Problems panel from spdlog without touching call sites",
+   "area": "editor",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-07",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "editor",
+    "logging",
+    "spdlog"
+   ],
+   "what": "Every warning and error shown in an editor panel, counted and deduplicated.",
+   "why": "Problems must be visible without reading logs.",
+   "how": "Add one sink to every logger; see the body.",
+   "source": "thread lesson file editor/phase1/lesson.md",
+   "path": "editor/problems-panel-from-spdlog.md",
+   "words": 279
+  },
+  {
+   "id": "editor/rebuild-what-can-change-behind-a-copy",
+   "title": "A UI that copies a row must rebuild what can change behind it",
+   "area": "editor",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "128"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "mood",
+    "labels"
+   ],
+   "what": "The Inspector title kept the mood name from when the row was picked.",
+   "why": "A stale title shows the wrong state.",
+   "how": "Rebuild changeable parts when drawing; keep the copied label only as 'what was picked'. Grep a new member's name across the class's files.",
+   "source": "job sheet TEST-128.md",
+   "path": "editor/rebuild-what-can-change-behind-a-copy.md",
+   "words": 118
+  },
+  {
+   "id": "effects/gpu-sorted-particles-and-trails",
+   "title": "Trails, ribbons and sorting see-through particles on the GPU",
+   "area": "effects",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "particles",
+    "trails",
+    "sorting",
+    "gpu"
+   ],
+   "what": "Particle trails and ribbons, with see-through particles sorted on the GPU.",
+   "why": "Unsorted transparent particles look wrong.",
+   "how": "See the body (tests/test_particle_library.cpp).",
+   "source": "thread lesson file lessons/gpu-sorted-particles-and-trails.md",
+   "path": "effects/gpu-sorted-particles-and-trails.md",
+   "words": 368
+  },
+  {
+   "id": "effects/living-sky-twinkle-and-cloud-light",
+   "title": "A living sky without a volumetric renderer",
+   "area": "effects",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "sky",
+    "stars",
+    "clouds",
+    "twinkle"
+   ],
+   "what": "Stars that twinkle and clouds lit by the sun in the flat sky.",
+   "why": "The sky sets the mood of every scene.",
+   "how": "See the body (sky.frag).",
+   "source": "thread lesson file lessons/living-sky-twinkle-and-cloud-light.md",
+   "path": "effects/living-sky-twinkle-and-cloud-light.md",
+   "words": 416
+  },
+  {
+   "id": "effects/mist-costs-a-quarter-ms",
+   "title": "Ground mist from 1.02 ms to 0.26 ms of GPU",
+   "area": "effects",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "96c"
+   ],
+   "tags": [
+    "mist",
+    "gpu",
+    "performance",
+    "grid",
+    "bake",
+    "hash"
+   ],
+   "what": "The ground mist cost 1.02 ms of GPU every frame, on every lit draw.",
+   "why": "Kees: best look at 60+ fps and every effect tunable; 1 ms for mist is too much of the budget.",
+   "how": "Work the pattern out once per frame on a fine grid and light it once per pixel instead of per step. Same look. A 6-step fallback for rays over little ground was measured NOT look-safe and is not the default.",
+   "purpose": "Any per-pixel noise effect: bake the pattern on a grid once per frame.",
+   "source": "pending lessons list (merged on soucouyant 2026-11-14)",
+   "settings": [
+    {
+     "name": "mist quality settings",
+     "does": "see docs/api/lua/mist.yaml"
+    }
+   ],
+   "proof": [
+    "showcase/rendering/task96c/"
+   ],
+   "related": [
+    "effects/mist-reacts-to-actions-and-wind"
+   ],
+   "path": "effects/mist-costs-a-quarter-ms.md",
+   "words": 89
+  },
+  {
+   "id": "effects/mist-moves-heavy-not-like-water",
+   "title": "Mist moves heavy, like air pushed by wind, not like water",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "96d"
+   ],
+   "tags": [
+    "mist",
+    "density",
+    "heaviness",
+    "liquid",
+    "damping",
+    "gust"
+   ],
+   "what": "The mist reacted well but sloshed like a liquid. Kees wants a density setting and heavier motion.",
+   "why": "Mist that sloshes reads as water; heavy, slow motion sells air and fog.",
+   "how": "Two knobs: density (how thick it looks) and heaviness (how heavy it moves). Heaviness spreads a gust over 0.3 s, slows the slump wave and the eddies, and makes wind changes felt over time; mass and drag rise only a little.",
+   "purpose": "Tune density for the look and heaviness for the feel separately in any game with mist.",
+   "kees": "it feels like it's still very liquidy, so something like density needs to be able to be adjusted as a parameter and to make it move a little bit heavier ... Because right now it feels more like water",
+   "source": "Kees 2026-11-14 17:20",
+   "settings": [
+    {
+     "name": "mist.set{heaviness}",
+     "default": "1",
+     "range": "0..3",
+     "does": "how heavy it moves; 0 = the 96b mist exactly (bit-identical)"
+    },
+    {
+     "name": "mist density (pause row 'Mist density')",
+     "default": "1",
+     "range": "0..2 scale",
+     "does": "how thick it looks (extinction)"
+    },
+    {
+     "name": "KKE_DEMO_MIST_HEAVINESS / KKE_DEMO_MIST_DENSITY",
+     "does": "the same for videos"
+    }
+   ],
+   "proof": [
+    "showcase/rendering/task96d/"
+   ],
+   "related": [
+    "effects/mist-reacts-to-actions-and-wind"
+   ],
+   "path": "effects/mist-moves-heavy-not-like-water.md",
+   "words": 109
+  },
+  {
+   "id": "effects/mist-reacts-to-actions-and-wind",
+   "title": "Mist reacts: gusts, wakes, wind, and no rings from above",
+   "area": "effects",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "96b"
+   ],
+   "tags": [
+    "mist",
+    "gust",
+    "wake",
+    "wind",
+    "rings",
+    "per pixel",
+    "fog",
+    "vortex"
+   ],
+   "what": "The ground mist was only a clear area round the player, ignored the axe swing and the wind, and showed concentric rings round the camera from above.",
+   "why": "Kees wants reactive mist like CS2 smoke; rings read as a rendering bug.",
+   "how": "The mist map stores the change from a resting pattern, moved shallow-water style (thins and piles, slump rolls the bank back, vortex-street eddies behind movers). Actions fire gusts. The mist is drawn per pixel along the ray instead of in the coarse fog grid, which removed the rings.",
+   "purpose": "Use mist.gust for every action that should push air (swings, throws, landings, blasts).",
+   "kees": "The mist, it acts very good ... it looks very good",
+   "source": "Kees 2026-11-12 11:05; OK 2026-11-14 17:20",
+   "settings": [
+    {
+     "name": "mist.set{wake, gust, wind, turbulence, swirl, slump}",
+     "range": "Lua",
+     "does": "how much movers stir it, gust strength, wind response, curl, swirl, how fast the bank rolls back"
+    },
+    {
+     "name": "mist.gust(origin, dir, strength, radius, spread)",
+     "range": "Lua",
+     "does": "an action's push"
+    },
+    {
+     "name": "KKE_DEMO_MIST",
+     "does": "the 40 s four-shot proof run in kke_demo, with a FAIL line per shot"
+    }
+   ],
+   "proof": [
+    "showcase/rendering/task96b/"
+   ],
+   "related": [
+    "effects/reactive-means-visible-motion",
+    "effects/mist-moves-heavy-not-like-water",
+    "effects/mist-costs-a-quarter-ms"
+   ],
+   "path": "effects/mist-reacts-to-actions-and-wind.md",
+   "words": 134
+  },
+  {
+   "id": "effects/reactive-means-visible-motion",
+   "title": "\"Reactive\" means motion you can see, caused by actions and wind",
+   "area": "effects",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "96",
+    "96b"
+   ],
+   "tags": [
+    "mist",
+    "smoke",
+    "reactive",
+    "gust",
+    "wind",
+    "wake",
+    "video"
+   ],
+   "what": "A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive.",
+   "why": "Kees compared the mist to the reactive smoke in Counter-Strike 2 and the Ocarina of Time remake; a circle that follows the player felt dead.",
+   "how": "Any game can fire a gust (place, direction, strength, radius) from Lua or C++; movers leave wakes; weather wind feeds the drift. The proof video shows the cause and the motion.",
+   "purpose": "When a game adds smoke, mist, grass or water that should react, film the cause and the reaction together.",
+   "kees": "it just has an area around the player",
+   "source": "Kees 2026-11-12 11:05 (mist-demo-walk.mp4)",
+   "related": [
+    "effects/mist-reacts-to-actions-and-wind",
+    "effects/mist-moves-heavy-not-like-water",
+    "testing/a-reactive-effect-needs-proof-it-was-reached"
+   ],
+   "path": "effects/reactive-means-visible-motion.md",
+   "words": 73
+  },
+  {
+   "id": "effects/rivers-from-lake-water",
+   "title": "Rivers from lake water",
+   "area": "effects",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-02",
+   "tasks": [
+    "F87"
+   ],
+   "tags": [
+    "water",
+    "rivers",
+    "reuse"
+   ],
+   "what": "Rivers reuse the ocean shader's wave formulas on different geometry.",
+   "why": "Reuse before writing.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/river-water.md",
+   "path": "effects/rivers-from-lake-water.md",
+   "words": 274
+  },
+  {
+   "id": "effects/see-through-surfaces-and-screen-passes",
+   "title": "Contact shadows run before see-through surfaces draw",
+   "area": "effects",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "147",
+    "147b"
+   ],
+   "tags": [
+    "water",
+    "contact shadows",
+    "depth",
+    "transparent",
+    "speckles",
+    "nan",
+    "black dots"
+   ],
+   "what": "Dark speckled marks ran along the back wall of the water scene; later dark dots along the tank lip and a grainy surface close up (147b).",
+   "why": "Speckles and dots read as broken rendering.",
+   "how": "147: run passes that mean 'what blocks light' (contact shadows) on the solid scene's depth, before the see-through water writes depth. 147b: a shader that builds a direction from neighbouring pixels gets a safe fallback for a lonely pixel (no NaN).",
+   "purpose": "Any see-through surface (water, glass) in a game: check screen-space passes that run after it.",
+   "source": "140 thread 2026-11-13 22:25; 147 PC run 2026-11-14 03:56",
+   "proof": [
+    "showcase/rendering/task147/",
+    "showcase/rendering/task147b/"
+   ],
+   "path": "effects/see-through-surfaces-and-screen-passes.md",
+   "words": 121
+  },
+  {
+   "id": "effects/volumetric-clouds-as-a-second-mode",
+   "title": "Volumetric clouds as a second mode; probes dim under cloud shadows",
+   "area": "effects",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "clouds",
+    "volumetric",
+    "probes",
+    "modes"
+   ],
+   "what": "Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows.",
+   "why": "Keep features, add modes.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/volumetric-clouds-and-probe-sun-share.md",
+   "path": "effects/volumetric-clouds-as-a-second-mode.md",
+   "words": 382
+  },
+  {
+   "id": "effects/water-spray-not-balls",
+   "title": "Water spray: soft stretched streaks, no little balls",
+   "area": "effects",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "140"
+   ],
+   "tags": [
+    "water",
+    "spray",
+    "particles",
+    "streaks",
+    "film",
+    "fluid"
+   ],
+   "what": "In the water demo's Clear mode the spray showed as small round spheres over the surface.",
+   "why": "Visible balls break the look of water instantly.",
+   "how": "kke::FluidSprayRenderer draws soft motion-stretched premultiplied streaks; the thin film a dam break leaves (slow, near floor or wall, enough neighbours) stays in the surface instead of being drawn as spray.",
+   "purpose": "Fluids in a game draw spray as streaks and keep slow film in the surface.",
+   "source": "Kees 2026-11-13 17:07 (screenshot)",
+   "settings": [
+    {
+     "name": "graphics.waterSpray ('Splash spray')",
+     "default": "on",
+     "does": "the player's spray setting"
+    },
+    {
+     "name": "KKE_WATER_SPRAY=balls",
+     "does": "the old look, for before videos"
+    },
+    {
+     "name": "film rule",
+     "default": "< 0.8 m/s, within 1.5 cells of a wall, >= 8 neighbours",
+     "does": "which particles are film, drawn at 1.6x radius in the surface"
+    }
+   ],
+   "proof": [
+    "showcase/rendering/task140/"
+   ],
+   "path": "effects/water-spray-not-balls.md",
+   "words": 109
+  },
+  {
+   "id": "effects/water-that-looks-like-slime",
+   "title": "When simulated water looks like slime, measure before tuning",
+   "area": "effects",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "F30"
+   ],
+   "tags": [
+    "water",
+    "mpm",
+    "fluids",
+    "tuning"
+   ],
+   "what": "MLS-MPM water looked like gelatine and rendered as lumps.",
+   "why": "Tuning by eye went in circles.",
+   "how": "Measure what the water does first; see the body for what did and did not help.",
+   "source": "thread lesson file liquids/lesson.md",
+   "path": "effects/water-that-looks-like-slime.md",
+   "words": 305
+  },
+  {
+   "id": "feel/every-effect-is-tunable",
+   "title": "Every visual effect has a game knob and a player setting",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-01",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "settings",
+    "weather",
+    "particles",
+    "slider",
+    "player options",
+    "graphics"
+   ],
+   "what": "Nothing visual is set in stone: each effect has a float the game can set (a Lua call) and a player setting (settings.json graphics.* plus a row in the Settings menu) that turns it down or off.",
+   "why": "Taste and hardware differ; Kees wants weather to range from light showers to storms and players to turn effects off for speed or taste.",
+   "how": "Add the game knob and the player setting in the same change as the effect. Scale only what is drawn, never the simulation state, so games can still read it.",
+   "purpose": "When a game needs a calmer or cheaper look, turn the knob; never fork the effect.",
+   "kees": "weather should always be manageable ... akin to setting a slider or float value ... a user should be able to disable weather effects ... this is a visual choice",
+   "source": "Kees 2026-11-01",
+   "settings": [
+    {
+     "name": "weather.particles / weather.surfaces / weather.clouds",
+     "range": "0..1",
+     "does": "how much rain/snow is drawn, how wet surfaces look, how much cloud (Lua)"
+    },
+    {
+     "name": "graphics.weatherParticles / weatherSurfaces / weatherClouds",
+     "range": "0..1",
+     "does": "the player's matching settings"
+    }
+   ],
+   "related": [
+    "feel/performance-first-60-fps",
+    "feel/new-technique-is-a-mode"
+   ],
+   "path": "feel/every-effect-is-tunable.md",
+   "words": 54
+  },
+  {
+   "id": "feel/game-vision",
+   "title": "What the games are: cozy survival crafting with an anime cel look",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-09",
+   "tasks": [
+    "rule",
+    "M2",
+    "M3"
+   ],
+   "tags": [
+    "vision",
+    "cel shading",
+    "anime",
+    "survival",
+    "crafting",
+    "tennis",
+    "city sim"
+   ],
+   "what": "The long goal is a cozy survival crafting game (Terraria/Valheim spirit, everything discovered, no visible voxels) with an anime cel-shaded look of Guilty Gear quality. The first game after the gaps is tennis. A city sim with an overview, walking around to interact, and live citizen profiles is planned.",
+   "why": "Every engine choice should serve these games: characters with soft bodies and cloth, creators, lively towns, physical items.",
+   "how": "Milestones: M1 one Godot-like package (launcher, editor, single executable), M2 tennis (customisation, courts, practice machines, profiles), M3 the survival game.",
+   "purpose": "When a choice is unclear, pick what serves these games.",
+   "source": "Kees 2026-11-09 02:29 and 2026-11-14 18:25",
+   "related": [
+    "world/city-feels-lived-in"
+   ],
+   "path": "feel/game-vision.md",
+   "words": 87
+  },
+  {
+   "id": "feel/new-technique-is-a-mode",
+   "title": "A new technique is added as a mode, the old one stays",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "rule",
+    "PF10"
+   ],
+   "tags": [
+    "modes",
+    "research rule",
+    "default",
+    "options",
+    "antialiasing",
+    "dithering"
+   ],
+   "what": "Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance.",
+   "why": "kk-engine serves many games with different budgets; robustness means several techniques side by side.",
+   "how": "Research rule: default if better in performance AND looks, an option if better in one, skip if neither. Keep the old path and its tests.",
+   "purpose": "Pick the mode that suits the game; the engine keeps the others working.",
+   "kees": "offer the robustness of applying different techniques",
+   "source": "Kees 2026-11-01 (flat vs volumetric clouds), 2026-11-12 21:03 (all rendering and AA techniques welcome as options)",
+   "related": [
+    "feel/no-dither-by-default",
+    "feel/every-effect-is-tunable"
+   ],
+   "path": "feel/new-technique-is-a-mode.md",
+   "words": 65
+  },
+  {
+   "id": "feel/no-clipping",
+   "title": "Nothing passes through anything: Kees hates clipping",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-14",
+   "tasks": [
+    "rule",
+    "122b",
+    "133h",
+    "134",
+    "137"
+   ],
+   "tags": [
+    "clipping",
+    "penetration",
+    "hands",
+    "cloth",
+    "props",
+    "feet",
+    "contact"
+   ],
+   "what": "Bodies, hands, feet, cloth and props never visibly pass through each other. A tiny gap is fine; a visible overlap is a bug.",
+   "why": "Clipping is the first thing that makes a game look broken to Kees; he prefers a small gap over any overlap.",
+   "how": "Contact rules with a small allowed squeeze, grips on real edges, placing pieces by the part that matters, and as-drawn clipping tests (what is drawn, not only what is simulated).",
+   "purpose": "Before showing any scene, check it close up for overlaps: hands on props, feet on floors, cloth on bodies, two characters on one spot.",
+   "kees": "I still see clipping and I hate that",
+   "source": "Kees 2026-11-08 12:56 (cloth look), repeated for the lantern (122b), dungeon floor (133h), clerks (133i)",
+   "related": [
+    "animation/hands-stop-at-surfaces",
+    "cloth/cloth-comes-to-rest",
+    "world/place-by-the-part-that-matters",
+    "world/citizens-never-overlap"
+   ],
+   "path": "feel/no-clipping.md",
+   "words": 109
+  },
+  {
+   "id": "feel/no-dither-by-default",
+   "title": "No dither or grain in the default look",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "15b",
+    "PF10"
+   ],
+   "tags": [
+    "dithering",
+    "noise",
+    "grain",
+    "lod fade",
+    "options"
+   ],
+   "what": "Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default.",
+   "why": "Dither reads as a broken picture to him; but on weak hardware a dithered option can buy real speed, so it is allowed as a choice.",
+   "how": "LOD cross-fades use a blended fade instead of the 4x4 Bayer discard; dithered modes ship as tunable options with numbers against 16.7 ms and a clip for his look.",
+   "purpose": "Keep shipped defaults clean; offer cheap dithered modes in a low preset only after asking Kees.",
+   "kees": "the no dithering rule is just to not Allow it to be a standard but have it as options",
+   "source": "Kees 2026-11-09 01:28 and 2026-11-12 20:59",
+   "related": [
+    "feel/new-technique-is-a-mode"
+   ],
+   "path": "feel/no-dither-by-default.md",
+   "words": 51
+  },
+  {
+   "id": "feel/performance-first-60-fps",
+   "title": "Best look that still holds 60 fps, then scale down",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-09",
+   "tasks": [
+    "rule",
+    "PF1"
+   ],
+   "tags": [
+    "performance",
+    "fps",
+    "presets",
+    "budget",
+    "toaster",
+    "quality"
+   ],
+   "what": "Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in.",
+   "why": "Kees: performance is key and games should run on any toaster PC; past 60 fps the player or developer decides whether to trade frames for looks.",
+   "how": "Rank every system by max(CPU ms, GPU ms) against the 16.7 ms budget (perf/lesson PF1), cut work in this order: less work, memory layout, SIMD, threads, GPU; assembly only for proven hot loops.",
+   "purpose": "When making a game, start from the defaults: they already are the best look at 60+ fps. Turn heavier modes on only as a player setting.",
+   "kees": "we start with the best looking and acceptable performance meaning 60+ fps and then downscale from there, for anything higher than that the user/programmer decides if they want to lose the frames",
+   "source": "Kees 2026-11-01 (biome render comparison) and 2026-11-09 02:36 (performance is key)",
+   "related": [
+    "feel/every-effect-is-tunable",
+    "feel/new-technique-is-a-mode",
+    "performance/rank-against-the-budget"
+   ],
+   "path": "feel/performance-first-60-fps.md",
+   "words": 116
+  },
+  {
+   "id": "libraries/a-checker-believes-only-a-test-it-can-see",
+   "title": "A checker only believes a test it can see",
+   "area": "libraries",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "6"
+   ],
+   "tags": [
+    "clang-tidy",
+    "optional",
+    "static analysis"
+   ],
+   "what": "clang-tidy's optional check follows paths only through code it can see.",
+   "why": "A test in another function does not count.",
+   "how": "Test right before the read; see the body.",
+   "source": "thread lesson file quality/task6/lesson.md",
+   "path": "libraries/a-checker-believes-only-a-test-it-can-see.md",
+   "words": 410
+  },
+  {
+   "id": "libraries/a-float-in-printf-is-a-double",
+   "title": "A float in printf is already a double",
+   "area": "libraries",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "5"
+   ],
+   "tags": [
+    "warnings",
+    "clang",
+    "double promotion"
+   ],
+   "what": "clang's -Wdouble-promotion flags printf of floats.",
+   "why": "The same promotion elsewhere can be a mistake.",
+   "how": "Cast explicitly where intended; see the body.",
+   "source": "thread lesson file quality/task5/lesson.md",
+   "path": "libraries/a-float-in-printf-is-a-double.md",
+   "words": 126
+  },
+  {
+   "id": "libraries/a-language-update-changes-user-scripts",
+   "title": "A library can change a rule of the language users write",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "lua",
+    "lua 5.5",
+    "checker",
+    "parser",
+    "scripts"
+   ],
+   "what": "Lua 5.5 made the loop variable read-only and added new syntax; the checker's own parser stopped at it.",
+   "why": "Two parsers of one language must agree, or a correct script is reported wrong.",
+   "how": "Write the new syntax once and make both parsers read it; Lua's verdict wins when they disagree.",
+   "source": "job sheet TEST-102-lua.md",
+   "path": "libraries/a-language-update-changes-user-scripts.md",
+   "words": 141
+  },
+  {
+   "id": "libraries/a-newer-compiler-is-a-free-review",
+   "title": "A newer compiler is a free code review",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102",
+    "117"
+   ],
+   "tags": [
+    "compiler",
+    "warnings",
+    "gcc",
+    "ndk"
+   ],
+   "what": "Seven dead fields went unnoticed through three compilers until NDK r29 warned.",
+   "why": "Each compiler version adds checks.",
+   "how": "Build with the newest compiler (GCC 16, NDK r29) while still testing on the oldest.",
+   "source": "job sheet TEST-102-ndk-warnings.md",
+   "path": "libraries/a-newer-compiler-is-a-free-review.md",
+   "words": 59
+  },
+  {
+   "id": "libraries/a-number-answers-only-its-question",
+   "title": "A number can only answer the question it measures",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "rnnoise",
+    "voice",
+    "audio",
+    "checksum",
+    "ears"
+   ],
+   "what": "The new noise network removed 20 dB more hum, which says nothing about how a voice sounds.",
+   "why": "A filter that removed everything would score even better on the hum test.",
+   "how": "Measure cost, measure noise, and use ears for the voice; pin model downloads by checksum.",
+   "source": "job sheet TEST-102-rnnoise.md",
+   "path": "libraries/a-number-answers-only-its-question.md",
+   "words": 137
+  },
+  {
+   "id": "libraries/boring-updates-are-the-goal",
+   "title": "Small regular updates keep the big ones from piling up",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "gtest",
+    "renovate",
+    "dependencies"
+   ],
+   "what": "GoogleTest moved three versions with one line and one test run.",
+   "why": "ImGui took 22 months of changes at once because small updates were skipped.",
+   "how": "Update often; Renovate makes it automatic.",
+   "source": "job sheet TEST-102-gtest.md",
+   "path": "libraries/boring-updates-are-the-goal.md",
+   "words": 81
+  },
+  {
+   "id": "libraries/change-little-when-you-cannot-run-it",
+   "title": "When you cannot run something, change as little as you can and say so",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "android",
+    "ndk",
+    "untested",
+    "honesty"
+   ],
+   "what": "The NDK update could not be built in the cloud.",
+   "why": "'Probably' is not a test.",
+   "how": "Change only the version numbers, keep workarounds until a machine has shown the new version works, and say loudly what was not tested.",
+   "source": "job sheet TEST-102-ndk.md",
+   "path": "libraries/change-little-when-you-cannot-run-it.md",
+   "words": 95
+  },
+  {
+   "id": "libraries/change-one-thing-at-a-time",
+   "title": "Change one thing at a time when measuring a compiler",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "117"
+   ],
+   "tags": [
+    "gcc 16",
+    "benchmark",
+    "compiler"
+   ],
+   "what": "'Build on the new machine with the new compiler' measures machine, settings and compiler at once.",
+   "why": "Only one change per run can be credited.",
+   "how": "Same machine, code, settings and GPU; only the compiler changes; then each extra switch on its own.",
+   "source": "job sheet TEST-117-part1-compiler.md",
+   "path": "libraries/change-one-thing-at-a-time.md",
+   "words": 83
+  },
+  {
+   "id": "libraries/check-a-pinned-tag-exists",
+   "title": "A pin protects you only while its source still updates",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "ci",
+    "pins",
+    "renovate",
+    "hugo",
+    "versions"
+   ],
+   "what": "A lint job pinned to v9 kept working while the registry behind it had been frozen for months.",
+   "why": "A pin that silently stops updating hides real releases and fixes.",
+   "how": "Ask the registry itself whether each new tag exists before writing it down; compare the built output files, not just 'builds without errors'.",
+   "source": "job sheet TEST-102-citools.md",
+   "path": "libraries/check-a-pinned-tag-exists.md",
+   "words": 137
+  },
+  {
+   "id": "libraries/compare-the-output-not-screenshots",
+   "title": "For text-in, positions-out libraries compare the output",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "harfbuzz",
+    "spirv-cross",
+    "text shaping",
+    "shaders",
+    "diff"
+   ],
+   "what": "HarfBuzz and SPIRV-Cross updates were checked by comparing what they produce for every input.",
+   "why": "Screenshots catch a black screen, not a small change in one script or one shader of 167.",
+   "how": "Feed every font and script (or every engine shader) through old and new versions and diff the results: 334 shader files, zero differences, two minutes, no GPU.",
+   "source": "job sheet TEST-102-harfbuzz.md",
+   "path": "libraries/compare-the-output-not-screenshots.md",
+   "words": 125
+  },
+  {
+   "id": "libraries/list-every-reader-when-a-value-moves",
+   "title": "When a value changes its home, list every reader and writer",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "fsr",
+    "shaders",
+    "port",
+    "pixel diff"
+   ],
+   "what": "A half-ported FSR shader still compiled and ran; only a pixel-by-pixel comparison showed 18 white pixels.",
+   "why": "A shader port that is almost right gives no error and no validation message.",
+   "how": "List every pass that reads or writes the moved value, compare frames pixel by pixel against the old build, and make the shader generator refuse to build when a pass misses the binding.",
+   "source": "job sheet TEST-102-fidelityfx.md",
+   "path": "libraries/list-every-reader-when-a-value-moves.md",
+   "words": 169
+  },
+  {
+   "id": "libraries/look-at-what-you-ship",
+   "title": "Look at what you ship, not only at what you call",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "steam audio",
+    "binary size",
+    "licence",
+    "packaging"
+   ],
+   "what": "A Steam Audio update needed no code change but its library grew from 21 to 40 MB.",
+   "why": "No test and no compiler reports size, bundled code or licence changes.",
+   "how": "For ready-made libraries check size, the list of bundled third-party code and the licence file.",
+   "source": "job sheet TEST-102-steamaudio.md",
+   "path": "libraries/look-at-what-you-ship.md",
+   "words": 105
+  },
+  {
+   "id": "libraries/low-risk-is-a-guess",
+   "title": "\"Low risk\" is a guess made before reading",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "stb",
+    "astcenc",
+    "inter",
+    "update",
+    "routine"
+   ],
+   "what": "Three of fourteen 'low risk' updates were not what the table said.",
+   "why": "Skipping the routine because a table said 'low' is how a small update becomes a long evening.",
+   "how": "Give every update the same routine: look at what changed, build strict, run every test, and compare written files byte for byte.",
+   "source": "job sheet TEST-102-lowrisk.md",
+   "path": "libraries/low-risk-is-a-guess.md",
+   "words": 126
+  },
+  {
+   "id": "libraries/measure-the-switch-not-the-feature",
+   "title": "Measure the compiler switch, not only the feature",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "117"
+   ],
+   "tags": [
+    "c++26",
+    "reflection",
+    "compile time"
+   ],
+   "what": "Each new C++ feature looked like a small win, but the reflection switch doubled compile time for every file and C++26 changed std::to_string(float).",
+   "why": "Costs only show across the whole tree.",
+   "how": "Measure the whole tree with the switch on, and check written rules against the build itself.",
+   "source": "job sheet TEST-117-parts2-3.md",
+   "path": "libraries/measure-the-switch-not-the-feature.md",
+   "words": 97
+  },
+  {
+   "id": "libraries/prove-a-warning-fix-changed-nothing",
+   "title": "Prove a warning fix changed nothing by comparing machine code",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "5b"
+   ],
+   "tags": [
+    "warnings",
+    "sign conversion",
+    "assembly"
+   ],
+   "what": "Hundreds of static_casts for -Wsign-conversion should not change behaviour.",
+   "why": "A cast in the wrong place changes it silently.",
+   "how": "Compare the object code before and after; see the body.",
+   "source": "thread lesson file quality/task5b/lesson.md",
+   "path": "libraries/prove-a-warning-fix-changed-nothing.md",
+   "words": 256
+  },
+  {
+   "id": "libraries/run-every-path-that-talks-to-the-library",
+   "title": "After a UI library update run every code path that talks to it",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "imgui",
+    "editor",
+    "screenshots",
+    "font texture"
+   ],
+   "what": "ImGui 1.93 passed compile and unit tests but drew black boxes on a hand-made draw path and had a helper that called itself.",
+   "why": "A library update can pass every test and still be broken on screen.",
+   "how": "Run each code path that talks to the library: the screenshot script covers ten panels, the readout alone and both renderers.",
+   "source": "job sheet TEST-102-imgui.md",
+   "path": "libraries/run-every-path-that-talks-to-the-library.md",
+   "words": 120
+  },
+  {
+   "id": "libraries/same-name-not-same-thing",
+   "title": "Same name does not mean same thing",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "fonts",
+    "icons",
+    "font awesome",
+    "update"
+   ],
+   "what": "Font Awesome's icon names survived, but the file format changed and a line height inside the file made every icon 4% bigger.",
+   "why": "Changes no compiler reports are the ones that reach the screen.",
+   "how": "Draw old and new files through the same loader the editor uses and compare the boxes in numbers, not by eye.",
+   "source": "job sheet TEST-102-fontawesome.md",
+   "path": "libraries/same-name-not-same-thing.md",
+   "words": 133
+  },
+  {
+   "id": "libraries/settings-you-pass-need-checking-too",
+   "title": "After a library update check the settings you pass to it",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "spdlog",
+    "fmt",
+    "macros",
+    "web"
+   ],
+   "what": "fmt 12 set FMT_CONSTEVAL itself after our setting, so our switch silently stopped switching.",
+   "why": "A removed switch does not fail, it just stops working.",
+   "how": "Search the build files for every setting of the library and look each one up in the new headers; prove it with tiny programs.",
+   "source": "job sheet TEST-102-spdlog.md",
+   "path": "libraries/settings-you-pass-need-checking-too.md",
+   "words": 147
+  },
+  {
+   "id": "libraries/test-the-tool-with-the-tool",
+   "title": "Test a bot's config with the bot's own dry-run mode",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "renovate",
+    "config",
+    "dry run"
+   ],
+   "what": "Renovate's config could only be tried on the real server, out of reach.",
+   "why": "Guesses about a config file stay guesses until the tool reads it.",
+   "how": "Use the tool's local report mode; it found an old setting spelling, a duplicate rule and a missed library. Read the error before assuming.",
+   "source": "job sheet TEST-102-renovate.md",
+   "path": "libraries/test-the-tool-with-the-tool.md",
+   "words": 167
+  },
+  {
+   "id": "libraries/test-the-translation",
+   "title": "For a translator library, test the translation",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "spirv-cross",
+    "opengl",
+    "shaders"
+   ],
+   "what": "SPIRV-Cross took 21 months and 7000 changed lines.",
+   "why": "Running the game catches a black screen, not one changed shader.",
+   "how": "Translate every shader with old and new versions and diff the text.",
+   "source": "job sheet TEST-102-vulkan.md",
+   "path": "libraries/test-the-translation.md",
+   "words": 130
+  },
+  {
+   "id": "libraries/write-tests-on-the-old-version-first",
+   "title": "Write the tests on the old version before updating a library",
+   "area": "libraries",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "box2d",
+    "update",
+    "tests",
+    "physics"
+   ],
+   "what": "Box2D listed about fifteen changes that compile but behave differently.",
+   "why": "Without tests that ran on the old version, the update has nothing to answer to.",
+   "how": "Write tests in world units of what a game sees, run them on the old library, port, then break the port on purpose to see each test catch it; read old and new source of functions the engine depends on.",
+   "source": "job sheet TEST-102-box2d.md",
+   "path": "libraries/write-tests-on-the-old-version-first.md",
+   "words": 167
+  },
+  {
+   "id": "lighting/count-lights-per-pixel",
+   "title": "Count lights listed against lights reaching per pixel",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "133e"
+   ],
+   "tags": [
+    "clustered lighting",
+    "cluster grid",
+    "culling",
+    "many lights",
+    "night",
+    "gpu"
+   ],
+   "what": "The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one.",
+   "why": "Hundreds of lamps are needed for a lively night town; the cost must come from lights that reach, not lights listed.",
+   "how": "kke::ClusterGrid 32x18x32 (later 24x14x32 from 4 m), first slice from the eye to 5 m, a tile side-plane test, and lamps out of view culled on the CPU: about 6 listed from above, 2 on the street, none missed.",
+   "purpose": "A game with many lights checks the listed-to-reaching ratio before tuning shaders.",
+   "source": "133d PC run 2026-11-13",
+   "settings": [
+    {
+     "name": "KKE_CLUSTER_GRID",
+     "default": "24x14x32@4",
+     "range": "XxYxZ@first-slice-m",
+     "does": "the cluster grid (lights and decals share it)"
+    },
+    {
+     "name": "KKE_TOWN_LAMP_GLOW ('Lamp glow' slider)",
+     "does": "the lamp lens glow, now (1.9,1.3,0.62)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task133e/"
+   ],
+   "related": [
+    "lighting/lamps-fade-with-distance",
+    "lighting/shop-lights-cast-shadows"
+   ],
+   "path": "lighting/count-lights-per-pixel.md",
+   "words": 100
+  },
+  {
+   "id": "lighting/instant-gi-cache-the-hits",
+   "title": "Make GI instant by caching what the rays hit",
+   "area": "lighting",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "global illumination",
+    "probes",
+    "bounce"
+   ],
+   "what": "In a static level probe rays hit the same surfaces every sweep; only the light changes.",
+   "why": "Instant bounce light at low cost.",
+   "how": "Trace once, keep the hits as surface patches, relight them; see the body.",
+   "source": "thread lesson file instant-bounce/lesson.md",
+   "path": "lighting/instant-gi-cache-the-hits.md",
+   "words": 241
+  },
+  {
+   "id": "lighting/key-light-is-the-moon-at-night",
+   "title": "At night lights[0] is the moon, not the sun",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "133d"
+   ],
+   "tags": [
+    "night",
+    "moon",
+    "sun",
+    "key light",
+    "street lamps",
+    "shops"
+   ],
+   "what": "The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon.",
+   "why": "One wrong reader of a shared slot broke three things at once.",
+   "how": "townIsDark(key, lighting.night.keyIsMoon) asks the clock, not the key light's height. Closed shops keep window light 0.35 until 23:30; the Shops tour picks shops that are open at night.",
+   "purpose": "Ask the clock whether it is night; never infer it from the key light.",
+   "kees": "Right now the lighting looks very good",
+   "source": "133b PC run 2026-11-13 19:13; Kees OK 2026-11-14 18:25",
+   "proof": [
+    "showcase/3d-gameplay/task133d/"
+   ],
+   "related": [
+    "lighting/night-works-together"
+   ],
+   "path": "lighting/key-light-is-the-moon-at-night.md",
+   "words": 53
+  },
+  {
+   "id": "lighting/lamps-fade-with-distance",
+   "title": "Street lamps fade with distance (no hard pools, no dark bands)",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "133f",
+    "133c"
+   ],
+   "tags": [
+    "point lights",
+    "inverse square",
+    "falloff",
+    "range",
+    "bands",
+    "torch",
+    "darkness"
+   ],
+   "what": "Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard.",
+   "why": "Real light fades with distance; an even pool with a hard edge makes stripes between lamps and kills darkness.",
+   "how": "Lamps use inverse square, 1/(1+d^2), times the range window (Light::inverseSquare, opt-in; negative intensity in the many-light GPU record). Street lamps: range 12, intensity 80. Dungeon: no ambient, torch 12, wall torches 8, brazier 16.",
+   "purpose": "Any lamp, torch or fire in a game should use inverse square; use the range only to cut the cost.",
+   "source": "133e PC stills (plaza bands); 133c PC run (dungeon mean grey 98/255)",
+   "settings": [
+    {
+     "name": "light.point{inverseSquare = true}",
+     "range": "Lua",
+     "does": "inverse-square fade for a script light"
+    },
+    {
+     "name": "KKE_TOWN_LAMP_FADE",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 = the old even pools"
+    },
+    {
+     "name": "street lamp range / intensity",
+     "default": "12 m / 80",
+     "does": "the town's lamp look (TownLife.cpp lampLook)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task133f/",
+    "showcase/rendering/task133c/"
+   ],
+   "related": [
+    "lighting/night-works-together",
+    "lighting/count-lights-per-pixel"
+   ],
+   "path": "lighting/lamps-fade-with-distance.md",
+   "words": 155
+  },
+  {
+   "id": "lighting/night-works-together",
+   "title": "The night works together: moon by phase, clouds dim it, lamps on",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "133b"
+   ],
+   "tags": [
+    "night",
+    "moon",
+    "moonlight",
+    "stars",
+    "clouds",
+    "street lamps",
+    "ambience",
+    "mood"
+   ],
+   "what": "At night the town had a starry sky and a moon but no moonlight, and no street lamps.",
+   "why": "The night must build the ambience the way daylight does: a clear full-moon night is brighter than a cloudy one.",
+   "how": "The moon is the night key light, by phase (full 0.6), with a deep blue moonlit sky glow as fill; cloud cover from the weather dims both; Synty lamp poles (or plain shapes) with point lights; the two nearest lit lamps get point shadows.",
+   "purpose": "Every game with a day/night cycle uses the same clock; tune strength and fill before adding lights.",
+   "kees": "if it's a starry night with a moon, then you should have moonlight, and if it's a starry night with a lot of clouds, then it's a bit darker. So these things need to work together correctly ... This is very important for creating the correct ambiance, as we did with the daylight.",
+   "source": "Kees 2026-11-13 16:56",
+   "settings": [
+    {
+     "name": "clock.moonLight / clock.moonSky",
+     "range": "Lua",
+     "does": "moonlight strength and the moonlit sky fill"
+    },
+    {
+     "name": "KKE_LAMP_SHADOWS",
+     "range": "count",
+     "does": "how many nearest lamps get point shadows"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task133b/"
+   ],
+   "related": [
+    "lighting/key-light-is-the-moon-at-night",
+    "lighting/lamps-fade-with-distance"
+   ],
+   "path": "lighting/night-works-together.md",
+   "words": 99
+  },
+  {
+   "id": "lighting/shadow-rays-without-rt-hardware",
+   "title": "Shadow rays without ray-tracing hardware",
+   "area": "lighting",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F86"
+   ],
+   "tags": [
+    "ray tracing",
+    "bvh",
+    "cwbvh",
+    "shadows"
+   ],
+   "what": "Software ray-traced sun shadows on a GPU with no ray query.",
+   "why": "Ray-traced looks on older GPUs.",
+   "how": "A compressed wide BVH traversed in a compute shader; see the body.",
+   "source": "thread lesson file lessons/software-ray-tracing-cwbvh.md",
+   "path": "lighting/shadow-rays-without-rt-hardware.md",
+   "words": 270
+  },
+  {
+   "id": "lighting/shop-lights-cast-shadows",
+   "title": "Lit shops should cast shadows; some shop lights are wrong",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-14",
+   "tasks": [
+    "133i"
+   ],
+   "tags": [
+    "point light shadows",
+    "shops",
+    "night",
+    "stress test",
+    "town"
+   ],
+   "what": "The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test.",
+   "why": "Lit windows without shadows look flat; Kees called these small things that still look like bugs.",
+   "how": "Not fixed yet (task 133i): measure point-light shadow cost in the town, turn them on where they pay off, find which shops are lit wrong and why.",
+   "purpose": "When a game has many lit rooms, decide shadows per light by cost and what the player sees.",
+   "kees": "there's no shadows when the shops are lighted up ... I don't know how much it costs ... maybe that was a good stress test, so I will leave that up to you",
+   "source": "Kees 2026-11-14 18:25",
+   "related": [
+    "lighting/count-lights-per-pixel",
+    "world/citizens-never-overlap"
+   ],
+   "path": "lighting/shop-lights-cast-shadows.md",
+   "words": 38
+  },
+  {
+   "id": "network/replays-tape-the-wire",
+   "title": "Replays of online games: record the wire, not the world",
+   "area": "network",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F54"
+   ],
+   "tags": [
+    "replays",
+    "network",
+    "online"
+   ],
+   "what": "Online replays record the network messages, not the world state.",
+   "why": "Smaller files, and the replay plays exactly what happened.",
+   "how": "See the body (tests/test_online_replay.cpp).",
+   "source": "thread lesson file lessons/online-replays-tape-the-wire.md",
+   "path": "network/replays-tape-the-wire.md",
+   "words": 329
+  },
+  {
+   "id": "network/rollback-on-a-real-connection",
+   "title": "Rollback netcode on a real connection",
+   "area": "network",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F55"
+   ],
+   "tags": [
+    "rollback",
+    "network",
+    "p2p"
+   ],
+   "what": "Rollback netcode tested over a real connection.",
+   "why": "Fighting and sports games need it (tennis).",
+   "how": "See the body (tests/test_rollback_link.cpp).",
+   "source": "thread lesson file lessons/rollback-online.md",
+   "path": "network/rollback-on-a-real-connection.md",
+   "words": 391
+  },
+  {
+   "id": "network/websocket-cross-play",
+   "title": "Browser players in the same game over WebSocket",
+   "area": "network",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-02",
+   "tasks": [
+    "F59"
+   ],
+   "tags": [
+    "websocket",
+    "cross play",
+    "web",
+    "network"
+   ],
+   "what": "A second transport (WebSocket) for browser players, same protocol.",
+   "why": "Web and desktop players play together.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/websocket-cross-play.md",
+   "path": "network/websocket-cross-play.md",
+   "words": 688
+  },
+  {
+   "id": "performance/a-setter-with-the-same-value-costs-nothing",
+   "title": "A setter called with its current value must cost nothing",
+   "area": "performance",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "148"
+   ],
+   "tags": [
+    "spikes",
+    "stutter",
+    "town",
+    "setVisible",
+    "frame time"
+   ],
+   "what": "The living town jumped 2 ms on every 16th frame.",
+   "why": "Regular spikes are felt as stutter even when the average is fine.",
+   "how": "setVisible returns early when nothing changed.",
+   "purpose": "Every setter in game code checks for 'no change' first.",
+   "source": "job sheet TEST-148",
+   "path": "performance/a-setter-with-the-same-value-costs-nothing.md",
+   "words": 65
+  },
+  {
+   "id": "performance/find-a-frame-gap-with-the-profiler",
+   "title": "Find a frame-time gap with the profiler, not by guessing",
+   "area": "performance",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "profiling",
+    "tracy",
+    "shadows",
+    "frame time"
+   ],
+   "what": "Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms.",
+   "why": "The guess pointed at the wrong pass.",
+   "how": "CPU zones round every step; see the body.",
+   "source": "thread lesson file living-sky/LESSON.md",
+   "path": "performance/find-a-frame-gap-with-the-profiler.md",
+   "words": 394
+  },
+  {
+   "id": "performance/find-out-what-runs-first",
+   "title": "Find out what runs before making it faster",
+   "area": "performance",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "PF4"
+   ],
+   "tags": [
+    "profiling",
+    "lua",
+    "showcase"
+   ],
+   "what": "Lua was the suspect for a 29% cost; timers showed it was not involved.",
+   "why": "Optimising the suspect would have gained nothing.",
+   "how": "Time inside the system first; see the body.",
+   "source": "thread lesson file perf/pf4/lesson.md",
+   "path": "performance/find-out-what-runs-first.md",
+   "words": 352
+  },
+  {
+   "id": "performance/rank-against-the-budget",
+   "title": "Rank against the budget, not against each other",
+   "area": "performance",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF1"
+   ],
+   "tags": [
+    "profiling",
+    "budget",
+    "16.7 ms"
+   ],
+   "what": "Systems ranked by share of the frame point at the wrong work.",
+   "why": "What matters is what breaks 16.7 ms.",
+   "how": "A system costs max(CPU ms, GPU ms) in the demo where it hurts most; rank by that.",
+   "source": "thread lesson file perf/lesson-PF1.md",
+   "path": "performance/rank-against-the-budget.md",
+   "words": 225
+  },
+  {
+   "id": "performance/texture-streaming-with-shader-feedback",
+   "title": "Texture streaming driven by shader feedback",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F61"
+   ],
+   "tags": [
+    "textures",
+    "streaming",
+    "memory"
+   ],
+   "what": "Textures stream by what the shaders actually sample.",
+   "why": "Big worlds within memory.",
+   "how": "See the body (tests/test_texture_streaming.cpp).",
+   "source": "thread lesson file lessons/texture-streaming-with-shader-feedback.md",
+   "path": "performance/texture-streaming-with-shader-feedback.md",
+   "words": 431
+  },
+  {
+   "id": "performance/the-cheapest-work-is-unneeded-work",
+   "title": "The cheapest work is the work nobody needs",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF2d"
+   ],
+   "tags": [
+    "voice",
+    "rnnoise",
+    "audio",
+    "offline"
+   ],
+   "what": "Voice chat cleaned the microphone every frame even offline, where nobody heard it.",
+   "why": "Pure waste on the game thread.",
+   "how": "Run work only when someone consumes it; see the body.",
+   "source": "thread lesson file perf/pf2d/lesson.md",
+   "path": "performance/the-cheapest-work-is-unneeded-work.md",
+   "words": 435
+  },
+  {
+   "id": "performance/threads-may-look-one-thread-decides",
+   "title": "Threads may look, one thread decides",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "PF3"
+   ],
+   "tags": [
+    "threads",
+    "cloth",
+    "untangle",
+    "parallel"
+   ],
+   "what": "Untangling cloth cannot simply be split over threads because each step changes what the next sees.",
+   "why": "Parallel speed without wrong results.",
+   "how": "Threads find candidates, one thread applies them in order; see the body.",
+   "source": "thread lesson file perf/pf3/lesson.md",
+   "path": "performance/threads-may-look-one-thread-decides.md",
+   "words": 481
+  },
+  {
+   "id": "performance/variable-rate-shading",
+   "title": "Variable-rate shading with a shading-rate image",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F06"
+   ],
+   "tags": [
+    "vrs",
+    "vulkan",
+    "shading rate"
+   ],
+   "what": "VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles.",
+   "why": "Cheaper shading where detail is not seen.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/variable-rate-shading-attachment.md",
+   "path": "performance/variable-rate-shading.md",
+   "words": 280
+  },
+  {
+   "id": "performance/virtual-texturing-terrain",
+   "title": "Virtual texturing a layered terrain",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F09"
+   ],
+   "tags": [
+    "virtual texturing",
+    "terrain"
+   ],
+   "what": "A layered terrain drawn through a virtual texture.",
+   "why": "Many layers at the cost of one.",
+   "how": "See the body (tests/test_virtual_texture.cpp).",
+   "source": "thread lesson file lessons/virtual-texturing-terrain.md",
+   "path": "performance/virtual-texturing-terrain.md",
+   "words": 554
+  },
+  {
+   "id": "performance/when-every-mode-slows-look-at-shared-work",
+   "title": "When every mode slows by the same amount, look at the work they share",
+   "area": "performance",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "133g"
+   ],
+   "tags": [
+    "cpu",
+    "bounce light",
+    "shadows",
+    "profiling"
+   ],
+   "what": "A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms.",
+   "why": "Guessing the wrong system wastes a round.",
+   "how": "Find the work every mode runs (here the bounce light) and a bench that moves what the demo moves: a moving lamp cost 2.7x a still one.",
+   "source": "job sheet TEST-133g.md",
+   "path": "performance/when-every-mode-slows-look-at-shared-work.md",
+   "words": 93
+  },
+  {
+   "id": "performance/work-out-what-changed",
+   "title": "Work out what changed, not everything again",
+   "area": "performance",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF2b"
+   ],
+   "tags": [
+    "skeleton",
+    "ik",
+    "tennis",
+    "performance"
+   ],
+   "what": "The tennis arms asked for all 66 bones after every small IK step.",
+   "why": "Most of that work repeated itself.",
+   "how": "Recompute only the changed part of the bone tree; see the body.",
+   "source": "thread lesson file perf/pf2b/lesson.md",
+   "path": "performance/work-out-what-changed.md",
+   "words": 411
+  },
+  {
+   "id": "physics/a-box-is-only-as-good-as-its-fit",
+   "title": "A bounding box is only as good as its fit",
+   "area": "physics",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF2c"
+   ],
+   "tags": [
+    "broad phase",
+    "physics",
+    "bounds"
+   ],
+   "what": "Too-big boxes made the broad phase say 'maybe' too often.",
+   "why": "The narrow phase then did needless work.",
+   "how": "Fit the boxes; see the body.",
+   "source": "thread lesson file perf/pf2c/lesson.md",
+   "path": "physics/a-box-is-only-as-good-as-its-fit.md",
+   "words": 230
+  },
+  {
+   "id": "physics/add-up-in-the-same-order",
+   "title": "Add up in the same order (GPU determinism)",
+   "area": "physics",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF2"
+   ],
+   "tags": [
+    "gpu",
+    "determinism",
+    "floats",
+    "water"
+   ],
+   "what": "Thousands of GPU threads adding floats into one grid gave different results each run.",
+   "why": "Float addition is not associative.",
+   "how": "Fixed-order sums; see the body.",
+   "source": "thread lesson file perf/pf2/lesson.md",
+   "path": "physics/add-up-in-the-same-order.md",
+   "words": 289
+  },
+  {
+   "id": "physics/count-what-the-player-notices",
+   "title": "Count what the player hears and sees, not internal events",
+   "area": "physics",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "132d"
+   ],
+   "tags": [
+    "tests",
+    "rubble",
+    "sleep",
+    "compilers",
+    "flaky"
+   ],
+   "what": "A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast.",
+   "why": "Internal event counts vary by compiler and thread count; what the player notices does not.",
+   "how": "Check awake bodies, loud contacts and 'still waking late' with limits (before the blast 1..5 sleeps, none after 20 s; after it the last sleep within 8 s), and print the times.",
+   "purpose": "Game tests assert on what a player would notice.",
+   "source": "job sheet TEST-132d",
+   "related": [
+    "destruction/rubble-goes-quiet"
+   ],
+   "path": "physics/count-what-the-player-notices.md",
+   "words": 54
+  },
+  {
+   "id": "physics/determinism-and-baked-data",
+   "title": "Deterministic games and baked data",
+   "area": "physics",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-10-31",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "determinism",
+    "baking",
+    "replays",
+    "network"
+   ],
+   "what": "Same inputs give the same game; baked data stays identical between machines.",
+   "why": "Replays, rollback and multiplayer need it.",
+   "how": "See the body: fixed steps, ordered sums, checked bakes.",
+   "source": "thread lesson file lessons/determinism-and-baked-data.md",
+   "path": "physics/determinism-and-baked-data.md",
+   "words": 392
+  },
+  {
+   "id": "physics/nan-slips-through-range-checks",
+   "title": "A NaN slips through every float range check",
+   "area": "physics",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "124",
+    "124b"
+   ],
+   "tags": [
+    "nan",
+    "mpm",
+    "water",
+    "guards",
+    "validation"
+   ],
+   "what": "A NaN particle's grid index ran far outside the grid and killed the program.",
+   "why": "Float comparisons with NaN are always false, so range checks pass it.",
+   "how": "Clamp the integer index after the conversion or test the float's bits; count the guard's work and check only where bad data can enter (the step's first substep).",
+   "source": "job sheet TEST-124.md",
+   "path": "physics/nan-slips-through-range-checks.md",
+   "words": 98
+  },
+  {
+   "id": "platforms/2d-lights-shadows-and-editor-formats",
+   "title": "2D lights, shadows, and reading level and sprite editors' files",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F19"
+   ],
+   "tags": [
+    "2d",
+    "normal maps",
+    "lights",
+    "tiled",
+    "aseprite"
+   ],
+   "what": "Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats.",
+   "why": "2D games need lighting and their artists' tools to work out of the box.",
+   "how": "See the body: light per pixel with normal maps, cast shadows from occluders, read the editors' own file formats.",
+   "source": "thread lesson file lessons/2d-lights-shadows-and-editor-formats.md",
+   "path": "platforms/2d-lights-shadows-and-editor-formats.md",
+   "words": 547
+  },
+  {
+   "id": "platforms/a-probe-process-still-writes-to-the-terminal",
+   "title": "A program started only to probe still writes to the terminal",
+   "area": "platforms",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "141"
+   ],
+   "tags": [
+    "posix_spawn",
+    "spd-say",
+    "screen reader",
+    "terminal"
+   ],
+   "what": "Checking whether spd-say exists printed its banner in the terminal.",
+   "why": "Noise in the player's terminal looks broken.",
+   "how": "Give every posix_spawn file actions that point 0/1/2 at /dev/null, and check the exit status.",
+   "source": "job sheet TEST-141.md",
+   "path": "platforms/a-probe-process-still-writes-to-the-terminal.md",
+   "words": 44
+  },
+  {
+   "id": "platforms/a-windows-only-failure-is-usually-a-real-bug",
+   "title": "A test that fails only on Windows is usually a real Windows bug",
+   "area": "platforms",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "139"
+   ],
+   "tags": [
+    "windows",
+    "wine",
+    "paths",
+    "files"
+   ],
+   "what": "9 of 11 Windows-only failures were engine bugs players would hit (moods never saved, emoji never shown).",
+   "why": "Changing the test would have shipped the bugs.",
+   "how": "Look at what the engine does first; close a file before replacing it; turn '/' paths into the platform's separators.",
+   "source": "job sheet TEST-139.md",
+   "path": "platforms/a-windows-only-failure-is-usually-a-real-bug.md",
+   "words": 95
+  },
+  {
+   "id": "platforms/android-talkback-rtl-flow",
+   "title": "Screen readers on Android, RTL text in the tree, flowing water",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-02",
+   "tasks": [
+    "F85"
+   ],
+   "tags": [
+    "android",
+    "talkback",
+    "accessibility",
+    "rtl"
+   ],
+   "what": "TalkBack for a game that draws everything itself, right-to-left text, and flowing water.",
+   "why": "Players with screen readers and RTL languages must be able to play.",
+   "how": "See the body: expose a virtual view tree to TalkBack, keep RTL in the tree, reuse water code.",
+   "source": "thread lesson file lessons/android-talkback-rtl-flow.md",
+   "path": "platforms/android-talkback-rtl-flow.md",
+   "words": 636
+  },
+  {
+   "id": "platforms/cpu-check-before-any-avx2-code",
+   "title": "Run the CPU check before any AVX2 code, not just before main()",
+   "area": "platforms",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-14",
+   "tasks": [
+    "107",
+    "152"
+   ],
+   "tags": [
+    "avx2",
+    "cpu",
+    "shared libraries",
+    "preinit"
+   ],
+   "what": "A priority-101 constructor still died on an old CPU inside a shared library's start-up code.",
+   "why": "The engine needs AVX2; an old CPU must get a message, not a crash.",
+   "how": "Put the check in .preinit_array, written in plain C.",
+   "source": "job sheet TEST-107-152.md",
+   "path": "platforms/cpu-check-before-any-avx2-code.md",
+   "words": 82
+  },
+  {
+   "id": "platforms/crash-dumps-world-text-screen-readers",
+   "title": "Crash dumps, world text and screen readers",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F85"
+   ],
+   "tags": [
+    "windows",
+    "crash",
+    "accessibility",
+    "screen reader"
+   ],
+   "what": "Testing Windows crash handlers without Windows, and screen readers for world text.",
+   "why": "Crash reports and accessibility on every platform.",
+   "how": "Cross-compile with MinGW and run under Wine; see the body.",
+   "source": "thread lesson file f85-screen-readers/lesson-world-text-and-screen-readers.md",
+   "path": "platforms/crash-dumps-world-text-screen-readers.md",
+   "words": 467
+  },
+  {
+   "id": "platforms/femfx-in-the-browser",
+   "title": "x86 SIMD physics in the browser, and checking it is right",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-02",
+   "tasks": [
+    "G11"
+   ],
+   "tags": [
+    "web",
+    "wasm",
+    "simd",
+    "femfx",
+    "simde"
+   ],
+   "what": "FEMFX's x86 intrinsics ported to WebAssembly through SIMDe.",
+   "why": "Soft bodies must run on the web build too.",
+   "how": "See the body: SIMDe translation, then compare results against the native build.",
+   "source": "thread lesson file lessons/femfx-in-the-browser.md",
+   "path": "platforms/femfx-in-the-browser.md",
+   "words": 555
+  },
+  {
+   "id": "platforms/gl-tier-beside-vulkan",
+   "title": "Putting an OpenGL / GLES tier beside a Vulkan engine",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "P4"
+   ],
+   "tags": [
+    "opengl",
+    "gles",
+    "vulkan",
+    "renderer"
+   ],
+   "what": "An OpenGL/GLES renderer tier next to the Vulkan one.",
+   "why": "Old and small devices need GL.",
+   "how": "See the body: keep Vulkan's picture layout and flip once, translate shaders with SPIRV-Cross.",
+   "source": "thread lesson file lessons/gl-tier-beside-vulkan.md",
+   "path": "platforms/gl-tier-beside-vulkan.md",
+   "words": 769
+  },
+  {
+   "id": "platforms/openxr-headless-monado",
+   "title": "Testing OpenXR without a headset (Monado, headless)",
+   "area": "platforms",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F20"
+   ],
+   "tags": [
+    "vr",
+    "openxr",
+    "monado",
+    "testing"
+   ],
+   "what": "VR tested in the cloud with Monado headless and lavapipe.",
+   "why": "No headset is available for tests.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/openxr-headless-monado.md",
+   "path": "platforms/openxr-headless-monado.md",
+   "words": 226
+  },
+  {
+   "id": "platforms/phone-view-check",
+   "title": "Look at a demo at phone shape before it goes on the phone",
+   "area": "platforms",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "135"
+   ],
+   "tags": [
+    "phone",
+    "android",
+    "layout",
+    "settings panel"
+   ],
+   "what": "On Kees's upright phone the settings panel covered half the Physics demo.",
+   "why": "Kees saw a broken demo that was fine on the PC.",
+   "how": "Run a desktop window in phone shape with touch prompts before building the APK.",
+   "source": "thread lesson file lessons/phone-view-check.md",
+   "path": "platforms/phone-view-check.md",
+   "words": 196
+  },
+  {
+   "id": "platforms/simd-port-and-store-builds",
+   "title": "Porting x86 SIMD to ARM, and a store build with no menus",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "arm",
+    "neon",
+    "android",
+    "store build"
+   ],
+   "what": "FEMFX on a phone and a tennis store bundle.",
+   "why": "Phones run ARM.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/simd-port-and-store-builds.md",
+   "path": "platforms/simd-port-and-store-builds.md",
+   "words": 309
+  },
+  {
+   "id": "platforms/vr-eyes-off-screen-and-layers",
+   "title": "VR eyes off-screen, HUD as a layer, passthrough by alpha",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F20"
+   ],
+   "tags": [
+    "vr",
+    "openxr",
+    "hud",
+    "passthrough"
+   ],
+   "what": "VR eyes rendered into images at the headset's size, the HUD as its own layer.",
+   "why": "Sharp eyes and a readable HUD.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/xr-offscreen-eyes-and-layers.md",
+   "path": "platforms/vr-eyes-off-screen-and-layers.md",
+   "words": 228
+  },
+  {
+   "id": "platforms/vulkan-on-apple-moltenvk",
+   "title": "Making a Vulkan engine start on macOS and iOS",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "P3"
+   ],
+   "tags": [
+    "macos",
+    "ios",
+    "moltenvk",
+    "vulkan"
+   ],
+   "what": "MoltenVK is hidden unless the instance asks for portability enumeration.",
+   "why": "The engine must start on Apple devices.",
+   "how": "Enable VK_KHR_portability_enumeration; see the body.",
+   "source": "thread lesson file lessons/vulkan-on-apple-moltenvk.md",
+   "path": "platforms/vulkan-on-apple-moltenvk.md",
+   "words": 258
+  },
+  {
+   "id": "platforms/web-download-saves-sound",
+   "title": "A web game that starts fast, keeps its saves and plays sound",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-02",
+   "tasks": [
+    "P5"
+   ],
+   "tags": [
+    "web",
+    "download size",
+    "saves",
+    "audio"
+   ],
+   "what": "Download size, saves that survive and sound that plays in the browser.",
+   "why": "Web players leave if it is slow or forgets them.",
+   "how": "Measure what the player downloads, not the zip; see the body.",
+   "source": "thread lesson file lessons/web-download-saves-sound.md",
+   "path": "platforms/web-download-saves-sound.md",
+   "words": 693
+  },
+  {
+   "id": "platforms/web-export-asyncify-and-webgl",
+   "title": "Putting a desktop engine in a browser (Emscripten, WebGL2)",
+   "area": "platforms",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "P5"
+   ],
+   "tags": [
+    "web",
+    "emscripten",
+    "asyncify",
+    "webgl"
+   ],
+   "what": "The starter game built for the browser with Asyncify and WebGL2.",
+   "why": "One engine for desktop and web.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/web-export-asyncify-and-webgl.md",
+   "path": "platforms/web-export-asyncify-and-webgl.md",
+   "words": 392
+  },
+  {
+   "id": "process/a-callback-that-keeps-a-reference",
+   "title": "A callback that keeps a reference outlives what it points at",
+   "area": "process",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "PF6b",
+    "15f"
+   ],
+   "tags": [
+    "lambdas",
+    "dangling",
+    "c++",
+    "crash"
+   ],
+   "what": "Load options held lambdas that looked up a local catalog that was gone when used.",
+   "why": "A crash later, far from the cause.",
+   "how": "Capture by value or keep the owner alive; see the body.",
+   "source": "thread lesson file perf/pf6b/lesson.md",
+   "path": "process/a-callback-that-keeps-a-reference.md",
+   "words": 594
+  },
+  {
+   "id": "process/an-override-says-whose-choice-it-replaces",
+   "title": "An override switch should say whose choice it replaces",
+   "area": "process",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "138b"
+   ],
+   "tags": [
+    "KKE_MOOD",
+    "editor",
+    "undo",
+    "overrides"
+   ],
+   "what": "KKE_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing.",
+   "why": "An override that silences the user is a hidden bug.",
+   "how": "Split the rule into game calls (overridden) and tool calls (never). A checker in a working folder reads git's file list, not the disk.",
+   "source": "job sheet TEST-138b-128bc.md",
+   "path": "process/an-override-says-whose-choice-it-replaces.md",
+   "words": 111
+  },
+  {
+   "id": "process/check-every-reader-of-a-setting",
+   "title": "Before changing a setting's value, check how every reader parses it",
+   "area": "process",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "104"
+   ],
+   "tags": [
+    "environment variables",
+    "paths",
+    "KKE_"
+   ],
+   "what": "Making relative KKE_* paths absolute also turned KKE_NET_REPLAY=0 into a path, which reads as 'on'.",
+   "why": "One conversion broke a switch.",
+   "how": "List each setting with the kind of value it holds; test that switch values and absolute paths stay as written.",
+   "source": "job sheet TEST-104.md",
+   "path": "process/check-every-reader-of-a-setting.md",
+   "words": 117
+  },
+  {
+   "id": "process/check-what-exists-before-building",
+   "title": "Check what the engine already does before writing code",
+   "area": "process",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "reuse",
+    "tennis",
+    "touch",
+    "phone"
+   ],
+   "what": "Getting tennis playable on the phone mostly needed what already existed.",
+   "why": "Rebuilding existing features wastes days.",
+   "how": "Search the engine and docs first; build only the gap.",
+   "source": "thread lesson file lessons/check-what-exists-before-building.md",
+   "path": "process/check-what-exists-before-building.md",
+   "words": 167
+  },
+  {
+   "id": "process/check-which-build-a-screenshot-came-from",
+   "title": "Check which build a screenshot came from before fixing it",
+   "area": "process",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "136"
+   ],
+   "tags": [
+    "phone",
+    "apk",
+    "screenshot",
+    "old build"
+   ],
+   "what": "Kees's phone picture came from an old one-game APK whose bug was already fixed.",
+   "why": "Fixing a fixed bug wastes a round.",
+   "how": "Read the package name and layout date in the picture; reproduce on desktop in a phone-shaped window.",
+   "source": "thread lesson file lessons/task136.md",
+   "path": "process/check-which-build-a-screenshot-came-from.md",
+   "words": 66
+  },
+  {
+   "id": "process/docs-for-everyone",
+   "title": "Documentation and readability beat line count",
+   "area": "process",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-09",
+   "tasks": [
+    "rule",
+    "58",
+    "60"
+   ],
+   "tags": [
+    "docs",
+    "readability",
+    "comments",
+    "beginners",
+    "ai",
+    "c++"
+   ],
+   "what": "A big, well-documented, research-based code base is fine; never cut lines just to have fewer. Docs serve AIs, beginners and kids, and veteran C++ developers. The engine handles the complexity, not the user.",
+   "why": "Kees wants anyone (and any model) to be able to read and improve the engine, and making games to stay easy.",
+   "how": "Comment every function, explain why, prefer clearer modern C++ where it costs no speed, remove real duplication only when it costs no performance.",
+   "purpose": "Write game code and docs so a beginner and an AI can follow them; plain words first.",
+   "kees": "if clearer code benefits LLMs that would read the code and as well as developers, then yes, go for the clearer code",
+   "source": "Kees 2026-11-09 01:52 and 2026-11-13 10:11",
+   "path": "process/docs-for-everyone.md",
+   "words": 43
+  },
+  {
+   "id": "process/every-demo-shows-everything",
+   "title": "Every demo shows its feature and every engine system",
+   "area": "process",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "rule",
+    "34b"
+   ],
+   "tags": [
+    "demos",
+    "coverage",
+    "showcase",
+    "synty",
+    "sounds",
+    "editor"
+   ],
+   "what": "A demo showcases its own feature but also shows the whole engine working together: real animations (never stand-in poses), volumetric clouds and the living sky, destruction, sound and so on, at 60+ fps, every effect tunable, with Kees's real sounds and the Synty assets. Every demo opens and is editable in the editor.",
+   "why": "Demos are the proof that the systems are cohesive, and the base of the benchmark game.",
+   "how": "docs/DEMO_COVERAGE.md is written by tools/ci/check_demo_coverage.py --write from evidence a script can find; CI fails when the table and the code disagree.",
+   "purpose": "A game made from a demo already has every system wired; keep that true.",
+   "source": "Kees 2026-11-12 08:13; editor rule 2026-11-14 18:30 (task 158)",
+   "related": [
+    "testing/a-table-stays-true-if-a-script-writes-it"
+   ],
+   "path": "process/every-demo-shows-everything.md",
+   "words": 34
+  },
+  {
+   "id": "process/learn-reimplement-cite",
+   "title": "Learn from sources, write our own, cite every one",
+   "area": "process",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-13",
+   "tasks": [
+    "rule",
+    "60"
+   ],
+   "tags": [
+    "sources",
+    "papers",
+    "licence",
+    "foss",
+    "credits",
+    "citations"
+   ],
+   "what": "Learn the idea and reimplement it; never copy code from closed or copyleft sources. Cite every borrowed idea in the code and on the sources page. FOSS libraries only by default; closed ones as optional modules.",
+   "why": "Open-source credit matters to Kees, and the engine must stay free to ship under its own licence.",
+   "how": "Each technique names its paper, talk or repo (with licence) in a comment and in the docs; permissive libraries are listed in docs/DEPENDENCIES.md (a CI check fails without the row).",
+   "purpose": "When a game borrows a technique, write down where it came from at the same time.",
+   "source": "Kees 2026-11-09 (task 60) and standing direction 2026-11-13",
+   "related": [
+    "process/modular-lego-bricks"
+   ],
+   "path": "process/learn-reimplement-cite.md",
+   "words": 61
+  },
+  {
+   "id": "process/modular-lego-bricks",
+   "title": "The engine is Lego bricks: modules a game picks",
+   "area": "process",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-13",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "modules",
+    "architecture",
+    "vulkan",
+    "cross-platform",
+    "optional"
+   ],
+   "what": "The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules.",
+   "why": "Kees wants to be compatible with everything and run with anything, without any one vendor needed to build or run.",
+   "how": "Games list their modules in game.json (a CI check verifies it); closed SDKs are drop-in files, never build requirements.",
+   "purpose": "A game only pays for the modules it uses.",
+   "kees": "We do want to be compatible with everything and be able to run with anything.",
+   "source": "Kees 2026-11-13 12:04",
+   "path": "process/modular-lego-bricks.md",
+   "words": 59
+  },
+  {
+   "id": "process/move-to-bottom-means-good-enough",
+   "title": "\"Move it to the bottom\" means good enough for now",
+   "area": "process",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-14",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "planning",
+    "polish",
+    "loops",
+    "priorities",
+    "water",
+    "cloth",
+    "animals"
+   ],
+   "what": "When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item.",
+   "why": "Otherwise the work loops on making one area perfect and nothing else advances.",
+   "how": "The task list keeps bottom areas (now water, cloth, the Unity animals) parked; threads note findings without opening rounds.",
+   "purpose": "When polishing a game, set a good-enough bar per area and move on; come back at the end.",
+   "kees": "otherwise you will constantly loop yourself into trying to make it look perfect not advancing any work or other tasks",
+   "source": "Kees 2026-11-14 18:08",
+   "path": "process/move-to-bottom-means-good-enough.md",
+   "words": 19
+  },
+  {
+   "id": "process/the-last-one-to-write-wins",
+   "title": "The last one to write wins",
+   "area": "process",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-09",
+   "tasks": [
+    "15c"
+   ],
+   "tags": [
+    "settings",
+    "window",
+    "order",
+    "KKE_WINDOW"
+   ],
+   "what": "KKE_WINDOW opened 1280x720, then the saved settings resized the window.",
+   "why": "A later step quietly undid an earlier one, twice.",
+   "how": "Find every writer of a value and their order; see the body.",
+   "source": "thread lesson file quality/task15c/lesson.md",
+   "path": "process/the-last-one-to-write-wins.md",
+   "words": 183
+  },
+  {
+   "id": "sound/match-sound-names-by-whole-words",
+   "title": "Match sound files by whole words and pack kind",
+   "area": "sound",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "145b"
+   ],
+   "tags": [
+    "sound",
+    "mapping",
+    "matcher",
+    "music packs",
+    "words",
+    "library"
+   ],
+   "what": "The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone.",
+   "why": "A wrong sound is worse than none; Kees listens to every event.",
+   "how": "Whole-word rules with a few endings, music packs never used for effects or ambience, the AI-generated ambience pack excluded, per-pack licence notes; and a dry run of the rules on the PC's real file list in the cloud.",
+   "purpose": "Map any game's sounds with tools/sounds/map_sounds.py and listen with sound_board.py.",
+   "source": "145 PC run 2026-11-13 22:00",
+   "settings": [
+    {
+     "name": "tools/sounds/sound_rules.json",
+     "does": "word rules, pack preferences, packLicences, fallbacks, pins"
+    }
+   ],
+   "proof": [
+    "showcase/sound/task145b/board/"
+   ],
+   "related": [
+    "sound/real-recordings-not-generated",
+    "sound/route-sounds-through-events"
+   ],
+   "path": "sound/match-sound-names-by-whole-words.md",
+   "words": 93
+  },
+  {
+   "id": "sound/real-recordings-not-generated",
+   "title": "Use Kees's recorded sounds, never generated ones",
+   "area": "sound",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-13",
+   "tasks": [
+    "145",
+    "145b"
+   ],
+   "tags": [
+    "sound",
+    "library",
+    "recordings",
+    "synthesis",
+    "licence",
+    "silent hill"
+   ],
+   "what": "Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game.",
+   "why": "Kees finds the generated sounds horrible; real recordings sell impacts, steps and ambience.",
+   "how": "Games call AudioModule::playEvent with event names (impact.metal, ui.focus, gun.rifle, tree.chop); a local mapping file picks his files; a CI check fails on new synthesis and on the Silent Hill folder.",
+   "purpose": "When a game needs a sound, add or reuse an event and map it to a recording; never synthesize one in code.",
+   "kees": "Also i have thousands of sounds and effects start using them because the generated ones are horrible",
+   "source": "Kees 2026-11-13 17:56",
+   "settings": [
+    {
+     "name": "KKE_SOUNDS_DIR",
+     "default": "assets/sounds up the tree",
+     "range": "a folder or off",
+     "does": "where the mapped sound files are; off = silent"
+    },
+    {
+     "name": "KKE_GENERATED_SOUNDS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "1 allows the old synthesized sounds (for comparisons only)"
+    }
+   ],
+   "proof": [
+    "showcase/sound/task145b/board/"
+   ],
+   "related": [
+    "sound/match-sound-names-by-whole-words",
+    "sound/route-sounds-through-events"
+   ],
+   "path": "sound/real-recordings-not-generated.md",
+   "words": 103
+  },
+  {
+   "id": "sound/route-sounds-through-events",
+   "title": "Route every sound through a named event",
+   "area": "sound",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "145"
+   ],
+   "tags": [
+    "sound",
+    "events",
+    "audio",
+    "data file",
+    "playEvent"
+   ],
+   "what": "Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places.",
+   "why": "Then 'use my library' is a data change, not a code hunt.",
+   "how": "One event name per call, built from the material or earcon name (impact.metal, ui.focus), mapped by a data file; a check stops new code from making its own sounds.",
+   "purpose": "A game names its sounds as events from the first line of code.",
+   "source": "job sheet TEST-145",
+   "settings": [
+    {
+     "name": "assets/sounds/sound_events.yaml",
+     "does": "the local event-to-file mapping (git-ignored)"
+    }
+   ],
+   "related": [
+    "sound/real-recordings-not-generated"
+   ],
+   "path": "sound/route-sounds-through-events.md",
+   "words": 60
+  },
+  {
+   "id": "testing/a-checker-zero-means-nothing",
+   "title": "A checker's 0 means nothing until you have seen it say 1",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "validation",
+    "vulkan layers",
+    "canary"
+   ],
+   "what": "A validation tool reported 0 problems on one machine and 45 on another.",
+   "why": "A 0 can mean 'never ran'.",
+   "how": "Feed it a known problem (a canary) first; see the body.",
+   "source": "thread lesson file quality/lesson-p3.md",
+   "path": "testing/a-checker-zero-means-nothing.md",
+   "words": 449
+  },
+  {
+   "id": "testing/a-local-shortcut-hides-later-steps",
+   "title": "A local copy in place of a download hides the steps after it",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102h"
+   ],
+   "tags": [
+    "packaging",
+    "licences",
+    "cloud"
+   ],
+   "what": "The cloud used a local model copy, so the packaging step's folder never existed there.",
+   "why": "Steps after the build went untested.",
+   "how": "When a build swaps a download for a local copy, create the folder the real download would make and test the later steps.",
+   "source": "job sheet TEST-102h-licence.md",
+   "path": "testing/a-local-shortcut-hides-later-steps.md",
+   "words": 88
+  },
+  {
+   "id": "testing/a-reactive-effect-needs-proof-it-was-reached",
+   "title": "An effect that reacts needs proof that it was reached",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "96"
+   ],
+   "tags": [
+    "mist",
+    "lua",
+    "player position",
+    "proof"
+   ],
+   "what": "The mist's tests passed but the clip showed mist ignoring the player: Lua had no player position.",
+   "why": "Tests of the effect do not prove the game drives it.",
+   "how": "Log that the reaction happened in the real demo; see the body.",
+   "source": "thread lesson file mist-demo/lesson.md",
+   "path": "testing/a-reactive-effect-needs-proof-it-was-reached.md",
+   "words": 397
+  },
+  {
+   "id": "testing/a-table-stays-true-if-a-script-writes-it",
+   "title": "A table stays true only if a machine can rebuild it",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "34b"
+   ],
+   "tags": [
+    "demo coverage",
+    "docs",
+    "ci",
+    "audit"
+   ],
+   "what": "A hand-written demo audit is out of date at the next commit.",
+   "why": "'The doc and the code disagree' should be a CI failure, not an opinion.",
+   "how": "The script that checks the table writes it; a cell is 'yes' only for evidence a script can find; check a sample by hand before trusting a detector.",
+   "source": "job sheet TEST-34b.md",
+   "path": "testing/a-table-stays-true-if-a-script-writes-it.md",
+   "words": 192
+  },
+  {
+   "id": "testing/a-test-you-never-saw-fail",
+   "title": "A test you have never seen fail has not proven it can",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "102"
+   ],
+   "tags": [
+    "tracy",
+    "profiler",
+    "canary",
+    "tests"
+   ],
+   "what": "A Tracy update connected fine but delivered zero zones.",
+   "why": "'It connects' is not 'it works'.",
+   "how": "Count what arrives, then run once with the fix taken out to see the number go to 0.",
+   "source": "job sheet TEST-102-tracy.md",
+   "path": "testing/a-test-you-never-saw-fail.md",
+   "words": 99
+  },
+  {
+   "id": "testing/check-a-format-with-every-reader",
+   "title": "Check a data format against every tool that will read it",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "155"
+   ],
+   "tags": [
+    "yaml",
+    "front matter",
+    "lessons",
+    "parsers",
+    "data files"
+   ],
+   "what": "The lessons' front matter passed our own parser, but PyYAML (which the docs site uses) read an unquoted 'on' as true.",
+   "why": "A data file is read by more than one tool; each must see the same values, or the docs site and the MCP server disagree with the check.",
+   "how": "A test parses every lesson with both parsers and compares; the writer and the checker now quote values YAML would change (on, off, yes, no, odd numbers).",
+   "purpose": "Any data file a game ships (YAML, JSON) gets a test with the real readers, not only the writer's own parser.",
+   "source": "task 155 cloud run",
+   "related": [
+    "testing/a-table-stays-true-if-a-script-writes-it"
+   ],
+   "path": "testing/check-a-format-with-every-reader.md",
+   "words": 62
+  },
+  {
+   "id": "testing/check-the-docs-against-the-code",
+   "title": "Check the docs against the code, mechanically",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "docs",
+    "api",
+    "lua",
+    "ci"
+   ],
+   "what": "API docs for hundreds of functions can read well and be wrong.",
+   "why": "By-eye review does not scale.",
+   "how": "A script compares docs and bindings (lua_index.py --strict); see the body.",
+   "source": "thread lesson file quality/lesson.md",
+   "path": "testing/check-the-docs-against-the-code.md",
+   "words": 303
+  },
+  {
+   "id": "testing/measure-before-guessing",
+   "title": "Measure the symptom before guessing the cause",
+   "area": "testing",
+   "kind": "method",
+   "status": "standing",
+   "date": "2026-11-14",
+   "tasks": [
+    "121",
+    "134",
+    "133c",
+    "144c",
+    "PF4"
+   ],
+   "tags": [
+    "measure",
+    "debug",
+    "root cause",
+    "probe",
+    "twitch",
+    "pops"
+   ],
+   "what": "Most of Kees's look bugs had a different cause than the first guess: arm flips were ground-speed spikes, the cape twitch was sub-step skinning, the dark dungeon was the light's law, the missing crater was a steel column.",
+   "why": "A fix for the guessed cause costs a PC round and leaves the bug.",
+   "how": "Build a small meter for the symptom first (pop detector, per-frame jerk, mean grey with each light off, listed vs reaching lights) and print it next to what the engine did that frame; the cause usually shows at once.",
+   "purpose": "When a game looks wrong, measure the wrong thing in numbers before changing settings.",
+   "source": "the closing lessons of 121, 133c, 133e, 134 and 144c",
+   "related": [
+    "animation/real-weight-starts-stops-and-planted-feet",
+    "cloth/cape-does-not-twitch",
+    "lighting/lamps-fade-with-distance",
+    "lighting/count-lights-per-pixel"
+   ],
+   "path": "testing/measure-before-guessing.md",
+   "words": 121
+  },
+  {
+   "id": "testing/measurement-must-not-include-the-measuring",
+   "title": "A measurement must not include the measuring",
+   "area": "testing",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-12",
+   "tasks": [
+    "15k"
+   ],
+   "tags": [
+    "fps",
+    "counter",
+    "recording",
+    "capture",
+    "png",
+    "threads"
+   ],
+   "what": "The fps counter in recordings measured the camera, not the game: a frame also saved its picture.",
+   "why": "Kees compares before/after clips by the counter; a counter that includes saving lies.",
+   "how": "Pack the PNG on writer threads, then time what is left of the saving and take it out of the number, with a note under it.",
+   "purpose": "Any profiler or counter in a game leaves its own cost out, and says so.",
+   "source": "job sheet TEST-15k",
+   "settings": [
+    {
+     "name": "FpsCounter::frame(seconds, savingSeconds)",
+     "does": "frame time without picture saving"
+    }
+   ],
+   "related": [
+    "testing/speed-videos-show-fps"
+   ],
+   "path": "testing/measurement-must-not-include-the-measuring.md",
+   "words": 70
+  },
+  {
+   "id": "testing/no-stand-in-poses-in-videos",
+   "title": "A video never goes out with stand-in poses or missing assets",
+   "area": "testing",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "46c"
+   ],
+   "tags": [
+    "capture",
+    "video",
+    "stand-in",
+    "missing asset",
+    "log",
+    "animations"
+   ],
+   "what": "Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any.",
+   "why": "A missing UAL2.fbx silently fell back to hand-made stand-in poses; Kees judged them \"absolutely horrendous\" and lost trust in the animation work.",
+   "how": "Job sheets list the log check; task 46c makes the capture fail on the warning and the demo show it on screen.",
+   "purpose": "Judge a game's look only with its full asset set.",
+   "kees": "absolutely horrendous",
+   "source": "Kees 2026-11-12 (ground-mist-walk.mp4)",
+   "related": [
+    "assets/test-with-the-target-asset-set"
+   ],
+   "path": "testing/no-stand-in-poses-in-videos.md",
+   "words": 34
+  },
+  {
+   "id": "testing/rule-out-the-cheap-cause-first",
+   "title": "Rule out the cheap cause first: reverse the walk and compare",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "146"
+   ],
+   "tags": [
+    "clang-tidy",
+    "order",
+    "libclang",
+    "tools"
+   ],
+   "what": "The suspect was walk order; the real failure was a libclang without its builtin headers.",
+   "why": "The cheap test settles the guess in a minute.",
+   "how": "Run the tool with os.walk reversed and compare; reproduce the real failure with the same wheel.",
+   "source": "job sheet TEST-146.md",
+   "path": "testing/rule-out-the-cheap-cause-first.md",
+   "words": 53
+  },
+  {
+   "id": "testing/run-the-other-configuration",
+   "title": "Bugs hide in the configuration nobody ran",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "102g"
+   ],
+   "tags": [
+    "arm",
+    "release",
+    "strict",
+    "qemu",
+    "cross compile"
+   ],
+   "what": "RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build.",
+   "why": "Both passed every PC test.",
+   "how": "Compile a non-PC path (cross GCC + qemu) for libraries with per-CPU code, and run tools/ci/strict_release.sh before every hand-off.",
+   "source": "job sheet TEST-102g-hair-rnnoise.md",
+   "path": "testing/run-the-other-configuration.md",
+   "words": 172
+  },
+  {
+   "id": "testing/speed-videos-show-fps",
+   "title": "Before/after speed videos show the fps counter on both sides",
+   "area": "testing",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "rule",
+    "15k"
+   ],
+   "tags": [
+    "fps",
+    "video",
+    "performance",
+    "before after",
+    "counter"
+   ],
+   "what": "A video for a speed-only change shows the fps counter on screen in both the before and the after clip.",
+   "why": "Without the counter Kees sees no difference between the two clips.",
+   "how": "Since task 15k speed videos set KKE_FPS=2 (the engine's own counter, which leaves frame saving out of the number) instead of hand-painted numbers.",
+   "purpose": "Prove a speed gain with numbers the viewer can read in the clip.",
+   "kees": "without it he sees no difference",
+   "source": "Kees 2026-11-12 10:27",
+   "settings": [
+    {
+     "name": "KKE_FPS",
+     "range": "1 or 2",
+     "does": "2 draws the fps counter that leaves picture saving out (task 15k)"
+    }
+   ],
+   "related": [
+    "testing/measurement-must-not-include-the-measuring"
+   ],
+   "path": "testing/speed-videos-show-fps.md",
+   "words": 35
+  },
+  {
+   "id": "testing/test-a-scripted-action-alone",
+   "title": "When a scripted action does nothing, test it alone in a tiny scene",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "133c"
+   ],
+   "tags": [
+    "scripts",
+    "tour",
+    "blast",
+    "crates"
+   ],
+   "what": "The tour's strike at the crates did nothing; the blast was fine, the character faced the wrong way.",
+   "why": "A 40-minute rerender per guess is slow.",
+   "how": "Run the action alone in a 200-frame script: it splits 'the call is weak' from 'the script aimed it wrong' in minutes.",
+   "source": "job sheet TEST-133c.md",
+   "path": "testing/test-a-scripted-action-alone.md",
+   "words": 122
+  },
+  {
+   "id": "testing/unit-tests-pass-real-game-finds-gaps",
+   "title": "Unit tests pass, the real game still finds the gaps",
+   "area": "testing",
+   "kind": "method",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "lod",
+    "streaming",
+    "impostors",
+    "real game"
+   ],
+   "what": "LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game.",
+   "why": "Unit tests check the parts, not the whole.",
+   "how": "Run the feature in a real game scene before calling it done.",
+   "source": "thread lesson file lessons/lod-streaming-real-game-checks.md",
+   "path": "testing/unit-tests-pass-real-game-finds-gaps.md",
+   "words": 289
+  },
+  {
+   "id": "testing/visual-work-needs-kees-look",
+   "title": "Visual work is done only after Kees's look-OK; motion needs a video",
+   "area": "testing",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-12",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "look check",
+    "video",
+    "screenshots",
+    "showcase",
+    "proof"
+   ],
+   "what": "Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path.",
+   "why": "Tests prove numbers, not looks; several fixes passed every test and still looked wrong to him.",
+   "how": "Videos with KKE_FIXED_DT=60, KKE_SHOTS and KKE_QUIT_AT_FRAME; files in showcase/<area>/task<ID>/; the showcase page links them per task.",
+   "purpose": "When tuning how a game looks, show Kees a clip of the real thing in motion, not a test picture.",
+   "kees": "the mist picture does not say anything to me",
+   "source": "Kees 2026-11-12 00:34 and the done test in TASKS.md",
+   "related": [
+    "testing/no-stand-in-poses-in-videos",
+    "testing/speed-videos-show-fps",
+    "effects/reactive-means-visible-motion"
+   ],
+   "path": "testing/visual-work-needs-kees-look.md",
+   "words": 36
+  },
+  {
+   "id": "ui/one-list-drives-the-settings-menu",
+   "title": "One list drives the settings menu, the scripts and the tests",
+   "area": "ui",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "settings",
+    "menu",
+    "translations"
+   ],
+   "what": "A settings menu written row by row drifts: saved but never shown, untranslated rows.",
+   "why": "Every setting must reach the player in three languages.",
+   "how": "One catalogue drives the menu rows, the Lua names and the tests.",
+   "source": "thread lesson file lessons/settings-menu-one-list.md",
+   "path": "ui/one-list-drives-the-settings-menu.md",
+   "words": 205
+  },
+  {
+   "id": "world/a-living-town-is-a-schedule",
+   "title": "A living town is a schedule, not a brain",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "town",
+    "citizens",
+    "schedules",
+    "simulation"
+   ],
+   "what": "3,000 people should look like they live in a town without thinking every frame.",
+   "why": "A lively city at low cost.",
+   "how": "A fixed identity and a schedule per person; see the body.",
+   "source": "thread lesson file living-town/LESSON.md",
+   "path": "world/a-living-town-is-a-schedule.md",
+   "words": 295
+  },
+  {
+   "id": "world/a-million-animated-people",
+   "title": "Drawing a million animated people",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "crowds",
+    "gpu",
+    "instancing"
+   ],
+   "what": "A person is 32 bytes on the GPU, not an object.",
+   "why": "Huge crowds at 60 fps.",
+   "how": "See the body (tests/test_big_crowd.cpp).",
+   "source": "thread lesson file crowd/lesson.md",
+   "path": "world/a-million-animated-people.md",
+   "words": 549
+  },
+  {
+   "id": "world/citizens-never-overlap",
+   "title": "Two people never stand inside each other",
+   "area": "world",
+   "kind": "fix",
+   "status": "open",
+   "date": "2026-11-14",
+   "tasks": [
+    "133i"
+   ],
+   "tags": [
+    "crowds",
+    "clerks",
+    "spacing",
+    "clipping",
+    "town"
+   ],
+   "what": "Two shop clerks stood next to each other, clipping each other.",
+   "why": "Kees: small things like this still look like bugs.",
+   "how": "Not fixed yet (task 133i): a minimum spacing for placed citizens and a test that no two citizens overlap.",
+   "purpose": "Any placed crowd needs a spacing rule and a test.",
+   "kees": "two shop clerks standing next to each other and clapping [clipping] each other. These are small things that unfortunately still look like bugs.",
+   "source": "Kees 2026-11-14 18:25",
+   "related": [
+    "feel/no-clipping",
+    "world/interiors-inside-their-rooms"
+   ],
+   "path": "world/citizens-never-overlap.md",
+   "words": 29
+  },
+  {
+   "id": "world/city-feels-lived-in",
+   "title": "A city feels lived in: varied buildings, a suburb, physical items",
+   "area": "world",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-14",
+   "tasks": [
+    "156",
+    "157",
+    "31b"
+   ],
+   "tags": [
+    "city",
+    "buildings",
+    "suburb",
+    "procedural",
+    "shelves",
+    "items",
+    "profiles",
+    "watch dogs"
+   ],
+   "what": "Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style.",
+   "why": "The city sim needs an overview and a walk-around mode where the player interacts and sees citizen profiles (Watch Dogs style); sameness and fake items break that.",
+   "how": "Planned: 156 builds buildings procedurally from the Synty modular pieces (footprints, heights, roofs, setbacks, facades; Mueller et al. 2006 CGA shape grammar, Parish and Mueller 2001) plus a suburb with a seed setting; 157 places the empty shelf shells and the separate item models as sleeping physics bodies.",
+   "purpose": "Any town in a game: vary the buildings and make the things people would touch real objects.",
+   "kees": "every building is the same. I don't know if you need maybe some papers on how to make buildings ... there's also no suburban area, so things like that can make the city more lively.",
+   "source": "Kees 2026-11-14 18:25",
+   "related": [
+    "world/citizens-never-overlap",
+    "animation/hands-stop-at-surfaces",
+    "feel/game-vision"
+   ],
+   "path": "world/city-feels-lived-in.md",
+   "words": 56
+  },
+  {
+   "id": "world/crowds-from-shared-poses",
+   "title": "Draw a crowd from a few shared poses",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F73"
+   ],
+   "tags": [
+    "crowds",
+    "animation",
+    "instancing",
+    "performance"
+   ],
+   "what": "300 walkers drawn from a few shared poses instead of one skeleton each.",
+   "why": "Big crowds must be cheap.",
+   "how": "ModelModule::setSharedPose; see the body for the numbers.",
+   "source": "thread lesson file lessons/crowds-shared-poses.md",
+   "path": "world/crowds-from-shared-poses.md",
+   "words": 341
+  },
+  {
+   "id": "world/interiors-inside-their-rooms",
+   "title": "Interiors and counters stand inside their buildings",
+   "area": "world",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-11-13",
+   "tasks": [
+    "133"
+   ],
+   "tags": [
+    "town",
+    "interiors",
+    "shops",
+    "synty",
+    "modular",
+    "prefab"
+   ],
+   "what": "Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar.",
+   "why": "Characters serving at a counter in the street is the kind of bug that ruins a city.",
+   "how": "The town is rebuilt from Synty POLYGON Shops modular walls, floors, windows and roofs; every interior is placed inside its room and a test checks every spot with its spread against the room's walls.",
+   "purpose": "Build anything with an inside from pieces that make the room; never drop a room into a prefab.",
+   "kees": "The interiors are literally outside ... you see the characters outside with a counter. They're not inside of a shop",
+   "source": "Kees 2026-11-13 12:35; lit interiors OK'd 16:56",
+   "proof": [
+    "showcase/3d-gameplay/task133/"
+   ],
+   "related": [
+    "world/city-feels-lived-in"
+   ],
+   "path": "world/interiors-inside-their-rooms.md",
+   "words": 102
+  },
+  {
+   "id": "world/nav-links-and-own-blocks",
+   "title": "Creatures over nav links, and your own node-graph blocks",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "navigation",
+    "nav links",
+    "visual scripting"
+   ],
+   "what": "Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks.",
+   "why": "Jumps, ladders and doors need links.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/nav-links-and-own-blocks.md",
+   "path": "world/nav-links-and-own-blocks.md",
+   "words": 652
+  },
+  {
+   "id": "world/place-by-the-part-that-matters",
+   "title": "Place pieces by the part that matters, measured on the vertices",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "133h"
+   ],
+   "tags": [
+    "dungeon",
+    "floor",
+    "tiles",
+    "torch",
+    "placement",
+    "bounding box",
+    "clipping"
+   ],
+   "what": "In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box.",
+   "why": "A box bottom is right for a crate, wrong for a floor tile (you stand on its top) and for a torch (its flame is over the head, not the box middle).",
+   "how": "Tiles are sunk by their walk top (area-weighted median height of upward faces); a held torch grips at the vertex centre of its grip band and the flame sits at the head centre. Same torch brightness on the wall and in the hand.",
+   "purpose": "When placing kit pieces in a game, measure the walking face or the working part, not the bounds.",
+   "source": "Kees's dungeon look (round 4), 2026-11-14",
+   "settings": [
+    {
+     "name": "models.walkTop / models.centreAt",
+     "range": "Lua",
+     "does": "the walking face height / the centre of a slice of the model"
+    },
+    {
+     "name": "models.glow(..., true)",
+     "range": "Lua",
+     "does": "glow through the model's own albedo"
+    },
+    {
+     "name": "KKE_OPTION_HELD_TORCH",
+     "range": "a piece name",
+     "does": "try other held torch models"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task133h/"
+   ],
+   "related": [
+    "feel/no-clipping"
+   ],
+   "path": "world/place-by-the-part-that-matters.md",
+   "words": 74
+  },
+  {
+   "id": "world/terrain-holes-and-control-maps",
+   "title": "Terrain holes that match physics, and layers via a control map",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-01",
+   "tasks": [
+    "F76"
+   ],
+   "tags": [
+    "terrain",
+    "holes",
+    "control map",
+    "physics"
+   ],
+   "what": "Drawn terrain holes must match collision holes exactly.",
+   "why": "A player falling through drawn ground (or walking on a drawn hole) is a bug.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
+   "path": "world/terrain-holes-and-control-maps.md",
+   "words": 360
+  },
+  {
+   "id": "world/wild-animals-that-read-as-alive",
+   "title": "Wild animals that read as alive",
+   "area": "world",
+   "kind": "technique",
+   "status": "merged",
+   "date": "2026-11-08",
+   "tasks": [
+    "earlier"
+   ],
+   "tags": [
+    "wildlife",
+    "animals",
+    "grazing",
+    "behaviour"
+   ],
+   "what": "A few hundred animals round a town with a day, a reason for each move, grazing and kills.",
+   "why": "Animals that only wander look fake.",
+   "how": "See the body.",
+   "source": "thread lesson file lessons/wildlife-feelings-grazing-and-kills.md",
+   "path": "world/wild-animals-that-read-as-alive.md",
+   "words": 313
+  }
+ ]
+}
