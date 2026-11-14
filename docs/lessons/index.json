@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 17
+   "count": 18
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 167,
+ "count": 168,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -177,7 +177,8 @@
    "platforms/cpu-check-before-any-avx2-code"
   ],
   "107c": [
-   "platforms/preinit-has-no-environment"
+   "platforms/preinit-has-no-environment",
+   "testing/count-a-chaotic-pile-where-the-cause-was"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -4836,6 +4837,30 @@
    "source": "thread lesson file quality/lesson.md",
    "path": "testing/check-the-docs-against-the-code.md",
    "words": 303
+  },
+  {
+   "id": "testing/count-a-chaotic-pile-where-the-cause-was",
+   "title": "Count a chaotic pile where the cause was, not across the whole object",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "107c"
+   ],
+   "tags": [
+    "destruction",
+    "physics",
+    "floating point",
+    "flaky tests",
+    "low-end-pc"
+   ],
+   "what": "The Lua brick-wall blast test failed on the low-end (no AVX2) build: 6 bricks thrown out of 64 where it wanted an eighth of the wall (8).",
+   "why": "Kees: no lazy testing, and the low-end rebuild we promise must pass the same suite.",
+   "how": "Measure the effect where the blast reached (bricks within its radius, a quarter thrown out), not as a share of the whole wall; check the new bar still fails when the effect is missing (push 0).",
+   "purpose": "Any destruction test: a hole is where the charge was; what slumps elsewhere afterwards is chaos and follows the compiler and the CPU's maths.",
+   "path": "testing/count-a-chaotic-pile-where-the-cause-was.md",
+   "words": 176
   },
   {
    "id": "testing/harness-work-matches-play",

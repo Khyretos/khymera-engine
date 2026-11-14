@@ -333,7 +333,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (17)
+### testing (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -349,6 +349,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A test you have never seen fail has not proven it can](testing/a-test-you-never-saw-fail.md) | method | 102 | A Tracy update connected fine but delivered zero zones. |
 | [Check a data format against every tool that will read it](testing/check-a-format-with-every-reader.md) | method | 155 | The lessons' front matter passed our own parser, but PyYAML (which the docs site uses) read an unquoted 'on' as true. |
 | [Check the docs against the code, mechanically](testing/check-the-docs-against-the-code.md) | method | earlier | API docs for hundreds of functions can read well and be wrong. |
+| [Count a chaotic pile where the cause was, not across the whole object](testing/count-a-chaotic-pile-where-the-cause-was.md) | method | 107c | The Lua brick-wall blast test failed on the low-end (no AVX2) build: 6 bricks thrown out of 64 where it wanted an eighth of the wall (8). |
 | [Measure the symptom before guessing the cause](testing/measure-before-guessing.md) | method | 121, 134, 133c, 144c, PF4 | Most of Kees's look bugs had a different cause than the first guess: arm flips were ground-speed spikes, the cape twitch was sub-step skinning, the dark dungeon was the light's law, the missing crater was a steel column. |
 | [Rule out the cheap cause first: reverse the walk and compare](testing/rule-out-the-cheap-cause-first.md) | method | 146 | The suspect was walk order; the real failure was a libclang without its builtin headers. |
 | [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |
