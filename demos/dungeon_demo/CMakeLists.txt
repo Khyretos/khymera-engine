@@ -6,7 +6,7 @@
 set(GAME_NAME dungeon_demo)
 
 kke_add_game(${GAME_NAME} main.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp)
+    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and

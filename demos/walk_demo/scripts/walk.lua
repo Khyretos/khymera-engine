@@ -1,0 +1,536 @@
+-- walk.lua: the walking tour (demos/walk_demo/README.md, task 122).
+--
+-- A character from the Synty packs (or the engine's mannequin) on a walk that makes the body react
+-- to the world: over sand dunes (it leans into the hill), up stone stairs (each foot on its own
+-- step), past a ruin wall (a hand brushes the stone), reaching up to ring a hanging bell, sideways
+-- through a hallway too tight for the shoulders (they turn, the arms tuck in), along the top of a
+-- narrow wall with a drop on both sides (arms out for balance), down the far stairs, and bending
+-- down to pick up a lantern, carried to the campfire as the sun goes down. None of it is a clip: the
+-- player's procedural layer (games/template/PlayerGestures.h, player.reach / pickUp / gestures)
+-- puts it on top of the walk.
+--
+-- The level is plain stone boxes where the feet need exact ground (stairs, the wall top, the
+-- hallway), dressed with Synty pieces (POLYGON_Dungeon ruins, NatureBiomes_AridDesert rocks and
+-- plants); the dunes are the engine's terrain. Without the packs the boxes stay, and one log line
+-- says what is missing.
+--
+-- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+--   TOUR=1        walks the whole tour by itself
+--   SKIN=<name>   the character to wear (default SK_Character_Female_Druid, then a few others);
+--                 SKIN=0 keeps the mannequin
+--   GESTURES=0    the procedural layer off, to compare (the plain clips)
+--   HOUR=<h>      the hour the tour starts at (default 16.5)
+
+local opt = kke.option or function() return nil end
+if player then
+  pcall(player.steer, nil)
+  pcall(player.hold, nil)
+  pcall(player.look, nil)
+end
+local M = audio and audio.materials() or {}
+local DUNGEON, DESERT = "POLYGON_Dungeon", "POLYGON_NatureBiomes_AridDesert"
+
+-- ------------------------------------------------------------------ pieces
+local missing = {}
+local function load(pack, names)
+  if type(names) == "string" then names = { names } end
+  for _, n in ipairs(names) do
+    local id = models.load(pack .. "/" .. n)
+    if id then return id end
+  end
+  missing[#missing + 1] = pack .. "/" .. names[1]
+  return nil
+end
+
+-- A model fitted into a box: its bounds scaled to `size` (per axis; a 0 keeps that axis in
+-- proportion to the others), its bottom at the box's bottom, turned by yaw degrees.
+local function fit(id, centre, size, yaw)
+  if not id then return nil end
+  local lo, hi = models.bounds(id)
+  local ext = hi - lo
+  yaw = yaw or 0
+  local turned = (math.abs(yaw) % 180) > 45 and (math.abs(yaw) % 180) < 135
+  local ex, ez = turned and ext.z or ext.x, turned and ext.x or ext.z
+  local sx = size.x > 0 and size.x / math.max(ex, 1e-3) or 0
+  local sy = size.y > 0 and size.y / math.max(ext.y, 1e-3) or 0
+  local sz = size.z > 0 and size.z / math.max(ez, 1e-3) or 0
+  local any = math.max(sx, sy, sz)
+  if sx == 0 then sx = any end
+  if sy == 0 then sy = any end
+  if sz == 0 then sz = any end
+  local s = turned and Vec(sz, sy, sx) or Vec(sx, sy, sz)
+  local cx, cz = (lo.x + hi.x) * 0.5 * s.x, (lo.z + hi.z) * 0.5 * s.z
+  local r = math.rad(yaw)
+  local ox, oz = cx * math.cos(r) + cz * math.sin(r), -cx * math.sin(r) + cz * math.cos(r)
+  local bottom = centre.y - size.y * 0.5
+  if size.y <= 0 then bottom = centre.y end
+  return models.spawn(id, { pos = Vec(centre.x - ox, bottom - lo.y * s.y, centre.z - oz), yaw = yaw, scale = s })
+end
+
+-- A model standing on the ground at x, z (its own size times scale).
+local function place(id, pos, yaw, scale)
+  if not id then return nil end
+  scale = scale or 1
+  local lo, hi = models.bounds(id)
+  local cx, cz = (lo.x + hi.x) * 0.5 * scale, (lo.z + hi.z) * 0.5 * scale
+  local r = math.rad(yaw or 0)
+  local ox, oz = cx * math.cos(r) + cz * math.sin(r), -cx * math.sin(r) + cz * math.cos(r)
+  return models.spawn(id, { pos = Vec(pos.x - ox, pos.y - lo.y * scale, pos.z - oz), yaw = yaw or 0, scale = Vec(scale, scale, scale) })
+end
+
+local P = {
+  pillar = load(DUNGEON, { "SM_Env_Pillar_Square_01", "SM_Env_Pillar_Round_01" }),
+  pillarBroken = load(DUNGEON, { "SM_Env_Pillar_Broken_01", "SM_Env_Pillar_Broken_02" }),
+  pillarPile = load(DUNGEON, "SM_Env_Pillar_Broken_Pile_01"),
+  wall = load(DUNGEON, { "SM_Env_Wall_01_DoubleSided", "SM_Env_Wall_01" }),
+  wallBroken = load(DUNGEON, { "SM_Env_Wall_Broken_Edge_01", "SM_Env_Wall_Half_01" }),
+  arch = load(DUNGEON, { "SM_Env_Wall_Archway_01", "SM_Env_Ceiling_Arch_01" }),
+  vase = load(DUNGEON, { "SM_Prop_Vase_01", "SM_Prop_Vase_02" }),
+  stoneLantern = load(DUNGEON, "SM_Env_Stone_Lantern_01"),
+  lantern = load(DUNGEON, { "SM_Prop_Lantern_01", "SM_Prop_Lantern_02" }),
+  bell = load(DUNGEON, { "SM_Prop_Lantern_02", "SM_Prop_Lantern_01" }),
+  tent = load(DESERT, "SM_Prop_Tent_01"),
+  rocks = {}, plants = {}, cacti = {},
+}
+for _, n in ipairs({ "SM_Env_Rock_02", "SM_Env_Rock_06", "SM_Env_Rock_10", "SM_Env_Rocks_Spikey_01" }) do
+  local id = models.load(DESERT .. "/" .. n)
+  if id then table.insert(P.rocks, id) end
+end
+for _, n in ipairs({ "SM_Env_Bush_Bramble_01", "SM_Env_Bush_Bramble_02", "SM_Env_Grass_01", "SM_Env_Succulent_01" }) do
+  local id = models.load(DESERT .. "/" .. n)
+  if id then table.insert(P.plants, id) end
+end
+for _, n in ipairs({ "SM_Env_Cactus_01", "SM_Env_Cactus_02", "SM_Env_Cactus_03" }) do
+  local id = models.load(DESERT .. "/" .. n)
+  if id then table.insert(P.cacti, id) end
+end
+if #P.rocks == 0 then missing[#missing + 1] = DESERT .. " rocks" end
+local ownLantern = models.load("lantern") -- models/lantern.obj: a plain one, without the pack
+
+-- ------------------------------------------------------------------ the land: dunes
+local SAND, STONE = Vec(0.80, 0.64, 0.42), Vec(0.66, 0.55, 0.42)
+terrain.create { size = 180, resolution = 181, flat = true, pos = Vec(0, 0, -20), material = M.Dirt or 0, rock = true, rockSlope = 32,
+                 layers = { { name = "sand", color = SAND }, { name = "rock", color = Vec(0.60, 0.42, 0.28) },
+                            { name = "hardpan", color = Vec(0.70, 0.56, 0.40) }, { name = "dust", color = Vec(0.86, 0.72, 0.52) } } }
+-- The dunes the path climbs over (path along x = 0 from z = 18 to z = -10), and bigger ones beside it.
+local DUNES = { { 0.5, 9, 6, 1.6 }, { -0.5, 1, 7, 2.4 }, { 0.8, -6.5, 5.5, 1.5 },
+                { -14, 4, 12, 6 }, { 16, -2, 14, 7 }, { -18, -30, 16, 5 }, { 20, -38, 15, 6 }, { 0, 40, 22, 5 } }
+for _, d in ipairs(DUNES) do
+  terrain.raise(Vec(d[1], 0, d[2]), d[3], d[4])
+end
+for _, d in ipairs(DUNES) do terrain.smooth(Vec(d[1], 0, d[2]), d[3] * 1.2, 0.5) end
+-- Level under the ruins (z -12 .. -62) and the camp at the end.
+terrain.flatten(Vec(0, 0, -38), 30, 0)
+terrain.flatten(Vec(0, 0, -68), 9, 0)
+terrain.paint(Vec(0, 0, -38), 26, "hardpan", 0.7)
+
+-- ------------------------------------------------------------------ stone (boxes the feet stand on)
+local function solid(pos, size, show)
+  return physics.box { pos = pos, size = size, static = true, material = M.Stone or 0, visible = show ~= false, color = STONE }
+end
+
+-- The terrace the ruins stand on: 1.8 m up, from z = -15.6 back to z = -46.
+local TOP = 1.8
+solid(Vec(0, TOP * 0.5, -30.8), Vec(14, TOP, 30.4))
+-- Stairs up to it: nine steps of 0.2 m, 0.4 m deep, from z = -12 to -15.6.
+local STEP_H, STEP_D = 0.2, 0.4
+for i = 1, 9 do
+  local h = STEP_H * i
+  solid(Vec(0, h * 0.5, -12 - STEP_D * (i - 0.5)), Vec(3, h, STEP_D))
+end
+-- The ruin wall along the left of the path (its face at x = -0.95), z -18 .. -26.
+local WALL_H = 2.4
+solid(Vec(-1.2, TOP + WALL_H * 0.5, -22), Vec(0.5, WALL_H, 8), P.wall == nil)
+if P.wall then
+  for k = 0, 1 do fit(P.wall, Vec(-1.2, TOP + WALL_H * 0.5, -19.9 - k * 4.2), Vec(0.5, WALL_H, 4.2), 90) end
+end
+-- The bell arch at z = -30: two pillars and the bell hanging under its top, a little right of the path.
+local ARCH_Z = -30
+for _, x in ipairs({ -1.6, 1.6 }) do
+  solid(Vec(x, TOP + 1.6, ARCH_Z), Vec(0.6, 3.2, 0.6), P.pillar == nil)
+  fit(P.pillar, Vec(x, TOP + 1.6, ARCH_Z), Vec(0.6, 3.2, 0.6), 0)
+end
+solid(Vec(0, TOP + 3.35, ARCH_Z), Vec(3.8, 0.3, 0.6))
+local bellHook = Vec(0.42, TOP + 3.2, ARCH_Z + 0.35)
+local bellBody = physics.box { pos = bellHook - Vec(0, 1.1, 0), size = Vec(0.26, 0.34, 0.26), density = 300, color = Vec(0.72, 0.52, 0.22),
+                               visible = P.bell == nil, material = M.Metal or 0 }
+local bellJoint, why = physics.joint { type = "ball", a = bellBody, pos = bellHook }
+if not bellJoint then kke.log("walk: the bell's rope: " .. tostring(why)) end
+local bellInst = P.bell and place(P.bell, bellHook - Vec(0, 1.27, 0), 0, 1) or nil
+-- The tight hallway: z -34 .. -41, 0.76 m between the walls.
+local HALL_Z0, HALL_Z1, HALL_W = -34, -41, 0.76
+for _, s in ipairs({ -1, 1 }) do
+  local x = s * (HALL_W * 0.5 + 0.2)
+  solid(Vec(x, TOP + WALL_H * 0.5, (HALL_Z0 + HALL_Z1) * 0.5), Vec(0.4, WALL_H, HALL_Z0 - HALL_Z1), P.wall == nil)
+  if P.wall then
+    for k = 0, 1 do fit(P.wall, Vec(x, TOP + WALL_H * 0.5, HALL_Z0 - 1.75 - k * 3.5), Vec(0.4, WALL_H, 3.5), 90) end
+  end
+end
+-- The narrow wall: a ramp up from the terrace (z -42 .. -45) to its top at TOP + 1, then
+-- 0.34 m wide to z = -56, with a drop on both sides; stairs down to the sand from there.
+local WALL_TOP, NARROW = TOP + 1.0, 0.34
+for i = 1, 6 do -- the ramp as low steps (0.167 m), as narrow as the wall
+  local h = (WALL_TOP - TOP) * i / 6
+  solid(Vec(0, TOP + h * 0.5, -42 - 0.5 * (i - 0.5)), Vec(NARROW, h, 0.5))
+end
+solid(Vec(0, WALL_TOP * 0.5, -50.5), Vec(NARROW, WALL_TOP, 11))
+local DOWN = 14
+for i = 1, DOWN do -- 0.2 m steps down to the sand, z -56 .. -61.6
+  local h = WALL_TOP - (WALL_TOP / DOWN) * i
+  if h > 0.01 then solid(Vec(0, h * 0.5, -56 - STEP_D * (i - 0.5)), Vec(1.6, h, STEP_D)) end
+end
+
+-- Ruins round about: pillars, broken walls, rubble, vases (they break when a stone hits them).
+local RUINS = { { -4.5, -18, "pillar" }, { 4.0, -20, "pillarBroken" }, { 5.5, -26, "pillar" }, { -4.8, -27, "pillarBroken" },
+                { 3.2, -33, "wallBroken", 90 }, { -3.5, -37, "pillarPile" }, { 4.5, -43, "pillarBroken" }, { -5.5, -44, "pillar" } }
+for _, r in ipairs(RUINS) do
+  local id = P[r[3]]
+  if id then
+    place(id, Vec(r[1], TOP, r[2]), r[4] or 0, 1)
+  else
+    solid(Vec(r[1], TOP + 1.2, r[2]), Vec(0.6, 2.4, 0.6))
+  end
+end
+local vases = {}
+for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
+  local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 0.4, seed = i }
+  vases[#vases + 1] = id
+end
+-- The camp at the start and the fire at the end.
+place(P.tent, Vec(5, terrain.height(5, 17) or 0, 17), -30, 1)
+local campfire = Vec(0, 0, -68)
+place(P.stoneLantern, Vec(-2.5, 0, -66), 0, 1)
+-- Rocks, cacti and plants on the sand (they sway in the wind), clear of the path.
+local path = { { pos = Vec(0, 0, 8), radius = 3 }, { pos = Vec(0, 0, -2), radius = 3 }, { pos = Vec(0, 0, -38), radius = 28 },
+               { pos = Vec(0, 0, -66), radius = 6 }, { pos = Vec(5, 0, 17), radius = 4 } }
+local function scatterAll(list, rule)
+  for i, id in ipairs(list) do
+    local r = { model = id, density = rule.density / #list, seed = rule.seed * 10 + i, clear = path, maxSlope = rule.maxSlope or 25,
+                scale = rule.scale, align = rule.align, sway = rule.sway, solid = rule.solid }
+    terrain.scatter(r)
+  end
+end
+if #P.cacti > 0 then scatterAll(P.cacti, { density = 0.35, seed = 1, scale = { 0.7, 1.3 }, solid = 0.3 }) end
+if #P.rocks > 0 then scatterAll(P.rocks, { density = 0.8, seed = 2, scale = { 0.6, 1.8 }, align = true }) end
+if #P.plants > 0 then scatterAll(P.plants, { density = 2.5, seed = 3, align = true, sway = 0.6 }) end
+terrain.grass { density = 60, max = 12000, height = 0.25, color = Vec(0.62, 0.56, 0.32), sway = 1, clear = path }
+
+if #missing > 0 then
+  kke.log("walk: missing from the packs (plain stone stands in): " .. table.concat(missing, ", "))
+end
+
+-- ------------------------------------------------------------------ sky, light, sound
+local HOUR = tonumber(opt("hour") or "") or 16.5
+mood.set("golden_hour")
+clock.start { hour = HOUR, dayLength = 900 } -- the sun sinks while you walk (90 s of tour = 2.4 hours)
+sky.cloudVolume(0.45)
+sky.cloudShadows(0.6)
+if weather then weather.set("clear", 0) end
+fx.wind(Vec(2.5, 0, -1.0))
+mist.set { thickness = 0.4, density = 0.12, coverage = 0.35, drift = 0.4, base = 0 } -- dust lying in the hollows
+mist.ground(true)
+probes.bake { min = Vec(-7, 0.2, -47), max = Vec(7, 6, -14), spacing = 2.5, live = true }
+local fireLight = light.point { pos = campfire + Vec(0, 0.6, 0), color = Vec(1.0, 0.62, 0.3), intensity = 6, range = 9, shadows = true }
+local fireFx = fx.start("campfire", campfire)
+local fireSound = audio.event("fire.torch", { pos = campfire, loop = true, volume = 0.7, near = 1, range = 14 })
+local music = audio.event("music.desert", { loop = true, volume = 0.3, category = "music", fade = 4 })
+if not music then kke.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
+local wind = audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
+-- The hallway rings like a stone room.
+audio.reverbZone { pos = Vec(0, TOP + 1.2, (HALL_Z0 + HALL_Z1) * 0.5), size = Vec(1.6, 3, HALL_Z0 - HALL_Z1 + 1), preset = "hall", rt60 = 1.1, fade = 1 }
+
+-- ------------------------------------------------------------------ settings (the pause menu)
+settings.add { key = "walk.gestures", kind = "toggle", default = opt("gestures") ~= "0", label = "Body reacts to the world",
+               hint = "Reaching, picking up, squeezing, balancing, leaning into hills, a hand on the walls. Off: the plain clips." }
+settings.add { key = "walk.turn", kind = "slider", min = 0, max = 90, step = 5, default = 62, format = "%.0f deg", label = "Shoulder turn in tight spaces",
+               hint = "How far the upper body turns sideways between close walls." }
+settings.add { key = "walk.lean", kind = "slider", min = 0, max = 1.5, step = 0.1, default = 0.5, format = "%.1fx", label = "Lean into slopes",
+               hint = "Degrees of lean per degree of hill." }
+settings.add { key = "walk.balance", kind = "slider", min = 0, max = 1, step = 0.1, default = 1, format = "%.1f", label = "Arms out for balance",
+               hint = "How far the arms go out on a narrow wall." }
+settings.add { key = "walk.touch", kind = "toggle", default = true, label = "Hand on nearby walls", hint = "A hand brushes a wall you walk close to." }
+settings.add { key = "walk.prints", kind = "toggle", default = true, label = "Footprints in the sand", hint = "Prints that fade after a while." }
+
+local function applySettings()
+  local on = settings.get("walk.gestures")
+  player.gestures { reach = on, pickUp = on, squeeze = on, balance = on, slope = on, look = on, wallTouch = on and settings.get("walk.touch"),
+                    squeezeTurn = settings.get("walk.turn"), slopeLean = settings.get("walk.lean"), balanceArms = settings.get("walk.balance") }
+end
+
+-- ------------------------------------------------------------------ the character
+local SKINS = { "SK_Character_Female_Druid", "SK_Chr_Farmer_Male_01", "SK_Character_Dummy_Male_01" }
+local skinName = opt("skin")
+if skinName ~= "0" then
+  local tried = skinName and { skinName } or SKINS
+  local worn = false
+  for _, n in ipairs(tried) do
+    local id = models.load(n)
+    if id and player.skin(id) then
+      kke.log("walk: the character is " .. n)
+      worn = true
+      break
+    end
+  end
+  if not worn then kke.log("walk: no Synty character found (" .. table.concat(tried, ", ") .. "): the mannequin walks") end
+end
+
+-- ------------------------------------------------------------------ things to do
+local lanternModel = P.lantern or ownLantern
+local lantern = { pos = Vec(0.55, 0, -64.5), held = false, inst = nil, light = nil }
+lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
+local function lanternGround() return lantern.pos + Vec(0, 0.12, 0) end
+
+local rang = 0
+local function ringBell(pos)
+  local b = physics.position(bellBody)
+  physics.impulse(bellBody, (b - pos):normalized() * 2.5 + Vec(0, 0.2, 0), b)
+  audio.event("bell.ring", { pos = b, volume = 0.8, near = 2, range = 30 })
+  input.rumble(0.3, 0.5, 0.25)
+  rang = rang + 1
+  store.add("walk.bells", 1)
+end
+
+local function takeLantern()
+  if lantern.held or not lantern.inst then return end
+  local ok = player.pickUp(lanternGround(), { instance = lantern.inst, model = lanternModel, grip = 0.92, radius = 0.012, low = true })
+  if ok then
+    lantern.held = true
+    lantern.taking = kke.time()
+    audio.event("item.pickup", { pos = lantern.pos, volume = 0.8 })
+  else
+    -- No animated body: it simply comes along.
+    models.remove(lantern.inst)
+    lantern.held = true
+    player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = true })
+  end
+end
+
+-- "fire": throw a pebble where you look (the arm reaches out with the throw).
+local function throwStone(pos, facing)
+  local from = pos + Vec(0, 1.5, 0) + facing * 0.4
+  player.reach(from + facing * 0.5 + Vec(0, 0.15, 0), { hand = lantern.held and "left" or "right", hold = 0.05 })
+  breakable.ball { pos = from, radius = 0.06, velocity = facing * 14 + Vec(0, 2.5, 0), material = "stone" }
+  audio.event("cloth.rustle", { pos = from, volume = 0.4 })
+end
+
+-- ------------------------------------------------------------------ the tour (TOUR=1)
+local tour = nil
+-- The tour walks (a walk shows the feet best); RUN=1 jogs it.
+local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1" } end
+local function stand(s) return { wait = s } end
+-- Stations (START=<name> begins the tour there, for checks): where the feet go first.
+local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
+                   hallway = Vec(0, TOP, -32.2), narrow = Vec(0, TOP, -41.6), lantern = Vec(0, 0, -62.0), fire = Vec(0, 0, -65.0) }
+if opt("tour") == "1" then
+  tour = { i = 1, t = 0, started = kke.time(), steps = {
+    { station = "dunes" }, stand(1.5),
+    walk(0, 12), walk(0, 4), walk(0, -4), walk(0, -10.6),     -- the dunes
+    { station = "stairs" }, walk(0, -15.8),                   -- up the stairs
+    { station = "wall" }, walk(-0.5, -18.5), walk(-0.55, -25.5), -- along the ruin wall, a hand on it
+    { station = "bell" }, walk(0.1, -29.2), { face = bellHook }, { act = "reach" }, stand(1.4),
+    { act = "fire", face = Vec(1.9, TOP + 0.4, -25.2) }, stand(1.4), -- a stone at the vases
+    { station = "hallway" }, walk(0, -33.2), walk(0, -41.4),  -- the hallway
+    { station = "narrow" }, walk(0, -45.2), walk(0, -55.6),   -- the narrow wall
+    walk(0, -61.8), { station = "lantern" }, walk(0.3, -63.6), { act = "pick" }, stand(4.2),
+    { station = "fire" }, walk(0, -66.2), { face = campfire }, stand(4),
+  } }
+  -- START: skip to that station.
+  local start = opt("start")
+  if start and STATIONS[start] then
+    for i, s in ipairs(tour.steps) do
+      if s.station == start then tour.i = i break end
+    end
+    tour.teleport = STATIONS[start]
+  end
+end
+
+-- The tour's camera: a shot per station that shows what the body does there (a side view for the
+-- lean and the steps, behind for the hand on the ruin wall, above the hallway walls, beside the wall top). CAMERA=follow keeps the
+-- gameplay camera. Offsets from the feet: x across, y up, z along the path (+ behind).
+local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
+                hallway = Vec(0, 3.7, 2.4), narrow = Vec(2.6, 0.9, -3.4), lantern = Vec(1.8, 0.9, -2.0), fire = Vec(3.0, 1.4, -3.2) }
+local cam = { shot = nil, pos = nil }
+local function directCamera(pos, dt)
+  if not tour or opt("camera") == "follow" then return end
+  if tour.done then
+    if cam.shot then camera.release(2) cam.shot = nil end
+    return
+  end
+  local off = SHOTS[tour.station or "dunes"]
+  if not off then return end
+  local want = pos + off
+  local look = pos + Vec(0, 1.0, 0)
+  if not cam.pos or cam.shot ~= tour.station then
+    cam.pos = cam.pos or want
+    cam.shot = tour.station
+  end
+  cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * 2.5)
+  camera.hold(cam.pos, look, { fov = 50, blend = 0 })
+end
+
+-- ------------------------------------------------------------------ every frame
+local printsLeft, lastPrint, printSide = 0, nil, 1
+local note = ""
+hook.Add("Init", "walk.start", function()
+  local at = tour and tour.teleport or Vec(0, 0, 18)
+  if at.y < 0.5 then at = Vec(at.x, terrain.height(at.x, at.z) or 0, at.z) end
+  player.teleport(at + Vec(0, 0.1, 0))
+  store.add("walk.visits", 1)
+  applySettings()
+end)
+hook.Add("Settings", "walk.settings", function() applySettings() end)
+
+local nextLog = 0
+hook.Add("Think", "walk.frame", function(dt)
+  local now = kke.time()
+  local pos, facing = player.position(), player.facing()
+  local bell = physics.position(bellBody)
+  if bellInst then models.move(bellInst, bell - Vec(0, 0.17, 0), 0, 1) end
+
+  -- The tour presses the buttons by itself.
+  local act, actStep = nil, nil
+  if tour and tour.steps[tour.i] then
+    local s = tour.steps[tour.i]
+    tour.t = tour.t + dt
+    if s.station then
+      tour.station = s.station
+      tour.i, tour.t = tour.i + 1, 0
+      kke.log(string.format("walk: station %s at %.1f s", s.station, now - tour.started))
+    elseif s.walk then
+      local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
+      if to:length() < 0.35 or tour.t > 25 then
+        tour.i, tour.t = tour.i + 1, 0
+      else
+        player.steer(to:normalized(), { slow = s.slow })
+      end
+    elseif s.wait then
+      player.steer(nil)
+      if tour.t >= s.wait then tour.i, tour.t = tour.i + 1, 0 end
+    elseif s.face then
+      player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.12)
+      if tour.t >= 0.5 then
+        player.steer(nil)
+        tour.i, tour.t = tour.i + 1, 0
+      end
+    else
+      player.steer(nil)
+      act, actStep = s.act, s
+      tour.i, tour.t = tour.i + 1, 0
+      kke.log(string.format("walk: tour %s at %.1f s", act, now - tour.started))
+    end
+  elseif tour and not tour.done then
+    player.steer(nil)
+    tour.done = true
+    kke.log(string.format("walk: tour done in %.1f s, bells %d, lantern %s", now - tour.started, rang, tostring(lantern.held)))
+  end
+
+  directCamera(pos, dt)
+
+  -- What is in reach: the bell above, the lantern at your feet.
+  local nearBell = (Vec(bell.x - pos.x, 0, bell.z - pos.z)):length() < 1.4 and math.abs(bell.y - pos.y - 1.9) < 0.8
+  local nearLantern = not lantern.held and (Vec(lantern.pos.x - pos.x, 0, lantern.pos.z - pos.z)):length() < 1.8
+  if controls.pressed("interact") or act == "reach" or act == "pick" then
+    if nearBell and act ~= "pick" then
+      if player.reach(bell, { hold = 0.25 }) then
+        timer.Simple(0.32, function() ringBell(player.position() + Vec(0, 1.5, 0)) end)
+      else
+        ringBell(pos + Vec(0, 1.5, 0))
+      end
+    elseif nearLantern then
+      lantern.approach = 0 -- step up to it first (below), so the hand can get there
+    end
+  end
+  -- Picking up: a step or two until it lies just ahead of the right foot, turn to it, then bend.
+  if lantern.approach and not lantern.held then
+    if not lantern.spot then
+      -- Where to stand, fixed once from where you are: it lies just ahead of the right foot.
+      local to = Vec(lantern.pos.x - pos.x, 0, lantern.pos.z - pos.z)
+      local dir = to:length() > 0.05 and to:normalized() or facing
+      local right = Vec(-dir.z, 0, dir.x)
+      lantern.spot, lantern.dir = lantern.pos - dir * 0.36 - right * 0.18, dir
+    end
+    lantern.approach = lantern.approach + dt
+    local away = Vec(lantern.spot.x - pos.x, 0, lantern.spot.z - pos.z)
+    local there = away:length() < 0.2 or away:dot(lantern.dir) < 0 -- or just past it
+    if not there and lantern.approach < 3 then
+      player.steer(away:normalized() * math.max(0.2, math.min(1, away:length() * 2)), { slow = true })
+    elseif lantern.approach < 3.6 and Vec(facing.x, 0, facing.z):dot(lantern.dir) < 0.97 then
+      player.steer(lantern.dir * 0.12) -- turn on the spot
+    else
+      player.steer(nil)
+      lantern.approach, lantern.spot = nil, nil
+      takeLantern()
+    end
+  end
+  if controls.pressed("fire") or act == "fire" then
+    local dir = facing
+    if actStep and actStep.face then dir = (actStep.face - (pos + Vec(0, 1.5, 0))):normalized() end
+    throwStone(pos, dir)
+  end
+  if controls.pressed("reset") then
+    player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
+  end
+
+  -- The lantern's flame: lit once it is in the hand.
+  if lantern.held then
+    local top = player.held()
+    if top then
+      if not lantern.light then
+        lantern.light = light.point { pos = top, color = Vec(1.0, 0.7, 0.38), intensity = 3, range = 7, shadows = true }
+        lantern.fx = fx.start("torch", top, { scale = 0.35 })
+      end
+      local flicker = 0.9 + 0.1 * math.sin(now * 13.0) * math.sin(now * 7.3)
+      if lantern.light then light.move(lantern.light, top - Vec(0, 0.12, 0)) light.set(lantern.light, { intensity = 3 * flicker }) end
+      if lantern.fx then fx.move(lantern.fx, top - Vec(0, 0.1, 0)) end
+    end
+  end
+  if fireLight then light.set(fireLight, { intensity = 6 * (0.85 + 0.15 * math.sin(now * 9.1) * math.sin(now * 5.7)) }) end
+
+  -- Footprints and a puff of dust where the feet go in the sand (not on the stone).
+  local onSand = terrain.exists() and math.abs(pos.y - (terrain.height(pos.x, pos.z) or -100)) < 0.15
+  if onSand and settings.get("walk.prints") then
+    if not lastPrint then lastPrint = pos end
+    local moved = Vec(pos.x - lastPrint.x, 0, pos.z - lastPrint.z)
+    if moved:length() > 0.62 then
+      lastPrint = pos
+      printSide = -printSide
+      local side = Vec(-facing.z, 0, facing.x) * (0.11 * printSide)
+      local at = pos + side + Vec(0, 0.02, 0)
+      local n = terrain.normal(at.x, at.z) or Vec(0, 1, 0)
+      local yaw = math.atan(facing.x, -facing.z)
+      decal.place("footprint", at, { normal = n, size = 0.3, angle = yaw, opacity = 0.55, life = 40, fade = 6 })
+      fx.play("dust", at, { scale = 0.25 })
+      printsLeft = printsLeft + 1
+    end
+  else
+    lastPrint = nil
+  end
+
+  -- You part the dust lying in the hollows.
+  mist.push(pos + Vec(0, 0.3, 0), 0.6, facing * 1.0)
+
+  -- What the body does now, on the controls bar and (with the tour) in the log every second.
+  local g = player.gesture()
+  if g then
+    local doing = {}
+    if g.picking then table.insert(doing, "picking up") end
+    if g.reach > 0.05 then table.insert(doing, "reaching") end
+    if g.squeeze > 0.1 then table.insert(doing, string.format("squeezing %.0f%%", g.squeeze * 100)) end
+    if g.balance > 0.1 then table.insert(doing, "balancing") end
+    if math.abs(g.lean) > 1 then table.insert(doing, string.format("leaning %+.0f°", g.lean)) end
+    if g.touchLeft > 0.1 or g.touchRight > 0.1 then table.insert(doing, "hand on the wall") end
+    note = #doing > 0 and table.concat(doing, "  ·  ") or "walking"
+    if tour and now >= nextLog then
+      nextLog = now + 1
+      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f",
+        pos.z, pos.y, g.squeeze, g.balance, g.slope, g.lean, g.touchLeft, g.touchRight, g.reach, g.crouch))
+    end
+  end
+  local list = {}
+  if nearBell then table.insert(list, { "interact", "ring the bell" }) end
+  if nearLantern then table.insert(list, { "interact", "pick up the lantern" }) end
+  table.insert(list, { "fire", "throw a stone" })
+  table.insert(list, { "reset", "start again" })
+  controls.prompts(list)
+  controls.note(note)
+end)

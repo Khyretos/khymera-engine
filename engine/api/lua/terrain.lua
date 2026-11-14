@@ -15,7 +15,7 @@ terrain = {}
 function terrain.biomes(opts) end
 
 --- One terrain per game; calling it again from the same script replaces it. saved = "name" loads terrain/name.kkterrain (terrain.save).
----@param opts? {size?: number, resolution?: integer, pos?: Vec, height?: number, seed?: integer, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, image?: string, flat?: boolean, saved?: string, layers?: table[], rock?: boolean, rockSlope?: number} The land
+---@param opts? {size?: number, resolution?: integer, pos?: Vec, height?: number, seed?: integer, feature?: number, octaves?: integer, roughness?: number, ridged?: boolean, image?: string, flat?: boolean, saved?: string, layers?: table[], rock?: boolean, rockSlope?: number, material?: integer} The land
 ---@return boolean|nil ok true when made
 ---@return string|nil reason Why not
 function terrain.create(opts) end
