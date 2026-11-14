@@ -609,10 +609,11 @@ void RigidWorld::setTransform(BodyId body, const glm::vec3& position, const glm:
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
-void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out) const {
+void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
     JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
-    m->system.GetBroadPhaseQuery().CollideAABox(JPH::AABox(toJ(min), toJ(max)), hits, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
-                                                m->system.GetDefaultLayerFilter(Layers::kQuery));
+    const JPH::ObjectLayer asks = withDebris ? Layers::kQueryDebris : Layers::kQuery;
+    m->system.GetBroadPhaseQuery().CollideAABox(JPH::AABox(toJ(min), toJ(max)), hits, m->system.GetDefaultBroadPhaseLayerFilter(asks),
+                                                m->system.GetDefaultLayerFilter(asks));
     for (const JPH::BodyID& id : hits.mHits) {
         JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), id);
         if (!lock.Succeeded()) continue;
