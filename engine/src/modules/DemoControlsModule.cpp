@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/TouchControls.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -140,8 +141,10 @@ void DemoControlsModule::afterInit(Application& app) {
     // Every module has defined its actions now: they are the defaults the
     // Controls page's Reset goes back to, under the player's own changes.
     applyLabels();
+    if (m_touchOwn) applyTouchButtons();
     m_input->commitDefaults();
     if (auto* orbit = app.getModule<OrbitCameraModule>(); orbit && m_layout == Layout::Shared) orbit->setWalkControls(true);
+    updateTouchButtons(); // from the first frame on, not the guess for a frame
     for (const std::string& p : audit()) log::get(name())->warn("controls: {}", p);
     build();
 }
@@ -214,6 +217,56 @@ void DemoControlsModule::applyLabels() {
     }
 }
 
+void DemoControlsModule::touchButtons(std::vector<std::string> actions) {
+    m_touchOwn = true;
+    m_touchShown = std::move(actions);
+    applyTouchButtons(); // again in afterInit, in case InputModule was not there yet
+}
+
+void DemoControlsModule::applyTouchButtons() {
+    if (!m_input) return;
+    TouchLayoutOptions o;
+    o.buttons = m_touchShown;
+    o.maxButtons = m_touchShown.empty() ? 0 : o.maxButtons; // none, not the guess
+    m_input->setTouchLayout(o);
+}
+
+void DemoControlsModule::uses(std::string action) { m_uses.push_back(std::move(action)); }
+
+void DemoControlsModule::updateTouchButtons() {
+    // A viewer demo: the buttons of what it does right now (demo_controls::touchButtons).
+    if (m_touchOwn || m_layout != Layout::Shared || !m_input) return;
+    m_touchNow.clear();
+    for (const Prompt& p : m_prompts)
+        if (!p.when || p.when()) m_touchNow.push_back(p.action);
+    // A Lua script's prompts (demo_controls.prompts) count the same way.
+    for (const auto& sp : m_scriptPrompts) m_touchNow.push_back(sp.first);
+    // What another module reads for the demo (a player's jump) goes after the prompts.
+    m_touchNow.insert(m_touchNow.end(), m_uses.begin(), m_uses.end());
+    const std::vector<std::string> buttons = demo_controls::touchButtons(m_input->map(0), m_touchNow, m_items.used(), m_scenes.used());
+    if (buttons == m_touchShown && m_frames > 0) return;
+    m_touchShown = buttons;
+    applyTouchButtons();
+}
+
+std::vector<std::string> DemoControlsModule::idleTouchButtons() const {
+    std::vector<std::string> idle;
+    if (!m_input) return idle;
+    auto in = [](const std::vector<std::string>& v, const std::string& a) { return std::find(v.begin(), v.end(), a) != v.end(); };
+    for (const TouchControl& c : m_input->touch().defaults()) {
+        if (c.kind != TouchControl::Kind::Button) continue;
+        const std::string& a = c.action;
+        bool used = in(m_read, a) || in(m_uses, a);
+        // A prompt counts in any state: interact gets into the crane in that scene only.
+        for (const Prompt& p : m_prompts) used = used || p.action == a;
+        for (const auto& sp : m_scriptPrompts) used = used || sp.first == a;
+        if (m_items.used() && (a == demo_controls::kItemNext || a == demo_controls::kItemPrev || a.rfind("item.", 0) == 0)) used = true;
+        if (m_scenes.used() && (a == demo_controls::kSceneNext || a == demo_controls::kScenePrev)) used = true;
+        if (!used) idle.push_back(a);
+    }
+    return idle;
+}
+
 void DemoControlsModule::allowShared(const std::string& a, const std::string& b) { m_shared.push_back(a + "|" + b); }
 
 std::vector<std::string> DemoControlsModule::audit() const {
@@ -243,12 +296,14 @@ bool DemoControlsModule::clickOnUi(const std::string& action) const {
 }
 
 bool DemoControlsModule::pressed(const std::string& action) const {
+    if (!m_reported && std::find(m_read.begin(), m_read.end(), action) == m_read.end()) m_read.push_back(action);
     if (!m_input || typing() || !m_input->map(0).pressed(action)) return false;
     // A click on a menu or the panel is the menu's, not the game's.
     return !clickOnUi(action);
 }
 
 bool DemoControlsModule::held(const std::string& action) const {
+    if (!m_reported && std::find(m_read.begin(), m_read.end(), action) == m_read.end()) m_read.push_back(action);
     if (!m_input || typing() || !m_input->map(0).held(action)) return false;
     return !clickOnUi(action);
 }
@@ -298,6 +353,7 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
     for (size_t i : run) m_prompts[i].run();
     for (size_t i = 0; i < m_scriptPrompts.size(); ++i)
         m_scriptLit[i] = pressed(m_scriptPrompts[i].first) ? kLitSeconds : std::max(0.0f, m_scriptLit[i] - ctx.dt);
+    updateTouchButtons();
     ++m_frames;
     if (!m_reported && m_frames >= 3) {
         m_reported = true;
@@ -421,9 +477,17 @@ void DemoControlsModule::writeReport() const {
     }
     f << "# Controls report (kke::DemoControlsModule)\n";
     if (m_app && m_app->window().handle()) f << "demo: " << SDL_GetWindowTitle(m_app->window().handle()) << "\n";
-    const std::vector<std::string> problems = audit();
+    std::vector<std::string> problems = audit();
+    // Touch buttons that do nothing here (task 131b), shared layout only:
+    // a demo with its own layout reads its actions straight from the map.
+    if (m_layout == Layout::Shared)
+        for (const std::string& a : idleTouchButtons()) problems.push_back("touch button \"" + a + "\" does nothing in this demo (no prompt, list or read uses it)");
     f << "problems: " << problems.size() << "\n";
     for (const std::string& p : problems) f << "  PROBLEM " << p << "\n";
+    std::string touch;
+    for (const TouchControl& c : m_input->touch().defaults())
+        if (c.kind == TouchControl::Kind::Button) touch += (touch.empty() ? "" : ", ") + c.action;
+    f << "touch buttons: " << (touch.empty() ? "none" : touch) << "\n";
     f << "bar: " << barText() << "\n";
     f << "bindings:\n";
     for (const std::string& line : demo_controls::describe(m_input->map(0))) f << "  " << line << "\n";

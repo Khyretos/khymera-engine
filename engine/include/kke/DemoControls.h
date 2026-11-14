@@ -87,6 +87,15 @@ std::string describe(const InputSource& s);
 // gyro or touch one).
 bool isKeyboardMouse(const InputSource& s);
 
+// The on-screen buttons of a demo on a touch screen (task 131b): only
+// buttons that do something now. The actions of the bar's shown prompts
+// (`prompted`, in order, each once) that a finger can press
+// (TouchControls::buttonActions: no stick, no menu key), then item.next
+// when the demo has items, scene.next when it has scenes, and reset last
+// (a demo with more than the six slots loses it first). A viewer demo
+// never gets jump or crouch unless a prompt uses them.
+std::vector<std::string> touchButtons(const InputMap& m, const std::vector<std::string>& prompted, bool items, bool scenes);
+
 // A list the d-pad and the number keys walk through: tools, effects,
 // characters, scenes. Pure: index maths only.
 struct Cycle {
