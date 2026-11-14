@@ -1,6 +1,7 @@
 #include "TownLayout.h"
 
 #include "Interiors.h"
+#include "TownGrammar.h"
 
 #include "kke/Index.h"
 #include "kke/Random.h"
@@ -28,7 +29,7 @@ constexpr glm::vec3 kStreetBulb(0.0f, 6.15f, 2.05f);
 constexpr float kRoomBulb = 2.55f;
 constexpr float kPanelAt = 2.9f; // the ceiling's light panel (POLYGON Office, 3 cm thick) just under the ceiling
 
-enum class Block : uint8_t { Shops, Tower, Hall, Park, Plaza };
+enum class Block : uint8_t { Shops, Tower, Hall, Park, Plaza, Suburb };
 
 // Degrees that turn a piece's front (+Z) to face `dir` (one of the four axes).
 float facing(const glm::vec2& dir) { return glm::degrees(std::atan2(dir.x, dir.y)); }
@@ -44,6 +45,11 @@ struct Builder {
     bool furnishFlats = true;
 
     explicit Builder(const TownOptions& o) : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats) {}
+
+    // Room for the engine's many lights (kke::Lighting::kMaxManyLights, 1024) with 16 to spare for the
+    // cottages and a game's own: flats past it stay dark rather than steal a shop's light.
+    static constexpr size_t kLampBudget = 1000;
+    bool lampRoom() const { return out.lamps.size() < kLampBudget; }
 
     glm::vec3 tileCentre(int i, int j) const { return { -half + (static_cast<float>(i) + 0.5f) * T, 0.0f, -half + (static_cast<float>(j) + 0.5f) * T }; }
     int add(const std::string& model, glm::vec3 pos, float yaw = 0.0f, float scale = 1.0f) {
@@ -134,13 +140,26 @@ TownLayout buildTown(const TownOptions& o) {
     auto kindAt = [&](int bx, int bz) -> Block& { return kind[kke::toIndex(bz * blocks + bx)]; };
     if (blocks >= 3) {
         kindAt(blocks / 2, blocks / 2) = Block::Plaza;
-        kindAt(0, 0) = Block::Tower;
         kindAt(blocks - 1, blocks - 1) = Block::Tower;
-        kindAt(blocks - 1, 0) = Block::Hall;
         kindAt(0, blocks - 1) = Block::Tower;
         kindAt(blocks / 2 - 1, blocks / 2 + 1) = Block::Park;
         kindAt(blocks / 2 + 1, blocks / 2 - 1) = Block::Park;
+        if (o.suburb) {
+            // Task 156b: the south edge is the suburb (the town thins out towards the farm and the
+            // cottages), and the blocks at its two ends; the hall moves up beside the plaza.
+            for (int bx = 0; bx < blocks; ++bx) kindAt(bx, 0) = Block::Suburb;
+            kindAt(0, 1) = Block::Suburb;
+            kindAt(blocks - 1, 1) = Block::Suburb;
+            kindAt(blocks - 1, blocks / 2) = Block::Hall;
+            kindAt(blocks / 2, blocks - 1) = Block::Tower; // the third tower: a skyline of three along the north
+        } else {
+            kindAt(0, 0) = Block::Tower;
+            kindAt(blocks - 1, 0) = Block::Hall;
+        }
     }
+    // How built-up each block is (TownGrammar.h, Parish and Müller's density map): the plaza's middle 1.
+    const glm::vec2 densityCentre(static_cast<float>(blocks / 2), static_cast<float>(blocks / 2));
+    const float densityRadius = 0.64f * static_cast<float>(blocks);
 
     // ---- the ground: roads and pavements, tile by tile
     auto roadPos = [&](int i) { return i < kRoadTiles || (i - kRoadTiles) % pitch >= kBlockTiles; };
@@ -238,7 +257,8 @@ TownLayout buildTown(const TownOptions& o) {
                 b.add(b.rng.chance(0.5f) ? "SM_Prop_Trashbin_01" : "SM_Prop_Trashbin_02", sd.p(10.6f, 0.5f), facing(in));
                 if (s == 0 || s == 2) b.add("SM_Prop_Hydrant_01", sd.p(19.5f, 0.45f), facing(in));
                 if (s == 1) b.add("SM_Prop_Mailbox_01", sd.p(12.0f, 0.5f), facing(in));
-                b.bench(sd.p(18.0f, 0.62f), in);
+                if (k != Block::Suburb) b.bench(sd.p(18.0f, 0.62f), in);
+                else b.add(trees[b.rng.below(3)], sd.p(25.5f, 0.8f), b.rng.range(0.0f, 360.0f)); // a quieter street: trees, no benches
                 // Crossing lights at the corners where people cross.
                 // Crossing lights at the corners: a pole, its walk-light box and the lens that turns red or green.
                 // Sides 0 and 2 face roads along X (crossed walking along Z: group 1), sides 1 and 3 the others.
@@ -256,8 +276,8 @@ TownLayout buildTown(const TownOptions& o) {
                     b.out.signals.push_back({ pole + lens, yaw, (s == 0 || s == 2) ? 1 : 0 });
                 }
                 // A chat on the pavement now and then.
-                b.spot(sd.p(5.0f, kRingInset), kke::CrowdAction::Talk, 0.7f, 3, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
-                if (s == 0 && (bx + bz) % 2 == 0) {
+                if (k != Block::Suburb) b.spot(sd.p(5.0f, kRingInset), kke::CrowdAction::Talk, 0.7f, 3, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
+                if (s == 0 && (bx + bz) % 2 == 0 && (k != Block::Suburb || bx == blocks / 2)) {
                     b.add("SM_Prop_BusStop_01", sd.p(25.0f, 0.75f), facing(in));
                     b.spot(sd.p(25.0f, 2.3f), kke::CrowdAction::Idle, 1.4f, 5, 15.0f, 45.0f, 0.0f, sd.p(25.0f, -3.0f));
                     b.place(kke::LifePlaceKind::BusStop, sd.p(25.0f, kRingInset), bz * blocks + bx);
@@ -265,50 +285,58 @@ TownLayout buildTown(const TownOptions& o) {
             }
             switch (k) {
             case Block::Shops: {
-                // A ring of twelve buildings round a courtyard, each a 5 x 5 m shop with flats over it, built
-                // from the modular kit (TownKit.h): glass and a door to the street, plain walls at the back,
-                // windows all round the flats, a flat roof. Every building in a block is as high as the
-                // others (one roofline). Each side has two shops and the corner shop at its end (its first
-                // tile is the side before's corner).
+                // Lots round a courtyard (TownGrammar.h, task 156b): corners 2 or 3 cells a side and taller,
+                // the sides between them split into lots 2 to 4 cells wide, heights from how built-up the
+                // block is, the top floor stepped back on the tallest. Each lot is a shop with flats over it,
+                // built from the modular kit (TownKit.h): glass and a door to the street, plain walls at the
+                // back, windows round the flats in the building's own pattern, its own wall colour.
+                // KKE_TOWN_VARIED=0: task 133's ring of twelve 2 x 2 shops, one roofline a block.
                 const int floors = b.rng.range(1, 4);
+                const float density = blockDensity(glm::vec2(static_cast<float>(bx), static_cast<float>(bz)), densityCentre, densityRadius);
+                std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors);
                 // What each shop sells: its own generator, so the town's buildings stay as they were.
                 kke::Rng trade(o.seed * 7919u + static_cast<uint64_t>(bz * blocks + bx));
                 KitPlan plan;
                 plan.origin = at(bx, bz, 0.0f, 0.0f);
                 plan.origin.y = kPavementTop;
-                plan.cells = glm::ivec2(static_cast<int>(side / kKitModule + 0.5f));
+                plan.cells = glm::ivec2(kBlockCells);
                 plan.inside = glm::vec2(side * 0.5f);
                 struct Unit {
                     kke::LifePlaceKind sells;
-                    glm::vec3 front; // its middle at the pavement's walking line
+                    glm::vec3 front; // its street side's middle on the pavement's walking line
                     glm::vec2 out;
-                    bool corner;
                 };
                 std::vector<Unit> units;
-                for (int s = 0; s < 4; ++s) {
-                    const Side& sd = sides[static_cast<size_t>(s)];
-                    for (int t = 2; t <= 4; ++t) {
-                        const float along = T * (static_cast<float>(t) + 0.5f);
-                        const glm::vec3 mid = sd.p(along, T * 1.5f);
-                        const glm::vec3 local = mid - plan.origin; // block-local, the tile's middle
-                        KitUnit u;
-                        u.cell = glm::ivec2(static_cast<int>(std::floor(local.x / kKitModule)) - 1, static_cast<int>(std::floor(local.z / kKitModule)) - 1);
-                        u.size = glm::ivec2(2);
-                        u.storeys = floors + 1;
-                        u.use = KitUse::Shop;
-                        u.look = static_cast<uint8_t>(b.rng.below(20));
-                        u.doorCell = static_cast<int>(b.rng.below(2));
-                        plan.units.push_back(u);
-                        const bool cornerTile = t == 4; // each side owns the corner at its end
-                        const uint32_t roll = trade.below(100);
-                        const kke::LifePlaceKind sells = cornerTile ? kke::LifePlaceKind::CornerShop
-                                                         : roll < 55     ? kke::LifePlaceKind::Shop
-                                                         : roll < 72     ? kke::LifePlaceKind::Bakery
-                                                                         : kke::LifePlaceKind::Cafe;
-                        units.push_back({ sells, sd.p(along, kRingInset), sd.out, cornerTile });
-                        // People stop to look in the window.
-                        if (!cornerTile && b.rng.chance(0.6f))
-                            b.spot(sd.p(along, kRingInset + 1.0f), kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, sd.p(along, T + 0.3f) + glm::vec3(0, 1.4f, 0));
+                for (const ShopLot& lot : lots) {
+                    plan.units.push_back(lot.unit);
+                    // Its first street side (south, east, north, west) and the middle of that frontage.
+                    const glm::vec2 lo = glm::vec2(lot.unit.cell) * kKitModule, hi = glm::vec2(lot.unit.cell + lot.unit.size) * kKitModule;
+                    glm::vec2 outDir(0.0f, -1.0f), mid((lo.x + hi.x) * 0.5f, kRingInset), wall((lo.x + hi.x) * 0.5f, lo.y);
+                    if (lot.streetSides & kSideMinusZ) {
+                    } else if (lot.streetSides & kSidePlusX) {
+                        outDir = { 1.0f, 0.0f };
+                        mid = { side - kRingInset, (lo.y + hi.y) * 0.5f };
+                        wall = { hi.x, mid.y };
+                    } else if (lot.streetSides & kSidePlusZ) {
+                        outDir = { 0.0f, 1.0f };
+                        mid = { (lo.x + hi.x) * 0.5f, side - kRingInset };
+                        wall = { mid.x, hi.y };
+                    } else {
+                        outDir = { -1.0f, 0.0f };
+                        mid = { kRingInset, (lo.y + hi.y) * 0.5f };
+                        wall = { lo.x, mid.y };
+                    }
+                    const uint32_t roll = trade.below(100);
+                    const kke::LifePlaceKind sells = lot.corner ? kke::LifePlaceKind::CornerShop
+                                                     : roll < 55 ? kke::LifePlaceKind::Shop
+                                                     : roll < 72 ? kke::LifePlaceKind::Bakery
+                                                                 : kke::LifePlaceKind::Cafe;
+                    units.push_back({ sells, at(bx, bz, mid.x, mid.y), outDir });
+                    // People stop to look in the window.
+                    if (!lot.corner && b.rng.chance(0.6f)) {
+                        const glm::vec3 stand = at(bx, bz, mid.x - outDir.x * 1.0f, mid.y - outDir.y * 1.0f);
+                        const glm::vec3 window = at(bx, bz, wall.x - outDir.x * 0.3f, wall.y - outDir.y * 0.3f) + glm::vec3(0, 1.4f, 0);
+                        b.spot(stand, kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, window);
                     }
                 }
                 const int firstUnit = b.nextUnit;
@@ -317,7 +345,9 @@ TownLayout buildTown(const TownOptions& o) {
                 const int firstRoom = static_cast<int>(b.out.rooms.size());
                 b.out.kit.insert(b.out.kit.end(), built.pieces.begin(), built.pieces.end());
                 b.out.rooms.insert(b.out.rooms.end(), built.rooms.begin(), built.rooms.end());
+                int roomAt = firstRoom; // each unit's rooms follow the last's, a storey each
                 for (size_t u = 0; u < units.size(); ++u) {
+                    const KitUnit& ku = plan.units[u];
                     // The shop's door: on the pavement's walking line in front of its door's wall.
                     glm::vec3 door = units[u].front;
                     for (const KitPiece& kp : built.pieces)
@@ -328,7 +358,8 @@ TownLayout buildTown(const TownOptions& o) {
                             door = wallMid + n * (T - kRingInset);
                             break;
                         }
-                    const int shopRoom = firstRoom + static_cast<int>(u) * (floors + 1);
+                    const int shopRoom = roomAt;
+                    roomAt += ku.storeys;
                     const uint32_t placeIndex = static_cast<uint32_t>(b.out.places.size());
                     {
                         TownPlace& sold = b.place(units[u].sells, door, bz * blocks + bx);
@@ -342,23 +373,128 @@ TownLayout buildTown(const TownOptions& o) {
                     b.out.lamps.push_back(shopLight);
                     b.add("SM_Bld_Ceiling_Panel_Light_01", roomPoint(b.out.rooms[static_cast<size_t>(shopRoom)], { 0.0f, 0.0f }, kPanelAt), roomYaw(b.out.rooms[static_cast<size_t>(shopRoom)]));
                     b.out.pieces.back().room = shopRoom;
-                    // The flats over it: a household a floor (and their share of the block), lit in the evening.
+                    // The flats over it: households by the floor's size (three on a 5 x 5 m floor), lit in the evening.
                     TownPlace& home = b.place(kke::LifePlaceKind::Home, units[u].front + glm::vec3(units[u].out.y, 0.0f, -units[u].out.x) * 1.2f, bz * blocks + bx);
-                    home.homes = floors * 3;
-                    for (int f = 1; f <= floors; ++f) {
+                    home.homes = 0;
+                    for (int f = 1; f < ku.storeys; ++f) {
                         const int room = shopRoom + f;
+                        const KitRoom& kr = b.out.rooms[static_cast<size_t>(room)];
+                        const float area = 4.0f * (kr.half.x + kKitWallHalf) * (kr.half.y + kKitWallHalf);
+                        home.homes += std::max(1, static_cast<int>(std::lround(area * 3.0f / 25.0f)));
                         if (b.furnishFlats) b.furnish(nullptr, flatInterior(b.rng.below(1000)), room);
+                        if (!b.lampRoom()) continue;
                         TownLamp flat;
                         flat.kind = TownLamp::Kind::Flat;
                         flat.room = room;
-                        flat.pos = roomPoint(b.out.rooms[static_cast<size_t>(room)], { 0.0f, 0.0f }, kRoomBulb);
+                        flat.pos = roomPoint(kr, { 0.0f, 0.0f }, kRoomBulb);
                         flat.on = b.rng.range(16.5f, 19.5f);
                         flat.off = std::fmod(b.rng.range(21.5f, 25.5f), 24.0f);
                         b.out.lamps.push_back(flat);
                     }
                 }
-                // The courtyard: a tree in each corner of it, out of the walkers' way (nobody goes in).
-                for (const glm::vec2& c : { glm::vec2(12.0f, 12.0f), glm::vec2(18.0f, 18.0f) }) b.add(trees[b.rng.below(3)], at(bx, bz, c.x, c.y), b.rng.range(0.0f, 360.0f));
+                // The courtyard: a tree in its middle (the lots leave at least 2 x 2 cells there), out of the
+                // walkers' way (nobody goes in). The old ring's courtyard has room for two, in its corners.
+                if (o.varied) b.add(trees[b.rng.below(3)], at(bx, bz, side * 0.5f, side * 0.5f), b.rng.range(0.0f, 360.0f));
+                else
+                    for (const glm::vec2& c : { glm::vec2(12.0f, 12.0f), glm::vec2(18.0f, 18.0f) }) b.add(trees[b.rng.below(3)], at(bx, bz, c.x, c.y), b.rng.range(0.0f, 360.0f));
+                break;
+            }
+            case Block::Suburb: {
+                // Four detached houses (TownGrammar.h, task 156b), one in each quarter, each facing one of
+                // its two streets: a front garden with a fence, its gate and a path to the door, a lawn
+                // round the house, hedges between the gardens, a tree at the back. Built from the kit
+                // (TownKit.h) like the shops: every room whole, a pitched roof over the top floor.
+                const glm::vec3 origin = at(bx, bz, 0.0f, 0.0f);
+                for (const HouseLot& h : suburbBlockLots(b.rng)) {
+                    const KitPlan plan = housePlan(h, origin);
+                    const int unit = b.nextUnit++;
+                    const KitBuilt built = buildKit(plan, unit);
+                    const int firstRoom = static_cast<int>(b.out.rooms.size());
+                    b.out.kit.insert(b.out.kit.end(), built.pieces.begin(), built.pieces.end());
+                    b.out.rooms.insert(b.out.rooms.end(), built.rooms.begin(), built.rooms.end());
+                    // The door's wall: where the path and the gate go.
+                    glm::vec3 doorMid = kitToWorld(plan, { (static_cast<float>(h.doorCell) + 0.5f) * kKitModule, 0.0f, static_cast<float>(plan.cells.y) * kKitModule });
+                    for (const KitPiece& kp : built.pieces)
+                        if (kp.role == KitRole::WallDoor) {
+                            const float a = glm::radians(kp.yaw);
+                            doorMid = kp.pos + glm::vec3(std::cos(a), 0.0f, -std::sin(a)) * (kKitModule * 0.5f);
+                        }
+                    const glm::vec2 face(h.face);
+                    const glm::vec2 lotLo = glm::vec2(h.lotCell) * kKitModule, lotHi = glm::vec2(h.lotCell + h.lotSize) * kKitModule;
+                    auto garden = [&](KitRole role, glm::vec3 pos, float yaw, glm::vec3 size, uint8_t variant) {
+                        KitPiece g;
+                        g.role = role;
+                        g.pos = pos;
+                        g.yaw = yaw;
+                        g.unit = unit;
+                        g.size = size;
+                        g.variant = variant;
+                        b.out.kit.push_back(g);
+                    };
+                    // The lawn over the whole lot (the house's floor stands on it), and the path on it.
+                    garden(KitRole::Lawn, origin + glm::vec3(lotLo.x, 0.0f, lotLo.y), 0.0f, glm::vec3(lotHi.x - lotLo.x, 0.012f, lotHi.y - lotLo.y), 0);
+                    {
+                        const float yaw = glm::degrees(std::atan2(face.x, face.y));
+                        const glm::vec3 across(std::cos(glm::radians(yaw)), 0.0f, -std::sin(glm::radians(yaw)));
+                        garden(KitRole::Lawn, doorMid - across * 0.6f, yaw, glm::vec3(1.2f, 0.018f, kKitModule + 0.2f), 1);
+                    }
+                    // The lot's edges, module by module (block-local cells): the fence along the street it
+                    // faces with a gap for the gate, a hedge along its other street, and the hedges
+                    // between gardens (each once: on the edges looking +x or +z from the lot).
+                    auto edgeRow = [&](glm::ivec2 n, KitRole role, bool gate) {
+                        const glm::ivec2 c0 = h.lotCell, c1 = h.lotCell + h.lotSize;
+                        for (int k = 0; k < (n.y != 0 ? h.lotSize.x : h.lotSize.y); ++k) {
+                            const int i = n.y != 0 ? c0.x + k : (n.x < 0 ? c0.x : c1.x - 1);
+                            const int j = n.x != 0 ? c0.y + k : (n.y < 0 ? c0.y : c1.y - 1);
+                            const float M = kKitModule, x0 = static_cast<float>(i) * M, z0 = static_cast<float>(j) * M;
+                            glm::vec2 pivot = n.y > 0 ? glm::vec2(x0, z0 + M) : n.y < 0 ? glm::vec2(x0 + M, z0) : n.x > 0 ? glm::vec2(x0 + M, z0 + M) : glm::vec2(x0, z0);
+                            const glm::vec2 modMid = glm::vec2(x0 + 0.5f * M, z0 + 0.5f * M);
+                            const glm::vec3 doorLocal = doorMid - origin;
+                            // Where the house's own wall stands on the lot's edge, it is the edge (no hedge through it).
+                            if (i >= h.cell.x && i < h.cell.x + h.size.x && j >= h.cell.y && j < h.cell.y + h.size.y) continue;
+                            if (gate && glm::length(glm::vec2(n.x != 0 ? 0.0f : modMid.x - doorLocal.x, n.y != 0 ? 0.0f : modMid.y - doorLocal.z)) < 0.5f * M) continue;
+                            garden(role, origin + glm::vec3(pivot.x, 0.0f, pivot.y), facing(glm::vec2(n)), glm::vec3(0.0f), static_cast<uint8_t>(h.look % 2));
+                        }
+                    };
+                    const bool southOrNorth = h.face.y != 0;
+                    const glm::ivec2 otherStreet = southOrNorth ? glm::ivec2(h.lotCell.x == kBuildFirst ? -1 : 1, 0) : glm::ivec2(0, h.lotCell.y == kBuildFirst ? -1 : 1);
+                    edgeRow(h.face, KitRole::Fence, true);
+                    edgeRow(otherStreet, KitRole::Hedge, false);
+                    for (const glm::ivec2 n : { glm::ivec2(1, 0), glm::ivec2(0, 1) }) {
+                        const bool inner = (n.x > 0 && h.lotCell.x == kBuildFirst) || (n.y > 0 && h.lotCell.y == kBuildFirst);
+                        if (inner) edgeRow(n, KitRole::Hedge, false);
+                    }
+                    // A tree in the back garden's inner corner (always clear of the house), a planter by
+                    // the house, a mailbox at the gate.
+                    const glm::vec2 innerCorner(h.lotCell.x == kBuildFirst ? lotHi.x - 1.4f : lotLo.x + 1.4f, h.lotCell.y == kBuildFirst ? lotHi.y - 1.4f : lotLo.y + 1.4f);
+                    b.add(trees[b.rng.below(3)], origin + glm::vec3(innerCorner.x, kPavementTop, innerCorner.y), b.rng.range(0.0f, 360.0f));
+                    if (b.rng.chance(0.6f)) {
+                        const glm::vec2 boxAt(h.lotCell.x == kBuildFirst ? lotLo.x + 1.25f : lotHi.x - 1.25f, innerCorner.y);
+                        b.add("SM_Env_Gardenbox_Single_01", origin + glm::vec3(boxAt.x, kPavementTop, boxAt.y), facing(-face));
+                    }
+                    const glm::vec2 gateLocal = glm::vec2(doorMid.x - origin.x, doorMid.z - origin.z) + face * (kKitModule - 0.1f);
+                    const glm::vec3 across(face.y, 0.0f, -face.x);
+                    b.add("SM_Prop_Mailbox_01", origin + glm::vec3(gateLocal.x, kPavementTop, gateLocal.y) + across * 1.0f + glm::vec3(face.x, 0.0f, face.y) * 0.35f, facing(face));
+                    // The household: its door on the pavement's walking line in front of the gate.
+                    const glm::vec2 onLine = gateLocal + face * (T - kRingInset + 0.1f); // the lot's edge is a tile (5 m) in from the kerb
+                    TownPlace& home = b.place(kke::LifePlaceKind::Home, origin + glm::vec3(onLine.x, 0.0f, onLine.y), bz * blocks + bx);
+                    home.homes = 1;
+                    // Inside: the ground floor's living room (a cottage's for a 7.5 m front, a flat's for 5 m),
+                    // a flat's room upstairs; each lit in the evening.
+                    for (int f = 0; f < h.storeys; ++f) {
+                        const int room = firstRoom + f;
+                        const Interior inside = f == 0 && h.size.x + h.size.y >= 5 ? cottageInterior() : flatInterior(h.look + static_cast<uint32_t>(f) * 7u);
+                        if (b.furnishFlats || f == 0) b.furnish(nullptr, inside, room);
+                        if (!b.lampRoom()) continue;
+                        TownLamp lamp;
+                        lamp.kind = TownLamp::Kind::Flat;
+                        lamp.room = room;
+                        lamp.pos = roomPoint(b.out.rooms[static_cast<size_t>(room)], { 0.0f, 0.0f }, kRoomBulb);
+                        lamp.on = b.rng.range(16.5f, 19.5f);
+                        lamp.off = std::fmod(b.rng.range(21.5f, 25.5f), 24.0f);
+                        b.out.lamps.push_back(lamp);
+                    }
+                }
                 break;
             }
             case Block::Tower: {
@@ -476,6 +612,11 @@ TownLayout buildTown(const TownOptions& o) {
     const float zB = corner(0, std::min(row + 1, blocks - 1)).z + side + 3.5f;
     b.out.streetPath = { glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zA), glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zA),
                          glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zB), glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zB) };
+    if (o.suburb && blocks >= 3) {
+        const float zN = corner(0, 0).z + side + 3.5f, zS = corner(0, 0).z - 3.5f;
+        b.out.suburbPath = { glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zN), glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zN),
+                             glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zS), glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zS) };
+    }
     if (blocks < 3) b.out.plaza = glm::vec3(0.0f, kPavementTop, 0.0f);
     return std::move(b.out);
 }

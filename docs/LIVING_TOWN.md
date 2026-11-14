@@ -136,17 +136,73 @@ A building is a grid of 2.5 m cells, each owned by a unit (a shop and the
 flats over it, or a cottage). The walls go on the cell edges: an edge
 between two units gets one plain wall, an edge to the outside gets a shop
 window or a door on the street side of the ground floor and windows above
-(`KitPlan::inside` says which side is the street). Each shops block is a
-ring of twelve such buildings, 5 x 5 m each, round a courtyard with two
-trees; all are as high as each other, so the block has one roofline. The
-cottages are 7.5 x 5 m, one room, the door towards the town, on a stone
-plinth that takes up the hill under them.
+(`KitPlan::inside` says which side is the street). The cottages are
+7.5 x 5 m, one room, the door towards the town, on a stone plinth that takes
+up the hill under them.
 
 The windows' glass is left out (the engine draws no see-through glass on
 models yet), so the rooms and their lights show from the street. Without
 POLYGON Shops installed each piece is a plain box of the same size and
 colour, so the town, its rooms and lights work the same (the cloud's
 pictures look like that).
+
+## Varied buildings and the suburb (task 156b)
+
+Until task 156b every shops block was the same ring of twelve 5 x 5 m
+buildings with one roofline. Now a small building grammar
+(demos/crowd_demo/TownGrammar.h) decides each building's shape on the kit's
+own grid before the kit builder places a single piece, so whatever it
+decides can be built from real Synty pieces and every room stays whole. The
+research behind it is in research/procedural-buildings-156a.md; learned from
+Parish and Müller 2001, Wonka et al. 2003 and Müller et al. 2006, written
+anew.
+
+- **Lots:** a block's buildable 20 x 20 m square is cut into lots: the four
+  corners are 2 or 3 cells (5 or 7.5 m) along each street, the sides between
+  them are split into lots 2 to 4 cells wide, no deeper than the shallower
+  corner, so no two lots ever share a cell; a courtyard stays in the middle
+  with a tree.
+- **Heights:** each block has a density, 1 at the plaza and falling towards
+  the town's edge (Parish and Müller's population map, one number a block).
+  A lot is 2 storeys at the edge to 5 in the middle, a storey either way at
+  random, corners one taller: 2 to 6 storeys.
+- **Setbacks:** at 5 storeys and up the top floor steps back from each
+  street side the lot is deep enough for, over a terrace with its parapet.
+  The kit builder works out walls, floors, flat roofs and parapets from
+  which neighbouring cells are filled on each storey, so a setback needs no
+  special case (the mass model of Müller et al.).
+- **Facades:** each building has one of six wall styles (the pack's brick
+  and five tints: warm red, grey, sand, dark brown, pale green-grey) and one
+  window pattern for all its upper floors (plain, alternating wide and
+  plain, all wide, or a blank bay between pairs), so the windows line up
+  floor over floor (Wonka et al.'s split grammar). `KKE_TOWN_OFFICE_WALLS=1`
+  also draws three of the styles in POLYGON Office's plaster and trim walls.
+- **Suburb:** the south row of blocks and the two blocks at its ends hold
+  four detached houses each, one in each quarter, facing one of its two
+  streets: 5 or 7.5 m wide, one or two storeys, a pitched roof in red clay,
+  slate or brown with eaves, a front garden with a picket fence (POLYGON
+  Town's, white or wood), a gate and a path to the door, a lawn round the
+  house, hedges between the gardens, a tree at the back, a planter and a
+  mailbox. Each house hugs its quarter's outside corner, so the gaps between
+  neighbours open towards the block's middle and no two houses touch. One
+  household lives in each; its ground floor is furnished and its rooms are
+  lit in the evening. The suburb's pavements are quieter: trees instead of
+  benches, one bus stop. The hall moved up beside the plaza, and the three
+  office towers stand along the north edge.
+
+One seed (`KKE_TOWN_SEED`, default 11) gives the same town every time.
+`KKE_TOWN_VARIED=0` builds the old ring for before-and-after videos on the
+same build; `KKE_TOWN_SUBURB=0` puts shops back on the south edge.
+`KKE_CROWD_VIEW=suburb` walks the camera along the suburb's streets.
+tests/test_town_grammar.cpp checks it: the same seed gives the same town,
+lots never share a cell (300 seeds), the buildings differ, houses stand apart
+with a gate in front of every door (200 seeds), and no tree, planter, fence
+or hedge stands in a room.
+
+The grammar runs once when the town loads; what costs frames is drawing.
+The town has fewer, larger shops than before (about a hundred instead of
+216) and so fewer room lights at night: 603 lights in the town instead of
+920.
 
 ## Lights at night
 

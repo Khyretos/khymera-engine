@@ -17,6 +17,7 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <utility>
 
 namespace kke_crowd {
 
@@ -30,6 +31,8 @@ struct KitSource {
     const char* name;  // the first variant's ("..._01"); the others end _02, _03...
     const char* where; // the folder it is in, inside the pack (two halves share names)
     int variants;
+    const char* pack = "POLYGON_Shops";
+    const char* second = nullptr; // variant 1's own name, when it isn't "..._02" (the wooden fence)
 };
 const std::array<KitSource, static_cast<size_t>(KitRole::Count)>& kitSources() {
     static const std::array<KitSource, static_cast<size_t>(KitRole::Count)> s{ {
@@ -46,11 +49,32 @@ const std::array<KitSource, static_cast<size_t>(KitRole::Count)>& kitSources() {
         { "SM_Bld_Base_Pillar_01", "/Shops/", 1 },
         { "SM_Bld_Base_Wall_Trim_01", "/Generic/", 1 },
         { "SM_Bld_Awning_01", "/Shops/", 5 },
+        { "", "", 1 }, // a house's pitched roof: made to its size (kitGable)
+        { "", "", 1 }, // its gable ends
+        { "", "", 2 }, // a garden's lawn and its path: plain slabs
+        { "SM_Env_Fence_White_Straight_01", "/FBX/", 2, "POLYGON_Town", "SM_Env_Fence_Wood_Straight_01" },
+        { "SM_Env_Hedge_01", "/FBX/", 3, "POLYGON_Town" },
     } };
     return s;
 }
 
 bool isWall(KitRole r) { return r <= KitRole::ShopGlassDoor; }
+
+// Task 156b: each facade style's tint over the pack's brick (KitPiece::style, TownGrammar.h): the pack's
+// own, a warm red, a grey, a sand, a dark brown, a pale green-grey. Under 1.1 so no wall glows.
+constexpr std::array<glm::vec3, 6> kStyleTints{ { { 1.0f, 1.0f, 1.0f },
+                                                  { 1.0f, 0.80f, 0.72f },
+                                                  { 0.84f, 0.85f, 0.90f },
+                                                  { 1.06f, 0.98f, 0.82f },
+                                                  { 0.76f, 0.64f, 0.56f },
+                                                  { 0.88f, 0.97f, 0.92f } } };
+bool tintedByStyle(KitRole r) {
+    return r == KitRole::Wall || r == KitRole::WallWindow || r == KitRole::WallWindowWide || r == KitRole::WallDoor || r == KitRole::Pillar ||
+           r == KitRole::GableEnd;
+}
+// The houses' roof tiles: red clay, slate, brown.
+constexpr std::array<glm::vec3, 3> kRoofTiles{ { { 0.52f, 0.20f, 0.15f }, { 0.27f, 0.29f, 0.33f }, { 0.40f, 0.28f, 0.20f } } };
+constexpr float kEaves = 0.35f; // a house roof's overhang past its walls
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -151,6 +175,24 @@ kke::ModelModule::ModelId CrowdDemoModule::kitBox(KitRole role, uint8_t variant)
         d.materials[0].baseColor = kAwnings[variant % kAwnings.size()];
         addBox(a, { 0.05f, 2.30f, t }, { M - 0.05f, 2.40f, 0.9f });
         break;
+    case KitRole::Lawn: // a unit slab, scaled to the garden (KitPiece::size): grass, or the path's paving
+        d.materials[0].baseColor = variant == 0 ? glm::vec3(0.30f, 0.46f, 0.20f) : glm::vec3(0.62f, 0.58f, 0.52f);
+        addBox(a, { 0, 0, 0 }, { 1, 1, 1 });
+        break;
+    case KitRole::Fence: // a picket fence: two rails and the pickets, white or wood
+        d.materials[0].baseColor = variant == 0 ? glm::vec3(0.88f, 0.88f, 0.85f) : kWood;
+        addBox(a, { 0, 0.25f, -0.03f }, { M, 0.33f, 0.03f });
+        addBox(a, { 0, 0.70f, -0.03f }, { M, 0.78f, 0.03f });
+        for (int k = 0; k < 10; ++k) {
+            const float x = 0.06f + static_cast<float>(k) * (M - 0.12f) / 9.0f;
+            addBox(a, { x - 0.035f, 0.0f, -0.02f }, { x + 0.035f, 0.95f, 0.02f });
+        }
+        break;
+    case KitRole::Hedge:
+        d.materials[0].baseColor = glm::vec3(0.18f, 0.34f, 0.14f);
+        d.materials[0].roughness = 1.0f;
+        addBox(a, { 0, 0, -0.35f }, { M, 1.15f, 0.35f });
+        break;
     default: break;
     }
     if (b.vertices.empty()) d.meshes.pop_back();
@@ -169,18 +211,30 @@ kke::ModelModule::ModelId CrowdDemoModule::kitBox(KitRole role, uint8_t variant)
 // The pack's piece for a role, its glass left out (the engine draws no see-through glass on models,
 // and the rooms behind should show), fitted to the kit's frame: a wall or floor whose file is a little
 // off 2.5 m is stretched to it, and a ceiling that faces up is turned over. The stand-in without the pack.
-kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t variant) {
-    const int key = static_cast<int>(role) * 16 + variant;
+kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t variant, uint8_t officeSet) {
+    const int key = (static_cast<int>(officeSet) * 32 + static_cast<int>(role)) * 16 + variant;
     if (auto it = m_kitModels.find(key); it != m_kitModels.end()) return it->second;
-    const KitSource& src = kitSources()[static_cast<size_t>(role)];
+    KitSource src = kitSources()[static_cast<size_t>(role)];
+    // POLYGON Office's walls (measured 2.50 x 3.00 m, task 133's probe): the same module in plaster, trim or brick.
+    std::string officeName;
+    if (officeSet > 0 && officeSet <= 3 && tintedByStyle(role) && role != KitRole::Pillar && role != KitRole::GableEnd) {
+        static constexpr std::array<const char*, 3> kSet{ { "Blank", "Trim", "Brick" } };
+        const char* kind = role == KitRole::Wall ? "" : role == KitRole::WallDoor ? "_Door" : "_Window";
+        const int which = role == KitRole::WallWindowWide ? 3 : 1;
+        officeName = std::string("SM_Bld_Wall_") + kSet[officeSet - 1u] + kind + "_0" + std::to_string(which);
+        src = { officeName.c_str(), "/FBX/", 1, "POLYGON_Office" };
+    } else if (officeSet > 0) {
+        return kitModel(role, variant, 0);
+    }
     kke::ModelModule::ModelId id = 0;
     if (src.name[0] != '\0') {
         std::string file = src.name;
         const int v = static_cast<int>(variant % std::max(1, src.variants)) + 1;
-        file.replace(file.size() - 2, 2, (v < 10 ? "0" : "") + std::to_string(v));
+        if (v == 2 && src.second) file = src.second;
+        else file.replace(file.size() - 2, 2, (v < 10 ? "0" : "") + std::to_string(v));
         const kke::CatalogAsset* found = nullptr;
         for (const kke::CatalogAsset& a : m_catalog.assets) {
-            if (a.name != file || a.pack.find("POLYGON_Shops") == std::string::npos) continue;
+            if (a.name != file || a.pack.find(src.pack) == std::string::npos) continue;
             if (a.path.find(src.where) != std::string::npos) {
                 found = &a;
                 break;
@@ -206,13 +260,32 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
             }
         }
     }
+    if (officeSet > 0 && !id) { // not installed: the Shops piece (tinted as before)
+        id = kitModel(role, variant, 0);
+        m_kitModels[key] = id;
+        m_kitFix[key] = m_kitFix[(static_cast<int>(role)) * 16 + variant];
+        return id;
+    }
     glm::mat4 fix(1.0f);
     const kke::ModelData* d = id ? m_models->model(id) : nullptr;
     if (d && !d->meshes.empty()) {
         const glm::vec3 lo = d->boundsMin, hi = d->boundsMax, size = hi - lo;
-        if (isWall(role) && size.x > 2.0f && size.x < 3.0f) {
+        if ((role == KitRole::Fence || role == KitRole::Hedge) && size.x > 0.2f && size.z > 0.0f) {
+            // A garden's run (POLYGON Town): its long side along +x from the pivot, stretched to one module,
+            // its thickness's middle on the line, its foot on the ground. Turned first if it runs along z.
+            const bool alongZ = size.z > size.x;
+            const glm::mat4 turn = alongZ ? glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::vec3(0, 1, 0)) : glm::mat4(1.0f);
+            const glm::vec3 tlo = alongZ ? glm::vec3(lo.z, lo.y, -hi.x) : lo, thi = alongZ ? glm::vec3(hi.z, hi.y, -lo.x) : hi;
+            const float run = thi.x - tlo.x;
+            fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / std::max(run, 0.01f), 1.0f, 1.0f)) *
+                  glm::translate(glm::mat4(1.0f), glm::vec3(-tlo.x, -tlo.y, -(tlo.z + thi.z) * 0.5f)) * turn;
+        } else if (isWall(role) && size.x > 2.0f && size.x < 3.0f) {
             // Along +x from the pivot, exactly a module; its thickness's middle on the wall line.
             fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / size.x, 1.0f, 1.0f)) * glm::translate(glm::mat4(1.0f), glm::vec3(-lo.x, -lo.y, -(lo.z + hi.z) * 0.5f));
+            // An Office wall whose outside is its -z face (KKE_TOWN_OFFICE_FLIP=1): turned about the run's middle.
+            if (officeSet > 0 && m_officeFlip)
+                fix = glm::translate(glm::mat4(1.0f), glm::vec3(kKitModule, 0.0f, 0.0f)) * glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0)) * fix;
+            if (officeSet > 0) ++m_kitOffice;
         } else if ((role == KitRole::Floor || role == KitRole::Ceiling) && size.x > 2.0f && size.z > 2.0f) {
             // Which way does it face? A ceiling must face down, a floor up.
             float ny = 0.0f;
@@ -226,7 +299,7 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
         ++m_kitFromPack;
     } else {
         if (src.name[0] != '\0' && m_city)
-            kke::log::get(name())->info("kit: {} not in POLYGON Shops (a plain stand-in is drawn)", kitRoleName(role));
+            kke::log::get(name())->info("kit: {} not in {} (a plain stand-in is drawn)", kitRoleName(role), src.pack);
         id = kitBox(role, variant);
         ++m_kitBoxes;
     }
@@ -235,18 +308,112 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
     return id;
 }
 
+// A house's pitched roof (KitRole::GableRoof) or its two gable ends (GableEnd), at its real size
+// (`size`: the footprint along x and z, the ridge's height over the walls' top), in the house plan's
+// frame from its corner: the ridge along x, the eaves `kEaves` past the walls all round. Both faces of
+// the roof are drawn, so it closes seen from under the eaves too.
+kke::ModelModule::ModelId CrowdDemoModule::kitGable(KitRole role, glm::vec3 size, uint8_t variant) {
+    const std::string key = std::string("crowd_kit_") + kitRoleName(role) + "_" + std::to_string(std::lround(size.x * 100.0f)) + "x" +
+                            std::to_string(std::lround(size.z * 100.0f)) + "x" + std::to_string(std::lround(size.y * 100.0f)) + "_" + std::to_string(variant);
+    if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
+    kke::ModelData d;
+    d.materials.resize(1);
+    d.meshes.resize(1);
+    d.meshes[0].material = 0;
+    d.materials[0].roughness = 0.85f;
+    kke::ModelMesh& m = d.meshes[0];
+    // A quad a b c e, wound so it faces `out` (the engine's front faces: (b - a) x (c - a) points out).
+    auto quad = [&m](glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 e, glm::vec3 out) {
+        glm::vec3 n = glm::cross(b - a, c - a);
+        if (glm::dot(n, out) < 0.0f) {
+            std::swap(b, e);
+            n = -n;
+        }
+        n = glm::normalize(n);
+        const uint32_t base = static_cast<uint32_t>(m.vertices.size());
+        for (const glm::vec3& p : { a, b, c, e }) {
+            kke::ModelVertex v;
+            v.position = p;
+            v.normal = n;
+            m.vertices.push_back(v);
+        }
+        for (uint32_t k : { 0u, 1u, 2u, 0u, 2u, 3u }) m.indices.push_back(base + k);
+    };
+    const float W = size.x, D = size.z, R = size.y;
+    if (role == KitRole::GableRoof) {
+        d.materials[0].baseColor = kRoofTiles[variant % kRoofTiles.size()];
+        // Each slope from its eave to the ridge, run on past the walls by kEaves (down at the pitch), a
+        // slab `t` thick: its top, its underside and the eave's edge.
+        const float drop = kEaves * (2.0f * R / std::max(D, 0.01f));
+        const float x0 = -kEaves, x1 = W + kEaves, zr = D * 0.5f, t = 0.12f;
+        const glm::vec3 up(0.0f, t, 0.0f);
+        for (int side = 0; side < 2; ++side) {
+            const float ze = side == 0 ? -kEaves : D + kEaves;
+            const float away = side == 0 ? -1.0f : 1.0f; // the slope looks this way along z (and up)
+            const glm::vec3 e0(x0, -drop, ze), e1(x1, -drop, ze), r0(x0, R, zr), r1(x1, R, zr);
+            const glm::vec3 slopeOut(0.0f, 0.5f * D, away * R);
+            quad(e0 + up, e1 + up, r1 + up, r0 + up, slopeOut);
+            quad(e0, e1, r1, r0, -slopeOut);
+            quad(e0, e1, e1 + up, e0 + up, glm::vec3(0.0f, 0.0f, away));
+        }
+        // The slab's ends under the gables' line, at either side.
+        for (int end = 0; end < 2; ++end) {
+            const float x = end == 0 ? x0 : x1;
+            const glm::vec3 outX(end == 0 ? -1.0f : 1.0f, 0.0f, 0.0f);
+            quad({ x, -drop, -kEaves }, { x, R, zr }, glm::vec3(x, R, zr) + up, glm::vec3(x, -drop, -kEaves) + up, outX);
+            quad({ x, -drop, D + kEaves }, { x, R, zr }, glm::vec3(x, R, zr) + up, glm::vec3(x, -drop, D + kEaves) + up, outX);
+        }
+    } else {
+        // The two triangles over the end walls, on the walls' outside faces (kKitWallHalf out), facing out.
+        d.materials[0].baseColor = kBrick;
+        for (int end = 0; end < 2; ++end) {
+            const float x = end == 0 ? -kKitWallHalf : W + kKitWallHalf;
+            const glm::vec3 a(x, 0.0f, -kKitWallHalf), b(x, 0.0f, D + kKitWallHalf), apex(x, R, D * 0.5f);
+            const uint32_t base = static_cast<uint32_t>(m.vertices.size());
+            const glm::vec3 n(end == 0 ? -1.0f : 1.0f, 0.0f, 0.0f);
+            for (const glm::vec3& p : { a, b, apex }) {
+                kke::ModelVertex v;
+                v.position = p;
+                v.normal = n;
+                m.vertices.push_back(v);
+            }
+            // Wound to face n: (b - a) x (apex - a) points -x, so the -x end takes it as is.
+            if (end == 0) m.indices.insert(m.indices.end(), { base, base + 1, base + 2 });
+            else m.indices.insert(m.indices.end(), { base, base + 2, base + 1 });
+        }
+    }
+    d.boundsMin = glm::vec3(1e9f);
+    d.boundsMax = glm::vec3(-1e9f);
+    for (const kke::ModelVertex& v : m.vertices) {
+        d.boundsMin = glm::min(d.boundsMin, v.position);
+        d.boundsMax = glm::max(d.boundsMax, v.position);
+    }
+    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+    m_modelIds[key] = id;
+    return id;
+}
+
 void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
     for (const KitPiece& p : pieces) {
-        const kke::ModelModule::ModelId id = kitModel(p.role, p.variant);
+        const bool gable = p.role == KitRole::GableRoof || p.role == KitRole::GableEnd;
+        // Task 156b, KKE_TOWN_OFFICE_WALLS=1: styles 1, 3 and 5 in POLYGON Office's plaster (tinted to their
+        // paint), 2 in its trim; 0 and 4 stay the Shops brick.
+        static constexpr std::array<uint8_t, 6> kOfficeSet{ { 0, 1, 2, 1, 0, 1 } };
+        const bool plainWall = p.role == KitRole::Wall || p.role == KitRole::WallWindow || p.role == KitRole::WallWindowWide || p.role == KitRole::WallDoor;
+        const uint8_t office = m_officeWalls && plainWall ? kOfficeSet[p.style % kOfficeSet.size()] : 0;
+        const kke::ModelModule::ModelId id = gable ? kitGable(p.role, p.size, p.variant) : kitModel(p.role, p.variant, office);
         if (!id) continue;
-        const int key = static_cast<int>(p.role) * 16 + p.variant;
+        const int key = (static_cast<int>(office) * 32 + static_cast<int>(p.role)) * 16 + p.variant;
         glm::mat4 t = glm::translate(glm::mat4(1.0f), p.pos);
         t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
-        t = t * m_kitFix[key];
+        if (p.role == KitRole::Lawn) t = glm::scale(t, glm::max(p.size, glm::vec3(0.001f)));
+        else if (!gable) t = t * m_kitFix[key];
         m_instances.push_back(m_models->spawn(id, t));
+        if (tintedByStyle(p.role) && p.style != 0 && !(office == 2)) m_models->setTint(m_instances.back(), kStyleTints[p.style % kStyleTints.size()]);
         ++m_kitPieces;
-        // Walls off: everything but the ground floors, so the rooms show from above.
-        if (p.storey > 0 || p.role != KitRole::Floor) m_wallsHide.push_back(m_instances.back());
+        // Walls off: everything but the ground floors and the gardens, so the rooms show from above.
+        const bool ground = p.role == KitRole::Floor || p.role == KitRole::Lawn || p.role == KitRole::Fence || p.role == KitRole::Hedge;
+        if (p.storey > 0 || !ground) m_wallsHide.push_back(m_instances.back());
     }
 }
 

@@ -51,6 +51,11 @@ const char* kitRoleName(KitRole role) {
     case KitRole::Pillar: return "pillar";
     case KitRole::Cornice: return "cornice";
     case KitRole::Awning: return "awning";
+    case KitRole::GableRoof: return "gable roof";
+    case KitRole::GableEnd: return "gable end";
+    case KitRole::Lawn: return "lawn";
+    case KitRole::Fence: return "fence";
+    case KitRole::Hedge: return "hedge";
     default: return "?";
     }
 }
@@ -93,11 +98,21 @@ bool insideLightBox(const RoomLightBox& box, const glm::vec3& p) {
     return std::fabs(d.x * c - d.z * s) <= box.half.x && std::fabs(d.y) <= box.half.y && std::fabs(d.x * s + d.z * c) <= box.half.z;
 }
 
+KitRole kitWindowFor(uint8_t rhythm, int bay, bool street) {
+    if (!street) return KitRole::WallWindow;
+    switch (rhythm % kKitRhythms) {
+    case 1: return bay % 2 == 0 ? KitRole::WallWindowWide : KitRole::WallWindow;
+    case 2: return KitRole::WallWindowWide;
+    case 3: return bay % 3 == 2 ? KitRole::Wall : KitRole::WallWindow;
+    default: return KitRole::WallWindow;
+    }
+}
+
 KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
     KitBuilt out;
     const float M = kKitModule, H = kKitStorey;
     const int W = plan.cells.x, D = plan.cells.y;
-    // Who owns each cell.
+    // Who owns each cell (on the ground; the storeys over it are the unit's, less its setback).
     std::vector<int> owner(static_cast<size_t>(std::max(0, W * D)), -1);
     for (size_t u = 0; u < plan.units.size(); ++u) {
         const KitUnit& k = plan.units[u];
@@ -105,10 +120,19 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
             for (int i = k.cell.x; i < k.cell.x + k.size.x; ++i)
                 if (i >= 0 && j >= 0 && i < W && j < D) owner[kke::toIndex(j * W + i)] = static_cast<int>(u);
     }
+    // Is cell (i, j) of unit k still built at storey s? Its setback leaves out the row along each named
+    // street side from setbackFrom up (the mass model of Müller et al. 2006, on the kit's grid).
+    auto inSetback = [](const KitUnit& k, int i, int j, int s) {
+        if (k.setbackFrom <= 0 || s < k.setbackFrom) return false;
+        return ((k.setbackSides & kSidePlusZ) && j == k.cell.y + k.size.y - 1) || ((k.setbackSides & kSideMinusZ) && j == k.cell.y) ||
+               ((k.setbackSides & kSidePlusX) && i == k.cell.x + k.size.x - 1) || ((k.setbackSides & kSideMinusX) && i == k.cell.x);
+    };
     auto ownerAt = [&](int i, int j, int storey) {
         if (i < 0 || j < 0 || i >= W || j >= D) return -1;
         const int u = owner[kke::toIndex(j * W + i)];
-        return u >= 0 && plan.units[static_cast<size_t>(u)].storeys > storey ? u : -1;
+        if (u < 0) return -1;
+        const KitUnit& k = plan.units[static_cast<size_t>(u)];
+        return k.storeys > storey && !inSetback(k, i, j, storey) ? u : -1;
     };
     auto add = [&](KitRole role, glm::vec2 local, float y, float localYaw, int unit, int storey, uint8_t variant = 0) {
         KitPiece p;
@@ -118,6 +142,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
         p.unit = unit < 0 ? -1 : unit + firstUnit;
         p.storey = storey;
         p.variant = variant;
+        if (unit >= 0) p.style = plan.units[static_cast<size_t>(unit)].style;
         out.pieces.push_back(p);
     };
     auto isStreet = [&](int i, int j, glm::ivec2 n) {
@@ -125,6 +150,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
         const glm::vec2 mid((static_cast<float>(i) + 0.5f) * M, (static_cast<float>(j) + 0.5f) * M);
         return glm::dot(glm::vec2(n), mid - plan.inside) > 0.0f;
     };
+    auto pitched = [&](int u) { return plan.units[static_cast<size_t>(u)].use == KitUse::House; };
 
     // Each unit's street edges at the ground, in order round it (the door goes on the doorCell-th).
     std::vector<int> streetSeen(plan.units.size(), 0);
@@ -139,6 +165,8 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                 const int u = ownerAt(i, j, s);
                 if (u < 0) continue;
                 const KitUnit& k = plan.units[static_cast<size_t>(u)];
+                // The unit's top here: nothing of it over this cell (its last storey, or a setback's terrace).
+                const bool top = ownerAt(i, j, s + 1) != u;
                 const glm::vec2 corner(static_cast<float>(i) * M, static_cast<float>(j) * M);
                 add(KitRole::Floor, corner, y + kFloorLift, 0.0f, u, s);
                 add(KitRole::Ceiling, corner, y + H - kCeilingDrop, 0.0f, u, s);
@@ -153,6 +181,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                         continue;
                     }
                     const bool street = isStreet(i, j, n);
+                    const int bay = n.y != 0 ? i : j; // the module's place along its run: windows line up floor over floor
                     KitRole role = KitRole::WallWindow;
                     if (s == 0 && k.use == KitUse::Shop) {
                         if (street) {
@@ -163,24 +192,26 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                         } else {
                             role = KitRole::Wall; // the shop's back room side
                         }
-                    } else if (s == 0 && k.use == KitUse::Cottage) {
+                    } else if (s == 0 && (k.use == KitUse::Cottage || k.use == KitUse::House)) {
                         if (street) {
                             const int at = streetSeen[static_cast<size_t>(u)]++;
                             if (unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
-                            role = at == std::max(0, k.doorCell) ? KitRole::WallDoor : KitRole::WallWindow;
+                            role = at == std::max(0, k.doorCell) ? KitRole::WallDoor : kitWindowFor(k.rhythm, bay, true);
                         } else {
                             role = (i + j) % 2 == 0 ? KitRole::WallWindow : KitRole::Wall;
                         }
                     } else {
-                        // Flats: a window in every outside wall, some of them wide (by the unit's look and the cell).
-                        role = ((k.look + i + j) % 4 == 0) ? KitRole::WallWindowWide : KitRole::WallWindow;
+                        // Upper floors: the building's window pattern on its street sides, plain windows at the back.
+                        role = k.rhythm == 0 && k.use != KitUse::House ? (((k.look + i + j) % 4 == 0) ? KitRole::WallWindowWide : KitRole::WallWindow)
+                                                                        : kitWindowFor(k.rhythm, bay, street);
+                        if (k.use == KitUse::House && !street && (i + j) % 2 != 0) role = KitRole::Wall;
                         if (street && unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
                     }
                     add(role, pivot, y, yaw, u, s);
                     if (s == 1 && street && k.use == KitUse::Shop) add(KitRole::Cornice, pivot, y - kCorniceAt, yaw, u, s);
-                    if (s == k.storeys - 1) add(KitRole::RoofEdge, pivot, y + H + kRoofThickness, yaw, u, s);
+                    if (top && !pitched(u)) add(KitRole::RoofEdge, pivot, y + H + kRoofThickness, yaw, u, s);
                 }
-                if (s == k.storeys - 1) add(KitRole::Roof, corner, y + H, 0.0f, u, s);
+                if (top && !pitched(u)) add(KitRole::Roof, corner, y + H, 0.0f, u, s);
             }
         // Pillars on the outside corners (one of the four cells round a grid point built), where the two
         // walls' ends leave a notch; an inside corner (three built) has none.
@@ -197,18 +228,51 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
             }
     }
 
-    // The rooms: each unit's storeys, inside the walls, facing the unit's street.
+    // A house's pitched roof: over its whole footprint at its top, the ridge along the plan's x (eaves to
+    // the front and back, the gables at the sides), and the two gable ends that close it.
+    for (size_t u = 0; u < plan.units.size(); ++u) {
+        const KitUnit& k = plan.units[u];
+        if (k.use != KitUse::House) continue;
+        const float y = static_cast<float>(k.storeys) * H;
+        const glm::vec2 lo(static_cast<float>(k.cell.x) * M, static_cast<float>(k.cell.y) * M);
+        const glm::vec2 size(static_cast<float>(k.size.x) * M, static_cast<float>(k.size.y) * M);
+        const float ridge = 0.5f * size.y * kKitRoofPitch;
+        KitPiece roof;
+        roof.role = KitRole::GableRoof;
+        roof.pos = kitToWorld(plan, { lo.x, y, lo.y });
+        roof.yaw = plan.yaw;
+        roof.unit = static_cast<int>(u) + firstUnit;
+        roof.storey = k.storeys - 1;
+        roof.style = k.style;
+        roof.variant = static_cast<uint8_t>(k.look % 3);
+        roof.size = glm::vec3(size.x, ridge, size.y);
+        out.pieces.push_back(roof);
+        roof.role = KitRole::GableEnd;
+        roof.variant = 0;
+        out.pieces.push_back(roof);
+    }
+
+    // The rooms: each unit's storeys, inside the walls, facing the unit's street (a setback's storeys
+    // are smaller: the row it leaves out isn't in them).
     for (size_t u = 0; u < plan.units.size(); ++u) {
         const KitUnit& k = plan.units[u];
         glm::vec2 front = unitFront[u];
         if (front == glm::vec2(0.0f)) front = plan.frontOnly != glm::ivec2(0) ? glm::vec2(plan.frontOnly) : glm::vec2(0.0f, 1.0f);
-        const glm::vec2 lo(static_cast<float>(k.cell.x) * M, static_cast<float>(k.cell.y) * M);
-        const glm::vec2 size(static_cast<float>(k.size.x) * M, static_cast<float>(k.size.y) * M);
-        const glm::vec2 mid = lo + size * 0.5f;
-        // Half sizes across the front (x) and front to back (z) in the room's own frame.
-        const bool frontAlongZ = std::fabs(front.y) > 0.5f;
-        const glm::vec2 half = (frontAlongZ ? size : glm::vec2(size.y, size.x)) * 0.5f - glm::vec2(kKitWallHalf);
         for (int s = 0; s < k.storeys; ++s) {
+            glm::ivec2 c0 = k.cell, c1 = k.cell + k.size; // the storey's cells, [c0, c1)
+            if (k.setbackFrom > 0 && s >= k.setbackFrom) {
+                if (k.setbackSides & kSideMinusX) ++c0.x;
+                if (k.setbackSides & kSideMinusZ) ++c0.y;
+                if (k.setbackSides & kSidePlusX) --c1.x;
+                if (k.setbackSides & kSidePlusZ) --c1.y;
+            }
+            if (c1.x <= c0.x || c1.y <= c0.y) continue;
+            const glm::vec2 lo(static_cast<float>(c0.x) * M, static_cast<float>(c0.y) * M);
+            const glm::vec2 size(static_cast<float>(c1.x - c0.x) * M, static_cast<float>(c1.y - c0.y) * M);
+            const glm::vec2 mid = lo + size * 0.5f;
+            // Half sizes across the front (x) and front to back (z) in the room's own frame.
+            const bool frontAlongZ = std::fabs(front.y) > 0.5f;
+            const glm::vec2 half = (frontAlongZ ? size : glm::vec2(size.y, size.x)) * 0.5f - glm::vec2(kKitWallHalf);
             KitRoom r;
             r.mid = kitToWorld(plan, { mid.x, static_cast<float>(s) * H + kFloorLift, mid.y });
             r.half = half;

@@ -25,6 +25,7 @@ namespace kke_crowd {
 inline constexpr float kKitModule = 2.5f;  // a wall's width, a floor tile's side
 inline constexpr float kKitStorey = 3.0f;  // floor to floor (the walls are 3.01 m: a centimetre of overlap)
 inline constexpr float kKitWallHalf = 0.13f; // half a wall's thickness (0.22-0.28 m)
+inline constexpr float kKitRoofPitch = 0.75f; // a house roof's rise over its half depth (about 37 degrees)
 
 // What a piece is. Walls: pivot at the start of the wall's 2.5 m, running
 // along the piece's +x, its outside facing +z, bottom at pos.y. Floors and
@@ -44,6 +45,14 @@ enum class KitRole : uint8_t {
     Pillar,        // a building's outside corner
     Cornice,       // the band between the shop and the flats
     Awning,        // over a shop window
+    // Task 156b (the suburb's houses): a pitched roof over a unit's top storey and its two gable ends,
+    // scaled to the unit by KitPiece::size; a garden's lawn (a slab of KitPiece::size); and the fence and
+    // hedge round a garden, one 2.5 m module each, laid like walls (pivot at the start, along +x).
+    GableRoof,
+    GableEnd,
+    Lawn,
+    Fence,
+    Hedge,
     Count
 };
 const char* kitRoleName(KitRole role);
@@ -55,6 +64,11 @@ struct KitPiece {
     int unit = -1;        // the unit it belongs to (party walls: the first of the two)
     int storey = 0;
     uint8_t variant = 0;  // which of the role's models (awning colours, window kinds)
+    // Task 156b: the facade style of its building (kitStyleTint: the paint or brick colour it is tinted
+    // with; KKE_TOWN_OFFICE_WALLS: POLYGON Office's wall sets), and the size of a scaled piece
+    // (GableRoof, GableEnd: the footprint along x and z and the ridge's height; Lawn: x, thickness, z).
+    uint8_t style = 0;
+    glm::vec3 size{ 0.0f };
 };
 
 // One room: a unit's storey, inside its walls.
@@ -67,7 +81,12 @@ struct KitRoom {
     glm::vec2 front{ 0.0f, 1.0f }; // its street side (room frame, unit length): where its door and windows are
 };
 
-enum class KitUse : uint8_t { Shop, Flats, Cottage };
+// House (task 156b): a suburb's detached house, one household, a door and windows to the street,
+// a pitched roof (GableRoof) instead of the flat one.
+enum class KitUse : uint8_t { Shop, Flats, Cottage, House };
+
+// The street sides of a unit, as a mask of the cell edge directions (+z, +x, -z, -x: bits 0..3).
+inline constexpr uint8_t kSidePlusZ = 1, kSidePlusX = 2, kSideMinusZ = 4, kSideMinusX = 8;
 
 struct KitUnit {
     glm::ivec2 cell{ 0 };     // its first cell (smallest i, j)
@@ -76,7 +95,21 @@ struct KitUnit {
     KitUse use = KitUse::Shop;
     uint8_t look = 0;         // picks awnings and windows
     int doorCell = -1;        // the shop door's / cottage door's module along its front, from the front's start (-1: the first)
+    // Task 156b, the building grammar (TownGrammar.h):
+    uint8_t style = 0;        // facade style (KitPiece::style)
+    uint8_t rhythm = 0;       // the upper floors' window pattern (kitWindowFor): the same on every floor
+    // A setback: from storey `setbackFrom` up (0: none) the row of cells along each street side in
+    // `setbackSides` is left out, so the top floors step back from the street over a terrace.
+    int setbackFrom = 0;
+    uint8_t setbackSides = 0;
 };
+
+// The window an upper floor's outside wall gets in bay `bay` (counted along the wall's run) for a
+// building of window pattern `rhythm` (Wonka et al. 2003's split grammar: one rule a building, so the
+// windows line up floor over floor): plain windows, alternating wide and plain, wide ones, or a blank
+// bay between pairs. Street sides use the pattern, the back plain windows.
+KitRole kitWindowFor(uint8_t rhythm, int bay, bool street);
+inline constexpr int kKitRhythms = 4;
 
 // A building's ground plan: units on a grid, in a frame turned `yaw` degrees
 // about `origin` (cell (0, 0)'s corner).
