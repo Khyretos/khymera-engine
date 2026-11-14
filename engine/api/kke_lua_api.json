@@ -4272,7 +4272,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 368
+       "line": 386
       }
      ]
     },
@@ -4468,7 +4468,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 356
+       "line": 372
       }
      ]
     },
@@ -5040,7 +5040,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 535
+       "line": 553
       }
      ]
     },
@@ -5077,7 +5077,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 432
+       "line": 450
       }
      ]
     },
@@ -5112,7 +5112,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 534
+       "line": 552
       }
      ]
     }
@@ -5706,7 +5706,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 501
+       "line": 519
       }
      ]
     },
@@ -7167,7 +7167,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 484
+       "line": 502
       }
      ]
     },
@@ -7276,7 +7276,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 502
+       "line": 520
       }
      ]
     },
@@ -8118,7 +8118,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 483
+       "line": 501
       }
      ]
     },
@@ -9016,7 +9016,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 510
+       "line": 528
       }
      ]
     },
@@ -9820,7 +9820,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 388
+       "line": 406
       }
      ]
     },
@@ -12942,6 +12942,10 @@
       {
        "path": "docs/cookbook/recipes/shooter.lua",
        "line": 27
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 364
       },
       {
        "path": "games/showcase/scripts/toys.lua",
@@ -17716,7 +17720,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 490
+       "line": 359
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -18248,7 +18252,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 499
+       "line": 517
       }
      ]
     },
