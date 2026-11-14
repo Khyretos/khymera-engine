@@ -1015,6 +1015,28 @@ pixel (up to 2x2 on 16-pixel tiles); the steps meet in shared memory.
 In light scenes foveated alone is the cheaper choice; adaptive pays where
 the fragment shaders are heavy.
 
+### 12. Normals rebuilt from a depth picture: guard the lone pixel (task 147b)
+
+Screen-space water (`fluid_water.frag`) rebuilds its surface normal from the
+blurred depth of neighbouring pixels. Two rules, both in
+`engine/shaders/fluid_normal.glsl`:
+
+- **A pixel with no neighbour on the same surface must still get a normal.**
+  A lone drop one pixel wide had no neighbour left or right, up or down; the
+  old code then crossed a vector with itself and normalised zero, which is
+  NaN. NaN shows as a black dot after tone mapping, so a row of stray
+  drops along the tank's front lip read as a row of dark dots. With no
+  neighbour, that axis now faces the camera, and a zero cross product falls
+  back to the view direction.
+- **Measure the slope over a wider step where the surface reaches.** One or
+  two pixels apart, the small bumps the blur leaves become a normal that
+  changes every pixel, and the sun's glint and the sky reflection turn it
+  into grain and dark bars. Ten pixels apart (falling back to two at edges)
+  removed most of it; the cost is the same handful of texture reads.
+
+Source: the one-sided "nearer neighbour" difference is from van der Laan,
+Green & Sainz, *Screen Space Fluid Rendering with Curvature Flow* (I3D 2009).
+
 ### Where we don't follow them (or can't yet)
 
 - **Velocity compensation, TAA tuning** (video 33's longest chapters):

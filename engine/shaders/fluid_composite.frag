@@ -15,12 +15,7 @@ layout(push_constant) uniform PC { mat4 invProj; mat4 invView; } pc;
 
 #include "glow.glsl"
 
-vec3 viewPos(vec2 uv) {
-    float z = texture(fluidDepth, uv).r;
-    vec4 v = pc.invProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
-    vec3 dir = v.xyz / v.w;
-    return dir / -dir.z * z;          // point at linear depth z along the pixel's ray
-}
+#include "fluid_normal.glsl"
 vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 
 void main() {
@@ -28,13 +23,10 @@ void main() {
     float z = texture(fluidDepth, uv).r;
     if (z <= 0.0) discard;
     vec2 texel = 1.0 / vec2(textureSize(fluidDepth, 0));
-    vec3 P = viewPos(uv);
-    vec3 ddx = viewPos(uv + vec2(texel.x, 0)) - P, ddx2 = P - viewPos(uv - vec2(texel.x, 0));
-    vec3 ddy = viewPos(uv + vec2(0, texel.y)) - P, ddy2 = P - viewPos(uv - vec2(0, texel.y));
-    if (abs(ddx2.z) < abs(ddx.z)) ddx = ddx2;
-    if (abs(ddy2.z) < abs(ddy.z)) ddy = ddy2;
-    vec3 Nview = normalize(cross(ddx, ddy));
-    if (Nview.z < 0.0) Nview = -Nview;           // face the camera (view space looks down -z)
+    vec3 P = fluidViewPosAt(uv, z);
+    // One pixel apart, as before (the ice look is OK'd); fluid_normal.glsl
+    // only stops a lone speck from turning NaN.
+    vec3 Nview = fluidViewNormal(uv, P, z, texel, 1.0);   // faces the camera
     vec3 N = normalize(mat3(pc.invView) * Nview);
     vec3 Pw = (pc.invView * vec4(P, 1.0)).xyz;
     vec4 clip = lighting.viewProj * vec4(Pw, 1.0);
