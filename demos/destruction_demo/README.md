@@ -108,6 +108,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
+| `KKE_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it) |
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
 | `KKE_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |
 | `KKE_DESTRUCT_CONTACTS=1` | Every second: how many bodies are awake and how many contacts were loud enough to be heard (over 0.8 m/s), and the fastest of them (what keeps ringing) |

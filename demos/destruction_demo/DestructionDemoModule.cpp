@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <typeindex>
 #include <utility>
@@ -1313,6 +1314,21 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     }
     static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(std::atof(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
     m_crane.reach = std::clamp(m_crane.reach + craneSpin * dt, 4.0f, 18.0f);
+    // KKE_DESTRUCT_SWING=m/s[@frame]: at that frame (90 if not given) the
+    // wrecking ball is pushed away from the building at that speed; it
+    // swings out on its rope and back into the building at about that speed
+    // (11 m rope: about 3.3 s later), for recordings of a crane hit.
+    static const char* swingEnv = std::getenv("KKE_DESTRUCT_SWING");
+    static const float swingSpeed = swingEnv ? float(std::atof(swingEnv)) : 0.0f;
+    static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? std::atoi(std::strchr(swingEnv, '@') + 1) : 90;
+    if (swingSpeed > 0.0f && frame == swingAt && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
+        kke::RigidWorld& w = m_rigid->world();
+        glm::vec3 away = glm::vec3(w.transform(m_crane.ball)[3]) - m_frameOrigin;
+        away.y = 0.0f;
+        away = glm::length(away) > 1e-3f ? glm::normalize(away) : glm::vec3(1.0f, 0.0f, 0.0f);
+        w.setVelocity(m_crane.ball, away * swingSpeed);
+        std::printf("[destruct] wrecking ball swung out at %.1f m/s at frame %d\n", double(swingSpeed), frame);
+    }
     m_time += dt;
     updateCrane(dt);
     updateCharges(dt);
@@ -1335,7 +1351,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f) && frame % 120 == 0)
         std::printf("[destruct] frame %d: %zu pieces apart, %zu hits, %zu holes, %zu chips, %zu thrown balls, %zu bullets flying\n", frame, piecesApart(), m_hits, m_marks.size(),
                     m_chips.size(), m_balls.size(), m_shots->shots().size());
-    if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f) && frame % 120 == 0 && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
+    if ((autofire > 0 || detonateAt > 0 || craneSpin != 0.0f || swingSpeed > 0.0f) && frame % (swingSpeed > 0.0f ? 15 : 120) == 0 && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
         const glm::vec3 at = glm::vec3(m_rigid->world().transform(m_crane.ball)[3]);
         std::printf("[destruct] wrecking ball at %.1f %.1f %.1f, %.1f m/s, trolley %.1f m out\n", double(at.x), double(at.y), double(at.z),
                     double(glm::length(m_rigid->world().velocity(m_crane.ball))), double(m_crane.reach));
