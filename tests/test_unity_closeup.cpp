@@ -193,3 +193,46 @@ TEST(UnityCloseUp, ARatsHeadIsCloserThanTheOrbitCamerasUsualFloor) {
     EXPECT_LT(d, 0.5f);                          // the orbit camera's default floor, which framed the rat whole
     EXPECT_GE(d, kke_unity::kCloseMinDistance); // the demo lowers the floor to this
 }
+
+TEST(UnityCloseUp, TheCameraComesRoundToWhereTheFaceLooks) {
+    // 137c round 2 on the PC: the camera came from the animal's walking way
+    // turned 0.6 rad, and saw a body, a leg or the back of a rat. It now
+    // stands out along where the snout points, even with the head turned.
+    Animal a = makeAnimal(1.0f);
+    std::vector<glm::mat4> pose = a.bind;
+    const glm::vec3 pivot(0.0f, 1.4f, 1.0f);
+    const glm::mat4 turnHead = glm::translate(glm::mat4(1.0f), pivot) * glm::rotate(glm::mat4(1.0f), 1.5707963f, glm::vec3(0, 1, 0)) *
+                               glm::translate(glm::mat4(1.0f), -pivot);
+    for (const int b : { static_cast<int>(Head), static_cast<int>(HeadEnd), static_cast<int>(Jaw) })
+        pose[static_cast<size_t>(b)] = turnHead * a.bind[static_cast<size_t>(b)];
+    const HeadFrame straight = findHead(a.model, a.bind, glm::vec3(0, 0, 1));
+    EXPECT_NEAR(straight.facing.z, 1.0f, 1e-3f);
+    const HeadFrame turned = findHead(a.model, pose, glm::vec3(0, 0, 1));
+    EXPECT_NEAR(turned.facing.x, 1.0f, 1e-3f); // looking to its left (+X), not where it walks
+    for (const HeadFrame* h : { &straight, &turned }) {
+        const glm::vec3 back = kke_unity::closeUpBack(*h, 0.0f, -0.12f);
+        EXPECT_GT(back.y, 0.0f); // from a little above
+        const glm::vec3 camera = h->centre + back * closeUpDistance(*h, back);
+        EXPECT_GT(glm::dot(camera - h->centre, h->facing), 0.0f); // in front of the face
+        EXPECT_FALSE(inside(camera, h->bodyMin, h->bodyMax));
+    }
+}
+
+TEST(UnityCloseUp, ARightHandPanelMovesTheHeadIntoTheRoomItLeaves) {
+    HeadFrame h;
+    h.valid = true;
+    h.size = 1.0f;
+    const float tanHalfWide = std::tan(0.5f * glm::radians(45.0f)) * 16.0f / 9.0f;
+    // No panel: no change.
+    const kke_unity::PanelRoom none = kke_unity::roomBesidePanel(h, 2.0f, 0.0f, tanHalfWide);
+    EXPECT_FLOAT_EQ(none.aimRight, 0.0f);
+    EXPECT_FLOAT_EQ(none.distance, 2.0f);
+    // A panel over the right 30%: the head lands in the middle of the left 70%.
+    const kke_unity::PanelRoom room = kke_unity::roomBesidePanel(h, 2.0f, 0.3f, tanHalfWide);
+    const float viewWidth = 2.0f * room.distance * tanHalfWide;
+    const float headOnScreen = 0.5f - room.aimRight / viewWidth; // 0 = left edge, 1 = right edge
+    EXPECT_NEAR(headOnScreen, 0.35f, 1e-4f);
+    // And it fits there.
+    EXPECT_LE(h.size, 0.7f * viewWidth * kke_unity::kHeadInFreeWidth + 1e-4f);
+    EXPECT_GE(room.distance, 2.0f);
+}

@@ -150,6 +150,10 @@ public:
     bool hasContent() const;
     void setTitle(std::string title);
     void setWidth(float dp) { m_width = dp; m_dirty = true; }
+    // How much of the window's width the panel covers from its side (0..1), as
+    // last drawn; 0 while it isn't shown. A camera can keep what it frames
+    // in the rest (the Unity import demo's close-ups).
+    float screenShare() const;
     // A small crosshair in the middle of the screen while the player uses
     // a controller: what "click" means without a mouse (the demo acts on
     // the middle of the screen).

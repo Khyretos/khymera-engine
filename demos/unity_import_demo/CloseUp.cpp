@@ -84,7 +84,7 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
     // Every vertex as drawn; the head's own box on the side.
     std::vector<glm::vec3> points;
     glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-    glm::vec3 headLo = lo, headHi = hi, skullLo = lo, skullHi = hi;
+    glm::vec3 headLo = lo, headHi = hi, skullLo = lo, skullHi = hi, headSum(0.0f), skullSum(0.0f);
     int headCount = 0, skullCount = 0;
     for (const kke::ModelMesh& mesh : model.meshes)
         for (const kke::ModelVertex& v : mesh.vertices) {
@@ -109,10 +109,12 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
             if (strongest >= 0 && inHead[static_cast<size_t>(strongest)]) {
                 headLo = glm::min(headLo, p);
                 headHi = glm::max(headHi, p);
+                headSum += p;
                 ++headCount;
                 if (strongest == h.bone) {
                     skullLo = glm::min(skullLo, p);
                     skullHi = glm::max(skullHi, p);
+                    skullSum += p;
                     ++skullCount;
                 }
             }
@@ -156,6 +158,23 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
     const float longest = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
     h.size = std::max(std::min(h.size, kMaxHeadShare * longest), kMinHeadSize);
     if (h.bone >= 0) h.inBone = glm::vec3(glm::inverse(pose[static_cast<size_t>(h.bone)]) * glm::vec4(h.centre, 1.0f));
+    // Where the face looks (137c r3: the camera came round to the side or the
+    // back): from the head bone's joint at the neck through the middle of the
+    // skull's vertices, the snout side; else from the middle of the body to
+    // the head; else the animal's facing.
+    auto flat = [&](const glm::vec3& v, glm::vec3& out) {
+        const glm::vec3 f(v.x, 0.0f, v.z);
+        if (glm::length(f) <= kMinFacingShare * h.size) return false;
+        out = glm::normalize(f);
+        return true;
+    };
+    glm::vec3 fwd(forward.x, 0.0f, forward.z);
+    h.facing = glm::length(fwd) > 1e-4f ? glm::normalize(fwd) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const bool snout = h.bone >= 0 && (skullCount >= kMinSkullVertices || headCount > 0) &&
+                       flat((skullCount >= kMinSkullVertices ? skullSum / static_cast<float>(skullCount) : headSum / static_cast<float>(headCount)) -
+                                glm::vec3(pose[static_cast<size_t>(h.bone)][3]),
+                            h.facing);
+    if (!snout) flat(h.centre - 0.5f * (lo + hi), h.facing);
     return h;
 }
 
@@ -167,6 +186,24 @@ float closeUpDistance(const HeadFrame& head, const glm::vec3& back) {
     // The head framed with room round it (the 45 degree view is 0.83 times the distance high).
     const float framed = kFraming * head.size;
     return std::max(outside, framed);
+}
+
+glm::vec3 closeUpBack(const HeadFrame& head, float side, float pitch) {
+    // The face's facing, turned `side` round the up axis, then raised.
+    const float yaw = std::atan2(head.facing.x, head.facing.z) + side;
+    return glm::vec3(std::cos(pitch) * std::sin(yaw), -std::sin(pitch), std::cos(pitch) * std::cos(yaw));
+}
+
+PanelRoom roomBesidePanel(const HeadFrame& head, float distance, float share, float tanHalfWide) {
+    PanelRoom room;
+    room.distance = distance;
+    share = std::clamp(share, 0.0f, 0.8f);
+    if (share <= 0.0f || tanHalfWide <= 0.0f) return room;
+    // The head in the free part's middle: half the panel's share to the left of the view's.
+    const float free = 1.0f - share;
+    room.distance = std::max(distance, head.size / (kHeadInFreeWidth * free * 2.0f * tanHalfWide));
+    room.aimRight = 0.5f * share * 2.0f * room.distance * tanHalfWide;
+    return room;
 }
 
 } // namespace kke_unity
