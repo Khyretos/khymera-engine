@@ -15,6 +15,9 @@
 --   SHADOWS=rays|maps|off   the torch's shadows to start with (the scene buttons change them)
 --   WALL_TURN=180    turns every wall piece round (if the pack's walls face the other way)
 --   SCONCE_TURN=180  the same for the wall torches
+--   HELD_TORCH=<piece>  carry another POLYGON_Dungeon piece as the torch (default: the wall torches' own)
+--   MIST=0           no mist in the hall (to weigh what it costs)
+--   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
 
 local opt = kke.option or function() return nil end
 mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
@@ -89,7 +92,10 @@ local P = {
 }
 for i = 1, 4 do P.stalagmites[#P.stalagmites + 1] = load("SM_Env_Stalagmite_0" .. i) end
 local plain = P.tile == nil or P.wall == nil
-local ownTorch = P.torch or models.load("torch") -- models/torch.obj: a plain one
+-- The torch you take is the same model as the wall torches you light (round 4, task 133h: the
+-- stick torch looked like a pole next to them). HELD_TORCH=<piece> tries another for a look check.
+local heldName = opt("held_torch")
+local ownTorch = (heldName and models.load(PACK .. "/" .. heldName)) or P.sconce or P.torch or models.load("torch") -- models/torch.obj: a plain one
 
 -- The grid: one floor tile per cell, the walls' height for the ceiling.
 local C, H = 4.0, 4.0
@@ -113,6 +119,29 @@ local function put(id, x, y, z, yaw, scale)
   local r = math.rad(yaw or 0)
   local ox, oz = cx * math.cos(r) + cz * math.sin(r), -cx * math.sin(r) + cz * math.cos(r)
   return models.spawn(id, { pos = Vec(x - ox, y - lo.y * scale.y, z - oz), yaw = yaw or 0, scale = scale })
+end
+
+-- Where a point of the model (model space, e.g. models.centreAt) ends up once put() has placed it
+-- with the same numbers.
+local function placedAt(id, x, y, z, yaw, scale, q)
+  scale = scale or Vec(1, 1, 1)
+  local lo, hi = models.bounds(id)
+  local r = math.rad(yaw or 0)
+  local function turn(px, pz) return px * math.cos(r) + pz * math.sin(r), -px * math.sin(r) + pz * math.cos(r) end
+  local ox, oz = turn((lo.x + hi.x) * 0.5 * scale.x, (lo.z + hi.z) * 0.5 * scale.z)
+  local qx, qz = turn(q.x * scale.x, q.z * scale.z)
+  return Vec(x - ox + qx, y - lo.y * scale.y + q.y * scale.y, z - oz + qz)
+end
+
+-- A torch's flame: over the middle of its head (the top tenth of its vertices), not the middle of
+-- its box (round 4, task 133h: the bracket pulled the box's middle off the torch, so the flames
+-- floated beside the torches).
+local function flameOn(id, x, y, z, yaw)
+  if not id then return Vec(x, y + 0.4, z) end
+  local head = models.centreAt(id, 0.9, 1.0)
+  local _, hi = models.bounds(id)
+  -- On its top, 8 cm up: where the carried torch's flame sits too (player.held() + 0.08 below).
+  return placedAt(id, x, y, z, yaw, nil, Vec(head.x, hi.y, head.z)) + Vec(0, 0.08, 0)
 end
 
 -- An invisible wall for the character, or a plain stone block when the pack is missing.
@@ -139,6 +168,16 @@ local wallAlongX = wallSize and wallSize.x >= wallSize.z
 local wallLength = wallSize and math.max(wallSize.x, wallSize.z) or C
 local wallThick = wallSize and math.min(wallSize.x, wallSize.z) or 0.3
 
+-- The floor tiles are sunk so the face you walk on is at y = 0, where the collider's top is and where
+-- every piece below stands (round 4, task 133h: the tiles stood on y = 0, their top a tile's thickness
+-- higher, so feet, crates, the chest and the bones sank into them). walkTop is the middle height of
+-- the tile's upward faces, so a pebble on it doesn't lift the floor.
+local tileSink = 0
+if P.tile then
+  local lo = models.bounds(P.tile)
+  tileSink = models.walkTop(P.tile) - lo.y
+end
+
 local spots = {} -- by letter: list of {c, r, pos}
 for r = 1, ROWS do
   for c = 1, COLS do
@@ -154,7 +193,7 @@ for r = 1, ROWS do
       table.insert(spots[ch], { c = c, r = r, pos = p })
       if P.tile then
         local s = size(P.tile)
-        put(P.tile, p.x, 0, p.z, 0, Vec(C / s.x, 1, C / s.z))
+        put(P.tile, p.x, -tileSink, p.z, 0, Vec(C / s.x, 1, C / s.z))
       end
       if P.ceiling then
         local s = size(P.ceiling)
@@ -192,10 +231,10 @@ end
 local TORCH_COLOUR = Vec(1.0, 0.55, 0.24)
 -- At the flame; a half of it 1 m away, a tenth at 3 m, 3% at 6 m (inverse square).
 local TORCH_BRIGHT, LAMP_BRIGHT, BRAZIER_BRIGHT = 12, 8, 16
--- The torch on the wall at the start burns low (a third of it, reach 6 m) until you take it: the
--- start is the darkest picture of the demo (task 133g: the PC's darkness score was 21.6 with the
--- full torch a hand's width from the wall, the goal is 10 or less).
-local TORCH_WALL_BRIGHT, TORCH_WALL_REACH = 4, 6
+local LAMP_REACH = 10
+-- The torch burns the same on the wall and in your hand (round 4, task 133h: round 3 burned it at a
+-- third on the wall, so taking it made everything brighter at once, which no torch does). The start
+-- stays dark because you face away from it, into the dark (the darkness score's goal is 10 or less).
 -- Every flame here fades with the square of the distance (inverseSquare), as real light does: it
 -- lights what is near it and leaves the far end of the hall black.
 local function lamp(pos, color, intensity, range, shadows, on)
@@ -224,18 +263,24 @@ local torch = {
 
 local things = {} -- what interact can reach: {pos, kind, lit, light, fx, ...}
 
--- The torch on the wall at T: lit, the only light at the start.
+-- A wall torch's place on the wall of cell s: where the piece goes, its turn and its flame.
+local SCONCE_HEIGHT, TAKE_HEIGHT = 2.0, 1.4 -- the one you take hangs within reach
+local function onWall(id, s, side, h)
+  local wx, wz = s.pos.x + side.dc * (C / 2 - 0.12), s.pos.z + side.dr * (C / 2 - 0.12)
+  local yaw = side.yaw + SCONCE_TURN
+  return wx, wz, yaw, flameOn(id, wx, h, wz, yaw)
+end
+
+-- The torch on the wall at T, behind you at the start: lit, the only light. The same piece as the
+-- wall torches you light later.
 do
   local s = spots.T[1]
   local side = wallSide(s, { 2, 3, 4, 1 })
-  local p = s.pos + Vec(side.dc * (C / 2 - 0.25), 0, side.dr * (C / 2 - 0.25))
-  torch.wallPos = Vec(p.x, 1.1, p.z)
-  if ownTorch then torch.wallInst = put(ownTorch, p.x, 1.1, p.z, 0, nil) end
-  local th = 0.62
-  if ownTorch then th = size(ownTorch).y end
-  torch.pos = Vec(p.x, 1.1 + th + 0.08, p.z)
+  local wx, wz, yaw, flame = onWall(ownTorch, s, side, TAKE_HEIGHT)
+  if ownTorch then torch.wallInst = put(ownTorch, wx, TAKE_HEIGHT, wz, yaw) end
+  torch.pos = flame
   -- Reached from a step in front of it.
-  table.insert(things, { pos = Vec(p.x - side.dc * 0.9, 0, p.z - side.dr * 0.9), kind = "torch" })
+  table.insert(things, { pos = Vec(wx - side.dc * 0.9, 0, wz - side.dr * 0.9), kind = "torch" })
 end
 
 local brazier
@@ -253,17 +298,14 @@ end
 -- Wall torches: alternate sides along the corridor, the wall behind them in the hall.
 for i, s in ipairs(spots.L) do
   local side = wallSide(s, (s.r % 2 == 0) and { 4, 3, 1, 2 } or { 3, 4, 1, 2 })
-  local wx, wz = s.pos.x + side.dc * (C / 2 - 0.12), s.pos.z + side.dr * (C / 2 - 0.12)
-  local yaw = side.yaw + SCONCE_TURN
-  local h = 2.0
-  if P.sconce then put(P.sconce, wx, h, wz, yaw) end
-  local top = h + (P.sconce and size(P.sconce).y or 0.4)
-  -- The flame just off the wall, a little in from the bracket.
-  local flame = Vec(wx - side.dc * 0.18, top + 0.05, wz - side.dr * 0.18)
+  local wx, wz, yaw, flame = onWall(P.sconce, s, side, SCONCE_HEIGHT)
+  if P.sconce then put(P.sconce, wx, SCONCE_HEIGHT, wz, yaw) end
   local t = { pos = Vec(wx - side.dc * 0.6, 0, wz - side.dr * 0.6), flame = flame, kind = "lamp", lit = false, phase = i * 1.7 }
-  t.light = lamp(flame + Vec(0, 0.15, 0) - Vec(side.dc, 0, side.dr) * 0.15, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, 10, false)
+  -- The light a little above the flame and out from the wall, as the carried torch's.
+  t.light = lamp(flame + Vec(0, 0.12, 0) - Vec(side.dc, 0, side.dr) * 0.05, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false)
   -- Soot above every wall torch: centuries of it.
-  decal.place("scorch", Vec(wx, top + 0.5, wz), { normal = Vec(-side.dc, 0, -side.dr), size = 1.1, opacity = 0.7 })
+  decal.place("scorch", Vec(side.dc ~= 0 and wx or flame.x, flame.y + 0.45, side.dr ~= 0 and wz or flame.z),
+              { normal = Vec(-side.dc, 0, -side.dr), size = 1.1, opacity = 0.7 })
   table.insert(things, t)
 end
 
@@ -296,21 +338,25 @@ each("R", function(s)
     if k == 1 and P.stalactite then put(P.stalactite, x, H - size(P.stalactite).y, z, rnd() * 360) end
   end
 end)
+-- The gems (round 4, task 133h: the gem glowed one flat colour all over, so in the dark only its
+-- outline showed). Now it glows faintly through its own texture, in its own colours, and a small
+-- blue light beside it, not inside it, lights its facets from one side so its shape reads.
 local glows = {}
-each("G", function(s)
-  local inst = put(P.gem, s.pos.x, 0, s.pos.z, 30)
-  if inst then models.glow(inst, "", Vec(0.1, 0.7, 0.8)) end
-  -- A faint glow round it, not a lamp: a metre or two of blue on the floor.
-  table.insert(glows, lamp(s.pos + Vec(0, 0.6, 0), Vec(0.3, 0.9, 1.0), 0.8, 3, false, true))
-end)
+local GEM_GLOW = Vec(0.25, 0.4, 0.45)
+local function gem(s, yaw, scale, bright)
+  local inst = put(P.gem, s.pos.x, 0, s.pos.z, yaw, Vec(scale, scale, scale))
+  if inst then models.glow(inst, "", GEM_GLOW, true) end
+  local hgt = P.gem and size(P.gem).y * scale or 0.6
+  -- Toward the hall's middle (where you look at it from), above its top.
+  local toMid = Vec(-s.pos.x, 0, -s.pos.z)
+  toMid = toMid:length() > 0.01 and toMid:normalized() or Vec(0, 0, 1)
+  table.insert(glows, lamp(s.pos + Vec(0, hgt * 1.1 + 0.2, 0) + toMid * 0.6, Vec(0.3, 0.9, 1.0), bright, 3, false, true))
+end
+each("G", function(s) gem(s, 30, 1, 0.8) end)
 -- Round 3 (task 133g): this was Synty's glowing orb. Its glow lit the whole model, a wispy shell
 -- round the ball too, which showed as a flat pale purple blob at the hall's edge. A second, smaller
 -- gem stands there now, the same faint blue as the first.
-each("O", function(s)
-  local inst = put(P.gem, s.pos.x, 0, s.pos.z, 110, Vec(0.6, 0.6, 0.6))
-  if inst then models.glow(inst, "", Vec(0.1, 0.7, 0.8)) end
-  table.insert(glows, lamp(s.pos + Vec(0, 0.4, 0), Vec(0.3, 0.9, 1.0), 0.5, 3, false, true))
-end)
+each("O", function(s) gem(s, 110, 0.6, 0.5) end)
 each("K", function(s)
   local side = wallSide(s, { 4, 3, 1, 2 })
   put(P.skeleton, s.pos.x + side.dc * (C / 2 - 0.5), 0, s.pos.z + side.dr * (C / 2 - 0.5), side.yaw + 180)
@@ -338,6 +384,16 @@ if #missing > 0 then
   kke.log(string.format("dungeon: %d %s pieces missing (%s), plain blocks stand in: %s", #missing, PACK,
     plain and "pack not installed?" or "some", table.concat(missing, ", ")))
 end
+if P.tile then
+  kke.log(string.format("dungeon: floor: tiles sunk %.3f m, their walking face at 0 (the box's top %.3f m above it)",
+    tileSink, size(P.tile).y - tileSink))
+end
+if ownTorch then
+  local lo, hi = models.bounds(ownTorch)
+  local head = models.centreAt(ownTorch, 0.9, 1.0)
+  kke.log(string.format("dungeon: torch: %.2f m tall, head %.3f, %.3f m off the box's middle",
+    hi.y - lo.y, head.x - (lo.x + hi.x) * 0.5, head.z - (lo.z + hi.z) * 0.5))
+end
 kke.log(string.format("dungeon: built %d x %d cells of %.2f m, walls %.2f m high%s", COLS, ROWS, C, H, plain and " (plain blocks)" or ""))
 
 -- ------------------------------------------------------------------ sound, air and bounce light
@@ -361,8 +417,10 @@ local ok, why = probes.bake { min = Vec(-W / 2 + 0.3, 0.3, -D / 2 + 0.3), max = 
                               spacing = math.max(1.5, C / 2), rays = 128, bounces = 2, live = true, instant = true }
 if not ok then kke.log("dungeon: bounce light: " .. tostring(why)) end
 
+-- MIST=0 leaves it off whatever the setting says (to weigh its GPU cost, task 133h).
+local mistOff = opt("mist") == "0"
 local function applyMist()
-  if settings.get("dungeon.mist") then
+  if settings.get("dungeon.mist") and not mistOff then
     mist.set { thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0 }
   else
     mist.off()
@@ -514,12 +572,18 @@ if opt("tour") == "1" then
   local function walk(p) return { walk = p } end
   local function stand(s) return { wait = s } end
   tour = { i = 1, t = 0 }
-  local steps = { stand(1.5) }
+  -- The opening (round 4, Kees): he stands looking into the dark, the torch on the wall behind him;
+  -- turns round, takes it, turns back and walks in, lighting the torches on the way.
+  local steps = { stand(3) }
   for _, t in ipairs(things) do
-    if t.kind == "torch" then table.insert(steps, walk(t.pos)) end
+    if t.kind == "torch" then
+      table.insert(steps, { face = t.pos + (t.pos - spots.S[1].pos), time = 1.4 })
+      table.insert(steps, walk(t.pos))
+    end
   end
   table.insert(steps, { act = "interact" })
-  table.insert(steps, stand(1.5))
+  table.insert(steps, stand(1.2))
+  table.insert(steps, { face = spots.S[1].pos + Vec(0, 0, -C), time = 1.4 })
   local lamps = {}
   for _, t in ipairs(things) do if t.kind == "lamp" then table.insert(lamps, t) end end
   table.sort(lamps, function(a, b) return a.pos.z > b.pos.z end) -- the corridor first, southern end to north
@@ -595,6 +659,14 @@ end
 hook.Add("Init", "dungeon.start", function()
   player.teleport(spots.S[1].pos + Vec(0, 0.1, 0))
   store.add("dungeon.visits", 1)
+  -- AT=hall: start in the hall, the torch in hand and every light lit, looking north: one fixed
+  -- view to weigh costs against each other (task 133h); not with the tour.
+  if opt("at") == "hall" and not tour then
+    local mid = (hallMin + hallMax) * 0.5
+    player.teleport(Vec(mid.x, 0.1, hallMax.z - C * 0.5))
+    takeTorch()
+    for _, t in ipairs(things) do if t.kind ~= "torch" then lightUp(t) end end
+  end
 end)
 
 hook.Add("Settings", "dungeon.settings", function(key)
@@ -646,7 +718,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     elseif s.face then
       -- A slow step towards it turns the character round.
       player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.15)
-      if tour.t >= 0.6 then
+      if tour.t >= (s.time or 0.6) then
         player.steer(nil)
         tour.i, tour.t = tour.i + 1, 0
       end
@@ -701,11 +773,8 @@ hook.Add("Think", "dungeon.frame", function(dt)
   if torch.light then
     local f = flicker(now, 0)
     local jitter = Vec(math.sin(now * 11.0), math.sin(now * 9.0) * 0.5, math.cos(now * 12.7)) * (0.015 * settings.get("dungeon.flicker"))
-    if torch.held then
-      light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
-    else
-      light.set(torch.light, { on = true, intensity = TORCH_WALL_BRIGHT * f, range = TORCH_WALL_REACH })
-    end
+    -- The same light on the wall and in the hand: taking it moves it, it doesn't brighten it.
+    light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
     if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + jitter) end
   end
   if burning then

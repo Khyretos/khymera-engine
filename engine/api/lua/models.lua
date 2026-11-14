@@ -30,6 +30,9 @@ function models.boneNames(model, names) end
 ---@return Vec max Highest corner
 function models.bounds(model) end
 
+---
+function models.centreAt() end
+
 --- Every clip the model has; a clip's number is its place in this list.
 ---@param model ModelId From models.load
 ---@return string[] names Clip names
@@ -150,4 +153,7 @@ function models.tint(inst, color) end
 ---@param inst InstanceId An instance this script spawned
 ---@param on boolean true shows it
 function models.visible(inst, on) end
+
+---
+function models.walkTop() end
 

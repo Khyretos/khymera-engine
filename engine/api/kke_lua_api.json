@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 578,
+  "functions": 580,
   "documented": 578,
   "draft": 0,
-  "missing": 0
+  "missing": 2
  },
  "tables": [
   {
@@ -782,7 +782,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2575"
+      "engine/src/modules/ScriptBindings.cpp:2598"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -861,7 +861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2591"
+      "engine/src/modules/ScriptBindings.cpp:2614"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -2369,7 +2369,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1497"
+      "engine/src/modules/ScriptBindings.cpp:1520"
      ],
      "stability": "stable",
      "errors": [
@@ -2387,7 +2387,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1546"
+      "engine/src/modules/ScriptBindings.cpp:1569"
      ],
      "stability": "stable"
     },
@@ -2442,7 +2442,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1532"
+      "engine/src/modules/ScriptBindings.cpp:1555"
      ],
      "stability": "stable",
      "example": "audio.duck(\"voice\", \"music\", {volume = 0.3})",
@@ -2548,7 +2548,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1437"
+      "engine/src/modules/ScriptBindings.cpp:1460"
      ],
      "stability": "stable",
      "errors": [
@@ -2558,7 +2558,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 352
+       "line": 408
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -2645,7 +2645,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 24
+       "line": 27
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -2683,7 +2683,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1457"
+      "engine/src/modules/ScriptBindings.cpp:1480"
      ],
      "stability": "stable",
      "errors": [
@@ -2692,7 +2692,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 715
+       "line": 784
       }
      ]
     },
@@ -2746,7 +2746,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1472"
+      "engine/src/modules/ScriptBindings.cpp:1495"
      ],
      "stability": "stable",
      "example": "audio.music(\"music/theme.ogg\", {fade = 3})"
@@ -2841,7 +2841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1422"
+      "engine/src/modules/ScriptBindings.cpp:1445"
      ],
      "stability": "stable",
      "example": "audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})",
@@ -2874,7 +2874,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1467"
+      "engine/src/modules/ScriptBindings.cpp:1490"
      ],
      "stability": "stable",
      "errors": [
@@ -2898,7 +2898,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1577"
+      "engine/src/modules/ScriptBindings.cpp:1600"
      ],
      "stability": "stable",
      "errors": [
@@ -2932,7 +2932,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1587"
+      "engine/src/modules/ScriptBindings.cpp:1610"
      ],
      "stability": "stable"
     },
@@ -3026,7 +3026,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1551"
+      "engine/src/modules/ScriptBindings.cpp:1574"
      ],
      "stability": "stable",
      "example": "audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = \"hall\"}",
@@ -3036,7 +3036,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 350
+       "line": 406
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3067,7 +3067,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1505"
+      "engine/src/modules/ScriptBindings.cpp:1528"
      ],
      "stability": "stable",
      "example": "audio.snapshot({music = 0.3, effects = 0.2}, 1)",
@@ -3104,7 +3104,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1353"
+      "engine/src/modules/ScriptBindings.cpp:1376"
      ],
      "stability": "stable",
      "example": "local bonk = audio.sound(\"sounds/bonk.wav\")",
@@ -3136,7 +3136,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1449"
+      "engine/src/modules/ScriptBindings.cpp:1472"
      ],
      "stability": "stable",
      "errors": [
@@ -3146,7 +3146,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 455
+       "line": 513
       }
      ]
     },
@@ -3178,7 +3178,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1462"
+      "engine/src/modules/ScriptBindings.cpp:1485"
      ],
      "stability": "stable",
      "errors": [
@@ -3251,7 +3251,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:651"
+      "engine/src/modules/ScriptBindings.cpp:674"
      ],
      "stability": "experimental",
      "examples": [
@@ -3321,7 +3321,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 440
+       "line": 498
       }
      ]
     },
@@ -3421,7 +3421,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:194",
-      "engine/src/modules/ScriptBindings.cpp:609"
+      "engine/src/modules/ScriptBindings.cpp:632"
      ],
      "stability": "stable",
      "example": "local wall = breakable.box{pos = Vec(0, 1, -4), size = Vec(2, 2, 0.3), material = \"glass\"}",
@@ -3436,7 +3436,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 328
+       "line": 374
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3472,7 +3472,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:244",
-      "engine/src/modules/ScriptBindings.cpp:690"
+      "engine/src/modules/ScriptBindings.cpp:713"
      ],
      "stability": "stable",
      "errors": [
@@ -3497,7 +3497,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:252",
-      "engine/src/modules/ScriptBindings.cpp:698"
+      "engine/src/modules/ScriptBindings.cpp:721"
      ],
      "stability": "stable"
     },
@@ -3525,7 +3525,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:248",
-      "engine/src/modules/ScriptBindings.cpp:694"
+      "engine/src/modules/ScriptBindings.cpp:717"
      ],
      "stability": "stable",
      "errors": [
@@ -3560,7 +3560,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:240",
-      "engine/src/modules/ScriptBindings.cpp:682"
+      "engine/src/modules/ScriptBindings.cpp:705"
      ],
      "stability": "stable",
      "errors": [
@@ -4507,7 +4507,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 444
+       "line": 502
       }
      ]
     },
@@ -5036,7 +5036,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 581
+       "line": 645
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5073,7 +5073,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 666
+       "line": 738
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5108,7 +5108,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 576
+       "line": 640
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5229,7 +5229,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1859"
+      "engine/src/modules/ScriptBindings.cpp:1882"
      ],
      "stability": "stable",
      "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
@@ -5278,7 +5278,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1961"
+      "engine/src/modules/ScriptBindings.cpp:1984"
      ],
      "stability": "stable",
      "examples": [
@@ -5309,7 +5309,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1965"
+      "engine/src/modules/ScriptBindings.cpp:1988"
      ],
      "stability": "stable"
     },
@@ -5341,7 +5341,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1932"
+      "engine/src/modules/ScriptBindings.cpp:1955"
      ],
      "stability": "stable",
      "example": "crowd.go(npc, Vec(20, 0, -4))",
@@ -5379,7 +5379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1937"
+      "engine/src/modules/ScriptBindings.cpp:1960"
      ],
      "stability": "stable"
     },
@@ -5400,7 +5400,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1969"
+      "engine/src/modules/ScriptBindings.cpp:1992"
      ],
      "stability": "stable"
     },
@@ -5427,7 +5427,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1953"
+      "engine/src/modules/ScriptBindings.cpp:1976"
      ],
      "stability": "stable",
      "examples": [
@@ -5454,7 +5454,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1923"
+      "engine/src/modules/ScriptBindings.cpp:1946"
      ],
      "stability": "stable",
      "errors": [
@@ -5489,7 +5489,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1945"
+      "engine/src/modules/ScriptBindings.cpp:1968"
      ],
      "stability": "stable"
     },
@@ -5510,7 +5510,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1949"
+      "engine/src/modules/ScriptBindings.cpp:1972"
      ],
      "stability": "stable"
     },
@@ -5537,7 +5537,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1957"
+      "engine/src/modules/ScriptBindings.cpp:1980"
      ],
      "stability": "stable"
     }
@@ -5702,7 +5702,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 266
+       "line": 307
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -6150,7 +6150,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:516"
+      "engine/src/modules/ScriptBindings.cpp:521"
      ],
      "stability": "stable"
     },
@@ -6171,7 +6171,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:511"
+      "engine/src/modules/ScriptBindings.cpp:516"
      ],
      "stability": "stable"
     },
@@ -6192,7 +6192,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:520"
+      "engine/src/modules/ScriptBindings.cpp:525"
      ],
      "stability": "stable"
     },
@@ -6230,7 +6230,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:489"
+      "engine/src/modules/ScriptBindings.cpp:494"
      ],
      "stability": "stable",
      "example": "face.expression(hero, \"happy\", 0.8)",
@@ -6264,7 +6264,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:465"
+      "engine/src/modules/ScriptBindings.cpp:470"
      ],
      "stability": "stable",
      "examples": [
@@ -6296,7 +6296,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:507"
+      "engine/src/modules/ScriptBindings.cpp:512"
      ],
      "stability": "stable"
     },
@@ -6333,7 +6333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:495"
+      "engine/src/modules/ScriptBindings.cpp:500"
      ],
      "stability": "stable"
     },
@@ -6360,7 +6360,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:477"
+      "engine/src/modules/ScriptBindings.cpp:482"
      ],
      "stability": "stable"
     },
@@ -6391,7 +6391,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:501"
+      "engine/src/modules/ScriptBindings.cpp:506"
      ],
      "stability": "stable",
      "example": "face.say(hero, \"Welcome to the village!\", 2.4)",
@@ -7163,7 +7163,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 713
+       "line": 782
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7272,7 +7272,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 439
+       "line": 497
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7330,7 +7330,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 418
+       "line": 476
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7364,7 +7364,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 454
+       "line": 512
       }
      ]
     },
@@ -7877,7 +7877,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 405
+       "line": 463
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8114,7 +8114,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 709
+       "line": 778
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8349,7 +8349,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 204
+       "line": 243
       }
      ]
     }
@@ -8776,7 +8776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2315"
+      "engine/src/modules/ScriptBindings.cpp:2338"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -8805,7 +8805,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2324"
+      "engine/src/modules/ScriptBindings.cpp:2347"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -8827,7 +8827,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2276"
+      "engine/src/modules/ScriptBindings.cpp:2299"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -8879,7 +8879,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2296"
+      "engine/src/modules/ScriptBindings.cpp:2319"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -8938,7 +8938,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2333"
+      "engine/src/modules/ScriptBindings.cpp:2356"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -8960,14 +8960,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2282"
+      "engine/src/modules/ScriptBindings.cpp:2305"
      ],
      "stability": "stable",
      "example": "mist.off()",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 368
+       "line": 426
       }
      ]
     },
@@ -9001,7 +9001,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2288"
+      "engine/src/modules/ScriptBindings.cpp:2311"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -9012,7 +9012,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 734
+       "line": 803
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9164,7 +9164,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2247"
+      "engine/src/modules/ScriptBindings.cpp:2270"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -9175,7 +9175,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 366
+       "line": 424
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9216,7 +9216,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2304"
+      "engine/src/modules/ScriptBindings.cpp:2327"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -9261,7 +9261,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:445"
+      "engine/src/modules/ScriptBindings.cpp:450"
      ],
      "stability": "stable"
     },
@@ -9335,7 +9335,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:556"
+      "engine/src/modules/ScriptBindings.cpp:561"
      ],
      "stability": "stable",
      "errors": [
@@ -9344,13 +9344,35 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 70
+       "line": 73
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 49
       }
      ]
+    },
+    {
+     "id": "lua:models.centreAt",
+     "name": "centreAt",
+     "qualified": "models.centreAt",
+     "signature": "models.centreAt()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:570"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 141
+      }
+     ],
+     "review": "missing"
     },
     {
      "id": "lua:models.clips",
@@ -9375,7 +9397,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:545"
+      "engine/src/modules/ScriptBindings.cpp:550"
      ],
      "stability": "stable",
      "errors": [
@@ -9437,7 +9459,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:527"
+      "engine/src/modules/ScriptBindings.cpp:532"
      ],
      "stability": "stable",
      "example": "models.event(fox, \"Run\", 0.31, \"footstep\")",
@@ -9487,7 +9509,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:378"
+      "engine/src/modules/ScriptBindings.cpp:380"
      ],
      "stability": "stable",
      "example": "models.glow(lamp, \"Bulb\", Vec(4, 3, 1.5))",
@@ -9497,7 +9519,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 302
+       "line": 348
       }
      ]
     },
@@ -9529,7 +9551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:241"
+      "engine/src/modules/ScriptBindings.cpp:243"
      ],
      "stability": "stable",
      "example": "local crate = models.load(\"SM_Prop_Crate_01\")",
@@ -9586,7 +9608,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:441"
+      "engine/src/modules/ScriptBindings.cpp:446"
      ],
      "stability": "stable",
      "errors": [
@@ -9617,7 +9639,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:458"
+      "engine/src/modules/ScriptBindings.cpp:463"
      ],
      "stability": "stable"
     },
@@ -9648,7 +9670,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:451"
+      "engine/src/modules/ScriptBindings.cpp:456"
      ],
      "stability": "stable"
     },
@@ -9734,7 +9756,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:351"
+      "engine/src/modules/ScriptBindings.cpp:353"
      ],
      "stability": "stable",
      "errors": [
@@ -9789,7 +9811,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:411"
+      "engine/src/modules/ScriptBindings.cpp:416"
      ],
      "stability": "stable",
      "example": "models.play(fox, \"Run\", true, 1.2)",
@@ -9836,7 +9858,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:358"
+      "engine/src/modules/ScriptBindings.cpp:360"
      ],
      "stability": "stable",
      "errors": [
@@ -9866,7 +9888,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:364"
+      "engine/src/modules/ScriptBindings.cpp:366"
      ],
      "stability": "stable",
      "errors": [
@@ -9875,7 +9897,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 401
+       "line": 459
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9961,7 +9983,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:272"
+      "engine/src/modules/ScriptBindings.cpp:274"
      ],
      "stability": "stable",
      "errors": [
@@ -9999,7 +10021,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:433"
+      "engine/src/modules/ScriptBindings.cpp:438"
      ],
      "stability": "stable",
      "errors": [
@@ -10065,7 +10087,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:318"
+      "engine/src/modules/ScriptBindings.cpp:320"
      ],
      "stability": "stable",
      "example": "local box = models.spawn(crate, {pos = Vec(2, 0, -3), yaw = 45, scale = 1.5})",
@@ -10117,7 +10139,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:421"
+      "engine/src/modules/ScriptBindings.cpp:426"
      ],
      "stability": "stable"
     },
@@ -10144,7 +10166,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:371"
+      "engine/src/modules/ScriptBindings.cpp:373"
      ],
      "stability": "stable",
      "errors": [
@@ -10173,12 +10195,34 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:385"
+      "engine/src/modules/ScriptBindings.cpp:390"
      ],
      "stability": "stable",
      "errors": [
       "not a model spawned by a script"
      ]
+    },
+    {
+     "id": "lua:models.walkTop",
+     "name": "walkTop",
+     "qualified": "models.walkTop",
+     "signature": "models.walkTop()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:580"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 178
+      }
+     ],
+     "review": "missing"
     }
    ]
   },
@@ -10287,7 +10331,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 20
+       "line": 23
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -10894,7 +10938,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1605"
+      "engine/src/modules/ScriptBindings.cpp:1628"
      ],
      "stability": "stable",
      "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
@@ -10940,7 +10984,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1721"
+      "engine/src/modules/ScriptBindings.cpp:1744"
      ],
      "stability": "stable",
      "example": "nav.cost(\"mud\", 3)",
@@ -10976,7 +11020,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1782"
+      "engine/src/modules/ScriptBindings.cpp:1805"
      ],
      "stability": "stable"
     },
@@ -11009,7 +11053,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1770"
+      "engine/src/modules/ScriptBindings.cpp:1793"
      ],
      "stability": "stable"
     },
@@ -11077,7 +11121,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1806"
+      "engine/src/modules/ScriptBindings.cpp:1829"
      ],
      "stability": "stable",
      "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
@@ -11130,7 +11174,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1739"
+      "engine/src/modules/ScriptBindings.cpp:1762"
      ],
      "stability": "stable",
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
@@ -11166,7 +11210,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1787"
+      "engine/src/modules/ScriptBindings.cpp:1810"
      ],
      "stability": "stable",
      "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
@@ -11194,7 +11238,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1734"
+      "engine/src/modules/ScriptBindings.cpp:1757"
      ],
      "stability": "stable"
     },
@@ -11215,7 +11259,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1835"
+      "engine/src/modules/ScriptBindings.cpp:1858"
      ],
      "stability": "stable",
      "errors": [
@@ -11261,7 +11305,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1762"
+      "engine/src/modules/ScriptBindings.cpp:1785"
      ],
      "stability": "stable"
     }
@@ -11331,7 +11375,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1140",
+      "engine/src/modules/ScriptBindings.cpp:1163",
       "engine/src/server/ServerScripts.cpp:444"
      ],
      "stability": "stable",
@@ -11365,7 +11409,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1172",
+      "engine/src/modules/ScriptBindings.cpp:1195",
       "engine/src/server/ServerScripts.cpp:501"
      ],
      "stability": "stable"
@@ -11414,7 +11458,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1139",
+      "engine/src/modules/ScriptBindings.cpp:1162",
       "engine/src/server/ServerScripts.cpp:443"
      ],
      "stability": "stable"
@@ -11436,7 +11480,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1141",
+      "engine/src/modules/ScriptBindings.cpp:1164",
       "engine/src/server/ServerScripts.cpp:445"
      ],
      "stability": "stable",
@@ -11464,7 +11508,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1143",
+      "engine/src/modules/ScriptBindings.cpp:1166",
       "engine/src/server/ServerScripts.cpp:447"
      ],
      "stability": "stable"
@@ -11486,7 +11530,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1135",
+      "engine/src/modules/ScriptBindings.cpp:1158",
       "engine/src/server/ServerScripts.cpp:442"
      ],
      "stability": "stable",
@@ -11531,7 +11575,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1197",
+      "engine/src/modules/ScriptBindings.cpp:1220",
       "engine/src/server/ServerScripts.cpp:465"
      ],
      "stability": "stable",
@@ -11573,7 +11617,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1168",
+      "engine/src/modules/ScriptBindings.cpp:1191",
       "engine/src/server/ServerScripts.cpp:497"
      ],
      "stability": "stable",
@@ -11605,7 +11649,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1176",
+      "engine/src/modules/ScriptBindings.cpp:1199",
       "engine/src/server/ServerScripts.cpp:505"
      ],
      "stability": "stable",
@@ -11636,7 +11680,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1190",
+      "engine/src/modules/ScriptBindings.cpp:1213",
       "engine/src/server/ServerScripts.cpp:519"
      ],
      "stability": "stable",
@@ -14060,7 +14104,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2393"
+      "engine/src/modules/ScriptBindings.cpp:2416"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -14099,7 +14143,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2437"
+      "engine/src/modules/ScriptBindings.cpp:2460"
      ],
      "stability": "stable",
      "examples": [
@@ -14126,7 +14170,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2428"
+      "engine/src/modules/ScriptBindings.cpp:2451"
      ],
      "stability": "stable",
      "errors": [
@@ -14249,7 +14293,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2121"
+      "engine/src/modules/ScriptBindings.cpp:2144"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -14264,7 +14308,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 360
+       "line": 416
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -14287,7 +14331,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2357"
+      "engine/src/modules/ScriptBindings.cpp:2380"
      ],
      "stability": "stable"
     },
@@ -14315,7 +14359,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2352"
+      "engine/src/modules/ScriptBindings.cpp:2375"
      ],
      "stability": "stable"
     },
@@ -14336,7 +14380,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2190"
+      "engine/src/modules/ScriptBindings.cpp:2213"
      ],
      "stability": "stable",
      "examples": [
@@ -14425,7 +14469,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2163"
+      "engine/src/modules/ScriptBindings.cpp:2186"
      ],
      "stability": "stable"
     },
@@ -14457,7 +14501,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2375"
+      "engine/src/modules/ScriptBindings.cpp:2398"
      ],
      "stability": "stable"
     },
@@ -14478,7 +14522,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2184"
+      "engine/src/modules/ScriptBindings.cpp:2207"
      ],
      "stability": "stable"
     },
@@ -14510,7 +14554,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2362"
+      "engine/src/modules/ScriptBindings.cpp:2385"
      ],
      "stability": "stable"
     },
@@ -14538,7 +14582,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2226"
+      "engine/src/modules/ScriptBindings.cpp:2249"
      ],
      "stability": "stable",
      "examples": [
@@ -14572,13 +14616,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2234"
+      "engine/src/modules/ScriptBindings.cpp:2257"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 359
+       "line": 415
       }
      ]
     }
@@ -14899,7 +14943,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2000"
+      "engine/src/modules/ScriptBindings.cpp:2023"
      ],
      "stability": "stable",
      "examples": [
@@ -14913,7 +14957,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 377
+       "line": 435
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -14945,7 +14989,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1985"
+      "engine/src/modules/ScriptBindings.cpp:2008"
      ],
      "stability": "stable",
      "errors": [
@@ -14962,7 +15006,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 382
+       "line": 440
       }
      ]
     }
@@ -15009,7 +15053,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2471"
+      "engine/src/modules/ScriptBindings.cpp:2494"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -15037,7 +15081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2487"
+      "engine/src/modules/ScriptBindings.cpp:2510"
      ],
      "stability": "stable",
      "examples": [
@@ -15064,7 +15108,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2461"
+      "engine/src/modules/ScriptBindings.cpp:2484"
      ],
      "stability": "stable"
     },
@@ -15085,7 +15129,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2457"
+      "engine/src/modules/ScriptBindings.cpp:2480"
      ],
      "stability": "stable",
      "examples": [
@@ -15112,7 +15156,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2500"
+      "engine/src/modules/ScriptBindings.cpp:2523"
      ],
      "stability": "stable",
      "examples": [
@@ -15150,7 +15194,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2444"
+      "engine/src/modules/ScriptBindings.cpp:2467"
      ],
      "stability": "stable",
      "errors": [
@@ -15827,7 +15871,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1027"
+      "engine/src/modules/ScriptBindings.cpp:1050"
      ],
      "stability": "stable"
     },
@@ -15848,7 +15892,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:936"
+      "engine/src/modules/ScriptBindings.cpp:959"
      ],
      "stability": "stable",
      "examples": [
@@ -15893,7 +15937,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:957"
+      "engine/src/modules/ScriptBindings.cpp:980"
      ],
      "stability": "stable",
      "example": "local id, missing = scene.load(\"town_block\", Vec(0, 0, 0))\nlocal pos, yaw = scene.spawnPoint(id)\n",
@@ -15942,7 +15986,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:988"
+      "engine/src/modules/ScriptBindings.cpp:1011"
      ],
      "stability": "stable",
      "errors": [
@@ -15973,7 +16017,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1041"
+      "engine/src/modules/ScriptBindings.cpp:1064"
      ],
      "stability": "stable",
      "examples": [
@@ -16011,7 +16055,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1063"
+      "engine/src/modules/ScriptBindings.cpp:1086"
      ],
      "stability": "stable",
      "examples": [
@@ -16038,7 +16082,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1054"
+      "engine/src/modules/ScriptBindings.cpp:1077"
      ],
      "stability": "stable",
      "examples": [
@@ -16361,7 +16405,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 209
+       "line": 248
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -16406,7 +16450,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 365
+       "line": 423
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -16595,7 +16639,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2015"
+      "engine/src/modules/ScriptBindings.cpp:2038"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -16985,7 +17029,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 425
+       "line": 483
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -17063,7 +17107,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 429
+       "line": 487
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -17150,7 +17194,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 674
+       "line": 746
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -21771,7 +21815,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:883"
+      "engine/src/modules/ScriptBindings.cpp:906"
      ],
      "stability": "stable",
      "example": "ui.animate(hud, \"banner\", \"opacity\", \"0\", 1.5, \"sine-in\")",
@@ -21814,7 +21858,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:796"
+      "engine/src/modules/ScriptBindings.cpp:819"
      ],
      "stability": "stable",
      "example": "ui.class(menu, \"start\", \"selected\", true)",
@@ -21850,7 +21894,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:826"
+      "engine/src/modules/ScriptBindings.cpp:849"
      ],
      "stability": "stable",
      "errors": [
@@ -21885,7 +21929,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:859"
+      "engine/src/modules/ScriptBindings.cpp:882"
      ],
      "stability": "stable",
      "errors": [
@@ -21921,7 +21965,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:752"
+      "engine/src/modules/ScriptBindings.cpp:775"
      ],
      "stability": "stable",
      "example": "local menu = assert(ui.load(\"menu.rml\"))",
@@ -21953,7 +21997,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:815"
+      "engine/src/modules/ScriptBindings.cpp:838"
      ],
      "stability": "stable",
      "examples": [
@@ -21990,7 +22034,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:844"
+      "engine/src/modules/ScriptBindings.cpp:867"
      ],
      "stability": "stable",
      "example": "ui.onClick(menu, \"start\", function() ui.close(menu) end)",
@@ -22036,7 +22080,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:866"
+      "engine/src/modules/ScriptBindings.cpp:889"
      ],
      "stability": "stable",
      "example": "ui.onDrop(bag, \"slot3\", function(item, slot) ui.rml(bag, slot, item) end)",
@@ -22068,7 +22112,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:748"
+      "engine/src/modules/ScriptBindings.cpp:771"
      ],
      "stability": "stable",
      "example": "local hud = ui.open([[<rml><body><div id=\"score\">0</div></body></rml>]])\n",
@@ -22117,7 +22161,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:780"
+      "engine/src/modules/ScriptBindings.cpp:803"
      ],
      "stability": "stable"
     },
@@ -22153,7 +22197,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:801"
+      "engine/src/modules/ScriptBindings.cpp:824"
      ],
      "stability": "stable",
      "example": "ui.property(hud, \"health\", \"width\", math.floor(hp) .. \"%\")",
@@ -22189,7 +22233,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:791"
+      "engine/src/modules/ScriptBindings.cpp:814"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump\"))",
@@ -22235,7 +22279,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:820"
+      "engine/src/modules/ScriptBindings.cpp:843"
      ],
      "stability": "stable",
      "errors": [
@@ -22279,7 +22323,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:785"
+      "engine/src/modules/ScriptBindings.cpp:808"
      ],
      "stability": "stable",
      "example": "ui.text(hud, \"score\", score)",
@@ -23434,7 +23478,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2105"
+      "engine/src/modules/ScriptBindings.cpp:2128"
      ],
      "stability": "stable",
      "errors": [
@@ -23464,7 +23508,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2082"
+      "engine/src/modules/ScriptBindings.cpp:2105"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -23499,7 +23543,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2504"
+      "engine/src/modules/ScriptBindings.cpp:2527"
      ],
      "stability": "stable",
      "examples": [
