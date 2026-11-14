@@ -317,6 +317,7 @@ std::vector<SettingInfo> build() {
     amount(b, "graphics.waterShore", "Wet banks and shallows", "Darker wet banks and see-through shallows.", KKE_FIELD(graphics.waterShore));
     b.slider("graphics.waterFlow", "River flow speed", "How fast rivers run, times the game's own (0 = still).", KKE_FIELD(graphics.waterFlow), 0.0f, 2.0f,
              0.25f, "%.2fx");
+    amount(b, "graphics.waterSpray", "Splash spray", "The drops a splash throws into the air (0 = none).", KKE_FIELD(graphics.waterSpray));
     b.group("SKY");
     amount(b, "graphics.skyTwinkle", "Twinkling and shooting stars", "Stars that twinkle and the odd shooting star at night.",
            KKE_FIELD(graphics.skyTwinkle));

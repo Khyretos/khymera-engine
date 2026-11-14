@@ -348,6 +348,24 @@ TEST(EngineSettings, RiverFlowSpeedIsKeptAndClamped) {
     EXPECT_NE(back, s);
 }
 
+// Task 140: the splash spray (kke::FluidSprayRenderer) is a player setting, 0 (none) .. 1, kept and clamped.
+TEST(EngineSettings, SplashSprayCanBeTurnedDownOrOff) {
+    EngineSettings s;
+    EXPECT_FLOAT_EQ(s.graphics.waterSpray, 1.0f);
+    s.graphics.waterSpray = 0.25f;
+    const EngineSettings back = kke::settingsFromJson(kke::settingsToJson(s));
+    EXPECT_EQ(back, s);
+    EXPECT_FLOAT_EQ(back.graphics.waterSpray, 0.25f);
+    EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"waterSpray": 4}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.waterSpray, 1.0f);
+    wild = kke::settingsFromJson(R"({"graphics": {"waterSpray": -1}})");
+    wild.sanitize();
+    EXPECT_FLOAT_EQ(wild.graphics.waterSpray, 0.0f);
+    s.graphics.waterSpray = 0.0f;
+    EXPECT_NE(back, s);
+}
+
 // The sliders reach the shaders: the lighting block's cloudGlow (its last vec4) carries
 // foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
 TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {

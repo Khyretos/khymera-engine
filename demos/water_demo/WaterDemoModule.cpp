@@ -95,6 +95,7 @@ void WaterDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_WATER_SPRAY")) {
         m_sprayDrops = std::string(e) != "0";
         m_sprayTestOnly = std::string(e) == "test"; // timing: run the test, draw no drops (they stay in the surface)
+        m_sprayBalls = std::string(e) == "balls";   // the look before task 140: every lone particle a lit ball
     }
     if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
     if (const char* e = std::getenv("KKE_WATER_HASH")) m_logHash = std::atoi(e) != 0;
@@ -115,6 +116,7 @@ void WaterDemoModule::init(kke::Application& app) {
     m_iceSurface = std::make_unique<kke::FluidSurfaceRenderer>(app);
     applySurfaceSettings();
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
+    m_spray = std::make_unique<kke::FluidSprayRenderer>(app);
     m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
     std::vector<kke::Vertex> v;
@@ -416,6 +418,7 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         // standing on the water (Kees: "transparent balls"). The diffuse
         // particles of Ihmsen et al. 2012, in their simplest form.
         m_sprayCount = 0;
+        m_drops.clear();
         if (m_sprayDrops || m_cullInside) countNeighbours(x);
         // Split over the threads in fixed runs (PF2: 150k particles cost
         // the frame ~1 ms on one thread): first what each particle is and
@@ -424,7 +427,21 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
         // Particles buried inside the water (inside(), "Draw the water's
         // inside" off) go after the rest: the surface's depth pass leaves
         // them out, its thickness pass still counts them.
-        enum Kind : uint8_t { kSkip, kSurface, kDrop, kSprayInSurface, kInside };
+        // kFilm (task 140): a lone particle that hardly moves is not spray but
+        // a thin film of water left on the floor or a wall: part of the
+        // surface, drawn bigger so the film's sparse particles join up.
+        enum Kind : uint8_t { kSkip, kSurface, kDrop, kSprayInSurface, kInside, kFilm };
+        // Slow and lying on the floor or against a wall: a drop at the top
+        // of its flight is slow too, but in the air, and stays spray. So
+        // does a drop left on its own on a wall (under a cell's worth of
+        // water round it): drawn bigger in the surface it was a white bead,
+        // as a spray drop it is a faint glint.
+        const float minSpeed2 = m_sprayMinSpeed * m_sprayMinSpeed;
+        const float film = 1.5f * m_cell;
+        auto onTankSide = [&](const glm::vec3& p) {
+            return p.y - kTankMin.y < film || p.x - kTankMin.x < film || kTankMax.x - p.x < film || p.z - kTankMin.z < film ||
+                   kTankMax.z - p.z < film;
+        };
         const size_t n = x.size();
         const size_t runs = (n + kRun - 1) / kRun;
         m_kind.resize(n);
@@ -438,9 +455,12 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
                 if (!thermal || !solid[i]) {
                     const bool spray = m_sprayDrops && isSpray(i);
                     kind = !spray ? (m_cullInside && isInside(i) ? kInside : kSurface) : m_sprayTestOnly ? kSprayInSurface : kDrop;
+                    if (kind == kDrop && !m_sprayBalls && glm::dot(v[i], v[i]) < minSpeed2 && onTankSide(x[i]) &&
+                        m_cellOf[i] != UINT32_MAX && m_counts[m_cellOf[i]] >= kFilmCount)
+                        kind = kFilm;
                 }
                 m_kind[i] = kind;
-                surface += kind == kSurface || kind == kSprayInSurface ? 1u : 0u;
+                surface += kind == kSurface || kind == kSprayInSurface || kind == kFilm ? 1u : 0u;
                 inside += kind == kInside ? 1u : 0u;
             }
             m_runStart[run + 1] = surface;
@@ -455,6 +475,14 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
             if (m_kind[i] == kSprayInSurface) ++m_sprayCount;
             if (m_kind[i] != kDrop) continue;
             ++m_sprayCount;
+            if (!m_sprayBalls) {
+                // A soft streak along its flight (kke::FluidSprayRenderer): the
+                // lonelier, the clearer it reads as a drop on its own.
+                const uint32_t c = m_cellOf[i];
+                const float alone = c == UINT32_MAX ? 1.0f : 1.0f - static_cast<float>(m_counts[c]) / 24.0f;
+                m_drops.push_back({ x[i], v[i], m_cell * 0.3f, 0.6f + 0.4f * alone });
+                continue;
+            }
             kke::SphereImpostorRenderer::Sphere d;
             d.center = x[i];
             d.radius = m_cell * 0.2f;
@@ -469,7 +497,7 @@ void WaterDemoModule::prepass(const kke::PrepassContext& ctx) {
             size_t out = m_runStart[run], in = outer + m_runInside[run];
             for (size_t i = begin; i < end; ++i) {
                 if (m_kind[i] == kSkip || m_kind[i] == kDrop) continue;
-                kke::FluidSurfaceRenderer::Particle q{ x[i], r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
+                kke::FluidSurfaceRenderer::Particle q{ x[i], m_kind[i] == kFilm ? r * m_filmSpread : r, glm::vec3(0.55f, 0.75f, 0.85f), 0.0f, foam(i) };
                 if (thermal && m_heatTint) {
                     // Room temperature (20 C) stays clear; 50 C is fully red, -10 C fully blue.
                     const float t = m_water->temperatures()[i] - 20.0f;
@@ -591,7 +619,9 @@ void WaterDemoModule::render(const kke::RenderContext& ctx) {
 }
 
 void WaterDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
-    if (m_smoothSurface) m_surface->drawWater(ctx);
+    if (!m_smoothSurface) return;
+    m_surface->drawWater(ctx);
+    m_spray->draw(ctx, m_drops); // after the water: spray flies in front of it
 }
 
 void WaterDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
@@ -665,6 +695,23 @@ void WaterDemoModule::buildPanel() {
     s.toggle("Soft water colour (off: a see-through ball a particle)", &m_softThickness, [this] { applySurfaceSettings(); })
         .showIf([this] { return m_smoothSurface; });
     s.toggle("Spray as drops (off: every particle part of the surface)", &m_sprayDrops).showIf([this] { return m_smoothSurface; });
+    // Task 140: how the spray looks. Every number here is also FluidSprayRenderer::Settings for games,
+    // and the player's "Splash spray" (graphics.waterSpray) scales the amount.
+    auto spray = [this] { return m_smoothSurface && m_sprayDrops; };
+    auto streaks = [this] { return m_smoothSurface && m_sprayDrops && !m_sprayBalls; };
+    s.toggle("Spray as balls (the old look; off: soft streaks)", &m_sprayBalls).showIf(spray);
+    s.slider("Spray amount", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().opacity; }), 0.0f, 1.0f, "%.2f", {}, 0.05f)
+        .showIf(streaks);
+    s.slider("Spray drop size", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().size; }), 0.3f, 2.5f, "%.2fx", {}, 0.05f)
+        .showIf(streaks);
+    s.slider("Spray streak (motion blur)", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().stretch; }), 0.0f, 0.06f,
+             "%.3f s", {}, 0.005f)
+        .showIf(streaks);
+    s.slider("Spray mist (clear drops .. white)", kke::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().mist; }), 0.0f, 1.0f,
+             "%.2f", {}, 0.05f)
+        .showIf(streaks);
+    s.slider("Spray from (slower lone water is a film)", &m_sprayMinSpeed, 0.0f, 3.0f, "%.1f m/s", {}, 0.1f).showIf(streaks);
+    s.slider("Thin film joins up", &m_filmSpread, 1.0f, 2.5f, "%.2fx", {}, 0.05f).showIf(streaks);
     s.toggle("Skip buried particles in the surface's depth (off: draw them all)", &m_cullInside).showIf([this] { return m_smoothSurface; });
     s.toggle("Clear water", &m_smoothSurface);
     s.toggle("Ice as a surface (off: a ball a particle)", &m_iceAsSurface).showIf([this] { return m_ice && m_smoothSurface; });

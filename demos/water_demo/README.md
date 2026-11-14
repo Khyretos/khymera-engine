@@ -46,7 +46,7 @@ KKE_WATER_VIEW=close ./demos/water_demo       # camera low over the water (look 
 |---|---|
 | `KKE_WATER_CELL=metres` | the water's grid spacing, 0.02 to 0.2. Default 0.04 on a GPU (0.035 took 27 ms a step on an RX 9070 XT), 0.07 on the CPU. Halving it gives 8x the particles. Also the panel's "Water detail" slider (2.5 to 7 cm; the scene starts again) |
 | `KKE_WATER_FILTER=bilateral` | the older bilateral surface filter instead of the narrow-range one (A/B; also a panel toggle) |
-| `KKE_WATER_SPRAY=0` / `test` | test: run the spray test but draw no drops (to time the test on its own). 0: lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as small drops (also a panel toggle) |
+| `KKE_WATER_SPRAY=0` / `test` / `balls` | test: run the spray test but draw no drops (to time the test on its own). 0: lone particles stay part of the surface (each shows as a see-through ball) instead of being drawn as spray (also a panel toggle). balls: the look before task 140, every lone particle a small lit ball, slow ones too (also a panel toggle) |
 | `KKE_WATER_SOFT=0` | the water's colour from hard spheres instead of soft blobs (also a panel toggle) |
 | `KKE_MPM_GPU_PIPELINE=0` | the GPU water waits every step, as before (default: it runs alongside the frame and is shown one step, 1/60 s, late). Also a panel toggle |
 | `KKE_WATER_VIEW=close` | start the camera low and close over the water, as a player looks at a puddle |
@@ -56,6 +56,27 @@ KKE_WATER_VIEW=close ./demos/water_demo       # camera low over the water (look 
 | `KKE_WATER_CULL=0` | draw every particle into the surface's depth pass. Default: particles buried inside the water (their whole 3x3x3 neighbourhood full) only count towards how much water a pixel looks through. Also a panel toggle |
 | `KKE_WATER_HASH=1` | every 300 steps, log a fingerprint of every particle's position (`water hash at step N`), to show two ways of stepping give the same water |
 | `KKE_MPM_GPU_CHECK=1` | every 120th step runs on both the GPU and the CPU from the same state and logs how far apart the particles end up (`check:` lines) |
+
+## Spray (task 140)
+
+A particle with little water around it (under three cells' worth in its
+3x3x3 neighbourhood) is either spray or a thin film:
+
+- slow (under "Spray from", 0.8 m/s), within 1.5 cells of the floor or a
+  wall and with at least a cell's worth of water round it, it is a **thin
+  film** of water left there: it stays part of
+  the surface, drawn "Thin film joins up" (1.6x) bigger so the film's
+  sparse particles run together instead of standing as beads;
+- otherwise (fast, or in the air, even slow at the top of its flight) it
+  is **spray**, drawn by `kke::FluidSprayRenderer` (kke/FluidSpray.h) as a
+  soft streak back along its velocity (a short-shutter camera's motion
+  blur), showing the sky it reflects, the sun it scatters forward and a
+  white mist; no ball, no hard edge.
+
+Every number is a panel slider and a `FluidSprayRenderer::Settings` field
+for games (amount, drop size, streak length, mist, tint); the player's
+"Splash spray" setting (`graphics.waterSpray`, 0 to 1, Settings > Effects >
+Water) scales the amount in every game, 0 draws none.
 
 Every 5 s it logs a `water:` line: particles, step time, substeps, GPU or
 CPU, bodies in the water, the fastest particle, GPU steps and late ones (and in the ice scene an `ice:` line: how many particles are frozen, coldest and hottest).

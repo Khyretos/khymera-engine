@@ -200,6 +200,8 @@
     "WATER": "AGUA",
     "Shore foam": "Espuma en la orilla",
     "Foam where water meets the land.": "Espuma donde el agua toca la tierra.",
+    "Splash spray": "Salpicaduras",
+    "The drops a splash throws into the air (0 = none).": "Las gotas que una salpicadura lanza al aire (0 = ninguna).",
     "Wet banks and shallows": "Orillas mojadas y aguas bajas",
     "Darker wet banks and see-through shallows.": "Orillas mojadas más oscuras y aguas bajas transparentes.",
     "River flow speed": "Velocidad de los ríos",

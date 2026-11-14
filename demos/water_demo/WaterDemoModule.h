@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/FluidSpray.h"
 #include "kke/FluidSurface.h"
 #include "kke/Module.h"
 #include "kke/MpmWater.h"
@@ -76,6 +77,8 @@ private:
     std::unique_ptr<kke::FluidSurfaceRenderer> m_surface;
     std::unique_ptr<kke::FluidSurfaceRenderer> m_iceSurface; // the ice scene's frozen particles as one surface
     std::unique_ptr<kke::SphereImpostorRenderer> m_spheres;
+    std::unique_ptr<kke::FluidSprayRenderer> m_spray; // spray drops as soft streaks (task 140)
+    std::vector<kke::FluidSprayRenderer::Drop> m_drops;
     std::unique_ptr<kke::DynamicMeshRenderer> m_tank, m_cube;
     std::vector<kke::FluidSurfaceRenderer::Particle> m_surfaceScratch, m_iceSurfaceScratch;
     std::vector<kke::SphereImpostorRenderer::Sphere> m_sphereScratch, m_iceScratch;
@@ -102,6 +105,17 @@ private:
     size_t m_insideCount = 0;
     bool isInside(size_t i) const;
     bool m_sprayTestOnly = false;               // KKE_WATER_SPRAY=test: time the test alone
+    // Task 140 (Kees: the spray showed as small spheres on the surface).
+    // A lone particle is spray unless it is slow (m_sprayMinSpeed) and
+    // lies on the floor or against a wall: then it is a thin film, and
+    // joins the surface, drawn m_filmSpread times bigger so the film's
+    // sparse particles run together. Spray is drawn as soft streaks
+    // (kke::FluidSprayRenderer); KKE_WATER_SPRAY=balls (or the panel)
+    // shows the old look: every lone particle a lit ball.
+    bool m_sprayBalls = false;
+    float m_sprayMinSpeed = 0.8f;               // m/s
+    float m_filmSpread = 1.6f;                  // times the surface particle's radius
+    static constexpr uint16_t kFilmCount = 8;   // a film has at least a cell's worth of water round it
     size_t m_sprayCount = 0;                    // drops drawn this frame
     double m_sprayMs = 0.0;                     // the spray test's CPU time, smoothed (panel and log)  // FluidSurfaceRenderer::Settings::softThickness (KKE_WATER_SOFT=0: off)
     bool m_smoothSurface = true;  // clear water vs. the raw particles
