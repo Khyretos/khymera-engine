@@ -712,6 +712,40 @@ letting those wait for the next pass made the wind and pinch scenes clip.
 times the bed's pass without a window and prints a hash of where every
 vertex ended up.
 
+**The first pass in tiles (task 134c, off by default).** `KKE_CLOTH_TILES=1`
+runs the first narrow pass on every thread: space is cut in cubes about
+an edge and a half wide, coloured 3 x 3 x 3, and each pair goes to the cube
+its first vertex is in (if its other vertices are in that cube or one next
+to it; the few others run last, on one thread). Cubes of one colour are
+three apart, so their pairs share no vertex and run at once, each cube's
+pairs in their old order. The cloth is then the same with one thread as
+with sixteen (`Cloth.TiledPassGivesTheSameBedOnAnyThreads`), but not the
+old cloth bit for bit: the pairs are fixed in another order (Gauss-Seidel
+in colours, as in "Vivace", Fratarcangeli, Tibaldo and Pellacini 2016,
+with space cubes instead of a graph of the pairs). It stays off because
+in the PF3 review scenes one second throw (denim from 1 m) kept 4 edges
+through for good with it, none without; the other scenes came out the
+same or with fewer edges through (a 20 kg box 1,620 -> 1,512 at worst, a
+30 degree slope 196 -> 60). Its gain shows only on a desktop's cores: on
+the cloud's 4 the bed's pass got no faster (the search there gains only a
+third from 1 to 4 threads).
+
+What was tried for the bed's landing in task 134c and dropped (all
+measured with `ClothBench.DISABLED_Bed`, 4 cloud threads):
+
+- **One search an update** for all its sub-steps, with a margin for how
+  far each vertex can get (as in "Small Steps in Physics Simulation",
+  Macklin et al. 2019), checked every pass and made again where anything
+  got further. The cloth came out the same bit for bit, but the list held
+  15 times the pairs a pass needs (everything moves during a landing), and
+  the search stage went from 12.6 to 21-26 ms an update.
+- **The look on the first pass too**, with a mark only where a pass really
+  moved a vertex (not only its speed): the same cloth, but slower. 9% of
+  the pairs say yes, and 69% share a vertex with one that moved.
+- **Colouring the pairs** so no two of a colour share a vertex: a vertex
+  is in 30 to 130 pairs, so 129 colours and more, each under 512 pairs:
+  too small to share out.
+
 Nearly all of Full's cost is finding which parts are near which (the
 fixing itself is under 5%). What keeps that down:
 

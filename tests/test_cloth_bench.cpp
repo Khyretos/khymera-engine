@@ -143,3 +143,16 @@ TEST(Cloth, NarrowLookGivesTheSameBed) {
     EXPECT_GT(all.pass.size(), 200u) << "the bed hardly woke: the test no longer tests it";
     EXPECT_EQ(looked.hash, all.hash) << "the bed ended differently with the look than with every pair tested";
 }
+
+// Task 134c: the first narrow pass runs in tiles on the threads
+// (ClothSystem::tiledPass): pairs of one colour of tiles share no vertex,
+// so the order the threads take them in can't matter. The same bed, bit
+// for bit, with no worker threads as with four.
+TEST(Cloth, TiledPassGivesTheSameBedOnAnyThreads) {
+    setVar("KKE_CLOTH_TILES", "1"); // (off by default: ClothSystem::tiledPass)
+    const BedRun one = runBed(0, 420);
+    const BedRun four = runBed(4, 420);
+    setVar("KKE_CLOTH_TILES", "");
+    EXPECT_GT(one.pass.size(), 200u) << "the bed hardly woke: the test no longer tests it";
+    EXPECT_EQ(four.hash, one.hash) << "the bed ended differently on four threads than on none";
+}
