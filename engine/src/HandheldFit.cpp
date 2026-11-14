@@ -213,20 +213,86 @@ BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm:
     const int bar = text.x >= text.z ? 0 : 2;
     fit.handleAxis = glm::vec3(0.0f);
     fit.handleAxis[bar] = 1.0f;
-    glm::vec3 mid = (tlo + thi) * 0.5f;
-    // The grips sit at the bar's height: the middle of the slice's points
-    // out at its ends (the outer quarter on each side).
-    float barY = 0.0f;
-    int barN = 0;
-    for (const glm::vec3& p : body)
-        if (p.y >= top && std::fabs(p[bar] - mid[bar]) > 0.3f * text[bar]) {
-            barY += p.y;
-            ++barN;
+    const glm::vec3 mid = (tlo + thi) * 0.5f;
+    const int across = bar == 0 ? 2 : 0; // the other level axis
+    const float half = 0.5f * text[bar];
+    // Each grip measured on its own vertices (task 132e: the box round the
+    // whole top slice put the grips in the middle of the motor's housing,
+    // in depth and in height, and 0.38 of the way out whatever the bar's
+    // real ends were). On each side: how far out the bar really goes, the
+    // grip a hand's width in from that end, its axis through the middle of
+    // the grip's cross-sections (the box round the grip's points, in an
+    // inner and an outer half: a grip that is raked or swept back has its
+    // axis tilted the same way), and its radius from how far the grip's
+    // points are from that axis.
+    fit.gripHalfLength = std::clamp(0.2f * half, 0.035f, 0.06f);
+    float radiusSum = 0.0f;
+    int radiusSides = 0;
+    for (int side = 0; side < 2; ++side) {
+        const float s = side == 0 ? -1.0f : 1.0f;
+        float outMost = 0.0f;
+        for (const glm::vec3& p : body)
+            if (p.y >= top) outMost = std::max(outMost, s * (p[bar] - mid[bar]));
+        // The grip: from a hand's width plus the end cap in from the end.
+        const float cap = std::min(0.012f, 0.1f * outMost);
+        const float gripOut = outMost - cap, gripIn = std::max(gripOut - 2.0f * fit.gripHalfLength, 0.3f * outMost);
+        const float gripMid = 0.5f * (gripIn + gripOut);
+        glm::vec2 lo2[2], hi2[2]; // (y, across) of the inner and outer half of the grip
+        for (int h = 0; h < 2; ++h) {
+            lo2[h] = glm::vec2(std::numeric_limits<float>::max());
+            hi2[h] = glm::vec2(-std::numeric_limits<float>::max());
         }
-    mid.y = barN ? barY / static_cast<float>(barN) : thi.y - 0.3f * text.y;
-    const float reach = 0.38f * text[bar];
-    fit.handleLeft = mid - fit.handleAxis * reach;
-    fit.handleRight = mid + fit.handleAxis * reach;
+        int n = 0;
+        for (const glm::vec3& p : body) {
+            const float u = s * (p[bar] - mid[bar]);
+            if (p.y < top || u < gripIn || u > gripOut) continue;
+            const int h = u < gripMid ? 0 : 1;
+            lo2[h] = glm::min(lo2[h], glm::vec2(p.y, p[across]));
+            hi2[h] = glm::max(hi2[h], glm::vec2(p.y, p[across]));
+            ++n;
+        }
+        glm::vec3 centre = mid, dir(0.0f);
+        dir[bar] = s;
+        const bool both = lo2[0].x <= hi2[0].x && lo2[1].x <= hi2[1].x;
+        if (n > 0) {
+            glm::vec2 c[2];
+            for (int h = 0; h < 2; ++h) c[h] = lo2[h].x <= hi2[h].x ? (lo2[h] + hi2[h]) * 0.5f : (lo2[1 - h] + hi2[1 - h]) * 0.5f;
+            const glm::vec2 cm = (c[0] + c[1]) * 0.5f;
+            centre.y = cm.x;
+            centre[across] = cm.y;
+            if (both) {
+                // The axis through both halves' middles, unless that tilts it past 40 degrees (a knob, not a grip).
+                glm::vec3 d(0.0f);
+                d[bar] = s * 0.5f * (gripOut - gripIn);
+                d.y = c[1].x - c[0].x;
+                d[across] = c[1].y - c[0].y;
+                const glm::vec3 dn = glm::normalize(d);
+                if (std::fabs(dn[bar]) > std::cos(glm::radians(40.0f))) dir = dn;
+            }
+        }
+        centre[bar] = mid[bar] + s * gripMid;
+        // Its radius: half the grip's thinner side, where a palm lies (a
+        // round grip's radius, a square bar's face; not its corners), less
+        // what a rake or sweep adds to a cross-section half a grip long.
+        if (n > 0) {
+            const float halfLen = 0.5f * (gripOut - gripIn);
+            const float run = std::max(std::fabs(dir[bar]), 1e-3f);
+            float r = std::numeric_limits<float>::max();
+            for (int h = 0; h < 2; ++h) {
+                if (lo2[h].x > hi2[h].x) continue;
+                const glm::vec2 side2 = hi2[h] - lo2[h];
+                r = std::min(r, 0.5f * std::min(side2.x - std::fabs(dir.y) / run * halfLen, side2.y - std::fabs(dir[across]) / run * halfLen));
+            }
+            if (r < 1.0f && r > 0.0f) {
+                radiusSum += r;
+                ++radiusSides;
+            }
+        }
+        (side == 0 ? fit.handleLeft : fit.handleRight) = centre;
+        (side == 0 ? fit.gripLeftDir : fit.gripRightDir) = dir;
+    }
+    // A hand closes on 1.5 to 4 cm: thinner is a wire, thicker the housing.
+    if (radiusSides > 0) fit.gripRadius = std::clamp(radiusSum / static_cast<float>(radiusSides), 0.012f, 0.03f);
     fit.height = hi.y - lowest;
     fit.ok = true;
     return fit;

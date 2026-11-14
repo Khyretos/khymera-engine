@@ -221,8 +221,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         if (before <= 0.0f && m_side > 0.0f) m_sideSign = glm::dot(cam.position - drawFeet, right) < 0.0f ? -1.0f : 1.0f;
         if (m_side > 0.0f) {
             const float s = m_side * m_side * (3.0f - 2.0f * m_side); // smoothstep
-            const glm::vec3 eye = m_sideFocus + glm::vec3(0.0f, 0.35f, 0.0f);
-            glm::vec3 out = right * (m_sideSign * 2.4f) + face * 1.0f + glm::vec3(0.0f, 1.2f, 0.0f);
+            const glm::vec3 eye = m_sideFocus + glm::vec3(0.0f, m_sideLift, 0.0f);
+            glm::vec3 out = (right * (m_sideSign * 2.4f) + face * 1.0f + glm::vec3(0.0f, 1.2f, 0.0f)) * m_sideDistance;
             const float len = glm::length(out);
             const auto hit = world.raycast(eye, out / len, len);
             if (hit.hit) out *= std::max(0.25f, (hit.distance - 0.2f) / len);

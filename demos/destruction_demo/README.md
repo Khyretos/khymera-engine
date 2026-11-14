@@ -38,7 +38,12 @@ panel says which (the guns, grenade and C4 come from POLYGON_BattleRoyale,
 the breaker and the walkie-talkie from POLYGON_Construction, both under
 assets/synty). Grips, muzzles, the breaker's handles and chisel tip are
 found on the meshes themselves (kke/HandheldFit.h), so another pack's
-guns are held the same way.
+guns are held the same way. The breaker's two grips are measured on their
+own points (centre, tilt, thickness); the arm IK gets the wrist that puts
+each palm on top of its grip (kke::Equipment::handFor), the fingers close
+round the grips until they touch them (kke::wrapFingers), and when the
+handles are out of reach you lean over the breaker from the waist, never
+faster than a person can (task 132e, docs/lessons/animation/hold-a-tool-by-its-grips.md).
 
 Bullets fly for real (`kke::Projectiles`, docs/BREAKABLES.md "Bullets,
 holes and dents"): they drop, go through planks and glass, stop in brick,
@@ -87,7 +92,7 @@ Ball speed and mass, bullet damage (x the bonds' wear) and push (x the
 momentum handed over), toggles for chips and holes, and the holes' size. Per scene: the
 wrecking ball's mass and the crane's turn speed; the charges' power, the
 delay between the core and the outside and how many floors are charged;
-the jackhammer's blows per second (8: you see each one) and power; the game speed (slow motion); the grenade's fuse and
+the jackhammer's blows per second (8: you see each one) and power, the breaker's distance from your feet, the hand squeeze (how far a palm presses into a grip) and the lean limit (how far you bend over it); the game speed (slow motion); the grenade's fuse and
 power; the breach hole's width; the speed at which loose pieces break up
 and how much a piece takes before it crumbles; the car's speed, mass and how
 much it crumples. "Real fracture: cut where it is hit" (on) cuts new
@@ -105,6 +110,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
 | `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |
 | `KKE_DESTRUCT_SPEED=s[@from[-to]]` | Game speed (the panel's slow motion, 0.02 to 1) for recordings: `0.05` from the start, `0.05@240` from frame 240 on, `0.05@240-600` back to full speed at frame 600. Below 0.35 the bullets themselves show in flight |
+| `KKE_DESTRUCT_HANDCAM=0/1` | A close look at the hands on the breaker's grips, from the side (off by default; the panel's "Close view of the hands"; wins over the side view) |
 | `KKE_DESTRUCT_SIDECAM=0/1` | The camera swings to your side while you hold the breaker, looking at the chisel (on by default; the panel's "Side view while hammering") |
 | `KKE_DESTRUCT_DETONATE=N` | Set the charges (and any C4) off at frame N |
 | `KKE_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
@@ -116,7 +122,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_FRACTURE=0/1` | Real fracture off or on (on by default); 0 also brings back the old voxel pieces, for before/after recordings |
 | `KKE_DESTRUCT_EXACT=0/1` | Exact pieces off or on, whatever FRACTURE says |
 | `KKE_DESTRUCT_FRACTURE_LOG=1` | Log each frame that cuts: hits cut, pieces cut in all, and the time it took |
-| `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
+| `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; every second a 'grip:' line with each palm's distance off its grip (mm, minus = pressed in), the lean and the fingers; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
 
 Made from the starter game template (games/template/README.md):
 PlayerModule walks you round, DestructionDemoModule holds the scenes and

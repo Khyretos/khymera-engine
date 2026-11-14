@@ -127,3 +127,49 @@ TEST(HandheldFit, AChiselWithItsOwnPivotHangsUnderTheBreaker) {
     box(bit2, { -0.015f, 0.0f, -0.015f }, { 0.015f, 0.26f, 0.015f });
     EXPECT_EQ(kke::fitBreaker(body2, bit2).bitOffset, glm::vec3(0.0f));
 }
+
+// Task 132e (Kees: "the placement of the hands is not correct ... maybe the
+// handles are not very well defined"): the grips were the middle of the
+// box round the whole top slice, so a bar set back from the housing put
+// the palms in the housing, and a bar lower than the housing's top put
+// them in the air. Now each grip is measured on its own points.
+TEST(HandheldFit, ABreakersGripsAreFoundOnTheGripsNotTheBoxRoundTheTop) {
+    std::vector<glm::vec3> body;
+    box(body, { -0.1f, -0.65f, -0.07f }, { 0.1f, 0.12f, 0.09f });          // the housing, deeper than the bar and higher
+    box(body, { -0.36f, -0.016f, 0.044f }, { 0.36f, 0.016f, 0.076f });     // the bar, set 6 cm back, 3.2 cm thick
+    const kke::BreakerFit f = kke::fitBreaker(body);
+    ASSERT_TRUE(f.ok);
+    for (const glm::vec3& g : { f.handleLeft, f.handleRight }) {
+        EXPECT_NEAR(g.z, 0.06f, 0.004f) << "on the bar, not the middle of the housing (z 0.01)";
+        EXPECT_NEAR(g.y, 0.0f, 0.004f) << "at the bar's height, not up at the housing's top";
+    }
+    EXPECT_NEAR(f.handleRight.x, 0.36f - 0.012f - f.gripHalfLength, 0.005f) << "a hand's width in from the end";
+    EXPECT_NEAR(f.handleLeft.x, -f.handleRight.x, 1e-4f);
+    EXPECT_NEAR(f.gripRadius, 0.018f, 0.004f) << "a 3.2 cm bar";
+    EXPECT_GT(f.gripRightDir.x, 0.99f);
+    EXPECT_LT(f.gripLeftDir.x, -0.99f);
+}
+
+// A grip that rises toward its end (raked handles): the axis follows it.
+TEST(HandheldFit, ARakedGripTiltsItsAxis) {
+    std::vector<glm::vec3> body;
+    box(body, { -0.08f, -0.6f, -0.06f }, { 0.08f, 0.0f, 0.06f }); // the housing
+    const float rake = glm::radians(20.0f);
+    for (float s : { -1.0f, 1.0f }) {
+        const glm::vec3 axis = glm::normalize(glm::vec3(s * std::cos(rake), std::sin(rake), 0.0f));
+        const glm::vec3 n1(-s * std::sin(rake), std::cos(rake), 0.0f); // across the grip, in the upright plane
+        const glm::vec3 from(s * 0.08f, -0.02f, 0.0f);
+        for (float t = 0.0f; t <= 0.25f; t += 0.005f)
+            for (int k = 0; k < 12; ++k) {
+                const float a = float(k) * 0.5236f;
+                body.push_back(from + axis * t + (n1 * std::cos(a) + glm::vec3(0.0f, 0.0f, 1.0f) * std::sin(a)) * 0.015f);
+            }
+    }
+    const kke::BreakerFit f = kke::fitBreaker(body);
+    ASSERT_TRUE(f.ok);
+    EXPECT_NEAR(glm::degrees(std::asin(f.gripRightDir.y)), 20.0f, 5.0f);
+    EXPECT_NEAR(glm::degrees(std::asin(f.gripLeftDir.y)), 20.0f, 5.0f);
+    // The grip's middle is on its axis: its height there is the axis's.
+    const float expectY = -0.02f + std::tan(rake) * (f.handleRight.x - 0.08f);
+    EXPECT_NEAR(f.handleRight.y, expectY, 0.01f);
+}

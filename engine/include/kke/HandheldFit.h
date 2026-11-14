@@ -40,8 +40,15 @@ GunFit fitGun(const std::vector<glm::vec3>& points);
 struct BreakerFit {
     bool ok = false;
     glm::vec3 tip{0.0f};                 // the chisel's point, at the bottom
-    glm::vec3 handleLeft{0.0f}, handleRight{0.0f}; // the two grips of the T-bar at the top
+    // The two grips of the T-bar at the top: the middle of each grip, on
+    // its axis (measured on the grip's own vertices, task 132e), where the
+    // middle of a palm goes with the handle through the palm's centre.
+    glm::vec3 handleLeft{0.0f}, handleRight{0.0f};
     glm::vec3 handleAxis{1.0f, 0.0f, 0.0f};        // left to right along the bar
+    glm::vec3 gripLeftDir{-1.0f, 0.0f, 0.0f};      // each grip's axis, pointing out to its end
+    glm::vec3 gripRightDir{1.0f, 0.0f, 0.0f};      // (tilted when the grips are raked or swept)
+    float gripRadius = 0.018f;                     // m: the grips' radius (what a palm lies on)
+    float gripHalfLength = 0.05f;                  // m of grip either side of the palm's middle
     float height = 0.0f;                 // m, tip to top
     // Where the bit's own mesh goes in the body's space (draw it with this
     // translation). Zero when it already sits under the body. A pack can

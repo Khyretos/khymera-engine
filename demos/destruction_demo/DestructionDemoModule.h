@@ -92,6 +92,9 @@ private:
     // the jackhammer, and what they look and sound like.
     void loadTools();
     void holdTools(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld); // PlayerBody::beforeIk
+    void closeHands(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld); // PlayerBody::afterIk: fingers round the breaker's grips
+    void buildBreakerGrips();               // m_breakerGrip from the arsenal's fit and the squeeze
+    void updateBreakerBody(float dt);       // the breaker's height on the ground and the lean over it, at human speed
     void placeHeld();                       // after the player's pose: the models where the hands are
     void updateTools(float dt);             // aiming, pending throws and detonations, casings, flashes
     bool cosmetic(kke::RigidWorld::BodyId b) const; // a chip or spent case (only for show)
@@ -187,6 +190,24 @@ private:
     int m_throwTool = kBall;
     float m_detonateIn = -1.0f;    // s until the armed charges go off
     float m_breakerLift = 0.0f;    // m the breaker is off the ground now (a blow's rebound)
+    // Task 132e: both hands on the breaker's grips, the way a person holds
+    // one. The palms on top of the grips (kke::Equipment::handFor: the
+    // wrist where the palm lands, not the wrist on the handle), the fingers
+    // closed round them (kke::wrapFingers), the body leaning over when the
+    // handles are lower or further than the arms reach, and nothing moving
+    // faster than a person can (the lean, the breaker riding up a lump).
+    kke::Equippable m_breakerGrip;         // grips[0] the left hand's, [1] the right's (breaker model space)
+    float m_breakerAhead = 0.48f;          // m from the feet to the chisel
+    float m_gripSqueezeMm = 2.0f;          // mm a palm presses into a grip (skin gives; 0 = just touching)
+    float m_maxLean = 35.0f;               // degrees the body may bend over the breaker
+    float m_lean = 0.0f, m_leanSpeed = 0.0f;         // degrees, degrees/s
+    float m_gripClose = 0.0f;              // 0 open .. 1 closed round the grips
+    float m_breakerGround = 0.0f, m_breakerGroundSpeed = 0.0f; // m, m/s: where the chisel stands, following the ground at human speed
+    bool m_breakerGroundSet = false;
+    glm::vec3 m_wristGoal[2]{ glm::vec3(0.0f), glm::vec3(0.0f) }; // world, this frame
+    float m_gripGapMm[2] = { 0.0f, 0.0f }; // each palm's distance off its grip's surface (- = pressed in), measured after the IK
+    float m_gripAlongMm[2] = { 0.0f, 0.0f }; // and along the grip from its middle
+    int m_gripLogFrame = 0;
     bool m_hammering = false;
     float m_gameSpeed = 1.0f;      // slow motion: watch the bullets fly (Application::setTimeScale)
     struct Case {
@@ -317,6 +338,7 @@ private:
     // The camera swings to your side while you hold the breaker (from
     // behind, your body hides it). KKE_DESTRUCT_SIDECAM=0/1 overrides.
     bool m_breakerSideView = true;
+    bool m_breakerHandView = false; // a close look at the hands on the grips (KKE_DESTRUCT_HANDCAM=1)
     glm::vec3 m_streetCentre{0.0f, 0.0f, 4.2f};
     int m_walkSpot = 0;          // headless street runs: the spot being hammered
     float m_walkHold = 0.0f;     // s hammered there so far

@@ -63,9 +63,13 @@ public:
     // body hides the breaker): the camera swings round to the character's
     // side, looking at `focus`; walking still follows the usual view. Set
     // every frame it should; it blends in and out over ~0.3 s.
-    void sideView(const glm::vec3& focus) {
+    // `distance` scales how far out the camera is (1: the whole breaker;
+    // about 0.45: a close look at the hands), `lift` m it looks above the focus.
+    void sideView(const glm::vec3& focus, float distance = 1.0f, float lift = 0.35f) {
         m_sideWanted = true;
         m_sideFocus = focus;
+        m_sideDistance = distance;
+        m_sideLift = lift;
     }
     // Headless runs (KKE_DESTRUCT_AUTOFIRE): walk this way (world space,
     // length up to 1) facing `face`, instead of the sticks. Set every frame.
@@ -112,6 +116,7 @@ private:
     bool m_sideWanted = false, m_autoWalk = false;
     float m_side = 0.0f;              // 0 behind, 1 the side view
     float m_sideSign = 1.0f;          // which side: the one the camera was nearer
+    float m_sideDistance = 1.0f, m_sideLift = 0.35f;
     glm::vec3 m_sideFocus{0.0f}, m_autoMove{0.0f}, m_autoFace{0.0f, 0.0f, -1.0f};
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     float m_stickSpeed = 200.0f;      // degrees per second at full stick

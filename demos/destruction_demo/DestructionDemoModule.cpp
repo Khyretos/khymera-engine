@@ -789,6 +789,11 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
     s.toggle("Side view while hammering", &m_breakerSideView).showIf([this] { return m_tool == kJackhammer; });
+    // Task 132e: how the hands hold it (the palms on the grips, the lean over it).
+    s.toggle("Close view of the hands", &m_breakerHandView).showIf([this] { return m_tool == kJackhammer; });
+    s.slider("Breaker distance", &m_breakerAhead, 0.35f, 0.7f, "%.2f m", {}, 0.01f).showIf([this] { return m_tool == kJackhammer; });
+    s.slider("Hand squeeze", &m_gripSqueezeMm, 0.0f, 6.0f, "%.1f mm", [this] { m_breakerGrip = kke::Equippable{}; }, 0.5f).showIf([this] { return m_tool == kJackhammer; });
+    s.slider("Lean limit", &m_maxLean, 0.0f, 45.0f, "%.0f deg", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.button("Launch the car", [this] { launchCar(); }).showIf([this] { return m_scene == kCar; });
     s.slider("Car speed", &m_carSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_scene == kCar; });
     s.slider("Car mass", &m_carMass, 600.0f, 3000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 50.0f).showIf([this] { return m_scene == kCar; });
