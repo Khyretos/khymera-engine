@@ -420,6 +420,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_smaaEnv = env[0] == '1';
         setSmaa(*m_smaaEnv);
     }
+    if (const char* env = dev::env("KKE_MIST_FOG_GRID"); env && (env[0] == '0' || env[0] == '1')) {
+        m_groundMistFogGridEnv = env[0] - '0';
+        m_groundMistFogGrid = env[0] == '1';
+    }
     if (const char* env = dev::env("KKE_VOLUMETRIC_FOG"); env && env[0] == '1') {
         m_volumetricFogEnv = true;
         setVolumetricFog(true);
@@ -1981,9 +1985,10 @@ void Application::run() {
             const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
             // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
             // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
-            // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too.
+            // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too
+            // (setGroundMistFogGrid(false) or KKE_MIST_FOG_GRID=0: the plain fog above it instead, cheaper).
             const bool mistOn = m_groundMist && m_groundMistAmount > 0.0f;
-            const bool fogVolumeOn = (m_volumetricFogOn || mistOn) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
+            const bool fogVolumeOn = (m_volumetricFogOn || (mistOn && m_groundMistFogGrid)) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
             bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
             if (fogVolumeOn && !m_volumetricFog)
                 m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
@@ -2183,6 +2188,14 @@ void Application::run() {
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "computeEveryFrame", [&] { m->computeEveryFrame(cmd); });
                 }
+            }
+            // The ground mist's drawn grid for this frame (kke::LightingBuffer::recordGroundMist), before
+            // anything that shades with the lighting set.
+            bool mistToWork = false;
+            for (uint32_t i = 0; i < viewCount; ++i) mistToWork = mistToWork || drawViews[i].lighting->groundMistPending();
+            if (mistToWork) {
+                const Renderer::GpuZone z(*m_renderer, gpuZoneId("ground mist"));
+                for (uint32_t i = 0; i < viewCount; ++i) drawViews[i].lighting->recordGroundMist(cmd);
             }
             // Engine parts that step on the GPU before the 3D pass (addFrameCompute).
             {
@@ -2701,8 +2714,13 @@ void Application::probeLights(ProbeScene& scene) const {
 }
 
 GroundMist& Application::enableGroundMist(const GroundMistSettings& settings) {
-    if (m_groundMist) m_groundMist->configure(settings);
-    else m_groundMist = std::make_unique<GroundMist>(settings);
+    // For measuring and look checks (task 96c): KKE_MIST_STEPS (1..16) and KKE_MIST_DETAIL (1..4)
+    // win over the game's drawing numbers.
+    GroundMistSettings s = settings;
+    if (const char* v = dev::env("KKE_MIST_STEPS"); v && *v) s.drawSteps = std::atoi(v);
+    if (const char* v = dev::env("KKE_MIST_DETAIL"); v && *v) s.drawDetail = static_cast<uint32_t>(std::max(std::atoi(v), 1));
+    if (m_groundMist) m_groundMist->configure(s);
+    else m_groundMist = std::make_unique<GroundMist>(s);
     return *m_groundMist;
 }
 

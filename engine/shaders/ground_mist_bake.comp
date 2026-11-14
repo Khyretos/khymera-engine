@@ -1,0 +1,72 @@
+#version 450
+// Ground mist (kke::GroundMist, task 96c): once a frame, the drawn mist for every drawn cell (the
+// resting pattern plus the change from it, and the ground), so the lit shaders' steps along each
+// view ray read four numbers (lighting_ubo.glsl groundMistAt) instead of working the pattern out
+// again in every pixel and every step. The CPU copy is kke::GroundMist::drawnCell.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// The map (kke::GroundMist::cells): per cell (the change from the resting pattern, ground y).
+layout(std430, set = 0, binding = 0) readonly buffer MistCells { vec2 cells[]; };
+// What the lit shaders read (kke::LightingBuffer binding 26): per drawn cell (mist 0..2.5, ground y).
+layout(std430, set = 0, binding = 1) writeonly buffer MistDrawn { vec2 drawn[]; };
+
+layout(push_constant) uniform Push {
+    vec4 grid;  // xy = the map's corner (world x, z), z = map cells per metre, w = map cells per side
+    vec4 rest;  // x = where the pattern starts (coverage), y = 1 / patch size (m), z = the rolling's reach (m), w = its phase
+    vec4 drift; // xy = how far the pattern drifted (m), zw = the change grid's drift off the map's cells (m)
+    vec4 drawnGrid; // x = drawn cells per side, y = drawn cells per metre
+} pc;
+
+// kke::GroundMist's lattice() and valueNoise(): integer hashing, the same numbers as the CPU.
+float mistLattice(int x, int z) {
+    uint h = uint(x) * 0x8da6b343u ^ uint(z) * 0xd8163841u;
+    h ^= h >> 13;
+    h *= 0x5bd1e995u;
+    h ^= h >> 15;
+    return float(h & 0xffffffu) / float(0xffffffu);
+}
+float mistNoise(vec2 p) {
+    vec2 f = floor(p);
+    ivec2 i = ivec2(f);
+    vec2 t = p - f;
+    t = t * t * (3.0 - 2.0 * t);
+    float a = mistLattice(i.x, i.y), b = mistLattice(i.x + 1, i.y), c = mistLattice(i.x, i.y + 1), d = mistLattice(i.x + 1, i.y + 1);
+    return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+}
+// kke::GroundMist::restAt: the resting pattern, drifted with the wind and rolled.
+float mistRest(vec2 xz) {
+    vec2 p = xz - pc.drift.xy;
+    float reach = pc.rest.z;
+    if (reach > 0.0) {
+        vec2 r = p / 7.0;
+        float roll = pc.rest.w;
+        p += (vec2(mistNoise(vec2(r.x + roll, r.y)), mistNoise(vec2(r.x + 19.3, r.y - roll * 0.8))) - 0.5) * 2.0 * reach;
+    }
+    vec2 uv = p * pc.rest.y;
+    float n = mistNoise(uv) * 0.65 + mistNoise(uv * 2.7 + vec2(31.0, -17.0)) * 0.35;
+    return clamp((n - pc.rest.x) / 0.5, 0.0, 1.0);
+}
+// The map blended between its four nearest cells at map cell coordinate g (clamped at its edge).
+vec2 mistCells(vec2 g) {
+    float n = pc.grid.w;
+    g = clamp(g, vec2(0.0), vec2(n - 1.0));
+    // Clamped as an int too, after the conversion (task 124, docs/QUALITY.md: int(NaN) is undefined).
+    int w = int(n);
+    ivec2 i0 = clamp(ivec2(g), ivec2(0), ivec2(w - 1)), i1 = min(i0 + 1, ivec2(w - 1));
+    vec2 t = g - vec2(i0);
+    return mix(mix(cells[i0.y * w + i0.x], cells[i0.y * w + i1.x], t.x), mix(cells[i1.y * w + i0.x], cells[i1.y * w + i1.x], t.x), t.y);
+}
+
+void main() {
+    uint side = uint(pc.drawnGrid.x);
+    uvec2 id = gl_GlobalInvocationID.xy;
+    if (id.x >= side || id.y >= side) return;
+    vec2 xz = pc.grid.xy + (vec2(id) + 0.5) / pc.drawnGrid.y;
+    float n = pc.grid.w;
+    vec2 g = (xz - pc.grid.xy) * pc.grid.z - 0.5;
+    float ground = mistCells(g).y;
+    float change = mistCells(g - pc.drift.zw * pc.grid.z).x;
+    vec2 edge = min(g, vec2(n - 1.0) - g); // the mist fades out over the map's last four cells
+    float amount = clamp(mistRest(xz) + change, 0.0, 2.5) * clamp(min(edge.x, edge.y) * 0.25, 0.0, 1.0);
+    drawn[id.y * side + id.x] = vec2(amount, ground);
+}

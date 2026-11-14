@@ -39,7 +39,7 @@ namespace kke {
 //    This code is our own: a 2D layer, not their voxel smoke.
 // Only the change from the resting pattern is simulated (cells()), and
 // only where something happened: the resting pattern itself is a formula
-// the GPU works out per pixel (shaders/lighting_ubo.glsl groundMistAlong),
+// the GPU works out once per drawn cell each frame (ground_mist_bake.comp),
 // so wind and the rolling cost the CPU nothing. Fixed 1/60 s steps: the
 // same pushes always give the same mist, on any machine.
 //
@@ -65,6 +65,11 @@ struct GroundMistSettings {
     float turbulence = 1.0f;   // how much the resting mist rolls and wobbles as it drifts
     float swirl = 1.0f;        // how long stirred mist keeps curling before it smooths out
     float slump = 1.0f;        // how fast a bank of shoved mist rolls back into the gap
+    // How it is drawn (task 96c: the GPU cost). Each frame one small GPU step works the drawn mist
+    // (the resting pattern plus the change) out once per drawn cell, so each pixel's steps read four
+    // numbers instead of working the pattern out again (lighting_ubo.glsl groundMistAlong).
+    uint32_t drawDetail = 2;   // drawn cells per map cell along each side (1..4; 2 = 25 cm cells on the default map)
+    int drawSteps = 8;         // steps along each view ray through the mist (1..16): fewer = cheaper, coarser
 };
 
 class GroundMist {
@@ -98,7 +103,10 @@ public:
     void gust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread = 0.5f);
 
     // The wind (m/s along x and z), usually the weather's (Application passes it each frame).
-    void setWind(const glm::vec2& wind) { m_wind = wind; }
+    void setWind(const glm::vec2& wind) {
+        if (wind != m_wind) m_drawnStale = true;
+        m_wind = wind;
+    }
     glm::vec2 wind() const { return m_wind; }
     // Metres per second the whole mist drifts now: the wind's share plus the creep.
     glm::vec2 driftVelocity() const;
@@ -144,12 +152,17 @@ public:
     float disturbance() const;
     // How much of what lies `dist` metres along the view ray (ro, rd normalised; dist < 0: the sky)
     // gets through the mist, 0..1: the CPU copy of lighting_ubo.glsl groundMistAlong's light
-    // path (the same slab, 8 even steps, the exact average up and down each step). `steps` > 8
-    // integrates finer, for a reference. `amount` is the player's setting.
-    float seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dist, float amount = 1.0f, int steps = 8) const;
+    // path (the same slab, drawSteps even steps, the exact average up and down each step).
+    // `steps` > 0 takes that many instead, for a reference. `amount` is the player's setting.
+    float seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dist, float amount = 1.0f, int steps = 0) const;
     // (mist, ground) at a world point as the shader reads it: blended between the four nearest
-    // cells, faded out over the map's last four. Ground is -1e6 off the map.
+    // drawn cells (drawDetail per map cell), each the resting pattern plus the change there, faded
+    // out over the map's last four cells. Ground is -1e6 off the drawn grid.
     glm::vec2 drawnAt(float x, float z) const;
+    // The drawn grid (what ground_mist_bake.comp writes): cells per side, and (mist, ground) at a
+    // drawn cell's middle, worked out from scratch.
+    uint32_t drawnSize() const { return m_settings.size * m_settings.drawDetail; }
+    glm::vec2 drawnCell(uint32_t x, uint32_t z) const;
 
     // How many fixed steps update() has run (for tests and replays).
     uint64_t steps() const { return m_steps; }
@@ -199,6 +212,9 @@ private:
     uint64_t m_steps = 0;
     uint32_t m_pushesLanded = 0;
     bool m_placed = false; // follow() has put the map somewhere
+    // drawnAt's copy of the drawn grid, made again on the first read after the mist changed.
+    mutable std::vector<glm::vec2> m_drawn;
+    mutable bool m_drawnStale = true;
 };
 
 } // namespace kke

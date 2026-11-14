@@ -125,6 +125,9 @@ void ShowcaseModule::buildWeatherRows() {
     m_shell->pauseRows().slider("Mist amount", &m_mistAmount, 0.0f, 1.0f, "%.2f", [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist reacts", &m_mistReact, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist wind", &m_mistWind, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
+    // How finely it is drawn (task 96c): the most steps along a view ray, and the light shafts in the air above it.
+    m_shell->pauseRows().slider("Mist steps", &m_mistSteps, 1.0f, 16.0f, "%.0f", [this] { m_weatherPending = true; });
+    m_shell->pauseRows().toggle("Mist light shafts", &m_mistShafts, [this] { m_app->setGroundMistFogGrid(m_mistShafts); });
 }
 
 // The chosen weather, once the scripts' weather is there to carry it (ScriptModule comes after this one).
@@ -190,7 +193,9 @@ void ShowcaseModule::applyWeather() {
     }
     // The mist itself.
     if (pick == kMist && m_mistAmount > 0.0f) {
-        kke::GroundMist& mist = m_app->enableGroundMist(mistSettings(m_mistAmount, m_mistReact, m_mistWind));
+        kke::GroundMistSettings settings = mistSettings(m_mistAmount, m_mistReact, m_mistWind);
+        settings.drawSteps = static_cast<int>(std::lround(m_mistSteps));
+        kke::GroundMist& mist = m_app->enableGroundMist(settings);
         if (!m_mistOn) mist.setGround([this](float x, float z) { return groundHeight(x, z); });
         m_mistOn = true;
     } else if (m_mistOn) {

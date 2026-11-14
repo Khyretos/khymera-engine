@@ -36,9 +36,17 @@ float valueNoise(float x, float z) {
 
 } // namespace
 
+namespace {
+void sanitize(GroundMistSettings& s) {
+    s.size = std::clamp<uint32_t>(s.size, 16, 512);
+    s.extent = std::max(s.extent, 1.0f);
+    s.drawDetail = std::clamp<uint32_t>(s.drawDetail, 1, 4);
+    s.drawSteps = std::clamp(s.drawSteps, 1, 16);
+}
+} // namespace
+
 GroundMist::GroundMist(const GroundMistSettings& settings) : m_settings(settings) {
-    m_settings.size = std::clamp<uint32_t>(m_settings.size, 16, 512);
-    m_settings.extent = std::max(m_settings.extent, 1.0f);
+    sanitize(m_settings);
     reset();
 }
 
@@ -46,8 +54,8 @@ void GroundMist::configure(const GroundMistSettings& settings) {
     const uint32_t before = m_settings.size;
     const float extentBefore = m_settings.extent;
     m_settings = settings;
-    m_settings.size = std::clamp<uint32_t>(m_settings.size, 16, 512);
-    m_settings.extent = std::max(m_settings.extent, 1.0f);
+    sanitize(m_settings);
+    m_drawnStale = true;
     if (m_settings.size != before || m_settings.extent != extentBefore) {
         m_placed = false; // cells are a different size: place the map again
         reset();
@@ -56,6 +64,7 @@ void GroundMist::configure(const GroundMistSettings& settings) {
 
 void GroundMist::setGround(std::function<float(float x, float z)> ground) {
     m_ground = std::move(ground);
+    m_drawnStale = true;
     const int n = static_cast<int>(m_settings.size);
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) m_cells[at(x, z)].ground = groundAt(m_originCell.x + x, m_originCell.y + z);
@@ -106,6 +115,7 @@ void GroundMist::reset() {
     m_scratchVelocity.assign(count, glm::vec2(0.0f));
     m_curl.assign(count, 0.0f);
     m_rest.assign(count, 0.0f);
+    m_drawnStale = true;
     const int n = static_cast<int>(m_settings.size);
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) m_cells[at(x, z)].ground = groundAt(m_originCell.x + x, m_originCell.y + z);
@@ -123,6 +133,7 @@ void GroundMist::follow(const glm::vec3& focus) {
     }
     const glm::ivec2 shift = want - m_originCell;
     if (shift == glm::ivec2(0)) return;
+    m_drawnStale = true;
     if (std::abs(shift.x) >= n || std::abs(shift.y) >= n) { // a teleport: nothing of the old map is left
         m_originCell = want;
         reset();
@@ -167,6 +178,7 @@ void GroundMist::update(float dt) {
         m_carry -= kStep;
         ++steps;
     }
+    if (steps > 0) m_drawnStale = true;
     if (m_carry > kStep) m_carry = 0.0f; // a hitch: drop the rest
     m_pushes.clear();
 }
@@ -499,9 +511,10 @@ glm::vec2 GroundMist::stirAt(float x, float z) const {
     return m_velocity[at(cx, cz)];
 }
 
-glm::vec2 GroundMist::drawnAt(float x, float z) const {
-    // The ground from the map's cells, the change from the drifted change grid; both blended between
-    // their four nearest cells, the mist faded out over the map's last four.
+glm::vec2 GroundMist::drawnCell(uint32_t x, uint32_t z) const {
+    // ground_mist_bake.comp does the same for each drawn cell. The ground from the map's cells, the
+    // change from the drifted change grid; both blended between their four nearest cells (clamped at
+    // the map's edge), the mist faded out over the map's last four cells.
     const float n = static_cast<float>(m_settings.size);
     const int last = static_cast<int>(m_settings.size) - 1;
     auto blend = [&](float gx, float gz, auto get) {
@@ -514,17 +527,43 @@ glm::vec2 GroundMist::drawnAt(float x, float z) const {
         const float bottom = get(at(x0, z1)) + (get(at(x1, z1)) - get(at(x0, z1))) * tx;
         return top + (bottom - top) * tz;
     };
-    const float gx = x / cellSize() - static_cast<float>(m_originCell.x) - 0.5f, gz = z / cellSize() - static_cast<float>(m_originCell.y) - 0.5f;
-    if (gx < 0.0f || gz < 0.0f || gx > n - 1.0f || gz > n - 1.0f) return glm::vec2(0.0f, -1e6f);
+    const float drawnCell = cellSize() / static_cast<float>(m_settings.drawDetail);
+    const glm::vec2 o = origin();
+    const float wx = o.x + (static_cast<float>(x) + 0.5f) * drawnCell, wz = o.y + (static_cast<float>(z) + 0.5f) * drawnCell;
+    const float gx = (wx - o.x) / cellSize() - 0.5f, gz = (wz - o.y) / cellSize() - 0.5f;
     const float ground = blend(gx, gz, [&](size_t i) { return m_cells[i].ground; });
     const float change = blend(gx - m_driftCells.x, gz - m_driftCells.y, [&](size_t i) { return m_cells[i].change; });
     const float edge = std::min(std::min(gx, n - 1.0f - gx), std::min(gz, n - 1.0f - gz));
-    return glm::vec2(std::clamp(restAt(x, z) + change, 0.0f, kMostMist) * std::clamp(edge * 0.25f, 0.0f, 1.0f), ground);
+    return glm::vec2(std::clamp(restAt(wx, wz) + change, 0.0f, kMostMist) * std::clamp(edge * 0.25f, 0.0f, 1.0f), ground);
+}
+
+glm::vec2 GroundMist::drawnAt(float x, float z) const {
+    // lighting_ubo.glsl groundMistAt: the drawn grid, blended between its four nearest cells.
+    const uint32_t side = drawnSize();
+    if (m_drawnStale || m_drawn.size() != static_cast<size_t>(side) * side) {
+        m_drawn.resize(static_cast<size_t>(side) * side);
+        for (uint32_t cz = 0; cz < side; ++cz)
+            for (uint32_t cx = 0; cx < side; ++cx) m_drawn[static_cast<size_t>(cz) * side + cx] = drawnCell(cx, cz);
+        m_drawnStale = false;
+    }
+    const float n = static_cast<float>(side);
+    const float perMetre = static_cast<float>(m_settings.drawDetail) / cellSize();
+    const glm::vec2 o = origin();
+    const float gx = (x - o.x) * perMetre - 0.5f, gz = (z - o.y) * perMetre - 0.5f;
+    if (gx < 0.0f || gz < 0.0f || gx > n - 1.0f || gz > n - 1.0f) return glm::vec2(0.0f, -1e6f);
+    const auto last = static_cast<uint32_t>(side - 1);
+    const auto x0 = static_cast<uint32_t>(gx), z0 = static_cast<uint32_t>(gz);
+    const uint32_t x1 = std::min(x0 + 1, last), z1 = std::min(z0 + 1, last);
+    const float tx = gx - static_cast<float>(x0), tz = gz - static_cast<float>(z0);
+    auto cell = [&](uint32_t cx, uint32_t cz) { return m_drawn[static_cast<size_t>(cz) * side + cx]; };
+    const glm::vec2 top = cell(x0, z0) + (cell(x1, z0) - cell(x0, z0)) * tx;
+    const glm::vec2 bottom = cell(x0, z1) + (cell(x1, z1) - cell(x0, z1)) * tx;
+    return top + (bottom - top) * tz;
 }
 
 float GroundMist::seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dist, float amount, int steps) const {
     const float extinction = m_settings.density * amount;
-    if (extinction <= 0.0f || steps < 1) return 1.0f;
+    if (extinction <= 0.0f) return 1.0f;
     float low = m_cells.front().ground, high = low;
     for (const Cell& c : m_cells) {
         low = std::min(low, c.ground);
@@ -544,6 +583,7 @@ float GroundMist::seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dis
     };
     const glm::vec2 boxMin = origin(), boxMax = boxMin + glm::vec2(m_settings.extent);
     if (!clip(ro.y, rd.y, low, high) || !clip(ro.x, rd.x, boxMin.x, boxMax.x) || !clip(ro.z, rd.z, boxMin.y, boxMax.y) || t1 <= t0) return 1.0f;
+    if (steps < 1) steps = m_settings.drawSteps;
     const float step = (t1 - t0) / static_cast<float>(steps);
     float depth = 0.0f;
     for (int s = 0; s < steps; ++s) {

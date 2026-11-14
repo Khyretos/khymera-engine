@@ -336,7 +336,11 @@ Three rows under the Weather row tune it: **Mist amount** (0 to 1, 0.75
 to start: more ground covered, thicker, harder to see through; 0 is
 none), **Mist reacts** (0 to 2: how much wakes, gusts and swirls move
 it) and **Mist wind** (0 to 2: how much of the wind it drifts with),
-all in `mistSettings`.
+all in `mistSettings`. Two more rows set how it is drawn: **Mist steps**
+(1 to 16, 8 to start: the most steps along a view ray; fewer is cheaper
+on the GPU and coarser far away) and **Mist light shafts** (on: the
+volumetric fog grid lights the misty air above it; off: the plain fog,
+cheaper).
 
 What pushes the mist, every frame (`updateMist`): each player's body
 (yours, split screen's and the ones online) at the hips, crates and

@@ -37,6 +37,8 @@ functions:
     - {name: turbulence, type: number, optional: true, default: "1", doc: "How much the resting mist rolls and wobbles as it drifts (0..4)"}
     - {name: swirl, type: number, optional: true, default: "1", doc: "How long stirred mist keeps curling (0..3)"}
     - {name: slump, type: number, optional: true, default: "1", doc: "How fast a bank of shoved mist rolls back into the gap (0..4)"}
+    - {name: steps, type: number, optional: true, default: "8", doc: "Steps along each view ray when drawing (1..16): fewer is cheaper on the GPU, coarser"}
+    - {name: detail, type: number, optional: true, default: "2", doc: "Drawn cells per map cell along each side (1..4): how finely the resting pattern is drawn"}
   returns: [{type: boolean, doc: "true"}]
   example: mist.set{thickness = 1.4, coverage = 0.75}
 - name: "off"

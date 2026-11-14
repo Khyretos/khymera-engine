@@ -751,12 +751,29 @@ and gusts give the same mist on every machine.
 Drawing: per pixel, in every lit shader's fog step (lighting_ubo.glsl
 `groundMistAlong`, before the fog): the stretch of the view ray inside the
 mist's slab (between the lowest ground and the highest top under the map)
-in 8 even steps; each step reads the map once (the change, blended between
-four cells, plus the pattern's formula) and takes the layer's exact
-average up and down that step (its height curve has a closed integral), lit
-by the fog colour, the sun with its shadow (one hardware-filtered tap of
-the shadow map) and the lamps. The map goes up as a 128 KB buffer (set 0,
-binding 26), one copy per frame in flight. Round 1 drew the mist in the
+in even steps; each step reads the drawn grid once (four cells blended)
+and takes the layer's exact average up and down that step (its height
+curve has a closed integral), sunlit by one hardware-filtered tap of the
+shadow map. The light (fog colour, the sun's glow, the lamps) is the same
+along the stretch except for that shadow, so the steps only add up how
+much the mist hides and how much of that is sunlit, and the light is
+worked out once per pixel after them, only where there was mist. The map
+goes up as a 128 KB buffer, one copy per frame in flight; once a frame one
+small compute step (`ground_mist_bake.comp`, `kke::GroundMistBake`, GPU zone
+"ground mist") works out the drawn mist on a grid twice as fine (25 cm
+cells on the default 64 m map, 512 KB: the resting pattern's four noise
+reads plus the change, the ground, the fade at the edge) into set 0,
+binding 26. Task 96c: before that, every step of every pixel of every lit
+draw worked the pattern out again (16 hashes and eight buffer reads a
+step; with that, the showcase's own draws took 0.56 ms more GPU with mist
+on in the mist walk on the RX 9070 XT, 1280x720). The drawn grid is within 0.06 of the formula anywhere
+(`GroundMist.TheDrawnGridKeepsThePatternsDetail`). Fewer steps for rays
+that cover little ground was tried and dropped: the mist lies in the
+bottom of the slab, so a long step reads it far from where the ray really
+passes through it, and seen from above that was 10 times further off than
+8 steps (`GroundMist.FewerStepsCostDetail` keeps the measure). Tunable:
+`drawSteps` (8) and `drawDetail` (2), Lua `mist.set{steps, detail}`, the
+showcase's Mist steps row, and `KKE_MIST_STEPS`, `KKE_MIST_DETAIL` for checks. Round 1 drew the mist in the
 volumetric fog grid; its depth slices cut the thin layer, so how much of it
 lay in front of the ground jumped where the ground crossed from one slice
 to the next: rings round the camera seen from above (Kees saw them even
@@ -764,7 +781,9 @@ with 96 slices and an exact per-slice average). Per pixel there are no
 slices, so no rings, and no noise or dithering is needed
 (`GroundMist.FromAboveTheGroundShowsNoRings` measures both against an
 exact integral). Mist to draw still turns the fog grid on, for the misty
-air above it, at its normal slice count. The player's "Ground mist"
+air above it, at its normal slice count (`Application::setGroundMistFogGrid`,
+the showcase's Mist light shafts row, `KKE_MIST_FOG_GRID=0` or `1`: off
+gives the mood's plain fog above the mist and saves the grid's GPU time). The player's "Ground mist"
 setting (`graphics.groundMist`, 0..1) scales how thick it is drawn and
 never the map a game reads (`mist.at`); `GroundMist::seeThrough` is the
 CPU copy of the drawing, for tests.

@@ -56,7 +56,7 @@ function mist.off() end
 function mist.push(pos, radius, velocity) end
 
 --- Fields left out keep their value (the defaults the first time). A new size or extent starts the map again.
----@param opts? {thickness?: number, density?: number, coverage?: number, refill?: number, patchSize?: number, drift?: number, drag?: number, push?: number, base?: number, size?: number, extent?: number, wake?: number, gust?: number, wind?: number, turbulence?: number, swirl?: number, slump?: number} The mist
+---@param opts? {thickness?: number, density?: number, coverage?: number, refill?: number, patchSize?: number, drift?: number, drag?: number, push?: number, base?: number, size?: number, extent?: number, wake?: number, gust?: number, wind?: number, turbulence?: number, swirl?: number, slump?: number, steps?: number, detail?: number} The mist
 ---@return boolean  true
 function mist.set(opts) end
 
