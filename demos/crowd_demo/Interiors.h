@@ -36,6 +36,7 @@ struct RoomSpot {
     kke::CrowdAction action = kke::CrowdAction::Sit;
     float spread = 0.0f;    // > 0: people stand within this (a queue, an aisle)
     int capacity = 1;
+    float row = 0.0f;       // > 0: side by side this far apart instead (kke::CrowdSpot::row: the staff)
 };
 
 struct Interior {

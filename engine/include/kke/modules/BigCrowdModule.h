@@ -104,6 +104,11 @@ public:
         glm::vec3 lodSizes{ 0.10f, 0.045f, 0.022f };
         int shadows = 3;             // 0 none, 1 the nearest level, 2 the two nearest, 3 every mesh level
         float shadowDistance = 150.0f;
+        // Task 133i: people in point lights' shadows too (a shop's clerks behind their counter, the
+        // passers-by under a street lamp): the first view's nearest level (people within about 30 m
+        // in view; a lamp's or a shop's shadows reach no farther than that from the camera) drawn into
+        // each shadowed point light's six faces. Off: people cast only the sun's and the moon's.
+        bool pointShadows = true;
         float drawDistance = 3000.0f;
         bool motionVectors = true;   // for FSR's upscaling (the people's own motion)
         float roughness = 0.8f;

@@ -2028,11 +2028,19 @@ void Application::run() {
             const bool cullMany = viewCount == 1 && !m_clustersOff;
             for (const Light& l : m_lighting.manyLights)
                 if (l.enabled && !l.isDirectional && l.intensity > 0.0f) {
-                    const float reach = l.range > 0.0f ? l.range : Lighting::kDefaultManyRange;
+                    // A light kept to its room (Light::clipHalf, task 133i) reaches no farther than the room's far corner.
+                    const float reach = l.clipped() ? std::min(l.range > 0.0f ? l.range : Lighting::kDefaultManyRange, l.clippedReach())
+                                                    : (l.range > 0.0f ? l.range : Lighting::kDefaultManyRange);
                     if (cullMany && !clusterLightInView(m_clusterGrid, view, proj, l.position, reach)) continue;
                     // A lamp that fades with the square of the distance (Light::inverseSquare) goes up with its
-                    // intensity negative (pbr_common.glsl's many-light loop; task 133f), so the record stays 32 bytes.
-                    manyLights.push_back({ glm::vec4(l.position, reach), glm::vec4(l.color, l.inverseSquare ? -l.intensity : l.intensity) });
+                    // intensity negative (pbr_common.glsl's many-light loop; task 133f). The fade keeps its own
+                    // range (the window), the reach only says which cells list it.
+                    ClusterLightPass::GpuLight g;
+                    g.positionRange = glm::vec4(l.position, reach);
+                    g.colorIntensity = glm::vec4(l.color, l.inverseSquare ? -l.intensity : l.intensity);
+                    g.clipCentreRange = glm::vec4(l.clipCentre, l.range > 0.0f ? l.range : Lighting::kDefaultManyRange);
+                    if (l.clipped()) g.clipHalfYaw = glm::vec4(l.clipHalf, l.clipYaw);
+                    manyLights.push_back(g);
                 }
             if (!manyLights.empty()) {
                 if (!m_clusterLights) m_clusterLights = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);
@@ -2056,7 +2064,7 @@ void Application::run() {
                 records->upload(m_decalRecords.data(), m_decalRecords.size() * sizeof(GpuDecal));
                 std::vector<ClusterLightPass::GpuLight> spheres;
                 spheres.reserve(m_decalSpheres.size());
-                for (const glm::vec4& s : m_decalSpheres) spheres.push_back({ s, glm::vec4(0.0f) });
+                for (const glm::vec4& s : m_decalSpheres) spheres.push_back({ s, glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f) });
                 m_decalCells->upload(frameSlot, spheres);
             }
             m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) &&

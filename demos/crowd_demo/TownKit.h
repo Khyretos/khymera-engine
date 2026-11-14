@@ -106,6 +106,20 @@ glm::vec3 kitToWorld(const KitPlan& plan, glm::vec3 local);
 
 // A point is inside a room (its walls' inner faces), `margin` metres clear of them, floor to ceiling.
 bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin = 0.0f);
+
+// The box a room's light stays in (kke::Light::clipCentre, clipHalf, clipYaw; task 133i): the room's
+// inside, its walls' and ceiling's faces just in, and `spillFront` metres out of its street side
+// (the shop window's light on the pavement), down `spillDown` under its floor there. Without it a
+// shop's or a flat's light, which has no shadows, lights the rooms beside, over and under it through
+// the walls.
+struct RoomLightBox {
+    glm::vec3 centre{ 0.0f };
+    glm::vec3 half{ 0.0f };
+    float yaw = 0.0f; // radians, as glm::rotate about +y
+};
+RoomLightBox roomLightBox(const KitRoom& room, float spillFront = 0.0f, float spillDown = 0.0f);
+// Is `p` in it (as kke::Light::insideClip)? An empty box holds nothing.
+bool insideLightBox(const RoomLightBox& box, const glm::vec3& p);
 // The room frame (x across, +z to its street side) to the world, as Interiors' roomToWorld.
 glm::vec3 roomPoint(const KitRoom& room, glm::vec2 at, float up = 0.0f);
 // Degrees the room's +z (its street side) faces in the world.

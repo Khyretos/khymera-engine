@@ -74,6 +74,25 @@ bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin) {
            d.y <= kKitStorey - kFloorLift - kCeilingDrop;
 }
 
+RoomLightBox roomLightBox(const KitRoom& room, float spillFront, float spillDown) {
+    constexpr float kFaces = 0.04f; // the walls' and the ceiling's inner faces, a little past the room's size
+    const float height = kKitStorey - kFloorLift - kCeilingDrop;
+    const float lo = -0.05f - spillDown, hi = height + kFaces; // under the floor's top (the pavement), to the ceiling
+    RoomLightBox b;
+    b.yaw = glm::radians(roomYaw(room));
+    b.half = glm::vec3(room.half.x + kFaces, 0.5f * (hi - lo), room.half.y + kFaces + 0.5f * spillFront);
+    // The room's own +z is its street side (roomPoint): the spill pushes the box's middle that way.
+    b.centre = roomPoint(room, { 0.0f, 0.5f * spillFront }, 0.5f * (hi + lo));
+    return b;
+}
+
+bool insideLightBox(const RoomLightBox& box, const glm::vec3& p) {
+    if (box.half.x <= 0.0f) return false;
+    const glm::vec3 d = p - box.centre;
+    const float c = std::cos(box.yaw), s = std::sin(box.yaw);
+    return std::fabs(d.x * c - d.z * s) <= box.half.x && std::fabs(d.y) <= box.half.y && std::fabs(d.x * s + d.z * c) <= box.half.z;
+}
+
 KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
     KitBuilt out;
     const float M = kKitModule, H = kKitStorey;

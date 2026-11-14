@@ -188,6 +188,10 @@ struct CrowdSpot {
     float yaw = 0.0f;           // which way people there face (radians), for benches
     CrowdAction action = CrowdAction::Idle;
     float spread = 0.0f;        // people stand within this radius (0: on the point, a seat)
+    // > 0: they stand side by side in a line across `yaw` instead, this many metres between
+    // neighbours' middles, centred on pos (the staff behind a counter, task 133i: two clerks in a
+    // 0.25 m spread stood 0.32 m apart, inside each other). Overrides spread.
+    float row = 0.0f;
     int capacity = 1;
     float minStay = 8.0f, maxStay = 25.0f; // seconds
     glm::vec3 lookAt{ 0.0f };   // spread > 0: they face it (a busker), when set
@@ -296,6 +300,10 @@ public:
     void sendTo(size_t i, uint32_t node);
     // Walks to a free place at `spot` and stays until released; false when the spot is full.
     bool claimSpot(size_t i, int spot);
+    // Where the one at place `seat` of `seats` at spot `sp` stands: in a line (CrowdSpot::row), round
+    // the spot (spread, a sunflower pattern) or on the point itself. Indoors nobody's avoidance moves
+    // them, so this alone keeps two people apart (task 133i).
+    static glm::vec3 seatPoint(const CrowdSpot& sp, int seat, int seats);
     // Lets go of a directed walker: it leaves its spot and wanders on.
     void release(size_t i);
     bool arrived(size_t i) const { return i < m_walkers.size() && m_walkers[i].state == Arrived; }

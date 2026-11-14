@@ -424,10 +424,18 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             // Task 133e: out of reach or behind the surface costs a dot product, no square root and no
             // BRDF (a cell lists every light that may touch any of its pixels, most of them not this one).
             float d2 = dot(toLight, toLight);
-            float r2 = m.positionRange.w * m.positionRange.w;
-            if (d2 >= r2) continue;
+            if (d2 >= m.positionRange.w * m.positionRange.w) continue;
             float NdotL = dot(N, toLight);
             if (NdotL <= 0.0) continue;
+            // Task 133i: a room's light stays in its room (kke::Light::insideClip): without shadows it
+            // would light the shop next door and the flats above through the walls.
+            if (m.clipHalfYaw.x > 0.0) {
+                vec3 d = fragPosWorld - m.clipCentreRange.xyz;
+                float c = cos(m.clipHalfYaw.w), s = sin(m.clipHalfYaw.w);
+                vec3 local = abs(vec3(d.x * c - d.z * s, d.y, d.x * s + d.z * c));
+                if (any(greaterThan(local, m.clipHalfYaw.xyz))) continue;
+            }
+            float r2 = m.clipCentreRange.w * m.clipCentreRange.w;
             float t2 = d2 / r2;
             float w = 1.0 - t2 * t2; // kke::Light::falloffAt: (1 - (d / range)^4)^2
             // Negative intensity: the lamp also thins out with the square of the distance (kke::lampFalloff,

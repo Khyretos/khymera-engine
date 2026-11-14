@@ -547,6 +547,41 @@ TEST(LifeSim, TheCrowdDemosTownComesToLife) {
     EXPECT_EQ(posts, 2); // the hot dog vendor and the busker
 }
 
+// Task 133i: two shop clerks stood inside each other. Through the demo town's day, at the hours its shops
+// and cafes are busiest, no two people drawn indoors stand closer than kMinApart (indoors nobody's
+// avoidance moves them: their places alone keep them apart, LivingTown.NobodyIndoorsStandsInsideAnother).
+TEST(LifeSim, NoTwoPeopleIndoorsOverlap) {
+    constexpr float kMinApart = 0.5f;
+    DemoTown d(3000, 8.0f, 30.0f);
+    kke::TaskPool pool(4);
+    int looked = 0;
+    for (float hour : { 10.0f, 15.05f, 21.0f }) {
+        while (d.life.hour() < hour) d.tick(&pool);
+        std::vector<glm::vec3> in;
+        for (size_t i = 0; i < d.town.size(); ++i) {
+            const kke::CrowdTown::Walker& w = d.town.walkers()[i];
+            if (d.town.hidden(i) || w.state != kke::CrowdTown::AtSpot || w.spot < 0) continue;
+            if (!d.town.spots()[static_cast<size_t>(w.spot)].inside) continue;
+            in.push_back(w.pos);
+        }
+        std::sort(in.begin(), in.end(), [](const glm::vec3& a, const glm::vec3& b) { return a.x < b.x; });
+        int close = 0;
+        float closest = 1e9f;
+        for (size_t a = 0; a < in.size(); ++a)
+            for (size_t b = a + 1; b < in.size() && in[b].x - in[a].x < kMinApart; ++b) {
+                const glm::vec3 dd = in[b] - in[a];
+                if (std::fabs(dd.y) > 1.0f) continue;
+                const float apart = std::sqrt(dd.x * dd.x + dd.z * dd.z);
+                closest = std::min(closest, apart);
+                close += apart < kMinApart;
+            }
+        std::printf("[ indoors %05.2f ] %zu people at their places, the closest two %.2f m apart\n", static_cast<double>(hour), in.size(), static_cast<double>(closest));
+        EXPECT_EQ(close, 0) << "at " << hour;
+        looked += static_cast<int>(in.size());
+    }
+    EXPECT_GT(looked, 300);
+}
+
 // A whole weekday of the demo's town, an hour a row: who is doing what, and
 // what the town's tick costs. Run by hand (it takes a while):
 //   KKE_LIFE_DAY_CSV=day.csv kke_tests --gtest_also_run_disabled_tests --gtest_filter=*ADayInTheDemoTown*

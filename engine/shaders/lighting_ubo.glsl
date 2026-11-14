@@ -141,6 +141,11 @@ layout(std430, set = 0, binding = 26) readonly buffer GroundMistMap { vec2 mistC
 struct ManyLight {
     vec4 positionRange;  // xyz = world position, w = reach (m)
     vec4 colorIntensity; // rgb = colour, a = intensity; negative: times 1 / (1 + d^2) too (kke::Light::inverseSquare)
+    // Task 133i (kke::ClusterLightPass::GpuLight): xyz = the middle of the room it stays in, w = its range
+    // (the fade's window; positionRange.w can be shorter, to the room's far corner); xyz = half the
+    // room's size (x 0: no room, it lights everything in reach), w = the room's turn about +y (radians).
+    vec4 clipCentreRange;
+    vec4 clipHalfYaw;
 };
 // Not on the GL tier (KKE_GL_TIER: OpenGL ES 3 / WebGL2 have no storage buffers;
 // docs/plans/rhi.md): there the 16 key lights light everything and decals are off.
