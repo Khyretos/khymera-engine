@@ -3,7 +3,7 @@ id: effects/mist-moves-heavy-not-like-water
 title: Mist moves heavy, like air pushed by wind, not like water
 area: effects
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [96d]
 tags: [mist, density, heaviness, liquid, damping, gust]
@@ -42,3 +42,8 @@ Gust burst over 0.3 s, mass 1+0.1h, slump wave force 1/(1+3h), bank creep 0.03+0
 h0: fastest 6.74 m/s at 0.02 s, bank half-life 0.97 s. h1: 3.65 m/s at 0.32 s, half-life 1.87 s, no
 back-flow, 75% of the mist moved. A first try with mass 1+0.3h and drag 1+0.35h lost too much reaction
 (56% moved): keep mass and drag small, the slowness comes from the burst.
+
+## Soucouyant result (2026-11-14)
+
+Merged at 197ceecf with heaviness 1 as the default; GPU cost stays at
+0.26 ms. Waiting for Kees's look.

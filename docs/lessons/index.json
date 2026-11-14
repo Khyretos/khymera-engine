@@ -1951,7 +1951,7 @@
    "title": "Mist moves heavy, like air pushed by wind, not like water",
    "area": "effects",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "96d"
@@ -1995,7 +1995,7 @@
     "effects/mist-reacts-to-actions-and-wind"
    ],
    "path": "effects/mist-moves-heavy-not-like-water.md",
-   "words": 109
+   "words": 132
   },
   {
    "id": "effects/mist-reacts-to-actions-and-wind",
@@ -4479,7 +4479,7 @@
    "title": "Check a data format against every tool that will read it",
    "area": "testing",
    "kind": "method",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "155"
@@ -5003,7 +5003,7 @@
    "title": "Place pieces by the part that matters, measured on the vertices",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "133h"
@@ -5046,7 +5046,7 @@
     "feel/no-clipping"
    ],
    "path": "world/place-by-the-part-that-matters.md",
-   "words": 74
+   "words": 130
   },
   {
    "id": "world/terrain-holes-and-control-maps",

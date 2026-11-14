@@ -3,7 +3,7 @@ id: testing/check-a-format-with-every-reader
 title: Check a data format against every tool that will read it
 area: testing
 kind: method
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [155]
 tags: [yaml, front matter, lessons, parsers, data files]

@@ -3,7 +3,7 @@ id: world/place-by-the-part-that-matters
 title: Place pieces by the part that matters, measured on the vertices
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [133h]
 tags: [dungeon, floor, tiles, torch, placement, bounding box, clipping]
@@ -32,3 +32,10 @@ The cloud test with an L-shaped "torch" put the box middle 13 cm off the stick. 
 matters (the walking face, the torch head), measured on the vertices, not by the box. And when a cost goes
 up in every mode, check what else was merged between the two runs before blaming the demo (here: the 96b
 mist +1.02 ms and the 133f cluster default +0.3 ms).
+
+## Soucouyant result (2026-11-14)
+
+Merged at 2cc39205: the darkness goal is met and the wall torch flames sit
+on the torch heads. GPU 3.02 ms in the dungeon (the mist accounts for the
+rise over round 2). Still open: the held torch's flame leaves a puff trail
+while running, and TorchStick_01 shows nothing in the hand.
