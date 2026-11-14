@@ -147,6 +147,14 @@ private:
     glm::vec3 m_prevHand[2]{};               // last frame's clip wrists (world), for gripEdge
     bool m_prevHandOk[2] = { false, false };
     float m_handSpeed[2] = { 0.0f, 0.0f };   // m/s along the edge
+    float m_moveW[2] = { 0.0f, 0.0f };       // 0..1: the hand is moving on to the next hold (gripEdge)
+    // A holding hand's target, eased (gripEdge, task 121b).
+    static constexpr float kGripFollow = 30.0f; // 1/s
+    static constexpr float kGripCatch = 10.0f;  // 1/s, as a hold starts
+    float m_gripAge[2] = { 0.0f, 0.0f };        // s since each hold started
+    glm::vec3 m_gripPos[2]{};
+    glm::quat m_gripRot[2]{ glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) };
+    bool m_gripHave[2] = { false, false }, m_gripRotHave[2] = { false, false };
     float m_dt = 0.0f;
     int m_finger[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } }; // middle_01, index_01, pinky_01 per hand
     int m_fingerTip[2] = { -1, -1 };          // middle_03 per hand
@@ -179,6 +187,8 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)
+    bool m_haveDrawnY = false;
     bool m_haveFeet = false;
     void logStats(const char* when) const;
     // How far the hands and forearms are inside the block hung from (m, 0 = clear), for Stats.

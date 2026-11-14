@@ -180,6 +180,14 @@ public:
         // ... and it looks for the step where it is going this many seconds
         // ahead (its motion over the body), so it starts to rise in time. 0 = off.
         float lookAhead = 0.3f;
+        // A foot in the air over higher ground clears it by its swing height
+        // or this (m), the smaller; it isn't lifted by its whole swing on top
+        // (task 121b: the trailing foot walking down stairs). < 0 = off.
+        float swingClearance = 0.06f;
+        // ... and it never comes closer to its hip than this share of the
+        // leg's length (folded flat, the knee's side is a guess and flipped
+        // 50-100 degrees from one frame to the next). 0 = off.
+        float minReach = 0.5f;
     };
 
     FootPlacer() = default;

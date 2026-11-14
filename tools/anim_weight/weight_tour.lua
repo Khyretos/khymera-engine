@@ -29,7 +29,9 @@ local scenes = {
       { 0.0, nil }, { 0.8, Vec(0, 0, -1), true }, { 5.0, nil }, { 5.8, Vec(0, 0, 1), true }, { 9.5, nil }, { 10.5, false } } },
   { start = Vec(-6, 2.2, -6.0), cam = Vec(-1.0, 1.6, -1.0), look = Vec(-6, 1.0, -4.0), steps = {
       { 0.0, nil }, { 0.8, Vec(0, 0, 1) }, { 2.0, nil }, { 4.0, false } } },
-  { start = Vec(12, 1.15, -7.5), cam = Vec(15.2, 3.05, -7.9), look = Vec(12, 2.85, -7.9), steps = {
+  -- (Task 121b: the camera stands out from the wall, not on its plane, so
+  -- the block's end doesn't hide him; it looks along the edge at the hands.)
+  { start = Vec(12, 1.15, -7.5), cam = Vec(15.4, 3.25, -6.2), look = Vec(12.2, 2.55, -8.0), steps = {
       { 0.0, Vec(0, 0, -1) }, { 0.35, nil }, { 2.5, Vec(1, 0, 0) }, { 3.7, nil }, { 4.4, Vec(-1, 0, 0) }, { 5.9, nil }, { 7.0, false } } },
 }
 
