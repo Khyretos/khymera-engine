@@ -180,7 +180,7 @@ bool LearnedPolicy::fromJson(const nlohmann::json& j, std::string* error) {
     try {
         if (!j.is_object() || j.value("format", std::string()) != "kke.ai.policy") return fail("not a kke.ai.policy");
         LearnedPolicy p;
-        p.setup(j.at("features").get<std::vector<std::string>>(), j.at("actions").get<std::vector<std::string>>(), j.value("hidden", 8));
+        p.setup(j.at("features").get<std::vector<std::string>>(), j.at("actions").get<std::vector<std::string>>(), datafile::number<int>(j, "hidden", 8));
         if (j.contains("examples")) {
             for (const nlohmann::json& e : j.at("examples")) {
                 const std::string action = e.at("action").get<std::string>();

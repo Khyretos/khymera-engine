@@ -24,7 +24,7 @@ namespace {
 
 glm::vec3 vec3(const nlohmann::json& j, const glm::vec3& fallback) {
     if (!j.is_array() || j.size() != 3) return fallback;
-    return glm::vec3(j[0].get<float>(), j[1].get<float>(), j[2].get<float>());
+    return glm::vec3(datafile::as<float>(j[0]), datafile::as<float>(j[1]), datafile::as<float>(j[2]));
 }
 
 // A float as the shortest decimal that reads back as the same float:
@@ -45,16 +45,30 @@ bool knownBreakable(const std::string& b) {
     return false;
 }
 
+SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName); // below
+
 } // namespace
 
 SceneFile SceneFile::parse(const std::string& text, const std::string& sourceName) {
     std::string why;
     nlohmann::json j;
     if (!datafile::parseAny(text, j, &why)) throw std::runtime_error(sourceName + ": not valid JSON or YAML: " + why);
+    // Numbers in any spelling (YAML keeps "0.900000" as text); a bad one is
+    // "scene.yml:12: /objects/3/yaw: 'left' is not a number" (task 160).
+    try {
+        return parseScene(j, sourceName);
+    } catch (const datafile::BadValue& bad) {
+        throw std::runtime_error(datafile::describe(bad, j, sourceName, text));
+    }
+}
+
+namespace {
+
+SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
     if (!j.is_object()) throw std::runtime_error(sourceName + ": should be an object with \"format\": \"kke.scene\"");
     if (j.value("format", std::string()) != "kke.scene")
         throw std::runtime_error(sourceName + ": \"format\" must be \"kke.scene\"");
-    if (j.value("version", 0) != 1)
+    if (datafile::number<int>(j, "version", 0) != 1)
         throw std::runtime_error(sourceName + ": unsupported \"version\" (this engine reads 1)");
     SceneFile s;
     s.name = j.value("name", std::string());
@@ -62,9 +76,9 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
     if (j.contains("packs")) s.packs = j["packs"].get<std::vector<std::string>>();
     if (j.contains("spawn")) {
         s.spawn = vec3(j["spawn"].value("position", nlohmann::json()), glm::vec3(0.0f));
-        s.spawnYaw = j["spawn"].value("yaw", 0.0f);
+        s.spawnYaw = datafile::number<float>(j["spawn"], "yaw", 0.0f);
     }
-    s.worldSeed = j.value("worldSeed", 0u);
+    s.worldSeed = datafile::number<uint32_t>(j, "worldSeed", 0u);
     if (j.contains("mood")) {
         if (!j["mood"].is_string()) throw std::runtime_error(sourceName + ": \"mood\" must be a mood's name, e.g. \"golden_hour\"");
         s.mood = j["mood"].get<std::string>();
@@ -76,7 +90,7 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
         if (glm::dot(s.sunDirection, s.sunDirection) < 1e-8f) throw std::runtime_error(sourceName + ": \"sun\" direction is zero");
         s.sunDirection = glm::normalize(s.sunDirection);
         s.sunColor = vec3(sun.value("color", nlohmann::json()), s.sunColor);
-        s.sunIntensity = sun.value("intensity", s.sunIntensity);
+        s.sunIntensity = datafile::number<float>(sun, "intensity", s.sunIntensity);
     }
     if (j.contains("ambient")) {
         s.hasAmbient = true;
@@ -88,13 +102,13 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
             SceneLight light;
             light.position = vec3(l.value("position", nlohmann::json()), light.position);
             light.color = vec3(l.value("color", nlohmann::json()), light.color);
-            light.intensity = l.value("intensity", light.intensity);
+            light.intensity = datafile::number<float>(l, "intensity", light.intensity);
             s.lights.push_back(light);
         }
     }
     if (j.contains("ground")) {
         const nlohmann::json& g = j["ground"];
-        if (g.contains("size")) s.groundSize = glm::vec2(g["size"][0].get<float>(), g["size"][1].get<float>());
+        if (g.contains("size")) s.groundSize = glm::vec2(datafile::as<float>(g["size"].at(0)), datafile::as<float>(g["size"].at(1)));
         s.groundColor = vec3(g.value("color", nlohmann::json()), s.groundColor);
     }
     if (j.contains("graph")) s.graph = NodeGraph::fromJson(j["graph"].dump(), sourceName + ": graph");
@@ -111,8 +125,8 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
         so.asset = o.value("asset", std::string());
         if (so.asset.empty()) throw std::runtime_error(where + " has no \"asset\"");
         so.position = vec3(o.value("position", nlohmann::json()), glm::vec3(0.0f));
-        so.yaw = o.value("yaw", 0.0f);
-        if (o.contains("scale")) so.scale = o["scale"].is_number() ? glm::vec3(o["scale"].get<float>()) : vec3(o["scale"], glm::vec3(1.0f));
+        so.yaw = datafile::number<float>(o, "yaw", 0.0f);
+        if (o.contains("scale")) so.scale = o["scale"].is_array() ? vec3(o["scale"], glm::vec3(1.0f)) : glm::vec3(datafile::as<float>(o["scale"]));
         const std::string c = o.value("collision", std::string("mesh"));
         if (c == "mesh") so.collision = SceneObject::Collision::Mesh;
         else if (c == "box") so.collision = SceneObject::Collision::Box;
@@ -121,8 +135,8 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
         so.pivot = o.value("pivot", false);
         if (o.contains("grid")) {
             const nlohmann::json& g = o["grid"];
-            if (g.contains("count")) so.gridCount = glm::ivec2(g["count"][0].get<int>(), g["count"][1].get<int>());
-            if (g.contains("step")) so.gridStep = glm::vec2(g["step"][0].get<float>(), g["step"][1].get<float>());
+            if (g.contains("count")) so.gridCount = glm::ivec2(datafile::as<int>(g["count"].at(0)), datafile::as<int>(g["count"].at(1)));
+            if (g.contains("step")) so.gridStep = glm::vec2(datafile::as<float>(g["step"].at(0)), datafile::as<float>(g["step"].at(1)));
             if (so.gridCount.x < 1 || so.gridCount.y < 1 || so.gridCount.x * so.gridCount.y > 10000)
                 throw std::runtime_error(where + ": grid count must be 1..10000 cells");
         }
@@ -131,7 +145,7 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
         so.breakable = o.value("breakable", std::string());
         if (!so.breakable.empty() && !knownBreakable(so.breakable))
             throw std::runtime_error(where + ": \"breakable\" is wood, stone, glass, ceramic or metal, not \"" + so.breakable + "\"");
-        so.fractureSeed = o.value("fractureSeed", 0u);
+        so.fractureSeed = datafile::number<uint32_t>(o, "fractureSeed", 0u);
         if (o.contains("graph")) so.graph = NodeGraph::fromJson(o["graph"].dump(), where + ".graph");
         so.script = datafile::text(o, "script");
         if (so.script.find("..") != std::string::npos || (!so.script.empty() && (so.script[0] == '/' || so.script[0] == '\\')))
@@ -140,6 +154,8 @@ SceneFile SceneFile::parse(const std::string& text, const std::string& sourceNam
     }
     return s;
 }
+
+} // namespace
 
 std::string SceneFile::toJson() const {
     // Key order as a person would write it (ordered_json keeps insertion

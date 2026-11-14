@@ -54,7 +54,7 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
 
         auto parseTier = [](const nlohmann::json& tier) {
             GameManifest::HardwareRequirements result;
-            result.vramMb = tier.value("vram_mb", 0);
+            result.vramMb = datafile::number<int>(tier, "vram_mb", 0); // any spelling; a bad one throws (BadValue, a runtime_error)
             result.vulkanApiVersion = datafile::text(tier, "vulkan_api_version");
             if (tier.contains("required_device_features") && tier["required_device_features"].is_array()) {
                 for (const auto& feature : tier["required_device_features"]) {

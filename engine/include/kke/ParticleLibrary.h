@@ -214,7 +214,10 @@ public:
 
 private:
     void applyEditsTo(const std::vector<std::string>& names); // the saved edits, to these effects (all when empty)
-    static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error);
+    // With `file` and `text` (what was read), errors start "file:line: ".
+    static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error,
+                             const std::filesystem::path& file = {}, const std::string& text = {});
+    void commit(std::map<std::string, Effect>& parsed); // adds what parseEffects read
     // `ribbon`: the stream id its particles join into (0: none).
     // `carrier`: the emitter whose move()s carry the layer's particles (0: none; Layer::follow).
     void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0, uint32_t carrier = 0);

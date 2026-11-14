@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <fstream>
 #include <locale>
 #include <mutex>
@@ -33,6 +34,21 @@ std::string lower(std::string s) {
 
 constexpr const char* kExtensions[] = { ".json", ".yml", ".yaml" };
 
+// The whole of `s` as a finite double, in the C locale.
+bool readDouble(const std::string& s, double& d) {
+#if defined(__cpp_lib_to_chars) && !defined(KKE_TEST_NO_FLOAT_FROM_CHARS)
+    const auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), d);
+    return ec == std::errc() && end == s.data() + s.size() && std::isfinite(d);
+#else
+    // Android's libc++ (up to NDK r28) has no floating-point from_chars:
+    // a classic-locale stream instead, as in TiledMap.cpp and NodeGraph.cpp.
+    std::istringstream in(s);
+    in.imbue(std::locale::classic());
+    in >> d;
+    return !in.fail() && in.peek() == std::char_traits<char>::eof() && std::isfinite(d);
+#endif
+}
+
 // A plain (unquoted) YAML scalar as YAML 1.2's core schema reads it. A
 // number only when it survives the round trip, so "1.10" and "007" stay text.
 json plainScalar(const std::string& s) {
@@ -53,18 +69,7 @@ json plainScalar(const std::string& s) {
     }
     if (std::regex_match(s, real)) {
         double d = 0.0;
-#if defined(__cpp_lib_to_chars) && !defined(KKE_TEST_NO_FLOAT_FROM_CHARS)
-        const auto [end, ec] = std::from_chars(first, last, d);
-        const bool read = ec == std::errc() && end == last;
-#else
-        // Android's libc++ (up to NDK r28) has no floating-point from_chars:
-        // a classic-locale stream instead, as in TiledMap.cpp and NodeGraph.cpp.
-        std::istringstream in(s);
-        in.imbue(std::locale::classic());
-        in >> d;
-        const bool read = !in.fail() && in.peek() == std::char_traits<char>::eof();
-#endif
-        if (read) {
+        if (readDouble(s, d)) {
             const json v = d;
             if (v.dump() == s) return v;
         }
@@ -318,6 +323,165 @@ std::string text(const json& object, const char* key, const std::string& fallbac
     const json& v = object[key];
     if (v.is_number()) return v.dump();
     return v.get<std::string>(); // throws json::type_error for anything else, as value() would
+}
+
+// ---- Numbers
+
+std::optional<double> numberOf(const json& v) {
+    if (v.is_number()) return v.get<double>();
+    if (!v.is_string()) return std::nullopt;
+    const std::string& raw = v.get_ref<const std::string&>();
+    // yaml-cpp trims plain scalars; a quoted " 2 " in JSON is still 2.
+    const size_t b = raw.find_first_not_of(" \t\r\n");
+    if (b == std::string::npos) return std::nullopt;
+    std::string s = raw.substr(b, raw.find_last_not_of(" \t\r\n") - b + 1);
+    bool negative = false;
+    std::string body = s;
+    if (body[0] == '+' || body[0] == '-') {
+        negative = body[0] == '-';
+        body.erase(0, 1);
+    }
+    // YAML 1.2 core: 0x1F and 0o17 (no sign there, but a sign is harmless).
+    if (body.size() > 2 && body[0] == '0' && (body[1] == 'x' || body[1] == 'o')) {
+        const int base = body[1] == 'x' ? 16 : 8;
+        unsigned long long u = 0;
+        const char* first = body.data() + 2;
+        const char* last = body.data() + body.size();
+        const auto [end, ec] = std::from_chars(first, last, u, base);
+        if (ec != std::errc() || end != last) return std::nullopt;
+        const double d = static_cast<double>(u);
+        return negative ? -d : d;
+    }
+    static const std::regex real("(\\.[0-9]+|[0-9]+(\\.[0-9]*)?)([eE][-+]?[0-9]+)?");
+    if (!std::regex_match(body, real)) return std::nullopt; // also refuses .inf, .nan, 1,5
+    double d = 0.0;
+    if (!readDouble(body, d)) return std::nullopt; // too big for a double
+    return negative ? -d : d;
+}
+
+bool isNumber(const json& v) { return numberOf(v).has_value(); }
+
+double numberAs(const json& v, bool whole, double lo, double hi) {
+    const std::optional<double> d = numberOf(v);
+    const std::string shown = v.is_string() ? "'" + v.get<std::string>() + "'" : v.dump();
+    if (!d) {
+        const char* what = v.is_string() ? "is not a number" : v.is_boolean() ? "is true/false, not a number" : v.is_null() ? "is empty, not a number" : "is not a number";
+        throw BadValue(&v, shown + " " + what + (v.is_array() || v.is_object() ? " (a list or map where one number goes)" : ""));
+    }
+    if (whole && *d != std::floor(*d)) throw BadValue(&v, shown + " must be a whole number");
+    if (*d < lo || *d > hi) throw BadValue(&v, shown + " is out of range");
+    return *d;
+}
+
+namespace {
+
+// Depth first, by address: `node` came from the reader walking `root`.
+// `tokens` is filled leaf first.
+bool findPath(const json& at, const json* node, std::vector<std::string>& tokens) {
+    if (&at == node) return true;
+    if (at.is_object()) {
+        for (auto it = at.begin(); it != at.end(); ++it)
+            if (findPath(it.value(), node, tokens)) {
+                tokens.push_back(it.key());
+                return true;
+            }
+    } else if (at.is_array()) {
+        for (size_t i = 0; i < at.size(); ++i)
+            if (findPath(at[i], node, tokens)) {
+                tokens.push_back(std::to_string(i));
+                return true;
+            }
+    }
+    return false;
+}
+
+std::string escapeToken(const std::string& t) {
+    std::string out;
+    for (char c : t) {
+        if (c == '~') out += "~0";
+        else if (c == '/') out += "~1";
+        else out += c;
+    }
+    return out;
+}
+
+// JSON with // and /* */ comments, as YAML (JSON is YAML 1.2 flow style):
+// comments become spaces so the lines stay where they were.
+std::string withoutComments(const std::string& text) {
+    std::string out = text;
+    bool inString = false;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const char c = out[i];
+        if (inString) {
+            if (c == '\\') ++i;
+            else if (c == '"') inString = false;
+        } else if (c == '"') {
+            inString = true;
+        } else if (c == '/' && i + 1 < out.size() && out[i + 1] == '/') {
+            for (; i < out.size() && out[i] != '\n'; ++i) out[i] = ' ';
+        } else if (c == '/' && i + 1 < out.size() && out[i + 1] == '*') {
+            const size_t end = out.find("*/", i + 2);
+            const size_t stop = end == std::string::npos ? out.size() : end + 2;
+            for (; i < stop; ++i)
+                if (out[i] != '\n') out[i] = ' ';
+            --i;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+std::string pathOf(const json& root, const json* node) {
+    std::vector<std::string> tokens;
+    if (!node || !findPath(root, node, tokens)) return {};
+    std::string path;
+    for (auto it = tokens.rbegin(); it != tokens.rend(); ++it) path += "/" + escapeToken(*it);
+    return path.empty() ? "/" : path;
+}
+
+int lineOf(const std::string& text, const std::string& pointer) {
+    try {
+        YAML::Node at = YAML::Load(startsLikeJson(text) ? withoutComments(text) : text);
+        size_t pos = pointer.empty() || pointer == "/" ? std::string::npos : 1;
+        while (pos != std::string::npos) {
+            const size_t next = pointer.find('/', pos);
+            std::string token = pointer.substr(pos, next == std::string::npos ? std::string::npos : next - pos);
+            for (size_t i = 0; (i = token.find('~', i)) != std::string::npos; ++i) token.replace(i, 2, token[i + 1] == '1' ? "/" : "~");
+            pos = next == std::string::npos ? std::string::npos : next + 1;
+            const YAML::Node here = at;
+            bool found = false;
+            if (here.IsMap()) {
+                for (const auto& kv : here)
+                    if (kv.first.IsScalar() && kv.first.Scalar() == token) { // the last one, as the data keeps
+                        at.reset(kv.second);
+                        found = true;
+                    }
+            } else if (here.IsSequence()) {
+                size_t index = 0;
+                const auto [end, ec] = std::from_chars(token.data(), token.data() + token.size(), index);
+                if (ec != std::errc() || end != token.data() + token.size() || index >= here.size()) return 0;
+                at.reset(here[index]);
+                found = true;
+            }
+            if (!found) return 0;
+        }
+        return at.Mark().line >= 0 ? at.Mark().line + 1 : 0;
+    } catch (const std::exception&) {
+        return 0;
+    }
+}
+
+std::string describe(const BadValue& bad, const json& root, const fs::path& file, const std::string& text) {
+    const std::string path = pathOf(root, bad.node);
+    std::string read;
+    if (text.empty() && !file.empty() && !path.empty()) readWhole(file, read); // only on the error path
+    const int line = path.empty() ? 0 : lineOf(text.empty() ? read : text, path);
+    std::string out;
+    if (!file.empty()) out = file.string() + (line > 0 ? ":" + std::to_string(line) : std::string()) + ": ";
+    else if (line > 0) out = "line " + std::to_string(line) + ": ";
+    if (!path.empty()) out += path + ": ";
+    return out + bad.what();
 }
 
 // ---- By path

@@ -723,7 +723,7 @@ bool InputModule::load() {
             // Actions the file doesn't mention yet (added by an update) keep their defaults.
             for (const ActionDef& a : m_maps[p]->actions())
                 if (m_maps[p]->bindingsFor(a.id).empty()) m_maps[p]->restoreDefaults(a.id);
-            if (j.value("version", 1) < 2) migratePing(*m_maps[p]);
+            if (datafile::numberOf(j.value("version", nlohmann::json(1))).value_or(1.0) < 2.0) migratePing(*m_maps[p]);
         }
         if (const auto t = j.find("touch"); t != j.end() && t->is_object()) {
             m_touchSaved = t->dump();

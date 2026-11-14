@@ -83,7 +83,7 @@ PlayBlock blockFromJson(const nlohmann::json& o) {
             if (a.is_string() && !a.get<std::string>().empty()) b.assets.push_back(a.get<std::string>());
     if (b.assets.empty()) fail("needs \"assets\": the models that can stand for it");
     b.randomAsset = o.value("random", false);
-    b.scale = o.value("scale", 1.0f);
+    b.scale = datafile::number<float>(o, "scale", 1.0f); // any spelling; a bad one throws BadValue
     if (!(b.scale > 0.0f) || !std::isfinite(b.scale)) fail("scale must be more than 0");
     b.species = datafile::text(o, "species");
     b.fixed = o.value("fixed", false);
@@ -118,6 +118,9 @@ bool playBlocksFromText(const std::string& text, std::vector<PlayBlock>& out, st
             if (!ids.insert(b.id).second) throw std::runtime_error("two blocks are called \"" + b.id + "\"");
         out = std::move(blocks);
         return true;
+    } catch (const datafile::BadValue& bad) {
+        if (error) *error = datafile::describe(bad, j, "", text); // names the path ("/blocks/2/scale")
+        return false;
     } catch (const std::exception& e) {
         if (error) *error = e.what();
         return false;

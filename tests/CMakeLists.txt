@@ -276,6 +276,7 @@ add_executable(kke_tests
     test_fair_play.cpp
     test_content_packs.cpp
     test_data_file.cpp
+    test_data_numbers.cpp
     test_femfx_scene.cpp
 )
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main)

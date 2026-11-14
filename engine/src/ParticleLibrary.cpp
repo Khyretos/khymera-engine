@@ -242,25 +242,23 @@ ParticleEffects::Kind kindOf(const std::string& s, bool& ok) {
     return ParticleEffects::Kind::Smoke;
 }
 
-ParticleLibrary::Range rangeOf(const nlohmann::json& j, ParticleLibrary::Range fallback) {
-    if (j.is_number()) return { j.get<float>(), j.get<float>() };
-    if (j.is_array() && j.size() == 2 && j[0].is_number() && j[1].is_number()) return { j[0].get<float>(), j[1].get<float>() };
-    return fallback;
+// Numbers go through datafile::as/number: YAML hands "0.900000", "9e-1" and
+// "-.5" over as text (kke/DataFile.h), and a bad value is an error with its
+// file and line (datafile::BadValue), never a silent 0 (task 160).
+ParticleLibrary::Range rangeOf(const nlohmann::json& j) {
+    if (j.is_array() && j.size() == 2) return { datafile::as<float>(j[0]), datafile::as<float>(j[1]) };
+    if (j.is_array()) throw datafile::BadValue(&j, "must be one number or [min, max]");
+    const float v = datafile::as<float>(j);
+    return { v, v };
 }
 
 bool vec3Of(const nlohmann::json& j, glm::vec3& out) {
     if (!j.is_array() || j.size() != 3) return false;
-    for (int i = 0; i < 3; ++i) {
-        if (!j[static_cast<size_t>(i)].is_number()) return false;
-        out[i] = j[static_cast<size_t>(i)].get<float>();
-    }
+    for (int i = 0; i < 3; ++i) out[i] = datafile::as<float>(j[static_cast<size_t>(i)]);
     return true;
 }
 
-float number(const nlohmann::json& layer, const char* key, float fallback) {
-    auto it = layer.find(key);
-    return it != layer.end() && it->is_number() ? it->get<float>() : fallback;
-}
+float number(const nlohmann::json& layer, const char* key, float fallback) { return datafile::number<float>(layer, key, fallback); }
 
 bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string& error) {
     if (!j.is_object()) {
@@ -281,7 +279,7 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
     }
     l.duration = number(j, "duration", 0.0f);
     l.delay = number(j, "delay", 0.0f);
-    if (j.contains("speed")) l.speed = rangeOf(j["speed"], l.speed);
+    if (j.contains("speed")) l.speed = rangeOf(j["speed"]);
     l.spread = number(j, "spread", l.spread);
     l.up = j.value("up", false);
     l.inherit = number(j, "inherit", 0.0f);
@@ -319,14 +317,14 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         return false;
     }
     l.brightness = number(j, "brightness", 0.0f);
-    if (j.contains("radius")) l.radius = rangeOf(j["radius"], l.radius);
+    if (j.contains("radius")) l.radius = rangeOf(j["radius"]);
     l.growth = number(j, "growth", 0.0f);
     l.opacity = number(j, "opacity", 1.0f);
-    if (j.contains("life")) l.life = rangeOf(j["life"], l.life);
+    if (j.contains("life")) l.life = rangeOf(j["life"]);
     l.drag = number(j, "drag", l.drag);
     l.rise = number(j, "rise", 0.0f);
-    if (j.contains("spin")) l.spin = rangeOf(j["spin"], l.spin);
-    if (j.contains("flip")) l.flip = rangeOf(j["flip"], l.flip);
+    if (j.contains("spin")) l.spin = rangeOf(j["spin"]);
+    if (j.contains("flip")) l.flip = rangeOf(j["flip"]);
     l.flutter = number(j, "flutter", 0.0f);
     l.stretch = number(j, "stretch", l.stretch);
     l.thickness = number(j, "thickness", l.thickness);
@@ -344,10 +342,7 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         if (!j.contains(key)) return true;
         const nlohmann::json& a = j[key];
         if (!a.is_array() || a.empty() || a.size() > 16) return false;
-        for (const nlohmann::json& v : a) {
-            if (!v.is_number()) return false;
-            out.push_back(v.get<float>());
-        }
+        for (const nlohmann::json& v : a) out.push_back(datafile::as<float>(v));
         return true;
     };
     if (!keys("sizeOverLife", l.sizeOverLife)) {
@@ -549,39 +544,64 @@ ParticleLibrary::Effect* ParticleLibrary::editEffect(const std::string& name) {
 }
 
 bool ParticleLibrary::load(const std::filesystem::path& file, std::string* error) {
+    std::string text;
+    std::filesystem::path used;
+    bool there = false;
+    if (!datafile::readText(file, text, &there, &used)) {
+        if (error) *error = there ? "can't read " + used.string() : "no " + file.string();
+        return false;
+    }
     nlohmann::json data;
     std::string e;
-    if (!datafile::loadPath(file, data, &e)) {
-        if (error) *error = e;
+    if (!datafile::parseAny(text, data, &e)) {
+        if (error) *error = used.string() + ": " + e;
         return false;
     }
-    if (!add(data, &e)) {
-        if (error) *error = file.string() + ": " + e;
+    std::map<std::string, Effect> parsed;
+    if (!parseEffects(data, parsed, &e, used, text)) {
+        if (error) *error = e; // already starts with file:line
         return false;
     }
+    commit(parsed);
     return true;
 }
 
-bool ParticleLibrary::parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error) {
+bool ParticleLibrary::parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error,
+                                   const std::filesystem::path& file, const std::string& text) {
+    // "file:line: " for a value inside `effects`; "" when there's no file.
+    auto at = [&](const nlohmann::json* node) {
+        if (file.empty()) return std::string();
+        const int line = text.empty() ? 0 : datafile::lineOf(text, datafile::pathOf(effects, node));
+        return file.string() + (line > 0 ? ":" + std::to_string(line) : std::string()) + ": ";
+    };
     if (!effects.is_object()) {
-        if (error) *error = "expected a map of effect name -> effect";
+        if (error) *error = at(nullptr) + "expected a map of effect name -> effect";
         return false;
     }
     for (auto it = effects.begin(); it != effects.end(); ++it) {
         const nlohmann::json& j = it.value();
         Effect e;
         std::string why;
+        const nlohmann::json* where = &j;
         const nlohmann::json* layers = j.is_object() && j.contains("layers") ? &j["layers"] : nullptr;
         if (!layers || !layers->is_array() || layers->empty()) why = "needs a list of layers";
-        if (j.is_object()) e.description = j.value("description", std::string());
-        if (why.empty() && layers)
-            for (const nlohmann::json& lj : *layers) {
-                Layer l;
-                if (!parseLayer(lj, l, why)) break;
-                e.layers.push_back(std::move(l));
-            }
+        try {
+            if (j.is_object()) e.description = j.value("description", std::string());
+            if (why.empty() && layers)
+                for (const nlohmann::json& lj : *layers) {
+                    Layer l;
+                    where = &lj;
+                    if (!parseLayer(lj, l, why)) break;
+                    e.layers.push_back(std::move(l));
+                }
+        } catch (const datafile::BadValue& bad) {
+            if (error) *error = datafile::describe(bad, effects, file, text); // the path names the effect
+            return false;
+        } catch (const nlohmann::json::exception& bad) { // "kind: 3", "up: 1": the wrong type for a word or a switch
+            why = std::string("a value of the wrong type: ") + bad.what();
+        }
         if (!why.empty()) {
-            if (error) *error = "effect '" + it.key() + "': " + why;
+            if (error) *error = at(where) + "effect '" + it.key() + "': " + why;
             return false;
         }
         out[it.key()] = std::move(e);
@@ -599,6 +619,11 @@ const char* ParticleLibrary::builtInYaml() { return kBuiltIn; }
 bool ParticleLibrary::add(const nlohmann::json& effects, std::string* error) {
     std::map<std::string, Effect> parsed;
     if (!parseEffects(effects, parsed, error)) return false; // all or nothing
+    commit(parsed);
+    return true;
+}
+
+void ParticleLibrary::commit(std::map<std::string, Effect>& parsed) {
     // Replacing one in use: emitters keep a pointer to the map's entry,
     // which stays; their per-layer counters are resized in update().
     for (auto& [name, e] : parsed) {
@@ -616,7 +641,6 @@ bool ParticleLibrary::add(const nlohmann::json& effects, std::string* error) {
     std::vector<std::string> names;
     for (const auto& [name, e] : parsed) names.push_back(name);
     applyEditsTo(names); // the editor's saved changes stay on an effect the game loads again
-    return true;
 }
 
 std::vector<std::string> ParticleLibrary::names() const {

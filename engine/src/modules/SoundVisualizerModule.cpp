@@ -62,14 +62,16 @@ bool SoundVisualizerModule::load() {
         return false;
     }
     try {
-        const auto& v = j.value("soundVisualizer", nlohmann::json::object());
+        static const nlohmann::json none = nlohmann::json::object();
+        const nlohmann::json& v = j.is_object() && j.contains("soundVisualizer") ? j["soundVisualizer"] : none; // a reference: bad values are found by address
+        // Numbers in any spelling (YAML keeps "0.900000" as text); a bad one is an error with file and line (task 160).
         settings.enabled = v.value("enabled", settings.enabled);
-        settings.ringScale = std::clamp(v.value("ringScale", settings.ringScale), 0.1f, 0.5f);
-        settings.markScale = std::clamp(v.value("markScale", settings.markScale), 0.25f, 4.0f);
-        settings.opacity = std::clamp(v.value("opacity", settings.opacity), 0.1f, 1.0f);
-        settings.minLoudness = std::clamp(v.value("minLoudness", settings.minLoudness), 0.0f, 1.0f);
+        settings.ringScale = std::clamp(datafile::number<float>(v, "ringScale", settings.ringScale), 0.1f, 0.5f);
+        settings.markScale = std::clamp(datafile::number<float>(v, "markScale", settings.markScale), 0.25f, 4.0f);
+        settings.opacity = std::clamp(datafile::number<float>(v, "opacity", settings.opacity), 0.1f, 1.0f);
+        settings.minLoudness = std::clamp(datafile::number<float>(v, "minLoudness", settings.minLoudness), 0.0f, 1.0f);
         settings.captions = v.value("captions", settings.captions);
-        settings.holdSeconds = std::clamp(v.value("holdSeconds", settings.holdSeconds), 0.1f, 3.0f);
+        settings.holdSeconds = std::clamp(datafile::number<float>(v, "holdSeconds", settings.holdSeconds), 0.1f, 3.0f);
         if (v.contains("categories")) {
             for (int c = 0; c < int(SoundCategory::Count); ++c) {
                 const char* n = soundCategoryName(SoundCategory(c));
@@ -77,10 +79,13 @@ bool SoundVisualizerModule::load() {
                 const auto& e = v["categories"][n];
                 settings.showCategory[c] = e.value("show", true);
                 if (e.contains("color") && e["color"].is_array() && e["color"].size() == 3)
-                    settings.color[c] = glm::vec3(e["color"][0].get<float>(), e["color"][1].get<float>(), e["color"][2].get<float>());
+                    settings.color[c] = glm::vec3(datafile::as<float>(e["color"][0]), datafile::as<float>(e["color"][1]), datafile::as<float>(e["color"][2]));
             }
         }
         return true;
+    } catch (const datafile::BadValue& bad) {
+        log::get(name())->warn("Ignoring {}", datafile::describe(bad, j, datafile::resolve(m_path)));
+        return false;
     } catch (const std::exception& e) {
         log::get(name())->warn("Ignoring {}: {}", m_path, e.what());
         return false;

@@ -4,7 +4,10 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <optional>
+#include <stdexcept>
+#include <type_traits>
 #include <string>
 #include <vector>
 
@@ -106,5 +109,58 @@ std::string forFile(const std::string& jsonText, const std::filesystem::path& ta
 // For folder listings: "forest.scene.yml" with kind ".scene" -> "forest"
 // (also .json, .yaml); "" when the name isn't a `kind` data file.
 std::string nameOf(const std::filesystem::path& file, const std::string& kind);
+
+// ---- Numbers. The YAML rule above keeps a plain scalar that wouldn't
+// survive as a number as text: 0.900000, 9e-1, -.5, +2, 0x1F all arrive as
+// strings (otherwise "1.10" would lose its spelling). So a reader that
+// wants a number must never test is_number() and fall back: that is how
+// `opacity: 0.900000` silently became 0 (task 160). Ask here instead.
+
+// `v` as a number: a JSON number, or text in any number spelling (decimals,
+// exponents, signs, .5, 5., 0x1F, 0o17). Nothing for anything else, and for
+// .inf, .nan and values too big for a double.
+std::optional<double> numberOf(const nlohmann::json& v);
+// numberOf(v) has a value.
+bool isNumber(const nlohmann::json& v);
+
+// A value a reader can't use. Thrown by the readers below; `node` points at
+// the bad value inside the parsed data, so whoever holds the whole file can
+// say where it is (describe()). Derives from runtime_error, so a reader's
+// catch (const std::exception&) still gets a clear message.
+class BadValue : public std::runtime_error {
+public:
+    BadValue(const nlohmann::json* node, const std::string& message) : std::runtime_error(message), node(node) {}
+    const nlohmann::json* node; // inside the data being read; may be null
+};
+
+// `v` as a T (float, double, int, uint32_t...). Throws BadValue when it isn't
+// a number, isn't whole for an integer T, or doesn't fit in T.
+double numberAs(const nlohmann::json& v, bool whole, double lo, double hi);
+template <class T> T as(const nlohmann::json& v) {
+    static_assert(std::is_arithmetic_v<T> && !std::is_same_v<T, bool>);
+    constexpr bool whole = std::is_integral_v<T>;
+    constexpr double lo = whole ? static_cast<double>(std::numeric_limits<T>::min()) : -std::numeric_limits<double>::max();
+    constexpr double hi = whole ? static_cast<double>(std::numeric_limits<T>::max()) : std::numeric_limits<double>::max();
+    return static_cast<T>(numberAs(v, whole, lo, hi));
+}
+// object[key] as a T: `fallback` when the key is missing or null, the number
+// in any spelling, or BadValue for anything else (never the fallback).
+template <class T> T number(const nlohmann::json& object, const char* key, T fallback) {
+    if (!object.is_object()) return fallback;
+    const auto it = object.find(key);
+    if (it == object.end() || it->is_null()) return fallback;
+    return as<T>(*it);
+}
+
+// Where `node` sits in `root`: "/effects/fire/layers/0/opacity". Empty when
+// it isn't inside `root`.
+std::string pathOf(const nlohmann::json& root, const nlohmann::json* node);
+// The line (from 1) of the value at `pointer` in the text it was parsed
+// from (JSON or YAML, as parseAny reads it); 0 when it can't be found.
+int lineOf(const std::string& text, const std::string& pointer);
+// A message for a bad value: "file:12: /fire/layers/0/opacity: 'lots' is
+// not a number". `text` is what was parsed; when it's empty the file is
+// read again for the line. With no `file` the path is still named.
+std::string describe(const BadValue& bad, const nlohmann::json& root, const std::filesystem::path& file = {}, const std::string& text = {});
 
 } // namespace kke::datafile

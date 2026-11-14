@@ -20,7 +20,11 @@ void readIfPresent(const nlohmann::json& obj, const char* key, T& out) {
     auto it = obj.find(key);
     if (it == obj.end()) return;
     try {
-        out = it->get<T>();
+        // Numbers in any spelling: YAML keeps "70.000000", "9e-1" or "-.5" as text (kke/DataFile.h, task 160).
+        if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) out = datafile::as<T>(*it);
+        else out = it->get<T>();
+    } catch (const datafile::BadValue& e) {
+        log::get("Settings")->warn("settings: '{}' {}; kept what it was", key, e.what());
     } catch (const nlohmann::json::exception& e) {
         // Wrong type for this key (e.g. "vsync": "yes"): keep the default
         // rather than failing the whole file, and say which key.

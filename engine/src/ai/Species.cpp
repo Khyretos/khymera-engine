@@ -1,5 +1,7 @@
 #include "kke/ai/AiWorld.h"
 
+#include "kke/DataFile.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -409,7 +411,10 @@ namespace {
 template <typename T>
 void get(const nlohmann::json& j, const char* key, T& out) {
     auto it = j.find(key);
-    if (it != j.end() && !it->is_null()) out = it->get<T>();
+    if (it == j.end() || it->is_null()) return;
+    // Numbers in any spelling: YAML keeps "0.900000", "9e-1" or "-.5" as text (kke/DataFile.h, task 160).
+    if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) out = datafile::as<T>(*it);
+    else out = it->get<T>();
 }
 
 bool curveFromJson(const nlohmann::json& j, Curve& c, std::string* error) {
@@ -751,6 +756,9 @@ bool speciesFromJson(const nlohmann::json& j, Species& s, std::string* error) {
                 s.actions.push_back(std::move(ua));
             }
         }
+    } catch (const datafile::BadValue& bad) {
+        if (error) *error = std::string("species \"") + s.id + "\": " + datafile::describe(bad, j); // names the key ("/senses/sightRange")
+        return false;
     } catch (const nlohmann::json::exception& e) {
         if (error) *error = std::string("species \"") + s.id + "\": " + e.what();
         return false;

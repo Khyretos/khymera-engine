@@ -38,10 +38,9 @@ uint32_t mix(uint32_t x) {
     return x;
 }
 
-float number(const nlohmann::json& o, const char* key, float fallback) {
-    const auto it = o.find(key);
-    return it != o.end() && it->is_number() ? it->get<float>() : fallback;
-}
+// Any number spelling ("0.900000" from YAML is text); a bad value throws
+// datafile::BadValue, which load() turns into an error with file and line.
+float number(const nlohmann::json& o, const char* key, float fallback) { return datafile::number<float>(o, key, fallback); }
 
 } // namespace
 
@@ -72,7 +71,7 @@ void SoundLibrary::clear() {
     m_file.clear();
 }
 
-bool SoundLibrary::load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error) {
+bool SoundLibrary::load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error, const std::filesystem::path& file) {
     clear();
     m_root = root;
     if (!data.is_object()) {
@@ -109,19 +108,26 @@ bool SoundLibrary::load(const nlohmann::json& data, const std::filesystem::path&
             out.push_back(std::move(path));
         }
     };
-    for (const auto& [name, e] : events->items()) {
-        Event ev;
-        if (e.is_array()) {
-            readList(e, ev.files);
-        } else if (e.is_object()) {
-            if (const auto f = e.find("files"); f != e.end()) readList(*f, ev.files);
-            if (const auto h = e.find("heavy"); h != e.end()) readList(*h, ev.heavy);
-            ev.heavyFrom = std::clamp(number(e, "heavyFrom", ev.heavyFrom), 0.0f, 1.0f);
-            ev.gain = std::clamp(number(e, "gain", ev.gain), 0.0f, 4.0f);
-            ev.pitchJitter = std::clamp(number(e, "pitchJitter", ev.pitchJitter), 0.0f, 0.5f);
+    try {
+        for (const auto& [name, e] : events->items()) {
+            Event ev;
+            if (e.is_array()) {
+                readList(e, ev.files);
+            } else if (e.is_object()) {
+                if (const auto f = e.find("files"); f != e.end()) readList(*f, ev.files);
+                if (const auto h = e.find("heavy"); h != e.end()) readList(*h, ev.heavy);
+                ev.heavyFrom = std::clamp(number(e, "heavyFrom", ev.heavyFrom), 0.0f, 1.0f);
+                ev.gain = std::clamp(number(e, "gain", ev.gain), 0.0f, 4.0f);
+                ev.pitchJitter = std::clamp(number(e, "pitchJitter", ev.pitchJitter), 0.0f, 0.5f);
+            }
+            if (ev.files.empty() && !ev.heavy.empty()) std::swap(ev.files, ev.heavy);
+            if (!ev.files.empty()) m_events[name] = std::move(ev);
         }
-        if (ev.files.empty() && !ev.heavy.empty()) std::swap(ev.files, ev.heavy);
-        if (!ev.files.empty()) m_events[name] = std::move(ev);
+    } catch (const datafile::BadValue& bad) {
+        const std::string why = datafile::describe(bad, data, file);
+        clear();
+        if (error) *error = why;
+        return false;
     }
     for (const std::string& r : m_refused)
         log::get("Audio")->error("The sound mapping names '{}': sounds from that folder must never be used, so it is left out", r);
@@ -136,7 +142,7 @@ bool SoundLibrary::loadFile(const std::filesystem::path& file, std::string* erro
         if (error) *error = why;
         return false;
     }
-    const bool ok = load(data, file.parent_path(), error);
+    const bool ok = load(data, file.parent_path(), error, file);
     m_file = file.string();
     return ok;
 }
