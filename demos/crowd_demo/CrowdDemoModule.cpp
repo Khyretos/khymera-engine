@@ -406,8 +406,8 @@ void CrowdDemoModule::buildTown() {
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
-    // KKE_TOWN_OFFICE_WALLS=1: some buildings in POLYGON Office's plaster and trim walls (CrowdDemoTown.cpp);
-    // KKE_TOWN_OFFICE_FLIP=1 if their outside shows inside.
+    // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
+    // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_officeWalls = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_officeFlip = std::atoi(v) != 0;
     m_layout = kke_crowd::buildTown(o);

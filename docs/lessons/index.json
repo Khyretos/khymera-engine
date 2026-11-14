@@ -5072,15 +5072,15 @@
     },
     {
      "name": "KKE_TOWN_OFFICE_WALLS",
-     "default": "0",
+     "default": "1",
      "range": "0 or 1",
-     "does": "1 draws some buildings in POLYGON Office's plaster and trim walls instead of the Shops brick (needs the pack; check the look first)"
+     "does": "1 (default since the soucouyant check, 2026-11-14) draws four of the six styles in POLYGON Office's plaster and trim walls; 0 the Shops brick everywhere"
     },
     {
      "name": "KKE_TOWN_OFFICE_FLIP",
      "default": "0",
      "range": "0 or 1",
-     "does": "1 turns the Office walls round if their outside shows on the inside"
+     "does": "1 turns the Office walls round (on the real pack that is inside-out: their outside is +z, like the Shops walls)"
     },
     {
      "name": "kKitRoofPitch",

@@ -619,3 +619,33 @@ TEST(LivingTown, RoomLightsStayInTheirRooms) {
     EXPECT_GT(leakBefore, 0.3f); // the bug: a third and more through the wall
     EXPECT_EQ(leakAfter, 0.0f);
 }
+
+// Kees 2026-11-14 23:36 (task 156b's town): every outside wall must show its outside (the piece's +z
+// face, where its windows' sills and the awnings are) to the street, never its inside face: half a
+// metre out of the wall's middle is in no room of its storey, half a metre in is in its own unit's room.
+// Walls between two units (both sides in a room) are plain and face either way.
+TEST(LivingTown, EveryOutsideWallFacesOut) {
+    for (const bool varied : { true, false }) {
+        kke_crowd::TownOptions o;
+        o.varied = varied;
+        o.suburb = varied;
+        o.plans = false; // a stair core's hall is no room of its own (the facing doesn't depend on the plans)
+        const kke_crowd::TownLayout t = kke_crowd::buildTown(o);
+        int outside = 0;
+        for (const kke_crowd::KitPiece& p : t.kit) {
+            if (!isWall(p.role)) continue;
+            const glm::vec3 m = wallMid(p) + glm::vec3(0.0f, 1.5f, 0.0f), n = wallOut(p);
+            bool outIn = false, inOwn = false;
+            for (const kke_crowd::KitRoom& r : t.rooms) {
+                if (r.storey != p.storey) continue;
+                if (kke_crowd::insideRoom(r, m + n * 0.5f)) outIn = true;
+                if (r.unit == p.unit && kke_crowd::insideRoom(r, m - n * 0.5f)) inOwn = true;
+            }
+            if (outIn && inOwn) continue; // between two units
+            ++outside;
+            EXPECT_FALSE(outIn) << kke_crowd::kitRoleName(p.role) << " unit " << p.unit << " storey " << p.storey << " faces into a room";
+            EXPECT_TRUE(inOwn) << kke_crowd::kitRoleName(p.role) << " unit " << p.unit << " storey " << p.storey << " has its back to the street";
+        }
+        EXPECT_GT(outside, 2500);
+    }
+}

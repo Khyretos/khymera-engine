@@ -190,7 +190,7 @@ private:
     // `officeSet` (task 156b, KKE_TOWN_OFFICE_WALLS=1): a plain wall's piece from POLYGON Office's
     // plaster (1), trim (2) or brick (3) set instead of POLYGON Shops' brick, when installed.
     kke::ModelModule::ModelId kitModel(KitRole role, uint8_t variant, uint8_t officeSet = 0);
-    bool m_officeWalls = false;  // KKE_TOWN_OFFICE_WALLS=1
+    bool m_officeWalls = true;   // KKE_TOWN_OFFICE_WALLS=0 for the Shops brick only (on by default since soucouyant's 156b check)
     bool m_officeFlip = false;   // KKE_TOWN_OFFICE_FLIP=1: their outside on the other face
     int m_kitOffice = 0;         // wall kinds drawn from POLYGON Office (the log)
     kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
