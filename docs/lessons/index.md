@@ -115,11 +115,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 
-### animation (9)
+### animation (12)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | direction | 122c, 133h | The walking character looked like it floated above the surface instead of standing on it. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
+| [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | direction | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |
+| [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | direction | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
 | [Hands stop at the surface and grip real edges](animation/hands-stop-at-surfaces.md) | fix | 122b, 132e, 121c | The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider. |
 | [Hold a tool by its grips, wrist placed so the palm lands on them](animation/hold-a-tool-by-its-grips.md) | fix | 132e | Both hands sat wrong on the Synty jackhammer. Now each palm lies on top of its grip with a small squeeze, the fingers close round it, and the body leans over the breaker when the handles are lower or further than the arms reach. |
 | [Ledge hang: hands on the edge, not in the corner](animation/ledge-hang-hands-on-the-edge.md) | fix | 121b, 121c | On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops. |
