@@ -527,6 +527,13 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         else if (found[i] && m_aheadFloor[i] > floorOf[i]) floorOf[i] = m_aheadFloor[i];
         if (!found[i]) continue;
         want[i] = glm::clamp(floorOf[i], -m_s.maxDrop, m_s.maxRaise);
+        // A foot in the air over higher ground clears it by the clip's swing
+        // height or `swingClearance`, whichever is less, instead of lifting
+        // the whole swing on top of it: a trailing foot over the step behind
+        // it, walking down stairs, came up to the hip and the leg folded
+        // and flipped (task 121b). It is the same as before once it lands.
+        if (m_s.swingClearance >= 0.0f && soleAbove[i] > 0.02f && want[i] > 0.0f)
+            want[i] = std::max(0.0f, want[i] - soleAbove[i] + std::min(soleAbove[i], m_s.swingClearance));
         // Tilt toward the slope, at most maxTilt, scaled by weight.
         const glm::vec3 axis = glm::cross(up, normal);
         const float sn = glm::length(axis);
@@ -571,7 +578,24 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     for (int i = 0; i < 2; ++i) {
         const glm::vec3 hip = positionOf(lowered[static_cast<size_t>(legs[i]->upper)]);
         const glm::vec3 knee = positionOf(lowered[static_cast<size_t>(legs[i]->lower)]);
-        const glm::vec3 target = feet[i] + glm::vec3(0.0f, m_footOffset[i], 0.0f);
+        glm::vec3 target = feet[i] + glm::vec3(0.0f, m_footOffset[i], 0.0f);
+        // A foot in the air never comes closer to its hip than minReach of
+        // the leg: there the knee is folded flat and its side is a guess, so
+        // it flipped 50-100 degrees in a frame (task 121b: the trailing foot
+        // passing under the hip as the body went down a step). Square
+        // under the hip it goes down; further out, less (continuous).
+        if (m_s.minReach > 0.0f && soleAbove[i] > 0.02f) {
+            const glm::vec3 ankle = positionOf(lowered[static_cast<size_t>(legs[i]->end)]);
+            const float rmin = m_s.minReach * (glm::length(knee - hip) + glm::length(ankle - knee));
+            const float h2 = (target.x - hip.x) * (target.x - hip.x) + (target.z - hip.z) * (target.z - hip.z);
+            if (h2 < rmin * rmin) {
+                const float top = hip.y - std::sqrt(rmin * rmin - h2);
+                if (target.y > top) {
+                    target.y = top;
+                    m_footOffset[i] = target.y - feet[i].y; // and it goes on from there
+                }
+            }
+        }
         // Keep the knee bending the way the animation bends it; a
         // straight leg bends forward.
         glm::vec3 bend = knee - (hip + positionOf(lowered[static_cast<size_t>(legs[i]->end)])) * 0.5f;

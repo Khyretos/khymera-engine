@@ -235,6 +235,33 @@ switch them one by one. Clip switches can also be inertialized
 `tests/test_animation_weight.cpp`, which walks, stops, turns on the spot
 and runs the mannequin with the weight off and on and prints the numbers.
 
+#### Round 2 (task 121b): stairs, ledge hands, scene cuts
+
+- **Swinging feet over higher ground** (`FootPlacer::Settings`):
+  `swingClearance` (0.06 m) lets a foot in the air clear a higher floor by
+  its swing height or 6 cm, whichever is less, instead of adding its whole
+  swing on top; `minReach` (0.5 of the leg) keeps a swinging foot at least
+  that far from its hip. Walking down stairs, the trailing foot over the
+  step behind was pulled up to the hip, the knee folded flat and flipped
+  50-100 degrees in one frame.
+- **The starter player's body follows the capsule over steps** over a few
+  frames (it snaps up or down a stair in one), never more than 30 cm behind.
+  A move of more than 0.75 m in one frame counts as a teleport (the scene
+  cuts of a tour): the IK starts fresh and the pop meter skips that frame.
+- **Ledge hands**: the hang clips are lined up so their wrists sit where
+  the grip holds them (1.5 cm over the top, 3 cm out from the face), not
+  8 cm in and 6 cm down, which put the elbows in the wall and left the arm
+  too short to reach the corner with Mixamo's Hanging Idle. A hand moving
+  on in a shimmy keeps its grip and only lifts off the top or out from the
+  face as far as the clip takes it (before, it let go for a frame or two on
+  every step: the arm flicked and the fingers sank into the corner). A grip
+  eases in from where the clip has the hand and starts once the hand is
+  about at the top. All under `KKE_ANIM_FIXES` (on).
+- Numbers (cloud, with the same Mixamo files as soucouyant, 40 s tour):
+  hand in the corner 379 of 503 hang frames (worst 9.9 cm) -> 1 frame;
+  pose pops 150 (136 made after the clip) -> 25 (11); foot slide 2.14 ->
+  2.11 cm mean. `tools/anim_weight/check_log.py` checks a tour log.
+
 Learned from: David Bollo, "Inertialization: High-Performance Animation
 Transitions in Gears of War" (GDC 2018); Daniel Holden, "Spring-It-On: The
 Game Developer's Spring-Roll-Call" (theorangeduck.com, 2021), for the
