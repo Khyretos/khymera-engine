@@ -384,3 +384,91 @@ TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
     EXPECT_GT(worstGrid, 0.01f) << "the old grid lookup should show its rings here (else the measure would catch nothing)";
     EXPECT_LT(worstNow, worstGrid * 0.35f);
 }
+
+// Task 96c: the GPU works the drawn mist out once a frame on a finer grid (ground_mist_bake.comp,
+// kke::GroundMist::drawnCell) and each pixel's steps read it. That grid must keep the pattern's
+// detail: against the mist itself (mistAt: the pattern worked out exactly, plus the change), the
+// drawn mist is off by little anywhere, while it rolls in the wind and after a run and a swing
+// (measured 2026-11-14: at most 0.062 where a trail's edge meets the pattern's clamp, 0.0006 on
+// average; one drawn cell per map cell would be 0.26 off).
+TEST(GroundMist, TheDrawnGridKeepsThePatternsDetail) {
+    kke::GroundMist mist; // the engine's own numbers: coverage 0.75, 9 m patches, rolling on
+    mist.follow(glm::vec3(0.0f));
+    mist.setWind(glm::vec2(3.0f, 1.0f));
+    walk(mist, -10.0f, 2.0f);
+    mist.gust(glm::vec3(0.0f, 0.9f, 0.0f), glm::vec3(1.0f, 0.0f, 0.3f), 9.0f, 5.0f, 0.5f);
+    run(mist, 0.5f);
+    ASSERT_GT(mist.disturbance(), 1.0f);
+    float worst = 0.0f, sum = 0.0f, worstCoarse = 0.0f;
+    int count = 0;
+    kke::GroundMistSettings coarse = mist.settings();
+    coarse.drawDetail = 1; // one drawn cell per map cell: the measure must see the difference
+    kke::GroundMist coarseMist(coarse);
+    coarseMist.follow(glm::vec3(0.0f));
+    coarseMist.setWind(glm::vec2(3.0f, 1.0f));
+    walk(coarseMist, -10.0f, 2.0f);
+    coarseMist.gust(glm::vec3(0.0f, 0.9f, 0.0f), glm::vec3(1.0f, 0.0f, 0.3f), 9.0f, 5.0f, 0.5f);
+    run(coarseMist, 0.5f);
+    for (float z = -20.0f; z <= 20.0f; z += 0.173f)
+        for (float x = -20.0f; x <= 20.0f; x += 0.173f) {
+            const float d = std::abs(mist.drawnAt(x, z).x - mist.mistAt(x, z));
+            worst = std::max(worst, d);
+            sum += d;
+            ++count;
+            worstCoarse = std::max(worstCoarse, std::abs(coarseMist.drawnAt(x, z).x - coarseMist.mistAt(x, z)));
+        }
+    EXPECT_LT(worst, 0.08f) << "the drawn grid loses the pattern's detail";
+    EXPECT_LT(sum / static_cast<float>(count), 0.002f);
+    EXPECT_GT(worstCoarse, worst * 1.5f) << "a coarser grid should be further off (else the measure would catch nothing)";
+    // The ground comes through as the map has it.
+    EXPECT_NEAR(mist.drawnAt(3.1f, -2.7f).y, mist.groundUnder(3.1f, -2.7f), 1e-4f);
+}
+
+// The drawSteps setting trades detail for GPU time: against a fine exact sum, 8 steps (the default)
+// stay close from behind the player and from above, and fewer steps are further off. (Task 96c
+// also tried fewer steps for rays that cover little ground; from above that was 10 times further
+// off than 8 even steps, because the mist lies in the bottom of the slab, so it was dropped.)
+TEST(GroundMist, FewerStepsCostDetail) {
+    kke::GroundMist mist;
+    mist.follow(glm::vec3(0.0f));
+    mist.setWind(glm::vec2(2.0f, 0.0f));
+    walk(mist, -10.0f, 2.0f);
+    auto worstFor = [&](const glm::vec3& eye, int steps) {
+        float worst = 0.0f;
+        for (float gz = -24.0f; gz <= 24.0f; gz += 0.61f)
+            for (float gx = -24.0f; gx <= 24.0f; gx += 0.61f) {
+                const glm::vec3 d = glm::vec3(gx, 0.0f, gz) - eye;
+                const float dist = glm::length(d);
+                const glm::vec3 rd = d / dist;
+                worst = std::max(worst, std::abs(mist.seeThrough(eye, rd, dist, 1.0f, steps) - mist.seeThrough(eye, rd, dist, 1.0f, 400)));
+            }
+        return worst;
+    };
+    for (const glm::vec3& eye : { glm::vec3(0.0f, 2.2f, 4.0f), glm::vec3(0.0f, 14.0f, 1.0f) }) {
+        const float four = worstFor(eye, 4), six = worstFor(eye, 6), eight = worstFor(eye, 8);
+        // Measured 2026-11-14: behind the player 4 / 6 / 8 steps are off by 0.29 / 0.21 / 0.080 at the
+        // worst pixel (the run's trail seen along a long ray), from above 0.043 / 0.015 / 0.0066.
+        EXPECT_LT(eight, 0.1f);
+        EXPECT_GT(six, eight);
+        EXPECT_GT(four, six);
+    }
+    EXPECT_FLOAT_EQ(mist.seeThrough(glm::vec3(0.0f, 2.2f, 4.0f), glm::normalize(glm::vec3(1.0f, -0.2f, -1.0f)), 9.0f),
+                    mist.seeThrough(glm::vec3(0.0f, 2.2f, 4.0f), glm::normalize(glm::vec3(1.0f, -0.2f, -1.0f)), 9.0f, 1.0f, 8));
+}
+
+// The drawing numbers are tunable and kept in range (the Lua mist.set fields steps and detail).
+TEST(GroundMist, TheDrawingNumbersAreTunable) {
+    kke::GroundMistSettings s;
+    s.drawSteps = 4;
+    s.drawDetail = 1;
+    kke::GroundMist mist(s);
+    EXPECT_EQ(mist.drawnSize(), 128u);
+    s.drawSteps = 99;
+    s.drawDetail = 9;
+    mist.configure(s);
+    EXPECT_EQ(mist.settings().drawSteps, 16);
+    EXPECT_EQ(mist.drawnSize(), 512u);
+    s.drawSteps = 0;
+    mist.configure(s);
+    EXPECT_EQ(mist.settings().drawSteps, 1);
+}
