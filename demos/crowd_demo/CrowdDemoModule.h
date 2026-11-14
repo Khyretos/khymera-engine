@@ -190,7 +190,7 @@ private:
     // `officeSet` (task 156b, KKE_TOWN_OFFICE_WALLS=1): a plain wall's piece from POLYGON Office's
     // plaster (1), trim (2) or brick (3) set instead of POLYGON Shops' brick, when installed.
     kke::ModelModule::ModelId kitModel(KitRole role, uint8_t variant, uint8_t officeSet = 0);
-    bool m_officeWalls = false;  // KKE_TOWN_OFFICE_WALLS=1
+    bool m_officeWalls = true;   // KKE_TOWN_OFFICE_WALLS=0 for the Shops brick only (on by default since soucouyant's 156b check)
     bool m_officeFlip = false;   // KKE_TOWN_OFFICE_FLIP=1: their outside on the other face
     int m_kitOffice = 0;         // wall kinds drawn from POLYGON Office (the log)
     kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
@@ -200,6 +200,7 @@ private:
     void spawnKit(const std::vector<KitPiece>& pieces);
     std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
+    int m_kitWallImages = 0, m_kitPlainWalls = 0; // POLYGON Shops' A_Wall bricks: their own image found / a plain colour (the log)
     int m_kitFromPack = 0, m_kitBoxes = 0; // roles drawn with the pack's piece / the stand-in (the log)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.

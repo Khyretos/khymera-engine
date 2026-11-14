@@ -227,11 +227,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (4)
+### assets (5)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
+| [A Synty material that names no image must not fall back to the shared atlas](assets/synty-material-names-pick-their-texture.md) | fix | 156b, 156c | Every upper wall of the town's shops (POLYGON Shops SM_Bld_Base_Wall*) drew as a dark face crossed by orange and yellow bands, in the old town too. Their brick material is called A_Wall<N> (A_Wall22, A_Wall26, A_Wall34) and points at no file, so the loader gave it the pack's shared colour atlas, whose UVs don't match those faces. |
 | [Look up optional files on their own, across every folder](assets/look-up-optional-files-on-their-own.md) | method | 138 | A search returned the first folder that exists; later lookups of single files inherited it even when the file was elsewhere. |
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |

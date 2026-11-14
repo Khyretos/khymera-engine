@@ -175,8 +175,10 @@ anew.
   and five tints: warm red, grey, sand, dark brown, pale green-grey) and one
   window pattern for all its upper floors (plain, alternating wide and
   plain, all wide, or a blank bay between pairs), so the windows line up
-  floor over floor (Wonka et al.'s split grammar). `KKE_TOWN_OFFICE_WALLS=1`
-  also draws three of the styles in POLYGON Office's plaster and trim walls.
+  floor over floor (Wonka et al.'s split grammar). Four of the six styles
+  are drawn in POLYGON Office's plaster and trim walls (checked on soucouyant:
+  their outside is their +z face, as the Shops walls'); `KKE_TOWN_OFFICE_WALLS=0`
+  draws every building in the Shops brick.
 - **Suburb:** the south row of blocks and the two blocks at its ends hold
   four detached houses each, one in each quarter, facing one of its two
   streets: 5 or 7.5 m wide, one or two storeys, a pitched roof in red clay,
