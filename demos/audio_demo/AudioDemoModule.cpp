@@ -9,6 +9,7 @@
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/SoundVisualizerModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
@@ -537,7 +538,9 @@ void AudioDemoModule::buildPanel() {
         std::string out;
         for (const Emitter& e : m_stations[size_t(m_current)].emitters) {
             if (!out.empty()) out += ", ";
-            out += std::string(e.label) + " (" + m_audio->materials().get(e.material).name + ")";
+            // The default material says nothing, so it is left out (task 152).
+            const std::string material = kke::SoundVisualizerModule::captionMaterial(e.material, m_audio->materials().get(e.material).name);
+            out += material.empty() ? std::string(e.label) : std::string(e.label) + " (" + material + ")";
         }
         return out;
     });

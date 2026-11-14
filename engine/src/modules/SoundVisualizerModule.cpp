@@ -146,8 +146,22 @@ std::string pxValue(float v) { return std::to_string(v) + "px"; }
 
 std::string SoundVisualizerModule::bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed) {
     if (moodBed != 0 && s.id == moodBed) return {};
-    if (s.material == AudioMaterialTable::Default || materialName.empty()) return soundCategoryName(s.category);
-    return materialName + " " + soundCategoryName(s.category);
+    const std::string material = captionMaterial(s.material, materialName);
+    if (material.empty()) return soundCategoryName(s.category);
+    return material + " " + soundCategoryName(s.category);
+}
+
+std::string SoundVisualizerModule::captionMaterial(uint32_t material, const std::string& name) {
+    if (material == AudioMaterialTable::Default || name.empty() || name == "Default") return {};
+    return name;
+}
+
+std::string SoundVisualizerModule::ringCaption(const std::vector<std::string>& materials, SoundCategory category, bool muffled) {
+    std::string text;
+    for (const std::string& m : materials) text += (text.empty() ? "" : " + ") + m;
+    text += (text.empty() ? "" : " ") + std::string(soundCategoryName(category));
+    if (muffled) text += " (muffled)";
+    return text;
 }
 
 void SoundVisualizerModule::frameStart(const UpdateContext& ctx) {
@@ -293,7 +307,10 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             e->SetProperty("transform", "rotate(" + std::to_string(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
         }
         if (settings.captions) {
-            const std::string& material = m_audio->materials().get(s.material).name;
+            // The default material says nothing about the sound, so it is
+            // left out of the text ("Impact", not "Default Impact"; task 152).
+            const std::string material = captionMaterial(s.material, m_audio->materials().get(s.material).name);
+            const bool named = !material.empty();
             Caption* same = nullptr;
             for (Caption& cap : spatialCaptions) {
                 const float d = std::fabs(std::remainder(cap.azimuth - s.azimuth, glm::two_pi<float>()));
@@ -303,7 +320,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
                 spatialCaptions.push_back(Caption{s.azimuth, thick + 10.0f * px, s.category, {}, true, color});
                 same = &spatialCaptions.back();
             }
-            if (std::find(same->materials.begin(), same->materials.end(), material) == same->materials.end()) same->materials.push_back(material);
+            if (named && std::find(same->materials.begin(), same->materials.end(), material) == same->materials.end()) same->materials.push_back(material);
             same->muffled = same->muffled && muffled;
             same->offset = std::max(same->offset, thick + 10.0f * px);
         }
@@ -319,10 +336,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
                 spatialCaptions[i].offset = std::max(spatialCaptions[i].offset, spatialCaptions[j].offset + lineHeight);
     size_t shown = 0;
     for (const Caption& cap : spatialCaptions) {
-        std::string text;
-        for (const std::string& m : cap.materials) text += (text.empty() ? "" : " + ") + m;
-        text += std::string(" ") + soundCategoryName(cap.category);
-        if (cap.muffled) text += " (muffled)";
+        const std::string text = ringCaption(cap.materials, cap.category, cap.muffled);
         const glm::vec2 t = ringPoint(cap.azimuth, center, radius + cap.offset);
         Rml::Element* e = pooled(m_captionEls, shown++, "cap");
         e->SetProperty("display", "block");

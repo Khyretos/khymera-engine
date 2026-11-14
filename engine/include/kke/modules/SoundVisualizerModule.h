@@ -81,6 +81,16 @@ public:
     // of the place and never stops, so a caption for it would never leave
     // the screen (task 128c: "[Default Ambient]" floated over the editor).
     static std::string bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed);
+    // The caption beside a mark on the ring: the materials heard from that
+    // direction and the category, "Wood + Stone Impact", "(muffled)" when
+    // every one of them came through a wall. The caller leaves the default
+    // material out of `materials`, so a plain hit reads "Impact", not
+    // "Default Impact" (task 152).
+    // A material's name as a caption shows it: empty for the default
+    // material (id 0, or a table entry named "Default"), which says nothing
+    // about the sound.
+    static std::string captionMaterial(uint32_t material, const std::string& name);
+    static std::string ringCaption(const std::vector<std::string>& materials, SoundCategory category, bool muffled);
 
 private:
     void drawOverlay(float dt);

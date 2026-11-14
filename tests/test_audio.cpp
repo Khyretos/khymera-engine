@@ -460,3 +460,30 @@ TEST(SoundVisualizer, BottomCaptionsLeaveTheMoodBedOutAndNameNoDefault) {
     ui.material = AudioMaterialTable::Metal;
     EXPECT_EQ(SoundVisualizerModule::bottomCaption(ui, "Metal", 7), "Metal UI");
 }
+
+// Task 152: a floating "Default Impact" showed beside the target blocks on
+// the ring, where 128c had only fixed the captions at the bottom.
+TEST(SoundVisualizer, RingCaptionsNameNoDefaultMaterial) {
+    using V = SoundVisualizerModule;
+    EXPECT_EQ(V::captionMaterial(AudioMaterialTable::Default, "Default"), "");
+    EXPECT_EQ(V::captionMaterial(AudioMaterialTable::Stone, "Default"), ""); // a table entry renamed "Default"
+    EXPECT_EQ(V::captionMaterial(AudioMaterialTable::Wood, ""), "");
+    EXPECT_EQ(V::captionMaterial(AudioMaterialTable::Wood, "Wood"), "Wood");
+    EXPECT_EQ(V::ringCaption({}, SoundCategory::Impact, false), "Impact");
+    EXPECT_EQ(V::ringCaption({}, SoundCategory::Impact, true), "Impact (muffled)");
+    EXPECT_EQ(V::ringCaption({"Wood", "Stone"}, SoundCategory::Impact, false), "Wood + Stone Impact");
+    // Every caption the visualizer can make, from every material of the
+    // default table and every category: none says "Default".
+    const AudioMaterialTable table;
+    for (uint32_t m = 0; m < 8; ++m)
+        for (int c = 0; c < int(SoundCategory::Count); ++c) {
+            ActiveSound s;
+            s.material = m;
+            s.category = SoundCategory(c);
+            const std::string name = V::captionMaterial(m, table.get(m).name);
+            std::vector<std::string> materials;
+            if (!name.empty()) materials.push_back(name);
+            EXPECT_EQ(V::ringCaption(materials, s.category, false).find("Default"), std::string::npos) << m << " " << c;
+            EXPECT_EQ(V::bottomCaption(s, table.get(m).name, 0).find("Default"), std::string::npos) << m << " " << c;
+        }
+}
