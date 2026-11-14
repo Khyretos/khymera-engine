@@ -3,7 +3,7 @@ id: animation/stance-leg-carries-the-weight
 title: The stance leg carries the weight and stays planted
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [122b, 121]
 tags: [foot slide, stance, stride, playback rate, weight, planted feet]
@@ -32,3 +32,8 @@ The jog stride is 5.9 m/s against a 3.6 m/s run: still to fix.
 ## Measure
 
 `clipStrideSpeed` gives a clip's stride speed; `StanceSlideMeter` reports how far a planted foot slid.
+
+## Soucouyant result (2026-11-14)
+
+Stance foot slide 38 cm -> 0.2 cm over the walking tour (merged at df8010cd).
+The run stride still does not match the ground speed (task 122c).

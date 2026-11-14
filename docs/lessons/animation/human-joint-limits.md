@@ -3,7 +3,7 @@ id: animation/human-joint-limits
 title: Body parts move with human speed and acceleration limits
 area: animation
 kind: direction
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [122b]
 tags: [twitch, jitter, balance, joint limits, rate limiter, superpower, weight]
@@ -38,3 +38,9 @@ related: [animation/hands-stop-at-surfaces, animation/stance-leg-carries-the-wei
   `Gestures::State::handOnContact` eases the limits off at the bottom of a pick.
 
 Status: handed off, waiting for the PC run and Kees's look.
+
+## Soucouyant result (2026-11-14)
+
+Merged at df8010cd. 315 of 7200 tour frames are still past the limits
+(perf/task122b/twitch-frames.txt), mostly calf and foot, plus a one-frame
+body jolt at 5.47 s. Follow-up: task 122c.

@@ -550,7 +550,7 @@
    "title": "Hands stop at the surface and grip real edges",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "122b",
@@ -595,14 +595,14 @@
     "animation/ledge-hang-hands-on-the-edge"
    ],
    "path": "animation/hands-stop-at-surfaces.md",
-   "words": 137
+   "words": 183
   },
   {
    "id": "animation/human-joint-limits",
    "title": "Body parts move with human speed and acceleration limits",
    "area": "animation",
    "kind": "direction",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "122b"
@@ -650,7 +650,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/human-joint-limits.md",
-   "words": 91
+   "words": 124
   },
   {
    "id": "animation/ledge-hang-hands-on-the-edge",
@@ -793,7 +793,7 @@
    "title": "The stance leg carries the weight and stays planted",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "122b",
@@ -834,7 +834,7 @@
     "animation/human-joint-limits"
    ],
    "path": "animation/stance-leg-carries-the-weight.md",
-   "words": 32
+   "words": 63
   },
   {
    "id": "animation/state-machines-from-data",
