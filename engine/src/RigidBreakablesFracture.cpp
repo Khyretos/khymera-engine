@@ -111,6 +111,11 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
         cut = std::move(kept);
     }
     const uint32_t base = uint32_t(f.chunks.size());
+    std::vector<glm::vec3> triLo(tris.size()), triHi(tris.size());
+    for (size_t ti = 0; ti < tris.size(); ++ti) {
+        triLo[ti] = glm::min(tris[ti].p[0], glm::min(tris[ti].p[1], tris[ti].p[2]));
+        triHi[ti] = glm::max(tris[ti].p[0], glm::max(tris[ti].p[1], tris[ti].p[2]));
+    }
     std::map<uint32_t, uint32_t> childOfCell;
     for (size_t k = 0; k < cut.pieces.size(); ++k) childOfCell[cut.cell[k]] = base + uint32_t(k);
     const float strength = (f.materials.empty() ? o.options.strength : f.materials[std::min<size_t>(parent.material, f.materials.size() - 1)].strength) *
@@ -132,7 +137,14 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
         ch.material = parent.material;
         ch.volume = s.volume();
         ch.centre = s.centre();
-        for (const Tri& t : tris) {
+        glm::vec3 klo, khi;
+        s.bounds(klo, khi);
+        klo -= glm::vec3(1e-4f);
+        khi += glm::vec3(1e-4f);
+        for (size_t ti = 0; ti < tris.size(); ++ti) {
+            const Tri& t = tris[ti];
+            // Faces nowhere near this piece can't be on it.
+            if (glm::any(glm::greaterThan(triLo[ti], khi)) || glm::any(glm::lessThan(triHi[ti], klo))) continue;
             std::vector<glm::vec3> poly(t.p, t.p + 3);
             for (const glm::vec4& pl : cut.planes[k]) {
                 poly = clipPolygon(poly, glm::vec3(pl), pl.w);
@@ -224,7 +236,24 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
         std::vector<float> share(kids.size(), 0.0f), flat(kids.size(), 0.0f);
         std::vector<glm::vec3> at(kids.size(), glm::vec3(0.0f));
         float total = 0.0f;
+        // The parent's crack faces towards this neighbour are where they touch:
+        // each child's part of them is its share (no overlap tests needed).
         for (size_t k = 0; k < kids.size(); ++k)
+            for (const Tri& mine : kidTris[k]) {
+                if (mine.neighbour != nb) continue;
+                const float a = 0.5f * glm::length(glm::cross(mine.p[1] - mine.p[0], mine.p[2] - mine.p[0]));
+                share[k] += a;
+                at[k] += (mine.p[0] + mine.p[1] + mine.p[2]) * (a / 3.0f);
+                total += a;
+            }
+        if (total < 0.5f * old.area) {
+            std::fill(share.begin(), share.end(), 0.0f);
+            std::fill(at.begin(), at.end(), glm::vec3(0.0f));
+            total = 0.0f;
+        } else {
+            theirs.clear(); // done
+        }
+        for (size_t k = 0; k < kids.size() && !theirs.empty(); ++k)
             for (const Tri& mine : kidTris[k]) {
                 if (std::fabs(glm::dot(out, mine.p[0]) - plane) > tol) continue;
                 if (glm::dot(triNormal(mine.p), out) < 0.95f) continue;
@@ -300,8 +329,10 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
         f.bonds[bi].health = 0.0f; // the parent is gone: its bonds with it
     }
     std::vector<uint32_t> out;
+    const uint32_t root = c < o.rootOf.size() ? o.rootOf[c] : c;
     for (size_t k = 0; k < kids.size(); ++k) {
         f.chunks.push_back(std::move(kids[k]));
+        o.rootOf.push_back(root);
         out.push_back(base + uint32_t(k));
     }
     f.bondsOfChunk.resize(f.chunks.size());
@@ -443,8 +474,7 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     reindex(o);
     ++o.version;
     if (!o.lastVelocity.empty()) o.lastVelocity.resize(f.chunks.size(), glm::vec3(0.0f, std::numeric_limits<float>::quiet_NaN(), 0.0f));
-    if (o.options.structural) buildStress(o, o.rotation);
-    o.stressDirty = true;
+    o.stressDirty = true; // the solver's nodes stay the roots (stepStress)
     ++m_fractures;
     m_fracturePieces += madeNow;
     if (crater) *crater = r;

@@ -27,12 +27,11 @@ glm::vec3 newellNormal(const std::vector<glm::vec3>& p) {
 
 // Corners closer than 1e-6 m to the one before them are one corner.
 void dropRepeats(std::vector<glm::vec3>& p) {
-    std::vector<glm::vec3> out;
-    out.reserve(p.size());
-    for (const glm::vec3& q : p)
-        if (out.empty() || glm::dot(q - out.back(), q - out.back()) > 1e-12f) out.push_back(q);
-    while (out.size() > 1 && glm::dot(out.front() - out.back(), out.front() - out.back()) <= 1e-12f) out.pop_back();
-    p.swap(out);
+    size_t n = 0;
+    for (size_t i = 0; i < p.size(); ++i)
+        if (n == 0 || glm::dot(p[i] - p[n - 1], p[i] - p[n - 1]) > 1e-12f) p[n++] = p[i];
+    while (n > 1 && glm::dot(p[0] - p[n - 1], p[0] - p[n - 1]) <= 1e-12f) --n;
+    p.resize(n);
 }
 
 struct Rng {
@@ -97,6 +96,14 @@ void ConvexSolid::bounds(glm::vec3& lo, glm::vec3& hi) const {
 std::vector<glm::vec3> clipPolygon(const std::vector<glm::vec3>& poly, const glm::vec3& n, float d) {
     std::vector<glm::vec3> out;
     if (poly.empty()) return out;
+    // All of it inside (most clips of most faces): as it is.
+    bool outside = false;
+    for (const glm::vec3& p : poly)
+        if (glm::dot(n, p) - d > kOnPlane) {
+            outside = true;
+            break;
+        }
+    if (!outside) return poly;
     out.reserve(poly.size() + 2);
     for (size_t i = 0; i < poly.size(); ++i) {
         const glm::vec3& a = poly[i];

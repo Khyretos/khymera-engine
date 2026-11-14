@@ -152,8 +152,8 @@ public:
             float extent = 2.5f;       // x the crater: how far its cracks run (cells past it are big)
             float contactRadius = 0.1f;// m: the hitter's radius, when not known
             float hitterYoung = 200.0e9f; // Pa: what hits it (steel)
-            size_t maxCells = 48;      // pattern cells per hit
-            size_t chunksPerHit = 6;   // pieces cut per hit, nearest first
+            size_t maxCells = 32;      // pattern cells per hit
+            size_t chunksPerHit = 4;   // pieces cut per hit, nearest first
             size_t perStep = 4;        // hits cut per step (the rest only damage bonds)
             size_t maxChunks = 3000;   // pieces an object may grow to (a body holds 4096)
             float smallestPiece = 0.03f; // m: pieces smaller than twice this are not cut again (Hahn 2016 §5.2)
@@ -329,6 +329,12 @@ private:
         // body split by the very hit it lands with still knows how fast it came down.
         std::vector<glm::vec3> lastVelocity;
         glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // as placed (structures: the fixed part never turns)
+        // Real fracture: the weight solver keeps working on the pieces the
+        // object came with (its roots); a piece cut from one carries for it.
+        // Cutting adds no solver nodes, so the solve costs what it did.
+        uint32_t roots = 0, rootBonds = 0;
+        std::vector<uint32_t> rootOf;                    // per piece: the piece it was first cut from
+        std::unordered_map<uint64_t, uint32_t> rootBond; // (root a, root b) -> solver bond
         uint32_t fractureSeed = 1;   // patterns: the same hits, the same cuts
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed

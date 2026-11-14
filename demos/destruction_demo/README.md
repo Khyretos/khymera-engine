@@ -90,7 +90,10 @@ delay between the core and the outside and how many floors are charged;
 the jackhammer's blows per second (8: you see each one) and power; the game speed (slow motion); the grenade's fuse and
 power; the breach hole's width; the speed at which loose pieces break up
 and how much a piece takes before it crumbles; the car's speed, mass and how
-much it crumples. The stats line
+much it crumples. "Real fracture: cut where it is hit" (on) cuts new
+pieces at each hit (docs/BREAKABLES.md), "Exact pieces (flat cracks)"
+(on) makes the walls and buildings of exact Voronoi pieces, "Crater size"
+and "Smallest piece" size the cut. The stats line
 gives the module's own time against 16.7 ms a frame at 60 fps.
 
 ## For tests and recordings
@@ -108,6 +111,9 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KKE_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
 | `KKE_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |
 | `KKE_DESTRUCT_CONTACTS=1` | Every second: how many bodies are awake and how many contacts were loud enough to be heard (over 0.8 m/s), and the fastest of them (what keeps ringing) |
+| `KKE_DESTRUCT_FRACTURE=0/1` | Real fracture off or on (on by default); 0 also brings back the old voxel pieces, for before/after recordings |
+| `KKE_DESTRUCT_EXACT=0/1` | Exact pieces off or on, whatever FRACTURE says |
+| `KKE_DESTRUCT_FRACTURE_LOG=1` | Log each frame that cuts: hits cut, pieces cut in all, and the time it took |
 | `KKE_DESTRUCT_DEBUG=1` | Log every shot and hit, the hammer's blows, the car's contacts and the buildings' held pieces; in the breach scene, what is in the hole's way and how many of 9 rays at chest and head height get through it |
 
 Made from the starter game template (games/template/README.md):
