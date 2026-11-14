@@ -145,6 +145,9 @@ struct AnimalSpec {
     // doesn't fit). If the clips don't fit the prefab's mesh (clipsFitMesh),
     // this file is the model instead. Empty: `model` is the clip file.
     std::filesystem::path clipFileModel;
+    // The prefab's mesh took the clip file's clips: they play on it as Unity
+    // plays them (appendClipsLikeUnity), not bone place by bone place.
+    bool clipsLikeUnity = false;
 };
 // polyperfect style: <...>/Animals/<Animal>/*Animation*.fbx (mesh and
 // clips in one file). MalberS style: <Animal>/Models/**.fbx beside
@@ -153,15 +156,20 @@ struct AnimalSpec {
 // clip pack has the same Models + Animations layout).
 std::vector<AnimalSpec> findAnimals(const std::vector<StorePack>& packs);
 // Can `clips` (a clip file, its bones by name) drive `mesh`, as Unity
-// drives a prefab's skin with another file's clips (task 137d)? Both
-// files must have bound their skins to the same skeleton: every bone a
-// vertex of `mesh` hangs on sits on its nearest such ancestor the same
-// way (within 2% of the mesh's size and 5 degrees) in both binds. Where
-// the bones stand in the clip file's saved scene doesn't count (an
-// animation file is often saved mid-pose). A hanging bone missing from
-// the clip file follows its parent, as Unity leaves it; `note` names
-// those. `why` says which bone failed.
+// drives a prefab's skin with another file's clips (task 137d)? Unity draws
+// it whatever the binds say, so only a bone the skin hangs on that no clip
+// can reach refuses (not in the clip file, and no parent that is). `note`
+// says what differs: hanging bones that follow their parent, a clip file
+// saved in another pose, the bone where the two binds differ most. `why`
+// says which bone failed.
 bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::string* why = nullptr, std::string* note = nullptr);
+// Adds `clips`' clips to `rig` as Unity plays another file's clips on a
+// prefab: bone by bone by name, each channel (position, rotation, scale)
+// the clip keys taken from the clip, every other one left at the prefab's
+// own value. A channel that never leaves the clip file's still value counts
+// as unkeyed (FBX has no "no curve"). A bone under another parent in the
+// clip file takes its place in the clip's model space. Returns clips added.
+size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips);
 bool livesInWater(const std::string& name);
 bool isPeople(const std::string& name);
 
