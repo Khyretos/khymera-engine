@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 16
+   "count": 17
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -371,6 +371,9 @@
   ],
   "157": [
    "world/city-feels-lived-in"
+  ],
+  "159": [
+   "testing/harness-work-matches-play"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -4596,6 +4599,48 @@
    "source": "thread lesson file quality/lesson.md",
    "path": "testing/check-the-docs-against-the-code.md",
    "words": 303
+  },
+  {
+   "id": "testing/harness-work-matches-play",
+   "title": "Test-harness shortcuts must cost what play costs",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "159"
+   ],
+   "tags": [
+    "harness",
+    "fps",
+    "videos",
+    "profiles",
+    "light probes",
+    "determinism",
+    "KKE_FIXED_DT",
+    "KKE_SHOTS"
+   ],
+   "what": "Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play.",
+   "why": "Videos and profiles are how Kees judges speed; a harness that does more work than play makes every number from it wrong and sends optimisation the wrong way.",
+   "how": "The harness slice now runs on the worker as in play and relights a count sized to the grid (the grid once in about 30 frames, 4 to 32 probes), waited for to its end so every run lights the same; the instant-bounce build uses the same count.",
+   "purpose": "Any \"same every run\" shortcut in the harness (fixed counts instead of time budgets) must be sized to match what a player's frame does, and stay off the main thread when play keeps it off.",
+   "settings": [
+    {
+     "name": "KKE_PROBES_TIMED",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "1 keeps the play time budget for live probes under the harness too (not the same light every run)."
+    },
+    {
+     "name": "LightProbeGrid::kHarnessSweepFrames",
+     "default": "30",
+     "range": "frames (code constant)",
+     "does": "Under the harness, live probes go through the grid once in this many frames (slice 4 to 32 probes)."
+    }
+   ],
+   "proof": [],
+   "path": "testing/harness-work-matches-play.md",
+   "words": 268
   },
   {
    "id": "testing/measure-before-guessing",

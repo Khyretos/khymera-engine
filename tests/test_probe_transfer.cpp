@@ -286,3 +286,78 @@ TEST(ProbeTransfer, AnotherGridIsLeftAlone) {
     t.update(g2, day);
     EXPECT_EQ(g2.probes()[0][0], glm::vec3(0.0f));
 }
+
+// Task 159: under the test harness the live probes and the instant-bounce build work a fixed
+// number of probes a frame (the same light every run). It was 64 a frame whatever the level,
+// which in walk_demo (252 probes through 3 million triangles) cost 18.7 ms of every frame:
+// harness profiles and videos showed 46 fps where play shows 423. Now it is enough to go
+// through the grid once in about 30 frames, 4 to 32 probes.
+TEST(ProbeTransfer, AHarnessSliceGoesThroughAnyGridInAboutThirtyFrames) {
+    EXPECT_EQ(LightProbeGrid::harnessSlice(252), 9u); // walk_demo: 6 x 3 x 14
+    EXPECT_EQ(LightProbeGrid::harnessSlice(1), LightProbeGrid::kHarnessSliceMin);
+    EXPECT_EQ(LightProbeGrid::harnessSlice(100000), LightProbeGrid::kHarnessSliceMax);
+    for (size_t probes = 1; probes <= 4000; ++probes) {
+        const size_t slice = LightProbeGrid::harnessSlice(probes);
+        ASSERT_GE(slice, LightProbeGrid::kHarnessSliceMin);
+        ASSERT_LE(slice, LightProbeGrid::kHarnessSliceMax);
+        const size_t frames = (probes + slice - 1) / slice;
+        if (slice < LightProbeGrid::kHarnessSliceMax) {
+            ASSERT_LE(frames, LightProbeGrid::kHarnessSweepFrames) << probes << " probes";
+        }
+    }
+}
+
+// The biggest grid a demo bakes (walk_demo's box) builds its instant bounce, a harness slice a
+// frame, in at most 30 frames, and ends with what a build in one go gives.
+TEST(ProbeTransfer, AHarnessBuildOfTheBiggestDemoGridFinishesWithinThirtyFrames) {
+    const Scene r = room();
+    const ProbeScene day = r.make(glm::vec3(0.5f), glm::vec3(4.0f), glm::vec3(0.0f, 0.5f, 1.0f));
+    ProbeBakeSettings s;
+    s.min = glm::vec3(-7, 0.2f, -47); // demos/walk_demo/scripts/walk.lua probes.bake
+    s.max = glm::vec3(7, 6, -14);
+    s.spacing = 2.5f;
+    s.rays = 32;
+    LightProbeGrid grid = LightProbeGrid::layout(s);
+    const size_t total = grid.probes().size();
+    ASSERT_EQ(total, 252u);
+    ProbeTransfer t;
+    t.begin(grid, day, s);
+    size_t frames = 0;
+    while (t.building()) {
+        t.buildMore(grid, day, LightProbeGrid::harnessSlice(total));
+        ASSERT_LE(++frames, LightProbeGrid::kHarnessSweepFrames);
+    }
+    EXPECT_EQ(frames, 28u);
+    const ProbeTransfer whole = ProbeTransfer::build(grid, day, s);
+    EXPECT_EQ(t.patches(), whole.patches());
+    EXPECT_EQ(t.links(), whole.links());
+}
+
+// Live probes relit a harness slice a frame light the same, bit for bit, every run (the videos
+// compare frame for frame), and the whole grid has been relit after kHarnessSweepFrames frames.
+TEST(ProbeTransfer, HarnessSlicesOfLiveProbesLightTheSameEveryRun) {
+    const Scene r = room();
+    const ProbeScene day = r.make(glm::vec3(0.5f), glm::vec3(4.0f), glm::vec3(0.0f, 0.5f, 1.0f));
+    const ProbeScene night = r.make(glm::vec3(0.02f));
+    ProbeBakeSettings s = roomSettings(1);
+    s.rays = 64;
+    const LightProbeGrid baked = LightProbeGrid::bake(day, s);
+    const size_t total = baked.probes().size();
+    const size_t slice = LightProbeGrid::harnessSlice(total);
+    const auto run = [&] {
+        LightProbeGrid g = baked;
+        size_t next = 0;
+        for (size_t frame = 0; frame < LightProbeGrid::kHarnessSweepFrames; ++frame) {
+            for (size_t done = 0; done < slice; ++done) { // as the worker does it: a probe at a time
+                g.relightRange(night, s, next, 1, 0.5f);
+                next = (next + 1) % total;
+            }
+        }
+        return g;
+    };
+    const LightProbeGrid a = run(), b = run();
+    for (size_t i = 0; i < total; ++i) {
+        for (size_t k = 0; k < a.probes()[i].size(); ++k) ASSERT_EQ(a.probes()[i][k], b.probes()[i][k]) << "probe " << i;
+        EXPECT_LT(a.probes()[i][0].g, baked.probes()[i][0].g) << "probe " << i << " not relit"; // every probe saw the night
+    }
+}

@@ -4,6 +4,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -139,6 +140,19 @@ public:
     size_t relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep,
                         const std::atomic<bool>* cancel = nullptr);
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
+
+    // Under the test harness (screenshots, videos, harness profiles) the live probes relight, and
+    // instant bounce builds, a fixed number of probes a frame so that every run lights the same:
+    // enough to go through the grid once in kHarnessSweepFrames frames, at least
+    // kHarnessSliceMin and at most kHarnessSliceMax (task 159). Before, it was 64 a frame on the
+    // main thread whatever the level: in walk_demo (252 probes through 3 million triangles) that
+    // was 18.7 ms of every frame, 46 fps in harness profiles against 423 in play.
+    static constexpr size_t kHarnessSweepFrames = 30;
+    static constexpr size_t kHarnessSliceMin = 4, kHarnessSliceMax = 32;
+    static constexpr size_t harnessSlice(size_t probes) {
+        const size_t n = (probes + kHarnessSweepFrames - 1) / kHarnessSweepFrames;
+        return n < kHarnessSliceMin ? kHarnessSliceMin : (n > kHarnessSliceMax ? kHarnessSliceMax : n);
+    }
 
     // Trilinear between the eight nearest probes (clamped to the box): what
     // engine/shaders/lighting_ubo.glsl ambientAt() gives on the GPU. With visibility

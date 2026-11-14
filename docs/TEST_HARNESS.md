@@ -57,7 +57,7 @@ Developer builds only (shipping builds compile them out, kke/DevTools.h).
 | `KKE_SHOTS=120:/tmp/a.png,300:/tmp/b.png` | Screenshots (PNG, what the player sees, UI included; `.ppm`: 16 bits a channel, see "Night videos") at those frames. Give absolute paths: a program in `bin/<kind>/` moves to `bin/runtime/` at start, and a relative name would land there |
 | `KKE_SHOT_THREADS=2` | How many threads pack the PNG files (default: a quarter of the cores, 1 to 4). `0` packs each file on the game's thread before the frame goes on, as before 2026-11-12 |
 | `KKE_QUIT_AT_FRAME=360` | Quits after that many frames |
-| `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed 64 probes a frame: for benchmarks, at the cost of the same lighting every run |
+| `KKE_PROBES_TIMED=1` | Live light probes keep their time budget (2 ms a frame) under the harness instead of a fixed count: for benchmarks, at the cost of the same lighting every run. Without it (task 159) the harness relights a count sized to the grid (the grid once in about 30 frames, 4 to 32 probes) on the same worker as play and waits for it, so the light is the same every run and the frame costs about what play costs |
 | `KKE_OPTION_<NAME>=text` | What the game's scripts read with `kke.option("name")` (nil when unset): a run's own switches, e.g. which level to start in |
 
 `check_game --frames/--record/--replay/--shots/--expect` sets them for you.

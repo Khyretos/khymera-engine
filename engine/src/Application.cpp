@@ -2882,6 +2882,7 @@ struct Application::LiveLightProbes {
         size_t next = 0, done = 0;
         uint64_t sweeps = 0;
         std::atomic<bool> stop{false}; // the frame wants the world back: drop the probe being traced and go
+        size_t fixed = 0; // under the harness: exactly this many probes, waited for in full (the same every run)
         float slowestProbeMs = 0.0f;
     };
     float slowestProbeMs = 0.0f; // the last slice's slowest probe (probes.info().probeMs)
@@ -2893,7 +2894,9 @@ struct Application::LiveLightProbes {
 void Application::joinLiveLightProbes() {
     if (!m_liveProbes || !m_liveProbes->job.valid()) return;
     LiveLightProbes& live = *m_liveProbes;
-    if (live.slice) live.slice->stop = true; // a ray's worth of waiting at most, never the whole slice or probe
+    // A ray's worth of waiting at most, never the whole slice or probe; a harness slice (a fixed count,
+    // the same light every run) is waited for to its end.
+    if (live.slice && live.slice->fixed == 0) live.slice->stop = true;
     const Stopwatch wait;
     live.job.get();
     live.joinWaitMs = static_cast<float>(wait.ms());
@@ -2988,6 +2991,7 @@ void Application::stepLiveLightProbes(float dt) {
     const size_t total = m_lightProbeGrid.probes().size();
     static const bool timed = dev::flag("KKE_PROBES_TIMED");
     const bool fixedCount = m_harness != nullptr && !timed;
+    const size_t harnessSlice = LightProbeGrid::harnessSlice(total);
     if (live.instant && m_instantBounceAllowed && !live.job.valid()) {
         // Instant bounce: (re)built a slice a frame for this grid and the level as it is now, then
         // the whole grid relit from it every frame (the old one keeps relighting while a new one is built).
@@ -2998,7 +3002,7 @@ void Application::stepLiveLightProbes(float dt) {
         }
         if (live.pending) {
             if (fixedCount) {
-                live.pending->buildMore(m_lightProbeGrid, live.scene, 64);
+                live.pending->buildMore(m_lightProbeGrid, live.scene, harnessSlice); // done in about kHarnessSweepFrames frames
             } else {
                 const Stopwatch watch;
                 while (live.pending->building() && watch.ms() < double(live.budgetMs)) live.pending->buildMore(m_lightProbeGrid, live.scene, 1);
@@ -3018,51 +3022,39 @@ void Application::stepLiveLightProbes(float dt) {
         }
         if (live.pending) return; // the first build: the grid keeps its baked light meanwhile
     }
-    // A slice: probes until the budget has gone (a fixed count under the test harness, the same every run,
-    // unless KKE_PROBES_TIMED=1 keeps the budget there too: a benchmark measures what a player's frame costs).
-    if (!fixedCount) {
-        // A worker relights a copy, up to four times the budget, while this thread draws the frame; at
-        // the next frame's start it is told to stop after the probe it is on (the physics world its rays
-        // read is about to change), so a fast frame never waits for the whole slice.
-        if (live.job.valid()) return; // still out (joined before the next physics step)
-        auto slice = std::make_unique<LiveLightProbes::Slice>();
-        slice->grid = m_lightProbeGrid;
-        slice->scene = live.scene;
-        slice->next = live.next;
-        LiveLightProbes::Slice* job = slice.get();
-        live.slice = std::move(slice);
-        const ProbeBakeSettings settings = live.settings;
-        const float keep = live.keep, budget = live.budgetMs * 4.0f;
-        live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
-            const Stopwatch watch;
-            while (job->done < total && watch.ms() < static_cast<double>(budget) && !job->stop) {
-                const double start = watch.ms();
-                const size_t n = job->grid.relightRange(job->scene, settings, job->next, 1, keep, &job->stop);
-                if (n == 0) break; // stopped halfway through a probe: it keeps its old light
-                job->slowestProbeMs = std::max(job->slowestProbeMs, static_cast<float>(watch.ms() - start));
-                job->done += n;
-                job->next += n;
-                if (job->next >= total) {
-                    job->next = 0;
-                    ++job->sweeps;
-                }
+    // A slice, on a worker that relights a copy while this thread draws the frame (the rays read the
+    // physics world, so it is joined before the next physics step). In play: probes until the budget has
+    // gone, up to four times the budget, and at the next frame's start it is told to stop after the probe
+    // it is on, so a fast frame never waits for the whole slice. Under the test harness: a fixed count
+    // (LightProbeGrid::harnessSlice, the grid once in about 30 frames), waited for to its end, so every run
+    // lights the same and the frame pays only what the worker did not hide behind the drawing (task 159;
+    // KKE_PROBES_TIMED=1 keeps the play budget there too).
+    if (live.job.valid()) return; // still out (joined before the next physics step)
+    auto slice = std::make_unique<LiveLightProbes::Slice>();
+    slice->grid = m_lightProbeGrid;
+    slice->scene = live.scene;
+    slice->next = live.next;
+    slice->fixed = fixedCount ? std::min(harnessSlice, total) : 0;
+    LiveLightProbes::Slice* job = slice.get();
+    live.slice = std::move(slice);
+    const ProbeBakeSettings settings = live.settings;
+    const float keep = live.keep, budget = live.budgetMs * 4.0f;
+    live.job = std::async(std::launch::async, [job, settings, keep, budget, total] {
+        const Stopwatch watch;
+        const size_t want = job->fixed ? job->fixed : total;
+        while (job->done < want && (job->fixed || (watch.ms() < static_cast<double>(budget) && !job->stop))) {
+            const double start = watch.ms();
+            const size_t n = job->grid.relightRange(job->scene, settings, job->next, 1, keep, job->fixed ? nullptr : &job->stop);
+            if (n == 0) break; // stopped halfway through a probe: it keeps its old light
+            job->slowestProbeMs = std::max(job->slowestProbeMs, static_cast<float>(watch.ms() - start));
+            job->done += n;
+            job->next += n;
+            if (job->next >= total) {
+                job->next = 0;
+                ++job->sweeps;
             }
-        });
-        return;
-    }
-    const Stopwatch watch;
-    size_t done = 0;
-    while (done < total && (fixedCount ? done < 64 : watch.ms() < static_cast<double>(live.budgetMs))) {
-        const size_t n = std::min<size_t>(4, total - live.next);
-        m_lightProbeGrid.relightRange(live.scene, live.settings, live.next, n, live.keep);
-        done += n;
-        live.next += n;
-        if (live.next >= total) {
-            live.next = 0;
-            ++live.sweeps;
         }
-    }
-    if (done > 0) live.upload = true;
+    });
 }
 
 void Application::setLightProbeVisibility(bool on) {
