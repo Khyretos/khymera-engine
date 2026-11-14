@@ -69,6 +69,10 @@ public:
         float trail = 0.0f;
         float trailWidth = 1.0f;
         uint32_t ribbon = 0;
+        // Task 133j: the emitter that carries it (0: none) and how much of each of its moves it
+        // takes (carry(); kke::ParticleLibrary's Layer::follow).
+        uint32_t carrier = 0;
+        float follow = 0.0f;
         static constexpr int kTrailPoints = 8;     // where it was, newest first, one every trail / kTrailPoints s
         std::array<glm::vec3, kTrailPoints> trailPoints{};
         uint8_t trailCount = 0;
@@ -129,6 +133,9 @@ public:
                float opacity = 0.55f);
     // A burst of sparks off a surface (normal = away from it), `speed` m/s.
     void sparks(const glm::vec3& position, const glm::vec3& normal, int count, float speed, const glm::vec3& along = glm::vec3(0.0f));
+    // Task 133j: moves every particle `carrier` carries by `delta` x its follow (a flame on a
+    // torch that is carried about stays on it instead of leaving a trail of puffs behind).
+    void carry(uint32_t carrier, const glm::vec3& delta);
     // Moves and ages every particle; `wind` (m/s) carries smoke with it.
     void update(float dt, const glm::vec3& wind = glm::vec3(0.0f));
     void clear();

@@ -121,7 +121,7 @@ effect has a steady stream (start it) or only bursts (play it).
 |---|---|
 | `fire` | flames licking up, smoke above them (1.5 s) |
 | `campfire` | a fire that keeps burning, with embers and smoke |
-| `torch` | a flame on a stick: `move()` it with the torch |
+| `torch` | a flame on a stick: `move()` it with the torch (its flame follows it, no trail of puffs) |
 | `explosion` | a fireball, a shockwave, sparks, debris and a column of smoke |
 | `smoke_column` | thick black smoke rising from something burning |
 | `steam` | white steam puffing up |
@@ -179,7 +179,10 @@ lantern:
 
 Every layer field: `kind`, `count`, `rate`, `duration` (a stream's
 length when played once; a second if not given), `delay`, `speed`,
-`spread`, `up`, `inherit` (x the spot's velocity), `jitter`, `box` (born
+`spread`, `up`, `inherit` (x the spot's velocity), `follow` (0 to 1: how
+much of each `move()` of a started emitter its living particles take along;
+1 rides with it, 0 leaves them where they were born, so a moving emitter
+trails them; the built-in `torch` uses 0.9, CPU layers only), `jitter`, `box` (born
 anywhere in this box around the spot, half sizes: rain and snow),
 `colors` (or one `color`), `colorEnd`, `brightness` (+- random
 brightness, 0..1), `radius`, `growth`, `opacity`, `life`, `drag`, `rise`,

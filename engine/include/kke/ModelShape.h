@@ -11,6 +11,7 @@
 
 #include "kke/ModelAsset.h"
 
+#include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
 namespace kke {
@@ -28,5 +29,21 @@ glm::vec3 modelCentreAt(const ModelData& d, float from, float to);
 // height of the stones' faces, not the highest pebble or the grout lines.
 // Without upward faces, the box's top.
 float modelWalkTop(const ModelData& d);
+
+// How a hand holds a long thing (a torch, a stick) by its handle, task 133j.
+// Most pieces stand upright in their file, but some lie on their side (a
+// torch along z): measured by height, their "top" is the whole stick and
+// the flame lands in the fist. When the model's longest side is clearly
+// longer than its height (`lyingRatio` x), it is turned so that side points
+// up, the wide end (the torch head, kke::findLongAxis) on top; otherwise
+// it is used as it stands.
+struct HeldShape {
+    glm::mat4 grip{1.0f};   // model space: the handle at `grip` of the length, its y along the length
+    glm::vec3 top{0.0f};    // model space: the middle of the head's end (a torch's flame goes here)
+    glm::vec3 up{0.0f, 1.0f, 0.0f}; // model space: the direction held up (+y unless it lies)
+    float length = 0.0f;    // along `up`, m
+    bool turned = false;    // it lay on its side and was turned up
+};
+HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio = 1.5f);
 
 } // namespace kke

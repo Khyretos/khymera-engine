@@ -85,6 +85,7 @@ private:
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
     glm::vec3 m_heldTop{0.0f}; // the held model's top, model space (hold())
+    kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()

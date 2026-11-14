@@ -28,7 +28,7 @@
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 11
+   "count": 12
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 165,
+ "count": 166,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -274,6 +274,9 @@
   "133i": [
    "lighting/shop-lights-cast-shadows",
    "world/citizens-never-overlap"
+  ],
+  "133j": [
+   "effects/carried-flames-follow-their-torch"
   ],
   "134": [
    "cloth/cape-does-not-twitch",
@@ -2079,6 +2082,68 @@
    "source": "job sheet TEST-128.md",
    "path": "editor/rebuild-what-can-change-behind-a-copy.md",
    "words": 118
+  },
+  {
+   "id": "effects/carried-flames-follow-their-torch",
+   "title": "A carried flame rides with its torch; a lying piece is held by its long side",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "133j"
+   ],
+   "tags": [
+    "dungeon",
+    "torch",
+    "particles",
+    "follow",
+    "trail",
+    "held item",
+    "long axis",
+    "camera",
+    "close-up",
+    "mist",
+    "shadow rays"
+   ],
+   "what": "In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand.",
+   "why": "A flame that stays behind reads as a bug, not as fire; a torch that vanishes from the hand breaks the scene; and a look check that needs a person at the controls cannot be repeated.",
+   "how": "Particle layers got follow (0..1): each move() of a started emitter carries its living particles along by that share; the built-in torch uses 0.9. PlayerModule::hold measures the piece with kke::modelHeldShape: a piece whose longest side is 1.5 x its height lies in its file and is turned so that side points up, the wide end (the head) on top. The dungeon got KKE_OPTION_CAM=<shot> and KKE_OPTION_CLOSE=1 (camera.hold close shots, frames in the log).",
+   "purpose": "Any effect on a moving thing (a torch, a lantern, a burning arrow): let it follow its emitter. Any model held in a hand: measure its long side, do not assume it stands upright in its file.",
+   "source": "133h's soucouyant run, 2026-11-14 20:10 UTC",
+   "settings": [
+    {
+     "name": "follow (particle layer)",
+     "default": "0",
+     "range": "0 to 1",
+     "does": "how much of each emitter move its living particles take (1 rides along, 0 leaves a trail); CPU layers only"
+    },
+    {
+     "name": "kke::modelHeldShape lyingRatio",
+     "default": "1.5",
+     "range": "above 1",
+     "does": "how much longer than its height a piece must be to count as lying on its side"
+    },
+    {
+     "name": "KKE_OPTION_CAM",
+     "range": "feet, hand, side, gem, walltorch, walltorch_side, props",
+     "does": "the dungeon's camera keeps to one close shot (with the tour too)"
+    },
+    {
+     "name": "KKE_OPTION_CLOSE",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "the dungeon plays every close shot for 3 s and logs their frames"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task133j/"
+   ],
+   "related": [
+    "world/place-by-the-part-that-matters"
+   ],
+   "path": "effects/carried-flames-follow-their-torch.md",
+   "words": 278
   },
   {
    "id": "effects/gpu-sorted-particles-and-trails",
@@ -5306,7 +5371,7 @@
     "feel/no-clipping"
    ],
    "path": "world/place-by-the-part-that-matters.md",
-   "words": 130
+   "words": 135
   },
   {
    "id": "world/terrain-holes-and-control-maps",
