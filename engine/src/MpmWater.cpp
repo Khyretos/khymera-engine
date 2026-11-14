@@ -6,6 +6,7 @@
 #include "kke/TaskPool.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -26,6 +27,37 @@ constexpr float kBodyBand = 0.5f;
 // Task 124: NaN and infinity carry through a sum, so one test covers a
 // particle's whole state (mpm_common.glsl's finite3 does the same).
 inline bool finite3(const glm::vec3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+
+// Task 124b: the same test for a whole block of particles at once, so the
+// guard costs a few vector instructions a block instead of a sum, three
+// tests and a branch a particle. A float is NaN or infinite when its
+// exponent bits are all ones; "big" also counts a value of 2^32 (4e9) or more
+// (a grid speed no real water reaches; the G2P maths on anything below it
+// stays finite). Bits, not float compares: a NaN fails every compare, and
+// a fixed count lets the compiler vectorise the loop at -O2.
+constexpr uint32_t kExponentBits = 0x7f800000u, kBigExponent = uint32_t(127 + 32) << 23;
+template <size_t N, uint32_t Limit>
+inline uint32_t outOfRangeBits(const float* f) {
+    uint32_t bad = 0;
+    for (size_t i = 0; i < N; ++i) bad |= uint32_t((std::bit_cast<uint32_t>(f[i]) & kExponentBits) >= Limit);
+    return bad;
+}
+template <uint32_t Limit>
+inline bool anyOutOfRange(const float* f, size_t count) {
+    constexpr size_t kBlock = 64;
+    uint32_t bad = 0;
+    size_t i = 0;
+    for (; i + kBlock <= count; i += kBlock) bad |= outOfRangeBits<kBlock, Limit>(f + i);
+    for (; i < count; ++i) bad |= uint32_t((std::bit_cast<uint32_t>(f[i]) & kExponentBits) >= Limit);
+    return bad != 0;
+}
+// NaN, infinite or 2^32 and up: what takes the per-particle test.
+inline bool anyHuge(const float* f, size_t count) { return anyOutOfRange<kBigExponent>(f, count); }
+static_assert(sizeof(glm::vec3) == 3 * sizeof(float) && sizeof(glm::vec4) == 4 * sizeof(float) && sizeof(glm::mat3) == 9 * sizeof(float),
+              "the block checks read particle and grid arrays as packed floats");
+// Particles checked together in step 1 (small, so they are still in L1
+// when the step reads them again).
+constexpr size_t kCheckBlock = 64;
 
 // Quadratic B-spline weights of the three nodes around a particle on one
 // axis; fx = its position in cells from the first node (0.5 .. 1.5).
@@ -255,6 +287,7 @@ int MpmWater::substepsFor(float dt) const {
 }
 
 void MpmWater::beginStep() {
+    m_particlesUnchecked = true; // the game may have changed them since the last step
     const size_t n = std::min(m_bodies.size(), kMaxBodies);
     m_proxies.resize(n);
     for (size_t i = 0; i < n; ++i) {
@@ -448,12 +481,45 @@ void MpmWater::substep(float dt) {
     // which used to index outside the grid (a write anywhere in memory).
     const glm::vec3 cellLo(0.5f), cellHi = glm::vec3(m_dims) - 1.5625f;
     const glm::vec3 keepLo = m_params.boundsMin, keepHi = m_params.boundsMax;
-    TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) {
+    // Task 124b: one test per block of kCheckBlock particles; only a block
+    // that fails it (a value NaN, infinite or 2^32 and up, so a sum below
+    // can overflow only there) takes task 124's per-particle test and
+    // repair, with the same result as before for any water. The
+    // local position is monotonic in x, so the block's lowest and highest
+    // x decide the range test exactly as each particle's own would.
+    auto blockSane = [&](size_t b, size_t e) {
+        const size_t c = e - b;
+        if (anyHuge(&m_x[b].x, 3 * c) || anyHuge(&m_v[b].x, 3 * c) || anyHuge(&m_C[b][0].x, 9 * c) || anyHuge(&m_J[b], c)) return false;
+        if (thermal && (anyHuge(&m_F[b][0].x, 9 * c) || anyHuge(&m_T[b], c) || anyHuge(&m_melt[b], c))) return false;
+        glm::vec3 xLo = m_x[b], xHi = m_x[b];
+        for (size_t p = b + 1; p < e; ++p) {
+            xLo = glm::min(xLo, m_x[p]);
+            xHi = glm::max(xHi, m_x[p]);
+        }
+        return !glm::any(glm::lessThan((xLo - m_origin) * invDx, cellLo)) && !glm::any(glm::greaterThan((xHi - m_origin) * invDx, cellHi));
+    };
+    // Which substeps test at all: the first of a step (the particles may
+    // come from the game: add, fill, removeIf, a GPU download), and every
+    // one with heat (a body or a heat zone can hand a NaN temperature
+    // mid-step). Later liquid substeps take G2P's output, which is sane by
+    // construction: velocity and gradient from a sane grid (or put to rest
+    // when a node is not, see gridToParticles), the volume clamped, the
+    // position a number inside the walls.
+    const bool checkParticles = m_particlesUnchecked || thermal;
+    m_particlesUnchecked = false;
+    auto prepare = [&]<bool kCheck>(size_t begin, size_t end) {
+        bool blockOk = true;
         for (size_t p = begin; p < end; ++p) {
+            if constexpr (kCheck)
+                if ((p - begin) % kCheckBlock == 0) blockOk = blockSane(p, std::min(end, p + kCheckBlock));
             glm::vec3 local = (m_x[p] - m_origin) * invDx;
-            glm::vec3 state = m_x[p] + m_v[p] + m_C[p][0] + m_C[p][1] + m_C[p][2] + glm::vec3(m_J[p]);
-            if (thermal) state += m_F[p][0] + m_F[p][1] + m_F[p][2] + glm::vec3(m_T[p] + m_melt[p]);
-            if (!finite3(state) || glm::any(glm::lessThan(local, cellLo)) || glm::any(glm::greaterThan(local, cellHi))) [[unlikely]] {
+            bool broken = false;
+            if (!blockOk) [[unlikely]] {
+                glm::vec3 state = m_x[p] + m_v[p] + m_C[p][0] + m_C[p][1] + m_C[p][2] + glm::vec3(m_J[p]);
+                if (thermal) state += m_F[p][0] + m_F[p][1] + m_F[p][2] + glm::vec3(m_T[p] + m_melt[p]);
+                broken = !finite3(state) || glm::any(glm::lessThan(local, cellLo)) || glm::any(glm::greaterThan(local, cellHi));
+            }
+            if (broken) [[unlikely]] {
                 // Broken: back inside the walls (NaN at the low one), and at
                 // rest if anything else is not a number.
                 glm::vec3 x = m_x[p];
@@ -483,7 +549,11 @@ void MpmWater::substep(float dt) {
             const float pressure = c2 * std::max(1.0f - m_J[p], -tension);
             m_affine[p] = k * (glm::mat3(pressure) - nu * (C + glm::transpose(C))) + C;
         }
-    });
+    };
+    if (checkParticles)
+        TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) { prepare.template operator()<true>(begin, end); });
+    else
+        TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) { prepare.template operator()<false>(begin, end); });
 
     // 2. The nodes it touches, and the particles by slab.
     glm::ivec3 lo(INT32_MAX), hi(INT32_MIN);
@@ -587,6 +657,7 @@ void MpmWater::substep(float dt) {
     //    thread count).
     const size_t bodies = m_proxies.size();
     m_layerImpulse.assign(size_t(layers) * bodies * 2, glm::vec3(0.0f));
+    m_layerBroken.assign(size_t(layers), 0);
     const glm::vec3 g = m_params.gravity * dt;
     const glm::vec3 wallLo = m_params.boundsMin, wallHi = m_params.boundsMax;
     // Nodes on the wall and past it hold it: particles then stop half a
@@ -598,7 +669,7 @@ void MpmWater::substep(float dt) {
         for (size_t l = begin; l < end; ++l) {
             const int z = lo.z + int(l);
             glm::vec3* imp = bodies ? &m_layerImpulse[l * bodies * 2] : nullptr;
-            for (int y = lo.y; y <= hi.y; ++y)
+            for (int y = lo.y; y <= hi.y; ++y) {
                 for (int x = lo.x; x <= hi.x; ++x) {
                     glm::vec4& gn = m_grid[node(x, y, z)];
                     if (gn.w <= 0.0f) {
@@ -642,8 +713,15 @@ void MpmWater::substep(float dt) {
                             if (!hit[a]) v[a] *= wallKeep;
                     gn = glm::vec4(v, gn.w);
                 }
+                // Task 124b: a node no sane step gives (NaN, infinite or
+                // 2^32 m/s and up) sends this substep's G2P down the
+                // guarded path; one vector test a row.
+                if (anyHuge(&m_grid[node(lo.x, y, z)].x, 4 * rowLen)) [[unlikely]]
+                    m_layerBroken[l] = 1;
+            }
         }
     });
+    const bool gridBroken = std::find(m_layerBroken.begin(), m_layerBroken.end(), uint8_t(1)) != m_layerBroken.end();
     if (bodies) {
         m_bodyImpulse.assign(bodies * 2, glm::vec3(0.0f));
         for (int l = 0; l < layers; ++l)
@@ -665,7 +743,10 @@ void MpmWater::substep(float dt) {
     const float ambient = std::min(1.0f, std::max(0.0f, m_params.ambientRate) * dt);
     const float tm = m_params.meltPoint, latent = std::max(1e-3f, m_params.latentHeat);
     const float maxSpeed = m_params.maxSpeed;
-    TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) {
+    // Task 124b: with every node sane (below 2^32, so nothing here can
+    // overflow) the velocity and its gradient a particle takes are sane
+    // too: the per-particle test runs only when a node is not.
+    auto gridToParticles = [&]<bool kGuard>(size_t begin, size_t end) {
         for (size_t p = begin; p < end; ++p) {
             const glm::ivec3 base = m_base[p];
             const glm::vec3 fx = (m_x[p] - m_origin) * invDx - glm::vec3(base);
@@ -713,11 +794,13 @@ void MpmWater::substep(float dt) {
             // Task 124 (as mpm_g2p.comp): a particle this step broke goes to
             // rest where it was, before a body or a wall test sees a NaN.
             glm::mat3 C = Cg;
-            if (!finite3(v + C[0] + C[1] + C[2] + glm::vec3(J))) [[unlikely]] {
-                v = glm::vec3(0.0f);
-                C = glm::mat3(0.0f);
-                J = 1.0f;
-                if (thermal && m_solid[p]) m_F[p] = glm::mat3(1.0f);
+            if constexpr (kGuard) {
+                if (!finite3(v + C[0] + C[1] + C[2] + glm::vec3(J))) {
+                    v = glm::vec3(0.0f);
+                    C = glm::mat3(0.0f);
+                    J = 1.0f;
+                    if (thermal && m_solid[p]) m_F[p] = glm::mat3(1.0f);
+                }
             }
             glm::vec3 x = m_x[p] + dt * v;
             // A particle the grid still carries into a body is put back on
@@ -784,8 +867,11 @@ void MpmWater::substep(float dt) {
             m_hitBody[p] = hit;
             m_hitImpulse[p] = hitJ;
             m_hitAngular[p] = hitL;
+            // "Not at or above the low wall", so a NaN (a broken body's
+            // push) lands on the wall too: after this every particle is a
+            // number inside the walls (task 124b leans on it).
             for (int a = 0; a < 3; ++a) {
-                if (x[a] < wallLo[a]) {
+                if (!(x[a] >= wallLo[a])) {
                     x[a] = wallLo[a];
                     v[a] = std::max(v[a], 0.0f);
                 } else if (x[a] > wallHi[a]) {
@@ -804,7 +890,11 @@ void MpmWater::substep(float dt) {
             m_J[p] = J;
             m_speed[p] = speed;
         }
-    });
+    };
+    if (gridBroken) [[unlikely]]
+        TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) { gridToParticles.template operator()<true>(begin, end); });
+    else
+        TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) { gridToParticles.template operator()<false>(begin, end); });
     float fastest = 0.0f;
     for (size_t p = 0; p < n; ++p) fastest = std::max(fastest, m_speed[p]);
     if (bodies) {
