@@ -120,8 +120,28 @@ startup, so one download works on a desktop and a Steam Deck alike.
 Core from 2013 (Haswell) on, the Steam Deck and the PC handhelds, and the
 current consoles. Some cheap or old chips lack it: Intel Core and AMD CPUs
 from before about 2013 to 2015, and many low-cost Pentium, Celeron and Atom
-chips sold until about 2021. On those, our downloads stop at start with an
-"illegal instruction" error.
+chips sold until about 2021. On those, our downloads don't start: every
+program of the engine checks the CPU first, before any AVX2 code runs, and
+says so in plain words (in the terminal, and in a window when it was started
+without one), then exits with code 86. On a 2010 Intel Core (Westmere):
+
+```text
+This build of Kreative Kompas Engine needs a CPU with AVX2, and this CPU does not have it.
+(Most PCs from 2013 to 2015 on have AVX2.)
+Missing: AVX, AVX2, FMA, F16C, LZCNT, BMI1.
+
+To run on older hardware, rebuild the engine with the low-end preset:
+    cmake --preset low-end-pc
+    cmake --build --preset low-end-pc
+
+How, and what it costs: docs/PLATFORMS.md, "CPUs without AVX2"
+https://khyretos.github.io/kk-engine/PLATFORMS/#cpus-without-avx2
+```
+
+`KKE_PRETEND_OLD_CPU=1` shows that message on a new PC. The check compares
+what the build was compiled for with what the CPU and the operating system
+can run, so it fits any preset; how it gets to run first is in
+[`kke/CpuCheck.h`](../engine/include/kke/CpuCheck.h).
 
 This is a choice: we build for the newer instruction sets because that is
 where the speed is (see [Which version we use](DEPENDENCIES.md#which-version-we-use)).
@@ -148,7 +168,9 @@ The same works for any other part: every library version is a line in
 run on old hardware can pin an older version of a library or switch an
 optional part off (`KKE_ENABLE_*`, `cmake -LH` lists them) and rebuild.
 We don't test or ship those builds. `low-end-pc` was last checked by hand
-(it configures, builds, and Jolt has no AVX left); no CI job builds it yet.
+in task 107 (2026-11-14): it builds, it starts on an emulated CPU without
+AVX (`qemu-x86_64 -cpu Westmere`), and the engine's own code has no AVX
+instruction left (a disassembly count); no CI job builds it yet (task 107b).
 
 ---
 

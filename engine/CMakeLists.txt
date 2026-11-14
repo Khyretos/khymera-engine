@@ -942,3 +942,38 @@ option(KKE_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to co
 if(KKE_CLOTH_STRICT_FP AND NOT MSVC)
     set_property(SOURCE src/ClothSystem.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
 endif()
+
+# ---------------------------------------------------------------------------
+# The start-up CPU check (task 107, kke/CpuCheck.h, docs/PLATFORMS.md "CPUs
+# without AVX2"). Our normal builds need AVX2: Jolt's USE_* options are PUBLIC,
+# so -mavx2 -mfma reach every file that uses kke_engine. On an older CPU the
+# program would stop at its first AVX2 instruction with "illegal instruction".
+# Two tiny object libraries, linked into every program that links kke_engine:
+#  - kke_cpu_built: one constant saying what the engine was compiled for. It
+#    gets kke_engine's usage flags (so Jolt's, FEMFX's and a preset's -march),
+#    and holds data only.
+#  - kke_cpu_check: the check itself, built for baseline x86-64 (SSE2) whatever
+#    the preset says, and without LTO, so the code stays as built. It runs
+#    first (Linux: .preinit_array, before even the shared libraries' start-up
+#    code; elsewhere a priority-101 constructor) and prints a plain message.
+# Objects, not part of the static library: a member nothing calls would be
+# left out of the link.
+# ---------------------------------------------------------------------------
+add_library(kke_cpu_built OBJECT src/cpu/CpuBuiltFeatures.cpp)
+target_include_directories(kke_cpu_built PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(kke_cpu_built PRIVATE $<TARGET_PROPERTY:kke_engine,INTERFACE_COMPILE_OPTIONS>)
+if(TARGET Jolt)
+    target_compile_options(kke_cpu_built PRIVATE $<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_OPTIONS>)
+endif()
+add_library(kke_cpu_check OBJECT src/cpu/CpuCheck.cpp)
+target_include_directories(kke_cpu_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set_target_properties(kke_cpu_check PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT EMSCRIPTEN AND NOT MSVC)
+    # After the preset's -march, so this one wins.
+    target_compile_options(kke_cpu_check PRIVATE -march=x86-64 -mtune=generic -fno-lto)
+endif()
+# Executables only: the Linux check sits in .preinit_array, which a shared
+# library may not have (and a library is always loaded by some program that
+# has the check already).
+target_link_libraries(kke_engine INTERFACE
+    "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:$<TARGET_OBJECTS:kke_cpu_check>;$<TARGET_OBJECTS:kke_cpu_built>>")

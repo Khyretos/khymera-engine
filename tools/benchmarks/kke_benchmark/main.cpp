@@ -28,6 +28,7 @@
 //       Results go to --out, default RUN_DIR's parent folder.
 
 #include "kke/BenchmarkReport.h"
+#include "kke/CpuCheck.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Bytes.h"
 #include "kke/DataFile.h"
@@ -351,6 +352,8 @@ std::vector<LogLine> readLog(const fs::path& file) {
 // What an exit code means, in words.
 std::string exitMeaning(int code) {
     if (code == 0) return "normal exit";
+    if (code == kke::cpu::kCpuCheckExitCode)
+        return "could not start: this CPU lacks AVX2 (or another instruction set the build needs); rebuild with the low-end-pc preset (docs/PLATFORMS.md)";
 #if defined(_WIN32)
     switch (static_cast<unsigned>(code)) {
     case 0xC0000005u: return "crashed: access violation (a bug, or a driver fault)";

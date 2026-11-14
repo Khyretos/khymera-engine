@@ -202,6 +202,7 @@ add_executable(kke_tests
     test_input_devices_events.cpp
     test_floating_bodies.cpp
     test_audio.cpp
+    test_cpu_check.cpp
     test_engine_sound.cpp
     test_tyre.cpp
     test_footsteps.cpp

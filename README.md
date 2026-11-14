@@ -51,7 +51,12 @@ What is solid, partial or not started yet, system by system:
 To just try the demos, download a Windows or Linux build from
 [Releases](https://github.com/Khyretos/kk-engine/releases), unpack it and run
 `./kke` (or `games/kke_demo`; on Windows `games\kke_demo.exe`)
-([docs/RELEASES.md](docs/RELEASES.md)). To build from source on
+([docs/RELEASES.md](docs/RELEASES.md)). The builds need a CPU with AVX2
+(any PC from about 2013 to 2015 on): we chose the newer instruction sets for
+the speed. On an older CPU a program says so at start; rebuild the engine
+with the `low-end-pc` preset to run there
+([docs/PLATFORMS.md, "CPUs without AVX2"](docs/PLATFORMS.md#cpus-without-avx2)).
+To build from source on
 Linux (Debian/Ubuntu shown; Arch and troubleshooting are in
 [docs/BUILDING.md](docs/BUILDING.md)):
 

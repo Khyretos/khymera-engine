@@ -81,7 +81,7 @@ screenshots, and `run_<stamp>/` with each demo's full log and report:
 | `demos[].status` | `ok`, `broken_modules` (ran, but a module threw and was switched off), `ended_early`, `crashed`, `hung`, `no_report`, `missing` (not in this download), `skipped` (the launcher didn't run it, with a `reason`), `failed_to_start` |
 | `demos[].variant` | Collect mode: the part after `@` in a run id (`duel@portrait` runs the `duel` entry in portrait); `suite_id` is the entry |
 | `screenshots_zip` | The zip of every demo's screenshots, next to this file |
-| `demos[].exit` | The exit code in words: an illegal instruction (the CPU lacks AVX2), access violation, missing DLL, killed... |
+| `demos[].exit` | The exit code in words: "could not start: this CPU lacks AVX2" (exit code 86, the start-up CPU check), an illegal instruction, access violation, missing DLL, killed... |
 | `demos[].log` | Warning and error counts, every distinct warning/error text with how often it came, and the last 80 log lines when the demo didn't finish |
 | `demos[].report.summary` | fps average, 1% and 0.1% lows, frame time avg/p50/p95/p99/max, GPU time, verdict, `sim_behind_frames` (frames where the fixed-step simulation hit its cap and fell behind real time), memory at start/peak/end, hitch counts |
 | `demos[].report.load_s` | From the process starting to its first frame |
