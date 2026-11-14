@@ -285,6 +285,24 @@ void ModelModule::init(Application& app) {
         inst.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
         m_instancedPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
                                                          modelFrag, inst);
+        // Task 148c: the depth prepass and the shaded pass after it (depth already laid: no writes). Optional, as
+        // the cut-out casters below: a game whose shader list predates them draws without a prepass.
+        if (const char* v = dev::env("KKE_DEPTH_PREPASS"); v && *v) m_depthPrepass = std::string(v) != "0";
+        if (const char* v = dev::env("KKE_POINT_SHADOW_CULL"); v && *v) m_pointCull = std::string(v) != "0";
+        try {
+            PipelineConfig pre = inst;
+            pre.colorWriteEnable = false;
+            m_prepassPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/depth_prepass_instanced.vert.spv",
+                                                           "shaders/depth_prepass.frag.spv", pre);
+            PipelineConfig after = inst;
+            after.depthWriteEnable = false;
+            m_instancedAfterPrepassPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model_instanced.vert.spv",
+                                                                         modelFrag, after);
+        } catch (const std::exception& e) {
+            m_prepassPipeline.reset();
+            m_instancedAfterPrepassPipeline.reset();
+            log::get(name())->info("no depth prepass shaders ({}): the town's copies are shaded without a prepass", e.what());
+        }
         PipelineConfig instShadow = shadowConfig;
         instShadow.customVertexBindings = inst.customVertexBindings;
         // Shadows don't cross-fade: the shadow shader reads no fade range (location 13).
@@ -1932,9 +1950,10 @@ void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye,
     }
 }
 
-bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj) {
+bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
+                                Pipeline* camera, bool prepass) {
     if (!m_gpuCulling || m_gpuDraws.empty()) return false;
-    Pipeline& pipe = shadow ? *m_instancedShadowPipeline : *m_instancedPipeline;
+    Pipeline& pipe = shadow ? *m_instancedShadowPipeline : camera ? *camera : *m_instancedPipeline;
     pipe.bind(list);
     list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
     const VkBuffer commands = m_gpuCuller->commands();
@@ -2013,22 +2032,22 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
         const uint32_t count = runEnd - runStart;
         if (m_multiDraw) {
             vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, runStart), count, GpuCuller::kCommandStride);
-            if (!caster) ++m_drawCalls;
+            if (!caster && !prepass) ++m_drawCalls;
         } else {
             for (uint32_t k = runStart; k < runEnd; ++k)
                 vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, k), 1, GpuCuller::kCommandStride);
-            if (!caster) m_drawCalls += count;
+            if (!caster && !prepass) m_drawCalls += count;
         }
         open = false;
     };
     for (uint32_t i = 0; i < m_gpuDraws.size(); ++i) {
         const GpuDrawRef& d = m_gpuDraws[i];
         if (cull && empty(d)) {
-            ++m_gpuDrawsSkipped;
+            if (!prepass) ++m_gpuDrawsSkipped;
             if (open && i - runEnd >= kGap) flush();
             continue;
         }
-        ++m_gpuDrawsRecorded;
+        if (!prepass) ++m_gpuDrawsRecorded;
         const LoadedModel& lm = *m_models.at(d.model);
         const GpuMesh& gm = lm.meshes[d.part];
         const State st = stateOf(d, lm.materials[gm.material]);
@@ -2044,7 +2063,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
             }
             arenaBound = false;
             vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
-            if (!caster) ++m_drawCalls;
+            if (!caster && !prepass) ++m_drawCalls;
             continue;
         }
         if (open && sameAsBound(st)) {
@@ -2808,6 +2827,8 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     if (m_showMeshes) skinVisible(lightFrustum, ctx.frameIndex);
     // GPU culling: this cascade's copies were picked on the GPU; the loop
     // below skips them. Point lights stay on the CPU path.
+    // Task 148c: a point light's faces walk only the copies within its reach (pointCandidates).
+    const std::vector<PointCandidate>* nearLight = m_showMeshes && ctx.pointLight >= 0 && m_pointCull ? &pointCandidates(ctx.pointLight) : nullptr;
     const bool gpu = m_showMeshes && ctx.pointLight < 0 &&
                      drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
     if (gpu) m_shadowPipeline->bind(*ctx.list);
@@ -2816,6 +2837,8 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
         if (gpu) {
             m_batches.clear();
             m_instanceData.clear();
+        } else if (nearLight) {
+            buildPointBatches(lightFrustum, *nearLight);
         } else {
             buildBatches(lightFrustum, m_batches, m_instanceData, false);
         }
@@ -2860,48 +2883,117 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     // Group by group, the stored bounds first: what the light can't see is
     // never touched (kke/DrawGroups.h).
     if (!m_showMeshes) return;
+    auto drawSingle = [&](Instance& inst) {
+        if (!inst.visible) return;
+        if (!mightBeVisible(inst, lightFrustum)) return;
+        if (!gpu && !m_batches.empty() && inst.shadowBatched == m_shadowStamp) return; // drawn instanced above
+        if (inst.leader && inst.poseDrawn == m_poseStamp) return; // drawn with its shared pose above
+        skinInstance(inst, ctx.frameIndex);
+        if (!inst.deformed.empty()) {
+            uploadDeformed(inst, ctx.frameIndex);
+            ShadowPushConstants pc{ ctx.lightViewProj, inst.deformedInModelSpace ? inst.transform : glm::mat4(1.0f) }; // else already world space
+            ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+            for (SkinnedBuffers& sb : inst.deformed) {
+                if (!sb.indexCount) continue;
+                ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
+                ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
+            }
+            return;
+        }
+        ShadowPushConstants pc{ ctx.lightViewProj, inst.transform };
+        ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+        const LoadedModel& lm = *m_models[inst.model];
+        ShadowBinder caster{ *ctx.list, *m_shadowPipeline, m_cutoutShadowPipeline.get(), pc, m_shadowPipeline.get() };
+        size_t si = 0;
+        for (const GpuMesh& gm : lm.meshes) {
+            const GpuMaterial& mat = lm.materials[gm.material];
+            caster.use(!gm.skinned && mat.cutout, mat.textureSet);
+            if (gm.skinned) {
+                SkinnedBuffers& sb = drawnSkin(inst, si++);
+                const GpuLod* lod = lodIndices(gm, inst.lod);
+                ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
+                ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
+                ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, 1, 0, 0, 0);
+            } else {
+                drawStatic(*ctx.list, gm, inst.lod, 1);
+            }
+        }
+        if (caster.bound != m_shadowPipeline.get()) m_shadowPipeline->bind(*ctx.list); // the next instance expects the plain one
+    };
+    if (nearLight) {
+        for (const PointCandidate& c : *nearLight)
+            if (drawCandidate(lightFrustum, c.lo, c.hi, c.flags)) drawSingle(*c.inst);
+        return;
+    }
     for (const auto& group : m_drawGroups.groups()) {
         for (size_t gi = 0; gi < group.members.size(); ++gi) {
             if (gpu && (group.flags[gi] & kDrawGpu)) continue; // drawn on the GPU's list above
             if (!drawCandidate(lightFrustum, group.lo[gi], group.hi[gi], group.flags[gi])) continue;
-            Instance& inst = *group.members[gi];
-            if (!inst.visible) continue;
-            if (!mightBeVisible(inst, lightFrustum)) continue;
-            if (!gpu && !m_batches.empty() && inst.shadowBatched == m_shadowStamp) continue; // drawn instanced above
-            if (inst.leader && inst.poseDrawn == m_poseStamp) continue; // drawn with its shared pose above
-            skinInstance(inst, ctx.frameIndex);
-            if (!inst.deformed.empty()) {
-                uploadDeformed(inst, ctx.frameIndex);
-                ShadowPushConstants pc{ ctx.lightViewProj, inst.deformedInModelSpace ? inst.transform : glm::mat4(1.0f) }; // else already world space
-                ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
-                for (SkinnedBuffers& sb : inst.deformed) {
-                    if (!sb.indexCount) continue;
-                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                    ctx.list->bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
-                    ctx.list->drawIndexed(sb.indexCount, 1, 0, 0, 0);
-                }
-                continue;
-            }
-            ShadowPushConstants pc{ ctx.lightViewProj, inst.transform };
-            ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
-            const LoadedModel& lm = *m_models[inst.model];
-            ShadowBinder caster{ *ctx.list, *m_shadowPipeline, m_cutoutShadowPipeline.get(), pc, m_shadowPipeline.get() };
-            size_t si = 0;
-            for (const GpuMesh& gm : lm.meshes) {
-                const GpuMaterial& mat = lm.materials[gm.material];
-                caster.use(!gm.skinned && mat.cutout, mat.textureSet);
-                if (gm.skinned) {
-                    SkinnedBuffers& sb = drawnSkin(inst, si++);
-                    const GpuLod* lod = lodIndices(gm, inst.lod);
-                    ctx.list->bindVertexBuffer(0, sb.vertices[ctx.frameIndex]->ref(), 0);
-                    ctx.list->bindIndexBuffer((lod ? lod->indices.get() : sb.indices.get())->ref(), 0, rhi::IndexType::U32);
-                    ctx.list->drawIndexed(lod ? lod->count : sb.indexCount, 1, 0, 0, 0);
-                } else {
-                    drawStatic(*ctx.list, gm, inst.lod, 1);
-                }
-            }
-            if (caster.bound != m_shadowPipeline.get()) m_shadowPipeline->bind(*ctx.list); // the next instance expects the plain one
+            drawSingle(*group.members[gi]);
         }
+    }
+}
+
+const std::vector<ModelModule::PointCandidate>& ModelModule::pointCandidates(int light) {
+    if (m_pointCandidates.size() <= static_cast<size_t>(light)) m_pointCandidates.resize(static_cast<size_t>(light) + 1);
+    PointCandidates& pc = m_pointCandidates[static_cast<size_t>(light)];
+    if (pc.frame == m_frame) return pc.list;
+    pc.frame = m_frame;
+    pc.list.clear();
+    const Light& l = m_app->lighting().lights[static_cast<size_t>(light)];
+    const glm::vec3 lo = l.position - glm::vec3(l.shadowRange), hi = l.position + glm::vec3(l.shadowRange);
+    const auto& groups = m_drawGroups.groups();
+    for (size_t g = 0; g < groups.size(); ++g) {
+        const auto& group = groups[g];
+        for (size_t gi = 0; gi < group.members.size(); ++gi) {
+            const uint8_t flags = group.flags[gi];
+            if (!(flags & kDrawShown)) continue;
+            const glm::vec3& a = group.lo[gi];
+            const glm::vec3& b = group.hi[gi];
+            const bool loose = (flags & kDrawLoose) != 0; // can be anywhere: every face tests it
+            if (!loose && (a.x > hi.x || b.x < lo.x || a.y > hi.y || b.y < lo.y || a.z > hi.z || b.z < lo.z)) continue;
+            pc.list.push_back({ group.members[gi], a, b, static_cast<uint32_t>(g), flags });
+        }
+    }
+    return pc.list;
+}
+
+// buildBatches for a point light's face, over its candidates: the same copies, grouped the same way (their draw
+// group and level, two or more to a batch), so the face draws what it drew before.
+void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCandidate>& near) {
+    m_batches.clear();
+    m_instanceData.clear();
+    if (!m_instancing) return;
+    ++m_shadowStamp; // as buildBatches: the singles loop skips what is marked with this
+    auto& pick = m_pointBatchScratch;
+    pick.clear();
+    const int lods = static_cast<int>(m_lodSwitch.size()) + 2;
+    for (const PointCandidate& c : near) {
+        if (!drawCandidate(f, c.lo, c.hi, c.flags)) continue;
+        Instance& inst = *c.inst;
+        if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty()) continue;
+        if (!mightBeVisible(inst, f)) continue;
+        if (inst.lod < 0 || inst.lod >= lods) continue;
+        pick.emplace_back((static_cast<uint64_t>(c.group) << 8) | static_cast<uint64_t>(inst.lod), &inst);
+    }
+    std::stable_sort(pick.begin(), pick.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+    const auto& groups = m_drawGroups.groups();
+    for (size_t i = 0; i < pick.size();) {
+        size_t j = i + 1;
+        while (j < pick.size() && pick[j].first == pick[i].first) ++j;
+        if (j - i >= 2) {
+            const auto& key = groups[static_cast<size_t>(pick[i].first >> 8)].key;
+            Batch b{ static_cast<ModelId>(key.model), rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(key.texture), key.overlay,
+                     static_cast<int>(pick[i].first & 0xffu), static_cast<uint32_t>(m_instanceData.size()), static_cast<uint32_t>(j - i) };
+            for (size_t k = i; k < j; ++k) {
+                Instance* inst = pick[k].second;
+                m_instanceData.push_back({ inst->transform, glm::vec4(inst->tint, inst->sway), glm::vec4(lodKeepAll(), 0.0f, 0.0f) });
+                inst->shadowBatched = m_shadowStamp;
+            }
+            m_batches.push_back(b);
+        }
+        i = j;
     }
 }
 
@@ -2930,11 +3022,20 @@ void ModelModule::render(const RenderContext& ctx) {
         // GPU culling: this view's copies were picked on the GPU (computeEveryFrame).
         // Without it (or when it can't), the CPU builds the batches, with LOD
         // cross-fades in the first view and impostor cards for the last level.
-        if (m_gpuCulling) {
-            m_instancedPipeline->bind(*ctx.list);
-            ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+        // Task 148c: with the depth prepass, the copies' depth first, then their shading over it without
+        // writing depth (each pixel shaded once: early-Z rejects every surface behind the nearest).
+        const bool prepass = depthPrepassActive() && m_instancedAfterPrepassPipeline;
+        Pipeline* shadedPipe = prepass ? m_instancedAfterPrepassPipeline.get() : m_instancedPipeline.get();
+        if (prepass) {
+            m_prepassPipeline->bind(*ctx.list);
+            ctx.list->bindGroups(*m_prepassPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+            drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, m_prepassPipeline.get(), true);
         }
-        const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr);
+        if (m_gpuCulling) {
+            shadedPipe->bind(*ctx.list);
+            ctx.list->bindGroups(*shadedPipe, 0, rhi::VulkanCommandList::groups(sets, 4));
+        }
+        const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, shadedPipe);
         // Their cross-fades: the level each fading copy leaves, in the pixels the new one has not taken yet.
         if (gpu && ctx.viewIndex == 0 && m_gpuFadePass != ~0u) drawGpuCulled(*ctx.list, ctx.cmd, m_gpuFadePass, false, nullptr);
         const int cardLod = impostorLevel();

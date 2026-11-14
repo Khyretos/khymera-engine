@@ -27,6 +27,9 @@ layout(location = 5) out vec2 fragUV;
 layout(location = 6) out vec3 fragOverlayPos;    // metres, in the object's rest shape
 layout(location = 7) out vec3 fragOverlayNormal;
 layout(location = 8) flat out vec2 fragKeep;
+// Task 148c: the depth prepass (depth_prepass_instanced.vert) computes the same position the same way;
+// invariant makes both passes agree bit for bit, so this pass's LESS_OR_EQUAL test passes where the prepass drew.
+invariant gl_Position;
 
 layout(push_constant) uniform PushConstants {
     mat4 model;    // unused here, but model[0] = the wind (ENG-F79): xz direction, m/s, seconds
