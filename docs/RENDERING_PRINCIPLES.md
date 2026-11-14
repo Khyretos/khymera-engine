@@ -744,7 +744,23 @@ between neighbours keeps the grid's centred differences from growing a
 checkerboard. The change grid drifts with the wind too, in whole cells
 plus an offset where it is read, so a drifting hole keeps its shape (a
 semi-Lagrangian step of a fraction of a cell would blur it away in a
-second). Mist that was pushed grows back to the pattern (`refill`). Reacting
+second). Mist that was pushed grows back to the pattern (`refill`).
+
+How heavy it moves is `heaviness` (task 96d; Kees found round 2 "feels more
+like water"). Leaning on the shallow-water wave for the roll-back is what
+read as a liquid: a quick shove, a bank that runs back. Smoke and fog are
+carried by a damped flow instead (Bridson, "Fluid Simulation for Computer
+Graphics", 2nd ed. 2015; Stam, "Stable Fluids", SIGGRAPH 1999). At 1 (the
+default) a gust's air reaches the mist over 0.3 s instead of in one step,
+pushes give it a tenth less speed, the bank's wave force is a quarter, the
+bank creeps out a little more between neighbours, the air blurs more (soft
+edges), curls and the eddies behind a runner are slower, and a change of
+wind is felt over 0.6 s. 0 is round 2 exactly. Measured on one axe swing
+(test `HeavyMistGetsGoingSlowerAndHoldsItsBank`): at 0 the air is fastest
+(6.7 m/s) in the swing's first step and the thrown bank is half gone after
+1.0 s; at 1 it is fastest (3.7 m/s) after 0.32 s, the bank stands 1.9 s,
+the air never runs back, and three quarters as much mist is moved. How
+thick it looks stays `density` (extinction per metre). Reacting
 smoke that an event pushes open and that then flows back is what Valve
 showed for Counter-Strike 2's smoke grenades (2023; their smoke is a voxel
 volume, this is our own 2D layer). Only the rectangle where something is
@@ -800,7 +816,8 @@ floats above the mist, moves nothing; that was the first demo's mistake,
 so `GroundMist::pushesLanded()` (Lua: `mist.info().pushes`) says how many
 of a frame's pushes reached the mist, and 0 while you push means they are
 in the wrong place. kke_demo shows it in a real scene: the pause menu's
-Weather row has Mist, with Mist amount, Mist reacts and Mist wind rows;
+Weather row has Mist, with Mist amount, Mist reacts, Mist wind, Mist density
+and Mist heaviness rows;
 players, thrown things, cars and falling trees push it, and swings,
 throws, landings and blasts gust it (games/showcase/Weather.cpp). Measured
 in the cloud (2026-11-14, the 40 s mist demo, its CPU shared with a

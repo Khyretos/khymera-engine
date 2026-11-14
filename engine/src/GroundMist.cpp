@@ -34,6 +34,35 @@ float valueNoise(float x, float z) {
     return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * tz;
 }
 
+// How heavy the mist moves (GroundMistSettings::heaviness, task 96d). Every number below is 1 (or
+// round 2's own) at heaviness 0, so 0 is exactly the 96b mist.
+//  - burst: a gust's air reaches the mist over this many seconds instead of in one step: the mist
+//    is pushed by moving air and takes a moment to get going (inertia), it is not kicked.
+//  - mass: pushes and gusts give it this much less speed for the same shove.
+//  - the bank's pressure (slump) drives a wave in a liquid: it overshoots and sloshes back. Mist is
+//    too light and too draggy for that wave: the force is weaker, and a bank creeps out into the
+//    gap instead (a little more spreading between neighbours), so it settles without a swing.
+//  - softer: the air blurs more between neighbours (a gust's edge is soft, not a sharp jet), curls
+//    are lazier, and the eddies behind a runner beat slower.
+// Why: smoke and fog are carried by the air (a passive density in a damped flow: Bridson, "Fluid
+// Simulation for Computer Graphics", 2nd ed. 2015, the smoke chapter; Stam, "Stable Fluids",
+// SIGGRAPH 1999), while water has a free surface whose own weight makes waves. Round 2 leant on the
+// wave (shallow water) for the roll-back, and that wave is what read as "liquid". This code is our own.
+struct Heavy {
+    float burst, mass, slumpForce, creep, airBlur, swirl, beat, drag;
+};
+Heavy heavyOf(const GroundMistSettings& s) {
+    const float h = std::clamp(s.heaviness, 0.0f, 3.0f);
+    return { kStep + 0.3f * h,          // 0.3 s at 1
+             1.0f + 0.1f * h,           // a tenth less speed at 1
+             1.0f / (1.0f + 3.0f * h),  // a quarter of the wave force at 1
+             0.03f + 0.01f * h,         // per step, between neighbours (round 2: 0.03)
+             std::min(0.2f + 0.12f * h, 0.5f),
+             1.0f / (1.0f + 0.7f * h),
+             1.0f / (1.0f + 0.8f * h),
+             1.0f + 0.1f * h };
+}
+
 } // namespace
 
 namespace {
@@ -42,6 +71,7 @@ void sanitize(GroundMistSettings& s) {
     s.extent = std::max(s.extent, 1.0f);
     s.drawDetail = std::clamp<uint32_t>(s.drawDetail, 1, 4);
     s.drawSteps = std::clamp(s.drawSteps, 1, 16);
+    s.heaviness = std::clamp(s.heaviness, 0.0f, 3.0f);
 }
 } // namespace
 
@@ -76,7 +106,7 @@ float GroundMist::groundAt(int cx, int cz) const {
     return m_ground((static_cast<float>(cx) + 0.5f) * c, (static_cast<float>(cz) + 0.5f) * c);
 }
 
-glm::vec2 GroundMist::driftVelocity() const { return glm::vec2(m_settings.drift, 0.0f) + m_wind * std::max(m_settings.windResponse, 0.0f); }
+glm::vec2 GroundMist::driftVelocity() const { return glm::vec2(m_settings.drift, 0.0f) + m_windFelt * std::max(m_settings.windResponse, 0.0f); }
 
 float GroundMist::rollReach() const {
     return std::clamp(std::max(m_settings.turbulence, 0.0f) * (0.6f + 0.25f * glm::length(driftVelocity())), 0.0f, 3.0f);
@@ -167,7 +197,8 @@ void GroundMist::gust(const glm::vec3& origin, const glm::vec3& direction, float
     glm::vec2 d(direction.x, direction.z);
     const float len = glm::length(d);
     d = len > 1e-4f ? d / len : glm::vec2(0.0f);
-    m_gusts.push_back({ origin, d, strength, radius, std::clamp(spread, 0.0f, 1.0f) });
+    const float burst = heavyOf(m_settings).burst;
+    m_gusts.push_back({ origin, d, strength, radius, std::clamp(spread, 0.0f, 1.0f), burst, burst });
 }
 
 void GroundMist::update(float dt) {
@@ -187,6 +218,7 @@ void GroundMist::applyPushes(float dt) {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
     const float wake = std::max(m_settings.wake, 0.0f);
+    const Heavy heavy = heavyOf(m_settings);
     m_pushesLanded = 0;
     for (const Push& p : m_pushes) {
         bool landed = false;
@@ -215,7 +247,7 @@ void GroundMist::applyPushes(float dt) {
                 w *= w * m_settings.pushStrength;
                 const glm::vec2 out = dist > 1e-4f ? d / dist : glm::vec2(0.0f);
                 glm::vec2& v = m_velocity[at(x, z)];
-                v += (out * outwards + along * drag) * (w * dt * 14.0f);
+                v += (out * outwards + along * drag) * (w * dt * 14.0f / heavy.mass);
                 // Behind a mover the air rolls in from both sides in two eddies that turn opposite
                 // ways and take turns being the stronger (a vortex street), so the wake swirls.
                 if (speed > 0.5f && wake > 0.0f) {
@@ -223,8 +255,8 @@ void GroundMist::applyPushes(float dt) {
                     const float behind = -glm::dot(out, dir);
                     if (behind > 0.0f) {
                         const float side = dir.x * out.y - dir.y * out.x > 0.0f ? 1.0f : -1.0f;
-                        const float beat = 1.0f + 0.8f * side * std::sin(m_time * speed * 2.6f);
-                        v += glm::vec2(-out.y, out.x) * (side * speed * wake * 0.5f * behind * beat * w * dt * 14.0f);
+                        const float beat = 1.0f + 0.8f * side * std::sin(m_time * speed * 2.6f * heavy.beat);
+                        v += glm::vec2(-out.y, out.x) * (side * speed * wake * 0.5f * behind * beat * w * dt * 14.0f / heavy.mass);
                     }
                 }
                 // Where the body itself is there is no room for mist.
@@ -238,11 +270,15 @@ void GroundMist::applyPushes(float dt) {
     }
 }
 
-// Gusts: one shove of air each, the moment they are fired.
-void GroundMist::applyGusts() {
+// Gusts: one shove of air each, spread over its burst (one step at heaviness 0: the moment it is
+// fired). Done gusts are dropped.
+void GroundMist::applyGusts(float dt) {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
-    for (const Gust& g : m_gusts) {
+    const float mass = heavyOf(m_settings).mass;
+    for (Gust& g : m_gusts) {
+        const float share = std::min(dt, g.left) / g.length; // this step's part of the burst
+        g.left -= dt;
         const float gx = g.origin.x / c - static_cast<float>(m_originCell.x) - m_driftCells.x, gz = g.origin.z / c - static_cast<float>(m_originCell.y) - m_driftCells.y;
         const float r = g.radius;
         const int x0 = std::max(static_cast<int>(std::floor(gx - r / c)), 0), x1 = std::min(static_cast<int>(std::ceil(gx + r / c)), n - 1);
@@ -250,7 +286,7 @@ void GroundMist::applyGusts() {
         const bool blast = g.direction == glm::vec2(0.0f);
         // How wide it fans: the cosine of its half angle (spread 1: 90 degrees each side).
         const float edge = std::cos(g.spread * 1.5707964f);
-        const float strength = g.strength * m_settings.gustStrength;
+        const float strength = g.strength * m_settings.gustStrength * share / mass;
         for (int z = z0; z <= z1; ++z)
             for (int x = x0; x <= x1; ++x) {
                 const Cell& cell = m_cells[at(x, z)];
@@ -276,7 +312,7 @@ void GroundMist::applyGusts() {
                 m_velocity[at(x, z)] += push * (strength * w);
             }
     }
-    m_gusts.clear();
+    m_gusts.erase(std::remove_if(m_gusts.begin(), m_gusts.end(), [](const Gust& g) { return g.left <= 1e-6f; }), m_gusts.end());
 }
 
 // Stirred air keeps turning (vorticity confinement: Fedkiw, Stam and Jensen, "Visual Simulation of
@@ -289,7 +325,8 @@ void GroundMist::swirlAndSlump(float dt) {
     const int ax0 = m_active[0], az0 = m_active[1], ax1 = m_active[2], az1 = m_active[3];
     auto vel = [&](int x, int z) { return m_velocity[at(std::clamp(x, 0, n - 1), std::clamp(z, 0, n - 1))]; };
     auto change = [&](int x, int z) { return m_cells[at(std::clamp(x, ax0, ax1), std::clamp(z, az0, az1))].change; };
-    const float swirl = std::max(m_settings.swirl, 0.0f) * 0.6f;
+    const Heavy heavy = heavyOf(m_settings);
+    const float swirl = std::max(m_settings.swirl, 0.0f) * 0.6f * heavy.swirl;
     if (swirl > 0.0f) {
         for (int z = az0; z <= az1; ++z)
             for (int x = ax0; x <= ax1; ++x)
@@ -311,16 +348,16 @@ void GroundMist::swirlAndSlump(float dt) {
     for (int z = az0; z <= az1; ++z)
         for (int x = ax0; x <= ax1; ++x) {
             const glm::vec2 avg = (vel(x + 1, z) + vel(x - 1, z) + vel(x, z + 1) + vel(x, z - 1)) * 0.25f;
-            m_scratchVelocity[at(x, z)] = m_velocity[at(x, z)] + (avg - m_velocity[at(x, z)]) * 0.2f;
+            m_scratchVelocity[at(x, z)] = m_velocity[at(x, z)] + (avg - m_velocity[at(x, z)]) * heavy.airBlur;
             const float mavg = (change(x + 1, z) + change(x - 1, z) + change(x, z + 1) + change(x, z - 1)) * 0.25f;
-            m_scratchMist[at(x, z)] = m_cells[at(x, z)].change + (mavg - m_cells[at(x, z)].change) * 0.03f;
+            m_scratchMist[at(x, z)] = m_cells[at(x, z)].change + (mavg - m_cells[at(x, z)].change) * heavy.creep;
         }
     for (int z = az0; z <= az1; ++z)
         for (int x = ax0; x <= ax1; ++x) {
             m_velocity[at(x, z)] = m_scratchVelocity[at(x, z)];
             m_cells[at(x, z)].change = m_scratchMist[at(x, z)];
         }
-    const float slump = std::max(m_settings.slump, 0.0f) * 2.0f; // m/s^2 per unit of extra mist across a metre
+    const float slump = std::max(m_settings.slump, 0.0f) * 2.0f * heavy.slumpForce; // m/s^2 per unit of extra mist across a metre
     if (slump > 0.0f)
         for (int z = az0; z <= az1; ++z)
             for (int x = ax0; x <= ax1; ++x)
@@ -443,6 +480,9 @@ bool GroundMist::findActive() {
 void GroundMist::step(float dt) {
     m_time += dt;
     ++m_steps;
+    // A heavier mist takes a moment to feel a change of wind (heaviness 0: at once, round 2).
+    if (const float lag = 0.6f * m_settings.heaviness; lag > 0.0f) m_windFelt += (m_wind - m_windFelt) * (1.0f - std::exp(-dt / lag));
+    else m_windFelt = m_wind;
     // The whole layer drifts with the wind and rolls; that is a formula, nothing to step per cell.
     m_shift += driftVelocity() * dt;
     // The change grid drifts too: a fraction of a cell is an offset (where it is drawn and read), whole
@@ -463,10 +503,10 @@ void GroundMist::step(float dt) {
     for (int z = m_active[1]; z <= m_active[3]; ++z)
         for (int x = m_active[0]; x <= m_active[2]; ++x) m_rest[at(x, z)] = restAtCell(x, z);
     applyPushes(dt);
-    applyGusts();
+    applyGusts(dt);
     swirlAndSlump(dt);
     advect(dt);
-    const float keep = std::exp(-m_settings.drag * dt);
+    const float keep = std::exp(-m_settings.drag * heavyOf(m_settings).drag * dt);
     // Grows back towards the resting pattern.
     const float settle = std::exp(-std::max(m_settings.refill, 0.0f) * dt);
     for (int z = m_active[1]; z <= m_active[3]; ++z)
@@ -599,6 +639,18 @@ float GroundMist::seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dis
         depth += extinction * m.x * inside / span * step;
     }
     return std::exp(-depth);
+}
+
+float GroundMist::fastestStir() const {
+    float most = 0.0f;
+    for (const glm::vec2& v : m_velocity) most = std::max(most, glm::length(v));
+    return most;
+}
+
+glm::vec2 GroundMist::totalStir() const {
+    glm::vec2 sum(0.0f);
+    for (const glm::vec2& v : m_velocity) sum += v;
+    return sum;
 }
 
 float GroundMist::disturbance() const {

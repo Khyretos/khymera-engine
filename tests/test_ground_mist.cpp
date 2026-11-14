@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <vector>
 
 // Ground mist (kke/GroundMist.h): a flat map of mist that parts round
 // pushes, flows back, follows the camera and repeats exactly; round 2
@@ -209,9 +211,11 @@ TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
     mist.follow(glm::vec3(0.0f));
     const float rest = mist.restAt(0.0f, 2.0f);
     mist.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
-    run(mist, 0.5f);
+    // Heavy mist (task 96d, the default) takes a moment to get going: look a second after the swing
+    // (round 2's quick mist was cleared as far by half a second).
+    run(mist, 1.0f);
     // Ahead, close in: cleared. Further ahead: more than at rest (a bank). Behind: still at rest.
-    EXPECT_LT(mist.mistAt(0.0f, 1.5f), rest * 0.6f);
+    EXPECT_LT(mist.mistAt(0.0f, 1.5f), rest * 0.65f);
     float bank = 0.0f;
     for (float z = 3.0f; z <= 7.0f; z += 0.25f) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
     EXPECT_GT(bank, 0.15f) << "no bank of thrown mist ahead of the swing";
@@ -471,4 +475,116 @@ TEST(GroundMist, TheDrawingNumbersAreTunable) {
     s.drawSteps = 0;
     mist.configure(s);
     EXPECT_EQ(mist.settings().drawSteps, 1);
+}
+
+// ---- Task 96d: heavier, like mist pushed by the wind, not like water. ----
+
+namespace {
+
+// What one axe swing (along +z) does over 12 s, the measure of "heavy" (the same numbers as the demo's
+// shot 3 log): how fast the mist ahead moves at most and how long after the swing, how long the bank
+// it throws stays up, and whether the air ever runs back the other way (a liquid's slosh).
+struct SwingResponse {
+    float fastest = 0.0f, fastestAt = 0.0f; // m/s, seconds after the swing
+    float bank = 0.0f, bankHalfLife = 0.0f; // most extra mist ahead, seconds from its top until half of it is gone
+    float sloshBack = 0.0f;                 // the most the air ran back against the swing / the most it ran along it
+    float moved = 0.0f;                     // most mist off its rest
+};
+
+SwingResponse swing(float heaviness) {
+    kke::GroundMistSettings s = still();
+    s.heaviness = heaviness;
+    kke::GroundMist mist(s);
+    mist.follow(glm::vec3(0.0f));
+    mist.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
+    SwingResponse r;
+    std::vector<float> bank;
+    float along = 0.0f, back = 0.0f;
+    for (int f = 1; f <= 60 * 12; ++f) {
+        mist.update(1.0f / 60.0f);
+        if (const float v = mist.fastestStir(); v > r.fastest) {
+            r.fastest = v;
+            r.fastestAt = static_cast<float>(f) / 60.0f;
+        }
+        along = std::max(along, mist.totalStir().y);
+        back = std::max(back, -mist.totalStir().y);
+        r.moved = std::max(r.moved, mist.disturbance());
+        float b = 0.0f;
+        for (float z = 2.5f; z <= 8.0f; z += 0.25f) b = std::max(b, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+        bank.push_back(b);
+    }
+    size_t top = 0;
+    for (size_t i = 0; i < bank.size(); ++i)
+        if (bank[i] > bank[top]) top = i;
+    r.bank = bank[top];
+    for (size_t i = top; i < bank.size(); ++i)
+        if (bank[i] < r.bank * 0.5f) {
+            r.bankHalfLife = static_cast<float>(i - top) / 60.0f;
+            break;
+        }
+    r.sloshBack = along > 0.0f ? back / along : 0.0f;
+    return r;
+}
+
+} // namespace
+
+// Kees (2026-11-14): the 96b mist "feels more like water". Heavy mist takes a moment to get going,
+// moves slower, holds its bank longer and never sloshes back; it is still clearly thrown by the swing.
+TEST(GroundMist, HeavyMistGetsGoingSlowerAndHoldsItsBank) {
+    const SwingResponse liquid = swing(0.0f), mist = swing(1.0f), heavier = swing(2.0f);
+    std::printf("[ heavy    ] heaviness 0: fastest %.2f m/s after %.2f s, bank %.2f half gone after %.2f s, slosh back %.2f, moved %.0f\n",
+                static_cast<double>(liquid.fastest), static_cast<double>(liquid.fastestAt), static_cast<double>(liquid.bank),
+                static_cast<double>(liquid.bankHalfLife), static_cast<double>(liquid.sloshBack), static_cast<double>(liquid.moved));
+    std::printf("[ heavy    ] heaviness 1: fastest %.2f m/s after %.2f s, bank %.2f half gone after %.2f s, slosh back %.2f, moved %.0f\n",
+                static_cast<double>(mist.fastest), static_cast<double>(mist.fastestAt), static_cast<double>(mist.bank),
+                static_cast<double>(mist.bankHalfLife), static_cast<double>(mist.sloshBack), static_cast<double>(mist.moved));
+    // Slower to get going (round 2 hit its fastest in the swing's first step) and slower at most.
+    EXPECT_LE(liquid.fastestAt, 0.05f);
+    EXPECT_GT(mist.fastestAt, 0.2f);
+    EXPECT_GT(heavier.fastestAt, mist.fastestAt);
+    EXPECT_LT(mist.fastest, liquid.fastest * 0.7f);
+    EXPECT_LT(heavier.fastest, mist.fastest);
+    // The thrown bank stands longer: it creeps back instead of running back.
+    EXPECT_GT(mist.bankHalfLife, liquid.bankHalfLife * 1.5f);
+    EXPECT_LT(mist.sloshBack, 0.02f);
+    // Still clearly thrown: at least two thirds of round 2's mist moved, and a real bank.
+    EXPECT_GT(mist.moved, liquid.moved * 0.66f);
+    EXPECT_GT(mist.bank, 0.3f);
+}
+
+// Heaviness 0 is round 2's mist, exactly: the same swing and walk give the same cells.
+TEST(GroundMist, HeavinessZeroIsTheQuickMist) {
+    kke::GroundMistSettings s = still();
+    s.heaviness = 0.0f;
+    kke::GroundMist a(s), b(s);
+    a.follow(glm::vec3(0.0f));
+    b.follow(glm::vec3(0.0f));
+    a.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
+    b.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
+    a.update(1.0f / 60.0f);
+    b.update(1.0f / 60.0f);
+    // The whole gust lands in the first step: the air is at its fastest at once.
+    EXPECT_GT(a.fastestStir(), 6.0f);
+    run(a, 1.0f);
+    run(b, 1.0f);
+    for (size_t i = 0; i < a.cells().size(); ++i) ASSERT_EQ(a.cells()[i].change, b.cells()[i].change);
+}
+
+// A change of wind is felt over a moment by heavy mist, at once by heaviness 0.
+TEST(GroundMist, HeavyMistFeelsAWindChangeOverAMoment) {
+    kke::GroundMistSettings s = still();
+    kke::GroundMist heavy(s);
+    s.heaviness = 0.0f;
+    kke::GroundMist quick(s);
+    for (kke::GroundMist* m : { &heavy, &quick }) {
+        m->follow(glm::vec3(0.0f));
+        m->update(1.0f / 60.0f);
+        m->setWind(glm::vec2(6.0f, 0.0f));
+        run(*m, 0.25f);
+    }
+    EXPECT_NEAR(quick.windFelt().x, 6.0f, 1e-4f);
+    EXPECT_GT(heavy.windFelt().x, 1.0f);
+    EXPECT_LT(heavy.windFelt().x, 4.0f);
+    run(heavy, 4.0f);
+    EXPECT_NEAR(heavy.windFelt().x, 6.0f, 0.05f);
 }

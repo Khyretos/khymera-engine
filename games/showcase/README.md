@@ -335,8 +335,14 @@ drifts and rolls with the weather's wind even when nothing touches it.
 Three rows under the Weather row tune it: **Mist amount** (0 to 1, 0.75
 to start: more ground covered, thicker, harder to see through; 0 is
 none), **Mist reacts** (0 to 2: how much wakes, gusts and swirls move
-it) and **Mist wind** (0 to 2: how much of the wind it drifts with),
-all in `mistSettings`. Two more rows set how it is drawn: **Mist steps**
+it), **Mist wind** (0 to 2: how much of the wind it drifts with),
+**Mist density** (0 to 2, 1 to start: how hard it is to see through, on
+top of the amount) and **Mist heaviness** (0 to 2, 1 to start: how heavy
+it moves; 0 is quick and sloshing like a liquid, 1 is mist pushed by the
+wind: slower to get going, softer, it creeps back), all in
+`mistSettings`. `KKE_DEMO_MIST_DENSITY` and `KKE_DEMO_MIST_HEAVINESS` set
+the last two from the start (heaviness 0 = the task 96b mist, for
+before/after videos). Two more rows set how it is drawn: **Mist steps**
 (1 to 16, 8 to start: the most steps along a view ray; fewer is cheaper
 on the GPU and coarser far away) and **Mist light shafts** (on: the
 volumetric fog grid lights the misty air above it; off: the plain fog,

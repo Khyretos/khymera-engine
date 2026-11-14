@@ -76,14 +76,16 @@ constexpr int kMist = 6;
 
 // How the Mist amount (0..1) becomes mist: more of the ground covered, thicker and harder to see
 // through. Mist reacts (0..2) scales the wakes, gusts and swirls; Mist wind (0..2) how much of the
-// weather's wind it drifts with.
-kke::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, float wind) {
+// weather's wind it drifts with; Mist density (0..2) how hard it is to see through, on top of the
+// amount; Mist heaviness (0..2) how heavy it moves (0 = the quick, liquid round 2 of task 96b).
+kke::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, float wind, float density, float heaviness) {
     const float a = std::clamp(amount, 0.0f, 1.0f);
     kke::GroundMistSettings s;
     // At 0.75, where the row starts, these are the cookbook recipe's numbers (mist.lua).
     s.coverage = 0.3f + 0.6f * a;
     s.thickness = 0.8f + 0.8f * a;
-    s.density = 0.25f + 0.4f * a;
+    s.density = (0.25f + 0.4f * a) * std::clamp(density, 0.0f, 2.0f);
+    s.heaviness = std::clamp(heaviness, 0.0f, 2.0f);
     s.refill = 0.09f; // a path stays open a little longer than the default: half closed after 8 s
     const float r = std::clamp(react, 0.0f, 2.0f);
     s.wake = r;
@@ -109,6 +111,9 @@ void ShowcaseModule::initWeather() {
                 if (static_cast<int>(i) != kMist && want == kWeathers[i].weather) m_weatherChoice = static_cast<int>(i);
     }
     if (const char* v = std::getenv("KKE_DEMO_MIST_AMOUNT"); v && *v) m_mistAmount = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 1.0f);
+    // KKE_DEMO_MIST_DENSITY=<0..2>, KKE_DEMO_MIST_HEAVINESS=<0..2> (0 = the 96b mist, for before/after videos).
+    if (const char* v = std::getenv("KKE_DEMO_MIST_DENSITY"); v && *v) m_mistDensity = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 2.0f);
+    if (const char* v = std::getenv("KKE_DEMO_MIST_HEAVINESS"); v && *v) m_mistHeavy = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 2.0f);
     if (const char* v = std::getenv("KKE_DEMO_MIST"); v && *v && *v != '0') {
         m_demoMist = 0.0f;
         m_weatherChoice = kMist;
@@ -120,11 +125,15 @@ void ShowcaseModule::initWeather() {
 void ShowcaseModule::buildWeatherRows() {
     if (!m_shell) return;
     std::vector<std::string> labels;
+    labels.reserve(kWeathers.size());
     for (const WeatherChoice& c : kWeathers) labels.emplace_back(c.label);
     m_shell->pauseRows().choice("Weather", &m_weatherChoice, labels, [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist amount", &m_mistAmount, 0.0f, 1.0f, "%.2f", [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist reacts", &m_mistReact, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist wind", &m_mistWind, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
+    // Task 96d: how thick it looks, and how heavy it moves (0 = quick like a liquid).
+    m_shell->pauseRows().slider("Mist density", &m_mistDensity, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
+    m_shell->pauseRows().slider("Mist heaviness", &m_mistHeavy, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
     // How finely it is drawn (task 96c): the most steps along a view ray, and the light shafts in the air above it.
     m_shell->pauseRows().slider("Mist steps", &m_mistSteps, 1.0f, 16.0f, "%.0f", [this] { m_weatherPending = true; });
     m_shell->pauseRows().toggle("Mist light shafts", &m_mistShafts, [this] { m_app->setGroundMistFogGrid(m_mistShafts); });
@@ -193,7 +202,7 @@ void ShowcaseModule::applyWeather() {
     }
     // The mist itself.
     if (pick == kMist && m_mistAmount > 0.0f) {
-        kke::GroundMistSettings settings = mistSettings(m_mistAmount, m_mistReact, m_mistWind);
+        kke::GroundMistSettings settings = mistSettings(m_mistAmount, m_mistReact, m_mistWind, m_mistDensity, m_mistHeavy);
         settings.drawSteps = static_cast<int>(std::lround(m_mistSteps));
         kke::GroundMist& mist = m_app->enableGroundMist(settings);
         if (!m_mistOn) mist.setGround([this](float x, float z) { return groundHeight(x, z); });
@@ -373,6 +382,7 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
         }
         if (at(mark)) {
             m_demoMistBefore = 0.0f;
+            m_demoMistPeakAt = 0.0f;
             chop = chop || axeInHand();
         }
         if (mist && t > mark && t <= mark + 0.9f) {
@@ -383,13 +393,18 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
             f = glm::length(f) > 1e-3f ? glm::normalize(f) : glm::vec3(0, 0, -1);
             for (float d : { 1.0f, 2.0f, 3.0f }) {
                 const glm::vec3 p = me + f * d;
-                m_demoMistBefore = std::max(m_demoMistBefore, glm::dot(mist->stirAt(p.x, p.z), glm::vec2(f.x, f.z)));
+                const float along = glm::dot(mist->stirAt(p.x, p.z), glm::vec2(f.x, f.z));
+                if (along > m_demoMistBefore) {
+                    m_demoMistBefore = along;
+                    m_demoMistPeakAt = t - mark; // task 96d: a heavier mist takes longer to get going
+                }
             }
         }
         if (at(mark + 0.9f)) {
             ++m_demoMistSwings;
             if (m_demoMistBefore > 1.0f) ++m_demoMistSwingsMoved;
-            log->info("mist demo: shot 3, axe swing {} threw the mist ahead at {:.1f} m/s at most", m_demoMistSwings, m_demoMistBefore);
+            log->info("mist demo: shot 3, axe swing {} threw the mist ahead at {:.1f} m/s at most, {:.2f} s after the swing (heaviness {:.2f})", m_demoMistSwings,
+                      m_demoMistBefore, m_demoMistPeakAt, mist ? mist->settings().heaviness : 0.0f);
         }
     }
     if (at(20.2f)) {
