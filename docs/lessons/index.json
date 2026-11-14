@@ -5292,7 +5292,7 @@
    "title": "Vary buildings with a grammar on the modular kit's grid, from one seed",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "156b"
@@ -5368,7 +5368,7 @@
     "feel/no-clipping"
    ],
    "path": "world/buildings-from-a-grammar-on-the-kit-grid.md",
-   "words": 213
+   "words": 282
   },
   {
    "id": "world/citizens-never-overlap",
