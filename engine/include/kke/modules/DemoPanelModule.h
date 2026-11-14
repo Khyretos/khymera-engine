@@ -154,6 +154,9 @@ public:
     // last drawn; 0 while it isn't shown. A camera can keep what it frames
     // in the rest (the Unity import demo's close-ups).
     float screenShare() const;
+    // The same for any panel element in a view `viewWidth` px wide. It lays
+    // the panel's document out first, so a side or width set this frame counts.
+    static float screenShareOf(Rml::Element* panel, int viewWidth, Side side);
     // A small crosshair in the middle of the screen while the player uses
     // a controller: what "click" means without a mouse (the demo acts on
     // the middle of the screen).

@@ -833,12 +833,24 @@ void DemoPanelModule::input(float dt) {
 
 float DemoPanelModule::screenShare() const {
     if (!m_doc || !m_docShown) return 0.0f;
-    Rml::Element* panel = m_doc->GetElementById("panel");
     const Rml::Context* context = m_doc->GetContext();
-    if (!panel || !context || context->GetDimensions().x <= 0) return 0.0f;
-    const float width = static_cast<float>(context->GetDimensions().x);
-    const float left = panel->GetAbsoluteLeft(), right = left + panel->GetOffsetWidth();
-    return std::clamp(m_side == Side::Right ? (width - left) / width : right / width, 0.0f, 1.0f);
+    return context ? screenShareOf(m_doc->GetElementById("panel"), context->GetDimensions().x, m_side) : 0.0f;
+}
+
+float DemoPanelModule::screenShareOf(Rml::Element* panel, int viewWidth, Side side) {
+    if (!panel || viewWidth <= 0) return 0.0f;
+    // Task 137f: the panel's box is only right after RmlUi lays it out. Read
+    // before that (its side and width are set in draw(), the context lays out
+    // later), it was still the box from loading: 18 px wide at the left edge,
+    // so a right-hand panel "covered" 100% of the view and the Unity close-up
+    // camera backed off 2.8 times too far. Lay out what changed first (cheap
+    // when nothing did).
+    if (Rml::ElementDocument* doc = panel->GetOwnerDocument()) doc->UpdateDocument();
+    const float panelWidth = panel->GetOffsetWidth();
+    if (panelWidth <= 0.0f) return 0.0f;
+    const float width = static_cast<float>(viewWidth);
+    const float left = panel->GetAbsoluteLeft(), right = left + panelWidth;
+    return std::clamp(side == Side::Right ? (width - left) / width : right / width, 0.0f, 1.0f);
 }
 
 void DemoPanelModule::draw() {

@@ -108,3 +108,38 @@ TEST_F(DemoPanelLayout, OnAPhoneTheOpenPanelLeavesTheLowerHalfFree) {
     EXPECT_LE(panel->GetOffsetTop() + panel->GetOffsetHeight(), 600.0f); // 12 dp + 55 % + padding
     EXPECT_GT(panel->GetOffsetHeight(), 400.0f);
 }
+
+// Task 137f: the Unity close-ups backed off 2.8 times too far because the
+// panel's share of the view read 100%. The panel gets its side and width in
+// draw(); the context lays it out later, and read in between its box was still
+// the one from loading (18 px wide at the left edge), so a right-hand panel
+// "started" at the left edge. The share must be the real one straight away:
+// the 330 dp panel at 1280x720 (0.8 px per dp there) takes under a quarter.
+TEST_F(DemoPanelLayout, ThePanelsShareOfTheViewIsItsRealWidth) {
+    Rml::RemoveContext("demo_panel_layout_test");
+    m_context = Rml::CreateContext("demo_panel_layout_test", { 1280, 720 });
+    ASSERT_NE(m_context, nullptr);
+    m_context->SetDensityIndependentPixelRatio(720.0f / 900.0f);
+    m_doc = m_context->LoadDocumentFromMemory(kke::DemoPanelModule::panelRml(), "demo_panel");
+    ASSERT_NE(m_doc, nullptr);
+    m_doc->Show();
+    m_context->Update(); // laid out as loaded: no side, no width yet
+    Rml::Element* panel = m_doc->GetElementById("panel");
+    ASSERT_NE(panel, nullptr);
+    panel->SetProperty("width", "330dp");
+    panel->SetProperty("right", "12dp");
+    using Side = kke::DemoPanelModule::Side;
+    // No context update in between, as in the demo's frame.
+    const float right = kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Right);
+    // 330 dp + 20 dp padding + 2 dp border + 12 dp gap, 0.8 px each, of 1280 px.
+    EXPECT_NEAR(right, 364.0f * 0.8f / 1280.0f, 0.01f) << "left edge at " << panel->GetAbsoluteLeft() << " px, " << panel->GetOffsetWidth() << " px wide";
+    EXPECT_GT(right, 0.15f);
+    EXPECT_LT(right, 0.35f);
+    m_context->Update();
+    EXPECT_FLOAT_EQ(kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Right), right); // the same once the context lays it out
+    panel->RemoveProperty("right");
+    panel->SetProperty("left", "12dp");
+    EXPECT_NEAR(kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Left), right, 0.01f);
+    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(nullptr, 1280, Side::Left), 0.0f);
+    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(panel, 0, Side::Left), 0.0f);
+}

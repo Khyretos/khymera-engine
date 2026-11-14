@@ -203,7 +203,9 @@ private:
     glm::vec3 m_closeCentre{0.0f}; // ... in model space
     glm::vec3 m_closeTarget{0.0f}; // where the camera looks now (eased)
     float m_closeSize = 0.0f;      // the head's size (m), to keep it beside the side panel
-    bool m_closePanelLogged = false;
+    float m_closePanelLogged = 0.0f; // the panel share last logged (0: none yet)
+    float m_closeDistance = 0.0f;    // the close-up's distance before the side panel's room
+    float m_closePushed = -1.0f;     // the distance the panel's room last set, -1: none
     void loadMoreClips(Beast& b);
     std::vector<AnimalSpec> m_specs;
     std::vector<Beast> m_herd;

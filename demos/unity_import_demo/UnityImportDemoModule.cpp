@@ -1687,7 +1687,9 @@ bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& 
     m_closeCentre = head.centre;
     m_closeTarget = target;
     m_closeSize = head.size;
-    m_closePanelLogged = false;
+    m_closePanelLogged = 0.0f;
+    m_closeDistance = bestDistance;
+    m_closePushed = -1.0f;
     m_wantedDistance = -1.0f; // the scenery check starts from this distance
     kke::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out in front of its face ({:.0f} degrees from its walking way), the animal {:.2f} m long and {:.2f} m high",
                                        m_specs[static_cast<size_t>(b.spec)].label,
@@ -1863,13 +1865,20 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
                     HeadFrame size;
                     size.size = m_closeSize;
                     const float share = panel->screenShare();
-                    const PanelRoom room = roomBesidePanel(size, orbit->distance(), share, tanHalfWide);
-                    if (share > 0.0f && !m_closePanelLogged) {
-                        m_closePanelLogged = true;
+                    // From the close-up's own distance, not the camera's present one (task 137f:
+                    // one wrong share pushed the camera out and it never came back in).
+                    const PanelRoom room = roomBesidePanel(size, m_closeDistance, share, tanHalfWide);
+                    if (share > 0.0f && std::abs(share - m_closePanelLogged) > 0.02f) {
+                        m_closePanelLogged = share;
                         kke::log::get("UnityImport")->info("close-up: the panel covers {:.0f}% of the {}x{} view; the head sits in the middle of the rest, camera {:.2f} m out",
                                                            100.0f * share, w, h, room.distance);
                     }
-                    if (room.distance > orbit->distance() + 1e-3f) orbit->setView(orbit->target(), room.distance, orbit->pitch(), orbit->yaw());
+                    // Out as far as the panel needs; back in when it needs less (it was pushed
+                    // out by us, not zoomed out by the player).
+                    if (room.distance > orbit->distance() + 1e-3f || (m_closePushed > 0.0f && std::abs(orbit->distance() - m_closePushed) < 1e-3f && room.distance < m_closePushed - 1e-3f)) {
+                        orbit->setView(orbit->target(), room.distance, orbit->pitch(), orbit->yaw());
+                        m_closePushed = room.distance;
+                    }
                     const float yaw = orbit->yaw();
                     aim += glm::vec3(-std::cos(yaw), 0.0f, std::sin(yaw)) * room.aimRight; // the camera's right
                 }
