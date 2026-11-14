@@ -5,6 +5,7 @@
 #include "kke/LiveWatch.h"
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
+#include "kke/MotionLimits.h"
 #include "kke/PosePops.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
@@ -69,7 +70,14 @@ public:
     // task 122): the arm starts there instead of at the side. `low`: carried
     // low at the side with the arm hanging (a lantern), not held up.
     void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
-              const std::optional<glm::vec3>& from = std::nullopt, bool low = false);
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
+    // Where the right hand bone goes (world) to hold an item standing at
+    // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
+    // task 122b, the pick-up takes the handle instead of the middle.
+    std::optional<glm::mat4> handToTake(const glm::mat4& grip, float radius, const glm::mat4& itemWorld) const;
+    // While picking something up: its body as a box (world frame, half
+    // size) for the hand-inside measure (Stats::pickInsideWorstMm).
+    void watchPick(const std::optional<glm::mat4>& box, const glm::vec3& half) { m_pickBox = box; m_pickHalf = half; }
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
@@ -93,6 +101,24 @@ public:
         // a step at a walking pace, a catch's hands stay out of the wall.
         bool fixes = true;
         float speedHalfLife = 0.05f; // s: the walk's speed follows the controller's this smoothly
+        // Task 122b (Kees: "a muscle or a person cannot move within a certain
+        // speed", "she drags the other foot"), switches KKE_BODY_LIMITS,
+        // KKE_STANCE_PUSH, KKE_STRIDE_MATCH = 0 or 1:
+        //  - limits: what the layers add to the clip moves at human speeds
+        //    and accelerations (kke::PoseRateLimiter), with the hands kept
+        //    out of what they touch afterwards;
+        //  - stancePush: the body is drawn where the standing foot pushes it
+        //    (the clip's foot going back under the hips moves the hips on),
+        //    a few cm ahead of or behind the capsule at most, so the hips
+        //    follow the push and the standing foot stays where it is;
+        //  - strideMatch: the walk, jog and sprint clips play faster or
+        //    slower so their own strides (measured, kke::clipStrideSpeed)
+        //    cover the ground the controller moves over.
+        bool limits = true;
+        bool stancePush = true;
+        float stancePushMax = 0.08f;      // m the drawn body may be off the capsule
+        float stancePushHalfLife = 0.35f; // s it eases back to it
+        bool strideMatch = true;
     };
     void setWeight(const Weight& w);
     const Weight& weight() const { return m_weight; }
@@ -110,11 +136,28 @@ public:
         uint64_t hangFrames = 0, handInsideFrames = 0;
         double handInsideWorstCm = 0.0;
         std::string handInsideWorstPart; // the bone that went deepest
+        // Task 122b. Twitching: what the layers add to the clip, per joint
+        // (kke::TwitchMeter), the worst speed and acceleration and the frames
+        // past its limits; the joint and what was playing at the worst.
+        float twitchSpeed = 0.0f, twitchAccel = 0.0f; // m/s, m/s^2
+        uint64_t twitchFrames = 0, twitchOver = 0;
+        std::string twitchJoint, twitchWhen;
+        // Stance slide (kke::StanceSlideMeter): the standing foot's travel per single-support phase.
+        kke::StanceSlideMeter::Result stance;
+        // The rate limits: frames they held a bone back, the most a bone lagged.
+        uint64_t limitedFrames = 0;
+        float limitWorstLagDeg = 0.0f;
+        // The hand in what it picks up (its body, not the handle): worst depth, mm.
+        float pickInsideWorstMm = 0.0f;
+        uint64_t pickFrames = 0;
+        float grabGapCm = -1.0f; // how far the hand was from the grip when it took the thing
     };
     Stats stats() const;
     // Reach, pick up, squeeze, balance, slope lean, wall touch, look
     // (task 122, PlayerGestures.h). Valid after load().
     Gestures& gestures() { return m_gestures; }
+    // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
+    kke::PoseRateLimiter& limits() { return m_limiter; }
     const Gestures& gestures() const { return m_gestures; }
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
@@ -196,6 +239,26 @@ private:
     Weight m_weight;
     bool m_statsOn = false, m_popLog = false;
     kke::PosePopDetector m_pops;
+    kke::PoseRateLimiter m_limiter; // task 122b
+    kke::TwitchMeter m_twitch;
+    kke::StanceSlideMeter m_stance;
+    glm::vec3 m_push{0.0f};          // the drawn body off the capsule (stancePush), world, flat
+    glm::vec3 m_pushLastFoot[2]{};   // last frame's clip balls (model)
+    bool m_pushHave = false;
+    std::optional<glm::mat4> m_pickBox;
+    glm::vec3 m_pickHalf{0.0f};
+    float m_pickWorst = 0.0f;
+    uint64_t m_pickFrames = 0, m_limitedFrames = 0;
+    float m_limitWorst = 0.0f;
+    int m_ballBone[2] = { -1, -1 };
+    float m_ballRestY[2] = { 0.03f, 0.03f };
+    void stancePush(const kke::Locomotion& loco, float dt);
+    float strideRate(float speed) const;
+    float m_stride[4] = { 0.0f, 0.0f, 0.0f, 0.0f };   // m/s each clip's stride covers (idle, walk, jog, sprint)
+    float m_strideAt[4] = { 0.0f, 1.6f, 3.6f, 6.2f }; // the mixer's speeds for them
+    bool m_strideOk = false;
+    glm::vec3 m_pushMoved{0.0f};     // the capsule's move this frame
+    double m_statsClockAll = 0.0;    // s since load (log context)
     kke::Pose m_drawn; // the last pose drawn (stats only)
     float m_animSpeed = 0.0f, m_animSpeedVel = 0.0f; // the walk's speed (Weight::fixes)
     double m_poseSeconds = 0.0, m_statsClock = 0.0;

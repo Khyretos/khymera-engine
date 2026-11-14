@@ -62,9 +62,38 @@ public:
             float plantHeight = 0.05f; // m: and no higher than this above its rest height
             float maxStretch = 0.2f;   // m between the locked spot and where the clip has the foot: further lets go
             float lockIn = 30.0f;      // 1/s: taking hold
-            float lockOut = 10.0f;     // 1/s: letting go (the foot glides back to the clip)
+            // s: letting go, the foot gliding back to the clip along a
+            // minimum-jerk ease (Flash & Hogan 1985): it starts and ends at
+            // rest. Before task 122b an exponential fade (10/s) moved most in
+            // its first frame, and a foot held while the other took the
+            // weight (up to 30 cm behind the clip's) snapped forward 3 m/s.
+            float releaseTime = 0.25f;
+            // m/s: never faster than this past the clip while letting go (a
+            // bigger gap takes longer: the minimum-jerk ease peaks at 1.875
+            // times the gap over the time).
+            float releaseSpeed = 2.0f; // (and a step: a longer one takes longer than stepTime)
             float stepTime = 0.2f;     // s: the small step a standing foot takes when it has to let go
             float stepHeight = 0.06f;  // m: how high that step lifts
+            // Task 122b (Kees: "she drags the other foot"): the foot that
+            // carries the body stays put until the weight is on the other one.
+            //  - ballPivot: held by the ball of the foot, not the ankle. When
+            //    the clip lifts the heel (the push-off), the foot rolls over
+            //    its ball; before, the ankle rose past plantHeight, the lock
+            //    let go and the standing foot glided after the body while the
+            //    other leg was still in the air.
+            //  - weightTransfer: a held foot lets go only once the other foot
+            //    is down (it has taken the weight), or after transferWait
+            //    with both up (a run's flight). It never takes a quick step
+            //    while the other foot is in the air either: on one leg the
+            //    stretch may grow to maxStretchSingle (the leg straightens).
+            bool ballPivot = true;
+            float ballPlantHeight = 0.035f; // m: the ball no higher than this above its rest height is down
+            bool weightTransfer = true;
+            float transferWait = 0.15f;     // s
+            float maxStretchSingle = 0.35f; // m
+            // Faster than this (m/s) the gait runs: both feet leave the
+            // ground between steps, so a foot lets go when the clip lifts it.
+            float transferMaxSpeed = 2.4f;
         } footLock;
         // Head first, hips last (turnTo).
         struct TurnOrder {
@@ -115,6 +144,22 @@ public:
     void hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward = std::nullopt,
               const std::optional<glm::quat>& rotation = std::nullopt);
     void foot(Side side, const glm::vec3& point, const glm::vec3& normal);
+    // This frame, the hand stays out of a box (task 122b: the hand went
+    // into the lantern it picked up): `boxToWorld` the box's frame (its
+    // centre and axes, world), `halfSize` its half extents. The hand's
+    // skin (the wrist, the palm, the finger joints, each with its
+    // thickness) may press in by `squeeze` (m), the give of skin pressed
+    // on something, no further: the hand is moved out along the box's
+    // nearest face and the arm solved again. Set every frame, like the
+    // contacts.
+    void handKeepOut(Side side, const glm::mat4& boxToWorld, const glm::vec3& halfSize, float squeeze = 0.004f);
+    // After something else turned the arms (kke::PoseRateLimiter easing a
+    // move): the hands out of the boxes apply() had this frame, again.
+    // Returns how deep the skin was in before (m, 0 = clear).
+    float guardHands(const ModelData& rig, Pose& pose, const glm::mat4& toWorld);
+    // How deep a hand's skin is in a box now (m, 0 = clear; the squeeze counts as inside).
+    float handDepth(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, Side side, const glm::mat4& boxToWorld,
+                    const glm::vec3& halfSize) const;
     // This frame's hand contact at full weight at once, not faded in: a
     // hand that would be inside a wall goes out of it this frame (task 121).
     void handNow(Side side) { m_handW[side] = 1.0f; m_handSnap[side] = true; }
@@ -148,7 +193,11 @@ public:
     void land(float speed);
 
     bool footLocked(Side side) const { return m_lock[side].state == LockState::Locked; }
+    // The clip has this foot down this frame (low and not swinging forward),
+    // whatever the lock made of it: what kke::StanceSlideMeter is fed.
+    bool clipPlanted(Side side) const { return m_lock[side].planted; }
     bool footStepping(Side side) const { return m_lock[side].state == LockState::Stepping; }
+    float footLockWeight(Side side) const { return m_lock[side].weight; }
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
     const SlideStats& footSlide() const { return m_slide; }
@@ -168,8 +217,18 @@ private:
     void placeHands(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
     void twistUp(const ModelData& rig, Pose& pose);
     void settleDown(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
-    void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3& velocity, float dt);
+    void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
+                  const glm::vec3& velocity, float dt);
     void measureSlide(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2]);
+    struct KeepOut {
+        glm::mat4 toWorld{1.0f};
+        glm::vec3 half{0.0f};
+        float squeeze = 0.004f;
+        bool set = false;
+    };
+    // Deepest hand skin point inside `box` (world): its depth (m, + inside) and the way out (world, unit).
+    float deepest(const std::vector<glm::mat4>& model, const glm::mat4& toWorld, Side side, const KeepOut& box, glm::vec3& out) const;
+    float keepOut(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, Side side, const KeepOut& box);
 
     Settings m_s;
     FootPlacer m_feet;
@@ -185,6 +244,11 @@ private:
     struct HandContact { glm::vec3 point{0.0f}; std::optional<glm::vec3> elbow; std::optional<glm::quat> rotation; bool set = false; };
     struct FootContact { glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; bool set = false; };
     HandContact m_hand[2], m_lastHand[2];
+    KeepOut m_keep[2], m_keepUsed[2];      // this frame's boxes, and the ones apply() used (guardHands)
+    struct SkinPoint { int bone = -1; float radius = 0.0f; };
+    std::vector<SkinPoint> m_handSkin[2];  // the wrist, the knuckles, the finger joints
+    int m_ball[2] = { -1, -1 };            // ball_l, ball_r
+    float m_ballRest[2] = { 0.03f, 0.03f }; // the ball's height above the floor at rest
     FootContact m_foot[2], m_lastFoot[2];
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
     bool m_handSnap[2] = { false, false };
@@ -202,6 +266,14 @@ private:
         glm::vec3 lastClip{0.0f}; // last frame's clip ankle, world
         bool haveLast = false;
         bool planted = false;     // the clip has it planted this frame
+        bool byBall = false;      // `at` is the ball of the foot (FootLock::ballPivot), not the ankle
+        float wait = 0.0f;        // s the clip has wanted it up while the other foot is in the air
+        float out = -1.0f;        // 0..1 through letting go (-1: not letting go)
+        float outFrom = 0.0f;     // the weight when it began to let go
+        glm::vec3 shift{0.0f};    // world: how far the lock moves the foot from where the clip has it
+        glm::vec3 outShift{0.0f}; // `shift` when it began to let go (eases to 0)
+        float outTime = 0.0f;     // s the letting go takes
+        float stepDur = 0.0f;     // s the step going on takes
     };
     Lock m_lock[2];
     // Turn order.

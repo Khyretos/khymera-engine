@@ -104,6 +104,12 @@ bool Gestures::pickUp(const glm::vec3& point, OnGrab onGrab) {
     return true;
 }
 
+bool Gestures::pickUp(const glm::vec3& point, const Grab& grab, OnGrab onGrab) {
+    if (!pickUp(point, std::move(onGrab))) return false;
+    m_pick.grab = grab;
+    return true;
+}
+
 void Gestures::reset() {
     m_reach = Reach{};
     m_pick = Pick{};
@@ -224,16 +230,28 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
             crouch = smooth01(m_pick.t / bend);
         } else {
             if (!m_pick.grabbed) {
-                m_pick.grabbed = true;
-                // Where the hand is sent at the bottom (the pose here is still before
-                // CharacterIk, so the bone itself is where the clip left it).
-                if (m_pick.onGrab) m_pick.onGrab(m_pick.point + up * 0.05f);
+                // With a grip (task 122b) the bottom holds until the drawn hand
+                // is on it: taken a moment early (the arm still on its way, the
+                // limits easing it) the thing jumped up into the palm.
+                const glm::vec3 target = m_pick.grab ? m_pick.grab->hand : m_pick.point + up * 0.05f;
+                const float gap = m_haveDrawnHand[1] ? glm::length(m_drawnHand[1] - target) : 0.0f;
+                if (m_pick.grab && gap > m_s.grabReach && m_pick.waited < m_s.grabWait) {
+                    m_pick.waited += dt;
+                    m_pick.t = bend; // still at the bottom
+                } else {
+                    m_pick.grabbed = true;
+                    m_grabGap = gap;
+                    // Where the hand is sent at the bottom (the pose here is still before
+                    // CharacterIk, so the bone itself is where the clip left it).
+                    if (m_pick.onGrab) m_pick.onGrab(m_pick.grab ? m_pick.grab->hand : m_pick.point + up * 0.05f);
+                }
             }
-            crouch = 1.0f - smooth01((m_pick.t - bend) / rise);
-            if (m_pick.t >= bend + rise) m_pick = Pick{};
+            crouch = m_pick.grabbed ? 1.0f - smooth01((m_pick.t - bend) / rise) : 1.0f;
+            if (m_pick.grabbed && m_pick.t >= bend + rise) m_pick = Pick{};
         }
         m_state.picking = true;
         m_state.locked = true;
+        m_state.handOnContact = m_pick.grab && !m_pick.grabbed && crouch > 0.75f;
     }
     m_state.crouch = crouch;
 
@@ -297,19 +315,63 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
                                          : feet + up * m_shoulderHeight + right * (i == 0 ? -0.18f : 0.18f);
     }
     bool used[2] = { false, false };
-    auto setHand = [&](int i, const glm::vec3& to, float w, const glm::vec3& elbow) {
+    // A surface the hand must stay out of (task 122b): a thin box behind it.
+    auto keepOutOf = [&](int i, const glm::vec3& point, const glm::vec3& normal) {
+        glm::vec3 n = glm::length(normal) > 1e-4f ? glm::normalize(normal) : up;
+        const glm::vec3 t1 = glm::normalize(std::abs(n.y) < 0.9f ? glm::cross(up, n) : glm::cross(glm::vec3(1, 0, 0), n));
+        const glm::vec3 t2 = glm::cross(n, t1);
+        const float depth = 0.25f;
+        const glm::vec3 c = point - n * depth;
+        const glm::mat4 box(glm::vec4(t1, 0.0f), glm::vec4(n, 0.0f), glm::vec4(t2, 0.0f), glm::vec4(c, 1.0f));
+        ik.handKeepOut(static_cast<kke::CharacterIk::Side>(i), box, glm::vec3(0.5f, depth, 0.5f));
+    };
+    auto setHand = [&](int i, const glm::vec3& to, float w, const glm::vec3& elbow, const std::optional<glm::quat>& rotation = std::nullopt) {
         if (used[i] || w < 0.01f) return;
         used[i] = true;
-        const glm::vec3 at = glm::mix(clipHand[i], to, std::clamp(w, 0.0f, 1.0f));
-        ik.hand(static_cast<kke::CharacterIk::Side>(i), at, elbow);
+        glm::vec3 at = glm::mix(clipHand[i], to, std::clamp(w, 0.0f, 1.0f));
+        // Something between the shoulder and where the hand is sent: it
+        // stops at it, a palm's thickness out, and stays out of it.
+        if (ray && !m_s.handsThroughThings) {
+            const glm::vec3 d = at - shoulder[i];
+            const float len = glm::length(d);
+            if (len > 0.05f) {
+                const Ray hit = ray(shoulder[i], d / len, len + 0.03f);
+                if (hit.hit && hit.distance > 0.05f) {
+                    const float stop = hit.distance - 0.03f;
+                    if (stop < len) at = shoulder[i] + d / len * stop;
+                    keepOutOf(i, hit.point, hit.normal);
+                }
+            }
+        }
+        ik.hand(static_cast<kke::CharacterIk::Side>(i), at, elbow, rotation);
     };
     auto sideOf = [&](int i) { return i == 0 ? -right : right; };
 
     // The pick-up: the right hand to the thing, palm over it.
     // After the grab the hand is PlayerBody::hold's (it carries the thing up from there).
     if (crouch > 0.0f && !m_pick.grabbed) {
-        const glm::vec3 to = m_pick.point + up * 0.05f;
-        setHand(1, to, smooth01(crouch * 1.25f), shoulder[1] + right * 0.35f + fwd * 0.1f);
+        if (m_pick.grab) {
+            // Task 122b: the hand to the grip, turned to hold it, coming down
+            // onto it from above (not through the thing's side), and kept out
+            // of the thing's body. Not through setHand's ray: the thing is
+            // what it reaches for.
+            const Grab& g = *m_pick.grab;
+            const float w = smooth01(crouch * 1.25f);
+            glm::vec3 at = glm::mix(clipHand[1], g.hand, w);
+            at.y = std::max(at.y, g.hand.y + 0.10f * (1.0f - w)); // over it until the last moment
+            std::optional<glm::quat> rot;
+            if (g.rotation) {
+                const std::vector<glm::mat4> m = kke::poseToModel(rig, pose);
+                const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[1])]);
+                rot = glm::slerp(clipRot, *g.rotation, w);
+            }
+            used[1] = true;
+            ik.hand(kke::CharacterIk::Right, at, shoulder[1] + right * 0.35f + fwd * 0.1f, rot);
+            if (g.box) ik.handKeepOut(kke::CharacterIk::Right, *g.box, g.boxHalf, g.squeeze);
+        } else {
+            const glm::vec3 to = m_pick.point + up * 0.05f;
+            setHand(1, to, smooth01(crouch * 1.25f), shoulder[1] + right * 0.35f + fwd * 0.1f);
+        }
     }
     // The reach.
     if (reachW > 0.0f) {
@@ -349,7 +411,11 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
         if (i == 1 && heldRight) continue;
         const float w = m_touchW[i] * moving;
         m_state.wallTouch[i] = w;
-        if (w > 0.01f) setHand(i, m_touchPoint[i], w, shoulder[i] - up * 0.3f - fwd * 0.15f + sideOf(i) * 0.1f);
+        if (w > 0.01f && !used[i]) {
+            setHand(i, m_touchPoint[i], w, shoulder[i] - up * 0.3f - fwd * 0.15f + sideOf(i) * 0.1f);
+            // The fingers rest on the stone, not in it (task 122b).
+            if (!m_s.handsThroughThings) keepOutOf(i, m_touchPoint[i] - m_touchNormal[i] * 0.035f, m_touchNormal[i]);
+        }
     }
 
     // ---- the head: what the hand goes for, else what the game points at.

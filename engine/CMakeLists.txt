@@ -93,6 +93,7 @@ set(ENGINE_SOURCES
     src/AnimPlayer.cpp
     src/Inertialization.cpp
     src/PosePops.cpp
+    src/MotionLimits.cpp
     src/Mantle.cpp
     src/MotionWarp.cpp
     src/Animator.cpp

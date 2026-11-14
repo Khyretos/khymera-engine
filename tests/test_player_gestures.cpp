@@ -9,6 +9,8 @@
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"
 #include "kke/CharacterIk.h"
+#include "kke/Equipment.h"
+#include "kke/MotionLimits.h"
 #include "kke/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,6 +20,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 
 namespace {
@@ -270,6 +273,86 @@ TEST(PlayerGestures, EverythingOffLeavesTheClipAlone) {
     }
     EXPECT_LT(worst, 1e-5f);
     EXPECT_FALSE(g.reach(glm::vec3(0, 1.5f, -0.5f)));
+}
+
+// Task 122b: the hand takes the lantern by its handle and stays out of the
+// lantern's body (Kees: "the hand is inside of the lantern"). The plain
+// lantern of walk_demo (models/lantern.obj): a 14 cm box 22 cm tall, the
+// handle loop to 32 cm; held at 92 % of its height, as the demo does.
+// Through the whole bend, the grab and the rise, with the rate limits on,
+// the hand's skin may press into the box by the squeeze (4 mm), no more.
+TEST(PlayerGestures, TheHandTakesTheLanternByItsHandleNotThroughIt) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const kke::Equipment hands(b.rig);
+    ASSERT_TRUE(hands.valid());
+    const glm::mat4 lanternWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.22f, 0.0f, -0.38f)), glm::radians(20.0f), glm::vec3(0, 1, 0));
+    const glm::mat4 grip = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.92f * 0.32f, 0.0f));
+    kke::ItemGrip g;
+    g.frame = grip;
+    g.radius = 0.012f;
+    g.halfLength = 0.05f;
+    kke::Equippable item;
+    item.slots = kke::slotBit(kke::EquipSlot::RightHand);
+    item.grips = { g };
+    // Taken the way it is carried (upright, the palm facing in), as PlayerBody::handToTake does.
+    const glm::vec3 up(0, 1, 0), z(-1, 0, 0); // the body faces -Z: its right is +X
+    const glm::mat4 takeFrame(glm::vec4(glm::cross(up, z), 0.0f), glm::vec4(up, 0.0f), glm::vec4(z, 0.0f), lanternWorld[3]);
+    const glm::mat4 handWorld = b.toWorld * hands.handFor(1, item, 0, glm::inverse(b.toWorld) * takeFrame);
+    // The body under the handle: up to 5 cm under the grip.
+    const float top = 0.92f * 0.32f - 0.05f;
+    const glm::mat4 box = lanternWorld * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, top * 0.5f, 0.0f));
+    const glm::vec3 half(0.07f, top * 0.5f, 0.07f);
+
+    auto ground = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+        hit = glm::vec3(from.x, 0.0f, from.z);
+        normal = glm::vec3(0, 1, 0);
+        return true;
+    };
+    struct Result { float worst = 0.0f, gap = -1.0f; int grabs = 0; };
+    auto pick = [&](bool withGrip) {
+        Result r;
+        kke::CharacterIk ik(b.rig, &b.rig);
+        kke::PoseRateLimiter limits(b.rig);
+        Gestures gest(b.rig);
+        Gestures::Grab take;
+        take.hand = glm::vec3(handWorld[3]);
+        glm::mat3 rm(handWorld);
+        for (int k = 0; k < 3; ++k) rm[k] = glm::normalize(rm[k]);
+        take.rotation = glm::normalize(glm::quat_cast(rm));
+        take.box = box;
+        take.boxHalf = half;
+        const glm::vec3 at(lanternWorld[3]);
+        auto onGrab = [&](const glm::vec3&) { ++r.grabs; };
+        EXPECT_TRUE(withGrip ? gest.pickUp(at + glm::vec3(0, 0.12f, 0), take, onGrab) : gest.pickUp(at + glm::vec3(0, 0.12f, 0), onGrab));
+        const int hr = boneOf(b.rig, "hand_r");
+        for (int i = 0; i < 180 && (gest.state().picking || i < 2); ++i) {
+            kke::Pose pose = b.clip;
+            gest.apply(b.rig, pose, b.toWorld, glm::vec3(0, 0, -1), 0.0f, true, false, ik, corridor(0.0f), 1.0f / 60.0f);
+            ik.apply(b.rig, pose, b.toWorld, ground, glm::vec3(0.0f), 1.0f / 60.0f);
+            limits.setActive(!gest.state().handOnContact); // as PlayerBody::pose
+            limits.apply(b.clip, pose, 1.0f / 60.0f);
+            if (ik.guardHands(b.rig, pose, b.toWorld) > 0.0f) limits.track(b.clip, pose);
+            gest.reportHand(1, worldOf(b, pose, hr));
+            if (r.grabs == 0) r.worst = std::max(r.worst, ik.handDepth(b.rig, pose, b.toWorld, kke::CharacterIk::Right, box, half));
+            if (std::getenv("KKE_DBG_PICK") && withGrip)
+                std::printf("f%d crouch %.2f grabs %d gap %.3f depth %.4f hand %.3f %.3f %.3f target %.3f %.3f %.3f lag %.1f\n", i, gest.state().crouch, r.grabs,
+                            glm::distance(worldOf(b, pose, hr), take.hand), ik.handDepth(b.rig, pose, b.toWorld, kke::CharacterIk::Right, box, half),
+                            worldOf(b, pose, hr).x, worldOf(b, pose, hr).y, worldOf(b, pose, hr).z, take.hand.x, take.hand.y, take.hand.z,
+                            limits.stats().worstLagDeg);
+        }
+        r.gap = gest.grabGap();
+        return r;
+    };
+    const Result before = pick(false), after = pick(true);
+    std::printf("lantern pick-up: the hand's skin %.1f mm inside the lantern sent to its middle (before), %.1f mm by the handle; "
+                "%.1f cm from the grip when it took it\n",
+                before.worst * 1000.0f, after.worst * 1000.0f, after.gap * 100.0f);
+    EXPECT_EQ(after.grabs, 1);
+    EXPECT_GT(before.worst, 0.02f) << "the old pick-up went into it";
+    EXPECT_LT(after.worst, 0.006f) << "a few mm at most";
+    EXPECT_GE(after.gap, 0.0f);
+    EXPECT_LT(after.gap, 0.03f) << "the hand on the grip when it takes it";
 }
 
 // What the layer costs a frame on the CPU (printed; the budget is 16.7 ms for everything).
