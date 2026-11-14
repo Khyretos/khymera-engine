@@ -809,6 +809,16 @@ void DemoPanelModule::input(float dt) {
     if (repeat("ui.right", m_held[1], m_repeatAt[1], 0.35f, 0.05f)) change(1);
 }
 
+float DemoPanelModule::screenShare() const {
+    if (!m_doc || !m_docShown) return 0.0f;
+    Rml::Element* panel = m_doc->GetElementById("panel");
+    const Rml::Context* context = m_doc->GetContext();
+    if (!panel || !context || context->GetDimensions().x <= 0) return 0.0f;
+    const float width = static_cast<float>(context->GetDimensions().x);
+    const float left = panel->GetAbsoluteLeft(), right = left + panel->GetOffsetWidth();
+    return std::clamp(m_side == Side::Right ? (width - left) / width : right / width, 0.0f, 1.0f);
+}
+
 void DemoPanelModule::draw() {
     if (!m_doc) return;
     // KKE_HIDE_UI (clean screenshots) hides it like any module's panels.

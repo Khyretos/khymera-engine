@@ -1632,15 +1632,15 @@ bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& 
     if (!head.valid) return false;
     const glm::mat4 place = placeOf(b);
     const glm::vec3 target = glm::vec3(place * glm::vec4(head.centre, 1.0f));
-    // Its face, a little from the side and from above; the first side the
-    // scenery leaves clear (clearDistance), else the clearest.
-    constexpr float kPitch = -0.15f;
+    // Straight at its face (along where the snout points, task 137c r3), a
+    // little from above; if a rock or tree is in the way, a little round to
+    // either side, the first the scenery leaves clear (clearDistance).
+    constexpr float kPitch = -0.12f;
     const float turn = b.yaw - b.facing; // model yaw + turn = world yaw
     float bestYaw = 0.0f, bestDistance = 0.0f, bestClear = -1.0f;
-    for (const float side : { 0.6f, -0.6f, 1.0f, -1.0f, 0.0f, 1.4f, -1.4f }) {
-        const float yaw = b.yaw + 3.14159265f + side;
-        const float modelYaw = yaw - turn;
-        const glm::vec3 back = -glm::vec3(std::cos(kPitch) * std::sin(modelYaw), std::sin(kPitch), std::cos(kPitch) * std::cos(modelYaw));
+    for (const float side : { 0.0f, 0.3f, -0.3f, 0.6f, -0.6f }) {
+        const glm::vec3 back = closeUpBack(head, side, kPitch);
+        const float yaw = std::atan2(-back.x, -back.z) + turn;
         const float distance = closeUpDistance(head, back);
         const float clear = clearDistance(target, kPitch, yaw, distance) / distance;
         if (clear > bestClear + 1e-3f) {
@@ -1659,11 +1659,15 @@ bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& 
     m_closeInBone = head.inBone;
     m_closeCentre = head.centre;
     m_closeTarget = target;
+    m_closeSize = head.size;
+    m_closePanelLogged = false;
     m_wantedDistance = -1.0f; // the scenery check starts from this distance
-    kke::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out, the animal {:.2f} m long and {:.2f} m high",
+    kke::log::get("UnityImport")->info("close-up of {}: head {} ({:.2f} m across), camera {:.2f} m out in front of its face ({:.0f} degrees from its walking way), the animal {:.2f} m long and {:.2f} m high",
                                        m_specs[static_cast<size_t>(b.spec)].label,
                                        head.bone >= 0 ? "bone '" + d.bones[static_cast<size_t>(head.bone)].name + "'" : std::string("by its shape"), head.size,
-                                       bestDistance, std::max(head.bodyMax.x - head.bodyMin.x, head.bodyMax.z - head.bodyMin.z), head.bodyMax.y - head.bodyMin.y);
+                                       bestDistance,
+                                       std::abs(std::remainder(std::atan2(head.facing.x, head.facing.z) - b.facing, 6.2831853f)) * 57.29578f,
+                                       std::max(head.bodyMax.x - head.bodyMin.x, head.bodyMax.z - head.bodyMin.z), head.bodyMax.y - head.bodyMin.y);
     return true;
 }
 
@@ -1822,7 +1826,27 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
                     head = glm::vec3(world[static_cast<size_t>(m_closeBone)] * glm::vec4(m_closeInBone, 1.0f));
                 const glm::vec3 want = glm::vec3(placeOf(b) * glm::vec4(head, 1.0f));
                 m_closeTarget += (want - m_closeTarget) * (1.0f - std::exp(-6.0f * dt));
-                orbit->setTarget(m_closeTarget);
+                // The head in the middle of what the side panel leaves (task 137c r3:
+                // heads sat under the panel or at the edge), further back if it must be.
+                glm::vec3 aim = m_closeTarget;
+                if (const auto* panel = m_app->getModule<kke::DemoPanelModule>()) {
+                    int w = 0, h = 0;
+                    m_app->window().getFramebufferSize(w, h);
+                    const float tanHalfWide = h > 0 ? std::tan(0.5f * glm::radians(m_app->camera().fovDegrees)) * static_cast<float>(w) / static_cast<float>(h) : 0.0f;
+                    HeadFrame size;
+                    size.size = m_closeSize;
+                    const float share = panel->screenShare();
+                    const PanelRoom room = roomBesidePanel(size, orbit->distance(), share, tanHalfWide);
+                    if (share > 0.0f && !m_closePanelLogged) {
+                        m_closePanelLogged = true;
+                        kke::log::get("UnityImport")->info("close-up: the panel covers {:.0f}% of the {}x{} view; the head sits in the middle of the rest, camera {:.2f} m out",
+                                                           100.0f * share, w, h, room.distance);
+                    }
+                    if (room.distance > orbit->distance() + 1e-3f) orbit->setView(orbit->target(), room.distance, orbit->pitch(), orbit->yaw());
+                    const float yaw = orbit->yaw();
+                    aim += glm::vec3(-std::cos(yaw), 0.0f, std::sin(yaw)) * room.aimRight; // the camera's right
+                }
+                orbit->setTarget(aim);
             } else {
                 orbit->setTarget(b.position + glm::vec3(0.0f, d ? 0.4f * (d->boundsMax.y - d->boundsMin.y) : 0.5f, 0.0f));
             }
