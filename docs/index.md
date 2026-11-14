@@ -59,6 +59,8 @@ What is solid, partial or not started yet, system by system, is in the
 5. [Scripting in Lua](SCRIPTING.md) and the [Lua API reference](reference/lua-api.md).
 6. [With an AI assistant](AI_ASSISTANTS.md): any assistant, large or
    small, can help you make a game here.
+7. [Lessons](lessons/index.md): how games here should feel and look, from
+   every fix made so far, with the settings that worked.
 
 ## Support KKE
 

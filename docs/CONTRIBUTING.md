@@ -53,7 +53,9 @@ much as to AI agents. Read it once before your first change.
 4. **Keep the docs true.** If your change alters what a system does,
    update its file in [docs/](index.md) and its row in
    [docs/ROADMAP.md](ROADMAP.md). A defect you found but didn't fix goes in
-   [docs/BUGS.md](BUGS.md).
+   [docs/BUGS.md](BUGS.md). A fix to how something looks, feels or performs
+   also gets a lesson in [docs/lessons/](lessons/index.md) (what, why, how,
+   the settings that worked), so the next game starts from it.
 5. **Performance is a feature.** KKE's promise is that it runs on a
    1-core, 2 GB machine with no GPU. If your change touches a hot path,
    run the benchmark suite before and after (below) and put both

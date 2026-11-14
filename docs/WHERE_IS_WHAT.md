@@ -63,4 +63,5 @@ At the top level there are only the files that tools expect there:
 - A helper program: `tools/<name>/`; a CI check: `tools/ci/`.
 - A shader: `engine/shaders/`. It is compiled into `bin/runtime/shaders/` at build time.
 - A document: `docs/`, linked from [docs/index.md](index.md).
+- A lesson (what a fix taught, with its settings): `docs/lessons/<area>/<slug>.md`, written with `tools/lessons/lessons.py new` ([lessons/index.md](lessons/index.md)).
 - Art from a store pack: never in git. The build reads packs from the folder `KKE_ASSETS_DIR` names ([ASSETS.md](ASSETS.md)).

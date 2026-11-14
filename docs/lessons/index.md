@@ -1,0 +1,366 @@
+# Lessons: how Kees wants games to feel and look
+
+Every fix Kees asked for, and every rule he gave for how games should look,
+feel and be made, is one small file here. Each says **what** was wrong,
+**why** it matters for a game, **how** it was fixed, what it is **for**, the
+**settings** that worked (names, defaults, ranges), and where the **proof**
+is (videos and pictures on the showcase page). Read the matching lesson
+before you change how something looks or moves: these are the settings we
+already struggled with.
+
+This is not [lessons-learned.md](../lessons-learned.md), which records the
+local Coder model's mistakes.
+
+## Find a lesson
+
+```sh
+python3 tools/lessons/lessons.py find cloth weight       # search, best first
+python3 tools/lessons/lessons.py find --task 122b        # every lesson of a task
+python3 tools/lessons/lessons.py find --area lighting    # one area
+python3 tools/lessons/lessons.py find --kind direction   # only Kees's standing rules
+python3 tools/lessons/lessons.py show feel/no-clipping   # one lesson in full
+python3 tools/lessons/lessons.py find mist --json        # the same as data (for tools and models)
+```
+
+Start with the `feel/` area: it holds the rules that apply to every game.
+
+## Add a lesson (every task, before hand-off)
+
+1. `python3 tools/lessons/lessons.py new <area> <slug> --task <ID> --title "..."`
+   writes a template with every field.
+2. Fill in every TODO. Plain words, short sentences. Name the settings with
+   their default and range. Point `proof` at the task's showcase folder
+   (`showcase/<area>/task<ID>/`, beside the checkout on soucouyant).
+3. `python3 tools/lessons/lessons.py index` rewrites `index.json` and the
+   table below. `python3 tools/lessons/lessons.py check` must say OK (CI runs it).
+4. When a later round changes the fix, edit the same lesson (status, numbers,
+   settings) instead of adding a second one.
+
+## The format
+
+A lesson is `docs/lessons/<area>/<slug>.md`: a front matter block between
+`---` lines, then a Markdown body with the details, numbers and the test.
+
+| Field | Needed | What it holds |
+|---|---|---|
+| `id` | yes | `<area>/<slug>`, the same as the file's place |
+| `title` | yes | one line, under 90 characters |
+| `area` | yes | the folder (list below) |
+| `kind` | yes | `direction` (a standing rule from Kees), `fix` (something found wrong and fixed), `technique` (how to build something), `method` (how to find or prove a cause) |
+| `status` | yes | `standing` (a rule), `merged`, `queued` (handed off, waiting for the PC), `open` (not fixed yet) |
+| `date` | yes | `YYYY-MM-DD` of the lesson |
+| `tasks` | yes | task IDs from the task list (`122b`, `PF3`, `F34`); `rule` for a rule with no task, `earlier` for older work whose number was not recorded |
+| `what` | yes | what was wrong or what the rule says (under 400 characters) |
+| `why` | yes | why it matters for a game |
+| `how` | yes | how it was fixed or done |
+| `purpose` | for `direction` and `fix` | what it is for when making a game |
+| `kees` | for `direction` (or `source`) | his words, as said |
+| `source` | no | where and when it came from |
+| `settings` | no | a list of `name`, `default`, `range`, `does` |
+| `proof` | no | showcase paths (videos, pictures, sounds) |
+| `sources` | no | papers, talks and repos the fix learned from |
+| `tags` | no | words people would search for |
+| `related` | no | ids of other lessons |
+
+The front matter is a strict subset of YAML: `key: value`, `key: [a, b]`,
+and the `settings:` block. A value with `: ` in it, or starting with a
+symbol, goes in double quotes. `lessons.py check` fails on a missing `why`
+or `how`, an unknown area or kind, a broken `related` id or link, an out of
+date index, and anything that must never be in the docs (IP addresses,
+ports, secrets, private machine names, cloud-session paths).
+
+`index.json` is generated (never edit it): every lesson without its body,
+plus `by_task` and the area counts. `lessons.py sqlite lessons.db` writes
+the same as SQLite with a full-text table. A later MCP server will serve
+these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
+
+## Areas
+
+| Area | What |
+|---|---|
+| feel | cross-cutting rules for how every game looks, feels and runs |
+| animation | bodies, weight, IK, hands and feet, clips |
+| camera | framing, follow cameras, close-ups |
+| cloth | cloth, capes, sheets, sewing, hair |
+| controls | input layouts, touch buttons, prompts |
+| destruction | breaking, fracture, rubble, tools and guns |
+| effects | mist, water, spray, particles, sky effects |
+| lighting | lights, shadows, night, moods, global illumination |
+| sound | sound events, Kees's library, licences |
+| world | towns, crowds, wildlife, dungeons, procedural places |
+| assets | importing Synty, Unity and Mixamo assets |
+| editor | the editor, its panels, themes and layout |
+| ui | game menus, settings screens, HUD and text |
+| performance | frame budget, profiling, making things cheaper |
+| physics | rigid bodies, fluids, sleeping, determinism |
+| platforms | web, phone, macOS, Windows, VR, OpenGL |
+| libraries | updating third-party libraries and compilers |
+| network | online play, rollback, replays |
+| testing | how to prove a fix: checks, videos, measurements |
+| process | how the work runs: threads, hand-offs, docs |
+
+## Every lesson
+
+<!-- LESSONS-INDEX-START -->
+<!-- Written by tools/lessons/lessons.py index. -->
+
+### feel (6)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Every visual effect has a game knob and a player setting](feel/every-effect-is-tunable.md) | direction | rule | Nothing visual is set in stone: each effect has a float the game can set (a Lua call) and a player setting (settings.json graphics.* plus a row in the Settings menu) that turns it down or off. |
+| [What the games are: cozy survival crafting with an anime cel look](feel/game-vision.md) | direction | rule, M2, M3 | The long goal is a cozy survival crafting game (Terraria/Valheim spirit, everything discovered, no visible voxels) with an anime cel-shaded look of Guilty Gear quality. The first game after the gaps is tennis. A city sim with an overview, walking around to interact, and live citizen profiles is planned. |
+| [A new technique is added as a mode, the old one stays](feel/new-technique-is-a-mode.md) | direction | rule, PF10 | Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance. |
+| [Nothing passes through anything: Kees hates clipping](feel/no-clipping.md) | direction | rule, 122b, 133h, 134, 137 | Bodies, hands, feet, cloth and props never visibly pass through each other. A tiny gap is fine; a visible overlap is a bug. |
+| [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
+| [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
+
+### animation (8)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
+| [Hands stop at the surface and grip real edges](animation/hands-stop-at-surfaces.md) | fix | 122b, 132e, 121c | The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider. |
+| [Ledge hang: hands on the edge, not in the corner](animation/ledge-hang-hands-on-the-edge.md) | fix | 121b, 121c | On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops. |
+| [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |
+| [The stance leg carries the weight and stays planted](animation/stance-leg-carries-the-weight.md) | fix | 122b, 121 | Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it. |
+| [Locking planted feet in mocap, and a dead zone in IK](animation/foot-locking-and-ik-dead-zones.md) | technique | 121 | Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm. |
+| [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
+| [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
+
+### camera (1)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
+
+### cloth (8)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Cloth must settle calmly: a tiny gap beats endless struggling](cloth/cloth-comes-to-rest.md) | direction | rule, 134 | Contact must not keep rejecting and struggling. As in real life things never quite touch: a tiny gap is fine. Cloth must come to rest under gravity and weight. |
+| [The cape does not twitch when sub-steps switch on](cloth/cape-does-not-twitch.md) | fix | 134, 134b, 134c | The cape twitched at random moments, table cloths bubbled at the edges, bed sheets left a gap between layers. |
+| [A sleeping body is still an obstacle](cloth/a-sleeping-body-is-still-an-obstacle.md) | technique | earlier | Hair rested on a sheet for 2.5 s, then fell through once the sheet slept. |
+| [Making simulated cloth come to rest (the steps)](cloth/making-cloth-come-to-rest.md) | technique | earlier | The steps that made Jolt XPBD cloth plus our self-collision settle. |
+| [Sewing cloth panels with a physics engine](cloth/sewing-panels-with-physics.md) | technique | earlier | Two flat panels pulled together along seams round a body. |
+| [Why simulated hair looks bald, and three cheap fixes](cloth/why-simulated-hair-looks-bald.md) | technique | earlier | Hair looks bald when too few hairs are drawn, not when the physics is wrong. |
+| [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
+| [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
+
+### controls (3)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Every demo uses the same third-person controls, shown on screen](controls/one-shared-layout.md) | direction | 131 | All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed. |
+| [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
+| [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
+
+### destruction (8)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
+| [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
+| [Rubble settles and goes quiet within seconds](destruction/rubble-goes-quiet.md) | fix | 132, 132b, 132d | After the implosion about 370 rubble bodies stayed awake and made 20 to 60 loud contacts a second for 83 s (2840 impact sounds in two idle minutes). |
+| [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
+| [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
+| [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
+| [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
+| [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
+
+### effects (11)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
+| [Ground mist from 1.02 ms to 0.26 ms of GPU](effects/mist-costs-a-quarter-ms.md) | fix | 96c | The ground mist cost 1.02 ms of GPU every frame, on every lit draw. |
+| [Mist moves heavy, like air pushed by wind, not like water](effects/mist-moves-heavy-not-like-water.md) | fix | 96d | The mist reacted well but sloshed like a liquid. Kees wants a density setting and heavier motion. |
+| [Mist reacts: gusts, wakes, wind, and no rings from above](effects/mist-reacts-to-actions-and-wind.md) | fix | 96b | The ground mist was only a clear area round the player, ignored the axe swing and the wind, and showed concentric rings round the camera from above. |
+| [Contact shadows run before see-through surfaces draw](effects/see-through-surfaces-and-screen-passes.md) | fix | 147, 147b | Dark speckled marks ran along the back wall of the water scene; later dark dots along the tank lip and a grainy surface close up (147b). |
+| [Water spray: soft stretched streaks, no little balls](effects/water-spray-not-balls.md) | fix | 140 | In the water demo's Clear mode the spray showed as small round spheres over the surface. |
+| [Trails, ribbons and sorting see-through particles on the GPU](effects/gpu-sorted-particles-and-trails.md) | technique | earlier | Particle trails and ribbons, with see-through particles sorted on the GPU. |
+| [A living sky without a volumetric renderer](effects/living-sky-twinkle-and-cloud-light.md) | technique | earlier | Stars that twinkle and clouds lit by the sun in the flat sky. |
+| [Rivers from lake water](effects/rivers-from-lake-water.md) | technique | F87 | Rivers reuse the ocean shader's wave formulas on different geometry. |
+| [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
+| [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
+
+### lighting (7)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
+| [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
+| [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
+| [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |
+| [Lit shops should cast shadows; some shop lights are wrong](lighting/shop-lights-cast-shadows.md) | fix | 133i | The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test. |
+| [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
+| [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
+
+### sound (3)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
+| [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
+| [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
+
+### world (10)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A city feels lived in: varied buildings, a suburb, physical items](world/city-feels-lived-in.md) | direction | 156, 157, 31b | Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style. |
+| [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
+| [Interiors and counters stand inside their buildings](world/interiors-inside-their-rooms.md) | fix | 133 | Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar. |
+| [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
+| [A living town is a schedule, not a brain](world/a-living-town-is-a-schedule.md) | technique | earlier | 3,000 people should look like they live in a town without thinking every frame. |
+| [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
+| [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
+| [Creatures over nav links, and your own node-graph blocks](world/nav-links-and-own-blocks.md) | technique | earlier | Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks. |
+| [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
+| [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
+
+### assets (4)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
+| [Look up optional files on their own, across every folder](assets/look-up-optional-files-on-their-own.md) | method | 138 | A search returned the first folder that exists; later lookups of single files inherited it even when the file was elsewhere. |
+| [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
+| [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
+
+### editor (7)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
+| [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |
+| [Editor handles over a running game without the game noticing](editor/handles-over-a-running-game.md) | technique | earlier | Pick, drag handles and fly a free camera while gameplay never sees the editor's input. |
+| [Name colours by their job; a theme is a table](editor/name-colours-by-their-job.md) | technique | themes | Four editor themes needed no change in any of the 12 panel files. |
+| [A node graph editor in Dear ImGui without a node library](editor/node-graph-without-a-library.md) | technique | earlier | Graphs on a canvas with pan, zoom, undo and the checker's findings. |
+| [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
+| [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
+
+### ui (1)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
+
+### performance (11)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
+| [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
+| [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |
+| [Threads may look, one thread decides](performance/threads-may-look-one-thread-decides.md) | technique | PF3 | Untangling cloth cannot simply be split over threads because each step changes what the next sees. |
+| [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06 | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
+| [Virtual texturing a layered terrain](performance/virtual-texturing-terrain.md) | technique | F09 | A layered terrain drawn through a virtual texture. |
+| [Work out what changed, not everything again](performance/work-out-what-changed.md) | technique | PF2b | The tennis arms asked for all 66 bones after every small IK step. |
+| [Find a frame-time gap with the profiler, not by guessing](performance/find-a-frame-gap-with-the-profiler.md) | method | earlier | Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms. |
+| [Find out what runs before making it faster](performance/find-out-what-runs-first.md) | method | PF4 | Lua was the suspect for a 29% cost; timers showed it was not involved. |
+| [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
+| [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
+
+### physics (5)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
+| [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
+| [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
+| [Count what the player hears and sees, not internal events](physics/count-what-the-player-notices.md) | method | 132d | A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast. |
+| [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
+
+### platforms (15)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |
+| [Screen readers on Android, RTL text in the tree, flowing water](platforms/android-talkback-rtl-flow.md) | technique | F85 | TalkBack for a game that draws everything itself, right-to-left text, and flowing water. |
+| [Crash dumps, world text and screen readers](platforms/crash-dumps-world-text-screen-readers.md) | technique | F85 | Testing Windows crash handlers without Windows, and screen readers for world text. |
+| [x86 SIMD physics in the browser, and checking it is right](platforms/femfx-in-the-browser.md) | technique | G11 | FEMFX's x86 intrinsics ported to WebAssembly through SIMDe. |
+| [Putting an OpenGL / GLES tier beside a Vulkan engine](platforms/gl-tier-beside-vulkan.md) | technique | P4 | An OpenGL/GLES renderer tier next to the Vulkan one. |
+| [Porting x86 SIMD to ARM, and a store build with no menus](platforms/simd-port-and-store-builds.md) | technique | earlier | FEMFX on a phone and a tennis store bundle. |
+| [VR eyes off-screen, HUD as a layer, passthrough by alpha](platforms/vr-eyes-off-screen-and-layers.md) | technique | F20 | VR eyes rendered into images at the headset's size, the HUD as its own layer. |
+| [Making a Vulkan engine start on macOS and iOS](platforms/vulkan-on-apple-moltenvk.md) | technique | P3 | MoltenVK is hidden unless the instance asks for portability enumeration. |
+| [A web game that starts fast, keeps its saves and plays sound](platforms/web-download-saves-sound.md) | technique | P5 | Download size, saves that survive and sound that plays in the browser. |
+| [Putting a desktop engine in a browser (Emscripten, WebGL2)](platforms/web-export-asyncify-and-webgl.md) | technique | P5 | The starter game built for the browser with Asyncify and WebGL2. |
+| [A program started only to probe still writes to the terminal](platforms/a-probe-process-still-writes-to-the-terminal.md) | method | 141 | Checking whether spd-say exists printed its banner in the terminal. |
+| [A test that fails only on Windows is usually a real Windows bug](platforms/a-windows-only-failure-is-usually-a-real-bug.md) | method | 139 | 9 of 11 Windows-only failures were engine bugs players would hit (moods never saved, emoji never shown). |
+| [Run the CPU check before any AVX2 code, not just before main()](platforms/cpu-check-before-any-avx2-code.md) | method | 107, 152 | A priority-101 constructor still died on an old CPU inside a shared library's start-up code. |
+| [Testing OpenXR without a headset (Monado, headless)](platforms/openxr-headless-monado.md) | method | F20 | VR tested in the cloud with Monado headless and lavapipe. |
+| [Look at a demo at phone shape before it goes on the phone](platforms/phone-view-check.md) | method | 135 | On Kees's upright phone the settings panel covered half the Physics demo. |
+
+### libraries (21)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A checker only believes a test it can see](libraries/a-checker-believes-only-a-test-it-can-see.md) | technique | 6 | clang-tidy's optional check follows paths only through code it can see. |
+| [A float in printf is already a double](libraries/a-float-in-printf-is-a-double.md) | technique | 5 | clang's -Wdouble-promotion flags printf of floats. |
+| [A library can change a rule of the language users write](libraries/a-language-update-changes-user-scripts.md) | method | 102 | Lua 5.5 made the loop variable read-only and added new syntax; the checker's own parser stopped at it. |
+| [A newer compiler is a free code review](libraries/a-newer-compiler-is-a-free-review.md) | method | 102, 117 | Seven dead fields went unnoticed through three compilers until NDK r29 warned. |
+| [A number can only answer the question it measures](libraries/a-number-answers-only-its-question.md) | method | 102 | The new noise network removed 20 dB more hum, which says nothing about how a voice sounds. |
+| [Small regular updates keep the big ones from piling up](libraries/boring-updates-are-the-goal.md) | method | 102 | GoogleTest moved three versions with one line and one test run. |
+| [When you cannot run something, change as little as you can and say so](libraries/change-little-when-you-cannot-run-it.md) | method | 102 | The NDK update could not be built in the cloud. |
+| [Change one thing at a time when measuring a compiler](libraries/change-one-thing-at-a-time.md) | method | 117 | 'Build on the new machine with the new compiler' measures machine, settings and compiler at once. |
+| [A pin protects you only while its source still updates](libraries/check-a-pinned-tag-exists.md) | method | 102 | A lint job pinned to v9 kept working while the registry behind it had been frozen for months. |
+| [For text-in, positions-out libraries compare the output](libraries/compare-the-output-not-screenshots.md) | method | 102 | HarfBuzz and SPIRV-Cross updates were checked by comparing what they produce for every input. |
+| [When a value changes its home, list every reader and writer](libraries/list-every-reader-when-a-value-moves.md) | method | 102 | A half-ported FSR shader still compiled and ran; only a pixel-by-pixel comparison showed 18 white pixels. |
+| [Look at what you ship, not only at what you call](libraries/look-at-what-you-ship.md) | method | 102 | A Steam Audio update needed no code change but its library grew from 21 to 40 MB. |
+| ["Low risk" is a guess made before reading](libraries/low-risk-is-a-guess.md) | method | 102 | Three of fourteen 'low risk' updates were not what the table said. |
+| [Measure the compiler switch, not only the feature](libraries/measure-the-switch-not-the-feature.md) | method | 117 | Each new C++ feature looked like a small win, but the reflection switch doubled compile time for every file and C++26 changed std::to_string(float). |
+| [Prove a warning fix changed nothing by comparing machine code](libraries/prove-a-warning-fix-changed-nothing.md) | method | 5b | Hundreds of static_casts for -Wsign-conversion should not change behaviour. |
+| [After a UI library update run every code path that talks to it](libraries/run-every-path-that-talks-to-the-library.md) | method | 102 | ImGui 1.93 passed compile and unit tests but drew black boxes on a hand-made draw path and had a helper that called itself. |
+| [Same name does not mean same thing](libraries/same-name-not-same-thing.md) | method | 102 | Font Awesome's icon names survived, but the file format changed and a line height inside the file made every icon 4% bigger. |
+| [After a library update check the settings you pass to it](libraries/settings-you-pass-need-checking-too.md) | method | 102 | fmt 12 set FMT_CONSTEVAL itself after our setting, so our switch silently stopped switching. |
+| [Test a bot's config with the bot's own dry-run mode](libraries/test-the-tool-with-the-tool.md) | method | 102 | Renovate's config could only be tried on the real server, out of reach. |
+| [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
+| [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
+
+### network (3)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |
+| [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
+| [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
+
+### testing (16)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
+| [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
+| [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |
+| [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
+| [A local copy in place of a download hides the steps after it](testing/a-local-shortcut-hides-later-steps.md) | method | 102h | The cloud used a local model copy, so the packaging step's folder never existed there. |
+| [An effect that reacts needs proof that it was reached](testing/a-reactive-effect-needs-proof-it-was-reached.md) | method | 96 | The mist's tests passed but the clip showed mist ignoring the player: Lua had no player position. |
+| [A table stays true only if a machine can rebuild it](testing/a-table-stays-true-if-a-script-writes-it.md) | method | 34b | A hand-written demo audit is out of date at the next commit. |
+| [A test you have never seen fail has not proven it can](testing/a-test-you-never-saw-fail.md) | method | 102 | A Tracy update connected fine but delivered zero zones. |
+| [Check a data format against every tool that will read it](testing/check-a-format-with-every-reader.md) | method | 155 | The lessons' front matter passed our own parser, but PyYAML (which the docs site uses) read an unquoted 'on' as true. |
+| [Check the docs against the code, mechanically](testing/check-the-docs-against-the-code.md) | method | earlier | API docs for hundreds of functions can read well and be wrong. |
+| [Measure the symptom before guessing the cause](testing/measure-before-guessing.md) | method | 121, 134, 133c, 144c, PF4 | Most of Kees's look bugs had a different cause than the first guess: arm flips were ground-speed spikes, the cape twitch was sub-step skinning, the dark dungeon was the light's law, the missing crater was a steel column. |
+| [Rule out the cheap cause first: reverse the walk and compare](testing/rule-out-the-cheap-cause-first.md) | method | 146 | The suspect was walk order; the real failure was a libclang without its builtin headers. |
+| [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |
+| [When a scripted action does nothing, test it alone in a tiny scene](testing/test-a-scripted-action-alone.md) | method | 133c | The tour's strike at the crates did nothing; the blast was fine, the character faced the wrong way. |
+| [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
+
+### process (11)
+
+| Lesson | Kind | Tasks | What |
+|---|---|---|---|
+| [Documentation and readability beat line count](process/docs-for-everyone.md) | direction | rule, 58, 60 | A big, well-documented, research-based code base is fine; never cut lines just to have fewer. Docs serve AIs, beginners and kids, and veteran C++ developers. The engine handles the complexity, not the user. |
+| [Every demo shows its feature and every engine system](process/every-demo-shows-everything.md) | direction | rule, 34b | A demo showcases its own feature but also shows the whole engine working together: real animations (never stand-in poses), volumetric clouds and the living sky, destruction, sound and so on, at 60+ fps, every effect tunable, with Kees's real sounds and the Synty assets. Every demo opens and is editable in the editor. |
+| [Learn from sources, write our own, cite every one](process/learn-reimplement-cite.md) | direction | rule, 60 | Learn the idea and reimplement it; never copy code from closed or copyleft sources. Cite every borrowed idea in the code and on the sources page. FOSS libraries only by default; closed ones as optional modules. |
+| [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
+| ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
+| [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
+| [An override switch should say whose choice it replaces](process/an-override-says-whose-choice-it-replaces.md) | method | 138b | KKE_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing. |
+| [Before changing a setting's value, check how every reader parses it](process/check-every-reader-of-a-setting.md) | method | 104 | Making relative KKE_* paths absolute also turned KKE_NET_REPLAY=0 into a path, which reads as 'on'. |
+| [Check what the engine already does before writing code](process/check-what-exists-before-building.md) | method | earlier | Getting tennis playable on the phone mostly needed what already existed. |
+| [Check which build a screenshot came from before fixing it](process/check-which-build-a-screenshot-came-from.md) | method | 136 | Kees's phone picture came from an old one-game APK whose bug was already fixed. |
+| [The last one to write wins](process/the-last-one-to-write-wins.md) | method | 15c | KKE_WINDOW opened 1280x720, then the saved settings resized the window. |
+
+<!-- LESSONS-INDEX-END -->
