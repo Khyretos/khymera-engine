@@ -100,3 +100,30 @@ TEST(HandheldFit, ABreakersTipIsTheChiselAndItsHandlesTheEndsOfTheBar) {
     // Without its own chisel mesh the body's bottom is the tip.
     EXPECT_NEAR(kke::fitBreaker(body).tip.y, 0.25f, 1e-4f);
 }
+
+// Task 132c: on soucouyant the POLYGON_Construction breaker stood with its
+// handles 0.39 m off the ground and the hands could not reach them. Its
+// chisel (SM_Tool_Concrete_Breaker_Jackhammer_01_Bit, -0.39..0.09 m) has
+// its own pivot at the socket; the body (-0.65..0.12 m) has its pivot at
+// the handles. The fit hung the chisel up inside the body. It hangs from
+// the body's underside now: the whole breaker 1.16 m tall, the handles
+// 1.04 m above the tip, where hands on a 1.8 m figure hold it.
+TEST(HandheldFit, AChiselWithItsOwnPivotHangsUnderTheBreaker) {
+    std::vector<glm::vec3> body, bit;
+    box(body, { -0.1f, -0.65f, -0.07f }, { 0.1f, 0.0f, 0.07f });   // the housing, pivot at the bar
+    box(body, { -0.36f, -0.03f, -0.03f }, { 0.36f, 0.12f, 0.03f }); // the T-bar along x
+    box(bit, { -0.04f, -0.39f, -0.03f }, { 0.04f, 0.09f, 0.03f });  // the chisel round its own socket pivot
+    const kke::BreakerFit f = kke::fitBreaker(body, bit);
+    ASSERT_TRUE(f.ok);
+    EXPECT_NEAR(f.bitOffset.y, -0.65f, 1e-4f);
+    EXPECT_NEAR(f.bitOffset.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(f.tip.y, -1.04f, 1e-4f);
+    EXPECT_NEAR(f.height, 1.16f, 1e-3f);
+    EXPECT_GT(f.handleLeft.y - f.tip.y, 0.95f) << "the hands must reach the handles";
+    EXPECT_NEAR(f.handleRight.x, 0.27f, 0.06f);
+    // Parts that already share one origin (the bit under the body) stay where they are.
+    std::vector<glm::vec3> body2, bit2;
+    box(body2, { -0.08f, 0.25f, -0.08f }, { 0.08f, 0.75f, 0.08f });
+    box(bit2, { -0.015f, 0.0f, -0.015f }, { 0.015f, 0.26f, 0.015f });
+    EXPECT_EQ(kke::fitBreaker(body2, bit2).bitOffset, glm::vec3(0.0f));
+}

@@ -212,6 +212,12 @@ Street street() {
     o.armAfterSeconds = 0.5f;
     o.anchorBottom = -1.0f; // the soil part is anchored
     o.mixedGrip = 1.0f;
+    // A road lies on its soil: nothing in it gives under its own weight, but
+    // every blow that breaks a joint starts the weight solve again. 16
+    // iterations a frame instead of 64 spread it over more frames (cloud:
+    // 2.5 ms on a frame with a break, about every fourth frame under the
+    // breaker; task 132c).
+    o.stressIterations = 16;
     return out;
 }
 
@@ -222,7 +228,10 @@ float toughness(const std::string& m) {
     if (m == "wood") return 3.0e5f;
     if (m == "glass") return 1.5e5f;
     if (m == "gravel") return 3.0e5f;
-    if (m == "soil") return 2.0e5f;
+    // Packed soil under a road: the chisel stops on it (it is the street's
+    // anchor, one piece held by the ground; crumbled, everything bonded to
+    // it would come loose at once).
+    if (m == "soil") return 0.0f;
     return 0.0f; // steel, the ground
 }
 
@@ -344,25 +353,34 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     out.normal = hit.normal;
     out.body = hit.body;
     kke::RigidBreakables& rb = breakables.rigid();
-    if (!pieceAt(rb, hit.body, hit.point, out.object, out.chunk)) {
-        // On the ground: a lump half pressed into it, right at the chisel's
-        // edge, still takes the blow (a ray down its middle can meet the
-        // ground first; Kees: "some stones will just not break").
+    const bool onPiece = pieceAt(rb, hit.body, hit.point, out.object, out.chunk);
+    if (!onPiece || rb.anchored(out.object, out.chunk)) {
+        // On the ground, or on what the ground holds (the road, its soil):
+        // a loose lump half pressed into it, right at the chisel's edge,
+        // still takes the blow (a ray down its middle can meet the ground
+        // first; Kees: "some stones will just not break"; task 132c: lumps
+        // sunk a centimetre into the soil, which no longer wears away).
         std::vector<kke::RigidWorld::BodyBox> near;
-        world.bodiesInBox(hit.point - glm::vec3(0.06f, 0.1f, 0.06f), hit.point + glm::vec3(0.06f, 0.04f, 0.06f), near);
+        world.bodiesInBox(hit.point - glm::vec3(0.06f, 0.1f, 0.06f), hit.point + glm::vec3(0.06f, 0.04f, 0.06f), near, true);
         float best = std::numeric_limits<float>::max();
+        uint32_t lumpObject = 0, lumpChunk = 0;
         for (const kke::RigidWorld::BodyBox& b : near) {
             uint32_t object = 0, chunk = 0;
-            if (b.motion == kke::RigidWorld::Motion::Static || !pieceAt(rb, b.id, hit.point, object, chunk)) continue;
+            if (b.motion == kke::RigidWorld::Motion::Static || b.id == hit.body || !pieceAt(rb, b.id, hit.point, object, chunk) ||
+                rb.anchored(object, chunk))
+                continue;
             const float d = glm::length(b.center - hit.point);
             if (d < best) {
                 best = d;
-                out.object = object;
-                out.chunk = chunk;
+                lumpObject = object;
+                lumpChunk = chunk;
                 out.body = b.id;
             }
         }
-        if (!out.object) {
+        if (lumpObject) {
+            out.object = lumpObject;
+            out.chunk = lumpChunk;
+        } else if (!onPiece) {
             out.material = "ground";
             return out;
         }
@@ -370,10 +388,22 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     out.material = wear.materialOf(out.object, out.chunk);
     // A breaker's chisel: ~25 N s a blow, driven in ~10 cm, so it works
     // the joints under the lump it sits on too, not only round its tip.
-    rb.strike(out.object, hit.point + dir * 0.1f, dir * (25.0f * power), 0.25f);
+    // A loose lump takes no more than the chisel's own speed (~3 m/s): the
+    // full 25 N s on a 1 kg bit of gravel sent it off at 25 m/s, through the
+    // soil and the ground or 50 m up, and it never slept (task 132c: about
+    // 170 of 200 bits awake under the breaker in the cloud, some falling for
+    // ever under the yard).
+    float push = 25.0f * power;
+    if (!rb.anchored(out.object, out.chunk)) push = std::min(push, 3.0f * world.mass(out.body));
+    rb.strike(out.object, hit.point + dir * 0.1f, dir * push, 0.25f);
     // A lump whose joints have mostly gone is rubble: it lifts out (the
-    // last sliver of a joint doesn't hold a broken lump in a road).
-    if (const kke::RigidFracture* f = rb.fracture(out.object); f && out.chunk < f->bondsOfChunk.size() && rb.chunkPresent(out.object, out.chunk)) {
+    // last sliver of a joint doesn't hold a broken lump in a road). Not a
+    // piece the ground holds (the street's soil): it is no lump, and its
+    // last joints are what hold the rest of the street (task 132c: the
+    // chisel reached the soil and all 113 held pieces came loose as one
+    // body, 18-21 ms a frame from then on).
+    if (const kke::RigidFracture* f = rb.fracture(out.object);
+        f && out.chunk < f->bondsOfChunk.size() && rb.chunkPresent(out.object, out.chunk) && !f->chunks[out.chunk].anchor) {
         float total = 0.0f, gone = 0.0f;
         std::vector<std::pair<uint32_t, uint32_t>> rest;
         for (uint32_t k : f->bondsOfChunk[out.chunk]) {

@@ -93,6 +93,18 @@ public:
     // when they are the same as last call's (nothing moved, broke or went):
     // nothing new to send to the GPU.
     bool appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const;
+    // The same pieces in four lists, without copying them: held (joined to
+    // an anchor: a road, a standing wall), loose and moving, loose and at
+    // rest (asleep, or still: RigidBreakables::restAfter), and see-through;
+    // each a triangle soup (three vertices a triangle, no shared ones).
+    // Returns which changed since the last call (bits kHeldBit, kLooseBit,
+    // kRestBit, kGlassBit): send only those to the GPU. With a road
+    // standing still under a few moving lumps only the lumps change (task
+    // 132c: 130 000 vertices of street were sent every frame). Use this or
+    // appendMeshes on one object, not both.
+    static constexpr unsigned kHeldBit = 1u, kLooseBit = 2u, kGlassBit = 4u, kRestBit = 8u;
+    unsigned meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
+                       const std::vector<Vertex>*& glass) const;
     void release(const std::string& source);
     void clear();
     size_t count() const { return m_items.size(); }
@@ -115,17 +127,22 @@ private:
     void offer(Item& item);
     RigidBreakables m_rigid;
     std::vector<Item> m_items;
-    // appendMeshes' last world-space triangles, per piece (see there).
+    // appendMeshes' / meshLists' last world-space triangles, per piece (see there).
+    static constexpr uint8_t kHeldList = 0, kLooseList = 1, kGlassList = 2, kRestList = 3, kLists = 4, kNoList = 255;
+    static constexpr unsigned kAllLists = 15u;
+    static_assert(kHeldBit == 1u << kHeldList && kLooseBit == 1u << kLooseList && kGlassBit == 1u << kGlassList && kRestBit == 1u << kRestList);
+    unsigned refreshMeshes() const; // the pieces that moved or opened made again; returns the lists that changed (bits)
     struct ItemMesh {
         uint64_t version = 0;
         std::vector<glm::mat4> at;
         std::vector<std::vector<Vertex>> verts;
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
+        std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     struct Drawn {
         std::vector<std::pair<uint32_t, uint64_t>> items; // id, version
-        std::vector<Vertex> solid, glass;
+        std::vector<Vertex> lists[kLists];                 // held, loose, glass, resting
         bool fresh = true; // nothing handed out yet (or cleared since)
     };
     mutable Drawn m_drawn;

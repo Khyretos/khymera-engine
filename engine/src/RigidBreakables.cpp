@@ -323,6 +323,8 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     for (auto& [id, o] : m_objects)
         if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
     settle(dt);
+    restPieces(dt);
+    removeFallen();
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
     m_stressIterations = 0;
@@ -432,6 +434,81 @@ void RigidBreakables::settle(float dt) {
     m_settled += dt;
     if (m_settled < after * again) return;
     sleepAll(flying);
+}
+
+void RigidBreakables::restPieces(float dt) {
+    m_restsLastStep = 0;
+    if (restAfter <= 0.0f) return;
+    for (auto& [id, o] : m_objects) {
+        if (o.follower) continue;
+        for (Piece& p : o.bodies) {
+            if (p.fixed || p.still || !m_world.isActive(p.body)) {
+                p.slow = 0.0f;
+                continue;
+            }
+            const bool slow = glm::length(m_world.velocity(p.body)) < restSpeed && glm::length(m_world.angularVelocity(p.body)) < 1.0f;
+            p.slow = slow ? p.slow + dt : 0.0f;
+            if (p.slow < restAfter) continue;
+            m_world.setVelocity(p.body, glm::vec3(0.0f));
+            m_world.setAngularVelocity(p.body, glm::vec3(0.0f));
+            m_world.setMotion(p.body, RigidWorld::Motion::Kinematic);
+            m_world.sleep(p.body);
+            p.still = true;
+            p.slow = 0.0f;
+            ++m_restsLastStep;
+        }
+    }
+}
+
+size_t RigidBreakables::thaw(const glm::vec3& worldPoint, float radius) {
+    size_t n = 0;
+    for (auto& [id, o] : m_objects)
+        for (Piece& p : o.bodies) {
+            if (!p.still) continue;
+            const glm::mat4 m = m_world.transform(p.body);
+            bool near = false;
+            for (uint32_t c : p.chunks)
+                if (glm::length(glm::vec3(m * glm::vec4(o.fracture.chunks[c].centre, 1.0f)) - worldPoint) < radius) {
+                    near = true;
+                    break;
+                }
+            if (!near) continue;
+            m_world.setMotion(p.body, RigidWorld::Motion::Dynamic);
+            p.still = false;
+            ++n;
+        }
+    return n;
+}
+
+size_t RigidBreakables::stillPieces() const {
+    size_t n = 0;
+    for (const auto& [id, o] : m_objects)
+        for (const Piece& p : o.bodies) n += p.still ? 1 : 0;
+    return n;
+}
+
+void RigidBreakables::removeFallen() {
+    if (!(removeBelow > -std::numeric_limits<float>::infinity())) return;
+    for (auto& [id, o] : m_objects) {
+        bool gone = false;
+        for (size_t b = 0; b < o.bodies.size();) {
+            const Piece& p = o.bodies[b];
+            if (p.fixed || m_world.transform(p.body)[3].y >= removeBelow) {
+                ++b;
+                continue;
+            }
+            if (p.chunks.size() == 1 && m_debris > 0) --m_debris;
+            m_owner.erase(p.body);
+            m_world.remove(p.body);
+            o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
+            ++m_removedBelow;
+            gone = true;
+        }
+        if (gone) {
+            reindex(o);
+            ++o.version;
+        }
+    }
 }
 
 void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
@@ -622,6 +699,8 @@ size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float 
 size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     size_t broke = 0;
     if (blasts.empty()) return 0;
+    if (restAfter > 0.0f)
+        for (const Blast& b : blasts) thaw(b.point, b.radius); // still pieces in reach move again
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue; // breaks only where its host says
         // Real fracture: each charge first cuts the pieces round it.
@@ -679,6 +758,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
 size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const glm::vec3& push, float radius, float speed) {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
+    if (restAfter > 0.0f) thaw(worldPoint, std::max(radius, 0.2f)); // what lies still next to the hit moves again
     Object& o = it->second;
     float crater = 0.0f;
     if (speed > 0.0f && o.options.fracture.enabled && o.options.fracture.strikes && glm::length(push) > 0.0f &&

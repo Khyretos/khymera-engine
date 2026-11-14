@@ -249,7 +249,9 @@ public:
     };
     // Bodies whose bounds overlap the world box min..max (triangle-mesh
     // bodies left out: a level mesh isn't a box). Appends to `out`.
-    void bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out) const;
+    // withDebris: the loose rubble too (BodyDesc::debris, which queries
+    // don't see), as raycastWithDebris.
+    void bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris = false) const;
 
     // Ragdolls (kke/Ragdoll.h): one box body per RagdollBody, joined by
     // swing-twist joints (a cone and a twist range) and limited hinges.

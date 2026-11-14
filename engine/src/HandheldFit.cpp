@@ -159,16 +159,37 @@ BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm:
     BreakerFit fit;
     glm::vec3 lo, hi;
     if (!pointBounds(body, lo, hi)) return fit;
-    glm::vec3 blo = lo, bhi = hi;
+    const float bodyHeight = hi.y - lo.y;
+    std::vector<glm::vec3> placedBit = bit;
     if (!bit.empty()) {
+        glm::vec3 blo, bhi;
         pointBounds(bit, blo, bhi);
+        // Already under the body: its top no higher than a quarter of the
+        // body up. Otherwise it is round a pivot of its own: that pivot (its
+        // origin, when the origin is on it; else its top) goes to the middle
+        // of the body's underside.
+        if (bhi.y > lo.y + 0.25f * (hi.y - lo.y)) {
+            // The middle of the body's bottom tenth (the box round it: low-poly points bunch at corners).
+            glm::vec3 slo(std::numeric_limits<float>::max()), shi(-std::numeric_limits<float>::max());
+            for (const glm::vec3& p : body)
+                if (p.y < lo.y + 0.1f * bodyHeight) {
+                    slo = glm::min(slo, p);
+                    shi = glm::max(shi, p);
+                }
+            const glm::vec3 socket((slo.x + shi.x) * 0.5f, lo.y, (slo.z + shi.z) * 0.5f);
+            const bool originOnIt = blo.y <= 0.0f && bhi.y >= 0.0f;
+            const glm::vec3 pivot = originOnIt ? glm::vec3(0.0f) : glm::vec3((blo.x + bhi.x) * 0.5f, bhi.y, (blo.z + bhi.z) * 0.5f);
+            fit.bitOffset = socket - pivot;
+            for (glm::vec3& p : placedBit) p += fit.bitOffset;
+        }
+        pointBounds(placedBit, blo, bhi);
         lo = glm::min(lo, blo);
         hi = glm::max(hi, bhi);
     }
     const glm::vec3 ext = hi - lo;
     if (ext.y < 1e-3f) return fit;
     // The chisel: the lowest point (of the bit, when it's its own mesh), its x/z the middle of what's down there.
-    const std::vector<glm::vec3>& tipPoints = bit.empty() ? body : bit;
+    const std::vector<glm::vec3>& tipPoints = placedBit.empty() ? body : placedBit;
     float lowest = std::numeric_limits<float>::max();
     for (const glm::vec3& p : tipPoints) lowest = std::min(lowest, p.y);
     glm::vec3 tipSum(0.0f);
@@ -181,7 +202,7 @@ BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm:
     fit.tip = tipN ? tipSum / static_cast<float>(tipN) : glm::vec3((lo.x + hi.x) * 0.5f, lowest, (lo.z + hi.z) * 0.5f);
     fit.tip.y = lowest;
     // The handles: the top fifth of the body; the bar runs along its wider level axis.
-    const float top = hi.y - 0.2f * ext.y;
+    const float top = hi.y - 0.2f * bodyHeight;
     glm::vec3 tlo(std::numeric_limits<float>::max()), thi(-std::numeric_limits<float>::max());
     for (const glm::vec3& p : body)
         if (p.y >= top) {

@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <numeric>
 #include <string>
 #include <typeindex>
 #include <utility>
@@ -146,7 +147,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
     m_fx = std::make_unique<kke::ParticleEffects>(app);
-    for (auto* m : { &m_solid, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh })
+    for (auto* m : { &m_solid, &m_loose, &m_rest, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh })
         *m = std::make_unique<kke::DynamicMeshRenderer>(app);
     {
         std::vector<kke::Vertex> v;
@@ -805,6 +806,8 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Smallest piece", &m_smallestPiece, 0.02f, 0.12f, "%.2f m", [this] { loadScene(m_scene); }, 0.01f).showIf([this] { return m_fractureOn; });
     s.slider("Pieces break up when they hit at", &m_crumbleSpeed, 0.0f, 20.0f, "%.0f m/s", {}, 0.5f);
     s.slider("How much a piece takes", &m_toughness, 0.2f, 5.0f, "x%.1f", {}, 0.1f);
+    s.slider("Loose bits kept", &m_debrisKept, 50.0f, 1200.0f, "%.0f", {}, 10.0f).showIf([this] { return m_scene != kStreet; });
+    s.slider("Loose bits kept on the street", &m_streetDebrisKept, 50.0f, 1200.0f, "%.0f", {}, 10.0f).showIf([this] { return m_scene == kStreet; });
     s.slider("Ball speed", &m_ballSpeed, 5.0f, 40.0f, "%.0f m/s", {}, 1.0f).showIf([this] { return m_tool == kBall; });
     s.slider("Ball mass", &m_ballMass, 2.0f, 120.0f, "%.0f kg", {}, 1.0f).showIf([this] { return m_tool == kBall; });
     s.slider("Bullet damage", &m_damage, 0.1f, 5.0f, "x%.1f", {}, 0.1f).showIf([this] { return gunTool() || grenadeTool(); });
@@ -969,7 +972,7 @@ void DestructionDemoModule::boomAt(const glm::vec3& at, const glm::vec3& normal,
     spot.scale = std::clamp(power, 0.5f, 2.5f);
     m_fxLib->play("explosion", spot);
     flash(at + normal * 0.3f, glm::vec3(1.0f, 0.62f, 0.3f), 400.0f * power, 14.0f * std::sqrt(power), 0.25f);
-    playSound(m_sndBoom, at, 1.0f, 250.0f, m_rng.range(0.92f, 1.05f));
+    playEvent("explosion", m_sndBoom, at, 1.0f, 250.0f, m_rng.range(0.92f, 1.05f), 1.0f);
     if (m_player) {
         const float d = glm::length(m_player->feet() + glm::vec3(0.0f, 1.2f, 0.0f) - at);
         m_player->shake(std::clamp(0.12f * power / std::max(d * 0.25f, 1.0f), 0.0f, 0.12f));
@@ -1164,13 +1167,34 @@ void DestructionDemoModule::updateMarks() {
 
 void DestructionDemoModule::rebuildMeshes() {
     kke::RigidWorld& w = m_rigid->world();
-    std::vector<kke::Vertex> v, gv;
-    std::vector<uint32_t> idx, gidx;
-    // Only when something moved, broke or went (else the GPU has it already).
-    if (m_breakables->appendMeshes(v, idx, gv, gidx)) {
-        m_solid->upload(v, idx);
-        m_glass->upload(gv, gidx);
+    std::vector<kke::Vertex> v;
+    std::vector<uint32_t> idx;
+    // Only the lists that changed (else the GPU has them already): the
+    // street still held only when something broke off it, the loose pieces
+    // when they moved.
+    kke::Stopwatch piecesSw;
+    const std::vector<kke::Vertex> *held = nullptr, *loose = nullptr, *resting = nullptr, *glass = nullptr;
+    const unsigned changed = m_breakables->meshLists(held, loose, resting, glass);
+    m_piecesMs = piecesSw.ms();
+    m_pieceVertices = held->size() + loose->size() + resting->size() + glass->size();
+    kke::Stopwatch uploadSw;
+    const size_t most = std::max({ held->size(), loose->size(), resting->size(), glass->size() });
+    if (m_soupIndices.size() < most) {
+        const size_t had = m_soupIndices.size();
+        m_soupIndices.resize(most);
+        std::iota(m_soupIndices.begin() + std::ptrdiff_t(had), m_soupIndices.end(), uint32_t(had));
     }
+    auto send = [&](kke::DynamicMeshRenderer& to, const std::vector<kke::Vertex>& from) {
+        idx.assign(m_soupIndices.begin(), m_soupIndices.begin() + std::ptrdiff_t(from.size()));
+        to.upload(from, idx);
+    };
+    m_listsSent = changed;
+    if (changed & kke::ScriptBreakables::kHeldBit) send(*m_solid, *held);
+    if (changed & kke::ScriptBreakables::kLooseBit) send(*m_loose, *loose);
+    if (changed & kke::ScriptBreakables::kRestBit) send(*m_rest, *resting);
+    if (changed & kke::ScriptBreakables::kGlassBit) send(*m_glass, *glass);
+    idx.clear();
+    m_uploadMs = uploadSw.ms();
     v.clear();
     idx.clear();
     for (const Chip& c : m_chips) appendBox(v, idx, w.transform(c.body), c.size * 0.5f, c.color);
@@ -1405,6 +1429,10 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         explode(at);
     }
     m_breakables->crumbleSpeed = m_crumbleSpeed;
+    m_breakables->rigid().maxDebris = size_t(m_scene == kStreet ? m_streetDebrisKept : m_debrisKept);
+    // Under the breaker the heap is never still: each loose bit sleeps on its own once it is (task 132c).
+    m_breakables->rigid().restAfter = m_scene == kStreet ? kke_destruct::kStreetRestAfter : 0.0f;
+    m_breakables->rigid().removeBelow = -10.0f; // fell through the yard: gone, not falling for ever
     // KKE_DESTRUCT_DEBUG in the breach scene: what is in the hole's way and what landed outside.
     if (std::getenv("KKE_DESTRUCT_DEBUG") && m_scene == kBreach && frame % 60 == 0) {
         size_t blocking = 0, outside = 0, inside = 0;
@@ -1491,19 +1519,43 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     rebuildMeshes();
     const double meshMs = meshSw.ms();
     m_ms = std::max(sw.ms(), m_ms * 0.97);
-    // KKE_DESTRUCT_PROFILE: where a frame's CPU time goes, every 30 frames and on any frame over 8 ms.
+    // KKE_DESTRUCT_PROFILE: where a frame's CPU time goes: averages over
+    // every 30 frames (and the worst of them), and any frame over 8 ms.
     static const bool profile = std::getenv("KKE_DESTRUCT_PROFILE") != nullptr;
-    if (profile && (frame % 30 == 0 || sw.ms() > 8.0)) {
+    if (profile) {
+        const double demoMs = sw.ms();
+        m_prof.physics += w.lastStepMs();
+        m_prof.breakables += breakMs;
+        m_prof.meshes += meshMs;
+        m_prof.pieces += m_piecesMs;
+        m_prof.upload += m_uploadMs;
+        m_prof.demo += demoMs;
+        m_prof.worst = std::max(m_prof.worst, w.lastStepMs() + demoMs);
+        m_prof.heldSent += (m_listsSent & kke::ScriptBreakables::kHeldBit) ? 1 : 0;
+        m_prof.looseSent += (m_listsSent & kke::ScriptBreakables::kLooseBit) ? 1 : 0;
+        m_prof.restSent += (m_listsSent & kke::ScriptBreakables::kRestBit) ? 1 : 0;
+        ++m_prof.frames;
         size_t bodies = 0;
-        for (uint32_t id : m_objects) bodies += m_breakables->rigid().bodyCount(id);
-        std::printf("[destruct] profile frame %d: physics step %.2f ms, breakables %.2f ms (stress %.2f ms, %d iterations), meshes %.2f ms, demo %.2f ms; %zu bodies, %zu chips, %zu smoke\n",
-                    frame, w.lastStepMs(), breakMs, m_breakables->rigid().stressMsLastStep(), m_breakables->rigid().stressIterationsLastStep(), meshMs, sw.ms(), bodies,
-                    m_chips.size(), m_fx->count());
+        if (frame % 30 == 0 || demoMs > 8.0)
+            for (uint32_t id : m_objects) bodies += m_breakables->rigid().bodyCount(id);
+        if (demoMs > 8.0)
+            std::printf("[destruct] slow frame %d: physics step %.2f ms, breakables %.2f ms (stress %.2f ms), meshes %.2f ms (pieces %.2f, upload %.2f), demo %.2f ms; %zu bodies\n", frame,
+                        w.lastStepMs(), breakMs, m_breakables->rigid().stressMsLastStep(), meshMs, m_piecesMs, m_uploadMs, demoMs, bodies);
+        if (frame % 30 == 0) {
+            const double n = double(m_prof.frames);
+            std::printf("[destruct] profile frames to %d (average of %d): physics step %.2f ms, breakables %.2f ms, meshes %.2f ms (pieces %.2f, upload %.2f; street sent %d, moving sent %d, resting sent %d), demo %.2f ms, worst physics+demo %.2f ms; %zu vertices, %zu bodies (%zu awake, %zu lying still), %zu chips, %zu smoke, %zu holes\n",
+                        frame, m_prof.frames, m_prof.physics / n, m_prof.breakables / n, m_prof.meshes / n, m_prof.pieces / n, m_prof.upload / n, m_prof.heldSent,
+                        m_prof.looseSent, m_prof.restSent, m_prof.demo / n, m_prof.worst, m_pieceVertices, bodies, w.lastStepParts().awakeBodies,
+                        m_breakables->rigid().stillPieces(), m_chips.size(), m_fx->count(), m_marks.size());
+            m_prof = {};
+        }
     }
 }
 
 void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_solid->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
+    m_loose->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
+    m_rest->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     m_chipMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
     m_crateMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.7f);
     m_caseMesh->draw(ctx, glm::mat4(1.0f), 0.9f, 0.35f);
@@ -1526,6 +1578,8 @@ void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
 
 void DestructionDemoModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_solid->drawShadow(ctx);
+    m_loose->drawShadow(ctx);
+    m_rest->drawShadow(ctx);
     m_chipMesh->drawShadow(ctx);
     m_crateMesh->drawShadow(ctx);
     m_caseMesh->drawShadow(ctx);

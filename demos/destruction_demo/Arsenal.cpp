@@ -180,9 +180,10 @@ void Arsenal::load(kke::ModelModule& models) {
                   double(f.muzzle.z), double(f.grip.x), double(f.grip.y), double(f.grip.z), double(f.foregrip.x), double(f.foregrip.y), double(f.foregrip.z));
     }
     m_breaker = kke::fitBreaker(m_pieces[Breaker].points, m_pieces[BreakerBit].points);
-    log->info("breaker: {:.2f} m tall, tip ({:.3f} {:.3f} {:.3f}), handles ({:.3f} {:.3f} {:.3f}) and ({:.3f} {:.3f} {:.3f})", double(m_breaker.height),
-              double(m_breaker.tip.x), double(m_breaker.tip.y), double(m_breaker.tip.z), double(m_breaker.handleLeft.x), double(m_breaker.handleLeft.y),
-              double(m_breaker.handleLeft.z), double(m_breaker.handleRight.x), double(m_breaker.handleRight.y), double(m_breaker.handleRight.z));
+    log->info("breaker: {:.2f} m tall, tip ({:.3f} {:.3f} {:.3f}), handles ({:.3f} {:.3f} {:.3f}) and ({:.3f} {:.3f} {:.3f}), chisel moved by ({:.3f} {:.3f} {:.3f})",
+              double(m_breaker.height), double(m_breaker.tip.x), double(m_breaker.tip.y), double(m_breaker.tip.z), double(m_breaker.handleLeft.x),
+              double(m_breaker.handleLeft.y), double(m_breaker.handleLeft.z), double(m_breaker.handleRight.x), double(m_breaker.handleRight.y),
+              double(m_breaker.handleRight.z), double(m_breaker.bitOffset.x), double(m_breaker.bitOffset.y), double(m_breaker.bitOffset.z));
     m_status = fromPacks.empty() ? std::string() : "From the packs: " + fromPacks + ".";
     if (!standIns.empty()) {
         m_status += (m_status.empty() ? "" : " ") + std::string("Blocks for: ") + standIns +

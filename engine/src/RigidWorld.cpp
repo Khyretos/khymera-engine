@@ -274,8 +274,11 @@ struct RigidWorld::Impl : public JPH::ContactListener {
         c.materialA = static_cast<uint32_t>(b1.GetUserData());
         c.materialB = static_cast<uint32_t>(b2.GetUserData());
         std::lock_guard<std::mutex> lock(contactMutex);
-        if (contacts.size() < 4096) contacts.push_back(c); // budget: a pile settling can report thousands
+        // Budget: a pile settling can report thousands (takeContacts keeps 4096). Collected
+        // wider here: which ones arrive first depends on the worker threads.
+        if (contacts.size() < 4 * kContactBudget) contacts.push_back(c);
     }
+    static constexpr size_t kContactBudget = 4096;
 };
 
 RigidWorld::RigidWorld() : RigidWorld(Settings{}) {}
@@ -606,10 +609,11 @@ void RigidWorld::setTransform(BodyId body, const glm::vec3& position, const glm:
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
-void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out) const {
+void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
     JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
-    m->system.GetBroadPhaseQuery().CollideAABox(JPH::AABox(toJ(min), toJ(max)), hits, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
-                                                m->system.GetDefaultLayerFilter(Layers::kQuery));
+    const JPH::ObjectLayer asks = withDebris ? Layers::kQueryDebris : Layers::kQuery;
+    m->system.GetBroadPhaseQuery().CollideAABox(JPH::AABox(toJ(min), toJ(max)), hits, m->system.GetDefaultBroadPhaseLayerFilter(asks),
+                                                m->system.GetDefaultLayerFilter(asks));
     for (const JPH::BodyID& id : hits.mHits) {
         JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), id);
         if (!lock.Succeeded()) continue;
@@ -1930,9 +1934,25 @@ HairStats RigidWorld::hairStats(HairId id) const { return m->cloth ? m->cloth->h
 double RigidWorld::simulatedTime() const { return m->simulatedTime; }
 
 std::vector<RigidWorld::Contact> RigidWorld::takeContacts() {
-    std::lock_guard<std::mutex> lock(m->contactMutex);
     std::vector<Contact> out;
-    out.swap(m->contacts);
+    {
+        std::lock_guard<std::mutex> lock(m->contactMutex);
+        out.swap(m->contacts);
+    }
+    // The worker threads report contacts in whatever order they finish:
+    // sorted, the same step gives the same list every run, whatever the
+    // thread count, and what breaks first is the same (Jolt itself is
+    // deterministic with threads; task 132c: the implosion test went quiet
+    // 1 s later in one run of four with 3 worker threads on soucouyant).
+    std::sort(out.begin(), out.end(), [](const Contact& x, const Contact& y) {
+        if (x.a != y.a) return x.a < y.a;
+        if (x.b != y.b) return x.b < y.b;
+        if (x.point.x != y.point.x) return x.point.x < y.point.x;
+        if (x.point.y != y.point.y) return x.point.y < y.point.y;
+        if (x.point.z != y.point.z) return x.point.z < y.point.z;
+        return x.speed < y.speed;
+    });
+    if (out.size() > Impl::kContactBudget) out.resize(Impl::kContactBudget);
     return out;
 }
 
