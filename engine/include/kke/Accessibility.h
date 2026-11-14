@@ -65,7 +65,15 @@ public:
     // Linux, say on macOS, SAPI (the Windows voices) on Windows. Empty (a null
     // function) where there is none. The game UI (UiModule) installs it when
     // no announcer is set.
+    // Looked for once; the probe and the speech run with their output sent
+    // to /dev/null, and the result is one line in our own log.
     static Announcer systemSpeech();
+#if defined(__linux__) || defined(__APPLE__)
+    // The same for a given program (spd-say's arguments on Linux, say's on
+    // macOS), not cached: what systemSpeech() uses, and what the tests use
+    // with a stand-in program.
+    static Announcer speechProgram(const std::string& program);
+#endif
 
     // Called after set() changes something. Returns an id.
     int onChange(std::function<void()> callback);
