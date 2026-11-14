@@ -338,6 +338,30 @@ void ScriptModule::reloadAll() {
     for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
 }
 
+std::vector<ScriptModule::ScriptSummary> ScriptModule::scriptSummaries() const {
+    std::vector<ScriptSummary> out;
+    out.reserve(m_files.size());
+    for (const ScriptFile& f : m_files) {
+        ScriptSummary s;
+        s.path = f.path;
+        s.ok = f.ok;
+        for (const ModelInstance& m : m_models) s.models += m.source == f.path ? 1u : 0u;
+        for (const PlacedLight& l : m_placedLights) s.lights += l.source == f.path ? 1u : 0u;
+        for (const Body& b : m_bodies) s.bodies += b.source == f.path ? 1u : 0u;
+        for (const Sound& snd : m_sounds) s.sounds += snd.source == f.path ? 1u : 0u;
+        s.emitters = m_fx.count(f.path);
+        if (auto it = m_cpuMs.find(f.path); it != m_cpuMs.end()) s.cpuMs = it->second;
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+
+std::string ScriptModule::soundOwner(uint32_t voice) const {
+    for (const Sound& snd : m_sounds)
+        if (snd.voice == voice) return snd.source;
+    return {};
+}
+
 void ScriptModule::bindOptions(ScriptVM& vm) {
     // kke.option(name) -> the text of KKE_OPTION_<NAME> or nil: a run's own switches for a game's
     // scripts (tests, benchmarks, comparisons; docs/TEST_HARNESS.md). Developer builds only.

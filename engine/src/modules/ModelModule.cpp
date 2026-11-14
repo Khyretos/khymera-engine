@@ -1391,6 +1391,14 @@ AnimPlayer* ModelModule::findAnimPlayer(InstanceId id) const {
     return it == m_instances.end() ? nullptr : it->second.player.get();
 }
 
+std::vector<std::pair<ModelModule::InstanceId, AnimPlayer*>> ModelModule::animatedInstances() const {
+    std::vector<std::pair<InstanceId, AnimPlayer*>> out;
+    for (const auto& [id, inst] : m_instances)
+        if (inst.player) out.emplace_back(id, inst.player.get());
+    std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    return out;
+}
+
 void ModelModule::releaseAnimPlayer(InstanceId id) {
     auto it = m_instances.find(id);
     if (it == m_instances.end() || !it->second.player) return;

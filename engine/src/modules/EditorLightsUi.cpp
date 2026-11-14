@@ -97,7 +97,7 @@ LightsViewState& EditorModule::lightsView() const {
 }
 
 void EditorModule::pickInScene(int kind, uint32_t id) {
-    for (const Item& it : outline())
+    for (const Item& it : frameItems())
         if (int(it.kind) == kind && it.id == id) {
             m_selected = it;
             m_hasSelection = true;

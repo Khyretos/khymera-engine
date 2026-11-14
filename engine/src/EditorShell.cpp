@@ -79,6 +79,7 @@ std::string Prefs::toJson() const {
     j["showPanel"] = showPanel;
     j["sceneView"] = sceneView;
     j["grid"] = grid;
+    j["showMarkers"] = showMarkers;
     j["snap"] = snap;
     j["snapMove"] = snapMove;
     j["snapAngle"] = snapAngle;
@@ -122,6 +123,7 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("sceneView", p.sceneView);
     get("activity", p.activity);
     get("grid", p.grid);
+    get("showMarkers", p.showMarkers);
     get("snap", p.snap);
     get("snapMove", p.snapMove);
     get("snapAngle", p.snapAngle);

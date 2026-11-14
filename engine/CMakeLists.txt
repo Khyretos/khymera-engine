@@ -30,6 +30,7 @@ set(ENGINE_SOURCES
     src/FpsCounter.cpp
     src/EditorProps.cpp
     src/EditorView.cpp
+    src/EditorWatch.cpp
     src/EditorAnim.cpp
     src/EditorGraph.cpp
     src/EditorMachine.cpp
@@ -362,6 +363,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLookUi.cpp
     src/modules/EditorWeatherUi.cpp
     src/modules/EditorLightsUi.cpp
+    src/modules/EditorWatchUi.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp

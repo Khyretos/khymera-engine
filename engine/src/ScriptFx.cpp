@@ -10,6 +10,12 @@ bool ScriptFx::owns(EmitterId id, const std::string& owner) const {
     return std::any_of(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return e.id == id && e.owner == owner; });
 }
 
+std::string ScriptFx::ownerOf(EmitterId id) const {
+    for (const Entry& e : m_entries)
+        if (e.id == id) return e.owner;
+    return {};
+}
+
 void ScriptFx::forget(EmitterId id) {
     m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return e.id == id; }), m_entries.end());
 }

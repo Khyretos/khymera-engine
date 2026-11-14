@@ -178,6 +178,20 @@ public:
     // doesn't have (its rcss or images left to the game) -> the file to read.
     std::string uiFile(const std::string& path) const;
     void reloadAll();
+    // What the editor's Scripts view shows of each script file (docs/EDITOR.md
+    // "Scripts and events"): whether it loaded, and what it made that is still there.
+    struct ScriptSummary {
+        std::string path;
+        bool ok = false;     // ran without an error the last time it loaded
+        size_t models = 0, lights = 0, bodies = 0, sounds = 0, emitters = 0;
+        double cpuMs = 0.0;  // per frame, smoothed
+    };
+    std::vector<ScriptSummary> scriptSummaries() const;
+    // The script that started a sound (audio.play) or an effect (fx.start); "" for none.
+    std::string soundOwner(uint32_t voice) const;
+    std::string emitterOwner(uint32_t emitter) const { return m_fx.ownerOf(emitter); }
+    // The scripts' own effect library (fx.*), null until a script used one.
+    const ParticleLibrary* effectLibrary() const { return m_fxLibrary.get(); }
 
     int maxContactsPerFrame = 32;
     size_t maxBodiesPerScript = 2000; // budget: a spawn loop can't take down the game

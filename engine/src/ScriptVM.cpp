@@ -14,6 +14,7 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <tuple>
 
 namespace kke {
 
@@ -81,7 +82,9 @@ function hook.GetTable()
 end
 -- Like GMod: the first hook that returns something stops the rest and
 -- that value is the result.
+local fired = {}  -- event -> how many times hook.Run ran it (the editor's Events view)
 function hook.Run(event, ...)
+  fired[event] = (fired[event] or 0) + 1
   local list = hooks[event]
   if not list then return nil end
   for i = 1, #list do
@@ -202,7 +205,11 @@ function V:cross(o) return Vec(self.y * o.z - self.z * o.y, self.z * o.x - self.
 V.__metatable = "Vec"
 getmetatable("").__metatable = "string"
 
-return hook.Run, tick, unload, V, count, envFor
+-- The editor's Scripts and Events views (ScriptVM::listing): every hook and
+-- timer with its script, and how often each event ran.
+local function listing() return hooks, timers, fired, now end
+
+return hook.Run, tick, unload, V, count, envFor, listing
 )LUA";
 
 // The VM is the user data of the allocator it gave lua_newstate (allocate
@@ -371,12 +378,13 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     lua_pushcfunction(m_L, luaSetCurrent);
     lua_pushcfunction(m_L, luaGetCurrent);
     lua_pushboolean(m_L, m_limits.isolateScripts);
-    if (lua_pcall(m_L, 6, 6, 0) != LUA_OK) {
+    if (lua_pcall(m_L, 6, 7, 0) != LUA_OK) {
         reportError("engine", lua_tostring(m_L, -1));
         lua_pop(m_L, 1);
         return;
     }
-    // Stack: runHook, tick, unload, V, count, envFor
+    // Stack: runHook, tick, unload, V, count, envFor, listing
+    lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.listing");
     m_envRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.hookCount");
     lua_setfield(m_L, LUA_REGISTRYINDEX, "kke.Vec");
@@ -664,6 +672,100 @@ void ScriptVM::callHookWith(const std::string& event, const std::function<int(lu
     if (!m_L || m_runHookRef < 0) return;
     beginHook(event);
     endHook(push(m_L));
+}
+
+namespace {
+// Where a Lua function was written: its file (the chunk name without '@' or '=') and first line.
+void whereDefined(lua_State* L, int index, std::string& file, int& line) {
+    lua_pushvalue(L, index);
+    lua_Debug ar{};
+    if (lua_getinfo(L, ">S", &ar)) {
+        file = ar.source ? ar.source : "";
+        if (!file.empty() && (file[0] == '@' || file[0] == '=')) file.erase(0, 1);
+        line = ar.linedefined;
+    }
+}
+} // namespace
+
+ScriptVM::Listing ScriptVM::listing() {
+    Listing out;
+    if (!m_L || !m_current.empty()) return out; // not from inside a script
+    resetBudget(); // a few instructions of its own: never the last script's leftover budget
+    lua_State* L = m_L;
+    const int top = lua_gettop(L);
+    lua_getfield(L, LUA_REGISTRYINDEX, "kke.listing");
+    if (!lua_isfunction(L, -1) || lua_pcall(L, 0, 4, 0) != LUA_OK) {
+        lua_settop(L, top);
+        return out;
+    }
+    // Stack: hooks, timers, fired, now
+    const int hooks = top + 1, timers = top + 2, fired = top + 3;
+    out.now = lua_tonumber(L, top + 4);
+    lua_pushnil(L);
+    while (lua_next(L, hooks) != 0) { // event -> { {name, fn, source}, ... }
+        if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
+            const std::string event = lua_tostring(L, -2);
+            const lua_Integer n = luaL_len(L, -1);
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, -1, i);
+                if (lua_istable(L, -1)) {
+                    HookInfo h;
+                    h.event = event;
+                    lua_getfield(L, -1, "name");
+                    if (lua_type(L, -1) == LUA_TSTRING) h.name = lua_tostring(L, -1);
+                    else if (lua_type(L, -1) == LUA_TNUMBER) h.name = std::to_string(lua_tonumber(L, -1));
+                    else h.name = std::string("(") + luaL_typename(L, -1) + ")";
+                    lua_pop(L, 1);
+                    lua_getfield(L, -1, "source");
+                    if (lua_isstring(L, -1)) h.source = lua_tostring(L, -1);
+                    lua_pop(L, 1);
+                    lua_getfield(L, -1, "fn");
+                    if (lua_isfunction(L, -1)) {
+                        whereDefined(L, -1, h.file, h.line);
+                    }
+                    lua_pop(L, 1);
+                    out.hooks.push_back(std::move(h));
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+    }
+    lua_pushnil(L);
+    while (lua_next(L, timers) != 0) { // key -> {at, interval, reps, fn, source, name}
+        if (lua_istable(L, -1)) {
+            TimerInfo t;
+            lua_getfield(L, -1, "name");
+            if (lua_isstring(L, -1)) t.name = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "source");
+            if (lua_isstring(L, -1)) t.source = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "at");
+            t.at = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "interval");
+            t.interval = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "reps");
+            t.reps = int(lua_tointeger(L, -1));
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "fn");
+            if (lua_isfunction(L, -1)) whereDefined(L, -1, t.file, t.line);
+            lua_pop(L, 1);
+            out.timers.push_back(std::move(t));
+        }
+        lua_pop(L, 1);
+    }
+    lua_pushnil(L);
+    while (lua_next(L, fired) != 0) {
+        if (lua_type(L, -2) == LUA_TSTRING) out.fired[lua_tostring(L, -2)] = uint64_t(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+    }
+    lua_settop(L, top);
+    std::sort(out.hooks.begin(), out.hooks.end(), [](const HookInfo& a, const HookInfo& b) { return std::tie(a.event, a.source, a.name) < std::tie(b.event, b.source, b.name); });
+    std::sort(out.timers.begin(), out.timers.end(), [](const TimerInfo& a, const TimerInfo& b) { return std::tie(a.source, a.at) < std::tie(b.source, b.at); });
+    return out;
 }
 
 size_t ScriptVM::hookCount(const std::string& event) const {

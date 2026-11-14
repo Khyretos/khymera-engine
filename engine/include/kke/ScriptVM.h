@@ -105,6 +105,30 @@ public:
     void callHookWith(const std::string& event, const std::function<int(lua_State*)>& push);
     size_t hookCount(const std::string& event) const;
 
+    // Every hook and timer now, each with the script that made it and where
+    // its function is written, and how many times each event has run since
+    // the start (hook.Run, from C++ or a script): the editor's Scripts and
+    // Events views (docs/EDITOR.md). Not from inside a script.
+    struct HookInfo {
+        std::string event, name, source; // hook.Add(event, name, fn) in script `source`
+        std::string file;                // where fn is written, and its first line
+        int line = 0;
+    };
+    struct TimerInfo {
+        std::string name; // "" for timer.Simple
+        std::string source, file;
+        int line = 0;
+        double at = 0.0, interval = 0.0; // the next time it fires (on now()), and how often
+        int reps = 1;                    // left; 0 = for ever
+    };
+    struct Listing {
+        std::vector<HookInfo> hooks;   // by event, then script
+        std::vector<TimerInfo> timers; // by script, then when
+        std::map<std::string, uint64_t> fired;
+        double now = 0.0;
+    };
+    Listing listing();
+
     // Fires due timers. `now` in seconds, monotonic.
     void updateTimers(double now);
     double now() const { return m_now; }

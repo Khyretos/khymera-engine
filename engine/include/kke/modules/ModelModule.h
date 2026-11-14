@@ -32,6 +32,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <utility>
 
 namespace kke {
 
@@ -172,6 +173,8 @@ public:
     // or until playAnimation / releaseAnimPlayer.
     AnimPlayer* animPlayer(InstanceId instance);
     AnimPlayer* findAnimPlayer(InstanceId instance) const; // no making
+    // Every instance that has a player now, by id (one pass, for the editor's lists).
+    std::vector<std::pair<InstanceId, AnimPlayer*>> animatedInstances() const;
     void releaseAnimPlayer(InstanceId instance);
     // The model's clips as TRS poses, shared by every player of the model
     // (made on first use, packed; addAnimations adds its clips to it, so

@@ -21,6 +21,7 @@ struct AnimSource {
     const ModelData* rig = nullptr; // the skeleton and clips that set was made from
 };
 
-std::vector<AnimSource> animSources(Application* app);
+// Worked out once per UI frame; the list is good until the next frame.
+const std::vector<AnimSource>& animSources(Application* app);
 
 } // namespace kke

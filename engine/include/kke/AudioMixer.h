@@ -19,6 +19,7 @@ struct EchoTap;
 struct SoundBuffer {
     std::vector<float> samples;
     int sampleRate = 48000;
+    std::string name; // where it came from ("sounds/door.wav"), for the editor and logs; "" for made ones
     float seconds() const { return sampleRate > 0 ? float(samples.size()) / float(sampleRate) : 0.0f; }
 };
 using SoundHandle = std::shared_ptr<const SoundBuffer>;
@@ -118,6 +119,14 @@ struct ActiveSound {
     bool viaOpening = false;      // heard through a door/window (setVia), not straight through the wall
     SoundCategory category = SoundCategory::Impact;
     uint32_t material = 0;
+    // What the editor's scene tree shows (docs/EDITOR.md "Sounds"): the
+    // sound itself (its name, its length), how it was asked to play, and
+    // how far into it the voice is.
+    SoundHandle sound;
+    float gain = 1.0f;
+    bool loop = false;
+    float minDistance = 1.0f, maxDistance = 60.0f;
+    double seconds = 0.0; // played so far (a loop: within the loop)
 };
 
 // A backend that turns one voice's mono block into two ears (an HRTF),

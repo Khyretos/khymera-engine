@@ -35,6 +35,7 @@ struct Prefs {
     // The scene view (phase 2): the grid on the ground, snapping while a
     // handle is dragged, and the steps it snaps to.
     bool grid = true, snap = false;
+    bool showMarkers = true; // effects and sounds drawn as markers in the scene view (task 158)
     float snapMove = 0.5f;   // metres
     float snapAngle = 15.0f; // degrees
     float snapScale = 0.1f;  // a tenth bigger or smaller per step
