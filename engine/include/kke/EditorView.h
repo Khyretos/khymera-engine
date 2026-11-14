@@ -61,6 +61,17 @@ glm::vec2 sunAnglesOf(const glm::mat4& frame);
 bool projectSegment(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& a, const glm::vec3& b, glm::vec2& outA, glm::vec2& outB);
 // The same for a point: false when it is behind the camera.
 bool projectPoint(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& p, glm::vec2& out);
+
+// How strongly a marker (a light's bulb, an effect, a sound) shows at
+// `metres` from the camera: 1 up to kMarkerNear, fading to 0 at
+// kMarkerFar, so a town's hundred lamps don't bury the view (task 158). A
+// picked one always shows. Clicks reach only markers that show.
+inline constexpr float kMarkerNear = 25.0f, kMarkerFar = 45.0f;
+inline float markerFade(float metres) {
+    if (metres <= kMarkerNear) return 1.0f;
+    if (metres >= kMarkerFar) return 0.0f;
+    return 1.0f - (metres - kMarkerNear) / (kMarkerFar - kMarkerNear);
+}
 // The 12 edges of a box, as corner index pairs into the 8 corners (x, y, z bits of the index pick hi over lo).
 const int (&boxEdges())[12][2];
 glm::vec3 boxCorner(const glm::vec3& lo, const glm::vec3& hi, int index);

@@ -1,6 +1,8 @@
 #include "kke/SphereImpostors.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/GlFrame.h"
 #include "kke/rhi/VulkanDevice.h"
 
@@ -37,6 +39,11 @@ SphereImpostorRenderer::SphereImpostorRenderer(Application& app) : m_app(app) {
     config.cullMode = rhi::CullMode::None;
     config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout() };
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor.vert.spv", "shaders/impostor.frag.spv", config);
+    if constexpr (dev::kEnabled) editor::watch::addSpheres(this);
+}
+
+SphereImpostorRenderer::~SphereImpostorRenderer() {
+    if constexpr (dev::kEnabled) editor::watch::removeMesh(this);
 }
 
 void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sphere>& spheres) {
@@ -46,6 +53,23 @@ void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sp
     for (size_t i = 0; i < spheres.size(); ++i) {
         const Sphere& s = spheres[i];
         for (int k = 0; k < 6; ++k) m_scratch[i * 6 + static_cast<size_t>(k)] = Vertex{ s.center, s.color, glm::vec3(s.radius, s.glow, s.roughness), corners[k] };
+    }
+    if constexpr (dev::kEnabled) {
+        // For the editor: what it drew, once per editor frame (the first view's draw).
+        const uint64_t tick = editor::watch::frameTick();
+        if (tick != 0 && tick != m_seen.tick) {
+            if (m_seen.tick == 0) editor::watch::adoptOwner(this);
+            m_seen.tick = tick;
+            m_seen.count = spheres.size();
+            m_seen.lo = glm::vec3(1e30f);
+            m_seen.hi = glm::vec3(-1e30f);
+            m_seen.glow = 0.0f;
+            for (const Sphere& s : spheres) {
+                m_seen.lo = glm::min(m_seen.lo, s.center - glm::vec3(s.radius));
+                m_seen.hi = glm::max(m_seen.hi, s.center + glm::vec3(s.radius));
+                m_seen.glow = std::max(m_seen.glow, s.glow);
+            }
+        }
     }
     uint32_t f = ctx.frameIndex;
     if (m_capacity[f] < m_scratch.size()) {
@@ -80,9 +104,27 @@ DynamicMeshRenderer::DynamicMeshRenderer(Application& app) : m_app(app) {
         shadow.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
         return std::make_shared<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadow);
     });
+    if constexpr (dev::kEnabled) editor::watch::addMesh(this);
 }
 
-DynamicMeshRenderer::~DynamicMeshRenderer() { m_app.forgetRayDraws(this); }
+DynamicMeshRenderer::~DynamicMeshRenderer() {
+    m_app.forgetRayDraws(this);
+    if constexpr (dev::kEnabled) editor::watch::removeMesh(this);
+}
+
+void DynamicMeshRenderer::noteDraw(const char* how, const glm::mat4& model) {
+    if constexpr (dev::kEnabled) {
+        const uint64_t tick = editor::watch::frameTick();
+        if (tick == 0 || tick == m_seen.tick) return; // no editor, or already seen this frame (other views)
+        if (m_seen.tick == 0) editor::watch::adoptOwner(this);
+        m_seen.how = how;
+        m_seen.model = model;
+        m_seen.tick = tick;
+    } else {
+        (void)how;
+        (void)model;
+    }
+}
 
 void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices) {
     // Many owners rebuild their mesh every frame whether it moved or not: the same vertices are no new
@@ -172,12 +214,14 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
 
 void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
+    noteDraw("lit", model);
     bindAndDraw(ctx, *m_pipeline, model, metallic, roughness);
     if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, model);
 }
 
 void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::mat4& model, float roughness, float ior) {
     if (m_indices.empty()) return;
+    noteDraw("see-through", model);
     if (!m_absorbPipeline) {
         // Front faces only (CCW seen from outside, like every closed mesh
         // here), depth tested against the opaque scene but not written,
@@ -242,6 +286,7 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
 
 void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabric, const glm::mat4& model) {
     if (m_indices.empty()) return;
+    noteDraw("cloth", model);
     if (!m_clothPipeline) {
         Application& app = m_app;
         m_clothPipeline = sharedPipeline(app, app.scenePass(), "mesh cloth", [&app] {
@@ -269,6 +314,7 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
 void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline, VkDescriptorSet materialSet, const void* push, uint32_t pushSize,
                                    uint32_t stages) {
     if (m_indices.empty()) return;
+    noteDraw("own material", glm::mat4(1.0f));
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     pipeline.bind(*ctx.list);

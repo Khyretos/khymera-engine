@@ -306,6 +306,11 @@ void AudioMixer::setPosition(uint32_t id, const glm::vec3& position) {
     for (Voice& v : m_voices) if (v.id == id) v.desc.position = position;
 }
 
+void AudioMixer::setGain(uint32_t id, float gain) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    for (Voice& v : m_voices) if (v.id == id) v.desc.gain = std::max(gain, 0.0f);
+}
+
 void AudioMixer::setTransmission(uint32_t id, float transmission) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (Voice& v : m_voices) if (v.id == id) v.transmission = std::clamp(transmission, 0.0f, 1.0f);

@@ -17,6 +17,8 @@
 
 #include "kke/modules/EditorModule.h"
 
+#include "EditorWindows.h"
+
 #include "kke/Application.h"
 #include "kke/AudioMixer.h"
 #include "kke/EditorIcons.h"
@@ -24,18 +26,24 @@
 #include "kke/EditorProps.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
+#include "kke/DataFile.h"
 #include "kke/EditorWatch.h"
+#include "kke/FluidSurface.h"
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
 #include "kke/ParticleSim.h"
 #include "kke/ScriptVM.h"
+#include "kke/SphereImpostors.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
+#include <imgui_internal.h>
+#include <nlohmann/json.hpp>
 #include <ImGuizmo.h>
 
 #include <algorithm>
@@ -43,6 +51,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
@@ -67,6 +76,7 @@ struct WatchViewState {
     ScriptVM::Listing listing;
     std::vector<std::string> events; // every event that ran or has a listener, by name
     std::map<std::string, std::string> eventDocs; // what an event means (ScriptVM::apiEvents)
+    std::vector<editor::watch::Mesh> meshes;        // drawn in the last second
     bool refreshed = false;
 };
 
@@ -89,10 +99,68 @@ uint32_t slotOf(uint32_t id) { return (id & ~kFinishedBit) >> kSlotShift; }
 uint32_t emitterOf(uint32_t id) { return id & kEmitterMask; }
 bool finishedOf(uint32_t id) { return (id & kFinishedBit) != 0; }
 
+constexpr uint64_t kMeshRecent = 60; // frames: drawn this long ago still counts as "in the scene"
+
+const editor::watch::Mesh* meshIn(const std::vector<editor::watch::Mesh>& list, uint32_t slot) {
+    for (const editor::watch::Mesh& m : list)
+        if (m.slot == slot) return &m;
+    return nullptr;
+}
+
+uint64_t seenTick(const editor::watch::Mesh& m) {
+    return m.mesh ? m.mesh->seen().tick : m.spheres ? m.spheres->seen().tick : m.liquid->seen().tick;
+}
+
+// A liquid by its slot, while it is there (its settings are edited through this).
+FluidSurfaceRenderer* liquidAt(uint32_t slot) {
+    for (const editor::watch::Mesh& m : editor::watch::meshes())
+        if (m.slot == slot) return m.liquid;
+    return nullptr;
+}
+
+// The box round a mesh where it was last drawn, in the world.
+void meshBox(const editor::watch::Mesh& m, glm::vec3& lo, glm::vec3& hi) {
+    if (m.spheres) {
+        lo = m.spheres->seen().lo;
+        hi = m.spheres->seen().hi;
+        return;
+    }
+    if (m.liquid) {
+        lo = m.liquid->seen().lo;
+        hi = m.liquid->seen().hi;
+        return;
+    }
+    const glm::vec3 a = m.mesh->boundsLo(), b = m.mesh->boundsHi();
+    const glm::mat4& t = m.mesh->seen().model;
+    lo = glm::vec3(FLT_MAX);
+    hi = glm::vec3(-FLT_MAX);
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 c((i & 1) ? b.x : a.x, (i & 2) ? b.y : a.y, (i & 4) ? b.z : a.z);
+        const glm::vec3 w = glm::vec3(t * glm::vec4(c, 1.0f));
+        lo = glm::min(lo, w);
+        hi = glm::max(hi, w);
+    }
+}
+
+std::string meshLabel(const editor::watch::Mesh& m) {
+    const std::string owner = m.owner.empty() ? std::string("game") : m.owner;
+    if (!m.name.empty()) return m.name + " (" + owner + ")";
+    if (m.spheres) return "Balls " + std::to_string(m.slot) + " (" + owner + ")";
+    if (m.liquid) return "Liquid " + std::to_string(m.slot) + " (" + owner + ")";
+    const char* how = m.mesh->seen().how;
+    return "Mesh " + std::to_string(m.slot) + " (" + owner + (how && *how ? std::string(", ") + how : std::string()) + ")";
+}
+
 constexpr const char* kLive = "Live only: not saved. The game's code starts it again the same way on the next run.";
 constexpr const char* kEffectLive =
-    "Live: changes this effect everywhere it plays in this game right now. Not saved: Copy as YAML (below) gives the effect with your changes for the game's "
-    "effects file.";
+    "Live: changes this effect everywhere it plays in this game right now. Save for this game (below) keeps it for the next run; Copy as YAML gives the "
+    "whole effect for the game's effects file.";
+
+// Effects changed here since the last save: name -> the library they were changed in.
+std::map<std::string, uint32_t>& editedEffects() {
+    static std::map<std::string, uint32_t> edited;
+    return edited;
+}
 
 Prop prop(const char* section, const std::string& name, const char* tip, PropKind kind, std::function<PropValue()> get,
           std::function<void(const PropValue&)> set = {}, const char* kept = "", const char* unit = "", float min = 0.0f, float max = 0.0f,
@@ -217,8 +285,61 @@ std::string effectYaml(const std::string& name, const ParticleLibrary::Effect& e
     return o.str();
 }
 
+// A liquid's look (kke::FluidSurfaceRenderer::Settings), live. The demo's own
+// panel may show some of the same: both change the same numbers.
+void liquidProps(std::vector<Prop>& out, uint32_t slot, bool clear) {
+    constexpr const char* kLiquidLive = "Live: changes the liquid now. Not saved: the game's code sets it again on the next run.";
+    auto num = [&](const char* name, const char* tip, float FluidSurfaceRenderer::Settings::* field, const char* unit, float min, float max, float speed) {
+        Prop p = prop("Look of the liquid", name, tip, PropKind::Float,
+                      [slot, field] { auto* l = liquidAt(slot); return PropValue(l ? l->settings().*field : 0.0f); },
+                      [slot, field](const PropValue& v) {
+                          if (auto* l = liquidAt(slot)) l->settings().*field = asFloat(v);
+                      },
+                      kLiquidLive, unit, min, max, speed);
+        out.push_back(std::move(p));
+    };
+    num("Smoothing", "How far neighbouring blobs melt into one surface: more is smoother, less shows the blobs.", &FluidSurfaceRenderer::Settings::blurWorldRadius,
+        "m", 0.0f, 1.0f, 0.002f);
+    num("Surface step", "How big a jump in depth counts as another surface (a drop in front of the pool): less keeps them apart.",
+        &FluidSurfaceRenderer::Settings::depthFalloff, "m", 0.001f, 1.0f, 0.002f);
+    out.push_back(prop("Look of the liquid", "Smoothing passes", "How many times the smoothing runs: more is smoother and costs more GPU time.",
+                       PropKind::Int, [slot] { auto* l = liquidAt(slot); return PropValue(l ? l->settings().blurIterations : 0); },
+                       [slot](const PropValue& v) {
+                           if (auto* l = liquidAt(slot)) l->settings().blurIterations = std::clamp(asInt(v), 0, 8);
+                       },
+                       kLiquidLive, "", 0.0f, 8.0f, 0.05f));
+    out.push_back(prop("Look of the liquid", "Clear water", "On: see-through water that bends and tints what is behind it. Off: a solid liquid (lava, metal).",
+                       PropKind::Bool, [slot] { auto* l = liquidAt(slot); return PropValue(l && l->settings().clearWater); },
+                       [slot](const PropValue& v) {
+                           if (auto* l = liquidAt(slot)) l->settings().clearWater = std::holds_alternative<bool>(v) && std::get<bool>(v);
+                       },
+                       kLiquidLive));
+    if (!clear) return;
+    out.push_back(prop("Look of the liquid", "Takes out (per metre)", "How much red, green and blue a metre of water takes out: more red makes it bluer.",
+                       PropKind::Vec3, [slot] { auto* l = liquidAt(slot); return PropValue(l ? l->settings().absorption : glm::vec3(0.0f)); },
+                       [slot](const PropValue& v) {
+                           if (auto* l = liquidAt(slot)) l->settings().absorption = glm::max(asVec(v), glm::vec3(0.0f));
+                       },
+                       kLiquidLive, "/m", 0.0f, 10.0f, 0.01f));
+    out.push_back(prop("Look of the liquid", "Deep colour", "The colour deep water gives back itself.", PropKind::Colour,
+                       [slot] { auto* l = liquidAt(slot); return PropValue(l ? l->settings().deepColor : glm::vec3(0.0f)); },
+                       [slot](const PropValue& v) {
+                           if (auto* l = liquidAt(slot)) l->settings().deepColor = asVec(v);
+                       },
+                       kLiquidLive));
+    num("Bending", "How far what is behind is bent through a metre of water (a share of the screen).", &FluidSurfaceRenderer::Settings::refraction, "", 0.0f,
+        0.2f, 0.001f);
+    out.push_back(prop("Look of the liquid", "Soft thickness", "Thin water fades out smoothly at its edges instead of ending sharp.", PropKind::Bool,
+                       [slot] { auto* l = liquidAt(slot); return PropValue(l && l->settings().softThickness); },
+                       [slot](const PropValue& v) {
+                           if (auto* l = liquidAt(slot)) l->settings().softThickness = std::holds_alternative<bool>(v) && std::get<bool>(v);
+                       },
+                       kLiquidLive));
+}
+
 // The layer values the inspector shows and changes, all live.
 void layerProps(std::vector<Prop>& out, uint32_t slot, const std::string& effect, size_t layerIndex, const ParticleLibrary::Layer& l) {
+    const size_t first = out.size();
     const std::string section = "Layer " + std::to_string(layerIndex + 1) + ": " + kindName(l.kind);
     auto layer = [slot, effect, layerIndex]() -> ParticleLibrary::Layer* {
         ParticleLibrary* lib = editor::watch::library(slot);
@@ -298,6 +419,14 @@ void layerProps(std::vector<Prop>& out, uint32_t slot, const std::string& effect
     num("Rise", "Upward pull (hot smoke rises; below 0 they fall faster).", &ParticleLibrary::Layer::rise, "m/s2", -40.0f, 40.0f, 0.02f);
     num("Turbulence", "Swirling air pushing the particles about.", &ParticleLibrary::Layer::turbulence, "m/s", 0.0f, 40.0f, 0.02f);
     (void)l;
+    // Every change marks the effect as changed, for Save for this game.
+    for (size_t i = first; i < out.size(); ++i) {
+        if (!out[i].set) continue;
+        out[i].set = [set = std::move(out[i].set), slot, effect](const PropValue& v) {
+            set(v);
+            editedEffects()[effect] = slot;
+        };
+    }
 }
 
 } // namespace
@@ -325,6 +454,13 @@ void EditorModule::watchRefresh() {
         if (w.eventDocs.empty())
             for (const ApiEvent& e : scripts->vm().apiEvents()) w.eventDocs[e.name] = e.label.empty() ? e.doc : e.label + ". " + e.doc;
     }
+    // Meshes modules draw themselves: the ones drawn lately (a demo's other stations keep theirs, unseen).
+    w.meshes.clear();
+    const uint64_t now = editor::watch::frameTick();
+    for (const editor::watch::Mesh& m : editor::watch::meshes()) {
+        const uint64_t seen = seenTick(m);
+        if (seen != 0 && now - seen <= kMeshRecent) w.meshes.push_back(m);
+    }
     w.refreshed = true;
 }
 
@@ -350,6 +486,7 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
     }
     for (size_t i = 0; i < w.scripts.size(); ++i) out.push_back({ Kind::Script, uint32_t(i), fileName(w.scripts[i].path) });
     for (size_t i = 0; i < w.events.size(); ++i) out.push_back({ Kind::Event, uint32_t(i), w.events[i] });
+    for (const editor::watch::Mesh& m : w.meshes) out.push_back({ Kind::Mesh, m.slot, meshLabel(m) });
 }
 
 bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const {
@@ -389,6 +526,12 @@ bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) c
                 return true;
             }
         return false;
+    }
+    case Kind::Mesh: {
+        const editor::watch::Mesh* m = meshIn(w.meshes, item.id);
+        if (!m) return false;
+        meshBox(*m, lo, hi);
+        return hi.x >= lo.x;
     }
     default: return false;
     }
@@ -535,8 +678,9 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                                PropKind::Vec3, [s] { return PropValue(s->position); },
                                [audio, id](const PropValue& v) { audio->mixer().setPosition(id, asVec(v)); }, kLive, "m", 0.0f, 0.0f, 0.02f));
         else out.push_back(text("Placement", "Position", "everywhere (not placed: music, menus)", "A sound that is not placed plays the same in both ears."));
-        out.push_back(info("Sound", "Volume", "How loud it was asked to play (1 is the file as it is).", PropKind::Float, [g = s->gain] { return PropValue(g); },
-                           "Set by the code that played it."));
+        out.push_back(prop("Sound", "Volume", "How loud it plays (1 is the file as it is, 0 silent). The code that plays it sets it again the next time it plays.",
+                           PropKind::Float, [s] { return PropValue(s->gain); },
+                           [audio, id](const PropValue& v) { audio->mixer().setGain(id, asFloat(v)); }, kLive, "", 0.0f, 4.0f, 0.01f));
         out.push_back(info("Sound", "Loops", "Whether it starts again when it reaches its end.", PropKind::Bool, [l = s->loop] { return PropValue(l); },
                            "Set by the code that played it."));
         const double length = s->sound && s->sound->sampleRate > 0 ? double(s->sound->samples.size()) / double(s->sound->sampleRate) : 0.0;
@@ -605,6 +749,42 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         if (n == 0) out.push_back(text("Who listens", "nobody", "-", "No script has a hook on it now."));
         break;
     }
+    case Kind::Mesh: {
+        const editor::watch::Mesh* m = meshIn(w.meshes, item.id);
+        if (!m) break;
+        const char* section = m->spheres ? "Balls" : m->liquid ? "Liquid" : "Mesh";
+        out.push_back(text(section, "Made by", m->owner.empty() ? std::string("the game") : m->owner,
+                           "The module whose code made it, or first drew it. It builds the shape itself every so often (no model file)."));
+        if (!m->name.empty()) out.push_back(text(section, "Name", m->name, "The name its module gave it (kke::editor::watch::name)."));
+        glm::vec3 lo, hi;
+        meshBox(*m, lo, hi);
+        const uint64_t seen = seenTick(*m);
+        const bool now = editor::watch::frameTick() - seen <= 1;
+        if (m->mesh) {
+            const char* how = m->mesh->seen().how;
+            out.push_back(text(section, "Drawn as", std::string(how && *how ? how : "lit") + (now ? "" : " (not this frame)"),
+                               "lit: a plain lit surface; see-through: jelly, glass, water; cloth: woven fabric; own material: a module's own "
+                               "shader (terrain)."));
+            out.push_back(text(section, "Triangles", std::to_string(m->mesh->triangleCount()), "How many triangles it has now."));
+            out.push_back(text(section, "Corners", std::to_string(m->mesh->vertexCount()), "How many vertices (corners) it has now."));
+        } else if (m->spheres) {
+            out.push_back(text(section, "How many", std::to_string(m->spheres->seen().count) + (now ? "" : " (not this frame)"),
+                               "Balls drawn as flat cards shaded like spheres: drops, sparks, debris, lava blobs."));
+            out.push_back(text(section, "Hottest glow", std::to_string(int(std::lround(m->spheres->seen().glow * 100.0f))) + " %",
+                               "0 % = no glow, 100 % = white-hot."));
+        } else {
+            out.push_back(text(section, "Particles", std::to_string(m->liquid->seen().count) + (now ? "" : " (not this frame)"),
+                               "The particles the liquid is drawn from: each is a blob, and blobs close together are smoothed into one surface."));
+            liquidProps(out, m->slot, m->liquid->settings().clearWater);
+        }
+        const glm::vec3 c = (lo + hi) * 0.5f, size = hi - lo;
+        char buf[96];
+        std::snprintf(buf, sizeof buf, "%.2f, %.2f, %.2f m", double(c.x), double(c.y), double(c.z));
+        out.push_back(text("Placement", "Middle", buf, "The middle of the box round it, where it was last drawn (y is up). Its module moves it."));
+        std::snprintf(buf, sizeof buf, "%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
+        out.push_back(text("Placement", "Size", buf, "The box round it: width, height, depth."));
+        break;
+    }
     default: break;
     }
 }
@@ -653,6 +833,7 @@ const EditorModule::Item* EditorModule::watchPick(const std::vector<Item>& items
         if (!watchBounds(it, lo, hi)) continue;
         glm::vec2 at;
         if (!editor::projectPoint(viewProj, rect, (lo + hi) * 0.5f, at)) continue;
+        if (editor::markerFade(glm::length((lo + hi) * 0.5f - m_app->camera().position)) < 0.3f) continue;
         const float d = glm::length(at - glm::vec2(x, y));
         if (d < bestDist) {
             bestDist = d;
@@ -675,6 +856,8 @@ void EditorModule::watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
         glm::vec2 at;
         if (!editor::projectPoint(viewProj, rect, (lo + hi) * 0.5f, at)) continue;
         const bool selected = m_hasSelection && m_selected.kind == it.kind && m_selected.id == it.id;
+        const float a = selected ? 1.0f : editor::markerFade(glm::length((lo + hi) * 0.5f - m_app->camera().position));
+        if (a <= 0.01f) continue;
         ui::Colour hue = ui::Colour::Cyan;
         ui::Icon glyph = fa::VolumeHigh;
         float ring = 0.0f;
@@ -691,12 +874,12 @@ void EditorModule::watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
                 if (s.id == it.id) ring = std::clamp(s.loudness, 0.0f, 1.0f);
         }
         const ImVec2 c(at.x, at.y);
-        dl->AddCircleFilled(c, size * 0.75f, ui::colour(ui::Colour::Night, 0.7f));
-        if (ring > 0.01f) dl->AddCircle(c, size * (0.8f + ring * 0.9f), ui::colour(hue, 0.35f + ring * 0.5f), 0, 1.5f);
-        dl->AddCircle(c, size * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ui::colour(hue), 0, selected ? 2.0f : 1.0f);
+        dl->AddCircleFilled(c, size * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
+        if (ring > 0.01f) dl->AddCircle(c, size * (0.8f + ring * 0.9f), ui::colour(hue, (0.35f + ring * 0.5f) * a), 0, 1.5f);
+        dl->AddCircle(c, size * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ui::colour(hue, a), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 g = ui::utf8(glyph);
         const ImVec2 sz = font->CalcTextSizeA(size * 0.8f, FLT_MAX, 0.0f, g.s);
-        dl->AddText(font, size * 0.8f, ImVec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::colour(hue), g.s);
+        dl->AddText(font, size * 0.8f, ImVec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::colour(hue, a), g.s);
         // Its name under it when picked or under the mouse.
         const float dx = mouse.x - c.x, dy = mouse.y - c.y;
         if (selected || dx * dx + dy * dy < size * size) {
@@ -706,6 +889,38 @@ void EditorModule::watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
             dl->AddText(tat, ui::colour(ui::Colour::Mist), it.label.c_str());
         }
     }
+}
+
+bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::string* message) {
+    // What the file has (other effects changed before), then this session's.
+    nlohmann::json all = nlohmann::json::object();
+    if (std::filesystem::exists(file)) {
+        std::string why;
+        if (!datafile::loadPath(file, all, &why) || !all.is_object()) {
+            if (message) *message = "Not saved: " + file.string() + " is not a map of effects (" + why + ")";
+            return false;
+        }
+    }
+    int saved = 0;
+    for (const auto& [effect, slot] : editedEffects()) {
+        const ParticleLibrary* lib = editor::watch::library(slot);
+        const ParticleLibrary::Effect* fx = lib ? lib->effect(effect) : nullptr;
+        if (!fx) continue;
+        all[effect] = ParticleLibrary::editsOf(*fx);
+        ++saved;
+    }
+    std::error_code ec;
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    std::ofstream out(file);
+    out << all.dump(2) << "\n";
+    if (!out) {
+        if (message) *message = "Not saved: could not write " + file.string();
+        return false;
+    }
+    editedEffects().clear();
+    ParticleLibrary::setEdits(std::make_shared<nlohmann::json>(all));
+    if (message) *message = "Saved " + std::to_string(saved) + " effect(s) to " + file.string();
+    return true;
 }
 
 void EditorModule::watchInspectorExtras(const Item& item) {
@@ -730,6 +945,26 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         ImGui::SameLine();
         if (ui::button(nf::CodCopy, "Copy as YAML", "Puts the effect, with the changes you made here, on the clipboard: paste it into the game's effects file to keep them."))
             if (const ParticleLibrary::Effect* fx = lib->effect(name)) ImGui::SetClipboardText(effectYaml(name, *fx).c_str());
+        // Save: the changed values of every effect changed here, next to the game's scripts.
+        auto* scripts = m_app->getModule<ScriptModule>();
+        const bool dirty = !editedEffects().empty();
+        ImGui::BeginDisabled(!scripts || !dirty);
+        ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
+        const bool save = ui::button(nf::CodSave, "Save for this game",
+                                     scripts ? "Keeps the effects you changed (their layers' numbers) in editor_effects.json next to the game's scripts: the game "
+                                               "plays them so from the next run on, editor open or not."
+                                             : "This game runs no scripts, so it has no folder to save to: use Copy as YAML.");
+        ui::popIconTint();
+        ImGui::EndDisabled();
+        if (save && scripts) {
+            std::string message;
+            saveEffectEdits(ParticleLibrary::editsFileIn(scripts->scriptsDir()), &message);
+            log::get(this->name())->info("{}", message);
+        }
+        if (dirty) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d changed", int(editedEffects().size()));
+        }
         return;
     }
     if (item.kind == Kind::Sound) {
@@ -759,7 +994,7 @@ std::string EditorModule::dumpScene() const {
     if (!m_app) return {};
     const std::vector<Item> items = outline();
     static constexpr const char* kGroups[] = { "Camera", "Look", "Lights", "Models", "Physics bodies", "Light probes", "Light portals",
-                                               "Effects", "Particle pools", "Sounds", "Scripts", "Events", "Modules" };
+                                               "Effects", "Particle pools", "Sounds", "Scripts", "Events", "Meshes", "Modules" };
     int counts[std::size(kGroups)] = {};
     for (const Item& it : items) ++counts[size_t(it.kind)];
     o << "# Editor scene dump (KKE_EDITOR_DUMP, task 158)\n";
@@ -771,7 +1006,7 @@ std::string EditorModule::dumpScene() const {
     for (const Item& it : items) {
         o << "[" << kGroups[size_t(it.kind)] << "] " << it.label << "\n";
         const bool detail = it.kind == Kind::Effect || it.kind == Kind::Sound || it.kind == Kind::Script || it.kind == Kind::Event ||
-                            it.kind == Kind::Particles || it.kind == Kind::Light;
+                            it.kind == Kind::Particles || it.kind == Kind::Light || it.kind == Kind::Mesh;
         if (!detail) continue;
         int shown = 0;
         for (const Field& f : inspect(it)) {
@@ -780,6 +1015,90 @@ std::string EditorModule::dumpScene() const {
         }
     }
     return o.str();
+}
+
+// The demo's settings (its DemoPanelModule rows: the same values, read and
+// written live) in an editor window: the RmlUi panel steps aside while the
+// editor is open, it would cover the scene view (task 158).
+void EditorModule::demoSettingsPanel() {
+    auto* panel = m_app ? m_app->getModule<DemoPanelModule>() : nullptr;
+    if (!panel) return;
+    panel->setEditorOpen(true);
+    if (!m_showDemo) return;
+    const std::vector<DemoPanelModule::ViewSection> sections = panel->view();
+    if (sections.empty()) return;
+    const std::string title = std::string(ui::utf8(nf::CodSettingsGear).s) + "  " + panel->title() + editor_windows::kDemo;
+    if (!m_demoDocked && m_openFrames >= 3) {
+        m_demoDocked = true;
+        // With the inspector, as a tab: the rows are long, the bottom panel short.
+        ImGuiWindow* inspector = ImGui::FindWindowByID(ImHashStr(editor_windows::kInspector));
+        if (inspector && inspector->DockId != 0 && !ImGui::FindWindowSettingsByID(ImHashStr(editor_windows::kDemo)))
+            ImGui::DockBuilderDockWindow(title.c_str(), inspector->DockId);
+    }
+    if (!ImGui::Begin(title.c_str(), &m_showDemo)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("The demo's own settings, the same as its panel in the game (the panel is hidden while the editor is open).");
+    ImGui::PopTextWrapPos();
+    const float fs = ImGui::GetFontSize();
+    using RowKind = DemoPanelModule::ViewRow::Kind;
+    for (const DemoPanelModule::ViewSection& s : sections) {
+        if (!ImGui::CollapsingHeader(s.title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) continue;
+        for (const DemoPanelModule::ViewRow& r : s.rows) {
+            ImGui::PushID(int(r.index));
+            switch (r.kind) {
+            case RowKind::Heading: ImGui::SeparatorText(r.label.c_str()); break;
+            case RowKind::Separator: ImGui::Separator(); break;
+            case RowKind::Text:
+            case RowKind::Note:
+                ImGui::PushTextWrapPos(0.0f);
+                if (r.kind == RowKind::Note) ImGui::TextDisabled("%s", r.label.c_str());
+                else ImGui::TextUnformatted(r.label.c_str());
+                ImGui::PopTextWrapPos();
+                break;
+            case RowKind::SliderF:
+                if (r.f) {
+                    // The panel's own number text (its format is data, never a printf format): '%' doubled for ImGui.
+                    std::string shown = DemoPanelModule::formatValue(r.format, *r.f), safe;
+                    for (char c : shown) safe += c == '%' ? std::string("%%") : std::string(1, c);
+                    ImGui::SetNextItemWidth(-fs * 9.0f);
+                    if (ImGui::SliderFloat(r.label.c_str(), r.f, r.min, r.max, safe.c_str())) panel->changed(r.index);
+                }
+                break;
+            case RowKind::SliderI:
+                if (r.i) {
+                    ImGui::SetNextItemWidth(-fs * 9.0f);
+                    if (ImGui::SliderInt(r.label.c_str(), r.i, int(r.min), int(r.max))) panel->changed(r.index);
+                }
+                break;
+            case RowKind::Choice:
+                if (r.i) {
+                    const int at = *r.i;
+                    const char* now = at >= 0 && size_t(at) < r.options.size() ? r.options[size_t(at)].c_str() : "-";
+                    ImGui::SetNextItemWidth(-fs * 9.0f);
+                    if (ImGui::BeginCombo(r.label.c_str(), now)) {
+                        for (size_t k = 0; k < r.options.size(); ++k)
+                            if (ImGui::Selectable(r.options[k].c_str(), int(k) == at) && int(k) != at) {
+                                *r.i = int(k);
+                                panel->changed(r.index);
+                            }
+                        ImGui::EndCombo();
+                    }
+                }
+                break;
+            case RowKind::Toggle:
+                if (r.b && ImGui::Checkbox(r.label.c_str(), r.b)) panel->changed(r.index);
+                break;
+            case RowKind::Button:
+                if (ImGui::Button(r.label.c_str())) panel->pressed(r.index);
+                break;
+            }
+            ImGui::PopID();
+        }
+    }
+    ImGui::End();
 }
 
 } // namespace kke

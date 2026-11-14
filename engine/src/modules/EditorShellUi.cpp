@@ -71,6 +71,7 @@ ui::Icon kindIcon(Kind k) {
     case Kind::Sound: return nf::CodUnmute;
     case Kind::Script: return nf::CodFileCode;
     case Kind::Event: return nf::CodSymbolEvent;
+    case Kind::Mesh: return nf::CodSymbolStructure;
     case Kind::Module: return nf::CodExtensions;
     }
     return nf::CodCircle;
@@ -91,6 +92,7 @@ ui::Colour kindHue(Kind k) {
     case Kind::Sound: return ui::Colour::Cyan;
     case Kind::Script: return ui::Colour::Orange;
     case Kind::Event: return ui::Colour::Periwinkle;
+    case Kind::Mesh: return ui::Colour::Teal;
     case Kind::Module: return ui::Colour::Slate;
     }
     return ui::Colour::Slate;
@@ -119,6 +121,7 @@ const char* kindGroup(Kind k) {
     case Kind::Sound: return "Sounds";
     case Kind::Script: return "Scripts";
     case Kind::Event: return "Events";
+    case Kind::Mesh: return "Meshes";
     case Kind::Module: return "Modules";
     }
     return "";
@@ -140,6 +143,9 @@ const char* kindExplain(Kind k) {
     case Kind::Sound: return "A sound playing now: its file, where it plays from, how loud it reaches you, how far through it is. Move it or stop it to listen.";
     case Kind::Script: return "A Lua script of the game: what it made, the events it listens to and its timers, with their lines. Open it to change it; it reloads by itself.";
     case Kind::Event: return "A hook event: what it means, how many times it ran, and which scripts listen to it (file and line).";
+    case Kind::Mesh:
+        return "A mesh or a batch of balls a module builds and draws itself (cloth, water, a melting block, terrain): who draws it, how, where "
+               "and how big.";
     case Kind::Module: return "An engine or game module: a system with its own update and, often, its own developer panel.";
     }
     return "";

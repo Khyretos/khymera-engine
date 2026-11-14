@@ -18,9 +18,12 @@
 #include <vector>
 
 namespace kke {
+class DynamicMeshRenderer;
+class FluidSurfaceRenderer;
 class ParticleEffects;
 class ParticleLibrary;
 class ParticleSim;
+class SphereImpostorRenderer;
 } // namespace kke
 
 namespace kke::editor::watch {
@@ -65,5 +68,38 @@ std::vector<Library> libraries();
 // The library in `slot`, or null when it is gone.
 ParticleLibrary* library(uint32_t slot);
 const Pool* findPool(const std::vector<Pool>& pools, const ParticleSim* sim);
+
+// Meshes a module builds and draws itself (cloth, water, melting blocks,
+// terrain chunks: kke::DynamicMeshRenderer), sphere batches
+// (kke::SphereImpostorRenderer) and liquids drawn from particles
+// (kke::FluidSurfaceRenderer). They add themselves; the module that first
+// draws one is its owner when none made it. A demo can give one a name the
+// editor shows ("Flag", "Pool water") with name(); it is optional.
+struct Mesh {
+    const DynamicMeshRenderer* mesh = nullptr;      // one of the two
+    const SphereImpostorRenderer* spheres = nullptr;
+    FluidSurfaceRenderer* liquid = nullptr; // water, lava, molten metal (its settings are edited live)
+    std::string owner;
+    std::string name; // "" = not named
+    uint32_t slot = 0;
+};
+void addMesh(const DynamicMeshRenderer* mesh);
+void addSpheres(const SphereImpostorRenderer* spheres);
+void addLiquid(FluidSurfaceRenderer* liquid);
+void removeMesh(const void* meshOrSpheres);
+void name(const void* meshOrSpheres, const std::string& name);
+// The owner, if it has none yet: the module running now (called at a draw).
+void adoptOwner(const void* meshOrSpheres);
+std::vector<Mesh> meshes();
+
+// Its address, whichever kind it is.
+inline const void* address(const Mesh& m) {
+    return m.mesh ? static_cast<const void*>(m.mesh) : m.spheres ? static_cast<const void*>(m.spheres) : static_cast<const void*>(m.liquid);
+}
+
+// The editor's frame count, bumped once a frame while the editor runs: a
+// mesh keeps the tick it was last drawn at, so "drawn now" is a compare.
+void tick();
+uint64_t frameTick();
 
 } // namespace kke::editor::watch

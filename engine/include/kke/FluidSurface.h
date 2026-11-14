@@ -49,6 +49,8 @@ class FluidSurfaceRenderer {
 public:
     explicit FluidSurfaceRenderer(Application& app);
     ~FluidSurfaceRenderer();
+    FluidSurfaceRenderer(const FluidSurfaceRenderer&) = delete; // the editor lists it by address
+    FluidSurfaceRenderer& operator=(const FluidSurfaceRenderer&) = delete;
 
     // Uploaded as it is, one instance a particle (engine/shaders/fluid_particle.vert reads this layout).
     struct Particle {
@@ -98,7 +100,18 @@ public:
     // opaque thing, so what's behind it can show through).
     void drawWater(const RenderContext& ctx);
 
+    // What the editor shows of the last prepass (developer builds, task 158,
+    // kke/EditorWatch.h): how many particles, the box round them, the
+    // editor's frame tick. The settings above are what it edits.
+    struct Seen {
+        size_t count = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        uint64_t tick = 0;
+    };
+    const Seen& seen() const { return m_seen; }
+
 private:
+    Seen m_seen;
     struct Image { VkImage image = VK_NULL_HANDLE; VmaAllocation alloc = VK_NULL_HANDLE; VkImageView view = VK_NULL_HANDLE; };
     void createTargets(VkExtent2D extent);
     void destroyTargets();

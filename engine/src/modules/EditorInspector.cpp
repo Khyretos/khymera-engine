@@ -134,6 +134,8 @@ ui::Icon sectionIcon(const std::string& s) {
     if (s == "Timing" || s == "Timers") return nf::CodWatch;
     if (s == "Script" || s == "What it made") return nf::CodFileCode;
     if (s == "Event" || s == "Listens to (hooks)" || s == "Who listens") return nf::CodSymbolEvent;
+    if (s == "Mesh" || s == "Balls" || s == "Liquid") return nf::CodSymbolStructure;
+    if (s == "Look of the liquid") return nf::CodSymbolColor;
     return nf::CodSymbolProperty;
 }
 
@@ -705,6 +707,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
     case Item::Kind::Sound:
     case Item::Kind::Script:
     case Item::Kind::Event: watchProps(item, out); break; // EditorWatchUi.cpp
+    case Item::Kind::Mesh: watchProps(item, out); break;
     case Item::Kind::Module: {
         if (item.id >= app->modules().size()) break;
         Module* m = app->modules()[item.id];

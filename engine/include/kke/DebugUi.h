@@ -81,6 +81,12 @@ public:
     // Where the readout's box ends, as a fraction of the window's height (0 when it's off):
     // what a panel in the top left corner keeps under (DemoPanelModule).
     float fpsBoxBottom() const { return m_fpsMode > 0 ? m_fpsBottom : 0.0f; }
+    // The readout's top-left corner in pixels (the live editor puts it in its scene view,
+    // where the game is drawn); a negative x puts it back in the window's corner.
+    void setFpsCorner(float x, float y) {
+        m_fpsCornerX = x;
+        m_fpsCornerY = y;
+    }
 
 private:
     void drawFps();
@@ -93,6 +99,7 @@ private:
     int m_fpsMode = 0;
     int m_fpsEnv = -1;        // KKE_FPS, -1 when unset
     float m_fpsBottom = 0.0f;
+    float m_fpsCornerX = -1.0f, m_fpsCornerY = 0.0f; // setFpsCorner
     double m_savingPending = 0.0; // added since ImGui last read its clock
     float m_savingFrame = 0.0f;   // the part inside this frame's io.DeltaTime
     std::function<void()> m_menuBar;

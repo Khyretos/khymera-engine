@@ -1,6 +1,7 @@
 #include "MeltDemoModule.h"
 
 #include "kke/Application.h"
+#include "kke/EditorWatch.h"
 #include "kke/Log.h"
 #include "kke/Mesh.h"
 #include "kke/Profiler.h"
@@ -59,6 +60,11 @@ void MeltDemoModule::init(kke::Application& app) {
     m_surface->settings().depthFalloff = kParticleRadius * 2.0f;
     m_blockMesh = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_ground = std::make_unique<kke::DynamicMeshRenderer>(app);
+    // What the editor's scene tree calls them.
+    kke::editor::watch::name(m_surface.get(), "Molten liquid");
+    kke::editor::watch::name(m_spheres.get(), "Hot drops");
+    kke::editor::watch::name(m_blockMesh.get(), "Block");
+    kke::editor::watch::name(m_ground.get(), "Ground");
     // Ground: a 6 m slab top at y = 0, dark stone.
     const glm::vec3 g(0.22f, 0.22f, 0.24f);
     const float s = 3.0f;

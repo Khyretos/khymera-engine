@@ -163,6 +163,23 @@ public:
     // one out of a stopped emitter is gone.
     static float longestLife(const Effect& effect);
 
+    // Effects tuned in the editor and saved (task 158): editor_effects.json
+    // next to the game's scripts, a map of effect name -> {"layers": [...]}
+    // holding only what the editor changes per layer (kind, count, rate,
+    // duration, delay, speed, spread, radius, growth, life, first colour,
+    // opacity, drag, rise, turbulence); the rest of the effect (curves,
+    // onDeath, trails) stays as the game made it. Laid over the effect of
+    // that name in every library, now and as libraries are made or load
+    // effects. ScriptModule sets them from the scripts folder; null takes
+    // them off (effects already changed keep their values until reloaded).
+    static void setEdits(std::shared_ptr<const nlohmann::json> edits);
+    static std::shared_ptr<const nlohmann::json> edits();
+    // One effect's editable values, in that file's form.
+    static nlohmann::json editsOf(const Effect& effect);
+    // Lays `patch` (editsOf's form) over `effect`, layer by layer.
+    static void applyEdits(Effect& effect, const nlohmann::json& patch);
+    static std::filesystem::path editsFileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_effects.json"; }
+
     // What is playing now, for the editor (docs/EDITOR.md "Effects"): every
     // emitter, the ones play() made (they end by themselves, endsAt >= 0)
     // and the ones start() made (endsAt < 0, until stop()).
@@ -196,6 +213,7 @@ public:
     float clock() const { return m_clock; }
 
 private:
+    void applyEditsTo(const std::vector<std::string>& names); // the saved edits, to these effects (all when empty)
     static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error);
     // `ribbon`: the stream id its particles join into (0: none).
     // `carrier`: the emitter whose move()s carry the layer's particles (0: none; Layer::follow).

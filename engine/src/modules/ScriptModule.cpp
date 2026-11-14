@@ -5,6 +5,7 @@
 #include "kke/Application.h"
 #include "kke/GroundMist.h"
 #include "kke/AnimEdits.h"
+#include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -138,6 +139,16 @@ void ScriptModule::init(Application& app) {
         else if (!edits->clips.empty() || !edits->limits.empty()) {
             log::get(name())->info("clip edits from {}: {} clip(s), {} joint limit(s)", file.string(), edits->clips.size(), edits->limits.size());
             watch::setAnimEdits(std::move(edits));
+        }
+    }
+    // Effects tuned in the editor and saved (kke/ParticleLibrary.h setEdits): on every library, the game's too.
+    if (const std::filesystem::path file = ParticleLibrary::editsFileIn(m_dir); std::filesystem::exists(file)) {
+        auto edits = std::make_shared<nlohmann::json>();
+        if (std::string why; !datafile::loadPath(file, *edits, &why) || !edits->is_object())
+            log::get(name())->warn("effect edits not used: {}", why.empty() ? file.string() + ": not a map of effects" : why);
+        else {
+            log::get(name())->info("effect edits from {}: {} effect(s)", file.string(), edits->size());
+            ParticleLibrary::setEdits(std::move(edits));
         }
     }
     m_vm = std::make_unique<ScriptVM>();

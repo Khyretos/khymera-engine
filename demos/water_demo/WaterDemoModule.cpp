@@ -1,6 +1,7 @@
 #include "WaterDemoModule.h"
 
 #include "kke/Application.h"
+#include "kke/EditorWatch.h"
 #include "kke/Log.h"
 #include "kke/Mesh.h"
 #include "kke/Profiler.h"
@@ -119,6 +120,12 @@ void WaterDemoModule::init(kke::Application& app) {
     m_spray = std::make_unique<kke::FluidSprayRenderer>(app);
     m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
+    // What the editor's scene tree calls them.
+    kke::editor::watch::name(m_surface.get(), "Water");
+    kke::editor::watch::name(m_iceSurface.get(), "Ice");
+    kke::editor::watch::name(m_spheres.get(), "Particles (debug view)");
+    kke::editor::watch::name(m_tank.get(), "Tank");
+    kke::editor::watch::name(m_cube.get(), "Floating boxes");
     std::vector<kke::Vertex> v;
     std::vector<uint32_t> idx;
     appendBox(v, idx, glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec3(1.0f));

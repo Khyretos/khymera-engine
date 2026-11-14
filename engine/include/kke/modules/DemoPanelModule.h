@@ -171,6 +171,33 @@ public:
     // off keeps Esc and the window as the game set them.
     void setEscapeMenu(bool enabled) { m_escapeMenu = enabled; }
 
+    // The live editor (task 158, docs/EDITOR.md "Demo settings"): while it
+    // is open the panel steps aside (it would cover the scene view) and the
+    // editor shows the same rows in its own Demo settings window, reading
+    // and writing the same values. view() is what shows now, by section.
+    void setEditorOpen(bool open) { m_editorOpen = open; }
+    struct ViewRow {
+        enum class Kind : uint8_t { Heading, Text, Note, Separator, SliderF, SliderI, Choice, Toggle, Button } kind = Kind::Text;
+        size_t index = 0;   // for changed() and pressed()
+        std::string label;  // or the line, for Text and Note
+        float* f = nullptr; // the value a slider, choice or toggle changes (null: none now)
+        int* i = nullptr;
+        bool* b = nullptr;
+        float min = 0.0f, max = 1.0f;
+        std::string format;
+        std::vector<std::string> options;
+    };
+    struct ViewSection {
+        std::string title;
+        std::vector<ViewRow> rows;
+    };
+    std::vector<ViewSection> view() const;
+    // The editor wrote a row's value: what the panel does after a change (the row's onChange).
+    void changed(size_t index);
+    // A button row, as if clicked.
+    void pressed(size_t index);
+    const std::string& title() const { return m_title; }
+
     // Pure helpers, public for the tests.
     static float stepValue(float value, float min, float max, float step, int direction);
     static int cycle(int value, int count, int direction);
@@ -244,6 +271,7 @@ private:
     bool m_phoneShown = false;  // the panel has the "phone" class
     bool onPhone() const;
     bool m_visible = true;
+    bool m_editorOpen = false; // the live editor shows the rows instead (setEditorOpen)
     bool m_docShown = true;
     bool m_hasContent = true; // hasContent(), once a frame
     bool m_devPanelsKey = true;

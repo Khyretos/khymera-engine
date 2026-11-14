@@ -790,9 +790,14 @@ What you can do with them:
   one kind of particle) has its kind, burst size, stream rate, speeds,
   spread, sizes, growth, life, colour, opacity, drag, rise and turbulence.
   A change applies at once everywhere that effect plays in this game.
-  Not saved: **Copy as YAML** puts the effect with your changes on the
-  clipboard, to paste into the game's effects file
-  ([docs/PARTICLE_EFFECTS.md](PARTICLE_EFFECTS.md)).
+  **Save for this game** keeps the changed effects' layer numbers in
+  `editor_effects.json` next to the game's scripts: from the next run on,
+  every library lays them over the effect of that name, editor open or not,
+  and again when the game loads that effect anew (curves, onDeath and
+  trails stay as the game made them; `ParticleLibrary::setEdits`). A game
+  with no scripts has no folder to save to: **Copy as YAML** puts the
+  effect with your changes on the clipboard, to paste into the game's
+  effects file ([docs/PARTICLE_EFFECTS.md](PARTICLE_EFFECTS.md)).
 - **Play again** plays the effect once more at the same place (to see its
   burst again); **Stop** stops it emitting, or stops a sound.
 - **A script** shows what it made (models, lights, bodies, sounds,
@@ -802,11 +807,37 @@ What you can do with them:
   and the game reloads it. **Reload** runs it again from its file.
 - **An event** shows what it means, how many times it ran since the start,
   and every script listening to it, with the line.
+- **A sound's volume** can be changed while it plays (live only: the code
+  that plays it sets it again the next time).
+- **Meshes**: what a module builds and draws itself, with no model file:
+  cloth, the water and ice of the water demo, a melting block, terrain
+  chunks, batches of balls (drops, sparks, debris). Each row says who draws
+  it, how (lit, see-through, cloth, its own material), its triangles and
+  where it is; click it in the scene view to pick it (only where nothing
+  else is hit: their boxes are big). A liquid (water, lava, molten metal)
+  also has its look, live: smoothing, smoothing passes, clear water, how
+  much colour a metre of water takes out, deep colour, bending. A demo can
+  name its meshes: `kke::editor::watch::name(mesh.get(), "Flag")` (the
+  cloth, water and melt demos do).
 - The sparkle button on the scene toolbar (Scene: Toggle Effect and Sound
-  Markers) hides or shows the markers.
+  Markers) hides or shows the markers. Markers (lamps too) fade out from
+  25 m and are gone at 45 m, so a town's hundred lamps don't bury the view;
+  a picked one always shows, and only markers you can see take clicks.
 
-How it finds them: every `kke::ParticleLibrary` and `kke::ParticleEffects`
-lists itself while it lives (`kke/EditorWatch.h`), named after the module
+### Demo settings
+
+A demo's own settings panel (`DemoPanelModule`) would cover the scene
+view, so while the editor is open it steps aside and the same rows show as
+a tab beside the inspector, named like the panel ("Crowds"): sliders,
+choices, toggles and buttons on the same values, live text lines and
+notes. Closing the editor brings the panel back. Panels a module opens in
+ImGui (the Scripts window) are docked once a run with Problems, even where
+an earlier run's layout left them floating; drag one out to keep it there
+for the run. The frame rate readout moves into the scene view.
+
+How it finds them: every `kke::ParticleLibrary`, `kke::ParticleEffects`,
+`kke::DynamicMeshRenderer`, `kke::SphereImpostorRenderer` and
+`kke::FluidSurfaceRenderer` lists itself while it lives (`kke/EditorWatch.h`), named after the module
 whose code made it (Application runs each module call inside an
 `editor::watch::OwnerScope`), so a demo's C++ needs no editor code. Sounds
 come from the mixer's voices (`AudioMixer::activeSounds`: each carries its

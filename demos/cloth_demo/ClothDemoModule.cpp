@@ -3,6 +3,7 @@
 #include "kke/Application.h"
 #include "kke/BenchRecorder.h"
 #include "kke/ClothGpu.h"
+#include "kke/EditorWatch.h"
 #include "kke/Log.h"
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -124,6 +125,8 @@ void ClothDemoModule::init(kke::Application& app) {
     m_gpu = kke::ClothGpu::create(app.device());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
+    kke::editor::watch::name(m_floor.get(), "Floor");
+    kke::editor::watch::name(m_spheres.get(), "Colliders and pins");
     {
         std::vector<kke::Vertex> v;
         std::vector<uint32_t> idx;
@@ -210,6 +213,7 @@ ClothDemoModule::Piece& ClothDemoModule::addCloth(const kke::ClothDesc& desc, co
     d.protection = m_protection;
     p->id = m_world->addCloth(d);
     p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(p->mesh3d.get(), "Cloth: " + label); // what the editor's scene tree calls it
     m_cloth.push_back(std::move(p));
     return *m_cloth.back();
 }
@@ -217,6 +221,7 @@ ClothDemoModule::Piece& ClothDemoModule::addCloth(const kke::ClothDesc& desc, co
 void ClothDemoModule::addSolidBox(const glm::vec3& centre, const glm::vec3& half, const glm::vec3& color, float roughness, bool collide) {
     Solid s;
     s.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(s.mesh.get(), collide ? "Box (cloth hits it)" : "Box");
     s.roughness = roughness;
     std::vector<kke::Vertex> v;
     std::vector<uint32_t> idx;
@@ -234,6 +239,7 @@ void ClothDemoModule::addSolidBox(const glm::vec3& centre, const glm::vec3& half
 void ClothDemoModule::addSolidSphere(const glm::vec3& centre, float radius, const glm::vec3& color, float roughness) {
     Solid s;
     s.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(s.mesh.get(), "Ball");
     s.roughness = roughness;
     std::vector<kke::Vertex> v;
     std::vector<uint32_t> idx;
@@ -389,6 +395,7 @@ void ClothDemoModule::buildCape() {
     m_runner = std::make_unique<Runner>();
     Runner& r = *m_runner;
     r.body = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(r.body.get(), "Runner");
     // Cloth-only capsules: only cloth feels them (like a character's).
     // Torso, legs, arms and the head and neck (without it the curtain
     // slid through the head and down between the cape and the back, and
@@ -662,6 +669,7 @@ constexpr float kArmsDownAngle = 1.15f; // rad below straight out (about 66 degr
 
 void ClothDemoModule::buildTailor() {
     m_mannequinMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(m_mannequinMesh.get(), "Mannequin");
     m_armAngle = 0.0f;
     const auto fabrics = kke::clothFabricNames();
     if (m_fabricIndex < 0) // the first time: cotton, a T-shirt's fabric
@@ -697,6 +705,7 @@ void ClothDemoModule::buildTailor() {
     p->mesh = m_garment.mesh;
     p->label = "shirt (sewing)";
     p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    kke::editor::watch::name(p->mesh3d.get(), "Cloth: " + p->label);
     m_cloth.push_back(std::move(p));
     m_tailorNote = "Sewing: " + std::to_string(m_garment.stitches.size()) + " stitches, shoulders first";
     m_gusts = false;
