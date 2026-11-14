@@ -6,7 +6,9 @@ behind you at the start. Take it, carry it through the corridor, light the
 wall torches and the brazier on the way, and see what the light does:
 
 - **The torch is the light.** Its flame is a point light that flickers and
-  moves with your hand; outside its reach the dungeon is black.
+  moves with your hand. It fades with the square of the distance, as real
+  light does (`light.point{inverseSquare = true}`): the wall beside you is
+  lit, the far end of the hall is black. There is no other fill light.
 - **Ray-traced shadows from the torch** (`light.point{rays = true}`): on a
   graphics card with ray queries the torch's shadows are traced for every
   pixel, sharp near the pillars and from everything in the scene. Without

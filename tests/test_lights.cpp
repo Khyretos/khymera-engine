@@ -49,6 +49,35 @@ TEST(Lights, NoRangeAndDirectionalReachEverywhere) {
     EXPECT_FLOAT_EQ(sun.falloffAt(glm::vec3(500.0f, 0.0f, 0.0f)), 1.0f);
 }
 
+// Task 133c round 2: a lamp can thin out with the square of the distance as well, 1 / (1 + d^2),
+// for a torch in the dark; off, the old even pool stays (every other game's look).
+TEST(Lights, InverseSquareFallsOffWithDistance) {
+    Light l = pointAt(glm::vec3(0.0f), 0.0f);
+    l.inverseSquare = true;
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(0.0f)), 1.0f);
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(1.0f, 0.0f, 0.0f)), 0.5f);
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(0.0f, 3.0f, 0.0f)), 0.1f);
+    l.range = 10.0f; // with a range: both fades together
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(5.0f, 0.0f, 0.0f)), 0.87890625f / 26.0f);
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(12.0f, 0.0f, 0.0f)), 0.0f);
+    l.inverseSquare = false;
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(5.0f, 0.0f, 0.0f)), 0.87890625f);
+    EXPECT_FLOAT_EQ(kke::lampFalloff(3.0f, 0.0f, true), 0.1f); // the probes' lamps use the same
+    l.isDirectional = true;
+    l.inverseSquare = true;
+    EXPECT_FLOAT_EQ(l.falloffAt(glm::vec3(500.0f, 0.0f, 0.0f)), 1.0f); // never the sun
+}
+
+TEST(ScriptLights, InverseSquareReachesTheLight) {
+    Lighting lighting;
+    ScriptLights sl;
+    ScriptLights::Desc d;
+    d.inverseSquare = true;
+    const int s = sl.add(lighting, "torch.lua", d);
+    ASSERT_GE(s, 0);
+    EXPECT_TRUE(lighting.lights[static_cast<size_t>(s)].inverseSquare);
+}
+
 TEST(Lights, PointShadowSlotsGoToTheFirstCastingLights) {
     Lighting lighting;
     for (int i : {2, 5, 7, 9, 11}) {

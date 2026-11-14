@@ -34,6 +34,7 @@ functions:
     - {name: range, type: number, optional: true, default: "10", doc: "Metres to where it has faded out"}
     - {name: shadows, type: boolean, optional: true, default: "false", doc: "Cast shadows (key lights only, 16 in all)"}
     - {name: rays, type: boolean, optional: true, default: "false", doc: "With shadows: ray-traced where the shadow rays are on (rays.shadows), sharp and from everything; the first such light only (a hand-held torch)"}
+    - {name: inverseSquare, type: boolean, optional: true, default: "false", doc: "Also fades with the square of the distance, 1 / (1 + d^2), as real light does: a torch that lights the wall beside you and leaves the far end dark"}
   returns:
   - {name: light, type: Handle|nil, doc: "For move, set and remove"}
   - {name: reason, type: string|nil, doc: "When the slots are full"}
@@ -58,6 +59,7 @@ functions:
     - {name: range, type: number, optional: true, doc: "Metres"}
     - {name: shadows, type: boolean, optional: true, doc: "Cast shadows"}
     - {name: rays, type: boolean, optional: true, doc: "Ray-traced shadows (see light.point)"}
+    - {name: inverseSquare, type: boolean, optional: true, doc: "Inverse-square falloff (see light.point)"}
     - {name: on, type: boolean, optional: true, doc: "false switches it off without removing it"}
   returns: []
   example: light.set(lamp, {on = false})

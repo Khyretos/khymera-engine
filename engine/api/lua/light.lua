@@ -18,7 +18,7 @@ function light.count() end
 function light.move(light, pos) end
 
 --- A light shining every way from a point, fading out by range.
----@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean} The light
+---@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean} The light
 ---@return Handle|nil light For move, set and remove
 ---@return string|nil reason When the slots are full
 function light.point(opts) end
@@ -29,6 +29,6 @@ function light.remove(light) end
 
 --- Changes the fields given; the rest stay.
 ---@param light Handle From light.point
----@param opts {color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, on?: boolean} What to change
+---@param opts {color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, on?: boolean} What to change
 function light.set(light, opts) end
 

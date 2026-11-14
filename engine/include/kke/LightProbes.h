@@ -13,6 +13,19 @@
 
 namespace kke {
 
+// How much of a lamp's light reaches `distance` metres from it (kke::Light::falloffAt, the shaders'
+// lightFalloff, the probes' lamps): (1 - (d / range)^4)^2 clamped at 0, 1 at the light and 0 at
+// range (1 everywhere for range <= 0), times 1 / (1 + d^2) when inverseSquare.
+inline float lampFalloff(float distance, float range, bool inverseSquare) {
+    float w = 1.0f;
+    if (range > 0.0f) {
+        const float t = distance / range;
+        w = 1.0f - t * t * t * t;
+        w = w > 0.0f ? w * w : 0.0f;
+    }
+    return inverseSquare ? w / (1.0f + distance * distance) : w;
+}
+
 // Light probes with baking (ENG-F15, docs/RENDERING_PRINCIPLES.md "Light
 // probes"): a box of points, each holding the light that reaches it from
 // every direction as first-order spherical harmonics in SkySH's convention
@@ -50,6 +63,7 @@ struct ProbeScene {
         glm::vec3 position{0.0f};
         glm::vec3 light{0.0f}; // colour * intensity
         float range = 0.0f;    // as kke::Light::range: 0 = everywhere, else fading to nothing there
+        bool inverseSquare = false; // kke::Light::inverseSquare
     };
     std::vector<Lamp> lamps;
     // How much glowing surfaces (ProbeHit::emissive) light the probes: 1 as they are, 0 not at all.

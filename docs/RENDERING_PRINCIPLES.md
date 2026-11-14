@@ -463,6 +463,20 @@ something else last frame, the shadow map answers. Measured on the RX
 kke (+0.26, mostly building the ray scene of moving cars every frame),
 1.16 classic (+0.44).
 
+**Lamps that fade like real light (task 133c round 2, 2026-11-14).** A
+point light's `range` only fades it out near its edge, (1 - (d/range)^4)^2,
+so inside that it lights almost evenly: right for a street lamp's pool, but
+a torch with a 10 m reach lit a whole dungeon a flat beige (Kees's PC
+stills: mean grey 98/255 before the torch was even taken). `Light::inverseSquare`
+(Lua `light.point{inverseSquare = true}`) multiplies the fade by
+1 / (1 + d^2): full at the flame, a half at 1 m, a tenth at 3 m, 3% at
+6 m, like light spreading over a sphere (the 1 m soft core keeps a face
+right at the flame from blowing out). It is the same in every place that
+lights with a lamp (`kke::lampFalloff` in kke/LightProbes.h: the lit
+shaders' `lightFalloff`, the volumetric fog, the light probes' bake and
+instant bounce). Off by default, so every scene made before keeps its look;
+key lights only (the clustered many-lights keep the range fade).
+
 **A ray-traced lamp (task 133c, 2026-11-13).** One point light can have
 its shadows traced too: `Light::rayShadows` (Lua `light.point{shadows =
 true, rays = true}`), the first such light that casts shadows

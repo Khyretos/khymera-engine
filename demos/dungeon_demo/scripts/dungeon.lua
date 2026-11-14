@@ -191,8 +191,12 @@ end
 -- then the wall torches (the engine gives shadow maps to the first lit ones; pickShadows() below
 -- moves the shadows to the lamps nearest you).
 local TORCH_COLOUR = Vec(1.0, 0.55, 0.24)
+-- At the flame; a half of it 1 m away, a tenth at 3 m, 3% at 6 m (inverse square).
+local TORCH_BRIGHT, LAMP_BRIGHT, BRAZIER_BRIGHT = 12, 8, 16
+-- Every flame here fades with the square of the distance (inverseSquare), as real light does: it
+-- lights what is near it and leaves the far end of the hall black.
 local function lamp(pos, color, intensity, range, shadows, on)
-  local h, why = light.point { pos = pos, color = color, intensity = intensity, range = range, shadows = shadows }
+  local h, why = light.point { pos = pos, color = color, intensity = intensity, range = range, shadows = shadows, inverseSquare = true }
   if not h then kke.log("dungeon: light: " .. tostring(why)) return nil end
   if not on then light.set(h, { on = false }) end
   return h
@@ -201,7 +205,7 @@ end
 -- Settings of the demo's own (Game tab), saved with the player's others.
 settings.add { key = "dungeon.torch", kind = "slider", min = 0.25, max = 2.5, step = 0.25, default = 1, format = "%.2fx",
                label = "Torch brightness", hint = "How bright the torch you carry is." }
-settings.add { key = "dungeon.reach", kind = "slider", min = 5, max = 16, step = 1, default = 10, format = "%.0f m",
+settings.add { key = "dungeon.reach", kind = "slider", min = 5, max = 16, step = 1, default = 12, format = "%.0f m",
                label = "Torch reach", hint = "How far the torch's light goes." }
 settings.add { key = "dungeon.flicker", kind = "slider", min = 0, max = 2, step = 0.25, default = 1, format = "%.2fx",
                label = "Flame flicker", hint = "How much the flames flicker (0: a steady light)." }
@@ -211,7 +215,7 @@ settings.add { key = "dungeon.lampShadows", kind = "slider", min = 0, max = 3, s
                label = "Wall torch shadows", hint = "How many of the lit wall torches nearest you cast shadows." }
 
 local torch = {
-  light = lamp(Vec(0, 1.5, 0), TORCH_COLOUR, 7, 10, true),
+  light = lamp(Vec(0, 1.5, 0), TORCH_COLOUR, TORCH_BRIGHT, 12, true),
   held = false, out = true, fx = nil, sound = nil, wallInst = nil, pos = nil,
 }
 
@@ -239,7 +243,7 @@ do
   -- The brazier is solid (its own collider; the model is only drawn).
   if P.brazier then local sz = size(P.brazier) solid(Vec(s.pos.x, sz.y / 2, s.pos.z), Vec(sz.x * 0.8, sz.y, sz.z * 0.8), false) end
   brazier = { pos = Vec(s.pos.x, 0, s.pos.z), flame = Vec(s.pos.x, top + 0.1, s.pos.z), kind = "brazier", lit = false }
-  brazier.light = lamp(Vec(s.pos.x, top + 0.6, s.pos.z), Vec(1.0, 0.5, 0.2), 10, 15, true)
+  brazier.light = lamp(Vec(s.pos.x, top + 0.6, s.pos.z), Vec(1.0, 0.5, 0.2), BRAZIER_BRIGHT, 14, true)
   table.insert(things, brazier)
 end
 
@@ -254,7 +258,7 @@ for i, s in ipairs(spots.L) do
   -- The flame just off the wall, a little in from the bracket.
   local flame = Vec(wx - side.dc * 0.18, top + 0.05, wz - side.dr * 0.18)
   local t = { pos = Vec(wx - side.dc * 0.6, 0, wz - side.dr * 0.6), flame = flame, kind = "lamp", lit = false, phase = i * 1.7 }
-  t.light = lamp(flame + Vec(0, 0.15, 0) - Vec(side.dc, 0, side.dr) * 0.15, Vec(1.0, 0.58, 0.26), 5, 9, false)
+  t.light = lamp(flame + Vec(0, 0.15, 0) - Vec(side.dc, 0, side.dr) * 0.15, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, 10, false)
   -- Soot above every wall torch: centuries of it.
   decal.place("scorch", Vec(wx, top + 0.5, wz), { normal = Vec(-side.dc, 0, -side.dr), size = 1.1, opacity = 0.7 })
   table.insert(things, t)
@@ -292,13 +296,14 @@ end)
 local glows = {}
 each("G", function(s)
   local inst = put(P.gem, s.pos.x, 0, s.pos.z, 30)
-  if inst then models.glow(inst, "", Vec(0.2, 1.4, 1.6)) end
-  table.insert(glows, lamp(s.pos + Vec(0, 1.0, 0), Vec(0.3, 0.9, 1.0), 2.5, 6, false, true))
+  if inst then models.glow(inst, "", Vec(0.1, 0.7, 0.8)) end
+  -- A faint glow round it, not a lamp: a metre or two of blue on the floor.
+  table.insert(glows, lamp(s.pos + Vec(0, 0.6, 0), Vec(0.3, 0.9, 1.0), 0.8, 3, false, true))
 end)
 each("O", function(s)
   local inst = put(P.orb, s.pos.x, 0, s.pos.z, 0)
-  if inst then models.glow(inst, "", Vec(1.2, 0.3, 1.6)) end
-  table.insert(glows, lamp(s.pos + Vec(0, 1.2, 0), Vec(0.8, 0.3, 1.0), 2, 5, false, true))
+  if inst then models.glow(inst, "", Vec(0.6, 0.15, 0.8)) end
+  table.insert(glows, lamp(s.pos + Vec(0, 0.8, 0), Vec(0.8, 0.3, 1.0), 0.6, 3, false, true))
 end)
 each("K", function(s)
   local side = wallSide(s, { 4, 3, 1, 2 })
@@ -406,7 +411,9 @@ local function lightUp(t)
   t.lit = true
   t.fx = fx.start(t.kind == "brazier" and "campfire" or "torch", t.flame)
   if t.light then light.set(t.light, { on = true }) end
-  audio.event("fire.ignite", { pos = t.flame, volume = 0.9 })
+  if not audio.event("fire.ignite", { pos = t.flame, volume = 0.9 }) then
+    audio.event("fire.torch", { pos = t.flame, volume = 0.9 }) -- no ignite recording: a burst of the crackle
+  end
   t.sound = audio.event("fire.torch", { pos = t.flame, loop = true, volume = t.kind == "brazier" and 0.8 or 0.45, near = 1, range = 14 })
   input.rumble(0.35, 0.2, 0.2)
   store.add("dungeon.lit", 1)
@@ -623,7 +630,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
   if torch.light then
     local f = flicker(now, 0)
     local jitter = Vec(math.sin(now * 11.0), math.sin(now * 9.0) * 0.5, math.cos(now * 12.7)) * (0.015 * settings.get("dungeon.flicker"))
-    light.set(torch.light, { on = burning, intensity = 7 * bright * f, range = reach })
+    light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
     if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + jitter) end
   end
   if burning then
@@ -639,7 +646,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
   -- The other flames flicker on their own beat.
   for _, t in ipairs(things) do
     if t.lit and t.light then
-      local base = t.kind == "brazier" and 10 or 5
+      local base = t.kind == "brazier" and BRAZIER_BRIGHT or LAMP_BRIGHT
       light.set(t.light, { intensity = base * flicker(now, t.phase or 3.1) })
     end
   end

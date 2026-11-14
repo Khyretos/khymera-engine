@@ -17,6 +17,7 @@ public:
         float range = 10.0f;
         bool shadows = false;
         bool rays = false; // shadows ray-traced where the shadow rays trace (Light::rayShadows)
+        bool inverseSquare = false; // fades with the square of the distance too (Light::inverseSquare; key lights only)
     };
     // Adds a new point light to the first available free slot and returns its index, or -1 if none are free.
     // With the 16 key slots full, a light without shadows goes to Lighting::manyLights (slot 16 and up).

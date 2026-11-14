@@ -112,12 +112,19 @@ struct Light {
     // Point lights only: how far the light reaches in metres; 0 = everywhere (no falloff, as before ranges existed), otherwise it fades smoothly to nothing at range (falloffAt).
     float range = 0.0f;
 
-    // The share of this light that reaches at: 1 for a directional light or range <= 0, else (1 - (d / range)^4)^2 clamped at 0, so 1 at the light and 0 at range; the shaders mirror it (lightFalloff in engine/shaders/lighting_ubo.glsl).
+    // Point lights only (task 133c round 2): the light also thins out with the square of the
+    // distance, as real light does, 1 / (1 + d^2): full at the light, a half at 1 m, a tenth at 3 m,
+    // under 3% at 6 m (times the range's fade). Off, a lamp lights everything in its range almost
+    // evenly (the look every game had before): fine for a street lamp's pool, wrong for a torch in
+    // the dark, which must light the wall beside you and leave the far end black.
+    bool inverseSquare = false;
+
+    // The share of this light that reaches at: 1 for a directional light, else lampFalloff (the
+    // range's fade, times the inverse square when that is on); the shaders mirror it (lightFalloff in
+    // engine/shaders/lighting_ubo.glsl), the light probes too (LightProbes.cpp, ProbeTransfer.cpp).
     float falloffAt(const glm::vec3& at) const {
-        if (isDirectional || range <= 0.0f) return 1.0f;
-        const float t = glm::length(at - position) / range;
-        const float w = std::clamp(1.0f - t * t * t * t, 0.0f, 1.0f);
-        return w * w;
+        if (isDirectional) return 1.0f;
+        return lampFalloff(glm::length(at - position), range, inverseSquare); // kke/LightProbes.h
     }
 };
 

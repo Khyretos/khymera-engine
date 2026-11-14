@@ -220,12 +220,7 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
                 const glm::vec3 l = to / dist;
                 const float ndlLamp = glm::dot(n, l);
                 if (ndlLamp <= 0.0f) continue;
-                float falloff = 1.0f; // kke::Light::falloffAt, as the shaders light with it
-                if (lamp.range > 0.0f) {
-                    const float t = dist / lamp.range;
-                    const float w = std::clamp(1.0f - t * t * t * t, 0.0f, 1.0f);
-                    falloff = w * w;
-                }
+                const float falloff = lampFalloff(dist, lamp.range, lamp.inverseSquare); // as the shaders light with it
                 if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
                 light += lamp.light * (falloff * ndlLamp / kPi);
             }

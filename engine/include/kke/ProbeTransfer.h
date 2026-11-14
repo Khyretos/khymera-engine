@@ -91,6 +91,7 @@ private:
     struct LampShadow {
         glm::vec3 position{0.0f};
         float range = -1.0f;
+        bool inverseSquare = false;
         std::vector<std::pair<uint32_t, float>> lit; // patches in its reach that face it, and how much of each it sees
     };
     struct Building { // a patch while its hits are gathered
@@ -107,7 +108,7 @@ private:
     static void weigh(const LightProbeGrid& grid, Patch& p);
     // Shadow tests: how much of patch p the sun reaches (0..1) along toSun, or a lamp at `at`.
     float sunSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& toSun, size_t& rays) const;
-    float lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& at, float range, size_t& rays) const;
+    float lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& at, float range, bool inverseSquare, size_t& rays) const;
 
     glm::ivec3 m_dims{0};
     glm::vec3 m_min{0.0f}, m_cell{1.0f};

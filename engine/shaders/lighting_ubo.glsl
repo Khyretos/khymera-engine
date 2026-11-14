@@ -15,7 +15,7 @@
 struct GPULight {
     vec4 directionOrPosition; // xyz = direction or position; w = 1.0 if positional (point), 0.0 if directional
     vec4 colorIntensity;      // rgb = color; a = intensity (<=0 means disabled)
-    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none), z = 1: ray-traced shadow (kke::Lighting::rayShadowLight)
+    vec4 params;              // x = range in metres (0 = no falloff), y = point-shadow slot (0..3, -1 = none), z = 1: ray-traced shadow (kke::Lighting::rayShadowLight), w = 1: inverse-square falloff (kke::Light::inverseSquare)
 };
 
 layout(set = 0, binding = 0) uniform LightingUBO {
@@ -489,12 +489,18 @@ vec3 envBRDFApprox(vec3 specularColor, float roughness, float NdotV) {
 int skyKind() { return int(lighting.skyZenith.a + 0.5); }
 
 // How much of light i reaches worldPos: 1 for the sun and for point lights with no range, params.x <= 0; otherwise (1 - (d / range)^4)^2, 1 at the light and 0 at range, as kke::Light::falloffAt.
+// params.w = 1: times 1 / (1 + d^2) as well (kke::Light::inverseSquare).
 float lightFalloff(int i, vec3 worldPos) {
+    if (lighting.lights[i].directionOrPosition.w < 0.5) return 1.0;
     float range = lighting.lights[i].params.x;
-    if (lighting.lights[i].directionOrPosition.w < 0.5 || range <= 0.0) return 1.0;
-    float t = length(lighting.lights[i].directionOrPosition.xyz - worldPos) / range;
-    float w = clamp(1.0 - t * t * t * t, 0.0, 1.0);
-    return w * w;
+    float d = length(lighting.lights[i].directionOrPosition.xyz - worldPos);
+    float w = 1.0;
+    if (range > 0.0) {
+        float t = d / range;
+        w = clamp(1.0 - t * t * t * t, 0.0, 1.0);
+        w *= w;
+    }
+    return lighting.lights[i].params.w > 0.5 ? w / (1.0 + d * d) : w;
 }
 
 // The gradient part of the sky: kke::gradientSkyRadiance.

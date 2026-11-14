@@ -224,7 +224,7 @@ float ProbeTransfer::sunSeen(const ProbeScene& scene, uint32_t p, const glm::vec
     return static_cast<float>(seen) / static_cast<float>(patch.samples);
 }
 
-float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& lamp, float range, size_t& rays) const {
+float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& lamp, float range, bool inverseSquare, size_t& rays) const {
     // The lamp's light on the patch for unit intensity: the mean over its
     // points of falloff x facing / pi, each point's shadow ray tested (as the bake lights a hit).
     const Patch& patch = m_patches[p];
@@ -238,12 +238,7 @@ float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::ve
         const glm::vec3 l = to / dist;
         const float ndl = glm::dot(patch.normal, l);
         if (ndl <= 0.0f) continue;
-        float falloff = 1.0f; // kke::Light::falloffAt, as LightProbes.cpp
-        if (range > 0.0f) {
-            const float x = dist / range;
-            const float w = std::clamp(1.0f - x * x * x * x, 0.0f, 1.0f);
-            falloff = w * w;
-        }
+        const float falloff = lampFalloff(dist, range, inverseSquare); // as LightProbes.cpp
         if (scene.trace) {
             ++rays;
             if (scene.trace(at + patch.normal * 0.02f, l, dist - 0.05f).hit) continue;
@@ -299,16 +294,19 @@ void ProbeTransfer::update(LightProbeGrid& grid, const ProbeScene& scene) {
         const ProbeScene::Lamp& lamp = scene.lamps[l];
         if (l >= m_lamps.size()) m_lamps.emplace_back();
         LampShadow& cache = m_lamps[l];
-        if (cache.range == lamp.range && glm::dot(cache.position - lamp.position, cache.position - lamp.position) < 1e-6f) continue;
+        if (cache.range == lamp.range && cache.inverseSquare == lamp.inverseSquare &&
+            glm::dot(cache.position - lamp.position, cache.position - lamp.position) < 1e-6f)
+            continue;
         cache.position = lamp.position;
         cache.range = lamp.range;
+        cache.inverseSquare = lamp.inverseSquare;
         cache.lit.clear();
         const float reach = lamp.range > 0.0f ? lamp.range + m_patchReach : -1.0f;
         for (uint32_t p = 0; p < patches; ++p) {
             const glm::vec3 to = lamp.position - m_patches[p].position;
             if (reach > 0.0f && glm::dot(to, to) > reach * reach) continue;
             if (glm::dot(to, m_patches[p].normal) <= -m_patchReach) continue; // wholly behind it
-            const float g = lampSeen(scene, p, lamp.position, lamp.range, m_lastRays);
+            const float g = lampSeen(scene, p, lamp.position, lamp.range, lamp.inverseSquare, m_lastRays);
             if (g > 0.0f) cache.lit.emplace_back(p, g);
         }
     }

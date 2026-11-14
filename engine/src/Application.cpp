@@ -2685,7 +2685,7 @@ void Application::probeGeometry(ProbeScene& scene, size_t* triangles, bool reuse
 void Application::probeLights(ProbeScene& scene) const {
     scene.lamps.clear();
     auto lamp = [&](const Light& l) {
-        if (l.enabled && !l.isDirectional && l.intensity > 0.0f) scene.lamps.push_back({ l.position, l.color * l.intensity, l.range });
+        if (l.enabled && !l.isDirectional && l.intensity > 0.0f) scene.lamps.push_back({ l.position, l.color * l.intensity, l.range, l.inverseSquare });
     };
     for (const Light& l : m_lighting.lights) lamp(l);
     for (const Light& l : m_lighting.manyLights) lamp(l);

@@ -115,7 +115,7 @@
       "not": ["explosion", "gun", "fireball", "magic", "spell", "extinguish", "alarm", "firework", "shot", "shoot", "laser", "whoosh", "ignite"],
       "minSeconds": 2.0, "maxSeconds": 120.0, "max": 3, "prefer": ["loop", "torch", "crackle", "crackling", "burning", "campfire", "fireplace"] },
     { "event": "fire.ignite",   "all": [["ignite", "ignition", "whoosh", "woosh", "flare", "lighter", "match"], ["fire", "torch", "flame", "match", "lighter", "burn"]],
-      "not": ["explosion", "gun", "fireball", "spell", "extinguish", "alarm", "firework", "shot", "laser", "three", "synth", "retro"], "maxSeconds": 3.0, "max": 4,
+      "not": ["explosion", "gun", "fireball", "spell", "extinguish", "alarm", "firework", "shot", "laser", "three", "synth", "retro", "arcade", "chiptune", "ui"], "maxSeconds": 3.0, "max": 4,
       "prefer": ["ignite", "torch", "whoosh", "match"],
       "//": "not 'three'/'synth': 400 Sounds Pack/Match Three is a match-3 game, not a match strike (picked wrongly in 133c)" },
     { "event": "music.dungeon", "all": [["spooky", "dungeon", "dark", "cave", "cavern", "mystery", "mysterious", "ambient", "ambience", "horror", "crypt"]],
