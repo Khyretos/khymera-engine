@@ -2559,6 +2559,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 346
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 235
       }
      ]
     },
@@ -2644,16 +2648,16 @@
        "line": 24
       },
       {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 30
+      },
+      {
        "path": "games/cookbook/scripts/level.lua",
        "line": 5
       },
       {
        "path": "games/showcase/scripts/toys.lua",
        "line": 15
-      },
-      {
-       "path": "games/template/scripts/game.lua",
-       "line": 10
       }
      ]
     },
@@ -3033,6 +3037,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 344
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 240
       }
      ]
     },
@@ -3250,6 +3258,10 @@
       {
        "path": "docs/cookbook/recipes/glass.lua",
        "line": 19
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 312
       }
      ]
     },
@@ -3425,6 +3437,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 322
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 196
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -4253,6 +4269,10 @@
       {
        "path": "docs/cookbook/recipes/shading_rate.lua",
        "line": 24
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 368
       }
      ]
     },
@@ -4445,6 +4465,10 @@
       {
        "path": "docs/cookbook/recipes/cutscene.lua",
        "line": 30
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 356
       }
      ]
     },
@@ -5013,6 +5037,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 527
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 535
       }
      ]
     },
@@ -5046,6 +5074,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 595
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 432
       }
      ]
     },
@@ -5077,6 +5109,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 522
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 534
       }
      ]
     }
@@ -5667,6 +5703,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 263
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 501
       }
      ]
     },
@@ -7124,6 +7164,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 638
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 484
       }
      ]
     },
@@ -7229,6 +7273,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 433
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 502
       }
      ]
     },
@@ -7283,6 +7331,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 412
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 234
       }
      ]
     },
@@ -7340,6 +7392,10 @@
       {
        "path": "docs/cookbook/recipes/effects.lua",
        "line": 25
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 229
       }
      ]
     }
@@ -7822,6 +7878,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 399
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 288
       }
      ]
     },
@@ -8055,6 +8115,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 634
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 483
       }
      ]
     },
@@ -8766,7 +8830,13 @@
       "engine/src/modules/ScriptBindings.cpp:2276"
      ],
      "stability": "stable",
-     "example": "mist.ground(true)"
+     "example": "mist.ground(true)",
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 231
+      }
+     ]
     },
     {
      "id": "lua:mist.gust",
@@ -8943,6 +9013,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 659
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 510
       }
      ]
     },
@@ -9102,6 +9176,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 360
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 230
       }
      ]
     },
@@ -9267,6 +9345,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 70
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 49
       }
      ]
     },
@@ -9666,6 +9748,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 42
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 388
       }
      ]
     },
@@ -9790,6 +9876,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 395
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 302
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -10198,6 +10288,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 20
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 224
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -12438,6 +12532,12 @@
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
      "errors": [
       "not a body spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 286
+      }
      ]
     },
     {
@@ -12549,6 +12649,12 @@
       "type isn't one of fixed, ball, hinge, slider, spring, rope",
       "a limited slider needs both min and max",
       "this script already has 2000 joints"
+     ],
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 157
+      }
      ]
     },
     {
@@ -14159,6 +14265,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 354
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 232
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -16252,6 +16362,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 206
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 243
       }
      ]
     },
@@ -16293,6 +16407,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 359
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 255
       }
      ]
     },
@@ -16611,7 +16729,13 @@
      "sources": [
       "engine/src/ScriptWeather.cpp:339"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 227
+      }
+     ]
     },
     {
      "id": "lua:sky.cloudVolume",
@@ -16652,6 +16776,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 160
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 226
       }
      ]
     },
@@ -16858,6 +16986,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 419
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 290
       }
      ]
     },
@@ -17477,6 +17609,10 @@
        "line": 72
       },
       {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 490
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 405
       }
@@ -17533,6 +17669,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 85
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 123
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17628,6 +17768,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 143
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 216
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17757,6 +17901,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 100
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 200
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17990,6 +18138,12 @@
      "stability": "stable",
      "errors": [
       "there is no terrain (make one with terrain.create)"
+     ],
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 499
+      }
      ]
     },
     {
@@ -18042,6 +18196,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 110
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 125
       }
      ]
     },
@@ -18085,6 +18243,10 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 19
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 119
       }
      ]
     },
@@ -18379,6 +18541,10 @@
        "line": 58
       },
       {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 210
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 44
       }
@@ -18491,6 +18657,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 105
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 121
       }
      ]
     },
@@ -23067,6 +23237,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 159
+      },
+      {
+       "path": "demos/walk_demo/scripts/walk.lua",
+       "line": 228
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
