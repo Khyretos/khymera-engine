@@ -2243,7 +2243,8 @@ void ScriptModule::bindWindow() {
     // per side), thickness (metres), density (per metre), coverage (0..1), patchSize (metres),
     // drift (m/s), refill (per second), drag (per second), push (strength), base (ground height), and
     // how it reacts, each a scale with 1 the engine's feel: wake, gust, wind (the share of the wind's
-    // speed it drifts at, 0.5), turbulence, swirl, slump (how fast shoved mist rolls back); and how
+    // speed it drifts at, 0.5), turbulence, swirl, slump (how fast shoved mist rolls back),
+    // heaviness (how heavy it moves: 0 quick like a liquid, 1 mist pushed by the wind, up to 3); and how
     // finely it is drawn: steps (steps along each view ray, 1..16), detail (drawn cells per map
     // cell, 1..4).
     vm.registerFunction("mist", "set", [this](lua_State* L) {
@@ -2266,6 +2267,7 @@ void ScriptModule::bindWindow() {
             s.turbulence = std::clamp(ScriptVM::fieldNumber(L, 1, "turbulence", s.turbulence), 0.0f, 4.0f);
             s.swirl = std::clamp(ScriptVM::fieldNumber(L, 1, "swirl", s.swirl), 0.0f, 3.0f);
             s.slump = std::clamp(ScriptVM::fieldNumber(L, 1, "slump", s.slump), 0.0f, 4.0f);
+            s.heaviness = std::clamp(ScriptVM::fieldNumber(L, 1, "heaviness", s.heaviness), 0.0f, 3.0f);
             s.drawSteps = static_cast<int>(std::clamp(ScriptVM::fieldNumber(L, 1, "steps", static_cast<float>(s.drawSteps)), 1.0f, 16.0f));
             s.drawDetail = static_cast<uint32_t>(std::clamp(ScriptVM::fieldNumber(L, 1, "detail", static_cast<float>(s.drawDetail)), 1.0f, 4.0f));
         }

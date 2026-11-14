@@ -65,6 +65,11 @@ struct GroundMistSettings {
     float turbulence = 1.0f;   // how much the resting mist rolls and wobbles as it drifts
     float swirl = 1.0f;        // how long stirred mist keeps curling before it smooths out
     float slump = 1.0f;        // how fast a bank of shoved mist rolls back into the gap
+    // How heavy it moves (task 96d; Kees: the 96b mist "feels more like water"). 0 = round 2's feel,
+    // quick and sloshing like a liquid; 1 = mist pushed by the wind: it takes a moment to get going
+    // (a gust's air reaches it over a fifth of a second instead of at once), moves slower, spreads
+    // softer, creeps back instead of rolling back in a wave, and curls lazily; 2 = heavier still.
+    float heaviness = 1.0f;
     // How it is drawn (task 96c: the GPU cost). Each frame one small GPU step works the drawn mist
     // (the resting pattern plus the change) out once per drawn cell, so each pixel's steps read four
     // numbers instead of working the pattern out again (lighting_ubo.glsl groundMistAlong).
@@ -102,13 +107,18 @@ public:
     // its way is thrown aside, piles up at its edge and rolls back. Above the mist's top it does nothing.
     void gust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread = 0.5f);
 
-    // The wind (m/s along x and z), usually the weather's (Application passes it each frame).
+    // The wind (m/s along x and z), usually the weather's (Application passes it each frame). The
+    // mist feels a change of wind over a moment (heaviness: 0.6 s at 1), not at once; the first wind
+    // it gets before it has stepped is felt at once.
     void setWind(const glm::vec2& wind) {
         if (wind != m_wind) m_drawnStale = true;
         m_wind = wind;
+        if (m_steps == 0) m_windFelt = wind;
     }
     glm::vec2 wind() const { return m_wind; }
-    // Metres per second the whole mist drifts now: the wind's share plus the creep.
+    // The wind the mist is moving with now (catching up with wind()).
+    glm::vec2 windFelt() const { return m_windFelt; }
+    // Metres per second the whole mist drifts now: the felt wind's share plus the creep.
     glm::vec2 driftVelocity() const;
     // How far the resting pattern has drifted since the start (metres, x and z), and how far its
     // rolling has turned: the GPU works the pattern out from these.
@@ -164,6 +174,12 @@ public:
     uint32_t drawnSize() const { return m_settings.size * m_settings.drawDetail; }
     glm::vec2 drawnCell(uint32_t x, uint32_t z) const;
 
+    // How the stirred air moves now, for tests and the demo's log (task 96d's "heavier" measure):
+    // the fastest cell (m/s) and the sum of every cell's velocity (m/s, x and z: its sign shows
+    // whether the mist is still going the way it was shoved, or sloshing back).
+    float fastestStir() const;
+    glm::vec2 totalStir() const;
+
     // How many fixed steps update() has run (for tests and replays).
     uint64_t steps() const { return m_steps; }
     // How many of the last update's pushes touched mist (the rest were above
@@ -181,11 +197,13 @@ private:
         glm::vec3 origin;
         glm::vec2 direction; // unit, or zero: all ways out
         float strength, radius, spread;
+        float left;          // seconds of its burst still to come (heaviness: the air takes a moment)
+        float length;        // seconds the whole burst lasts
     };
     void reset();
     void step(float dt);
     void applyPushes(float dt);
-    void applyGusts();
+    void applyGusts(float dt);
     void swirlAndSlump(float dt);
     void advect(float dt);
     bool findActive();
@@ -203,8 +221,9 @@ private:
     std::array<int, 4> m_active{};       // x0, z0, x1, z1: where air moves or mist is off its rest this step
     std::vector<glm::vec2> m_scratchVelocity;
     std::vector<Push> m_pushes;
-    std::vector<Gust> m_gusts;           // fired since the last step; applied once
+    std::vector<Gust> m_gusts;           // fired and not yet fully applied (each over its burst)
     glm::vec2 m_wind{0.0f};
+    glm::vec2 m_windFelt{0.0f};          // the wind the mist moves with: follows m_wind over a moment
     glm::vec2 m_shift{0.0f};             // how far the resting pattern has drifted (m)
     glm::vec2 m_driftCells{0.0f};        // the change grid's offset from the map's cells, 0..1 cell (it drifts too)
     float m_roll = 0.0f;                 // how far its rolling has turned

@@ -782,7 +782,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2579"
+      "engine/src/modules/ScriptBindings.cpp:2581"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -861,7 +861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2595"
+      "engine/src/modules/ScriptBindings.cpp:2597"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -8776,7 +8776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2319"
+      "engine/src/modules/ScriptBindings.cpp:2321"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -8805,7 +8805,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2328"
+      "engine/src/modules/ScriptBindings.cpp:2330"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -8827,7 +8827,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2280"
+      "engine/src/modules/ScriptBindings.cpp:2282"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -8879,7 +8879,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2300"
+      "engine/src/modules/ScriptBindings.cpp:2302"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -8938,7 +8938,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2337"
+      "engine/src/modules/ScriptBindings.cpp:2339"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -8960,7 +8960,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2286"
+      "engine/src/modules/ScriptBindings.cpp:2288"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -9001,7 +9001,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2292"
+      "engine/src/modules/ScriptBindings.cpp:2294"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -9154,6 +9154,13 @@
          "doc": "How fast a bank of shoved mist rolls back into the gap (0..4)"
         },
         {
+         "name": "heaviness",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How heavy it moves (0..3): 0 quick and sloshing like a liquid, 1 mist pushed by the wind (slower to get going, softer, creeps back), 2 heavier still"
+        },
+        {
          "name": "steps",
          "type": "number",
          "optional": true,
@@ -9178,7 +9185,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2249"
+      "engine/src/modules/ScriptBindings.cpp:2250"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -9230,7 +9237,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2308"
+      "engine/src/modules/ScriptBindings.cpp:2310"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -14074,7 +14081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2397"
+      "engine/src/modules/ScriptBindings.cpp:2399"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -14113,7 +14120,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2441"
+      "engine/src/modules/ScriptBindings.cpp:2443"
      ],
      "stability": "stable",
      "examples": [
@@ -14140,7 +14147,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2432"
+      "engine/src/modules/ScriptBindings.cpp:2434"
      ],
      "stability": "stable",
      "errors": [
@@ -14301,7 +14308,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2361"
+      "engine/src/modules/ScriptBindings.cpp:2363"
      ],
      "stability": "stable"
     },
@@ -14329,7 +14336,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2356"
+      "engine/src/modules/ScriptBindings.cpp:2358"
      ],
      "stability": "stable"
     },
@@ -14471,7 +14478,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2379"
+      "engine/src/modules/ScriptBindings.cpp:2381"
      ],
      "stability": "stable"
     },
@@ -14524,7 +14531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2366"
+      "engine/src/modules/ScriptBindings.cpp:2368"
      ],
      "stability": "stable"
     },
@@ -15023,7 +15030,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2475"
+      "engine/src/modules/ScriptBindings.cpp:2477"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -15051,7 +15058,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2491"
+      "engine/src/modules/ScriptBindings.cpp:2493"
      ],
      "stability": "stable",
      "examples": [
@@ -15078,7 +15085,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2465"
+      "engine/src/modules/ScriptBindings.cpp:2467"
      ],
      "stability": "stable"
     },
@@ -15099,7 +15106,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2461"
+      "engine/src/modules/ScriptBindings.cpp:2463"
      ],
      "stability": "stable",
      "examples": [
@@ -15126,7 +15133,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2504"
+      "engine/src/modules/ScriptBindings.cpp:2506"
      ],
      "stability": "stable",
      "examples": [
@@ -15164,7 +15171,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2448"
+      "engine/src/modules/ScriptBindings.cpp:2450"
      ],
      "stability": "stable",
      "errors": [
@@ -23513,7 +23520,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2508"
+      "engine/src/modules/ScriptBindings.cpp:2510"
      ],
      "stability": "stable",
      "examples": [

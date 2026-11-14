@@ -664,8 +664,9 @@ private:
     // cloud, rain, storm, fog, Mist) and its Mist amount; players, thrown things, cars and falling
     // trees push the mist, which lies on the terrain.
     // Mist amount 0..1 -> coverage, thickness, density; Mist reacts 0..2 -> wakes, gusts, swirls;
-    // Mist wind 0..2 -> how much of the weather's wind it drifts with.
-    static kke::GroundMistSettings mistSettings(float amount, float react = 1.0f, float wind = 1.0f);
+    // Mist wind 0..2 -> how much of the weather's wind it drifts with; Mist density 0..2 -> how thick
+    // it looks (scales the see-through); Mist heaviness 0..2 -> how heavy it moves (task 96d).
+    static kke::GroundMistSettings mistSettings(float amount, float react = 1.0f, float wind = 1.0f, float density = 1.0f, float heaviness = 1.0f);
     // A burst of air into the mist (an axe swing, a throw, a landing, a blast): GroundMist::gust, when there is mist.
     void mistGust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread = 0.5f);
     void initWeather();
@@ -679,6 +680,8 @@ private:
     float m_mistAmount = 0.75f;    // the Mist amount row, 0..1
     float m_mistReact = 1.0f;      // the Mist reacts row, 0..2
     float m_mistWind = 1.0f;       // the Mist wind row, 0..2
+    float m_mistDensity = 1.0f;    // the Mist density row, 0..2 (how thick it looks)
+    float m_mistHeavy = 1.0f;      // the Mist heaviness row, 0..2 (GroundMistSettings::heaviness)
     float m_mistSteps = 8.0f;      // the Mist steps row, 1..16 (GroundMistSettings::drawSteps)
     bool m_mistShafts = true;      // the Mist light shafts row (Application::setGroundMistFogGrid)
     bool m_weatherPending = false; // applied on the next frame the scripts' weather is there
@@ -688,6 +691,7 @@ private:
     float m_demoMistArm = 3.5f;    // the camera's arm before the walk
     int m_demoMistSamples = 0, m_demoMistParted = 0; // checks made, checks where the mist had parted
     uint32_t m_demoMistPushes = 0; // the most pushes that reached the mist in one frame
+    float m_demoMistPeakAt = 0.0f; // seconds after a swing the mist ahead moved fastest (task 96d)
     // The walk's four shots, measured: how far the wind carried the pattern, how much mist a slow walk
     // and a run moved, and how much each axe swing threw (GroundMist::disturbance).
     glm::vec2 m_demoMistDriftFrom{0.0f};
