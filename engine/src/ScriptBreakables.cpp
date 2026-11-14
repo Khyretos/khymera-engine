@@ -646,12 +646,15 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
 
 // Each piece's world-space triangles are kept from the last frame and
 // only made again when the piece moved (see moved()) or which of its crack
-// faces are open changed (the object split next to it).
-// When nothing at all changed, last frame's lists are handed out whole
-// and false is returned: the caller needn't send them to the GPU again.
-bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
+// faces are open changed (the object split next to it). Each piece is in
+// one of four lists: held (joined to an anchor: a road, a standing wall;
+// it only changes when something breaks off it), loose and moving, loose
+// at rest (rubble asleep or still) and see-through (glass). A list is put together again only when
+// one of its pieces changed, so a street of 130 000 vertices standing still
+// under a few moving lumps sends only the lumps (task 132c).
+unsigned ScriptBreakables::refreshMeshes() const {
     std::vector<uint32_t> scratch;
-    bool changed = m_drawn.fresh || m_drawn.items.size() != m_items.size();
+    unsigned dirty = m_drawn.fresh || m_drawn.items.size() != m_items.size() ? kAllLists : 0u;
     m_drawn.fresh = false;
     m_drawn.items.resize(m_items.size());
     for (size_t n = 0; n < m_items.size(); ++n) {
@@ -659,8 +662,8 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
         const RigidFracture* f = m_rigid.fracture(item.id);
         const uint64_t version = f ? m_rigid.version(item.id) : 0;
         if (m_drawn.items[n] != std::make_pair(item.id, version)) {
+            if (m_drawn.items[n].first != item.id) dirty = kAllLists; // a new or another item at this place
             m_drawn.items[n] = { item.id, version };
-            changed = true;
         }
         if (!f) continue;
         ItemMesh& im = m_meshes[item.id];
@@ -668,6 +671,7 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
             im.at.assign(f->chunks.size(), glm::mat4(0.0f));
             im.verts.assign(f->chunks.size(), {});
             im.open.assign(f->chunks.size(), 0);
+            im.list.assign(f->chunks.size(), kNoList);
         }
         // A split changes which crack faces are open, but only on the
         // pieces along it: the rest of a house keeps what it had.
@@ -675,12 +679,25 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
         im.version = version;
         std::vector<uint8_t> openNow;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
-            if (!m_rigid.chunkPresent(item.id, c)) continue;
-            const glm::mat4 m = m_rigid.chunkTransform(item.id, c);
+            // Which list it is in now (none once it has gone).
+            const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
+            const uint8_t list = bodyNow == RigidWorld::kNoBody ? kNoList
+                                 : item.glass                  ? kGlassList
+                                 : m_rigid.anchored(item.id, c) ? kHeldList
+                                 : m_rigid.world().isActive(bodyNow) ? kLooseList
+                                                                     : kRestList;
+            if (list != im.list[c]) {
+                if (im.list[c] != kNoList) dirty |= 1u << im.list[c];
+                if (list != kNoList) dirty |= 1u << list;
+                im.list[c] = list;
+            }
+            if (list == kNoList) continue;
+            const glm::mat4 m = m_rigid.world().transform(bodyNow);
+            const bool movedNow = moved(m, im.at[c]);
             uint64_t openHash = im.open[c];
-            if (split || moved(m, im.at[c])) {
+            if (split || movedNow) {
                 // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
-                const RigidWorld::BodyId body = m_rigid.bodyOf(item.id, c);
+                const RigidWorld::BodyId body = bodyNow;
                 openNow.assign(f->chunks[c].crackFaceNeighbour.size(), 0);
                 openHash = 1469598103934665603ull;
                 for (size_t t = 0; t < openNow.size(); ++t) {
@@ -688,8 +705,8 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
                     openHash = (openHash ^ openNow[t]) * 1099511628211ull;
                 }
             }
-            if (!moved(m, im.at[c]) && openHash == im.open[c]) continue;
-            changed = true;
+            if (!movedNow && openHash == im.open[c]) continue;
+            dirty |= 1u << list;
             std::vector<Vertex>& mine = im.verts[c];
             im.at[c] = m;
             im.open[c] = openHash;
@@ -709,33 +726,58 @@ bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t
                 for (Vertex& x : mine) x.uv = glm::vec2(0.4f, 0.05f);
         }
     }
-    if (changed) {
-        m_drawn.solid.clear();
-        m_drawn.glass.clear();
+    // Put together again only the lists that changed.
+    for (unsigned l = 0; l < kLists; ++l) {
+        if (!(dirty & (1u << l))) continue;
+        std::vector<Vertex>& to = m_drawn.lists[l];
+        to.clear();
         for (const Item& item : m_items) {
-            const RigidFracture* f = m_rigid.fracture(item.id);
-            if (!f) continue;
-            std::vector<Vertex>& to = item.glass ? m_drawn.glass : m_drawn.solid;
-            const ItemMesh& im = m_meshes[item.id];
-            for (uint32_t c = 0; c < f->chunks.size(); ++c)
-                if (m_rigid.chunkPresent(item.id, c)) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
+            const auto it = m_meshes.find(item.id);
+            if (it == m_meshes.end()) continue;
+            const ItemMesh& im = it->second;
+            for (size_t c = 0; c < im.verts.size(); ++c)
+                if (im.list[c] == l) to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
         }
+    }
+    if (dirty && m_meshes.size() > m_items.size()) {
         // Forget what's gone.
-        if (m_meshes.size() > m_items.size()) {
-            for (auto it = m_meshes.begin(); it != m_meshes.end();) {
-                if (std::none_of(m_items.begin(), m_items.end(), [&](const Item& i) { return i.id == it->first; })) it = m_meshes.erase(it);
-                else ++it;
-            }
+        for (auto it = m_meshes.begin(); it != m_meshes.end();) {
+            if (std::none_of(m_items.begin(), m_items.end(), [&](const Item& i) { return i.id == it->first; })) it = m_meshes.erase(it);
+            else ++it;
         }
     }
-    // Triangle soup: the indices just count up.
-    for (auto [from, vs, is] : { std::tuple<const std::vector<Vertex>*, std::vector<Vertex>*, std::vector<uint32_t>*>{ &m_drawn.solid, &v, &idx }, { &m_drawn.glass, &gv, &gidx } }) {
-        const size_t first = vs->size(), at = is->size();
-        vs->insert(vs->end(), from->begin(), from->end());
-        is->resize(at + from->size());
-        std::iota(is->begin() + std::ptrdiff_t(at), is->end(), uint32_t(first));
-    }
-    return changed;
+    return dirty;
+}
+
+namespace {
+// Triangle soup: the indices just count up.
+void appendSoup(const std::vector<Vertex>& from, std::vector<Vertex>& vs, std::vector<uint32_t>& is) {
+    const size_t first = vs.size(), at = is.size();
+    vs.insert(vs.end(), from.begin(), from.end());
+    is.resize(at + from.size());
+    std::iota(is.begin() + std::ptrdiff_t(at), is.end(), uint32_t(first));
+}
+} // namespace
+
+// When nothing at all changed, last frame's lists are handed out whole and
+// false is returned: the caller needn't send them to the GPU again.
+bool ScriptBreakables::appendMeshes(std::vector<Vertex>& v, std::vector<uint32_t>& idx, std::vector<Vertex>& gv, std::vector<uint32_t>& gidx) const {
+    const unsigned dirty = refreshMeshes();
+    appendSoup(m_drawn.lists[kHeldList], v, idx);
+    appendSoup(m_drawn.lists[kRestList], v, idx);
+    appendSoup(m_drawn.lists[kLooseList], v, idx);
+    appendSoup(m_drawn.lists[kGlassList], gv, gidx);
+    return dirty != 0;
+}
+
+unsigned ScriptBreakables::meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
+                                     const std::vector<Vertex>*& glass) const {
+    const unsigned dirty = refreshMeshes();
+    held = &m_drawn.lists[kHeldList];
+    loose = &m_drawn.lists[kLooseList];
+    resting = &m_drawn.lists[kRestList];
+    glass = &m_drawn.lists[kGlassList];
+    return dirty;
 }
 
 std::vector<uint32_t> ScriptBreakables::ids() const {

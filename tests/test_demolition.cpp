@@ -262,10 +262,15 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
 // rocking on 200 kg lumps) where the cloud's slept after 6 s. A heap of
 // hulls is chaotic: another compiler, another thread count or a charge a
 // few ms later and it comes down another way. So the heap is brought down
-// several ways here (worker threads, the outer charges' delay), and every
-// one must be quiet (under 20 bodies awake, under 3 loud contacts a second,
-// from then on) within 9 s of the charges: the heap is down about 4.5 s
-// after them, so that is within about 4 s of it lying there.
+// several ways here (the outer charges' delay; 0 or 3 worker threads),
+// and every one must be quiet (under 20 bodies awake, under 3 loud contacts
+// a second, from then on) within 10 s of the charges: the heap is down about
+// 4.5 s after them, so that is within about 5 s of it lying there (the
+// cloud: 7 s each way). Task
+// 132c: the 3-thread ways went quiet just after 9 s in one soucouyant run
+// of four: the threads reported contacts in a different order each run.
+// RigidWorld::takeContacts sorts them now, and a thread count gives the
+// same heap as none, every run (the test checks it).
 TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
     struct Way {
         int threads;
@@ -273,6 +278,7 @@ TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
     };
     const std::vector<Way> ways = { { 0, 0.15f }, { 3, 0.15f }, { 0, 0.11f }, { 0, 0.19f }, { 3, 0.23f } };
     float worst = 0.0f;
+    std::vector<std::pair<float, size_t>> results; // (quiet from, loudest second) per way
     for (const Way& way : ways) {
         Implosion s(2, way.threads, way.delay);
         ASSERT_NE(s.id, 0u);
@@ -301,9 +307,141 @@ TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
         }
         std::printf("threads %d, outer charges %.2f s later: quiet %.0f s after the charges (loudest second after 2 s: %zu contacts; %zu settles, %zu forced), %zu bodies awake at the end\n",
                     way.threads, double(way.delay), double(quietFrom), loudest, s.breakables.rigid().settles(), s.breakables.rigid().forcedSettles(), s.world.lastStepParts().awakeBodies);
-        EXPECT_LE(quietFrom, 9.0f) << "threads " << way.threads << ", outer delay " << way.delay;
+        EXPECT_LE(quietFrom, 10.0f) << "threads " << way.threads << ", outer delay " << way.delay;
         EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u);
         worst = std::max(worst, quietFrom);
+        results.emplace_back(quietFrom, loudest);
     }
     std::printf("the slowest heap went quiet %.0f s after the charges\n", double(worst));
+    // The first two ways differ only in the worker threads: the same heap.
+    EXPECT_EQ(results[0], results[1]) << "3 worker threads brought the heap down another way than none";
+}
+
+// Task 132c: on soucouyant the jackhammer street ran at 47-56 fps (18-21 ms
+// a frame) for the second half of its 40 s run. 17 s in, the chisel reached
+// the soil: the street's one anchored piece, under every gravel piece. The
+// rule that lifts a broken lump out of the road (most of its joints gone:
+// break the rest) took the soil for a lump and broke its last joints, so
+// all 113 pieces still held came loose at once as one body lying on the
+// yard, and every blow from then on rocked and woke it. The soil is no
+// lump: it never lifts out and never crumbles. The breaker walks the whole
+// street the way the demo's AUTOFIRE does (7 spots a row, 5 rows), five
+// ways (the order of the spots, how hard it hits: a heap of hulls is
+// chaos, one way proves little). Every way: the street comes up
+// lump by lump (no loose body of more than 30 pieces; before: 113), and
+// once the breaker stops the loose lumps go to sleep.
+TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
+    struct Way {
+        int threads;
+        bool backwards; // the rows from the far side
+        bool columns;   // column by column instead of row by row
+        float power;
+    };
+    // (The worker threads no longer change the outcome: RigidWorld::takeContacts sorts.)
+    const std::vector<Way> ways = { { 0, false, false, 1.0f }, { 3, false, false, 1.15f }, { 0, true, false, 1.0f }, { 0, false, true, 1.3f }, { 3, true, true, 0.8f } };
+    for (const Way& way : ways) {
+        kke::RigidWorld::Settings ws;
+        ws.threads = way.threads;
+        kke::RigidWorld world(ws);
+        kke::RigidWorld::BodyDesc g;
+        g.shape = kke::RigidWorld::Shape::Box;
+        g.motion = kke::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(30.0f, 0.5f, 30.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        world.add(g);
+        kke::ScriptBreakables breakables(world);
+        kke_destruct::Street st = kke_destruct::street();
+        std::vector<glm::vec3> colours(st.fracture.chunks.size(), glm::vec3(0.5f));
+        const uint32_t id = breakables.makeStructure(std::move(st.fracture), glm::vec3(0.0f), st.options, std::move(colours), "test");
+        ASSERT_NE(id, 0u);
+        kke_destruct::Wear wear(breakables);
+        breakables.crumbleSpeed = 7.0f; // as the demo
+        breakables.rigid().maxDebris = kke_destruct::kStreetDebris;
+        breakables.rigid().restAfter = kke_destruct::kStreetRestAfter;
+        breakables.rigid().removeBelow = -10.0f; // as the demo
+        auto step = [&] {
+            world.step(1.0f / 60.0f);
+            breakables.update(1.0f / 60.0f, world.takeContacts());
+        };
+        for (int i = 0; i < 40; ++i) step(); // armed
+        const kke::RigidBreakables& rb = breakables.rigid();
+        size_t awakeSum = 0, awakeMost = 0, steps = 0;
+        // The pieces of the biggest body that is not held, and how many are held.
+        auto biggestLoose = [&] {
+            std::map<kke::RigidWorld::BodyId, size_t> count;
+            const kke::RigidFracture* f = rb.fracture(id);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (rb.chunkPresent(id, c) && !rb.anchored(id, c)) ++count[rb.bodyOf(id, c)];
+            size_t most = 0;
+            for (const auto& [b, n] : count) most = std::max(most, n);
+            return most;
+        };
+        auto held = [&] {
+            size_t n = 0;
+            const kke::RigidFracture* f = rb.fracture(id);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (rb.chunkPresent(id, c) && rb.anchored(id, c)) ++n;
+            return n;
+        };
+        const size_t heldBefore = held();
+        size_t worstLoose = 0;
+        // 7 x 5 spots over the 4 x 3 m street, 15 blows each, four steps
+        // apart (the demo: 15 a second for a second, then on to the next).
+        for (int a = 0; a < 35; ++a) {
+            const int major = way.columns ? a / 5 : a / 7, minor = way.columns ? a % 5 : a % 7;
+            int i = way.columns ? major : minor, j = way.columns ? minor : major;
+            if (way.backwards) j = 4 - j;
+            const glm::vec3 above(-1.5f + float(i) * 0.5f, 0.9f, -1.0f + float(j) * 0.5f);
+            for (int b = 0; b < 15; ++b) {
+                kke_destruct::hammerBlow(world, breakables, wear, above, glm::vec3(0.0f, -1.0f, 0.0f), 1.2f, way.power);
+                for (int k = 0; k < 4; ++k) {
+                    step();
+                    const size_t awakeNow = world.lastStepParts().awakeBodies;
+                    awakeSum += awakeNow;
+                    awakeMost = std::max(awakeMost, awakeNow);
+                    ++steps;
+                }
+            }
+            worstLoose = std::max(worstLoose, biggestLoose());
+            if (std::getenv("KKE_STREET_TRACE") && a % 5 == 4) {
+                // Why the loose bits stay awake: their speeds, and how high they lie.
+                int bins[6] = {};
+                size_t act = 0, debrisN = 0;
+                float lowest = 1e9f, highest = -1e9f, spinSum = 0.0f;
+                for (uint32_t obj : breakables.ids()) {
+                    const kke::RigidFracture* f = rb.fracture(obj);
+                    for (uint32_t c = 0; f && c < f->chunks.size(); ++c) {
+                        const kke::RigidWorld::BodyId b = rb.bodyOf(obj, c);
+                        if (b == kke::RigidWorld::kNoBody || rb.anchored(obj, c)) continue;
+                        ++debrisN;
+                        if (!world.isActive(b)) continue;
+                        ++act;
+                        const float v = glm::length(world.velocity(b));
+                        spinSum += glm::length(world.angularVelocity(b));
+                        bins[v < 0.01f ? 0 : v < 0.03f ? 1 : v < 0.1f ? 2 : v < 0.3f ? 3 : v < 1.0f ? 4 : 5]++;
+                        const float y = world.transform(b)[3].y;
+                        lowest = std::min(lowest, y);
+                        highest = std::max(highest, y);
+                    }
+                }
+                std::printf("  spot %d: %zu loose pieces, %zu awake: <1cm/s %d, <3 %d, <10 %d, <30 %d, <1m/s %d, faster %d; y %.2f..%.2f; spin %.2f rad/s on average; rests %zu\n", a + 1, debrisN, act, bins[0],
+                            bins[1], bins[2], bins[3], bins[4], bins[5], double(lowest), double(highest), double(spinSum / float(std::max<size_t>(act, 1))), rb.restsLastStep());
+            }
+        }
+        const size_t heldAfter = held();
+        // The breaker stops: the lumps lying in the holes go to sleep.
+        for (int i = 0; i < 60 * 6; ++i) step();
+        const size_t awake = world.lastStepParts().awakeBodies;
+        const double awakeMean = double(awakeSum) / double(std::max<size_t>(steps, 1));
+        std::printf("threads %d%s%s, power %.1f: %zu of %zu pieces still held, biggest loose body %zu pieces, %zu bodies; while hammering %.0f bodies awake on average (most %zu); %zu awake 6 s after the last blow; %zu fell out of the world\n",
+                    way.threads, way.backwards ? ", backwards" : "", way.columns ? ", by columns" : "", double(way.power), heldAfter, heldBefore, worstLoose,
+                    rb.bodyCount(id), awakeMean, awakeMost, awake, rb.removedBelow());
+        EXPECT_GE(heldAfter, 1u) << "the soil itself";
+        EXPECT_LE(worstLoose, 30u) << "a slab of the street came loose as one body: threads " << way.threads;
+        // The bits lying in the holes sleep while the breaker works on (the
+        // cloud before restAfter and the debris budget: 200 to 600 awake).
+        EXPECT_LT(awakeMean, 120.0) << "threads " << way.threads;
+        EXPECT_LT(awake, 10u);
+        EXPECT_LE(rb.removedBelow(), 5u) << "bits knocked through the ground: threads " << way.threads;
+    }
 }

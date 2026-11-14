@@ -76,6 +76,12 @@ struct Street {
     kke::RigidFracture fracture;
     kke::RigidBreakables::Options options;
 };
+// What the street scene sets on its RigidBreakables (task 132c): at most
+// this many loose bits (maxDebris; the oldest at rest go), and each loose
+// bit asleep once it has been slow this long (restAfter), so the bits in
+// the holes stop costing while the breaker works on.
+constexpr size_t kStreetDebris = 200;
+constexpr float kStreetRestAfter = 1.0f;
 Street street();
 
 // J per m^3 a piece of `material` takes before it crumbles (0: never:

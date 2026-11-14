@@ -251,7 +251,37 @@ any one piece sliding off the heap faster than `settleFlying` started the
 (0 or 3 worker threads, the outer charges 0.11 to 0.23 s after the core);
 in the cloud each is quiet (under 20 bodies awake, under 3 loud contacts a
 second) 6 to 8 s after the charges, which is 2 to 3 s after the heap is
-down. The test allows 9 s.
+down. The test allows 10 s (task 132c; contacts now come sorted, so the
+same binary brings the heap down the same way every run, whatever the
+thread count: the threaded ways had missed 9 s in one soucouyant run of
+four).
+
+**Under a jackhammer** (task 132c) the heap is never still: the pile
+under the chisel moves with every blow, and Jolt keeps everything that
+touches it awake with it, so the bits lying in the holes all along the
+street stayed awake for good (in the cloud about 170 of 200; soucouyant's
+132b run 18-21 ms a frame). Three rules for that, all off by default:
+
+- **`restAfter`** (s; the street: 1 s) with `restSpeed` (0.1 m/s): each
+  loose piece on its own, once it has been that slow (and turning under
+  1 rad/s) that long, goes *still*: it stops being simulated (kinematic,
+  at rest) and lies where it is, something to land on. A still piece
+  wakes nothing and nothing wakes it; `strike()` and `blast()` make the
+  still pieces near them move again (`thaw(point, radius)` for your own
+  hits). `stillPieces()` counts them.
+- **`removeBelow`** (world y): loose pieces that fell out of the world
+  are removed instead of falling, awake, for ever. `removedBelow()`
+  counts them.
+- **`maxDebris`** was 600 for every scene; the demo's street keeps 200
+  ("Loose bits kept on the street"), each blow crumbling a lump into a
+  dozen bits.
+
+The demo's chisel also gives a loose lump no more than its own speed
+(~3 m/s): the full 25 N s on a 1 kg bit of gravel threw it at 25 m/s,
+through the soil and the ground or 50 m up. Test:
+"TheStreetStaysHeldWhereverTheChiselDigs" walks the breaker over the
+whole street five ways; in the cloud 66 to 84 bodies are awake on average
+while it hammers (before: about 175), none 6 s after the last blow.
 
 ## Crumbling: pieces into smaller pieces
 
@@ -272,9 +302,20 @@ thirds, down to `crumbleSmallest`. Cost on the cloud CPU: a brick into
 Drawing: `appendMeshes` keeps each piece's world-space triangles and
 makes them again only when the piece moved more than half a millimetre
 or which of its crack faces are open changed; it returns false when
-nothing changed, so the caller can skip sending them to the GPU (the
-destruction demo does). Settling rubble creeps for seconds before Jolt
-puts it to sleep; held to half a millimetre, it costs nothing.
+nothing changed, so the caller can skip sending them to the GPU. Settling
+rubble creeps for seconds before Jolt puts it to sleep; held to half a
+millimetre, it costs nothing.
+
+`meshLists(held, moving, resting, glass)` hands out the same triangles in
+four lists without copying them, and says which changed since the last
+call: the pieces still joined to an anchor (a road, a standing wall:
+they change only when something breaks off them), loose pieces moving,
+loose pieces at rest (asleep or still) and see-through ones. Send only the
+lists that changed, each to its own `DynamicMeshRenderer` (the
+destruction demo does). Task 132c: the jackhammer street is 120 000-140 000
+vertices, and `appendMeshes` made the caller send all of them every frame
+any lump moved (cloud: 5-7 ms a frame for the meshes alone); with the
+lists the street goes out only when a blow breaks something off it.
 
 ## Bullets, holes and dents (kke::Projectiles, kke::Dents)
 

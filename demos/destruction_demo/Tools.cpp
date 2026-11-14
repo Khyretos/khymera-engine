@@ -258,7 +258,8 @@ void DestructionDemoModule::placeHeld() {
         }
         if (m_tool == kJackhammer && m_scene != kCar && !m_inCrane) {
             m_models->setTransform(m_held[Arsenal::Breaker], m_breakerWorld);
-            m_models->setTransform(m_held[Arsenal::BreakerBit], m_breakerWorld);
+            // The chisel in its socket (a pack's bit can have a pivot of its own: BreakerFit::bitOffset).
+            m_models->setTransform(m_held[Arsenal::BreakerBit], glm::translate(m_breakerWorld, m_arsenal.breaker().bitOffset));
             visible[Arsenal::Breaker] = visible[Arsenal::BreakerBit] = true;
         }
     }
@@ -453,6 +454,8 @@ void DestructionDemoModule::fire() {
                     double(aim.z));
     float kick = 1.2f, caseSize = 0.019f;
     const kke::SoundHandle* sound = &m_sndPistol;
+    const char* event = "gun.pistol"; // Kees's recordings; the .50 is the rifle's at full weight
+    float loud = 0.5f;
     // Hitscan (the panel's option): the same bullet, hitting at once along the aim.
     auto shoot = [&](float speed, const kke::Projectiles::Type& t) {
         if (m_hitscan) hitscan(muzzle, aim, speed, t.mass);
@@ -465,17 +468,20 @@ void DestructionDemoModule::fire() {
         kick = 4.0f;
         caseSize = 0.1f;
         sound = &m_sndFifty;
+        event = "gun.rifle";
+        loud = 1.0f;
     } else if (m_tool == kRifle) {
         shoot(850.0f, kke::Projectiles::rifle());
         m_cooldown = 0.25f;
         kick = 1.6f;
         caseSize = 0.05f;
         sound = &m_sndRifle;
+        event = "gun.rifle";
     } else {
         shoot(380.0f, kke::Projectiles::pistol());
         m_cooldown = 0.12f;
     }
-    playSound(*sound, muzzle, 1.0f, 120.0f);
+    playEvent(event, *sound, muzzle, 1.0f, 120.0f, 1.0f, loud);
     kke::ParticleLibrary::Spot spot;
     spot.position = muzzle;
     spot.normal = aim;
@@ -634,6 +640,23 @@ void DestructionDemoModule::playSound(const kke::SoundHandle& s, const glm::vec3
     m_audio->play(d);
 }
 
+void DestructionDemoModule::playEvent(std::string_view event, const kke::SoundHandle& fallback, const glm::vec3& at, float gain, float range, float pitch,
+                                      float intensity) {
+    if (!m_audio) return;
+    kke::VoiceDesc d;
+    if (!m_audio->eventVoice(event, intensity, m_soundSeed++, d)) {
+        playSound(fallback, at, gain, range, pitch);
+        return;
+    }
+    d.position = at;
+    d.gain *= gain;
+    d.minDistance = 3.0f;
+    d.maxDistance = range;
+    d.pitch *= pitch;
+    d.category = kke::SoundCategory::Impact;
+    m_audio->play(d);
+}
+
 void DestructionDemoModule::mark(const glm::vec3& at, const glm::vec3& normal, const std::string& texture, float size, kke::RigidWorld::BodyId body) {
     if (!m_marksOn) return;
     Mark k;
@@ -707,7 +730,8 @@ void DestructionDemoModule::jackhammer(float dt) {
     ++m_hammerBlows;
     if (!b.hit) return;
     const Stuff& st = stuff(b.material);
-    playSound(m_sndHammer[size_t(m_hammerSound++ % 3)], b.point, 0.8f, 40.0f, m_rng.range(0.94f, 1.06f));
+    // Kees's recordings (tool.jackhammer; the library falls back to stone impacts when it has no breaker).
+    playEvent("tool.jackhammer", m_sndHammer[size_t(m_hammerSound++ % 3)], b.point, 0.8f, 40.0f, m_rng.range(0.94f, 1.06f));
     m_fx->smoke(b.point + b.normal * 0.03f, b.normal * 0.6f + glm::vec3(m_rng.range(-0.4f, 0.4f), 0.0f, m_rng.range(-0.4f, 0.4f)), st.chip, 0.12f, 1.4f, 0.45f);
     if (std::getenv("KKE_DESTRUCT_DEBUG"))
         std::printf("[destruct] hammer at %.2f %.2f %.2f on %s: %zu pieces broke%s\n", double(b.point.x), double(b.point.y), double(b.point.z), b.material.c_str(),

@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <unordered_map>
 #include <vector>
@@ -219,6 +220,28 @@ public:
     size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
 
     size_t maxDebris = 600;           // single pieces across all objects
+    // Each loose piece on its own: slower than restSpeed (m/s, and turning
+    // slower than 1 rad/s) for restAfter seconds, it goes still: it stops
+    // being simulated (kinematic, at rest) and lies where it is, something
+    // to land on, until a hit near it (strike, blast, thaw) makes it a
+    // moving piece again. Settling (Options::settleAfter) waits for the
+    // whole heap, and Jolt only sleeps a pile that is still as a whole;
+    // under a jackhammer the pile under the chisel never is, and every bit
+    // lying in the holes touching it stayed awake with it: on soucouyant's
+    // 132b run hundreds, in the cloud about 170 of 200 (task 132c). A
+    // still piece wakes nothing and nothing wakes it. 0 = off (the default).
+    float restAfter = 0.0f;
+    float restSpeed = 0.1f;
+    // Still pieces (restAfter) within `radius` of a point move again: what a
+    // blow lands next to. strike() and blast() do it themselves. Returns how many.
+    size_t thaw(const glm::vec3& worldPoint, float radius);
+    size_t stillPieces() const; // bodies made still by restAfter, now
+    // Loose pieces below this height (world y, m) have fallen out of the
+    // world (through a thin floor, off the edge): removed, so they don't
+    // fall, awake, for ever. Off by default.
+    float removeBelow = -std::numeric_limits<float>::infinity();
+    size_t removedBelow() const { return m_removedBelow; } // how many so far
+    size_t restsLastStep() const { return m_restsLastStep; } // pieces made still by restAfter last step
     size_t debrisCount() const { return m_debris; }
     size_t splitsLastStep() const { return m_splitsLastStep; }
 
@@ -247,6 +270,8 @@ private:
         std::vector<uint32_t> chunks;
         double born = 0.0;
         bool fixed = false; // static: joined to an anchor
+        float slow = 0.0f;  // s it has been slower than restSpeed (restAfter)
+        bool still = false; // made still (kinematic) by restAfter
     };
     struct Object {
         RigidFracture fracture;
@@ -268,6 +293,8 @@ private:
         std::vector<glm::vec3> lastVelocity;
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
+    void restPieces(float dt); // restAfter: slow loose pieces made still one by one
+    void removeFallen();       // removeBelow
     void crushOnLanding(ObjectId id, Object& o);
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
     void buildStress(Object& o, const glm::quat& rotation);
@@ -285,7 +312,7 @@ private:
     size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0, m_settles = 0;
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
-    size_t m_forcedSettles = 0;
+    size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
     double m_stressMs = 0.0;
     int m_stressIterations = 0;
 };

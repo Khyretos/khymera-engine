@@ -43,9 +43,18 @@ struct BreakerFit {
     glm::vec3 handleLeft{0.0f}, handleRight{0.0f}; // the two grips of the T-bar at the top
     glm::vec3 handleAxis{1.0f, 0.0f, 0.0f};        // left to right along the bar
     float height = 0.0f;                 // m, tip to top
+    // Where the bit's own mesh goes in the body's space (draw it with this
+    // translation). Zero when it already sits under the body. A pack can
+    // ship the chisel with its own pivot at the socket (POLYGON_Construction's
+    // SM_Tool_Concrete_Breaker_Jackhammer_01_Bit: -0.39..0.09 m round its own
+    // origin, the body -0.65..0.12 m): it then hangs from the middle of the
+    // body's underside.
+    glm::vec3 bitOffset{0.0f};
 };
 // `bit` may be empty (the chisel is part of the body's mesh); otherwise
-// its points, in the same space as `body` (a pack's parts share one origin).
+// its points: either already under the body (the parts share one origin),
+// or round a pivot of its own (see bitOffset). tip, height and the rest
+// count the bit where bitOffset puts it.
 BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm::vec3>& bit = {});
 
 // The box round `points` (lo, hi), for anything held in a palm: a grenade,

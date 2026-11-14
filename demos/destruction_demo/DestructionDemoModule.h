@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <functional>
 #include <vector>
@@ -103,6 +104,10 @@ private:
     void ejectCase(float size);
     void flash(const glm::vec3& at, const glm::vec3& color, float intensity, float range, float seconds);
     void playSound(const kke::SoundHandle& s, const glm::vec3& at, float gain, float range, float pitch = 1.0f);
+    // A sound event of the sound library (Kees's recordings, assets/sounds/sound_events.yaml);
+    // the generated `fallback` only where this machine's library has no file for it (the cloud).
+    void playEvent(std::string_view event, const kke::SoundHandle& fallback, const glm::vec3& at, float gain, float range, float pitch = 1.0f,
+                   float intensity = 0.5f);
     void scorch(const glm::vec3& at, float size);
     void mark(const glm::vec3& at, const glm::vec3& normal, const std::string& texture, float size, kke::RigidWorld::BodyId body);
     bool gunTool() const { return m_tool == kPistol || m_tool == kRifle || m_tool == kFifty; }
@@ -159,7 +164,8 @@ private:
     std::unique_ptr<kke::Projectiles> m_shots;
     std::unique_ptr<kke::ParticleEffects> m_fx;
     std::unique_ptr<kke::ParticleLibrary> m_fxLib;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh;
+    // m_solid: the pieces still held (a street, standing walls); m_loose: the moving ones; m_rest: loose ones at rest (ScriptBreakables::meshLists).
+    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_loose, m_rest, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh;
     std::unique_ptr<kke::SphereImpostorRenderer> m_glowBalls; // bullets' heads, fuse and C4 lights, the throw's arc
     std::vector<uint32_t> m_objects;                          // every breakable in the scene
 
@@ -332,6 +338,11 @@ private:
     float m_grenadePower = 1.0f;     // x
     float m_breachSize = 1.2f;       // m, the C4 hole's width (1.35x as tall)
     float m_crumbleSpeed = 7.0f;     // m/s: loose pieces hitting faster break up (0 = never)
+    // Loose single pieces kept at most (RigidBreakables::maxDebris; past it the
+    // oldest at rest go). The jackhammer street keeps fewer: each blow crumbles
+    // a lump into a dozen bits, and on soucouyant's 132b run up to 600 lay
+    // awake in the holes under the chisel (task 132c).
+    float m_debrisKept = 600.0f, m_streetDebrisKept = float(kke_destruct::kStreetDebris);
     float m_toughness = 1.0f;        // x how much wear a piece takes before it crumbles
     bool m_steelFrame = true;        // the crane's building: a steel frame (else concrete)
     int m_scene = kWalls;
@@ -346,6 +357,17 @@ private:
     float m_cooldown = 0.0f;
     size_t m_hits = 0;
     double m_ms = 0.0;
+    // rebuildMeshes this frame (KKE_DESTRUCT_PROFILE): the pieces' triangles, sending them to the GPU, how many vertices.
+    double m_piecesMs = 0.0, m_uploadMs = 0.0;
+    size_t m_pieceVertices = 0;
+    uint32_t m_soundSeed = 1;            // playEvent: which of an event's recordings
+    unsigned m_listsSent = 0;            // ScriptBreakables::meshLists bits sent this frame
+    // KKE_DESTRUCT_PROFILE: sums over the frames since the last line (averages, not one frame's luck).
+    struct ProfileSums {
+        double physics = 0.0, breakables = 0.0, meshes = 0.0, pieces = 0.0, upload = 0.0, demo = 0.0, worst = 0.0;
+        int frames = 0, heldSent = 0, looseSent = 0, restSent = 0;
+    } m_prof;
+    std::vector<uint32_t> m_soupIndices; // 0, 1, 2, ...: the pieces' lists are triangle soups
     kke::Rng m_rng{ 7u };
 };
 
