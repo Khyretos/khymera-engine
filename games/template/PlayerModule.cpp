@@ -205,15 +205,11 @@ glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosi
 glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
 
 namespace {
-// The grip hold() gives a model: at `grip` of its height (0 bottom .. 1 top), where the handle is at
+// The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
 // that height, from the model's own vertices (kke/ModelShape.h): a torch's box middle can be off its
-// stick (task 133h, a flame beside the torch).
-glm::mat4 gripOf(const kke::ModelData& d, float grip) {
-    const float g = std::clamp(grip, 0.0f, 1.0f);
-    const glm::vec3 handle = kke::modelCentreAt(d, std::max(0.0f, g - 0.05f), std::min(1.0f, g + 0.05f));
-    const float y = d.boundsMin.y + g * (d.boundsMax.y - d.boundsMin.y);
-    return glm::translate(glm::mat4(1.0f), glm::vec3(handle.x, y, handle.z));
-}
+// stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
+// its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
+glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldShape(d, grip).grip; }
 } // namespace
 
 bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low,
@@ -228,9 +224,15 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     if (!d) return false;
     // The hand closes round the handle (gripOf), and the top (a torch's flame) is the middle of its
     // head, both from the model's own vertices (task 133h).
-    const glm::vec3 head = kke::modelCentreAt(*d, 0.9f, 1.0f);
-    m_heldTop = glm::vec3(head.x, d->boundsMax.y, head.z);
-    m_mannequin->hold(model, gripOf(*d, grip), radius, 0.45f, from, low, fromFrame);
+    const kke::HeldShape shape = kke::modelHeldShape(*d, grip);
+    m_heldTop = shape.top;
+    if (shape.turned && model != m_loggedTurn) {
+        m_loggedTurn = model;
+        kke::log::get("Player")->info("player.hold: model {} lies on its side in its file (long side {:.2f} m along {:.0f}, {:.0f}, {:.0f}); "
+                                      "held by its long side, the wide end up",
+                                      model, shape.length, shape.up.x, shape.up.y, shape.up.z);
+    }
+    m_mannequin->hold(model, shape.grip, radius, 0.45f, from, low, fromFrame);
     return true;
 }
 

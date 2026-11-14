@@ -38,4 +38,5 @@ mist +1.02 ms and the 133f cluster default +0.3 ms).
 Merged at 2cc39205: the darkness goal is met and the wall torch flames sit
 on the torch heads. GPU 3.02 ms in the dungeon (the mist accounts for the
 rise over round 2). Still open: the held torch's flame leaves a puff trail
-while running, and TorchStick_01 shows nothing in the hand.
+while running, and TorchStick_01 shows nothing in the hand. Both are
+task 133j: [effects/carried-flames-follow-their-torch](../effects/carried-flames-follow-their-torch.md).

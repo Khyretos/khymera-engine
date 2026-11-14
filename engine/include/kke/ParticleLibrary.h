@@ -94,6 +94,10 @@ public:
         float spread = 30.0f;    // degrees around the spot's normal (180: every way)
         bool up = false;         // spray around world up, not the normal
         float inherit = 0.0f;    // x the spot's velocity
+        // Task 133j: 0..1, how much of each move() of a start()ed emitter its living particles take
+        // with them (1: they ride along, as a flame on a carried torch; 0: they stay where they were
+        // born and a moving emitter leaves a trail of them). CPU layers only.
+        float follow = 0.0f;
         float jitter = 0.0f;     // born up to this far from the spot (m)
         glm::vec3 box{0.0f};     // or anywhere in this box around it (half sizes, m): rain, snow
         std::vector<glm::vec3> colors{ glm::vec3(0.8f) }; // one picked at random
@@ -160,7 +164,8 @@ private:
         std::vector<bool> burst;           // per layer: burst fired
     };
     // `ribbon`: the stream id its particles join into (0: none).
-    void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0);
+    // `carrier`: the emitter whose move()s carry the layer's particles (0: none; Layer::follow).
+    void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0, uint32_t carrier = 0);
     float random01();
     float pick(const Range& r) { return r.min + (r.max - r.min) * random01(); }
 

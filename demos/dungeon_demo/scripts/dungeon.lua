@@ -18,6 +18,11 @@
 --   HELD_TORCH=<piece>  carry another POLYGON_Dungeon piece as the torch (default: the wall torches' own)
 --   MIST=0           no mist in the hall (to weigh what it costs)
 --   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
+--   CAM=<shot>       the camera follows one close shot all the time, with the tour too (task 133j):
+--                    feet, hand (the held torch), side (him from the side at 3.5 m: a run's flame),
+--                    gem, walltorch, walltorch_side, props
+--   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
+--                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
 
 local opt = kke.option or function() return nil end
 mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
@@ -621,9 +626,84 @@ if opt("tour") == "1" then
   tour.steps = steps
 end
 
+-- ------------------------------------------------------------------ close shots (CAM, CLOSE)
+-- Task 133j: the close-ups of feet, props, gem and torches could only be taken with the free
+-- camera by hand. Each shot here is where the camera stands and what it looks at, worked out every
+-- frame (so feet, hand and side follow him while he walks).
+local function across(facing) return Vec(-facing.z, 0, facing.x) end -- his right
+local firstLamp = nil
+for _, t in ipairs(things) do
+  if t.kind == "lamp" and t.pos.z <= hallMax.z and not firstLamp then firstLamp = t end
+end
+local function lampShot(t, side)
+  if not t then return nil end
+  local out = Vec(t.pos.x - t.flame.x, 0, t.pos.z - t.flame.z) -- from the wall into the room
+  out = out:length() > 0.01 and out:normalized() or Vec(0, 0, 1)
+  local look = t.flame - Vec(0, 0.15, 0)
+  if side then return look + out * 0.35 + across(out) * 1.1 + Vec(0, 0.05, 0), look end
+  return look + out * 1.2 + Vec(0, 0.1, 0), look
+end
+local function spotShot(ch, dist, height)
+  local s = spots[ch] and spots[ch][1]
+  if not s then return nil end
+  local toMid = Vec(-s.pos.x, 0, -s.pos.z)
+  toMid = toMid:length() > 0.01 and toMid:normalized() or Vec(0, 0, 1)
+  return s.pos + toMid * dist + Vec(0, height, 0), s.pos + Vec(0, height * 0.5, 0)
+end
+local SHOTS = {
+  feet = function(pos, facing) return pos + across(facing) * 1.4 + facing * 0.2 + Vec(0, 0.12, 0), pos + Vec(0, 0.08, 0) end,
+  hand = function(pos, facing)
+    local top = player.held() or (pos + Vec(0, 1.5, 0))
+    return top + across(facing) * 0.75 + facing * 0.55 + Vec(0, 0.05, 0), top - Vec(0, 0.22, 0)
+  end,
+  side = function(pos, facing) return pos + across(facing) * 3.5 + Vec(0, 1.3, 0), pos + Vec(0, 1.1, 0) end,
+  gem = function() return spotShot("G", 2.0, 0.9) end,
+  walltorch = function() return lampShot(firstLamp, false) end,
+  walltorch_side = function() return lampShot(firstLamp, true) end,
+  props = function() return spotShot("B", 1.5, 0.35) end,
+}
+local CLOSE_ORDER = { "feet", "props", "gem", "walltorch", "walltorch_side", "hand" }
+local CLOSE_SECONDS = 3
+local camShot = opt("cam")
+if camShot and not SHOTS[camShot] then
+  kke.log("dungeon: CAM=" .. camShot .. " is not a close shot (feet, hand, side, gem, walltorch, walltorch_side, props)")
+  camShot = nil
+end
+local closeRun = opt("close") == "1" and { frame = 0, i = 0 } or nil
+local function closeShot(pos, facing)
+  local name = camShot
+  if closeRun then
+    closeRun.frame = closeRun.frame + 1
+    -- The first second settles (bounce light, mist); then a shot every CLOSE_SECONDS.
+    local f0 = 60
+    local i = closeRun.frame > f0 and math.floor((closeRun.frame - f0 - 1) / (CLOSE_SECONDS * 60)) + 1 or 0
+    if i ~= closeRun.i then
+      closeRun.i = i
+      if CLOSE_ORDER[i] then
+        local from = f0 + (i - 1) * CLOSE_SECONDS * 60 + 1
+        kke.log(string.format("dungeon: close shot %s: script frames %d-%d, still at %d", CLOSE_ORDER[i], from,
+          from + CLOSE_SECONDS * 60 - 1, from + CLOSE_SECONDS * 60 - 30))
+      elseif i > #CLOSE_ORDER then
+        kke.log("dungeon: close shots done")
+      end
+    end
+    name = CLOSE_ORDER[i]
+  end
+  if not name then
+    if closeRun and closeRun.held then camera.release(0) closeRun.held = false end
+    return
+  end
+  local eye, look = SHOTS[name](pos, facing)
+  if eye then
+    camera.hold(eye, look, { fov = 50, blend = 0 })
+    if closeRun then closeRun.held = true end
+  end
+end
+
 -- ------------------------------------------------------------------ every frame
 local nearestThing = nil
 local nextShadowPick = 0
+local reported = false
 
 local function prompts()
   local list = {}
@@ -661,7 +741,7 @@ hook.Add("Init", "dungeon.start", function()
   store.add("dungeon.visits", 1)
   -- AT=hall: start in the hall, the torch in hand and every light lit, looking north: one fixed
   -- view to weigh costs against each other (task 133h); not with the tour.
-  if opt("at") == "hall" and not tour then
+  if (opt("at") == "hall" or closeRun) and not tour then
     local mid = (hallMin + hallMax) * 0.5
     player.teleport(Vec(mid.x, 0.1, hallMax.z - C * 0.5))
     takeTorch()
@@ -768,6 +848,19 @@ hook.Add("Think", "dungeon.frame", function(dt)
     -- The flame on the held torch, or (no animated body to hold it) at shoulder height beside you.
     local top = player.held() or (pos + Vec(0, 1.7, 0) + facing * 0.3)
     if torch.out then torch.pos = top + Vec(0, 0.08, 0) end
+    -- Task 133j: say once where the flame ended up (TorchStick_01 showed nothing in the hand).
+    if not torch.said then
+      torch.since = (torch.since or 0) + dt
+      if player.held() then
+        torch.said = true
+        local off = top - pos
+        kke.log(string.format("dungeon: torch in hand: its head %.2f m up, %.2f m in front, %.2f m to the right", off.y,
+          off:dot(facing), off:dot(across(facing))))
+      elseif torch.since > 1.5 then
+        torch.said = true
+        kke.log("dungeon: the torch is not in his hand 1.5 s after taking it (the flame burns at his shoulder)")
+      end
+    end
   end
   local burning = not torch.held or torch.out
   if torch.light then
@@ -800,7 +893,18 @@ hook.Add("Think", "dungeon.frame", function(dt)
   end
 
   -- You part the mist as you walk through it.
-  if settings.get("dungeon.mist") then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
+  if settings.get("dungeon.mist") and not mistOff then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
 
+  -- Task 133j: one line that says what is on after 4 s, so a run can show MIST=0 leaves the
+  -- torch's shadow rays on (the PC measured no-mist 2.52 ms against no-rays 2.49).
+  if not reported and now - started >= 4 then
+    reported = true
+    local i = rays.info()
+    kke.log(string.format("dungeon: at 4 s: mist %s, shadow rays %s, torch shadows %s, ray pass %.2f ms%s",
+      (settings.get("dungeon.mist") and not mistOff) and "on" or "off", tostring(rays.shadows()), mode, i.ms or 0,
+      (i.ms or 0) > 0 and "" or " (KKE_SHADOW_RAY_TIMING=1 times it)"))
+  end
+
+  closeShot(pos, facing)
   prompts()
 end)

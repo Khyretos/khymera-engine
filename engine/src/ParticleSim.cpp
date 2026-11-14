@@ -117,6 +117,17 @@ void ParticleSim::sparks(const glm::vec3& position, const glm::vec3& normal, int
     }
 }
 
+void ParticleSim::carry(uint32_t carrier, const glm::vec3& delta) {
+    if (carrier == 0 || delta == glm::vec3(0.0f)) return;
+    for (Particle& p : m_particles) {
+        if (p.carrier != carrier || p.follow <= 0.0f) continue;
+        const glm::vec3 d = delta * p.follow;
+        p.position += d;
+        p.origin += d;
+        for (uint8_t k = 0; k < p.trailCount; ++k) p.trailPoints[k] += d;
+    }
+}
+
 void ParticleSim::update(float dt, const glm::vec3& wind) {
     m_deaths.clear();
     if (dt <= 0.0f) return;

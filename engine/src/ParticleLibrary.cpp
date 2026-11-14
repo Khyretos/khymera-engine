@@ -39,7 +39,7 @@ campfire:
 torch:
   description: "A flame on a stick (move() it along with the torch)"
   layers:
-    - { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, jitter: 0.03, inherit: 0.6,
+    - { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, jitter: 0.03, follow: 0.9,
         colors: [[6, 2.8, 0.8]], colorEnd: [1.5, 0.2, 0.03], radius: [0.06, 0.1], growth: -0.05,
         life: [0.3, 0.5], drag: 3, rise: 1.5 }
 explosion:
@@ -270,6 +270,11 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
     l.spread = number(j, "spread", l.spread);
     l.up = j.value("up", false);
     l.inherit = number(j, "inherit", 0.0f);
+    l.follow = number(j, "follow", 0.0f);
+    if (l.follow < 0.0f || l.follow > 1.0f) {
+        error = "follow must be 0 to 1 (how much of the emitter's moves its particles take)";
+        return false;
+    }
     l.jitter = number(j, "jitter", 0.0f);
     if (j.contains("box") && !vec3Of(j["box"], l.box)) {
         error = "box must be [x, y, z]";
@@ -529,8 +534,13 @@ ParticleLibrary::EmitterId ParticleLibrary::start(const std::string& name, const
 }
 
 void ParticleLibrary::move(EmitterId id, const Spot& spot) {
-    for (Emitter& e : m_emitters)
-        if (e.id == id) e.spot = spot;
+    for (Emitter& e : m_emitters) {
+        if (e.id != id) continue;
+        // Task 133j: the layers that follow take their living particles along.
+        if (std::any_of(e.effect->layers.begin(), e.effect->layers.end(), [](const Layer& l) { return l.follow > 0.0f && !l.gpu; }))
+            m_sim.carry(e.id, spot.position - e.spot.position);
+        e.spot = spot;
+    }
 }
 
 void ParticleLibrary::stop(EmitterId id) {
@@ -546,7 +556,7 @@ float ParticleLibrary::random01() {
     return static_cast<float>(m_rng & 0xffffffu) / static_cast<float>(0x1000000);
 }
 
-void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uint32_t ribbon) {
+void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uint32_t ribbon, uint32_t carrier) {
     const float s = spot.scale;
     const glm::vec3 axis = l.up ? glm::vec3(0.0f, 1.0f, 0.0f)
                                 : (glm::length(spot.normal) > 1e-4f ? glm::normalize(spot.normal) : glm::vec3(0.0f, 1.0f, 0.0f));
@@ -603,6 +613,8 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
         p.trail = l.trail;
         p.trailWidth = l.trailWidth;
         p.ribbon = l.ribbon ? ribbon : 0u;
+        p.carrier = l.follow > 0.0f && !l.gpu ? carrier : 0u;
+        p.follow = p.carrier ? l.follow : 0.0f;
         if (p.kind == ParticleEffects::Kind::Ring && l.flat) p.position.y = std::max(p.position.y, spot.floor + 0.02f);
         if (l.gpu) m_sim.emitGpu(p);
         else m_sim.emit(p);
@@ -621,7 +633,7 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
             if (em.age < l.delay) continue;
             if (l.count > 0.0f && !em.burst[i]) {
                 em.burst[i] = true;
-                emitLayer(l, em.spot, static_cast<int>(std::lround(l.count)));
+                emitLayer(l, em.spot, static_cast<int>(std::lround(l.count)), 0u, em.endsAt < 0.0f ? em.id : 0u);
             }
             if (l.rate <= 0.0f) continue;
             // A stream: as many as are due since the last frame (fractions carried over).
@@ -636,7 +648,8 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
             const int n = static_cast<int>(em.owed[i]);
             if (n > 0) {
                 em.owed[i] -= static_cast<float>(n);
-                emitLayer(l, em.spot, n, static_cast<uint32_t>(em.id) * 64u + static_cast<uint32_t>(i) + 1u); // one ribbon per emitter and layer
+                emitLayer(l, em.spot, n, static_cast<uint32_t>(em.id) * 64u + static_cast<uint32_t>(i) + 1u, // one ribbon per emitter and layer
+                          em.endsAt < 0.0f ? em.id : 0u);
             }
         }
     }

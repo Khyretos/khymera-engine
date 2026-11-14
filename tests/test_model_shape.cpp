@@ -78,3 +78,36 @@ TEST(ModelShape, NoUpwardFacesGivesTheBoxTop) {
     d.boundsMax = glm::vec3(1.0f, 0.5f, 1.0f);
     EXPECT_FLOAT_EQ(kke::modelWalkTop(d), 0.5f);
 }
+
+// Task 133j: TorchStick_01 showed nothing in the hand. A piece that lies on its side in its file is
+// held by its long side, the wide end (the head) up; an upright one is held as before.
+TEST(ModelShape, ALyingTorchIsHeldByItsLongSideHeadUp) {
+    // A stick 0.8 m long along -z, 4 cm thick, its head (a 12 cm block) at z = -0.8.
+    const kke::ModelData d = model({ { { -0.02f, 0.0f, -0.7f }, { 0.02f, 0.04f, 0.0f } }, { { -0.06f, -0.04f, -0.8f }, { 0.06f, 0.08f, -0.68f } } });
+    const kke::HeldShape s = kke::modelHeldShape(d, 0.3f);
+    ASSERT_TRUE(s.turned);
+    EXPECT_NEAR(s.up.z, -1.0f, 1e-5f); // handle -> head
+    EXPECT_NEAR(s.length, 0.8f, 1e-4f);
+    // The grip's y runs along the stick, 0.3 of the way from the handle's end (z = 0) to the head.
+    const glm::vec3 gripY = glm::normalize(glm::vec3(s.grip[1]));
+    EXPECT_NEAR(gripY.z, -1.0f, 1e-4f);
+    EXPECT_NEAR(s.grip[3].z, -0.24f, 1e-3f);
+    EXPECT_NEAR(s.grip[3].x, 0.0f, 1e-3f);
+    EXPECT_NEAR(s.grip[3].y, 0.02f, 1e-3f); // no vertex at the grip here: the turned box's middle
+    // The flame's place: the head's far end, on its middle.
+    EXPECT_NEAR(s.top.z, -0.8f, 1e-4f);
+    EXPECT_NEAR(s.top.x, 0.0f, 1e-3f);
+    EXPECT_NEAR(s.top.y, 0.02f, 1e-3f);
+}
+
+TEST(ModelShape, AnUprightTorchIsHeldAsItStands) {
+    // The wall torch of the test above: taller than it is deep, so it stays as it is.
+    const kke::ModelData d = model({ { { 0.27f, 0.0f, -0.03f }, { 0.33f, 0.6f, 0.03f } }, { { 0.0f, 0.1f, -0.02f }, { 0.3f, 0.14f, 0.02f } } });
+    const kke::HeldShape s = kke::modelHeldShape(d, 0.3f);
+    EXPECT_FALSE(s.turned);
+    EXPECT_NEAR(s.up.y, 1.0f, 1e-6f);
+    EXPECT_NEAR(s.grip[3].y, 0.18f, 1e-4f);
+    EXPECT_NEAR(s.grip[1].y, 1.0f, 1e-6f);
+    EXPECT_NEAR(s.top.x, 0.30f, 1e-4f);
+    EXPECT_NEAR(s.top.y, 0.6f, 1e-4f);
+}
