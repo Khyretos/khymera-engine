@@ -98,10 +98,19 @@ How the packs come over as Unity shows them:
   draws `SKM_<Animal>_Rig.fbx`; the clips come from
   `SKM_<Animal>_Animations.fbx` beside it, whose own mesh can differ (the
   elephant's has other UVs: the prefab's texture turned whole faces black).
-  The meadow draws the prefab's mesh with the clip file's clips, bone by
-  bone by name, when every bone the skin hangs on is in the clip file at
-  the same place (`kke_unity::clipsFitMesh`); else the clip file's own mesh.
-  The log says which.
+  The meadow draws the prefab's mesh with the clip file's clips when every
+  bone the skin hangs on is in the clip file (`kke_unity::clipsFitMesh`);
+  else the clip file's own mesh. How the clips play on it
+  (`kke_unity::chooseClipBinding`, tasks 137d and 137e) is tried on 8
+  frames of every clip, in this order, keeping the first that neither
+  tears (an edge past x1.6 and 1.25 times what the clip file's own mesh
+  does) nor drifts (off the bones the clip file's own mesh hangs on):
+  Unity's way (each channel the clip keys, the rest the prefab's), the
+  clip file's binds (when both meshes sit together at bind), turns only
+  (the clip turns the bones, the prefab keeps its bone lengths below the
+  hips), bone by bone. The log line ends with every way's numbers.
+  Among colour variants of one model (Horse_Black, Horse_Brown,
+  Horse_Grey), a dark one is picked last.
 - **A material per material**: a prefab part with two materials (a tree's
   bark and leaves) gets no one texture for both; each material finds its
   own `.mat` as Unity does. A prefab variant (Elephant_Female) dresses its
@@ -122,6 +131,7 @@ fills in one animal a frame.
 | `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
 | `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name: one that starts the name wins, so `deer` is the Deer, not the Reindeer), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
 | `KKE_UNITY_CLOSE=1` | a followed animal is framed at its head, close up, from outside the animal as it is posed (pictures; CloseUp.h; the log says which head bone and how far) |
+| `KKE_UNITY_CLIP=death` | the picked animal plays the first of its clips whose name holds that, any case (task 137e) |
 | `KKE_UNITY_ALONE=1` | with `KKE_UNITY_ANIMAL`, only the named animals come to the meadow, so pictures frame them and not a neighbour (task 137d) |
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |

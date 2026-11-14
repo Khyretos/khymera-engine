@@ -247,7 +247,14 @@ std::string textureFor(const StorePack& pack, const std::string& modelRelative, 
         for (const auto& look : m->second) {
             if (!look.second.count("*")) continue;
             const std::string name = lower(look.first);
-            auto rank = [&](const std::string& n) { return n == stem ? 0 : contains(n, "default") ? 1 : 2; };
+            // Among colour variants none of which is named like the model, a
+            // dark one last (task 137e: the meadow's horse wore Horse_Black,
+            // the first of Black, Brown and Grey by name, and read as a shadow).
+            auto rank = [&](const std::string& n) {
+                if (n == stem) return 0;
+                if (contains(n, "default")) return 1;
+                return contains(n, "black") || contains(n, "dark") ? 3 : 2;
+            };
             if (!pick || rank(name) < rank(lower(pick->first))) pick = &look;
         }
         if (pick)
@@ -561,7 +568,7 @@ Trs toTrs(const glm::mat4& m) {
 glm::mat4 fromTrs(const Trs& v) { return glm::scale(glm::translate(glm::mat4(1.0f), v.t) * glm::mat4_cast(v.r), v.s); }
 } // namespace
 
-size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips) {
+size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bool turnsOnly) {
     std::map<std::string, size_t> clipBone;
     for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
     const size_t n = rig.bones.size();
@@ -575,6 +582,20 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips) {
         from[b] = static_cast<int>(it->second);
         const int rp = rig.bones[b].parent, cp = clips.bones[it->second].parent;
         sameParent[b] = (rp < 0 && cp < 0) || (rp >= 0 && cp >= 0 && rig.bones[static_cast<size_t>(rp)].name == clips.bones[static_cast<size_t>(cp)].name);
+    }
+    // Turns only: the bones that still take the clip's place, from the top
+    // down to the hips (the first bone where the skeleton branches), so a
+    // death clip still lays the animal down and a walk still bobs it.
+    std::vector<bool> keepsPlace(n, !turnsOnly);
+    if (turnsOnly) {
+        std::vector<int> children(n, 0);
+        for (size_t b = 0; b < n; ++b)
+            if (const int p = rig.bones[b].parent; p >= 0 && static_cast<size_t>(p) < n) ++children[static_cast<size_t>(p)];
+        for (size_t b = 0; b < n; ++b) {
+            const int p = rig.bones[b].parent;
+            // A root, or the one child of a bone that keeps its place and doesn't branch.
+            keepsPlace[b] = p < 0 || (static_cast<size_t>(p) < b && keepsPlace[static_cast<size_t>(p)] && children[static_cast<size_t>(p)] == 1);
+        }
     }
     const float eps = 1e-4f * std::max(1.0f, glm::length(rig.boundsMax - rig.boundsMin));
     for (const kke::ModelAnimation& a : clips.animations) {
@@ -617,14 +638,20 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips) {
                     // Unity: each keyed channel from the clip, the rest the prefab's.
                     const Trs& v = trs[f][static_cast<size_t>(from[b])];
                     Trs mix = rigRest[b];
-                    if (keyed[b][0]) mix.t = v.t;
+                    if (keyed[b][0] && keepsPlace[b]) mix.t = v.t;
                     if (keyed[b][1]) mix.r = v.r;
-                    if (keyed[b][2]) mix.s = v.s;
+                    if (keyed[b][2] && keepsPlace[b]) mix.s = v.s;
                     local = fromTrs(mix);
                 } else if (from[b] >= 0) {
                     // Another parent in the clip file (a helper between two
                     // bones): where the bone is in the clip is what counts.
                     local = p >= 0 ? glm::inverse(parentWorld) * clipWorld[static_cast<size_t>(from[b])] : clipWorld[static_cast<size_t>(from[b])];
+                    if (!keepsPlace[b]) {
+                        Trs turn = toTrs(local);
+                        turn.t = rigRest[b].t;
+                        turn.s = rigRest[b].s;
+                        local = fromTrs(turn);
+                    }
                 }
                 out.frames[f][b] = local;
                 rigWorld[b] = parentWorld * local;
@@ -727,12 +754,13 @@ std::map<std::string, glm::vec3> boneMiddles(const kke::ModelData& m) {
 }
 } // namespace
 
-float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b) {
+float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b, size_t* shared) {
     const std::map<std::string, glm::vec3> ma = boneMiddles(a), mb = boneMiddles(b);
     std::vector<float> apart;
     for (const auto& [name, p] : ma)
         if (const auto it = mb.find(name); it != mb.end()) apart.push_back(glm::length(p - it->second));
-    if (apart.empty()) return std::numeric_limits<float>::max();
+    if (shared) *shared = apart.size();
+    if (apart.empty()) return -1.0f;
     std::nth_element(apart.begin(), apart.begin() + static_cast<std::ptrdiff_t>(apart.size() / 2), apart.end());
     const float size = std::max(1e-4f, glm::length(a.boundsMax - a.boundsMin));
     return apart[apart.size() / 2] / size;
@@ -802,34 +830,119 @@ void adoptClipBinds(kke::ModelData& rig, const kke::ModelData& clips) {
         if (known[b]) rig.bones[b].inverseBind = rig.bones[b].inverseBind * change[b];
 }
 
+const char* clipWayName(ClipWay way) {
+    switch (way) {
+    case ClipWay::LikeUnity: return "Unity's way";
+    case ClipWay::ClipBinds: return "the clip file's binds";
+    case ClipWay::Turns: return "turns only";
+    case ClipWay::ByBoneName: return "bone by bone";
+    }
+    return "?";
+}
+
+void prepareClipWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips) {
+    if (way == ClipWay::ClipBinds) adoptClipBinds(rig, clips);
+}
+
+size_t appendClipsTheWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips) {
+    switch (way) {
+    case ClipWay::LikeUnity: return appendClipsLikeUnity(rig, clips);
+    case ClipWay::Turns: return appendClipsLikeUnity(rig, clips, true);
+    case ClipWay::ClipBinds:
+    case ClipWay::ByBoneName: return kke::appendClipsByBoneName(rig, clips);
+    }
+    return 0;
+}
+
+std::string ClipBinding::summary() const {
+    std::string out;
+    char buf[160];
+    for (const ClipWay w : { ClipWay::LikeUnity, ClipWay::ClipBinds, ClipWay::Turns, ClipWay::ByBoneName }) {
+        const size_t i = static_cast<size_t>(w);
+        if (stretch[i] < 0.0f) {
+            if (w == ClipWay::ClipBinds)
+                out += std::string(out.empty() ? "" : ", ") + clipWayName(w) +
+                       (sharedBones == 0 ? " not tried (its mesh has no skin on the prefab's bones)" : " not tried (its mesh sits elsewhere)");
+            continue;
+        }
+        const bool tears = stretch[i] > tearLimit, drifts = drift[i] > kClipDriftLimit;
+        std::snprintf(buf, sizeof buf, "%s x%.2f", clipWayName(w), static_cast<double>(stretch[i]));
+        out += std::string(out.empty() ? "" : ", ") + buf;
+        if (drift[i] >= 0.0f) {
+            std::snprintf(buf, sizeof buf, " %.0f%% off", static_cast<double>(drift[i] * 100.0f));
+            out += buf;
+        }
+        if (tears || drifts) out += tears ? " (tears)" : " (drifts)";
+    }
+    std::snprintf(buf, sizeof buf, "; tear limit x%.2f", static_cast<double>(tearLimit));
+    out += buf;
+    out += std::string(": ") + clipWayName(way) + (passes ? "" : ", none passes");
+    return out;
+}
+
 ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& clips) {
     ClipBinding out;
-    kke::ModelData unity;
-    unity.bones = rig.bones;
-    unity.meshes = rig.meshes;
-    unity.boundsMin = rig.boundsMin;
-    unity.boundsMax = rig.boundsMax;
-    appendClipsLikeUnity(unity, clips);
-    const auto frames = sampleFrames(unity, 8);
-    for (const auto& [c, f] : frames) out.unityStretch = std::max(out.unityStretch, playedStretch(unity, c, f));
-    out.geometryApart = bindGeometryApart(rig, clips);
-    out.sharesGeometry = out.geometryApart < 0.03f;
-    if (out.sharesGeometry) {
-        kke::ModelData own;
-        own.bones = rig.bones;
-        own.meshes = rig.meshes;
-        own.boundsMin = rig.boundsMin;
-        own.boundsMax = rig.boundsMax;
-        adoptClipBinds(own, clips);
-        kke::appendClipsByBoneName(own, clips);
-        for (const auto& [c, f] : frames) out.clipBindStretch = std::max(out.clipBindStretch, playedStretch(own, c, f));
-        // The clip file's own binds when Unity's way tears and theirs
-        // clearly doesn't (the zebra's neck, the cat's spine: their files
-        // bind other skeletons, and the clips were made for the clip
-        // file's). Unity's way stays the rule: the elephant's clip file
-        // binds its ear worse than its prefab does.
-        out.useClipBinds = out.unityStretch > 1.6f && out.unityStretch > 1.25f * out.clipBindStretch;
+    const auto frames = sampleFrames(clips, 8);
+    // What the pack itself does: the clip file's own mesh with its clips
+    // (x1 when it has no skin to stretch).
+    for (const auto& [c, f] : frames) out.reference = std::max(out.reference, playedStretch(clips, c, f));
+    out.tearLimit = std::max(kClipTearFloor, kClipTearRatio * out.reference);
+    out.geometryApart = bindGeometryApart(rig, clips, &out.sharedBones);
+    out.sharesGeometry = out.sharedBones > 0 && out.geometryApart < 0.03f;
+    struct Tried {
+        ClipWay way;
+        float stretch, drift;
+    };
+    std::vector<Tried> tried;
+    auto attempt = [&](ClipWay way) {
+        kke::ModelData m;
+        m.bones = rig.bones;
+        m.meshes = rig.meshes;
+        m.boundsMin = rig.boundsMin;
+        m.boundsMax = rig.boundsMax;
+        prepareClipWay(way, m, clips);
+        appendClipsTheWay(way, m, clips);
+        float stretch = 1.0f, drift = out.sharesGeometry ? 0.0f : -1.0f;
+        if (m.animations.size() == clips.animations.size())
+            for (const auto& [c, f] : frames) {
+                stretch = std::max(stretch, playedStretch(m, c, f));
+                if (out.sharesGeometry) drift = std::max(drift, playedApart(m, clips, c, f));
+            }
+        const size_t i = static_cast<size_t>(way);
+        out.stretch[i] = stretch;
+        out.drift[i] = drift;
+        tried.push_back({ way, stretch, drift });
+        return stretch <= out.tearLimit && drift <= kClipDriftLimit;
+    };
+    // Unity's way stays the rule where it holds (the elephant's clip file
+    // binds its ear worse than its prefab does); the clip file's binds next
+    // (the tucan, the wolf, the chimpanzee: their clip files' meshes sit
+    // where the prefab's do); then turns only, then bone by bone (the zebra,
+    // the horse, the flamingo, the cat: their clip files' meshes can't lend
+    // binds, task 137e).
+    if (attempt(ClipWay::LikeUnity)) return out;
+    if (out.sharesGeometry && attempt(ClipWay::ClipBinds)) {
+        out.way = ClipWay::ClipBinds;
+        return out;
     }
+    if (attempt(ClipWay::Turns)) {
+        out.way = ClipWay::Turns;
+        return out;
+    }
+    if (attempt(ClipWay::ByBoneName)) {
+        out.way = ClipWay::ByBoneName;
+        return out;
+    }
+    // None holds: the least tearing (any way that doesn't tear counts the
+    // same), then the least drift; the first tried wins a tie.
+    auto tearing = [&](const Tried& t) { return std::max(0.0f, t.stretch / out.tearLimit - 1.0f); };
+    const Tried* best = &tried.front();
+    for (const Tried& t : tried) {
+        const float a = tearing(t), b = tearing(*best);
+        if (a < b - 1e-3f || (std::abs(a - b) <= 1e-3f && t.drift < best->drift - 1e-4f)) best = &t;
+    }
+    out.way = best->way;
+    out.passes = false;
     return out;
 }
 
