@@ -84,8 +84,8 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
     // Every vertex as drawn; the head's own box on the side.
     std::vector<glm::vec3> points;
     glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-    glm::vec3 headLo = lo, headHi = hi;
-    bool anyHead = false;
+    glm::vec3 headLo = lo, headHi = hi, skullLo = lo, skullHi = hi;
+    int headCount = 0, skullCount = 0;
     for (const kke::ModelMesh& mesh : model.meshes)
         for (const kke::ModelVertex& v : mesh.vertices) {
             glm::vec3 p = v.position;
@@ -109,7 +109,12 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
             if (strongest >= 0 && inHead[static_cast<size_t>(strongest)]) {
                 headLo = glm::min(headLo, p);
                 headHi = glm::max(headHi, p);
-                anyHead = true;
+                ++headCount;
+                if (strongest == h.bone) {
+                    skullLo = glm::min(skullLo, p);
+                    skullHi = glm::max(skullHi, p);
+                    ++skullCount;
+                }
             }
         }
     if (points.empty()) return h;
@@ -117,7 +122,12 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
     h.bodyMin = lo;
     h.bodyMax = hi;
     const float body = glm::length(hi - lo);
-    if (anyHead) {
+    if (skullCount >= kMinSkullVertices) {
+        // The skull itself: an elephant's ears and trunk hang on bones under
+        // the head and made its "head" 5.7 m across on a 6.3 m animal (137c r2).
+        h.centre = 0.5f * (skullLo + skullHi);
+        h.size = glm::length(skullHi - skullLo);
+    } else if (headCount > 0) {
         h.centre = 0.5f * (headLo + headHi);
         h.size = glm::length(headHi - headLo);
     } else if (h.bone >= 0) {
@@ -142,7 +152,9 @@ HeadFrame findHead(const kke::ModelData& model, const std::vector<glm::mat4>& wo
         h.centre = n > 0.0f ? sum / n : 0.5f * (lo + hi);
         h.size = 0.25f * body;
     }
-    h.size = std::max(h.size, kMinHeadSize);
+    // Never most of the animal: a close-up, not the whole beast from afar.
+    const float longest = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+    h.size = std::max(std::min(h.size, kMaxHeadShare * longest), kMinHeadSize);
     if (h.bone >= 0) h.inBone = glm::vec3(glm::inverse(pose[static_cast<size_t>(h.bone)]) * glm::vec4(h.centre, 1.0f));
     return h;
 }
@@ -152,8 +164,8 @@ float closeUpDistance(const HeadFrame& head, const glm::vec3& back) {
     const glm::vec3 dir = glm::length(back) > 1e-6f ? glm::normalize(back) : glm::vec3(0.0f, 0.0f, 1.0f);
     // Out of the animal: where the line leaves its box, plus a margin.
     const float outside = exitDistance(head.bodyMin, head.bodyMax, head.centre, dir) + 0.15f * head.size + 0.05f;
-    // The head framed with room round it (a 60 degree view shows about the distance across).
-    const float framed = 1.4f * head.size;
+    // The head framed with room round it (the 45 degree view is 0.83 times the distance high).
+    const float framed = kFraming * head.size;
     return std::max(outside, framed);
 }
 

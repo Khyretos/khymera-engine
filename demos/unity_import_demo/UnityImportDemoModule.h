@@ -196,6 +196,8 @@ private:
     // it has nothing drawn to frame.
     bool closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit);
     bool m_closeUp = false;        // the camera follows the head, not the middle
+    float m_closeMinDistance = 0.5f; // the orbit camera's own closest, given back after a close-up
+    void leaveCloseUp();
     int m_closeBone = -1;          // the head bone, -1: the head's place in model space
     glm::vec3 m_closeInBone{0.0f}; // the head's middle in that bone's space
     glm::vec3 m_closeCentre{0.0f}; // ... in model space

@@ -1446,7 +1446,7 @@ void UnityImportDemoModule::keepCameraOutOfScenery() {
     // The player's zoom is what they asked for; this only shortens it.
     if (m_wantedDistance < 0.0f || std::abs(orbit->distance() - m_shownDistance) > 1e-3f) m_wantedDistance = orbit->distance();
     float d = m_wantedDistance;
-    if (m_area == Area::Wildlife) d = std::max(0.8f, clearDistance(orbit->target(), orbit->pitch(), orbit->yaw(), m_wantedDistance));
+    if (m_area == Area::Wildlife) d = std::max(std::min(0.8f, m_wantedDistance), clearDistance(orbit->target(), orbit->pitch(), orbit->yaw(), m_wantedDistance));
     if (std::abs(d - orbit->distance()) > 1e-3f) orbit->setView(orbit->target(), d, orbit->pitch(), orbit->yaw());
     m_shownDistance = orbit->distance();
 }
@@ -1585,7 +1585,7 @@ void UnityImportDemoModule::focusAnimal() {
         const float front = b.yaw + 3.14159265f + 0.6f;
         // KKE_UNITY_CLOSE=1 (pictures): its head, close up, from outside the animal
         // (task 137c: from the rest bounds the camera ended up under or inside it).
-        m_closeUp = false;
+        leaveCloseUp();
         if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
         const float want = std::max(2.5f, 1.8f * size);
@@ -1611,6 +1611,12 @@ void UnityImportDemoModule::focusAnimal() {
 glm::mat4 UnityImportDemoModule::placeOf(const Beast& b) {
     const glm::mat4 t = glm::translate(glm::mat4(1.0f), b.position + glm::vec3(0.0f, b.lift + b.height, 0.0f));
     return glm::rotate(t, b.yaw - b.facing, glm::vec3(0, 1, 0));
+}
+
+void UnityImportDemoModule::leaveCloseUp() {
+    if (!m_closeUp) return;
+    m_closeUp = false;
+    if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) orbit->setDistanceLimits(m_closeMinDistance, orbit->maxDistance());
 }
 
 bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& d, kke::OrbitCameraModule& orbit) {
@@ -1644,6 +1650,9 @@ bool UnityImportDemoModule::closeUpOnHead(const Beast& b, const kke::ModelData& 
         }
         if (clear >= 0.999f) break;
     }
+    // A small animal's head is closer than the orbit camera usually goes.
+    if (!m_closeUp) m_closeMinDistance = orbit.minDistance();
+    orbit.setDistanceLimits(std::min(kCloseMinDistance, m_closeMinDistance), orbit.maxDistance());
     orbit.setView(target, bestDistance, kPitch, bestYaw);
     m_closeUp = true;
     m_closeBone = head.bone;
@@ -1800,6 +1809,7 @@ void UnityImportDemoModule::update(const kke::UpdateContext& ctx) {
         b.position.z = std::clamp(b.position.z, kPlace[2].z - kMeadow, kPlace[2].z + kMeadow);
         m_models->setTransform(b.instance, placeOf(b));
     }
+    if (m_closeUp && !(m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())) leaveCloseUp();
     if (m_area == Area::Wildlife && m_follow && m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
         if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) {
             const Beast& b = m_herd[static_cast<size_t>(m_focus)];
