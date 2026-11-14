@@ -279,6 +279,8 @@ private:
     std::vector<glm::vec4> m_grid;      // xyz = momentum, then velocity; w = mass (particle masses)
     std::vector<float> m_gridHeat;      // Params::thermal: mass x temperature, then temperature
     std::vector<glm::vec3> m_layerImpulse; // per z layer of the box x body: 2 vec3 (linear, angular)
+    std::vector<uint8_t> m_layerBroken;    // per z layer of the box: a grid node there is not sane (task 124b)
+    bool m_particlesUnchecked = true;      // no substep has tested the particles since beginStep() (task 124b)
     std::vector<glm::vec3> m_bodyImpulse;  // per body: 2 vec3, summed over the layers
     glm::ivec3 m_lo{0}, m_hi{-1};       // the nodes this substep touches
 

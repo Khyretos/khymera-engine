@@ -509,3 +509,102 @@ TEST(MpmWater, ABrokenParticleNeverLeavesTheGridOrSpreads) {
     }
 }
 
+namespace {
+// Every particle's position, velocity, volume (and temperature) is a
+// number, and the position is inside the tank.
+::testing::AssertionResult allSane(const kke::MpmWater& w) {
+    const glm::vec3 lo = w.params().boundsMin, hi = w.params().boundsMax;
+    for (size_t i = 0; i < w.size(); ++i) {
+        const glm::vec3 x = w.positions()[i], v = w.velocities()[i];
+        if (!(std::isfinite(x.x) && std::isfinite(x.y) && std::isfinite(x.z)) || !(std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z)) ||
+            !std::isfinite(w.volumes()[i]) || (w.params().thermal && !std::isfinite(w.temperatures()[i])))
+            return ::testing::AssertionFailure() << "particle " << i << " is not a number";
+        if (!(x.x >= lo.x && x.y >= lo.y && x.z >= lo.z && x.x <= hi.x && x.y <= hi.y && x.z <= hi.z))
+            return ::testing::AssertionFailure() << "particle " << i << " left the tank";
+    }
+    return ::testing::AssertionSuccess();
+}
+} // namespace
+
+// Task 124b: the guard tests a block of 64 particles at once. A broken
+// particle first in the water, in the middle and last, on 1 and 4
+// threads (the blocks then start at each task's first particle), is still
+// caught, after every step, and the water on 4 threads is the same.
+TEST(MpmWater, ABrokenParticleInABlockOfSaneOnesIsStillCaught) {
+    const float nan = std::numeric_limits<float>::quiet_NaN(), inf = std::numeric_limits<float>::infinity();
+    for (bool thermal : { false, true }) {
+        auto make = [&] {
+            kke::MpmWater::Params p = tank();
+            p.thermal = thermal;
+            auto w = std::make_unique<kke::MpmWater>(p);
+            w->add(glm::vec3(nan, 0.1f, 0.1f));
+            w->fill(glm::vec3(0.0f), glm::vec3(0.3f, 0.3f, 0.3f));
+            w->add(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.0f, inf, 0.0f));
+            if (thermal) w->add(glm::vec3(0.25f, 0.1f, 0.1f), glm::vec3(0.0f), kke::MpmWater::Spawn{ nan, false });
+            w->fill(glm::vec3(0.3f, 0.0f, 0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
+            w->add(glm::vec3(0.3f, 0.1f, 0.15f), glm::vec3(nan, 0.0f, 0.0f));
+            return w;
+        };
+        auto one = make(), four = make();
+        ASSERT_GT(one->size(), 4u * 512u) << "enough particles for several tasks of several blocks";
+        kke::TaskPool pool1(1), pool4(4);
+        one->setTaskPool(&pool1);
+        four->setTaskPool(&pool4);
+        for (int i = 0; i < 20; ++i) {
+            one->step(1.0f / 60.0f);
+            four->step(1.0f / 60.0f);
+            ASSERT_TRUE(allSane(*one)) << "step " << i << " thermal " << thermal;
+            ASSERT_TRUE(allSane(*four)) << "step " << i << " thermal " << thermal;
+        }
+        EXPECT_TRUE(sameState(*one, *four));
+    }
+}
+
+// Task 124b: later liquid substeps of a step skip the particle test and
+// trust G2P's output. A body the game hands as NaN turns every grid node
+// NaN: G2P then puts the particles to rest, and the NaN-safe wall clamp
+// puts the one its push turned NaN back on the wall, so the water stays a
+// number inside the tank after every step (the body itself is the game's).
+TEST(MpmWater, ANaNBodyNeverTurnsTheWaterNaN) {
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    for (bool thermal : { false, true }) {
+        kke::MpmWater::Params p = tank();
+        p.thermal = thermal;
+        kke::MpmWater w(p);
+        w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
+        kke::MpmWater::Body box;
+        box.halfExtents = glm::vec3(0.06f);
+        box.position = glm::vec3(0.3f, 0.2f, 0.15f);
+        box.mass = 10.0f;
+        w.bodies().push_back(box);
+        for (int i = 0; i < 20; ++i) {
+            w.bodies()[0].position = i % 4 == 1 ? glm::vec3(nan, 0.2f, 0.15f) : box.position;
+            w.bodies()[0].velocity = i % 4 == 3 ? glm::vec3(0.0f, nan, 0.0f) : glm::vec3(0.0f);
+            w.step(1.0f / 60.0f);
+            ASSERT_TRUE(allSane(w)) << "step " << i << " thermal " << thermal;
+        }
+    }
+}
+
+// Task 124b: G2P tests its particles only when a grid node is not sane.
+// Particles the game gives an absurd but finite speed (3e38 m/s: a number,
+// so a NaN test alone lets them in) make nodes that big, so those substeps
+// take the guarded path (the only test that does: sane water never), and
+// nothing turns NaN or leaves the tank at any step's end.
+TEST(MpmWater, AnAbsurdSpeedIsCaughtOnTheGrid) {
+    for (bool thermal : { false, true }) {
+        kke::MpmWater::Params p = tank();
+        p.thermal = thermal;
+        kke::MpmWater w(p);
+        w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
+        for (int i = 0; i < 8; ++i) {
+            const float s = (i & 1) ? 3e38f : -3e38f;
+            w.add(glm::vec3(0.05f + 0.07f * float(i), 0.1f + 0.02f * float(i % 3), 0.07f + 0.02f * float(i % 4)), glm::vec3(s, -s, (i & 2) ? s : -s));
+        }
+        for (int i = 0; i < 20; ++i) {
+            w.step(1.0f / 60.0f);
+            ASSERT_TRUE(allSane(w)) << "step " << i << " thermal " << thermal;
+        }
+    }
+}
+

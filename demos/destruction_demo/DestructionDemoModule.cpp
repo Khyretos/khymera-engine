@@ -454,7 +454,11 @@ void DestructionDemoModule::loadScene(int scene) {
         // with a wrecking ball on its rope.
         addBuilding(glm::vec3(0.0f, 0.0f, -16.0f), 3, 2, 3.5f, 0, 0.9f, m_steelFrame);
         kke::RigidWorld& w = m_rigid->world();
-        m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f);
+        // Half a bay (1.75 m) toward the front: the ball hangs before the
+        // middle of a brick panel, not before the steel column between two
+        // (it hit the column, which never breaks, and only chipped the
+        // brick beside it; task 144c).
+        m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f + 1.75f);
         m_crane.yaw = 180.0f;
         m_crane.reach = 5.0f; // the ball hangs beside the building: run the trolley out to swing it in
         m_crane.ropeLength = 11.0f;
@@ -1323,11 +1327,36 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? std::atoi(std::strchr(swingEnv, '@') + 1) : 90;
     if (swingSpeed > 0.0f && frame == swingAt && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
         kke::RigidWorld& w = m_rigid->world();
-        glm::vec3 away = glm::vec3(w.transform(m_crane.ball)[3]) - m_frameOrigin;
-        away.y = 0.0f;
-        away = glm::length(away) > 1e-3f ? glm::normalize(away) : glm::vec3(1.0f, 0.0f, 0.0f);
+        // Straight out from the wall it hangs by (the building's side
+        // nearest the ball), so it comes back square on.
+        const glm::vec3 off = glm::vec3(w.transform(m_crane.ball)[3]) - m_frameOrigin;
+        const glm::vec3 away = std::fabs(off.x) >= std::fabs(off.z) ? glm::vec3(off.x < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f)
+                                                                     : glm::vec3(0.0f, 0.0f, off.z < 0.0f ? -1.0f : 1.0f);
         w.setVelocity(m_crane.ball, away * swingSpeed);
         std::printf("[destruct] wrecking ball swung out at %.1f m/s at frame %d\n", double(swingSpeed), frame);
+    }
+    // Task 144c: a crane clip (KKE_DESTRUCT_SWING) films the side the ball
+    // hits, close in, instead of the front from where you start (the hit
+    // was edge-on there and the building small). From the first frame, so
+    // the clip never cuts: out past the wall the ball hangs by, a little
+    // toward the front, at the hit's height, looking at the spot it hits.
+    // KKE_DESTRUCT_VIEW still wins; KKE_DESTRUCT_HITCAM=0 turns it off.
+    static const bool hitCam = swingSpeed > 0.0f && !std::getenv("KKE_DESTRUCT_VIEW") &&
+                               !(std::getenv("KKE_DESTRUCT_HITCAM") && std::atoi(std::getenv("KKE_DESTRUCT_HITCAM")) == 0);
+    if (hitCam && m_scene == kCrane && m_crane.trolley != kke::RigidWorld::kNoBody) {
+        float half = 0.0f; // out to the building's outer columns
+        for (const auto& c : m_frame.columns) half = std::max({ half, std::fabs(c.foot.x), std::fabs(c.foot.z) });
+        const glm::vec3 rest = glm::vec3(m_rigid->world().transform(m_crane.trolley)[3]) - glm::vec3(0.0f, m_crane.ropeLength, 0.0f);
+        const glm::vec3 off = rest - m_frameOrigin;
+        // The wall it hangs by (as the swing above), the spot on it facing the ball.
+        const glm::vec3 side = std::fabs(off.x) >= std::fabs(off.z) ? glm::vec3(off.x < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f)
+                                                                    : glm::vec3(0.0f, 0.0f, off.z < 0.0f ? -1.0f : 1.0f);
+        glm::vec3 front(-side.z, 0.0f, side.x); // along the wall, toward where you start (+z)
+        if (front.z < -0.5f || (std::fabs(front.z) < 0.5f && front.x < 0.0f)) front = -front;
+        glm::vec3 hit = rest - side * glm::dot(off, side) + side * half;
+        hit.y = rest.y - 0.5f;
+        m_app->camera().position = hit + side * 6.0f + front * 7.0f + glm::vec3(0.0f, 3.5f, 0.0f);
+        m_app->camera().target = hit;
     }
     m_time += dt;
     updateCrane(dt);
