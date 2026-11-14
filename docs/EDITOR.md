@@ -866,6 +866,29 @@ The first time the editor opens, it sets up the default layout:
 To get the default layout back, use View > Layout > Reset, or the
 `layout.reset` command.
 
+The panels follow the window's size (task 150, `editor::fitPanels` in
+`kke/EditorShell.h`). The side bar, the inspector and the bottom panel
+keep a share of the window, not a number of pixels, so a layout made on
+a 4K screen still fits a half-width window:
+
+- the game view in the middle keeps at least half of the width; the side
+  bar and the inspector share the rest, each at most 35% of the width and
+  at least 12 font sizes wide;
+- the bottom panel keeps its share of the height, between 6 font sizes
+  and 60%;
+- dragging a panel's edge sets its share, and the editor's settings
+  (`prefs.json`: `panelLeft`, `panelRight`, `panelBottom`) keep it for
+  the next start;
+- a window too narrow for both side panels next to the game puts the
+  inspector in as a tab beside the scene tree, and back on the right once
+  the window is wide enough again (that change lays the panels out
+  afresh, like Reset).
+
+The taller-panel button (`view.tallPanel`) still decides the bottom
+panel's height while it is on. A layout of your own that moves a panel
+away from the side or the bottom of the game leaves that panel's size
+alone.
+
 The layout on screen is kept in `imgui.ini` next to the game. Layouts you
 name go in your settings folder under `KreativeKompas/editor-layouts/`,
 so every game can use them.

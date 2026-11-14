@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -346,9 +347,12 @@ void EditorModule::defaultLayout(unsigned dockId) {
     // developer panel (console, performance, the modules' own) tabbed in the
     // bottom panel, the game in between.
     ImGui::DockBuilderRemoveNodeChildNodes(dockId);
+    // A window too narrow for both side panels next to the game (task 150):
+    // the inspector is a tab beside the scene tree. fitPanelsToWindow sets
+    // the sizes from the shares in the next frames.
     ImGuiID middle = dockId;
     const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.2f, nullptr, &middle);
-    const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.3f, nullptr, &middle); // room for a name and three numbers that breathe
+    const ImGuiID right = m_panelsTabbed ? left : ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.3f, nullptr, &middle); // room for a name and three numbers that breathe
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down, 0.3f, nullptr, &middle);
     ImGui::DockBuilderDockWindow(kSideBar, left);
     ImGui::DockBuilderDockWindow(kInspector, right);
@@ -374,6 +378,105 @@ void EditorModule::defaultLayout(unsigned dockId) {
         ImGui::DockBuilderDockWindow(w->Name, bottom);
     }
     ImGui::DockBuilderFinish(dockId);
+    m_fitW = m_fitH = 0.0f; // fit the new layout's panels to the window once its windows are in
+    m_fitSettle = 3;
+}
+
+namespace {
+
+bool holdsNode(const ImGuiDockNode* node, const ImGuiDockNode* inside) {
+    for (; inside; inside = inside->ParentNode)
+        if (inside == node) return true;
+    return false;
+}
+
+// The dock node that is one side of the layout around the game for the panel
+// window `id`: its own node, or the ancestor that sits next to the branch
+// with the game (the central node) in a split. Its parent's axis says which
+// way it can be sized. Null when the window isn't docked beside the game.
+ImGuiDockNode* panelNode(const char* id, const ImGuiDockNode* central, int* childIndex) {
+    ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(id));
+    if (!w || !w->DockNode || !central) return nullptr;
+    ImGuiDockNode* node = w->DockNode;
+    if (holdsNode(node, central)) return nullptr; // docked in the game's own branch
+    while (node->ParentNode && !holdsNode(node->ParentNode, central)) node = node->ParentNode;
+    ImGuiDockNode* parent = node->ParentNode;
+    if (!parent) return nullptr;
+    *childIndex = parent->ChildNodes[0] == node ? 0 : 1;
+    return node;
+}
+
+} // namespace
+
+void EditorModule::fitPanelsToWindow() {
+    const unsigned dock = m_app->debugUi().dockSpaceId();
+    ImGuiDockNode* root = dock ? ImGui::DockBuilderGetNode(dock) : nullptr;
+    ImGuiDockNode* central = dock ? ImGui::DockBuilderGetCentralNode(dock) : nullptr;
+    if (!root || !central || root->Size.x < 1.0f || root->Size.y < 1.0f) return;
+    // The three sides: the side bar left of the game, the inspector right of
+    // it, the bottom panel (any of its tabs) under it. A layout that put a
+    // panel elsewhere leaves that side alone.
+    ImGuiDockNode* nodes[3] = { nullptr, nullptr, nullptr };
+    int child = 0;
+    if (ImGuiDockNode* n = panelNode(kSideBar, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_X && child == 0) nodes[0] = n;
+    if (ImGuiDockNode* n = panelNode(kInspector, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_X && child == 1) nodes[1] = n;
+    for (const char* id : { kProblems, kOutput, kAnimation, kMachine, kClips, kLook })
+        if (ImGuiDockNode* n = panelNode(id, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_Y && child == 1) {
+            nodes[2] = n;
+            break;
+        }
+    // The inspector tabbed in the side bar's node: no node of its own.
+    const ImGuiWindow* inspector = ImGui::FindWindowByID(ImHashStr(kInspector));
+    const bool tabbedNow = !nodes[1] && nodes[0] && inspector && holdsNode(nodes[0], inspector->DockNode);
+    const bool tall = m_tallPanel || m_tallFrames > 0; // the taller-panel button owns the bottom's height
+    const auto shown = [](const ImGuiDockNode* n) { return n && n->IsVisible; };
+    const float W = root->Size.x, H = root->Size.y;
+    const bool mouseDown = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    // ImGui sizes the nodes in the next frames: until then they still show the old sizes.
+    if (m_fitSettle > 0) {
+        --m_fitSettle;
+        return;
+    }
+    if (W == m_fitW && H == m_fitH) {
+        // Same window: a size that changed is a dragged edge (or a loaded
+        // layout). It becomes the panel's share; fitted once the mouse lets go.
+        const float sizes[3] = { nodes[0] ? nodes[0]->Size.x : 0.0f, nodes[1] ? nodes[1]->Size.x : 0.0f, nodes[2] ? nodes[2]->Size.y : 0.0f };
+        float* shares[3] = { &m_prefs.panelLeft, &m_prefs.panelRight, &m_prefs.panelBottom };
+        for (int i = 0; i < 3; ++i) {
+            if (!shown(nodes[i]) || std::abs(sizes[i] - m_fitSeen[i]) <= 1.0f || (i == 2 && tall)) continue;
+            m_fitSeen[i] = sizes[i];
+            // Tabbed, the one node holds both: its width is both shares.
+            const float share = editor::panelShare(sizes[i], i == 2 ? H : W);
+            *shares[i] = share;
+            if (i == 0 && m_panelsTabbed) m_prefs.panelRight = share;
+            m_fitDirty = true;
+        }
+        if (!m_fitDirty || mouseDown) return;
+        m_fitDirty = false;
+        keepPrefs();
+    }
+    // A new window size (or a new layout, or a drag let go): set the sizes.
+    const editor::PanelFit fit = editor::fitPanels(m_prefs.panelLeft, m_prefs.panelRight, m_prefs.panelBottom, W, H, ImGui::GetFontSize(),
+                                                   m_prefs.showSideBar && shown(nodes[0]), m_showInspector && (shown(nodes[1]) || tabbedNow),
+                                                   m_panelsTabbed);
+    m_fitW = W;
+    m_fitH = H;
+    m_fitSettle = 2;
+    if (fit.tabbed != m_panelsTabbed && (fit.tabbed ? nodes[1] != nullptr : tabbedNow)) {
+        // Too narrow for two side panels, or wide enough again: lay out afresh.
+        m_panelsTabbed = fit.tabbed;
+        log::get(name())->info("editor: {} px wide, the inspector {}", int(W), fit.tabbed ? "is a tab next to the scene tree" : "is back on the right");
+        defaultLayout(dock);
+        return;
+    }
+    m_panelsTabbed = tabbedNow; // a layout of the person's own may have neither
+    const float want[3] = { fit.left, fit.right, fit.bottom };
+    for (int i = 0; i < 3; ++i) {
+        if (!shown(nodes[i]) || want[i] <= 0.0f || (i == 2 && tall)) continue;
+        const ImVec2 size = i == 2 ? ImVec2(nodes[i]->Size.x, want[i]) : ImVec2(want[i], nodes[i]->Size.y);
+        ImGui::DockBuilderSetNodeSize(nodes[i]->ID, size);
+        m_fitSeen[i] = want[i];
+    }
 }
 
 void EditorModule::inspectorPanel() {
@@ -533,6 +636,7 @@ void EditorModule::renderUi() {
         --m_tallFrames;
         applyTallPanel();
     }
+    if (m_openFrames >= 3) fitPanelsToWindow();
     centre();
     sceneOverlay();
     palette(items);

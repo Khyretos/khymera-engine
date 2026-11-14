@@ -285,6 +285,10 @@ private:
     bool selectable(const Item& item) const;
     void inspectorPanel();
     void defaultLayout(unsigned dockId);
+    // Keeps the side bar, the inspector and the bottom panel at their shares
+    // of the window (Prefs::panelLeft...), so a narrow window still has a
+    // usable game view (task 150, editor::fitPanels).
+    void fitPanelsToWindow();
     // Draws properties in sections (EditorInspector.cpp), with undo steps
     // named "<what>: <property>". True when one changed this frame.
     bool propertyGrid(const std::vector<editor::Prop>& props, const std::string& what);
@@ -384,6 +388,14 @@ private:
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
     bool m_tallPanel = false;
     int m_tallFrames = 0;
+    // fitPanelsToWindow: the dock space size the panels were last fitted to,
+    // the sizes seen last frame (side bar, inspector, bottom), frames to
+    // wait while ImGui applies sizes just set, shares changed by a drag
+    // (saved when the mouse lets go), and the inspector tabbed with the side bar.
+    float m_fitW = 0.0f, m_fitH = 0.0f;
+    float m_fitSeen[3] = { 0.0f, 0.0f, 0.0f };
+    int m_fitSettle = 0;
+    bool m_fitDirty = false, m_panelsTabbed = false;
     bool m_newPanelsChecked = false;
     bool m_dockNew[4] = { false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the

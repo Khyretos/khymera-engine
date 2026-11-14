@@ -8,6 +8,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include <algorithm>
 #include <chrono>
 #include <string>
@@ -65,6 +67,62 @@ TEST(EditorShell, CommandsRunOnlyWhenEnabledAndSearchRanks) {
     EXPECT_TRUE(cmds.search("qqq").empty());
 }
 
+// Task 150: the side panels follow the window's width as shares, and the game
+// view in the middle keeps at least half of it. Font size 16: a side panel's
+// narrowest is 12 font sizes, 192 px.
+TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
+    const editor::Prefs d;
+    const auto fit = [&](float w, float l = 0.2f, float r = 0.24f, bool was = false, bool hasL = true, bool hasR = true) {
+        return editor::fitPanels(l, r, d.panelBottom, w, 2104.0f, 16.0f, hasL, hasR, was);
+    };
+    // The three widths the pictures use, with the default shares: the panels scale with the window.
+    for (float w : { 2560.0f, 1900.0f, 1280.0f }) {
+        const editor::PanelFit f = fit(w);
+        EXPECT_FALSE(f.tabbed) << w;
+        EXPECT_NEAR(f.left, w * 0.2f, 1.0f) << w;
+        EXPECT_NEAR(f.right, w * 0.24f, 1.0f) << w;
+        EXPECT_GE(w - f.left - f.right, w * editor::kGameMinShare) << w;
+    }
+    // What soucouyant showed: panels sized for a 3840 px window kept their
+    // pixels at 1900 and left the game about 190 px. As shares that big they
+    // are held to their limit, and the two share what the game leaves.
+    const editor::PanelFit wide = fit(1900.0f, 0.45f, 0.5f);
+    EXPECT_FLOAT_EQ(wide.left + wide.right, 950.0f);
+    EXPECT_FLOAT_EQ(wide.left, 475.0f); // both at the 35% limit before sharing: half each
+    EXPECT_GE(1900.0f - wide.left - wide.right, 950.0f);
+    // One panel never takes more than 35% of the width, nor less than its narrowest.
+    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).left, 896.0f);
+    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).right, 192.0f);
+    // Sharing the budget never squeezes one below its narrowest: the other gives way.
+    const editor::PanelFit lop = fit(1000.0f, 0.05f, 0.6f);
+    EXPECT_FLOAT_EQ(lop.left, 192.0f);
+    EXPECT_FLOAT_EQ(lop.right, 308.0f);
+    // Too narrow for two panels next to the game (2 x 192 > 350): the
+    // inspector becomes a tab beside the scene tree, and the one place keeps
+    // its narrowest.
+    const editor::PanelFit narrow = fit(700.0f);
+    EXPECT_TRUE(narrow.tabbed);
+    EXPECT_FLOAT_EQ(narrow.left, 192.0f);
+    EXPECT_FLOAT_EQ(narrow.right, 0.0f);
+    // It stays tabbed until both fit with 15% to spare (no flipping at the edge).
+    EXPECT_FALSE(fit(780.0f).tabbed);
+    EXPECT_TRUE(fit(780.0f, 0.2f, 0.24f, true).tabbed);
+    EXPECT_FALSE(fit(900.0f, 0.2f, 0.24f, true).tabbed);
+    // A hidden side gets nothing, and one panel alone never tabs.
+    const editor::PanelFit noTree = fit(700.0f, 0.2f, 0.24f, false, false, true);
+    EXPECT_FALSE(noTree.tabbed);
+    EXPECT_FLOAT_EQ(noTree.left, 0.0f);
+    EXPECT_FLOAT_EQ(noTree.right, 192.0f); // its share (168) is under its narrowest
+    // The bottom panel: its share of the height, between 6 font sizes and 60%.
+    EXPECT_FLOAT_EQ(fit(1900.0f).bottom, std::round(2104.0f * 0.3f));
+    EXPECT_FLOAT_EQ(editor::fitPanels(0.2f, 0.24f, 0.9f, 1900.0f, 1000.0f, 16.0f, true, true, false).bottom, 600.0f);
+    EXPECT_FLOAT_EQ(editor::fitPanels(0.2f, 0.24f, 0.05f, 1900.0f, 1000.0f, 16.0f, true, true, false).bottom, 96.0f);
+    // Shares as Prefs keeps them.
+    EXPECT_FLOAT_EQ(editor::panelShare(380.0f, 1900.0f), 0.2f);
+    EXPECT_FLOAT_EQ(editor::panelShare(5000.0f, 1900.0f), 0.6f);
+    EXPECT_FLOAT_EQ(editor::panelShare(10.0f, 0.0f), 0.0f);
+}
+
 TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     editor::Prefs p;
     EXPECT_EQ(p.textFace, editor::Prefs::TextFace::Inter); // easy to read by default
@@ -83,6 +141,9 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     p.snapAngle = 5.0f;
     p.snapScale = 0.5f;
     p.flySpeed = 20.0f;
+    p.panelLeft = 0.15f;
+    p.panelRight = 0.3f;
+    p.panelBottom = 0.4f;
     editor::Prefs back;
     ASSERT_TRUE(editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_EQ(back.textFace, editor::Prefs::TextFace::FiraCode);
@@ -98,6 +159,9 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.snapAngle, 5.0f);
     EXPECT_FLOAT_EQ(back.snapScale, 0.5f);
     EXPECT_FLOAT_EQ(back.flySpeed, 20.0f);
+    EXPECT_FLOAT_EQ(back.panelLeft, 0.15f);
+    EXPECT_FLOAT_EQ(back.panelRight, 0.3f);
+    EXPECT_FLOAT_EQ(back.panelBottom, 0.4f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.
     editor::Prefs partial;
     ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "theme": 5, "snapAngle": 0, "flySpeed": 1e9})", partial));

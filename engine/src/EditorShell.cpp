@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <type_traits>
 #include <sstream>
@@ -84,6 +85,9 @@ std::string Prefs::toJson() const {
     j["snapScale"] = snapScale;
     j["flySpeed"] = flySpeed;
     j["activity"] = activity;
+    j["panelLeft"] = panelLeft;
+    j["panelRight"] = panelRight;
+    j["panelBottom"] = panelBottom;
     return j.dump(2) + "\n";
 }
 
@@ -123,6 +127,12 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("snapAngle", p.snapAngle);
     get("snapScale", p.snapScale);
     get("flySpeed", p.flySpeed);
+    get("panelLeft", p.panelLeft);
+    get("panelRight", p.panelRight);
+    get("panelBottom", p.panelBottom);
+    p.panelLeft = std::clamp(p.panelLeft, 0.05f, 0.6f);
+    p.panelRight = std::clamp(p.panelRight, 0.05f, 0.6f);
+    p.panelBottom = std::clamp(p.panelBottom, 0.05f, 0.6f);
     p.snapMove = std::clamp(p.snapMove, 0.001f, 100.0f);
     p.snapAngle = std::clamp(p.snapAngle, 0.1f, 90.0f);
     p.snapScale = std::clamp(p.snapScale, 0.001f, 10.0f);
@@ -131,6 +141,45 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     p.activity = std::clamp(p.activity, 0, 15);
     out = p;
     return true;
+}
+
+PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
+                   bool wasTabbed) {
+    PanelFit f;
+    if (width <= 0.0f || height <= 0.0f) return f;
+    const float minW = std::max(fontSize, 1.0f) * kPanelMinFonts;
+    const float budget = width * (1.0f - kGameMinShare); // what the side panels may take together
+    const float maxW = std::max(minW, width * kPanelMaxShare);
+    const auto side = [&](bool shown, float share) { return shown ? std::clamp(share * width, minW, maxW) : 0.0f; };
+    float left = side(hasLeft, shareLeft), right = side(hasRight, shareRight);
+    // Both at their narrowest still don't fit next to the game's share: one
+    // place for both. Back to two once both fit with 15% to spare.
+    const bool both = hasLeft && hasRight;
+    f.tabbed = both && (wasTabbed ? 2.0f * minW * 1.15f > budget : 2.0f * minW > budget);
+    if (f.tabbed) {
+        left = std::clamp(std::max(shareLeft, shareRight) * width, std::min(minW, budget), std::max(budget, 1.0f));
+        right = 0.0f;
+    } else if (left + right > budget) {
+        // Shrink in proportion, but neither below its narrowest.
+        const float scale = budget / (left + right);
+        left *= scale;
+        right *= scale;
+        // Not tabbed, so two narrowest panels fit in the budget.
+        if (left > 0.0f && left < minW) right = std::max(0.0f, budget - (left = minW));
+        if (right > 0.0f && right < minW) left = std::max(0.0f, budget - (right = minW));
+        // One panel alone only gets here when its narrowest is wider than the budget: the budget wins.
+        if (!both) (hasLeft ? left : right) = budget;
+    }
+    f.left = std::round(left);
+    f.right = std::round(right);
+    const float minH = std::max(fontSize, 1.0f) * kBottomMinFonts;
+    f.bottom = std::round(std::clamp(shareBottom * height, std::min(minH, height * kBottomMaxShare), height * kBottomMaxShare));
+    return f;
+}
+
+float panelShare(float pixels, float total) {
+    if (total <= 0.0f) return 0.0f;
+    return std::clamp(pixels / total, 0.05f, 0.6f);
 }
 
 std::filesystem::path prefsPath() {

@@ -39,12 +39,40 @@ struct Prefs {
     float snapAngle = 15.0f; // degrees
     float snapScale = 0.1f;  // a tenth bigger or smaller per step
     float flySpeed = 6.0f;   // the free camera's metres a second
+    // The panels' sizes as shares of the window (task 150), so they grow and
+    // shrink with it instead of keeping their pixels: the side bar's and the
+    // inspector's of the width, the bottom panel's of the height. Dragging a
+    // panel's edge changes them; fitPanels keeps them within limits.
+    float panelLeft = 0.2f, panelRight = 0.24f, panelBottom = 0.3f;
 
     std::string toJson() const;
     // Unknown keys are ignored and missing ones keep their defaults; false
     // (and the reason in `error`) when the text isn't a JSON object.
     static bool fromJson(const std::string& text, Prefs& out, std::string* error = nullptr);
 };
+// How wide the side bar and the inspector are, and how tall the bottom panel
+// is, in a dock space `width` x `height` pixels big (task 150). The game view
+// in the middle keeps at least kGameMinShare of the width: the side panels
+// share what is left, in proportion, and never get narrower than
+// kPanelMinFonts font sizes. When both can't have that, the inspector goes in
+// as a tab next to the scene tree (`tabbed`), which holds until there is room
+// for both again with a margin (so a window at the edge doesn't flip back and
+// forth). A side that isn't shown (`hasLeft`/`hasRight` false) gets 0.
+inline constexpr float kGameMinShare = 0.5f;
+inline constexpr float kPanelMaxShare = 0.35f;  // one side panel, of the width
+inline constexpr float kPanelMinFonts = 12.0f;  // a side panel's narrowest, in font sizes
+inline constexpr float kBottomMinFonts = 6.0f;  // the bottom panel's lowest
+inline constexpr float kBottomMaxShare = 0.6f;  // of the height
+struct PanelFit {
+    float left = 0.0f, right = 0.0f, bottom = 0.0f;
+    bool tabbed = false; // the inspector sits in the side bar's place, as a tab
+};
+PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
+                   bool wasTabbed);
+// The share a panel `pixels` wide (or tall) has of `total`, as kept in Prefs
+// (between 0.05 and 0.6; 0 when there is no total).
+float panelShare(float pixels, float total);
+
 // The file the preferences live in ("" when SDL has no settings folder).
 std::filesystem::path prefsPath();
 // Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
