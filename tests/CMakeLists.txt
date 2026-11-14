@@ -63,6 +63,7 @@ add_executable(kke_tests
     test_animation_weight.cpp
     test_inventory.cpp
     test_body_shape.cpp
+    test_edge_fingers.cpp
     test_human.cpp
     test_vrm_clothes.cpp
     test_vrm.cpp

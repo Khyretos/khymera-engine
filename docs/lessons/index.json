@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 8
+   "count": 9
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 159,
+ "count": 160,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -192,6 +192,7 @@
    "assets/test-with-the-target-asset-set"
   ],
   "121c": [
+   "animation/fingers-on-the-ledge-lip",
    "animation/hands-stop-at-surfaces",
    "animation/ledge-hang-hands-on-the-edge"
   ],
@@ -523,6 +524,77 @@
  },
  "lessons": [
   {
+   "id": "animation/fingers-on-the-ledge-lip",
+   "title": "Fingers on the ledge lip: knuckles on the corner, fingers solved against the block",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "121c"
+   ],
+   "tags": [
+    "ledge",
+    "hang",
+    "hands",
+    "fingers",
+    "ik",
+    "pops",
+    "clipping",
+    "joint-limits"
+   ],
+   "what": "In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang.",
+   "why": "Kees noticed the finger placement was \"a little bit off\"; hands on an edge are a close-up moment, and he hates clipping and twitching.",
+   "how": "The hand is placed by its knuckles on the lip (not its wrist on the top), then a new EdgeFingers solver bends each finger joint against the block's round corner until the pads touch with a 1.5 mm squeeze, within human joint ranges and speed limits; a hand a fading layer still held is handed to the clip in body space.",
+   "purpose": "Any hand that holds an edge (ledge, wall top, crate rim, windowsill) can use kke::EdgeFingers after the arm IK.",
+   "source": "Kees 2026-11-14 17:20 on 121b; cloud runs with the PC clip set, task 121c",
+   "settings": [
+    {
+     "name": "KKE_EDGE_FINGERS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 leaves the clip's fingers (the before)"
+    },
+    {
+     "name": "EdgeFingerSettings::squeeze",
+     "default": "0.0015 m",
+     "range": "0 to 0.004",
+     "does": "how far the pads press into the top (skin giving, not hovering)"
+    },
+    {
+     "name": "EdgeFingerSettings::maxSpeed / openSpeed",
+     "default": "9 / 15 rad/s",
+     "range": "4 to 20",
+     "does": "joint speed for curling onto / opening out of the block (a pop is 20+ degrees a frame)"
+    },
+    {
+     "name": "EdgeFingerSettings::maxAccel",
+     "default": "300 rad/s^2 (twice opening)",
+     "does": "starts and stops of a finger joint, so it brakes onto its target"
+    },
+    {
+     "name": "PlayerBody kKnuckleIn / knuckleUp",
+     "default": "0.008 m / 0.020 m",
+     "does": "where the knuckles sit on the lip (in from the face, up from the top)"
+    },
+    {
+     "name": "PlayerBody kHandoffSeconds",
+     "default": "0.25 s",
+     "does": "how long a hand a layer held takes to come back to the clip in body space"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task121c/"
+   ],
+   "related": [
+    "animation/ledge-hang-hands-on-the-edge",
+    "animation/hands-stop-at-surfaces",
+    "animation/human-joint-limits"
+   ],
+   "path": "animation/fingers-on-the-ledge-lip.md",
+   "words": 544
+  },
+  {
    "id": "animation/foot-locking-and-ik-dead-zones",
    "title": "Locking planted feet in mocap, and a dead zone in IK",
    "area": "animation",
@@ -703,7 +775,7 @@
     "animation/hands-stop-at-surfaces"
    ],
    "path": "animation/ledge-hang-hands-on-the-edge.md",
-   "words": 122
+   "words": 111
   },
   {
    "id": "animation/porting-a-locomotion-system",

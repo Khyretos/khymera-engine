@@ -117,6 +117,7 @@ set(ENGINE_SOURCES
     src/AnimeRenderer.cpp
     src/CharacterIk.cpp
     src/Equipment.cpp
+    src/EdgeFingers.cpp
     src/Inventory.cpp
     src/ProceduralAnim.cpp
     src/ClimbWall.cpp
