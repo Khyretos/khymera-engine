@@ -1,4 +1,5 @@
 #include "UnityStore.h"
+#include <kke/AnimRig.h>
 
 #include <algorithm>
 #include <array>
@@ -632,6 +633,213 @@ size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips) {
         rig.animations.push_back(std::move(out));
     }
     return clips.animations.size();
+}
+
+std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size_t frame) {
+    std::vector<glm::vec3> out;
+    if (clip >= m.animations.size() || frame >= m.animations[clip].frames.size()) return out;
+    const std::vector<glm::mat4>& locals = m.animations[clip].frames[frame];
+    std::vector<glm::mat4> skin(m.bones.size());
+    {
+        std::vector<glm::mat4> world(m.bones.size());
+        for (size_t b = 0; b < m.bones.size(); ++b) {
+            const glm::mat4& local = b < locals.size() ? locals[b] : m.bones[b].localRest;
+            const int p = m.bones[b].parent;
+            world[b] = p >= 0 && static_cast<size_t>(p) < b ? world[static_cast<size_t>(p)] * local : local;
+            skin[b] = world[b] * m.bones[b].inverseBind;
+        }
+    }
+    for (const kke::ModelMesh& mesh : m.meshes)
+        for (const kke::ModelVertex& v : mesh.vertices) {
+            if (!mesh.skinned) {
+                out.push_back(v.position);
+                continue;
+            }
+            glm::vec4 at(0.0f);
+            for (int k = 0; k < 4; ++k)
+                if (v.weights[k] > 0.0f && v.joints[k] < skin.size()) at += v.weights[k] * (skin[v.joints[k]] * glm::vec4(v.position, 1.0f));
+            out.push_back(glm::vec3(at));
+        }
+    return out;
+}
+
+float playedStretch(const kke::ModelData& m, size_t clip, size_t frame, std::string* where) {
+    const std::vector<glm::vec3> played = playedVertices(m, clip, frame);
+    if (played.empty()) return 1.0f;
+    const float size = glm::length(m.boundsMax - m.boundsMin);
+    float worst = 1.0f;
+    size_t at = 0;
+    for (const kke::ModelMesh& mesh : m.meshes) {
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+            for (size_t e = 0; e < 3; ++e) {
+                const uint32_t a = mesh.indices[i + e], b = mesh.indices[i + (e + 1) % 3];
+                if (a >= mesh.vertices.size() || b >= mesh.vertices.size()) continue;
+                const float bind = glm::length(mesh.vertices[a].position - mesh.vertices[b].position);
+                if (bind < 0.005f * size) continue;
+                const float ratio = glm::length(played[at + a] - played[at + b]) / bind;
+                if (ratio > worst) {
+                    worst = ratio;
+                    if (where) {
+                        auto name = [&](uint32_t v) {
+                            const uint32_t j = mesh.vertices[v].joints[0];
+                            return j < m.bones.size() ? m.bones[j].name : std::string("?");
+                        };
+                        *where = name(a) + " - " + name(b) + " (" + mesh.name + ")";
+                    }
+                }
+            }
+        at += mesh.vertices.size();
+    }
+    return worst;
+}
+
+std::vector<std::pair<size_t, size_t>> sampleFrames(const kke::ModelData& m, size_t perClip) {
+    std::vector<std::pair<size_t, size_t>> out;
+    for (size_t c = 0; c < m.animations.size(); ++c) {
+        const size_t frames = m.animations[c].frames.size();
+        if (frames == 0) continue;
+        const size_t n = std::min(perClip, frames);
+        for (size_t k = 0; k < n; ++k) out.emplace_back(c, n > 1 ? k * (frames - 1) / (n - 1) : 0);
+    }
+    return out;
+}
+
+namespace {
+// Each bone's middle in a model's mesh at bind: the mean of the vertices
+// it carries most (geometry space). NaN-free: bones with none are absent.
+std::map<std::string, glm::vec3> boneMiddles(const kke::ModelData& m) {
+    std::map<std::string, std::pair<glm::vec3, int>> sum;
+    for (const kke::ModelMesh& mesh : m.meshes) {
+        if (!mesh.skinned) continue;
+        for (const kke::ModelVertex& v : mesh.vertices) {
+            int best = 0;
+            for (int k = 1; k < 4; ++k)
+                if (v.weights[k] > v.weights[best]) best = k;
+            if (v.joints[best] >= m.bones.size() || v.weights[best] <= 0.0f) continue;
+            auto& e = sum[m.bones[v.joints[best]].name];
+            e.first += v.position;
+            ++e.second;
+        }
+    }
+    std::map<std::string, glm::vec3> out;
+    for (const auto& [name, e] : sum) out[name] = e.first / static_cast<float>(e.second);
+    return out;
+}
+} // namespace
+
+float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b) {
+    const std::map<std::string, glm::vec3> ma = boneMiddles(a), mb = boneMiddles(b);
+    std::vector<float> apart;
+    for (const auto& [name, p] : ma)
+        if (const auto it = mb.find(name); it != mb.end()) apart.push_back(glm::length(p - it->second));
+    if (apart.empty()) return std::numeric_limits<float>::max();
+    std::nth_element(apart.begin(), apart.begin() + static_cast<std::ptrdiff_t>(apart.size() / 2), apart.end());
+    const float size = std::max(1e-4f, glm::length(a.boundsMax - a.boundsMin));
+    return apart[apart.size() / 2] / size;
+}
+
+float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip, size_t frame) {
+    // Like boneMiddles, played: per bone the mean played place of what it carries.
+    auto middles = [&](const kke::ModelData& m) {
+        const std::vector<glm::vec3> played = playedVertices(m, clip, frame);
+        std::map<std::string, std::pair<glm::vec3, int>> sum;
+        size_t at = 0;
+        for (const kke::ModelMesh& mesh : m.meshes) {
+            for (size_t i = 0; i < mesh.vertices.size() && at + i < played.size(); ++i) {
+                const kke::ModelVertex& v = mesh.vertices[i];
+                if (!mesh.skinned) continue;
+                int best = 0;
+                for (int k = 1; k < 4; ++k)
+                    if (v.weights[k] > v.weights[best]) best = k;
+                if (v.joints[best] >= m.bones.size()) continue;
+                auto& e = sum[m.bones[v.joints[best]].name];
+                e.first += played[at + i];
+                ++e.second;
+            }
+            at += mesh.vertices.size();
+        }
+        std::map<std::string, glm::vec3> out;
+        for (const auto& [name, e] : sum) out[name] = e.first / static_cast<float>(e.second);
+        return out;
+    };
+    const auto ma = middles(a), mb = middles(b);
+    std::vector<float> apart;
+    for (const auto& [name, p] : ma)
+        if (const auto it = mb.find(name); it != mb.end()) apart.push_back(glm::length(p - it->second));
+    if (apart.empty()) return 0.0f;
+    std::nth_element(apart.begin(), apart.begin() + static_cast<std::ptrdiff_t>(apart.size() / 2), apart.end());
+    return apart[apart.size() / 2] / std::max(1e-4f, glm::length(a.boundsMax - a.boundsMin));
+}
+
+void adoptClipBinds(kke::ModelData& rig, const kke::ModelData& clips) {
+    std::map<std::string, size_t> clipBone;
+    for (size_t b = 0; b < clips.bones.size(); ++b) clipBone.emplace(clips.bones[b].name, b);
+    std::vector<bool> clipCarries(clips.bones.size(), false);
+    for (const kke::ModelMesh& m : clips.meshes)
+        for (const kke::ModelVertex& v : m.vertices)
+            for (int k = 0; k < 4; ++k)
+                if (v.weights[k] > 0.0f && v.joints[k] < clipCarries.size()) clipCarries[v.joints[k]] = true;
+    // Per bone, the change from the prefab's bind to the clip file's
+    // (geometry space): taken where the clip file binds the bone, else the
+    // nearest ancestor's change, so a bone the clip file doesn't bind keeps
+    // its place on its parent.
+    const size_t n = rig.bones.size();
+    std::vector<glm::mat4> change(n, glm::mat4(1.0f));
+    std::vector<bool> known(n, false);
+    for (size_t b = 0; b < n; ++b) {
+        const auto it = clipBone.find(rig.bones[b].name);
+        if (it != clipBone.end() && clipCarries[it->second]) {
+            change[b] = glm::inverse(rig.bones[b].inverseBind) * clips.bones[it->second].inverseBind;
+            known[b] = true;
+        } else {
+            int p = rig.bones[b].parent;
+            while (p >= 0 && !known[static_cast<size_t>(p)]) p = rig.bones[static_cast<size_t>(p)].parent;
+            if (p >= 0) change[b] = change[static_cast<size_t>(p)];
+            known[b] = p >= 0;
+        }
+    }
+    for (size_t b = 0; b < n; ++b)
+        if (known[b]) rig.bones[b].inverseBind = rig.bones[b].inverseBind * change[b];
+}
+
+ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& clips) {
+    ClipBinding out;
+    kke::ModelData unity;
+    unity.bones = rig.bones;
+    unity.meshes = rig.meshes;
+    unity.boundsMin = rig.boundsMin;
+    unity.boundsMax = rig.boundsMax;
+    appendClipsLikeUnity(unity, clips);
+    const auto frames = sampleFrames(unity, 8);
+    for (const auto& [c, f] : frames) out.unityStretch = std::max(out.unityStretch, playedStretch(unity, c, f));
+    out.geometryApart = bindGeometryApart(rig, clips);
+    out.sharesGeometry = out.geometryApart < 0.03f;
+    if (out.sharesGeometry) {
+        kke::ModelData own;
+        own.bones = rig.bones;
+        own.meshes = rig.meshes;
+        own.boundsMin = rig.boundsMin;
+        own.boundsMax = rig.boundsMax;
+        adoptClipBinds(own, clips);
+        kke::appendClipsByBoneName(own, clips);
+        for (const auto& [c, f] : frames) out.clipBindStretch = std::max(out.clipBindStretch, playedStretch(own, c, f));
+        // The clip file's own binds when Unity's way tears and theirs
+        // clearly doesn't (the zebra's neck, the cat's spine: their files
+        // bind other skeletons, and the clips were made for the clip
+        // file's). Unity's way stays the rule: the elephant's clip file
+        // binds its ear worse than its prefab does.
+        out.useClipBinds = out.unityStretch > 1.6f && out.unityStretch > 1.25f * out.clipBindStretch;
+    }
+    return out;
+}
+
+int animalNameRank(const std::string& label, const std::string& want) {
+    if (want.empty()) return 0;
+    const std::string l = lower(label), w = lower(want);
+    if (l.rfind(w, 0) == 0) return 2;
+    for (size_t at = l.find(w); at != std::string::npos; at = l.find(w, at + 1))
+        if (at > 0 && !std::isalnum(static_cast<unsigned char>(l[at - 1]))) return 1;
+    return 0;
 }
 
 json prefixEffects(const json& effects, const std::string& prefix) {
