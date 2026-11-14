@@ -23,6 +23,10 @@ constexpr int kSlab = 3;        // cells a block is wide: its particles write 5 
 // floating body (it got a sixth of its buoyancy).
 constexpr float kBodyBand = 0.5f;
 
+// Task 124: NaN and infinity carry through a sum, so one test covers a
+// particle's whole state (mpm_common.glsl's finite3 does the same).
+inline bool finite3(const glm::vec3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+
 // Quadratic B-spline weights of the three nodes around a particle on one
 // axis; fx = its position in cells from the first node (0.5 .. 1.5).
 inline glm::vec3 weightsOf(float fx) {
@@ -438,9 +442,35 @@ void MpmWater::substep(float dt) {
     const float cs2 = m_params.solidSoundSpeed * m_params.solidSoundSpeed, nuP = std::clamp(m_params.solidPoisson, 0.0f, 0.45f);
     const float mu = cs2 / (2.0f * (1.0f + nuP)), lambda = cs2 * nuP / ((1.0f + nuP) * (1.0f - 2.0f * nuP));
     const float solidNu = std::min(std::max(0.0f, m_params.solidDamping), 0.1f * dx * dx / dt);
+    // Task 124: where a particle's 3 x 3 x 3 still fits in the grid (cells
+    // from node 0). Particles stay inside the walls, two cells in, so this
+    // only catches a broken one: a NaN or far-off position from the game,
+    // which used to index outside the grid (a write anywhere in memory).
+    const glm::vec3 cellLo(0.5f), cellHi = glm::vec3(m_dims) - 1.5625f;
+    const glm::vec3 keepLo = m_params.boundsMin, keepHi = m_params.boundsMax;
     TaskPool::forRanges(m_pool, n, kGrain, [&](size_t begin, size_t end) {
         for (size_t p = begin; p < end; ++p) {
-            const glm::vec3 local = (m_x[p] - m_origin) * invDx;
+            glm::vec3 local = (m_x[p] - m_origin) * invDx;
+            glm::vec3 state = m_x[p] + m_v[p] + m_C[p][0] + m_C[p][1] + m_C[p][2] + glm::vec3(m_J[p]);
+            if (thermal) state += m_F[p][0] + m_F[p][1] + m_F[p][2] + glm::vec3(m_T[p] + m_melt[p]);
+            if (!finite3(state) || glm::any(glm::lessThan(local, cellLo)) || glm::any(glm::greaterThan(local, cellHi))) [[unlikely]] {
+                // Broken: back inside the walls (NaN at the low one), and at
+                // rest if anything else is not a number.
+                glm::vec3 x = m_x[p];
+                for (int a = 0; a < 3; ++a) x[a] = std::isnan(x[a]) ? keepLo[a] : std::clamp(x[a], keepLo[a], keepHi[a]);
+                m_x[p] = x;
+                if (!finite3(m_v[p] + m_C[p][0] + m_C[p][1] + m_C[p][2] + glm::vec3(m_J[p]))) {
+                    m_v[p] = glm::vec3(0.0f);
+                    m_C[p] = glm::mat3(0.0f);
+                    m_J[p] = 1.0f;
+                }
+                if (thermal && !finite3(m_F[p][0] + m_F[p][1] + m_F[p][2] + glm::vec3(m_T[p] + m_melt[p]))) {
+                    m_F[p] = glm::mat3(1.0f);
+                    m_T[p] = m_params.ambientTemperature;
+                    m_melt[p] = m_solid[p] ? 0.0f : 1.0f;
+                }
+                local = (m_x[p] - m_origin) * invDx;
+            }
             m_base[p] = glm::ivec3(glm::floor(local - 0.5f));
             const glm::mat3& C = m_C[p];
             if (thermal && m_solid[p]) {
@@ -668,17 +698,26 @@ void MpmWater::substep(float dt) {
                     sc += r * float(c);
                 }
             const glm::mat3 B = dx * (glm::mat3(sa, sb, sc) - glm::outerProduct(v, fx));
-            const glm::mat3 C = (4.0f * invDx * invDx) * B;
-            float J = m_J[p] * (1.0f + dt * (C[0][0] + C[1][1] + C[2][2]));
+            const glm::mat3 Cg = (4.0f * invDx * invDx) * B;
+            float J = m_J[p] * (1.0f + dt * (Cg[0][0] + Cg[1][1] + Cg[2][2]));
             J = std::clamp(J, jMin, jMax);
             if (thermal && m_solid[p]) {
                 // A solid follows its own deformation; a badly crushed one
                 // (a body landed hard on it) is put back to a sane shape.
-                glm::mat3 F = (glm::mat3(1.0f) + dt * C) * m_F[p];
+                glm::mat3 F = (glm::mat3(1.0f) + dt * Cg) * m_F[p];
                 const float det = glm::determinant(F);
                 if (!(det > 0.2f && det < 5.0f)) F = rotationOf(F);
                 m_F[p] = F;
                 J = glm::determinant(F);
+            }
+            // Task 124 (as mpm_g2p.comp): a particle this step broke goes to
+            // rest where it was, before a body or a wall test sees a NaN.
+            glm::mat3 C = Cg;
+            if (!finite3(v + C[0] + C[1] + C[2] + glm::vec3(J))) [[unlikely]] {
+                v = glm::vec3(0.0f);
+                C = glm::mat3(0.0f);
+                J = 1.0f;
+                if (thermal && m_solid[p]) m_F[p] = glm::mat3(1.0f);
             }
             glm::vec3 x = m_x[p] + dt * v;
             // A particle the grid still carries into a body is put back on

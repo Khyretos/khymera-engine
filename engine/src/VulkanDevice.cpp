@@ -1,4 +1,5 @@
 #include "kke/VulkanDevice.h"
+#include "kke/DevTools.h"
 #include "kke/Window.h"
 #include "kke/VulkanCheck.h"
 #include "kke/Log.h"
@@ -11,10 +12,12 @@
 // features struct lives in the beta header, which vulkan.h leaves out.
 #include <vulkan/vulkan_beta.h>
 
+#include <atomic>
 #include <cstdlib>
 #include <string>
 #include <cstring>
 #include <iostream>
+#include <iterator>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -105,12 +108,17 @@ bool checkValidationLayerSupport() {
     return true;
 }
 
+// Validation errors since the program started (task 124): the GPU-assisted
+// run of every demo (tools/ci/gpu_av_demos.sh) and the tests read it.
+std::atomic<uint64_t> g_validationErrors{0};
+
 VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT severity,
     VkDebugUtilsMessageTypeFlagsEXT /*type*/,
     const VkDebugUtilsMessengerCallbackDataEXT* data,
     void* /*userData*/) {
     if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
+        g_validationErrors.fetch_add(1, std::memory_order_relaxed);
         log::get("VulkanDevice")->error("{}", data->pMessage);
     } else if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) {
         log::get("VulkanDevice")->warn("{}", data->pMessage);
@@ -174,8 +182,22 @@ bool noteSkippedLayer(const char* layer, VkResult withLayer) {
     return true;
 }
 
+uint64_t VulkanDevice::validationErrors() { return g_validationErrors.load(std::memory_order_relaxed); }
+
+bool VulkanDevice::gpuAssistedValidationRequested() {
+    const char* v = dev::env("KKE_GPU_AV");
+    return v && *v && std::strcmp(v, "0") != 0;
+}
+
 VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     : m_window(window), m_validationEnabled(enableValidation) {
+    // KKE_GPU_AV=1 (task 124): the validation layer also checks, on the GPU,
+    // every buffer and descriptor index the shaders use. Several times
+    // slower; for test runs only (tools/ci/gpu_av_demos.sh).
+    if (gpuAssistedValidationRequested()) {
+        enableValidation = true;
+        m_validationEnabled = true;
+    }
     // The library the window loaded (MoltenVK in a Mac bundle, KKE_VULKAN_LIBRARY), else the system's loader.
     for (const std::string& note : window.vulkanLibraryNotes()) log::get("VulkanDevice")->warn("{}", note);
     if (!window.vulkanLibrary().empty()) {
@@ -207,6 +229,10 @@ VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
 }
 
 VulkanDevice::~VulkanDevice() {
+    // One line the GPU-assisted run (tools/ci/gpu_av_demos.sh) looks for.
+    if (m_validationEnabled)
+        log::get("VulkanDevice")->info("validation summary: {} error(s), GPU-assisted {}", validationErrors(),
+                                       m_gpuAssistedValidation ? "on" : "off");
     if (m_device) pipelinecache::close(m_device);
     if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);
     if (m_allocator) vmaDestroyAllocator(m_allocator);
@@ -257,6 +283,15 @@ void VulkanDevice::createInstance(bool enableValidation) {
     auto extensions = m_window.getRequiredInstanceExtensions();
     if (enableValidation) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    }
+    // KKE_GPU_AV: VkValidationFeaturesEXT below; the layer itself offers its extension.
+    m_gpuAssistedValidation = enableValidation && gpuAssistedValidationRequested();
+    if (m_gpuAssistedValidation) {
+        uint32_t count = 0;
+        vkEnumerateInstanceExtensionProperties(kValidationLayers[0], &count, nullptr);
+        std::vector<VkExtensionProperties> fromLayer(count);
+        vkEnumerateInstanceExtensionProperties(kValidationLayers[0], &count, fromLayer.data());
+        if (hasExtension(fromLayer, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME)) extensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
     }
     if (!vulkanDeviceNeeds().instanceExtensions.empty()) {
         uint32_t count = 0;
@@ -326,6 +361,34 @@ void VulkanDevice::createInstance(bool enableValidation) {
     if (m_gpuProfilerEnabled) {
         createInfo.pNext = &layerSettingsInfo;
     }
+#endif
+
+    // GPU-assisted validation (KKE_GPU_AV, task 124): the layer adds bounds
+    // checks to every shader and reports an index outside a buffer or a
+    // descriptor array with the shader and line. VkValidationFeaturesEXT
+    // (VK_EXT_validation_features, provided by the layer) works on every
+    // layer version we meet; the layer turns on the device features it
+    // needs. Khronos: "GPU-Assisted Validation", docs/gpu_validation.md in
+    // KhronosGroup/Vulkan-ValidationLayers.
+    const VkValidationFeatureEnableEXT gpuAvFeatures[] = { VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT,
+                                                           VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_RESERVE_BINDING_SLOT_EXT };
+    VkValidationFeaturesEXT validationFeatures{};
+    validationFeatures.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
+    validationFeatures.enabledValidationFeatureCount = static_cast<uint32_t>(std::size(gpuAvFeatures));
+    validationFeatures.pEnabledValidationFeatures = gpuAvFeatures;
+    // The same features with nothing after them: the chain for a retry without the profiler layer
+    // (its layer settings must not be passed once VK_EXT_layer_settings is dropped).
+    VkValidationFeaturesEXT retryFeatures = validationFeatures;
+    if (m_gpuAssistedValidation) {
+        validationFeatures.pNext = createInfo.pNext;
+        createInfo.pNext = &validationFeatures;
+        log::get("VulkanDevice")->info("GPU-assisted validation on (KKE_GPU_AV): every shader's buffer and descriptor indices are checked");
+    } else if (gpuAssistedValidationRequested()) {
+        log::get("VulkanDevice")->error("KKE_GPU_AV is set but the validation layer is not installed: nothing is checked");
+    }
+    (void)retryFeatures;
+
+#if KKE_ENABLE_GPU_PROFILER
 
     VkResult result = VK_SUCCESS;
     if (m_gpuProfilerEnabled) {
@@ -336,7 +399,8 @@ void VulkanDevice::createInstance(bool enableValidation) {
         // (-6). The instance is made again without the layer, its settings
         // and VK_EXT_layer_settings (task 149: an info line, not a warning).
         const OptionalLayerResult made = createInstanceWithOptionalLayer(createInfo, kGpuProfilerLayerName,
-                                                                         VK_EXT_LAYER_SETTINGS_EXTENSION_NAME, nullptr, &m_instance);
+                                                                         VK_EXT_LAYER_SETTINGS_EXTENSION_NAME,
+                                                                         m_gpuAssistedValidation ? &retryFeatures : nullptr, &m_instance);
         result = made.result;
         if (made.dropped) {
             m_gpuProfilerEnabled = false;

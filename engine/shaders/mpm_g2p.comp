@@ -14,7 +14,7 @@ void main() {
     uint p = particleAt(index);
     vec4 xJ = particles[p * 5u + 0u];
     float dx = pc.origin.w, invDx = pc.wallLo.w, dt = pc.wallHi.w;
-    vec3 local = (xJ.xyz - pc.origin.xyz) * invDx;
+    vec3 local = cellsOf(xJ.xyz); // its 27 nodes inside the grid even for a NaN (task 124)
     ivec3 base = ivec3(floor(local - 0.5));
     vec3 fx = local - vec3(base);
     vec3 w[3] = vec3[3](weightsOf(fx.x), weightsOf(fx.y), weightsOf(fx.z));
@@ -46,6 +46,18 @@ void main() {
         if (!(det > 0.2 && det < 5.0)) F = rotationOf(F);
         J = determinant(F);
     }
+    // A broken particle (NaN or infinity anywhere: in from the game, or
+    // made here) goes to rest at the low wall, before it can reach a body
+    // (bodyDistance(NaN) would hand that body a NaN impulse) or the walls
+    // (NaN passes both tests). One test for all: NaN and infinity carry
+    // through the sum. Task 124.
+    if (!finite3(xJ.xyz + v + C[0] + C[1] + C[2] + F[0] + F[1] + F[2] + vec3(J))) {
+        xJ.xyz = mix(xJ.xyz, pc.wallLo.xyz, isNan3(xJ.xyz)); // infinity: the walls below pull it in
+        v = vec3(0.0);
+        C = mat3(0.0);
+        F = mat3(1.0);
+        J = 1.0;
+    }
     vec3 x = xJ.xyz + dt * v;
     int count = int(pc.misc2.y);
     for (int b = 0; b < count; ++b) {
@@ -73,6 +85,10 @@ void main() {
         // Heat from the neighbours (the grid), the air, heat zones and hot or cold bodies;
         // then latent heat at the melting point (MpmWater::substep step 6).
         float T = t.x, melt = t.y;
+        if (!finite3(vec3(T, melt, 0.0))) { // broken (task 124): the air's temperature, melt as its phase says
+            T = heat[0].w;
+            melt = solid ? 0.0 : 1.0;
+        }
         T += (gridT - T) * heat[0].z;
         T += (heat[0].w - T) * heat[1].x;
         int zones = int(heat[2].x);

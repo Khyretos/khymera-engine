@@ -84,8 +84,31 @@ int toFixed(float v, float scale) { return int(floor(v * scale + 0.5)); }
 
 int nodeIndex(ivec3 c) { return (c.z * pc.dims.y + c.y) * pc.dims.x + c.x; }
 
+// Task 124, shader safety: a broken number never becomes a grid index.
+// Robust buffer access is off on our device, so an index outside the grid
+// is a write anywhere in GPU memory, the kind of bug that froze a new AMD
+// driver (an index clamped at the top but not the bottom). A NaN position
+// passes every wall test (NaN < x is false) and int(floor(NaN)) is
+// undefined in SPIR-V, so the checks look at the bits, which no float
+// optimisation can fold away.
+bvec3 isNan3(vec3 v) { return greaterThan(floatBitsToUint(v) & uvec3(0x7fffffffu), uvec3(0x7f800000u)); }
+// Not NaN and not infinite: the exponent bits are not all set.
+bool finite3(vec3 v) { return all(lessThan(floatBitsToUint(v) & uvec3(0x7fffffffu), uvec3(0x7f800000u))); }
+
+// A particle's spot in cells from node (0, 0, 0), always where its
+// 3 x 3 x 3 fits in the grid: NaN counts as at the low wall, anything else
+// outside is pulled in. Particles are kept inside the walls, two cells
+// from the grid's edge (MpmWater's origin and dims), so for every sane
+// particle this changes nothing, to the last bit.
+vec3 cellsOf(vec3 x) {
+    vec3 local = (x - pc.origin.xyz) * pc.wallLo.w;
+    local = mix(local, (pc.wallLo.xyz - pc.origin.xyz) * pc.wallLo.w, isNan3(local));
+    // floor(local - 0.5) <= dims - 3: the last node, base + 2, is inside.
+    return clamp(local, vec3(0.5), vec3(pc.dims.xyz) - 1.5625);
+}
+
 // A particle's first node (the low corner of its 3 x 3 x 3).
-ivec3 baseOf(vec3 x) { return ivec3(floor((x - pc.origin.xyz) * pc.wallLo.w - 0.5)); }
+ivec3 baseOf(vec3 x) { return ivec3(floor(cellsOf(x) - 0.5)); }
 
 // Sorting: blocks of kBlock x kBlock x kBlock cells, x fastest (so a run
 // of particles that spills over into the next block stays close by).

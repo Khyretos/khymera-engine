@@ -90,6 +90,19 @@ VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT bui
 
 `kke_sync_canary` records one known hazard (two fills of the same buffer with no barrier between them) and says OK when the layer reports it; `--barrier` puts the barrier in and expects 0; `--force` turns the layer and the checks on from code. It exits 0 when the expectation holds, 1 when it doesn't, 2 with no Vulkan. Checked on lavapipe with layer 1.3.275 and on an RX 9070 XT with layer 1.4.363 (2026-11-08). Then run the game the same way and count `SYNC-HAZARD` in its log.
 
+## GPU-assisted validation (shader safety)
+
+Robust buffer access is off on our device (it costs speed), so a shader index outside a buffer is a real read or write somewhere in GPU memory. A new driver can turn that into a hang: the bug class behind an AMD driver freeze where an index was clamped at the top but not the bottom. A grep of the shaders can't prove there are none; the validation layer's GPU-assisted mode can. It adds a bounds check to every buffer and descriptor index each shader uses, while the program runs, and reports the shader and the line (Khronos, "GPU-Assisted Validation", `docs/gpu_validation.md` in KhronosGroup/Vulkan-ValidationLayers).
+
+- `KKE_GPU_AV=1` turns it on in any developer build (it loads the validation layer too; several times slower, test runs only). Without the layer installed it logs an error that nothing is checked. Every run with validation on ends with `validation summary: N error(s), GPU-assisted on`.
+- `build/bin/tools/kke_sync_canary --gpu-av` proves it runs on the machine: one compute shader write one past the end of a 64-value buffer must be reported (exit 0 when it is); `--gpu-av --in-range` writes inside and expects 0.
+- `tools/ci/gpu_av_demos.sh [--games] [BIN_DIR] [OUT_DIR]` runs the canary, then every demo (600 frames at a fixed step, `KKE_QUIT_AT_FRAME` to change) and the MPM water's NaN test under it, and writes `report.md` with each run's errors and their distinct messages. Exit 0 only when every run is clean.
+
+Rules for shaders that came out of it (task 124):
+- An index built from a float or from data is clamped (or skipped) as an int, after the conversion: `int(floor(NaN))` is undefined in SPIR-V and a NaN passes every float comparison (`NaN < 0` is false), so a test on the float alone is not enough.
+- When a float has to be tested for NaN, test its bits (`floatBitsToUint(v) & 0x7fffffff > 0x7f800000`): a driver's float optimisation can fold `v != v` away.
+- The MPM water (`mpm_common.glsl` `cellsOf`): a particle's cell is always one whose 3 x 3 x 3 fits the grid, a NaN position counts as at the low wall, and a particle with a NaN or infinity anywhere comes back to rest there (the CPU does the same in `MpmWater::substep`). Sane particles are untouched, to the bit.
+
 ## What the editor takes from these
 
 - The Problems panel: `kke::Diagnostic` from the Lua checker, the node-graph checks and the script VM (kke/Diagnostic.h).

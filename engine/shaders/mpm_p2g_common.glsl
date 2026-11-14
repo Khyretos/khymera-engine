@@ -20,7 +20,7 @@ P2gParticle p2gParticle(uint p, bool thermalPass) {
     q.v = particles[p * 5u + 1u].xyz;
     mat3 C = mat3(particles[p * 5u + 2u].xyz, particles[p * 5u + 3u].xyz, particles[p * 5u + 4u].xyz);
     float invDx = pc.wallLo.w, dt = pc.wallHi.w;
-    vec3 local = (xJ.xyz - pc.origin.xyz) * invDx;
+    vec3 local = cellsOf(xJ.xyz); // inside the grid even for a NaN (task 124)
     q.base = ivec3(floor(local - 0.5));
     q.fx = local - vec3(q.base);
     q.w = vec3[3](weightsOf(q.fx.x), weightsOf(q.fx.y), weightsOf(q.fx.z));
@@ -42,6 +42,15 @@ P2gParticle p2gParticle(uint p, bool thermalPass) {
     } else {
         float pressure = pc.gravity.w * max(1.0 - xJ.w, -pc.misc.y);
         q.A = k * (mat3(pressure) - pc.misc.x * (C + transpose(C))) + C;
+    }
+    // A broken particle (NaN or infinity in its velocity, C, volume, F or
+    // temperature) hands the grid only its mass, at rest, so no garbage
+    // spreads to its neighbours; G2P then sets it right. One test for all:
+    // NaN and infinity carry through the sum.
+    if (!finite3(q.v + q.A[0] + q.A[1] + q.A[2] + vec3(q.T))) {
+        q.v = vec3(0.0);
+        q.A = mat3(0.0);
+        q.T = 0.0;
     }
     return q;
 }

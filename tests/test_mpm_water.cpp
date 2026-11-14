@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -462,3 +463,49 @@ TEST(MpmWater, MeltingIsTheSameOnAnyNumberOfThreads) {
     EXPECT_TRUE(kke::test::sameBits(one->temperatures(), four->temperatures()));
     EXPECT_EQ(one->solids(), four->solids());
 }
+
+// Task 124: a broken particle (NaN position, or NaN or infinite velocity,
+// from the game) used to index outside the grid: int(floor(NaN)) is a
+// huge negative node, a write anywhere in memory (on the GPU the same
+// bug class froze an AMD driver). Now it comes back to rest at the wall,
+// nothing else in the water turns NaN, and a body in it stays sane.
+TEST(MpmWater, ABrokenParticleNeverLeavesTheGridOrSpreads) {
+    const float nan = std::numeric_limits<float>::quiet_NaN(), inf = std::numeric_limits<float>::infinity();
+    for (bool thermal : { false, true }) {
+        kke::MpmWater::Params p = tank();
+        p.thermal = thermal;
+        kke::MpmWater w(p);
+        w.fill(glm::vec3(0.0f), glm::vec3(0.6f, 0.3f, 0.3f));
+        const size_t sane = w.size();
+        w.add(glm::vec3(nan, 0.1f, 0.1f));
+        w.add(glm::vec3(nan));
+        w.add(glm::vec3(0.3f, 0.1f, 0.15f), glm::vec3(nan, 0.0f, 0.0f));
+        w.add(glm::vec3(0.2f, 0.2f, 0.1f), glm::vec3(0.0f, -inf, 0.0f));
+        kke::MpmWater::Body box;
+        box.halfExtents = glm::vec3(0.06f);
+        box.position = glm::vec3(0.3f, 0.35f, 0.15f);
+        box.mass = 400.0f * 0.12f * 0.12f * 0.12f;
+        w.bodies().push_back(box);
+        const float dt = 1.0f / 60.0f;
+        for (int i = 0; i < 30; ++i) {
+            w.step(dt);
+            moveBody(w.bodies()[0], w.params().gravity, dt);
+        }
+        ASSERT_EQ(w.size(), sane + 4);
+        const glm::vec3 lo = p.boundsMin, hi = p.boundsMax;
+        for (size_t i = 0; i < w.size(); ++i) {
+            const glm::vec3 x = w.positions()[i], v = w.velocities()[i];
+            ASSERT_TRUE(std::isfinite(x.x) && std::isfinite(x.y) && std::isfinite(x.z)) << "particle " << i << " thermal " << thermal;
+            ASSERT_TRUE(std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z)) << "particle " << i << " thermal " << thermal;
+            ASSERT_TRUE(std::isfinite(w.volumes()[i])) << "particle " << i;
+            EXPECT_TRUE(x.x >= lo.x && x.y >= lo.y && x.z >= lo.z && x.x <= hi.x && x.y <= hi.y && x.z <= hi.z) << "particle " << i;
+            if (thermal) {
+                EXPECT_TRUE(std::isfinite(w.temperatures()[i])) << "particle " << i;
+            }
+        }
+        const kke::MpmWater::Body& b = w.bodies()[0];
+        EXPECT_TRUE(std::isfinite(b.position.y) && std::isfinite(b.velocity.y) && std::isfinite(b.deltaVelocity.y));
+        EXPECT_GT(b.position.y, 0.0f);
+    }
+}
+

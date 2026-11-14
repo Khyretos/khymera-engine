@@ -46,6 +46,7 @@ add_executable(kke_tests
     test_interior_fill.cpp
     test_particle_fluid.cpp
     test_mpm_water.cpp
+    test_mpm_water_gpu.cpp
     test_task_pool.cpp
     test_melt_volume.cpp
     test_stress_solver.cpp

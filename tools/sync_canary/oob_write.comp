@@ -1,0 +1,9 @@
+#version 450
+// kke_sync_canary --gpu-av (task 124): one write at an index the CPU picks.
+// The buffer holds 64 values; index 64 or more is outside it, which
+// GPU-assisted validation must report (robust buffer access is off).
+layout(local_size_x = 1) in;
+layout(std430, set = 0, binding = 0) buffer Data { uint data[]; };
+layout(push_constant) uniform Push { uint index; } pc;
+
+void main() { data[pc.index] = 7u; }

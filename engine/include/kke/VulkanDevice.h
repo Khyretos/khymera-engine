@@ -163,6 +163,14 @@ public:
     // once that slice lands) should check this first rather than assume
     // the layer is present just because the build option was on.
     bool gpuProfilerEnabled() const { return m_gpuProfilerEnabled; }
+    // Task 124. Whether the validation layer runs (KKE_ENABLE_VALIDATION or
+    // KKE_GPU_AV, and the layer is installed), and whether it also checks
+    // every shader's buffer and descriptor indices on the GPU (KKE_GPU_AV=1).
+    bool validationEnabled() const { return m_validationEnabled; }
+    bool gpuAssistedValidation() const { return m_gpuAssistedValidation; }
+    static bool gpuAssistedValidationRequested();
+    // Validation errors reported since the program started, on any device.
+    static uint64_t validationErrors();
 
     // What StatsModule actually pulls out of the layer's frame-data tree
     // each frame: total frame duration as the layer measured it (an
@@ -226,6 +234,7 @@ private:
     std::unordered_map<VkRenderPass, VkSampleCountFlagBits> m_passSamples;
 
     bool m_validationEnabled = false;
+    bool m_gpuAssistedValidation = false;
     bool m_gpuProfilerEnabled = false;
 
 #if KKE_ENABLE_GPU_PROFILER
