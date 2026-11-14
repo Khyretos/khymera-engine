@@ -441,7 +441,7 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     size_t madeNow = 0;
     std::vector<glm::vec3> dust;
     for (uint32_t c : cands) {
-        if (f.chunks.size() >= F.maxChunks) break;
+        if (f.chunks.size() >= F.maxChunks || madeNow >= F.piecesPerHit) break;
         const std::vector<uint32_t> kids = cutChunk(o, c, pattern, dust);
         if (kids.empty()) continue;
         chunks.erase(std::find(chunks.begin(), chunks.end(), c));

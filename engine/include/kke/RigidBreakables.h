@@ -154,6 +154,7 @@ public:
             float hitterYoung = 200.0e9f; // Pa: what hits it (steel)
             size_t maxCells = 32;      // pattern cells per hit
             size_t chunksPerHit = 4;   // pieces cut per hit, nearest first
+            size_t piecesPerHit = 40;  // new pieces a hit may make (the nearest are cut first): the cost of a big hit stays in a frame
             size_t perStep = 4;        // hits cut per step (the rest only damage bonds)
             size_t maxChunks = 3000;   // pieces an object may grow to (a body holds 4096)
             float smallestPiece = 0.03f; // m: pieces smaller than twice this are not cut again (Hahn 2016 §5.2)

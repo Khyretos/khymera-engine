@@ -314,6 +314,10 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     m_frame.options.landingCrush = m_landingCrush;
     // The implosion's charges cut their own way (sever, pulverize): blasts don't cut it.
     fractureOptions(m_frame.options, m_frame.structureOptions, m_scene != kImplode);
+    // Frame buildings keep voxel pieces: once hit, exact Voronoi pieces kept
+    // the weight solver from settling (192 iterations a step for seconds in
+    // the crane scene, cloud). Hits still cut them where they land.
+    m_frame.structureOptions.exact = false;
     m_frameOrigin = origin;
     kke::RigidFracture fr = kke::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
     std::vector<glm::vec3> colors;

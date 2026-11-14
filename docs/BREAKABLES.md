@@ -329,18 +329,20 @@ piece's children count for it (`rootOf`), so cutting adds no solver work
 
 Exact pieces: `StructureOptions::exact` cuts each box into Voronoi cells
 exactly (flat crack faces, bonded by the face two pieces share) instead
-of voxels; real fracture can then use each piece's own planes.
+of voxels; real fracture can then use each piece's own planes. The demo uses it for walls,
+houses and shops; its frame buildings keep voxels (the weight solver did
+not settle on a hit exact building yet).
 
 Options (`Options::fracture`, all tunable): `enabled` (off),
 `contacts`/`landing`/`blasts`/`strikes` (which hits cut), `smallest`
 0.04 m, `growth` 0.45, `reachScale` 1, `maxReach` 0.8 m, `extent` 2.5 m,
-`maxCells` 32, `chunksPerHit` 4, `perStep` 4, `maxChunks` 3000,
+`maxCells` 32, `chunksPerHit` 4, `piecesPerHit` 40 (new pieces a hit may make), `perStep` 4, `maxChunks` 3000,
 `smallestPiece` 0.03 m, `splinterStretch` 3, `stressStretch` 1.6,
 `dust` 0.018 m, `craterDamage` 1.25. Materials (`structureMaterial`)
 carry `pattern`, `young`, `poisson` and `crushEnergy`.
 
-Cost on the cloud CPU: a rifle hit on a brick wall about 0.7 ms on
-average (2.9 ms the worst of 30), cutting and making the body again.
+Cost on the cloud CPU: a rifle hit on a brick wall about 0.65 ms on
+average (2.6 ms the worst of 30; a ball 1 to 6 ms), cutting and making the body again.
 Same hit, same pieces (seeded). Stats: `fracturesLastStep()`,
 `fracturePieces()`, `fractureMsLastStep()`. Tests:
 tests/test_impact_fracture.cpp (a ball into a wall five ways: volume

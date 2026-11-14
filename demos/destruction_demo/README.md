@@ -92,7 +92,7 @@ power; the breach hole's width; the speed at which loose pieces break up
 and how much a piece takes before it crumbles; the car's speed, mass and how
 much it crumples. "Real fracture: cut where it is hit" (on) cuts new
 pieces at each hit (docs/BREAKABLES.md), "Exact pieces (flat cracks)"
-(on) makes the walls and buildings of exact Voronoi pieces, "Crater size"
+(on) makes the walls, houses and shops of exact Voronoi pieces (the frame buildings of the crane and implosion scenes keep voxel pieces: their weight solver settles faster), "Crater size"
 and "Smallest piece" size the cut. The stats line
 gives the module's own time against 16.7 ms a frame at 60 fps.
 
