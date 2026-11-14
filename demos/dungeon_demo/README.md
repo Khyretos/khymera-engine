@@ -1,9 +1,10 @@
 # Dungeon by torchlight
 
 A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon**
-pieces, in near-total darkness (task 133c). One torch burns on the wall
-behind you at the start, burning low (a third of its light) until you
-take it. Take it, carry it through the corridor, light the
+pieces, in near-total darkness (task 133c). You start looking into the
+dark; one torch burns on the wall behind you. Turn round, take it (the
+same torch as the ones on the walls, burning just as bright in your hand
+as on the wall), carry it through the corridor, light the
 wall torches and the brazier on the way, and see what the light does:
 
 - **The torch is the light.** Its flame is a point light that flickers and
@@ -22,10 +23,12 @@ wall torches and the brazier on the way, and see what the light does:
   next frame, as you walk.
 - **Haze and mist**: a thin fog glows round the flames; a low mist lies in
   the hall and parts round you.
-- **Glowing things**: two gems in the hall glow faintly blue and light the
-  probes round them. (Round 3, task 133g: the second was Synty's glowing
-  orb; its glow lit the whole model, a wispy shell round the ball as well,
-  which showed as a flat pale purple blob at the hall's edge.)
+- **Glowing things**: two gems in the hall glow faintly through their own
+  texture (`models.glow(inst, "", colour, true)`), and a small blue light
+  beside each lights its facets from one side, so you see a cut stone, not
+  a flat glowing outline (round 4, task 133h). (Round 3, task 133g: the
+  second was Synty's glowing orb; its glow lit the whole model, a wispy
+  shell round the ball as well, which showed as a flat pale purple blob.)
 - **Sound**: the torch crackles where it is, the cave drips, the hall
   echoes (reverb zones), dungeon music plays quietly; all of it Kees's own
   recordings through the sound library (no generated sounds).
@@ -70,9 +73,23 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 | `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
 | `KKE_OPTION_WALL_TURN=180` | turns every wall piece round (if the pack's walls face the wrong way) |
 | `KKE_OPTION_SCONCE_TURN=180` | the same for the wall torches |
+| `KKE_OPTION_HELD_TORCH=<piece>` | carry another POLYGON_Dungeon piece as the torch, e.g. `SM_Prop_TorchStick_01` (default: the wall torches' own `SM_Prop_Torch_Ornate_01`) |
+| `KKE_OPTION_MIST=0` | no mist in the hall, whatever the setting says (to weigh its cost) |
+| `KKE_OPTION_AT=hall` | starts in the hall with the torch in hand and every light lit, looking north: one fixed view to weigh costs (not with the tour) |
 
 The pack is looked for in `assets/synty` (as every Synty demo). Each piece
-is measured when it loads, so the grid follows the pack's own sizes.
+is measured when it loads, so the grid follows the pack's own sizes, and
+where things sit is measured on the pieces' vertices, not their boxes
+(`models.walkTop`, `models.centreAt`, kke/ModelShape.h):
+
+- **The floor** is sunk so the face you walk on is at the height of the
+  floor's collider, where the character's feet and every piece stand (round
+  4: the tiles stood on it, a tile's thickness too high, so feet, crates
+  and bones sank into them). The log says by how much
+  (`dungeon: floor: tiles sunk ...`).
+- **The flames** sit on the top of each torch's head (the middle of its top
+  tenth), on the wall and in your hand alike (round 4: they sat on the
+  middle of the torch's box, beside the torch).
 Without the pack plain stone blocks stand in, the torch is a plain stick
 ([models/torch.obj](models/torch.obj)), and the log says once which pieces
 are missing (`dungeon: N POLYGON_Dungeon pieces missing`).

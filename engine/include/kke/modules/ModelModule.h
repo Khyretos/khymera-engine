@@ -125,7 +125,9 @@ public:
     // model), gives off `emissive` (linear colour times strength; 0 = none), times `texture` when
     // one is given (an emissive map, sRGB; "" keeps the material's own). Every copy of the model
     // glows; the light probes take it as light on their next sweep or bake. Returns how many
-    // materials changed (0: no such model or material).
+    // materials changed (0: no such model or material). `texture` = kGlowOwnAlbedo: each material
+    // glows through its own albedo map, so a gem keeps its colours and facets (task 133h).
+    static constexpr const char* kGlowOwnAlbedo = "@albedo";
     int setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture = "");
     // Goes up whenever a material's glow changes (Application's probe scene signature reads it).
     uint64_t materialVersion() const { return m_materialVersion; }

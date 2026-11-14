@@ -53,6 +53,7 @@ set(ENGINE_SOURCES
     src/EngineSettings.cpp
     src/SettingsCatalog.cpp
     src/ModelAsset.cpp
+    src/ModelShape.cpp
     src/GltfAsset.cpp
     src/Ragdoll.cpp
     src/Random.cpp

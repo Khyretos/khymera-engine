@@ -7,6 +7,7 @@
 #include "kke/Footsteps.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/Log.h"
+#include "kke/ModelShape.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
@@ -210,11 +211,15 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     auto* models = m_app->getModule<kke::ModelModule>();
     const kke::ModelData* d = models ? models->model(model) : nullptr;
     if (!d) return false;
-    const glm::vec3 lo = d->boundsMin, hi = d->boundsMax;
-    const glm::vec3 mid = (lo + hi) * 0.5f;
-    const float y = lo.y + std::clamp(grip, 0.0f, 1.0f) * (hi.y - lo.y);
-    m_heldTop = glm::vec3(mid.x, hi.y, mid.z);
-    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, y, mid.z)), radius, 0.45f, from, low);
+    // The hand closes round the handle where it is at that height, and the top (a torch's flame) is
+    // the middle of its head, both from the model's own vertices (kke/ModelShape.h): a torch's box
+    // middle can be off its stick (task 133h, a flame beside the torch).
+    const float g = std::clamp(grip, 0.0f, 1.0f);
+    const glm::vec3 handle = kke::modelCentreAt(*d, std::max(0.0f, g - 0.05f), std::min(1.0f, g + 0.05f));
+    const glm::vec3 head = kke::modelCentreAt(*d, 0.9f, 1.0f);
+    const float y = d->boundsMin.y + g * (d->boundsMax.y - d->boundsMin.y);
+    m_heldTop = glm::vec3(head.x, d->boundsMax.y, head.z);
+    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(handle.x, y, handle.z)), radius, 0.45f, from, low);
     return true;
 }
 

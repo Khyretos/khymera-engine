@@ -895,7 +895,8 @@ int ModelModule::setGlow(ModelId model, const std::string& material, const glm::
         ModelMaterial& mat = lm.data.materials[i];
         if (!material.empty() && mat.name != material) continue;
         mat.emissive = glow;
-        if (!texture.empty()) mat.emissiveTexture = texture;
+        if (texture == kGlowOwnAlbedo) mat.emissiveTexture = mat.albedoTexture;
+        else if (!texture.empty()) mat.emissiveTexture = texture;
         GpuMaterial& gm = lm.materials[i];
         gm.emissive = glow;
         // The set with this map at binding 4 (shared by every material with the same maps).

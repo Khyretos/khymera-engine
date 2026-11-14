@@ -30,6 +30,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/ai/AiScript.h"
+#include "kke/ModelShape.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/UiModule.h"
 #if KKE_ENABLE_FEMFX
@@ -61,6 +62,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <cstring>
@@ -372,13 +374,16 @@ void ScriptModule::bindModels() {
         models->setTint(owned(L, 1, "models.tint"), ScriptVM::toVec3(L, 2, glm::vec3(1.0f)));
         return 0;
     });
-    // models.glow(inst, material, {r,g,b}[, texture]): that material of the instance's model
+    // models.glow(inst, material, {r,g,b}[, texture | true]): that material of the instance's model
     // glows (linear colour times strength, {0,0,0} = off; "" = every material). Every copy of
     // the model changes with it. Returns how many materials changed.
     vm.registerFunction("models", "glow", [models, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.glow");
         const char* material = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
-        const char* texture = lua_isstring(L, 4) ? lua_tostring(L, 4) : "";
+        // true for the texture: each material glows through its own albedo map (task 133h: a gem
+        // that glows in its own colours and shapes, not as a flat silhouette).
+        const bool ownMap = lua_isboolean(L, 4) && lua_toboolean(L, 4);
+        const char* texture = ownMap ? ModelModule::kGlowOwnAlbedo : (lua_type(L, 4) == LUA_TSTRING ? lua_tostring(L, 4) : "");
         lua_pushinteger(L, models->setGlow(models->instanceModel(inst), material, ScriptVM::toVec3(L, 3, glm::vec3(0.0f)), texture));
         return 1;
     });
@@ -559,6 +564,24 @@ void ScriptModule::bindModels() {
         ScriptVM::pushVec3(L, d->boundsMin);
         ScriptVM::pushVec3(L, d->boundsMax);
         return 2;
+    });
+    // models.centreAt(model, from, to) -> Vec (model space): the middle of the vertices between those
+    // heights (fractions of the box, 0 bottom .. 1 top), e.g. a torch's head at 0.9..1 (kke/ModelShape.h).
+    vm.registerFunction("models", "centreAt", [models](lua_State* L) {
+        const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.centreAt")));
+        if (!d) return luaL_error(L, "models.centreAt: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        const float from = float(luaL_checknumber(L, 2)), to = float(luaL_checknumber(L, 3));
+        if (!std::isfinite(from) || !std::isfinite(to)) return luaL_error(L, "models.centreAt: from and to must be numbers");
+        ScriptVM::pushVec3(L, modelCentreAt(*d, from, to));
+        return 1;
+    });
+    // models.walkTop(model) -> height (model space) of the face you stand on: the area-weighted middle
+    // height of its upward faces, not its highest bump (kke/ModelShape.h).
+    vm.registerFunction("models", "walkTop", [models](lua_State* L) {
+        const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.walkTop")));
+        if (!d) return luaL_error(L, "models.walkTop: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        lua_pushnumber(L, static_cast<lua_Number>(modelWalkTop(*d)));
+        return 1;
     });
 }
 

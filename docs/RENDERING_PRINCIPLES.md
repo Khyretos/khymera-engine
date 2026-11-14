@@ -358,7 +358,10 @@ on by default; `probes.visibility(on)`, `KKE_PROBE_VISIBILITY=0`). Tests:
 **Glowing materials (ENG-F01, 2026-11-07).** glTF's emissive colour (times
 KHR_materials_emissive_strength) and emissive map are read into
 `ModelMaterial::emissive`/`emissiveTexture`; `models.glow(inst, material,
-{r,g,b})` sets one from Lua (Synty FBX packs have none in the file). The
+{r,g,b} [, texture | true])` sets one from Lua (Synty FBX packs have none in the
+file); `true` for the texture glows through each material's own albedo map,
+so a gem keeps its colours and facets instead of turning into one flat
+glowing shape (task 133h). The
 model shader adds the glow to the lit colour, so bloom makes it shine. A
 light probe's ray that hits the front of a glowing triangle takes its glow
 as light too (`ProbeScene::emissive`), so a lava floor, a neon sign or a
