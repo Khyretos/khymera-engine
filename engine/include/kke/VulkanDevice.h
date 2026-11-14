@@ -35,6 +35,27 @@ struct VulkanDeviceNeeds {
 void setVulkanDeviceNeeds(VulkanDeviceNeeds needs);
 const VulkanDeviceNeeds& vulkanDeviceNeeds();
 
+// An instance layer that is nice to have but must never stop the engine (the
+// GPU profiler, VK_LAYER_PROFILER_unified). A layer can be listed by
+// vkEnumerateInstanceLayerProperties (its manifest is registered) and still
+// make vkCreateInstance fail (VK_ERROR_LAYER_NOT_PRESENT, -6: no working
+// library behind the manifest). Then the instance is made once more without
+// it, without `layerExtension` (an extension only the layer needed; may be
+// null) and with `retryNext` as pNext (the chain without the layer's
+// settings). The caller's arrays are not changed.
+struct OptionalLayerResult {
+    VkResult result = VK_SUCCESS;    // of the instance that counts (the retry, when there was one)
+    VkResult withLayer = VK_SUCCESS; // of the first try, with the layer
+    bool dropped = false;            // the layer was left out after the first try failed
+};
+OptionalLayerResult createInstanceWithOptionalLayer(const VkInstanceCreateInfo& info, const char* layer, const char* layerExtension,
+                                                    const void* retryNext, VkInstance* out);
+// The one log line for an optional layer that was skipped: info level, so it
+// stays out of the editor's Problems (it is the machine's broken install, not
+// a problem in the game), and only the first time per process. True when it
+// wrote the line.
+bool noteSkippedLayer(const char* layer, VkResult withLayer);
+
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphics;
     std::optional<uint32_t> present;

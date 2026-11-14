@@ -256,9 +256,13 @@ layer's settings, which some real drivers reject more strictly than
 this project's original software-rendered test environment did. If
 you're on a version of this engine from before that fix, updating
 should resolve it. If you still hit this after updating, the engine
-should now retry automatically without the profiler layer rather than
-crashing -- if it doesn't, that's a real remaining bug worth reporting
-with your exact GPU/driver combination.
+retries automatically without the profiler layer rather than crashing.
+That case is the machine's layer install (its manifest is registered but
+its library doesn't load), not a problem in the game, so it is one info
+line in the log, `optional layer 'VK_LAYER_PROFILER_unified' is installed
+but does not load on this machine`, and nothing in the editor's Problems
+(task 149). Reinstall the layer, or remove its manifest, to make the line
+go away.
 
 **Build warnings** -- a genuinely clean build (compiler warnings, not
 CMake messages) is expected now; if you see warnings from `third_party/

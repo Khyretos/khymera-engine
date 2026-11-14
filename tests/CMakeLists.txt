@@ -248,6 +248,7 @@ add_executable(kke_tests
     test_shading_rate.cpp
     test_software_bvh.cpp
     test_vulkan_library.cpp
+    test_vulkan_layers.cpp
     test_runtime_folder.cpp
     test_taa.cpp
     test_ground_mist.cpp

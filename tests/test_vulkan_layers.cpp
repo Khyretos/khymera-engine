@@ -1,0 +1,153 @@
+// Task 149: an optional instance layer (the GPU profiler) whose manifest is
+// registered but whose library does not load. The instance is made without
+// it, and the machine's broken install is one info line, never a warning in
+// the editor's Problems.
+
+#include "kke/Log.h"
+#include "kke/VulkanDevice.h"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <system_error>
+#include <thread>
+#include <unistd.h>
+#include <vector>
+
+using namespace kke;
+
+namespace {
+
+constexpr const char* kBrokenLayer = "VK_LAYER_KKE_test_broken";
+
+bool layerListed(const char* name) {
+    uint32_t n = 0;
+    vkEnumerateInstanceLayerProperties(&n, nullptr);
+    std::vector<VkLayerProperties> props(n);
+    vkEnumerateInstanceLayerProperties(&n, props.data());
+    for (const VkLayerProperties& p : props)
+        if (std::strcmp(p.layerName, name) == 0) return true;
+    return false;
+}
+
+// A layer manifest the loader lists, pointing at a library that isn't there:
+// what a half-removed VulkanProfiler install looks like.
+class BrokenLayer {
+public:
+    BrokenLayer() {
+        m_dir = std::filesystem::temp_directory_path() / ("kke-broken-layer-" + std::to_string(::getpid()));
+        std::filesystem::create_directories(m_dir);
+        std::ofstream(m_dir / "broken_layer.json") << R"({
+  "file_format_version": "1.2.0",
+  "layer": {
+    "name": "VK_LAYER_KKE_test_broken",
+    "type": "GLOBAL",
+    "library_path": "./libVkLayer_kke_test_broken_not_there.so",
+    "api_version": "1.3.0",
+    "implementation_version": "1",
+    "description": "kke_tests: a registered layer with no library behind it"
+  }
+})";
+        if (const char* old = std::getenv("VK_ADD_LAYER_PATH")) m_old = old;
+        ::setenv("VK_ADD_LAYER_PATH", m_dir.c_str(), 1);
+    }
+    ~BrokenLayer() {
+        if (m_old.empty()) ::unsetenv("VK_ADD_LAYER_PATH");
+        else ::setenv("VK_ADD_LAYER_PATH", m_old.c_str(), 1);
+        std::error_code ec;
+        std::filesystem::remove_all(m_dir, ec);
+    }
+
+private:
+    std::filesystem::path m_dir;
+    std::string m_old;
+};
+
+VkInstanceCreateInfo instanceInfo(const VkApplicationInfo& app, const std::vector<const char*>& layers) {
+    VkInstanceCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    info.pApplicationInfo = &app;
+    info.enabledLayerCount = static_cast<uint32_t>(layers.size());
+    info.ppEnabledLayerNames = layers.data();
+    return info;
+}
+
+// The skipped-layer lines written after `afterSeq` (the store fills on the
+// logging thread: waits up to 2 s for `want` of them).
+std::vector<log::Entry> skippedLines(uint64_t afterSeq, size_t want) {
+    std::vector<log::Entry> out;
+    for (int i = 0; i < 2000; ++i) {
+        out.clear();
+        for (const log::Entry& e : log::entriesSince(afterSeq))
+            if (e.text.find("does not load on this machine") != std::string::npos) out.push_back(e);
+        if (out.size() >= want) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return out;
+}
+
+} // namespace
+
+TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
+    if (volkInitialize() != VK_SUCCESS) GTEST_SKIP() << "no Vulkan loader on this machine";
+    BrokenLayer broken;
+    ASSERT_TRUE(layerListed(kBrokenLayer)) << "the loader should list the fake layer from VK_ADD_LAYER_PATH";
+
+    VkApplicationInfo app{};
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    app.apiVersion = VK_API_VERSION_1_0;
+    const std::vector<const char*> layers = { kBrokenLayer };
+    const VkInstanceCreateInfo info = instanceInfo(app, layers);
+
+    VkInstance instance = VK_NULL_HANDLE;
+    const OptionalLayerResult made = createInstanceWithOptionalLayer(info, kBrokenLayer, nullptr, nullptr, &instance);
+    EXPECT_EQ(made.withLayer, VK_ERROR_LAYER_NOT_PRESENT); // -6, what soucouyant's profiler layer gives
+    EXPECT_TRUE(made.dropped);
+    // Without the layer: an instance when there is a driver; with no driver at
+    // all the loader says so, which is a different failure from the layer's.
+    EXPECT_NE(made.result, VK_ERROR_LAYER_NOT_PRESENT);
+    if (made.result == VK_SUCCESS) {
+        ASSERT_NE(instance, VK_NULL_HANDLE);
+        volkLoadInstanceOnly(instance);
+        vkDestroyInstance(instance, nullptr);
+    }
+    EXPECT_EQ(info.enabledLayerCount, 1u) << "the caller's create info is left as it was";
+}
+
+TEST(VulkanLayers, AFailureWithoutTheOptionalLayerIsNotRetried) {
+    if (volkInitialize() != VK_SUCCESS) GTEST_SKIP() << "no Vulkan loader on this machine";
+    BrokenLayer broken;
+    VkApplicationInfo app{};
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    app.apiVersion = VK_API_VERSION_1_0;
+    // The broken layer is asked for, but the optional one named is another:
+    // the failure is reported as it is, nothing is dropped.
+    const std::vector<const char*> layers = { kBrokenLayer };
+    VkInstance instance = VK_NULL_HANDLE;
+    const OptionalLayerResult made = createInstanceWithOptionalLayer(instanceInfo(app, layers), "VK_LAYER_KKE_some_other", nullptr, nullptr, &instance);
+    EXPECT_FALSE(made.dropped);
+    EXPECT_EQ(made.result, VK_ERROR_LAYER_NOT_PRESENT);
+}
+
+TEST(VulkanLayers, ASkippedLayerIsOneInfoLineAndNoProblem) {
+    const uint64_t before = log::lastSeq();
+    const uint32_t warningsBefore = log::problemCounts().warnings;
+    const bool first = noteSkippedLayer(kBrokenLayer, VK_ERROR_LAYER_NOT_PRESENT);
+    EXPECT_FALSE(noteSkippedLayer(kBrokenLayer, VK_ERROR_LAYER_NOT_PRESENT)) << "once per process";
+    EXPECT_FALSE(noteSkippedLayer("VK_LAYER_PROFILER_unified", VK_ERROR_LAYER_NOT_PRESENT));
+    // A run whose real profiler layer was skipped earlier (soucouyant's
+    // everything build) has used up the one line: then none comes here.
+    const std::vector<log::Entry> lines = skippedLines(before, first ? 1 : 0);
+    EXPECT_EQ(lines.size(), first ? 1u : 0u);
+    for (const log::Entry& e : lines) {
+        EXPECT_EQ(e.level, spdlog::level::info);
+        EXPECT_EQ(e.module, "VulkanDevice");
+        EXPECT_NE(e.text.find("VkResult -6"), std::string::npos) << e.text;
+    }
+    EXPECT_EQ(log::problemCounts().warnings, warningsBefore) << "the Problems panel stays as it was";
+}

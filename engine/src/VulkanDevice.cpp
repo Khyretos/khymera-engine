@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <vector>
 #include <algorithm>
+#include <atomic>
 
 namespace kke {
 
@@ -139,6 +140,40 @@ void addWanted(std::vector<const char*>& list, const std::vector<std::string>& w
 void setVulkanDeviceNeeds(VulkanDeviceNeeds needs) { needsStore() = std::move(needs); }
 const VulkanDeviceNeeds& vulkanDeviceNeeds() { return needsStore(); }
 
+OptionalLayerResult createInstanceWithOptionalLayer(const VkInstanceCreateInfo& info, const char* layer, const char* layerExtension,
+                                                    const void* retryNext, VkInstance* out) {
+    OptionalLayerResult r;
+    r.withLayer = vkCreateInstance(&info, nullptr, out);
+    r.result = r.withLayer;
+    if (r.withLayer == VK_SUCCESS) return r;
+    const auto named = [](const char* name) { return [name](const char* e) { return name && std::strcmp(e, name) == 0; }; };
+    std::vector<const char*> layers(info.ppEnabledLayerNames, info.ppEnabledLayerNames + info.enabledLayerCount);
+    const auto layerEnd = std::remove_if(layers.begin(), layers.end(), named(layer));
+    if (layerEnd == layers.end()) return r; // it wasn't asked for: the failure is someone else's
+    layers.erase(layerEnd, layers.end());
+    std::vector<const char*> extensions(info.ppEnabledExtensionNames, info.ppEnabledExtensionNames + info.enabledExtensionCount);
+    extensions.erase(std::remove_if(extensions.begin(), extensions.end(), named(layerExtension)), extensions.end());
+    VkInstanceCreateInfo retry = info;
+    retry.pNext = retryNext;
+    retry.enabledLayerCount = static_cast<uint32_t>(layers.size());
+    retry.ppEnabledLayerNames = layers.empty() ? nullptr : layers.data();
+    retry.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
+    retry.ppEnabledExtensionNames = extensions.empty() ? nullptr : extensions.data();
+    *out = VK_NULL_HANDLE;
+    r.result = vkCreateInstance(&retry, nullptr, out);
+    r.dropped = true;
+    return r;
+}
+
+bool noteSkippedLayer(const char* layer, VkResult withLayer) {
+    static std::atomic<bool> noted{ false };
+    if (noted.exchange(true)) return false;
+    log::get("VulkanDevice")->info("optional layer '{}' is installed but does not load on this machine (vkCreateInstance: VkResult {}); "
+                                   "running without it. Reinstall or unregister the layer to make this line go away.",
+                                   layer ? layer : "?", static_cast<int>(withLayer));
+    return true;
+}
+
 VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     : m_window(window), m_validationEnabled(enableValidation) {
     // The library the window loaded (MoltenVK in a Mac bundle, KKE_VULKAN_LIBRARY), else the system's loader.
@@ -201,7 +236,8 @@ void VulkanDevice::createInstance(bool enableValidation) {
     m_gpuProfilerEnabled = isInstanceLayerAvailable(kGpuProfilerLayerName);
     if (m_gpuProfilerEnabled) {
         layers.push_back(kGpuProfilerLayerName);
-        log::get("VulkanDevice")->info("GPU profiler layer '{}' found and will be enabled", kGpuProfilerLayerName);
+        // "enabled" is logged once the instance is made with it (below): a
+        // layer can be listed and still fail to load.
     } else {
         log::get("VulkanDevice")->warn(
             "KKE_ENABLE_GPU_PROFILER is on but layer '{}' isn't installed — see docs/HISTORY.md "
@@ -290,51 +326,29 @@ void VulkanDevice::createInstance(bool enableValidation) {
     if (m_gpuProfilerEnabled) {
         createInfo.pNext = &layerSettingsInfo;
     }
-#endif
 
-    VkResult result = vkCreateInstance(&createInfo, nullptr, &m_instance);
-
-#if KKE_ENABLE_GPU_PROFILER
-    // Graceful fallback, not just a graceful *enumeration* check — the
-    // existing isInstanceLayerAvailable() check above only catches
-    // "the layer's manifest isn't registered at all." It does NOT
-    // catch "the manifest is registered (so enumeration finds it) but
-    // the loader can't actually load/initialize it" — confirmed to be
-    // a real, distinct failure mode by a real user's exact error: our
-    // own log line "layer found and will be enabled" printed
-    // successfully, immediately followed by vkCreateInstance itself
-    // failing with VK_ERROR_LAYER_NOT_PRESENT. Retrying once, without
-    // the profiler layer, is what "GPU profiler integration should
-    // degrade gracefully" always meant to cover — this is the second,
-    // previously-missing half of that promise, not new behavior.
-    if (result != VK_SUCCESS && m_gpuProfilerEnabled) {
-        log::get("VulkanDevice")->warn(
-            "GPU profiler layer '{}' was found during enumeration, but vkCreateInstance failed "
-            "with it enabled (VkResult {}) -- the layer's manifest may be registered without a "
-            "working library behind it, or something about this driver rejects it. Retrying "
-            "without the profiler layer rather than treating this as fatal.",
-            kGpuProfilerLayerName, static_cast<int>(result));
-
-        m_gpuProfilerEnabled = false;
-        layers.erase(std::remove(layers.begin(), layers.end(), std::string(kGpuProfilerLayerName)),
-                     layers.end());
-        // Explicit erase-remove on the value, not assuming it's the
-        // last element pushed — validation layers may already occupy
-        // earlier slots, and relying on push order here would be a
-        // real, if subtle, bug waiting to bite whenever that ordering
-        // assumption stopped holding.
-        auto extIt = std::find(extensions.begin(), extensions.end(),
-                                std::string(VK_EXT_LAYER_SETTINGS_EXTENSION_NAME));
-        if (extIt != extensions.end()) extensions.erase(extIt);
-
-        createInfo.pNext = nullptr;
-        createInfo.enabledLayerCount = static_cast<uint32_t>(layers.size());
-        createInfo.ppEnabledLayerNames = layers.empty() ? nullptr : layers.data();
-        createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
-        createInfo.ppEnabledExtensionNames = extensions.data();
-
+    VkResult result = VK_SUCCESS;
+    if (m_gpuProfilerEnabled) {
+        // Graceful fallback, not just a graceful enumeration check: the
+        // layer's manifest can be registered (so isInstanceLayerAvailable
+        // finds it) while the loader can't load or start it. Seen on a real
+        // RX 9070 XT: vkCreateInstance failed with VK_ERROR_LAYER_NOT_PRESENT
+        // (-6). The instance is made again without the layer, its settings
+        // and VK_EXT_layer_settings (task 149: an info line, not a warning).
+        const OptionalLayerResult made = createInstanceWithOptionalLayer(createInfo, kGpuProfilerLayerName,
+                                                                         VK_EXT_LAYER_SETTINGS_EXTENSION_NAME, nullptr, &m_instance);
+        result = made.result;
+        if (made.dropped) {
+            m_gpuProfilerEnabled = false;
+            noteSkippedLayer(kGpuProfilerLayerName, made.withLayer);
+        } else if (result == VK_SUCCESS) {
+            log::get("VulkanDevice")->info("GPU profiler layer '{}' found and enabled", kGpuProfilerLayerName);
+        }
+    } else {
         result = vkCreateInstance(&createInfo, nullptr, &m_instance);
     }
+#else
+    const VkResult result = vkCreateInstance(&createInfo, nullptr, &m_instance);
 #endif
 
     VK_CHECK(result);
