@@ -3,6 +3,7 @@
 #include <kke/ModelAsset.h>
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -134,6 +135,18 @@ bool looksLikeAnimation(const std::string& relativePath);
 // An animal that can roam the wildlife field: its model (with a skeleton)
 // and the files its clips come from (the model itself, or clip files made
 // for the same skeleton).
+// How a prefab's mesh (SKM_<Animal>_Rig.fbx) plays another file's clips
+// (task 137d/137e):
+//  - LikeUnity: as Unity does: each channel the clip keys, the rest the prefab's.
+//  - ClipBinds: its skin rebound onto the clip file's binds, every bone where
+//    the clip puts it (needs the clip file's mesh skinned where the prefab's is).
+//  - Turns: the clip turns the bones, the prefab keeps its own bone lengths
+//    (only the hips and what is above them move as the clip moves them): for
+//    a clip file of another skeleton whose mesh can't lend its binds.
+//  - ByBoneName: every bone where the clip puts it, on the prefab's binds.
+enum class ClipWay { LikeUnity, ClipBinds, Turns, ByBoneName };
+const char* clipWayName(ClipWay way);
+
 struct AnimalSpec {
     std::string label;  // "Wolf (polyperfect)"
     std::string pack;
@@ -146,10 +159,10 @@ struct AnimalSpec {
     // doesn't fit). If the clips don't fit the prefab's mesh (clipsFitMesh),
     // this file is the model instead. Empty: `model` is the clip file.
     std::filesystem::path clipFileModel;
-    // The prefab's mesh took the clip file's clips: they play on it as Unity
-    // plays them (appendClipsLikeUnity), not bone place by bone place.
-    bool clipsLikeUnity = false;
-    // Or: its skin was rebound onto this clip file's binds (chooseClipBinding).
+    // How the prefab's mesh takes the clip file's clips (chooseClipBinding):
+    // ByBoneName is the old way (also for MalberS clip files of one skeleton).
+    ClipWay clipWay = ClipWay::ByBoneName;
+    // With ClipWay::ClipBinds: its skin was rebound onto this clip file's binds.
     std::filesystem::path clipBindsFrom;
 };
 // polyperfect style: <...>/Animals/<Animal>/*Animation*.fbx (mesh and
@@ -172,7 +185,15 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
 // own value. A channel that never leaves the clip file's still value counts
 // as unkeyed (FBX has no "no curve"). A bone under another parent in the
 // clip file takes its place in the clip's model space. Returns clips added.
-size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips);
+// With `turnsOnly`, ClipWay::Turns: below the hips (the first bone where the
+// skeleton branches, from the top) no bone takes the clip's place or scale,
+// only its turn; so no bone of another length pulls the skin apart.
+size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips, bool turnsOnly = false);
+// The clips of `clips` onto `rig` the way `way` says (ClipBinds: the rig's
+// binds must already be the clip file's, see prepareClipWay).
+size_t appendClipsTheWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips);
+// What `way` needs done to the prefab's mesh first (ClipBinds: adoptClipBinds).
+void prepareClipWay(ClipWay way, kke::ModelData& rig, const kke::ModelData& clips);
 // Where frame `frame` of clip `clip` puts every vertex of `m`'s meshes
 // (bone world * inverse bind, as the engine skins), mesh after mesh.
 std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size_t frame);
@@ -186,7 +207,10 @@ std::vector<std::pair<size_t, size_t>> sampleFrames(const kke::ModelData& m, siz
 // How far apart two models' meshes are at bind, bone by bone (the middle
 // of what each bone carries, same bone names), as the median over bones
 // in parts of `a`'s size: 0 = the same geometry in the same place.
-float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b);
+// -1 when no bone carries skin in both (task 137e: the zebra's clip file
+// has no skin on the prefab's bones; it read "inf% apart"). `shared`, if
+// given, gets how many bones carry skin in both.
+float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b, size_t* shared = nullptr);
 // The same, played: both models at the same frame of their clips.
 float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip, size_t frame);
 // Rebinds `rig`'s skin onto `clips`' skeleton: each bone the clip file's
@@ -194,17 +218,33 @@ float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip,
 // change), for meshes that sit where the clip file's mesh does.
 void adoptClipBinds(kke::ModelData& rig, const kke::ModelData& clips);
 // How a prefab's mesh (`rig`) takes a clip file's clips, decided by trying
-// both ways on 8 frames of every clip: Unity's (the prefab's binds,
-// appendClipsLikeUnity) unless that stretches an edge past x1.6 and 1.25
-// times what the clip file's own binds do (adoptClipBinds +
-// appendClipsByBoneName), which needs both meshes at the same place.
+// the ways in turn on 8 frames of every clip and keeping the first that
+// neither tears nor drifts (task 137e):
+//  - tears: an edge stretches past x1.6 and past 1.25 times what the clip
+//    file's own mesh does with the same clips (the pack's own stretch);
+//  - drifts: per bone the middle of what it carries ends up over 9% of the
+//    animal's size away from the clip file's own mesh (only measured when
+//    both meshes sit at the same place at bind).
+// Order: LikeUnity, ClipBinds (both meshes at the same place), Turns,
+// ByBoneName. If none passes, the least bad (least tearing, then drift).
 struct ClipBinding {
-    bool useClipBinds = false;
+    ClipWay way = ClipWay::LikeUnity;
     bool sharesGeometry = false;
-    float geometryApart = 0.0f;   // bindGeometryApart(rig, clips)
-    float unityStretch = 1.0f;    // worst stretch, Unity's way
-    float clipBindStretch = 1.0f; // and with the clip file's binds
+    size_t sharedBones = 0;       // bones carrying skin in both meshes
+    float geometryApart = -1.0f;  // bindGeometryApart(rig, clips); -1 = no shared skin
+    float reference = 1.0f;       // worst stretch of the clip file's own mesh
+    float tearLimit = 1.6f;       // max(1.6, 1.25 * reference)
+    // Per way (index = ClipWay): worst stretch and drift; -1 = not tried
+    // (drift: or not measurable).
+    std::array<float, 4> stretch{ -1.0f, -1.0f, -1.0f, -1.0f };
+    std::array<float, 4> drift{ -1.0f, -1.0f, -1.0f, -1.0f };
+    bool passes = true;           // the way picked neither tears nor drifts
+    float unityStretch() const { return stretch[0]; }
+    float clipBindStretch() const { return stretch[1]; }
+    // "Unity's way x5.13 (tears), the clip file's binds not tried (no shared skin), turns x1.21: turns"
+    std::string summary() const;
 };
+inline constexpr float kClipTearFloor = 1.6f, kClipTearRatio = 1.25f, kClipDriftLimit = 0.09f;
 ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& clips);
 // How well `want` (KKE_UNITY_ANIMAL, any case) names the animal `label`:
 // 2 = it starts the label ("deer" for "Deer (polyperfect)"), 1 = it starts

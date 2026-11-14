@@ -648,6 +648,31 @@ TEST(UnityStore, APrefabVariantsLookComesBeforeASiblingsSkin) {
     fs::remove_all(root);
 }
 
+// Task 137e: colour variants of one model (polyperfect's Horse_Black,
+// Horse_Brown, Horse_Grey all dress SKM_Horse_Rig.fbx), none named like the
+// file and none "default": a dark one is not the meadow's pick (the horse
+// wore the black one, first by name, and read as a shadow).
+TEST(UnityStore, AColourVariantPicksADarkLookLast) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_store_colours";
+    fs::remove_all(root);
+    const fs::path pack = root / "Low Poly Animated Animals";
+    touch(pack / "Horse" / "SKM_Horse_Rig.fbx");
+    for (const char* t : { "Black.png", "Brown.png", "Grey.png" }) touch(pack / "T" / t);
+    touch(pack / "kke-materials.json",
+          json{ { "looks",
+                  { { "Horse/SKM_Horse_Rig.fbx",
+                      { { "Horse_Black", { { "*", "T/Black.png" } } },
+                        { "Horse_Brown", { { "*", "T/Brown.png" } } },
+                        { "Horse_Grey", { { "*", "T/Grey.png" } } } } } } } }
+              .dump());
+    const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
+    ASSERT_EQ(packs.size(), 1u);
+    std::string why;
+    EXPECT_EQ(kke_unity::textureFor(packs[0], "Horse/SKM_Horse_Rig.fbx", "Horse", &why), (pack / "T" / "Brown.png").string());
+    EXPECT_EQ(why, "the look of prefab Horse_Brown");
+    fs::remove_all(root);
+}
+
 namespace {
 // Two bones: a root and a head bound 2 m up (`bindY`), saved in the scene
 // at `headY`; `weighted` says whether a vertex hangs on the head (one

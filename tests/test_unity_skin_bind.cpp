@@ -88,7 +88,11 @@ struct Bone {
 // triangle at each bone's bind place skinned wholly to that bone, and,
 // if `take`, a 2 s take in which Root_M walks along x and Spine_M bends.
 // `headFrom` >= 0: the take also moves Head_M up from that height on its parent (cm) to 2 more.
-std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool take, double headFrom = -1.0) {
+// `rootStill` >= 0: Root_M doesn't walk, its x keyed at that (cm) the whole take.
+// `skin` false: the mesh is a plain one, bound to nothing (task 137e: the
+// zebra's clip file has no skin on the prefab's bones).
+std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool take, double headFrom = -1.0, double rootStill = -1.0,
+                     bool skin = true) {
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += node("Rig", "Null", { 0, 0, 0 });
     for (const Bone& b : bones) fbx += node(b.name, "Limb", b.lcl, b.lclRotZ);
@@ -107,9 +111,10 @@ std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool 
     if (bones.size() >= 3) index += ",5,6," + std::to_string(-7 - 1);
     fbx += "\tModel: \"Model::Body\", \"Mesh\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n\t\t}\n\t\tVertices: " + verts +
            "\n\t\tPolygonVertexIndex: " + index + "\n\t}\n";
-    fbx += "\tDeformer: \"Deformer::Skin\", \"Skin\" {\n\t\tVersion: 100\n\t\tMultiLayer: 0\n\t\tType: \"Skin\"\n\t\tProperties60:  {\n\t\t}\n"
-           "\t\tLink_DeformAcuracy: 50\n\t}\n";
-    for (size_t i = 0; i < bones.size(); ++i) {
+    if (skin)
+        fbx += "\tDeformer: \"Deformer::Skin\", \"Skin\" {\n\t\tVersion: 100\n\t\tMultiLayer: 0\n\t\tType: \"Skin\"\n\t\tProperties60:  {\n\t\t}\n"
+               "\t\tLink_DeformAcuracy: 50\n\t}\n";
+    for (size_t i = 0; i < bones.size() && skin; ++i) {
         const size_t v = i * 3;
         fbx += "\tDeformer: \"SubDeformer::Cluster " + bones[i].name + "\", \"Cluster\" {\n\t\tVersion: 100\n\t\tMultiLayer: 0\n\t\tType: \"Cluster\"\n"
                "\t\tProperties60:  {\n\t\t}\n\t\tUserData: \"\", \"\"\n\t\tIndexes: " +
@@ -118,8 +123,9 @@ std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool 
     }
     fbx += "}\nConnections:  {\n\tConnect: \"OO\", \"Model::Rig\", \"Model::Scene\"\n\tConnect: \"OO\", \"Model::Body\", \"Model::Scene\"\n";
     for (const Bone& b : bones) fbx += "\tConnect: \"OO\", \"Model::" + b.name + "\", \"Model::" + b.parent + "\"\n";
-    fbx += "\tConnect: \"OO\", \"Deformer::Skin\", \"Model::Body\"\n";
+    if (skin) fbx += "\tConnect: \"OO\", \"Deformer::Skin\", \"Model::Body\"\n";
     for (const Bone& b : bones) {
+        if (!skin) break;
         fbx += "\tConnect: \"OO\", \"SubDeformer::Cluster " + b.name + "\", \"Deformer::Skin\"\n";
         fbx += "\tConnect: \"OO\", \"Model::" + b.name + "\", \"SubDeformer::Cluster " + b.name + "\"\n";
     }
@@ -129,7 +135,7 @@ std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool 
         std::string walk, bend;
         for (int f = 0; f <= 60; ++f) {
             const std::string t = std::to_string(f * second / 30);
-            walk += (f ? "," : "") + t + "," + num(f * 2.0) + ",L";
+            walk += (f ? "," : "") + t + "," + num(rootStill >= 0.0 ? rootStill : f * 2.0) + ",L";
             bend += (f ? "," : "") + t + "," + num(f * 0.75) + ",L";
         }
         auto channel = [](const char* name, double value, const std::string& keys) {
@@ -339,10 +345,12 @@ TEST(UnitySkinBind, WhenUnitysWayTearsThePrefabTakesTheClipFilesBinds) {
     ASSERT_TRUE(kke_unity::clipsFitMesh(rig, clips, &why)) << why;
     const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
     EXPECT_TRUE(how.sharesGeometry);
+    EXPECT_GE(how.geometryApart, 0.0f);
     EXPECT_LT(how.geometryApart, 1e-3f);
-    EXPECT_GT(how.unityStretch, 1.6f);
-    EXPECT_LT(how.clipBindStretch, 1.1f);
-    EXPECT_TRUE(how.useClipBinds);
+    EXPECT_GT(how.unityStretch(), 1.6f);
+    EXPECT_LT(how.clipBindStretch(), 1.1f);
+    EXPECT_EQ(how.way, kke_unity::ClipWay::ClipBinds) << how.summary();
+    EXPECT_TRUE(how.passes);
     kke::ModelData driven = rig;
     kke_unity::adoptClipBinds(driven, clips);
     ASSERT_EQ(kke::appendClipsByBoneName(driven, clips), 1u);
@@ -361,7 +369,128 @@ TEST(UnitySkinBind, WhenUnitysWayTearsThePrefabTakesTheClipFilesBinds) {
     EXPECT_LT(kke_unity::playedApart(driven, clips, 0, last), 1e-3f);
     // And where Unity's way doesn't tear (the clip file saved mid-walk), it stays Unity's way.
     const kke::ModelData walk = kke::loadModel(writeFbx(s.dir / "SKM_Walk_Animations.fbx", clipBones(), true), loadOptions());
-    EXPECT_FALSE(kke_unity::chooseClipBinding(rig, walk).useClipBinds);
+    EXPECT_EQ(kke_unity::chooseClipBinding(rig, walk).way, kke_unity::ClipWay::LikeUnity);
+}
+
+namespace {
+// A beast whose hips branch (the spine and a leg), so "turns only" has
+// hips to keep the clip's place on: the prefab's skeleton, and the clip
+// file's with a neck `neck` cm long (the prefab's is 40) and no end bone.
+std::vector<Bone> branchedRigBones() {
+    std::vector<Bone> b = rigBones();
+    b.push_back({ "Hip_R", "Root_M", { 20, -10, 0 }, 0, { 20, 90, 0 }, 0 });
+    return b;
+}
+std::vector<Bone> branchedClipBones(double neck) {
+    std::vector<Bone> b = clipBones();
+    b[2].lcl = { 0, neck, 0 };
+    b[2].bind = { 0, 150 + neck, 0 };
+    b.push_back({ "Hip_R", "Root_M", { 20, -10, 0 }, 0, { 20, 90, 0 }, 0 });
+    return b;
+}
+kke::ModelLoadOptions clipFileOptions() {
+    kke::ModelLoadOptions o = loadOptions();
+    o.allowNoMeshes = true; // as the demo loads clip files: bones by node when no skin names them
+    return o;
+}
+} // namespace
+
+// Task 137e, the zebra, the horse, the flamingo and the cat: the clip file
+// is another skeleton (here a neck 50 cm longer, its clips keying the head's
+// place) and its mesh has no skin on the prefab's bones, so it can't lend
+// its binds (round 3 measured "inf% apart" and never tried them; the
+// "clip binds x1.00" it printed was only the starting value). Unity's way
+// lifts the head off the neck; turns only keeps the prefab's own neck and
+// still walks, bends and lifts nothing.
+TEST(UnitySkinBind, AClipFileWithNoSkinOnAnotherSkeletonPlaysAsTurns) {
+    Scratch s("kke_unity_skin_bind_noskin");
+    const kke::ModelData rig = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Rig.fbx", branchedRigBones(), false), loadOptions());
+    const kke::ModelData clips =
+        kke::loadModel(writeFbx(s.dir / "SKM_Beast_Animations.fbx", branchedClipBones(90.0), true, 90.0, -1.0, false), clipFileOptions());
+    ASSERT_EQ(clips.animations.size(), 1u);
+    for (const kke::ModelMesh& m : clips.meshes) EXPECT_FALSE(m.skinned);
+    std::string why;
+    ASSERT_TRUE(kke_unity::clipsFitMesh(rig, clips, &why)) << why;
+    size_t shared = 99;
+    EXPECT_LT(kke_unity::bindGeometryApart(rig, clips, &shared), 0.0f);
+    EXPECT_EQ(shared, 0u);
+    const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
+    EXPECT_FALSE(how.sharesGeometry);
+    EXPECT_EQ(how.sharedBones, 0u);
+    EXPECT_FLOAT_EQ(how.reference, 1.0f); // a plain mesh doesn't stretch
+    EXPECT_GT(how.unityStretch(), how.tearLimit) << how.summary();
+    EXPECT_LT(how.clipBindStretch(), 0.0f); // not tried
+    EXPECT_EQ(how.way, kke_unity::ClipWay::Turns) << how.summary();
+    EXPECT_TRUE(how.passes) << how.summary();
+    EXPECT_LT(how.stretch[static_cast<size_t>(kke_unity::ClipWay::Turns)], 1.1f) << how.summary();
+    const std::string summary = how.summary();
+    EXPECT_NE(summary.find("no skin on the prefab's bones"), std::string::npos) << summary;
+    EXPECT_EQ(summary.find("inf"), std::string::npos) << summary;
+
+    // Played that way: the hips walk 1.2 m, the spine bends 45 degrees, the
+    // head stays on the prefab's 40 cm neck (Unity's way puts it at 90 cm).
+    kke::ModelData driven = rig;
+    kke_unity::prepareClipWay(how.way, driven, clips);
+    ASSERT_EQ(kke_unity::appendClipsTheWay(how.way, driven, clips), 1u);
+    const int root = boneNamed(driven, "Root_M"), spine = boneNamed(driven, "Spine_M"), head = boneNamed(driven, "Head_M");
+    ASSERT_GE(root, 0);
+    ASSERT_GE(spine, 0);
+    ASSERT_GE(head, 0);
+    const auto& frames = driven.animations[0].frames;
+    EXPECT_NEAR(frames.back()[static_cast<size_t>(root)][3].x - frames.front()[static_cast<size_t>(root)][3].x, 1.2f, 1e-3f);
+    const glm::vec3 up = glm::mat3(frames.back()[static_cast<size_t>(spine)]) * glm::vec3(0, 1, 0);
+    EXPECT_NEAR(glm::degrees(std::acos(std::clamp(up.y, -1.0f, 1.0f))), 45.0f, 0.1f);
+    for (const auto& f : frames) EXPECT_NEAR(glm::length(glm::vec3(f[static_cast<size_t>(head)][3])), 0.40f, 1e-4f);
+    for (size_t f = 0; f < frames.size(); f += 10) EXPECT_LT(kke_unity::playedStretch(driven, 0, f), 1.1f) << "frame " << f;
+    kke::ModelData unity = rig;
+    kke_unity::appendClipsLikeUnity(unity, clips);
+    EXPECT_GT(glm::length(glm::vec3(unity.animations[0].frames.back()[static_cast<size_t>(head)][3])), 0.85f);
+}
+
+// Task 137e, the wolf and the chimpanzee: Unity's way tears nothing but
+// plays the prefab off the bones the clip file's own mesh hangs on (here
+// the clip file is saved with Root_M 3 m along and a clip holds it there:
+// a value that never leaves the saved one reads as unkeyed, so the prefab
+// stayed at its own place, the whole body 3 m from where the clip has it).
+// Both meshes sit at the same place at bind, so the clip file's binds are
+// tried, and they hold.
+TEST(UnitySkinBind, APrefabPlayedOffItsBonesTakesTheClipFilesBinds) {
+    Scratch s("kke_unity_skin_bind_drift");
+    const kke::ModelData rig = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Rig.fbx", rigBones(), false), loadOptions());
+    const kke::ModelData clips = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Animations.fbx", clipBones(), true, -1.0, 300.0), loadOptions());
+    const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
+    EXPECT_TRUE(how.sharesGeometry);
+    const size_t unity = static_cast<size_t>(kke_unity::ClipWay::LikeUnity), binds = static_cast<size_t>(kke_unity::ClipWay::ClipBinds);
+    EXPECT_LE(how.stretch[unity], how.tearLimit) << how.summary();
+    EXPECT_GT(how.drift[unity], kke_unity::kClipDriftLimit) << how.summary();
+    EXPECT_EQ(how.way, kke_unity::ClipWay::ClipBinds) << how.summary();
+    EXPECT_TRUE(how.passes);
+    EXPECT_LT(how.drift[binds], 0.01f) << how.summary();
+    EXPECT_NE(how.summary().find("(drifts)"), std::string::npos) << how.summary();
+}
+
+// "Turns only" keeps the clip's place from the top down to the hips (the
+// first bone that branches) and below them only the clip's turn.
+TEST(UnitySkinBind, TurnsOnlyKeepsThePlaceDownToTheHips) {
+    Scratch s("kke_unity_skin_bind_turns");
+    const kke::ModelData rig = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Rig.fbx", branchedRigBones(), false), loadOptions());
+    const kke::ModelData clips = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Animations.fbx", branchedClipBones(90.0), true, 90.0), loadOptions());
+    kke::ModelData turns = rig, unity = rig;
+    ASSERT_EQ(kke_unity::appendClipsLikeUnity(turns, clips, true), 1u);
+    ASSERT_EQ(kke_unity::appendClipsLikeUnity(unity, clips), 1u);
+    const int root = boneNamed(rig, "Root_M"), head = boneNamed(rig, "Head_M"), hip = boneNamed(rig, "Hip_R");
+    ASSERT_GE(root, 0);
+    ASSERT_GE(hip, 0);
+    for (size_t f = 0; f < turns.animations[0].frames.size(); f += 7) {
+        const auto& t = turns.animations[0].frames[f];
+        const auto& u = unity.animations[0].frames[f];
+        // The hips: wherever the clip puts them, as Unity does.
+        EXPECT_LT(glm::length(glm::vec3(t[static_cast<size_t>(root)][3]) - glm::vec3(u[static_cast<size_t>(root)][3])), 1e-4f);
+        // Below them: the prefab's own lengths.
+        EXPECT_NEAR(glm::length(glm::vec3(t[static_cast<size_t>(head)][3])), 0.40f, 1e-4f);
+        EXPECT_LT(glm::length(glm::vec3(t[static_cast<size_t>(hip)][3]) - glm::vec3(rig.bones[static_cast<size_t>(hip)].localRest[3])), 1e-4f);
+    }
+    EXPECT_STREQ(kke_unity::clipWayName(kke_unity::ClipWay::Turns), "turns only");
 }
 
 // KKE_UNITY_ANIMAL names: the start of the label wins, then a word inside it.
@@ -417,12 +546,8 @@ TEST(UnitySkinBind, EveryPackAnimalsPrefabMeshTakesItsClips) {
         const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
         kke::ModelData driven = rig;
         driven.animations.clear();
-        if (how.useClipBinds) {
-            kke_unity::adoptClipBinds(driven, clips);
-            kke::appendClipsByBoneName(driven, clips);
-        } else {
-            kke_unity::appendClipsLikeUnity(driven, clips);
-        }
+        kke_unity::prepareClipWay(how.way, driven, clips);
+        kke_unity::appendClipsTheWay(how.way, driven, clips);
         ASSERT_EQ(driven.animations.size(), clips.animations.size()) << spec.label;
         float ours = 1.0f, theirs = 1.0f, drift = 0.0f;
         std::string where, when;
@@ -439,13 +564,15 @@ TEST(UnitySkinBind, EveryPackAnimalsPrefabMeshTakesItsClips) {
             theirs = std::max(theirs, kke_unity::playedStretch(clips, c, f));
             drift = std::max(drift, kke_unity::playedApart(driven, clips, c, f));
         }
-        std::printf("[ animal   ] %s: %s; %zu frames of %zu clips; scale %.3g / %.3g; bind meshes %.0f%% apart; stretch x%.2f%s%s%s "
-                    "(Unity's way x%.2f, clip binds x%.2f, the clip file's own mesh x%.2f); off its bones %.1f%%; %s\n",
-                    spec.label.c_str(), how.useClipBinds ? "the clip file's binds" : "Unity's way", frames.size(), clips.animations.size(),
-                    static_cast<double>(rigScale), static_cast<double>(clipScale), static_cast<double>(how.geometryApart * 100.0f),
-                    static_cast<double>(ours), when.empty() ? "" : " at ", when.c_str(), where.empty() ? "" : (", " + where).c_str(),
-                    static_cast<double>(how.unityStretch), static_cast<double>(how.clipBindStretch), static_cast<double>(theirs),
-                    static_cast<double>(drift * 100.0f), note.c_str());
+        char apart[96];
+        if (how.sharedBones == 0) std::snprintf(apart, sizeof apart, "the clip file's mesh has no skin on the prefab's bones");
+        else std::snprintf(apart, sizeof apart, "bind meshes %.0f%% apart (%zu bones)", static_cast<double>(how.geometryApart * 100.0f), how.sharedBones);
+        std::printf("[ animal   ] %s: %s; %zu frames of %zu clips; scale %.3g / %.3g; %s; stretch x%.2f%s%s%s "
+                    "(the clip file's own mesh x%.2f; %s); off its bones %s%.1f%%; %s\n",
+                    spec.label.c_str(), kke_unity::clipWayName(how.way), frames.size(), clips.animations.size(), static_cast<double>(rigScale),
+                    static_cast<double>(clipScale), apart, static_cast<double>(ours), when.empty() ? "" : " at ", when.c_str(),
+                    where.empty() ? "" : (", " + where).c_str(), static_cast<double>(theirs), how.summary().c_str(),
+                    how.sharesGeometry ? "" : "(not checked) ", static_cast<double>(drift * 100.0f), note.c_str());
         EXPECT_GT(frames.size(), clips.animations.size()) << spec.label << ": too few frames looked at";
         EXPECT_LT(ours, std::max(2.0f, 1.5f * theirs)) << spec.label << " tears at " << when << ": " << where;
         if (how.sharesGeometry) {

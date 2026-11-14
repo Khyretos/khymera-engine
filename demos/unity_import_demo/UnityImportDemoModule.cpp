@@ -549,7 +549,7 @@ void UnityImportDemoModule::redress(Beast& b) {
         try {
             kke::ModelData data = kke::loadModel(spec.model.string(), packOptions(*pack, relative, b.dress));
             if (!spec.clipBindsFrom.empty())
-                if (const kke::ModelData* c = m_models->model(loadPackModel(*pack, relativeTo(*pack, spec.clipBindsFrom)))) adoptClipBinds(data, *c);
+                if (const kke::ModelData* c = m_models->model(loadPackModel(*pack, relativeTo(*pack, spec.clipBindsFrom)))) prepareClipWay(ClipWay::ClipBinds, data, *c);
             // The clips it has gathered (its clip files' too) come along.
             if (data.bones.size() == base->bones.size()) data.animations = base->animations;
             id = m_models->add(std::move(data), key);
@@ -1279,23 +1279,20 @@ void UnityImportDemoModule::loadNextAnimal() {
         d = id ? m_models->model(id) : nullptr;
         std::string why = "it doesn't load", note;
         if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why, &note)) {
-            // Unity's way, unless it tears and the clip file's own binds
-            // don't (task 137d round 3: the zebra's neck, the cat's spine).
+            // Unity's way, unless it tears or drifts; then the clip file's
+            // own binds, turns only, bone by bone (task 137d round 3, 137e:
+            // the zebra's neck, the cat's spine, the wolf off its bones).
             const ClipBinding how = chooseClipBinding(*d, *c);
-            char measured[200];
-            std::snprintf(measured, sizeof measured, "stretch x%.2f Unity's way, x%.2f with the clip file's binds%s", static_cast<double>(how.unityStretch),
-                          static_cast<double>(how.clipBindStretch), how.sharesGeometry ? "" : " (its mesh sits elsewhere: not tried)");
-            note += std::string(note.empty() ? "" : "; ") + measured;
-            if (how.useClipBinds) {
+            note += std::string(note.empty() ? "" : "; ") + "stretch " + how.summary();
+            spec.clipWay = how.way;
+            if (how.way == ClipWay::ClipBinds) {
                 kke::ModelData rebound = *d;
-                adoptClipBinds(rebound, *c);
+                prepareClipWay(how.way, rebound, *c);
                 id = m_models->add(std::move(rebound), spec.model.string() + "#clip-binds");
                 spec.clipBindsFrom = spec.clipFileModel;
-            } else {
-                spec.clipsLikeUnity = true;
             }
             kke::log::get("UnityImport")->info("{}: draws {} as its prefab does{}, clips from {} ({})", spec.label, spec.model.filename().string(),
-                                               how.useClipBinds ? " on the clip file's binds" : "", spec.clipFileModel.filename().string(), note);
+                                               how.way == ClipWay::ClipBinds ? " on the clip file's binds" : "", spec.clipFileModel.filename().string(), note);
         } else {
             kke::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
                                                spec.model.filename().string(), why);
@@ -1334,7 +1331,7 @@ void UnityImportDemoModule::loadNextAnimal() {
         if (!c || c->animations.empty()) continue;
         kke::ModelData rig;
         rig.bones = m_models->model(id)->bones;
-        if ((spec.clipsLikeUnity ? appendClipsLikeUnity(rig, *c) : kke::appendClipsByBoneName(rig, *c)) > 0) {
+        if (appendClipsTheWay(spec.clipWay, rig, *c) > 0) {
             for (kke::ModelAnimation& a : rig.animations) a.name = shortClip(a.name);
             m_models->addAnimations(id, std::move(rig.animations));
             measure(file);
@@ -1602,6 +1599,16 @@ void UnityImportDemoModule::focusAnimal() {
         for (size_t g = 0; g < std::min<size_t>(b.dress.parts.size(), kPartChoices); ++g) m_partChoice[g] = b.dress.parts[g];
     }
     loadMoreClips(b);
+    // KKE_UNITY_CLIP=death (pictures, task 137e): the first of its clips
+    // whose name holds that, any case (the tears showed in Death and Sleep clips).
+    if (const char* want = std::getenv("KKE_UNITY_CLIP"); want && *want)
+        if (const kke::ModelData* d = m_models->model(b.model))
+            for (size_t i = 0; i < d->animations.size(); ++i)
+                if (lower(d->animations[i].name).find(lower(want)) != std::string::npos) {
+                    m_focusClip = static_cast<int>(i);
+                    kke::log::get("UnityImport")->info("KKE_UNITY_CLIP '{}': {}", want, d->animations[i].name);
+                    break;
+                }
     startDoing(b, Beast::Doing::Shown);
     if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>(); orbit && m_area == Area::Wildlife) {
         const kke::ModelData* d = m_models->model(b.model);
@@ -1615,7 +1622,12 @@ void UnityImportDemoModule::focusAnimal() {
         leaveCloseUp();
         if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
-        const float want = std::max(2.5f, 1.8f * size);
+        // A small animal from closer than 2.5 m (task 137e: the cockroach,
+        // 0.18 m long, was a speck in the contact sheet); the orbit camera's
+        // own floor (0.5 m) comes down for it.
+        const float want = size < 1.25f ? std::max(2.0f * kCloseMinDistance, 2.0f * size) : std::max(2.5f, 1.8f * size);
+        if (want < orbit->minDistance()) orbit->setDistanceLimits(want, orbit->maxDistance());
+        kke::log::get("UnityImport")->info("{}: framed from {:.2f} m ({:.2f} m across)", m_specs[static_cast<size_t>(b.spec)].label, want, size);
         // Its three-quarter view from the front if that is clear; else the clearest of twelve turns
         // round it, then from higher up (over the bushes and under no crown): the animal framed, not a leaf.
         float bestPitch = -0.2f, bestYaw = front, bestClear = -1.0f;
@@ -1709,8 +1721,7 @@ void UnityImportDemoModule::loadMoreClips(Beast& b) {
     for (const fs::path& file : spec.moreClips) {
         const ModelId clipsId = loadPackModel(*pack, relativeTo(*pack, file));
         if (const kke::ModelData* c = clipsId ? m_models->model(clipsId) : nullptr) {
-            if (spec.clipsLikeUnity) appendClipsLikeUnity(rig, *c);
-            else kke::appendClipsByBoneName(rig, *c);
+            appendClipsTheWay(spec.clipWay, rig, *c);
         }
     }
     spec.moreClips.clear();
