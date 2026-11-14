@@ -30,8 +30,15 @@ function models.boneNames(model, names) end
 ---@return Vec max Highest corner
 function models.bounds(model) end
 
----
-function models.centreAt() end
+--- The middle of the vertices whose height lies between `from` and `to`, given as fractions of
+--- the model's box (0 bottom, 1 top), in the model's own space (kke/ModelShape.h). Use it to
+--- place something by the part that matters rather than by the box: a flame on a torch's head is
+--- models.centreAt(torch, 0.9, 1.0), which a bracket can pull well away from the box's middle.
+---@param model ModelId From models.load
+---@param from number Lowest height, fraction of the box (0 bottom)
+---@param to number Highest height, fraction of the box (1 top)
+---@return Vec centre Middle of those vertices, model space
+function models.centreAt(model, from, to) end
 
 --- Every clip the model has; a clip's number is its place in this list.
 ---@param model ModelId From models.load
@@ -154,6 +161,10 @@ function models.tint(inst, color) end
 ---@param on boolean true shows it
 function models.visible(inst, on) end
 
----
-function models.walkTop() end
+--- The area-weighted middle height of the model's upward faces (kke/ModelShape.h), so one bump
+--- does not lift it. A floor tile sunk by this much has its walking face at 0, where feet and
+--- props stand, instead of a whole tile thickness above them.
+---@param model ModelId From models.load
+---@return number height Height of the walking face, model space
+function models.walkTop(model) end
 

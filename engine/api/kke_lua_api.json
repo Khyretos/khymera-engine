@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 580,
-  "documented": 578,
+  "documented": 580,
   "draft": 0,
-  "missing": 2
+  "missing": 0
  },
  "tables": [
   {
@@ -9377,23 +9377,49 @@
      "id": "lua:models.centreAt",
      "name": "centreAt",
      "qualified": "models.centreAt",
-     "signature": "models.centreAt()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "models.centreAt(model, from, to) -> centre",
+     "tip": "The middle of the model's vertices between two heights, in its own space.",
+     "doc": "The middle of the vertices whose height lies between `from` and `to`, given as fractions of\nthe model's box (0 bottom, 1 top), in the model's own space (kke/ModelShape.h). Use it to\nplace something by the part that matters rather than by the box: a flame on a torch's head is\nmodels.centreAt(torch, 0.9, 1.0), which a bracket can pull well away from the box's middle.\n",
+     "params": [
+      {
+       "name": "model",
+       "type": "ModelId",
+       "doc": "From models.load"
+      },
+      {
+       "name": "from",
+       "type": "number",
+       "doc": "Lowest height, fraction of the box (0 bottom)"
+      },
+      {
+       "name": "to",
+       "type": "number",
+       "doc": "Highest height, fraction of the box (1 top)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "centre",
+       "type": "Vec",
+       "doc": "Middle of those vertices, model space"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:570"
      ],
      "stability": "stable",
+     "example": "local head = models.centreAt(torch, 0.9, 1.0)",
+     "errors": [
+      "not a loaded model",
+      "from and to must be numbers"
+     ],
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 141
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:models.clips",
@@ -10227,23 +10253,38 @@
      "id": "lua:models.walkTop",
      "name": "walkTop",
      "qualified": "models.walkTop",
-     "signature": "models.walkTop()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "models.walkTop(model) -> height",
+     "tip": "The height of the face you stand on, in the model's own space.",
+     "doc": "The area-weighted middle height of the model's upward faces (kke/ModelShape.h), so one bump\ndoes not lift it. A floor tile sunk by this much has its walking face at 0, where feet and\nprops stand, instead of a whole tile thickness above them.\n",
+     "params": [
+      {
+       "name": "model",
+       "type": "ModelId",
+       "doc": "From models.load"
+      }
+     ],
+     "returns": [
+      {
+       "name": "height",
+       "type": "number",
+       "doc": "Height of the walking face, model space"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:580"
      ],
      "stability": "stable",
+     "example": "local top = models.walkTop(tile)",
+     "errors": [
+      "not a loaded model"
+     ],
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 178
       }
-     ],
-     "review": "missing"
+     ]
     }
    ]
   },

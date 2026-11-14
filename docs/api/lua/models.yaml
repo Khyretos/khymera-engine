@@ -134,6 +134,30 @@ functions:
   - {name: min, type: Vec, doc: "Lowest corner"}
   - {name: max, type: Vec, doc: "Highest corner"}
   errors: ["not a loaded model"]
+- name: centreAt
+  tip: The middle of the model's vertices between two heights, in its own space.
+  doc: |
+    The middle of the vertices whose height lies between `from` and `to`, given as fractions of
+    the model's box (0 bottom, 1 top), in the model's own space (kke/ModelShape.h). Use it to
+    place something by the part that matters rather than by the box: a flame on a torch's head is
+    models.centreAt(torch, 0.9, 1.0), which a bracket can pull well away from the box's middle.
+  params:
+  - {name: model, type: ModelId, doc: "From models.load"}
+  - {name: from, type: number, doc: "Lowest height, fraction of the box (0 bottom)"}
+  - {name: to, type: number, doc: "Highest height, fraction of the box (1 top)"}
+  returns: [{name: centre, type: Vec, doc: "Middle of those vertices, model space"}]
+  errors: ["not a loaded model", "from and to must be numbers"]
+  example: local head = models.centreAt(torch, 0.9, 1.0)
+- name: walkTop
+  tip: The height of the face you stand on, in the model's own space.
+  doc: |
+    The area-weighted middle height of the model's upward faces (kke/ModelShape.h), so one bump
+    does not lift it. A floor tile sunk by this much has its walking face at 0, where feet and
+    props stand, instead of a whole tile thickness above them.
+  params: [{name: model, type: ModelId, doc: "From models.load"}]
+  returns: [{name: height, type: number, doc: "Height of the walking face, model space"}]
+  errors: ["not a loaded model"]
+  example: local top = models.walkTop(tile)
 - name: retarget
   tip: Gives a model the clips of another rig or a motion capture, by bone name.
   doc: |
