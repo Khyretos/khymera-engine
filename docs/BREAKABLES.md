@@ -317,6 +317,78 @@ vertices, and `appendMeshes` made the caller send all of them every frame
 any lump moved (cloud: 5-7 ms a frame for the meshes alone); with the
 lists the street goes out only when a blow breaks something off it.
 
+## Real fracture: cut where it is hit (task 144)
+
+Pieces made beforehand break where their bonds are, so every wall breaks
+along the same lines. With `RigidBreakables::Options::fracture.enabled` a
+hard hit first cuts the pieces round it into new ones, sized and turned
+to the hit, and only then breaks bonds as before. The core is
+`kke/ImpactFracture.h`; RigidBreakables does it in
+`engine/src/RigidBreakablesFracture.cpp`.
+
+Learned from, written anew (nothing copied):
+
+- Müller, Chentanez, Kim 2013, "Real Time Dynamic Fracture with
+  Volumetric Approximate Convex Decompositions" (ACM TOG 32(4)). A
+  fracture pattern (convex cells filling space) is placed at the hit and
+  intersected with the pieces there; convex pieces cut by convex cells
+  stay convex, which plane clipping of polygons does exactly and fast.
+  Only pieces near the hit are cut (partial fracture); a piece inside one
+  cell stays whole (welding). Taken: the patterns, the clipping, bonds
+  where coplanar faces overlap, the k-DOP hull for pieces that are not
+  convex.
+- Hahn, Wojtan 2016, "Fast Approximations for Boundary Element Based
+  Brittle Fracture Simulation" (ACM TOG 35(4)). Taken: Hertz contact time
+  (how long a hit lasts gives its peak force), cracks across the largest
+  tension, tiny fragments not cut again. Not taken: the boundary element
+  solve itself, seconds a hit.
+
+What a hit does:
+
+1. The crater: peak force F = (pi/2) impulse / Hertz time; reach is the
+   smaller of where F over a half sphere is above the material's tensile
+   strength and the volume the hit's energy can crush (`crushEnergy`,
+   J/m^3, set per material so a rifle chips and a wrecking ball bites).
+2. A pattern at the hit: Voronoi cells `smallest` wide there, growing by
+   `growth` per metre and faster past the crater (stone, brick,
+   concrete), the same stretched along the grain for wood (splinters),
+   spokes and rings for glass (a spider web). In a structure under load
+   the cells are stretched across the bond tension there (stress
+   solver), so cracks run as Hahn's do.
+3. At most `chunksPerHit` pieces near the hit are cut, each into at most
+   `maxCells`; a piece under two cells across is left whole. Pieces under
+   `dust` m wide become dust (`takeDust()`, the demo puffs smoke).
+4. New pieces are bonded to each other over their cut faces and to the
+   old neighbours where their faces overlap; drawn faces are clipped the
+   same way, so the outside keeps its colour and the cut is fresh inside.
+5. The body is made again in place; bonds near the hit then break as
+   before, but only within `craterDamage` times the crater.
+
+The weight solver stays on the pieces the object came with: a cut
+piece's children count for it (`rootOf`), so cutting adds no solver work
+(0.02 ms a step after many cuts, was 6.8 ms solving every child).
+
+Exact pieces: `StructureOptions::exact` cuts each box into Voronoi cells
+exactly (flat crack faces, bonded by the face two pieces share) instead
+of voxels; real fracture can then use each piece's own planes. The demo uses it for walls,
+houses and shops; its frame buildings keep voxels (the weight solver did
+not settle on a hit exact building yet).
+
+Options (`Options::fracture`, all tunable): `enabled` (off),
+`contacts`/`landing`/`blasts`/`strikes` (which hits cut), `smallest`
+0.04 m, `growth` 0.45, `reachScale` 1, `maxReach` 0.8 m, `extent` 2.5 m,
+`maxCells` 32, `chunksPerHit` 4, `piecesPerHit` 40 (new pieces a hit may make), `perStep` 4, `maxChunks` 3000,
+`smallestPiece` 0.03 m, `splinterStretch` 3, `stressStretch` 1.6,
+`dust` 0.018 m, `craterDamage` 1.25. Materials (`structureMaterial`)
+carry `pattern`, `young`, `poisson` and `crushEnergy`.
+
+Cost on the cloud CPU: a rifle hit on a brick wall about 0.65 ms on
+average (2.6 ms the worst of 30; a ball 1 to 6 ms), cutting and making the body again.
+Same hit, same pieces (seeded). Stats: `fracturesLastStep()`,
+`fracturePieces()`, `fractureMsLastStep()`. Tests:
+tests/test_impact_fracture.cpp (a ball into a wall five ways: volume
+kept, no clipping across bonds, the wall stands, worst step).
+
 ## Bullets, holes and dents (kke::Projectiles, kke::Dents)
 
 A bullet is too small and fast for the physics step, so `kke::Projectiles`

@@ -159,6 +159,11 @@ void DestructionDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
     if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
     if (std::getenv("KKE_DESTRUCT_HITSCAN")) m_hitscan = std::atoi(std::getenv("KKE_DESTRUCT_HITSCAN")) != 0;
+    if (const char* e = std::getenv("KKE_DESTRUCT_FRACTURE")) {
+        m_fractureOn = std::atoi(e) != 0;
+        m_exactCut = m_fractureOn; // "before": the old voxel cut too, unless KKE_DESTRUCT_EXACT says
+    }
+    if (const char* e = std::getenv("KKE_DESTRUCT_EXACT")) m_exactCut = std::atoi(e) != 0;
     if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(std::atof(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -292,6 +297,15 @@ void DestructionDemoModule::clearScene() {
     if (m_fx) m_fx->clear();
 }
 
+void DestructionDemoModule::fractureOptions(kke::RigidBreakables::Options& o, kke::StructureOptions& so, bool blasts) const {
+    o.fracture.enabled = m_fractureOn;
+    o.fracture.blasts = blasts;
+    o.fracture.reachScale = m_craterScale;
+    o.fracture.smallest = m_smallestPiece;
+    o.fracture.dust = std::min(0.018f, m_smallestPiece * 0.45f);
+    so.exact = m_exactCut;
+}
+
 void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int bays, float span, int wallsFrom, float wallChunk, bool steel) {
     // The frame (Demolition.cpp, shared with tests/test_demolition.cpp): concrete
     // columns and slabs, brick between the outside columns; steel: the columns
@@ -299,6 +313,12 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     // the brick and the concrete crumble off the frame, which stands.
     m_frame = kke_destruct::frameBuilding(floors, bays, span, wallsFrom, wallChunk, steel);
     m_frame.options.landingCrush = m_landingCrush;
+    // The implosion's charges cut their own way (sever, pulverize): blasts don't cut it.
+    fractureOptions(m_frame.options, m_frame.structureOptions, m_scene != kImplode);
+    // Frame buildings keep voxel pieces: once hit, exact Voronoi pieces kept
+    // the weight solver from settling (192 iterations a step for seconds in
+    // the crane scene, cloud). Hits still cut them where they land.
+    m_frame.structureOptions.exact = false;
     m_frameOrigin = origin;
     kke::RigidFracture fr = kke::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
     std::vector<glm::vec3> colors;
@@ -346,6 +366,7 @@ void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& si
     }
     kke::StructureOptions so;
     so.maxPiecesPerPart = 160;
+    fractureOptions(o, so);
     kke::RigidFracture f = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name));
@@ -534,10 +555,11 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
     kke::StructureOptions so;
     so.cell = 0.06f;
     so.maxPiecesPerPart = 400;
+    kke::RigidBreakables::Options o;
+    fractureOptions(o, so);
     kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
-    kke::RigidBreakables::Options o;
     o.structural = true;
     o.breakThrough = 0.5f;
     o.armAfterSeconds = 1.0f;
@@ -592,10 +614,11 @@ void DestructionDemoModule::addShop(const glm::vec3& centre) {
     part({ 0.0f, H + 0.1f, 0.0f }, { W, 0.2f, D + t }, 1, 1.2f);
     kke::StructureOptions so;
     so.maxPiecesPerPart = 64;
+    kke::RigidBreakables::Options o;
+    fractureOptions(o, so);
     kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
-    kke::RigidBreakables::Options o;
     o.structural = true;
     o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
     o.armAfterSeconds = 0.5f;
@@ -776,6 +799,10 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
     s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return grenadeTool(); });
     s.slider("Breach hole width", &m_breachSize, 0.6f, 2.5f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
+    s.toggle("Real fracture: cut where it is hit", &m_fractureOn, [this] { loadScene(m_scene); });
+    s.toggle("Exact pieces (flat cracks)", &m_exactCut, [this] { loadScene(m_scene); });
+    s.slider("Crater size", &m_craterScale, 0.3f, 3.0f, "x%.1f", [this] { loadScene(m_scene); }, 0.1f).showIf([this] { return m_fractureOn; });
+    s.slider("Smallest piece", &m_smallestPiece, 0.02f, 0.12f, "%.2f m", [this] { loadScene(m_scene); }, 0.01f).showIf([this] { return m_fractureOn; });
     s.slider("Pieces break up when they hit at", &m_crumbleSpeed, 0.0f, 20.0f, "%.0f m/s", {}, 0.5f);
     s.slider("How much a piece takes", &m_toughness, 0.2f, 5.0f, "x%.1f", {}, 0.1f);
     s.slider("Loose bits kept", &m_debrisKept, 50.0f, 1200.0f, "%.0f", {}, 10.0f).showIf([this] { return m_scene != kStreet; });
@@ -791,9 +818,11 @@ void DestructionDemoModule::buildPanel() {
     s.button("Rebuild the scene", [this] { loadScene(m_scene); });
     s.text([this] { return m_arsenal.status(); });
     s.text([this] {
-        char buf[200];
-        std::snprintf(buf, sizeof(buf), "%zu pieces broken off, %zu chips, %zu holes, %zu hits, %zu bullets flying (their flight %.3f ms). %.2f ms (of 16.7 ms a frame at 60 fps)",
-                      piecesApart(), m_chips.size(), m_marks.size(), m_hits, m_shots ? m_shots->shots().size() : size_t(0), m_shotMs, m_ms);
+        char buf[260];
+        std::snprintf(buf, sizeof(buf),
+                      "%zu pieces broken off, %zu cut where hit, %zu chips, %zu holes, %zu hits, %zu bullets flying (their flight %.3f ms). %.2f ms (of 16.7 ms a frame at 60 fps)",
+                      piecesApart(), m_breakables ? m_breakables->rigid().fracturePieces() : size_t(0), m_chips.size(), m_marks.size(), m_hits,
+                      m_shots ? m_shots->shots().size() : size_t(0), m_shotMs, m_ms);
         return std::string(buf);
     });
 }
@@ -908,7 +937,7 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
         const float speed = glm::length(h.velocity);
         const glm::vec3 dir = speed > 1e-3f ? h.velocity / speed : -h.normal;
         const float momentum = h.mass * speed;
-        m_strikes.push_back({ object, h.point, dir * (momentum * 0.35f * m_damage) });
+        m_strikes.push_back({ object, h.point, dir * (momentum * 0.35f * m_damage), speed });
         // And the piece it hit wears: enough of it and the piece crumbles
         // (a few pistol shots, one rifle shot for a brick; a .50 takes the
         // pieces round it too).
@@ -1345,8 +1374,17 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     m_shotMs = std::max(shotSw.ms(), m_shotMs * 0.97);
     m_trails.flown(*m_shots);
     updateFlyingC4(dt);
-    for (const Strike& k : m_strikes) m_breakables->rigid().strike(k.object, k.point, k.push, 0.2f);
+    for (const Strike& k : m_strikes) m_breakables->rigid().strike(k.object, k.point, k.push, 0.2f, k.speed);
     m_strikes.clear();
+    // What real fracture blew off as dust, puffed where it was.
+    {
+        const std::vector<glm::vec3> dust = m_breakables->rigid().takeDust();
+        for (size_t i = 0; i < dust.size() && i < 24; i += std::max<size_t>(1, dust.size() / 12))
+            m_fx->smoke(dust[i], glm::vec3(0.0f, 0.4f, 0.0f), glm::vec3(0.55f, 0.52f, 0.48f), 0.12f, 1.0f, 0.45f);
+    }
+    if (const size_t cuts = m_breakables->rigid().fracturesLastStep(); cuts && (std::getenv("KKE_DESTRUCT_DEBUG") || std::getenv("KKE_DESTRUCT_FRACTURE_LOG")))
+        std::printf("[destruct] fracture: %zu hits cut this frame, %zu pieces cut in all, %.2f ms\n", cuts, m_breakables->rigid().fracturePieces(),
+                    m_breakables->rigid().fractureMsLastStep());
     {
         std::vector<PendingWear> wears;
         wears.swap(m_wears);

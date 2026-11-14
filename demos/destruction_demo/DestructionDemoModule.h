@@ -239,6 +239,7 @@ private:
     struct Strike {
         uint32_t object = 0;
         glm::vec3 point{0.0f}, push{0.0f};
+        float speed = 0.0f; // the bullet's, m/s: real fracture cuts round where it hit
     };
     std::vector<Strike> m_strikes; // this step's bullet blows, dealt after the bullets fly
     struct PendingWear {
@@ -345,6 +346,16 @@ private:
     float m_debrisKept = 600.0f, m_streetDebrisKept = float(kke_destruct::kStreetDebris);
     float m_toughness = 1.0f;        // x how much wear a piece takes before it crumbles
     bool m_steelFrame = true;        // the crane's building: a steel frame (else concrete)
+    // Real fracture (task 144, docs/BREAKABLES.md "Real fracture"): hits cut the
+    // pieces round them with a pattern placed on the hit (RigidBreakables::
+    // Options::fracture), and walls are cut exactly into flat-faced pieces
+    // (StructureOptions::exact). KKE_DESTRUCT_FRACTURE=0/1 and KKE_DESTRUCT_EXACT=0/1
+    // for before/after recordings.
+    bool m_fractureOn = true;
+    bool m_exactCut = true;
+    float m_craterScale = 1.0f;      // x the crater a hit cuts
+    float m_smallestPiece = 0.04f;   // m, the pieces at the hit
+    void fractureOptions(kke::RigidBreakables::Options& o, kke::StructureOptions& so, bool blasts = true) const;
     int m_scene = kWalls;
     int m_tool = kBall;
     float m_ballSpeed = 22.0f;     // m/s

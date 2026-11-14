@@ -445,3 +445,38 @@ TEST(Demolition, TheStreetStaysHeldWhereverTheChiselDigs) {
         EXPECT_LE(rb.removedBelow(), 5u) << "bits knocked through the ground: threads " << way.threads;
     }
 }
+
+// Exact pieces (task 144): the crane's steel building left alone stands,
+// and its weight solver settles and goes idle, as with voxel pieces. (The
+// demo's frame buildings keep voxel pieces; this guards the option.)
+TEST(Demolition, AnExactBuildingStandsAndItsWeightSolverGoesIdle) {
+    for (const bool exact : { false, true })
+        for (const int threads : { 0, 3 }) {
+            kke::RigidWorld::Settings settings;
+            settings.threads = threads;
+            kke::RigidWorld world(settings);
+            kke::RigidWorld::BodyDesc g;
+            g.shape = kke::RigidWorld::Shape::Box;
+            g.motion = kke::RigidWorld::Motion::Static;
+            g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
+            g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+            world.add(g);
+            kke::ScriptBreakables breakables(world);
+            kke_destruct::FrameBuilding b = kke_destruct::frameBuilding(3, 2, 3.5f, 0, 0.9f, true); // the crane scene's
+            b.structureOptions.exact = exact;
+            kke::RigidFracture f = kke::makeStructure(b.parts, b.materials, b.structureOptions);
+            std::vector<glm::vec3> colours(f.chunks.size(), glm::vec3(0.5f));
+            const uint32_t id = breakables.makeStructure(std::move(f), glm::vec3(0.0f), b.options, std::move(colours), "test");
+            ASSERT_NE(id, 0u);
+            int lastBusy = -1;
+            for (int i = 0; i < 600; ++i) {
+                world.step(1.0f / 60.0f);
+                breakables.update(1.0f / 60.0f, world.takeContacts());
+                if (breakables.rigid().stressIterationsLastStep() > 0) lastBusy = i;
+            }
+            const size_t broken = breakables.rigid().fracture(id)->brokenCount();
+            std::printf("exact %d, threads %d: %zu bonds broke standing, solver last busy at step %d\n", int(exact), threads, broken, lastBusy);
+            EXPECT_LE(broken, 5u) << "exact " << exact << ", threads " << threads;
+            EXPECT_LT(lastBusy, 300) << "exact " << exact << ", threads " << threads;
+        }
+}
