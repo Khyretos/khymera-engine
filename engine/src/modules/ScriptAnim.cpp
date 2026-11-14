@@ -87,7 +87,7 @@ std::optional<std::string> optString(lua_State* L, int table, const char* field)
     return v;
 }
 
-// play()'s options: a number is the fade; a table {fade, mode, curve, layer, speed, loop, start}.
+// play()'s options: a number is the fade; a table {fade, mode, curve, layer, speed, loop, start, inertialize}.
 AnimPlay playOptions(lua_State* L, int idx) {
     AnimPlay how;
     if (lua_isnumber(L, idx)) {
@@ -110,6 +110,7 @@ AnimPlay playOptions(lua_State* L, int idx) {
     how.speed = optNumber(L, idx, "speed");
     how.loop = optBool(L, idx, "loop");
     how.startTime = optNumber(L, idx, "start");
+    how.inertialize = optBool(L, idx, "inertialize");
     return how;
 }
 
@@ -168,7 +169,7 @@ void ScriptModule::bindAnim() {
         return *s;
     };
 
-    // anim.play(inst, what [, fade | {fade, mode, curve, layer, speed, loop, start}]) -> state id
+    // anim.play(inst, what [, fade | {fade, mode, curve, layer, speed, loop, start, inertialize}]) -> state id
     //   what: a clip name (a part is enough: "Walk" finds "Walk_Loop"), a
     //   transition (anim.transitions), a mixer's name, or a state id.
     vm.registerFunction("anim", "play", [player](lua_State* L) {
@@ -187,6 +188,22 @@ void ScriptModule::bindAnim() {
         }
         lua_pushinteger(L, s->id());
         return 1;
+    });
+    // anim.inertialize(inst, on [, halfLife]): every play() that doesn't say
+    // otherwise switches at once and lets the old motion die out
+    // (kke/Inertialization.h); halfLife in seconds (default 0.1). Returns
+    // the settings now: on, halfLife.
+    vm.registerFunction("anim", "inertialize", [player](lua_State* L) {
+        AnimPlayer& p = player(L, 1, "anim.inertialize");
+        if (!lua_isnoneornil(L, 2)) p.inertialization.byDefault = lua_toboolean(L, 2) != 0;
+        if (!lua_isnoneornil(L, 3)) {
+            const double h = luaL_checknumber(L, 3);
+            if (h < 0.01 || h > 2.0) return luaL_error(L, "anim.inertialize: halfLife must be 0.01 to 2 seconds");
+            p.inertialization.halfLife = float(h);
+        }
+        lua_pushboolean(L, p.inertialization.byDefault ? 1 : 0);
+        lua_pushnumber(L, p.inertialization.halfLife);
+        return 2;
     });
     // anim.stop(inst [, layer, fade]): everything at once (rest pose), or fade one layer out.
     vm.registerFunction("anim", "stop", [player](lua_State* L) {
@@ -377,7 +394,7 @@ void ScriptModule::bindAnim() {
         return 0;
     });
     // anim.transitions(inst, file or JSON text) -> true, or nil + why.
-    //   {"transitions": [{"name", "clip", "fade", "mode", "curve", "speed", "layer", "loop", "start", "end", "events": [{"at", "name"}]}],
+    //   {"transitions": [{"name", "clip", "fade", "mode", "curve", "speed", "layer", "loop", "start", "inertialize", "end", "events": [{"at", "name"}]}],
     //    "fades": [{"from", "to", "fade", "mode"}]}
     vm.registerFunction("anim", "transitions", [this, player](lua_State* L) {
         AnimPlayer& p = player(L, 1, "anim.transitions");

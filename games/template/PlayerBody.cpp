@@ -10,6 +10,7 @@
 #include "kke/Log.h"
 
 #include <SDL3/SDL.h>
+#include <chrono>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -113,7 +114,84 @@ PlayerBody::PlayerBody() : m_held(std::make_unique<Held>()) {}
 bool PlayerBody::holding() const { return m_held->model != 0; }
 
 float PlayerBody::heldRaise() const { return m_held->raise; }
-PlayerBody::~PlayerBody() = default;
+PlayerBody::~PlayerBody() {
+    if (m_statsOn && m_player) logStats("at the end");
+}
+
+namespace {
+// KKE_<name>=0 or 1 sets a switch; anything else leaves it.
+void envSwitch(const char* name, bool& value) {
+    if (const char* e = std::getenv(name); e && (e[0] == '0' || e[0] == '1') && e[1] == '\0') value = e[0] == '1';
+}
+} // namespace
+
+void PlayerBody::setWeight(const Weight& w) {
+    m_weight = w;
+    if (m_player) {
+        m_player->inertialization.byDefault = w.inertia;
+        m_player->inertialization.halfLife = w.inertiaHalfLife;
+    }
+    kke::CharacterIk::Settings& s = m_ik.settings();
+    s.footLock.on = w.footLock;
+    s.turn.on = w.turnOrder;
+    s.settle.on = w.settle;
+    const kke::FootPlacer::Settings stairs;
+    s.feet.swingRiseSpeed = w.fixes ? stairs.swingRiseSpeed : 0.0f;
+    s.feet.lookAhead = w.fixes ? stairs.lookAhead : 0.0f;
+}
+
+PlayerBody::Stats PlayerBody::stats() const {
+    Stats st;
+    st.slide = m_ik.footSlide();
+    st.pops = m_pops.popCount();
+    st.popsAdded = m_pops.addedCount();
+    st.popsPerMinute = m_pops.popsPerMinute();
+    st.seconds = m_pops.seconds();
+    st.poseMs = m_poseFrames ? m_poseSeconds * 1000.0 / double(m_poseFrames) : 0.0;
+    st.hangFrames = m_hangFrames;
+    st.handInsideFrames = m_insideFrames;
+    st.handInsideWorstCm = m_insideWorst * 100.0;
+    st.handInsideWorstPart = m_insidePart;
+    return st;
+}
+
+void PlayerBody::logStats(const char* when) const {
+    const Stats st = stats();
+    kke::log::get("Player")->info("anim weight {} ({:.0f} s; inertia {}, foot lock {}, turn order {}, settle {}, fixes {}): {} plants, foot slide {:.2f} cm "
+                                  "mean, {:.2f} cm worst; {} pose pops ({} made after the clip, {:.2f} a minute); pose {:.3f} ms a frame",
+                                  when, st.seconds, m_weight.inertia ? "on" : "off", m_weight.footLock ? "on" : "off", m_weight.turnOrder ? "on" : "off",
+                                  m_weight.settle ? "on" : "off", m_weight.fixes ? "on" : "off", st.slide.steps, st.slide.meanCm, st.slide.worstCm, st.pops, st.popsAdded, st.popsPerMinute, st.poseMs);
+    if (st.hangFrames)
+        kke::log::get("Player")->info("anim weight {}: hanging {} frames, a hand or forearm over 1 cm inside the ledge in {} of them, worst {:.1f} cm ({})", when,
+                                      st.hangFrames, st.handInsideFrames, st.handInsideWorstCm,
+                                      st.handInsideWorstPart.empty() ? "-" : st.handInsideWorstPart);
+}
+
+float PlayerBody::handsInsideLedge(const kke::Locomotion& loco, const kke::Pose& pose, std::string* part) const {
+    // The block's corner: the top at the edge's height, the face where the
+    // edge is, facing out along the obstacle's normal. Inside = under the
+    // top and behind the face, by the smaller of the two (the way out).
+    const glm::vec3 edge = loco.hangEdge();
+    glm::vec3 out = loco.lastObstacle().normal;
+    out.y = 0.0f;
+    if (glm::length(out) < 1e-4f) return 0.0f;
+    out = glm::normalize(out);
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    const std::vector<glm::mat4> model = kke::poseToModel(m_rig, pose);
+    float worst = 0.0f;
+    for (const ArmPoint& a : m_armPoints) {
+        const glm::vec3 p0 = glm::vec3(toWorld * model[static_cast<size_t>(a.bone)][3]);
+        const glm::vec3 p1 = a.toward >= 0 ? glm::vec3(toWorld * model[static_cast<size_t>(a.toward)][3]) : p0;
+        const glm::vec3 p = glm::mix(p0, p1, a.along);
+        const float under = edge.y - p.y + a.radius, behind = glm::dot(edge - p, out) + a.radius;
+        const float inside = std::min(under, behind);
+        if (inside > worst) {
+            worst = inside;
+            if (part) *part = m_rig.bones[static_cast<size_t>(a.bone)].name + (a.toward >= 0 ? " to " + m_rig.bones[static_cast<size_t>(a.toward)].name : std::string());
+        }
+    }
+    return worst;
+}
 
 bool PlayerBody::load(kke::ModelModule& models) {
     m_models = &models;
@@ -271,6 +349,35 @@ bool PlayerBody::load(kke::ModelModule& models) {
     }
 
     m_ik = kke::CharacterIk(m_rig, data);
+    // Weight (task 121): on unless the environment says otherwise.
+    {
+        Weight w;
+        bool all = true;
+        envSwitch("KKE_ANIM_WEIGHT", all);
+        w.inertia = w.footLock = w.turnOrder = w.settle = w.fixes = all;
+        envSwitch("KKE_ANIM_FIXES", w.fixes);
+        envSwitch("KKE_INERTIA", w.inertia);
+        envSwitch("KKE_FOOT_LOCK", w.footLock);
+        envSwitch("KKE_TURN_ORDER", w.turnOrder);
+        envSwitch("KKE_SETTLE", w.settle);
+        setWeight(w);
+        envSwitch("KKE_ANIM_STATS", m_statsOn);
+        envSwitch("KKE_POSE_POPS", m_popLog);
+        m_ik.settings().measure = m_statsOn;
+        // The arm points the ledge check looks at: along each forearm, the
+        // wrist, the palm and the fingers, with the skin's rough radius there.
+        for (const char* sfx : { "_l", "_r" }) {
+            const std::string x = sfx;
+            const int lower = boneNamed(m_rig, ("lowerarm" + x).c_str()), hand = boneNamed(m_rig, ("hand" + x).c_str());
+            const int middle = boneNamed(m_rig, ("middle_01" + x).c_str()), middleTip = boneNamed(m_rig, ("middle_03" + x).c_str());
+            const int index = boneNamed(m_rig, ("index_01" + x).c_str()), pinky = boneNamed(m_rig, ("pinky_01" + x).c_str());
+            if (lower >= 0 && hand >= 0)
+                for (float along : { 0.4f, 0.7f, 1.0f }) m_armPoints.push_back({ lower, hand, along, along < 1.0f ? 0.035f : 0.028f });
+            if (hand >= 0 && middle >= 0) m_armPoints.push_back({ hand, middle, 0.6f, 0.02f }); // the palm's middle
+            for (int b : { middle, index, pinky, middleTip })
+                if (b >= 0) m_armPoints.push_back({ b, -1, 0.0f, 0.011f });
+        }
+    }
     m_held->equip = kke::Equipment(*data); // the palms, measured on the mannequin's skin (hold())
     const glm::vec3 fwd = kke::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
@@ -501,11 +608,56 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     if (!m_instance) return;
     m_visible = visible;
     m_models->setVisible(m_instance, visible);
-    m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(m_modelYaw - loco.facingYaw()),
-                                                   glm::vec3(0, 1, 0)));
-    animate(loco, world);
+    // A jump in place (a teleport, a respawn): nothing carries over.
+    if (m_haveFeet && glm::length(feet - m_lastFeet) > 3.0f) {
+        m_ik.reset();
+        m_player->resetInertialization();
+        m_pops.skipNext();
+    }
+    m_lastFeet = feet;
+    m_haveFeet = true;
+    using State = kke::Locomotion::State;
+    const State st = loco.state();
+    // Turn order: on the ground and in the air the hips trail the turn and
+    // the head leads; on walls and ledges the body squares up at once.
+    const float yaw = m_ik.turnTo(m_modelYaw - loco.facingYaw(), dt, st == State::Ground || st == State::Air);
+    m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(yaw), glm::vec3(0, 1, 0)));
+    // Touch-down: the pelvis takes the landing (falling speed from the height).
+    if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    const auto t0 = std::chrono::steady_clock::now();
+    animate(loco, world, dt);
     m_player->update(dt);
     pose(loco, world, id, dt);
+    if (!m_statsOn && !m_popLog) return;
+    m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    ++m_poseFrames;
+    if (st == State::Hang && !m_drawn.empty()) {
+        ++m_hangFrames;
+        std::string part;
+        const float inside = handsInsideLedge(loco, m_drawn, &part);
+        if (inside > 0.01f) ++m_insideFrames; // more than a centimetre (less is skin resting on it)
+        if (inside > m_insideWorst) {
+            m_insideWorst = inside;
+            m_insidePart = part;
+        }
+    }
+    // Pops in the pose as drawn (after every layer and IK).
+    if (!m_drawn.empty()) {
+        const kke::AnimState* cur = m_player->layer(0).current();
+        m_pops.note(std::string(cur ? cur->key() : std::string("-")) + " / state " + std::to_string(static_cast<int>(st)));
+        const int popped = m_pops.feed(m_drawn, dt, &m_player->pose());
+        if (popped > 0 && m_popLog) {
+            const std::vector<kke::PosePopDetector::Pop>& all = m_pops.pops();
+            for (size_t i = all.size() - std::min(all.size(), static_cast<size_t>(popped)); i < all.size(); ++i)
+                kke::log::get("Player")->info("pose pop: {} turned {:.0f} degrees in one frame (frame {}, {}; {})", m_rig.bones[static_cast<size_t>(all[i].bone)].name,
+                                              all[i].degrees, all[i].frame, all[i].context, all[i].inClip ? "the clip does it too" : "made after the clip: IK or a layer");
+        }
+    }
+    m_statsClock += double(dt);
+    if (m_statsOn && m_statsClock >= 10.0) {
+        m_statsClock = 0.0;
+        logStats("so far");
+    }
 }
 
 // ---------------------------------------------------------------- something in the hand (task 133c)
@@ -610,14 +762,20 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
 }
 
 // What plays: Locomotion's state picks it, AnimPlayer fades between them.
-void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
+void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, float dt) {
     using State = kke::Locomotion::State;
     kke::AnimPlayer& p = *m_player;
-    auto play = [&p](kke::AnimState* s, float fade, bool restart = false, float from = 0.0f) {
+    // Inertialized switches (Weight::inertia) for moving about: walking,
+    // jumping, falling, landing. Moves whose hands and feet the contacts
+    // place (vaults, climbs, hangs) cross-fade as before: there the old
+    // clip's momentum would only fight the contacts (fingertips settling
+    // into a ledge's top after the catch, task 121).
+    auto play = [&p](kke::AnimState* s, float fade, bool restart = false, float from = 0.0f, bool contacts = false) {
         if (!s) return;
         kke::AnimPlay how;
         how.fade = fade;
         if (restart) how.startTime = from;
+        if (contacts) how.inertialize = false;
         p.play(*s, how);
     };
     kke::AnimState* cur = p.layer(0).current();
@@ -642,7 +800,7 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
             if (m_vault && m_vaultMirror && m_vaultLead >= 0 && lead >= 0 && lead != m_vaultLead) m_vaultNow = m_vaultMirror;
         }
         kke::AnimState* v = m_vaultNow ? m_vaultNow : (m_vault ? m_vault : m_vaultStandIn);
-        if (cur != v) play(v, 0.08f);
+        if (cur != v) play(v, 0.08f, false, 0.0f, true);
         // Warped: the clip at the warp's own time (the body is on the same
         // path); otherwise spread over Locomotion's arc.
         if (v && loco.vaultWarping() && v != m_vaultStandIn) v->setTime(loco.vaultClipTime());
@@ -653,17 +811,17 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
         if (loco.mantling() && m_mantleState[static_cast<int>(loco.mantle().type())]) {
             // ALS: the clip at the mantle's own time; the body follows the same curve.
             kke::AnimState* s = m_mantleState[static_cast<int>(loco.mantle().type())];
-            if (cur != s) play(s, 0.1f);
+            if (cur != s) play(s, 0.1f, false, 0.0f, true);
             s->setTime(loco.mantle().clipTime());
         } else if (m_climbStandIn) {
-            if (cur != m_climbStandIn) play(m_climbStandIn, 0.1f);
+            if (cur != m_climbStandIn) play(m_climbStandIn, 0.1f, false, 0.0f, true);
             m_climbStandIn->setNormalizedTime(std::min(progress, 0.7f));
         }
         break;
     case State::Hang:
         if (hang.idle) {
             // The catch first (from a jump or a fall, not after a hop), then idle or shimmy.
-            if (entered && was == State::Air && hang.grab) play(hang.grab, 0.08f, true, m_grabFrom[m_hangKind]);
+            if (entered && was == State::Air && hang.grab) play(hang.grab, 0.08f, true, m_grabFrom[m_hangKind], true);
             cur = p.layer(0).current();
             const bool grabbing = cur && cur == hang.grab && !hang.grab->isFinished();
             const float v = loco.shimmySpeed();
@@ -671,9 +829,9 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
             if (!want) want = hang.idle;
             // One cycle covers kShimmyStep: the hands keep up with the edge (within reason).
             if (want != hang.idle) want->speed = std::clamp(std::abs(v) * want->length() / kShimmyStep, 0.5f, 2.0f);
-            if (!grabbing && cur != want) play(want, 0.15f);
+            if (!grabbing && cur != want) play(want, 0.15f, false, 0.0f, true);
         } else if (m_climbStandIn) {
-            if (cur != m_climbStandIn) play(m_climbStandIn, 0.12f);
+            if (cur != m_climbStandIn) play(m_climbStandIn, 0.12f, false, 0.0f, true);
             m_climbStandIn->setNormalizedTime(0.35f);
         }
         break;
@@ -692,7 +850,7 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
             const float side = glm::dot(d, right);
             kke::AnimState* h = std::abs(side) > 0.3f ? (side > 0.0f ? hang.hopR : hang.hopL) : hang.hopUp;
             if (!h) h = hang.hopUp;
-            if (cur != h) play(h, 0.08f);
+            if (cur != h) play(h, 0.08f, false, 0.0f, true);
             h->setNormalizedTime(progress);
             break;
         }
@@ -700,7 +858,7 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
     case State::Air:
         if (m_dropping) {
             // Let go of a ledge: the drop clip, then the fall.
-            if (cur != hang.drop && loco.stateTime() < 0.05f) play(hang.drop, 0.1f, true);
+            if (cur != hang.drop && loco.stateTime() < 0.05f) play(hang.drop, 0.1f, true, 0.0f, true);
             else if (cur == hang.drop && hang.drop->isFinished()) play(m_fall, 0.2f);
             else if (cur != hang.drop && cur != m_fall) play(m_fall, 0.2f);
             break;
@@ -718,7 +876,26 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world) {
         break;
     }
     }
-    if (m_move) m_move->setParameter(loco.groundSpeed()); // the measured speed: the legs match the ground, in turns too
+    // The measured speed: the legs match the ground, in turns too. With the
+    // fixes, never above what the controller asks for (a step-up's burst
+    // threw the arms and legs into the sprint pose for a frame: the pose
+    // pop detector's "arm flips" on stairs), and followed on a critically
+    // damped spring (Holden's half-life form), so a stall on a step eases.
+    float speed = loco.groundSpeed();
+    if (m_weight.fixes) {
+        speed = std::min(speed, loco.commandedSpeed() * 1.1f + 0.05f);
+        if (m_weight.speedHalfLife > 1e-4f && dt > 0.0f) {
+            const float y = 2.0f * 0.69314718f / m_weight.speedHalfLife;
+            const float gap = m_animSpeed - speed;
+            const float j1 = m_animSpeedVel + gap * y;
+            const float e = std::exp(-y * dt);
+            m_animSpeed = speed + e * (gap + j1 * dt);
+            m_animSpeedVel = e * (m_animSpeedVel - j1 * y * dt);
+            speed = std::max(0.0f, m_animSpeed);
+        }
+    }
+    m_animSpeed = speed;
+    if (m_move) m_move->setParameter(speed);
 }
 
 // The clip is the base; CharacterIk puts the feet (and, for stand-in
@@ -773,6 +950,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     poseHeld(loco, pose);
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
     if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
+    if (m_statsOn || m_popLog) m_drawn = pose;
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);
 }
@@ -816,6 +994,10 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
     // In from the face (+) or out of it (-), and up from the top.
     const glm::vec3 in = -out;
     const float depth = holds ? glm::dot(p - corner, in) : 0.0f;
+    // The same for the middle finger's tip (the clip's), which reaches further.
+    float tipDepth = depth;
+    if (holds && m_fingerTip[l] >= 0 && static_cast<size_t>(m_fingerTip[l]) < model.size())
+        tipDepth = glm::dot(glm::vec3(toWorld * model[static_cast<size_t>(m_fingerTip[l])][3]) - corner, in);
     const float height = holds ? p.y - topY : 0.0f;
     // A hand moving along the edge (in the world) is on its way to the
     // next hold, as a shimmy's leading hand is: it goes with the clip.
@@ -843,36 +1025,45 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
         // forearm is over the top.
         float d = -kWristOut - 0.04f * tilt;
         if (!hanging && haveElbow && e.y > topY + 0.05f && glm::dot(e - corner, in) > -0.05f) d = std::clamp(depth, -kWristOut, 0.3f);
-        const glm::vec3 to = corner + in * d + glm::vec3(0.0f, kWristUp - 0.05f * tilt, 0.0f);
-        // The clip's hand turned so its fingers (wrist to middle knuckle)
-        // point that way and its palm faces away from the top's normal.
-        std::optional<glm::quat> rot;
-        const int b = m_limb[l], mid = m_finger[l][0], idx = m_finger[l][1], pky = m_finger[l][2];
-        if (mid >= 0 && idx >= 0 && pky >= 0) {
-            auto at = [&](int bone) { return glm::vec3(toWorld * model[static_cast<size_t>(bone)][3]); };
-            const glm::vec3 f = at(mid) - at(b), s = at(idx) - at(pky);
-            if (glm::length(f) > 1e-4f && glm::length(s) > 1e-4f) {
-                // Palm normal: for a left hand, fingers x index-side points out of the palm.
-                const glm::vec3 n = glm::cross(glm::normalize(f), glm::normalize(s)) * (l == 0 ? 1.0f : -1.0f);
-                auto basis = [](glm::vec3 x, glm::vec3 y) {
-                    x = glm::normalize(x);
-                    y = glm::normalize(y - x * glm::dot(x, y));
-                    return glm::mat3(x, y, glm::cross(x, y));
-                };
-                const glm::vec3 down(0.0f, -1.0f, 0.0f);
-                const glm::vec3 palm = down - fingers * glm::dot(down, fingers); // down, square to the fingers
-                if (glm::length(n) > 1e-4f && glm::length(palm) > 1e-4f) {
-                    const glm::mat3 now = basis(f, n), want = basis(fingers, palm);
-                    glm::mat3 r(toWorld * model[static_cast<size_t>(b)]);
-                    for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
-                    rot = glm::normalize(glm::quat_cast(want * glm::transpose(now)) * glm::quat_cast(r));
-                }
-            }
-        }
-        place(to, rot);
+        // (The fingers' skin lies on the top: hooked, the wrist sits 1 cm
+        // higher than it did before task 121, where the fingertips sank 1.2 cm in.)
+        const glm::vec3 to = corner + in * d + glm::vec3(0.0f, kWristUp - (m_weight.fixes ? 0.04f : 0.05f) * tilt, 0.0f);
+        place(to, handTurn(l, model, toWorld, fingers, glm::vec3(0.0f, -1.0f, 0.0f)));
+    } else if (m_weight.fixes && holds && hanging && height < 0.0f && std::max(depth, tipDepth) > -kWristOut) {
+        // Hanging, a hand under the top with its wrist or fingers in the
+        // face (a catch's reaching hand comes up through it): out to the
+        // face at once, the palm on it and the fingers up the wall, so the
+        // fingers don't stick into it either (task 121).
+        place(p - in * depth - in * (0.04f + std::max(0.0f, tipDepth - depth)), handTurn(l, model, toWorld, glm::vec3(0.0f, 1.0f, 0.0f), in));
+        m_ik.handNow(side);
     } else if (behind && (!onTop || sink >= 0.35f)) {
         place(face.point + face.normal * 0.04f, std::nullopt); // deep in the block: out to its face
     }
+}
+
+// The clip's hand turned so its fingers (wrist to middle knuckle) point
+// along `fingers` and its palm faces `palm` (square to the fingers);
+// nothing when the fingers aren't there.
+std::optional<glm::quat> PlayerBody::handTurn(int l, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& fingers,
+                                              const glm::vec3& palmToward) const {
+    const int b = m_limb[l], mid = m_finger[l][0], idx = m_finger[l][1], pky = m_finger[l][2];
+    if (b < 0 || mid < 0 || idx < 0 || pky < 0) return std::nullopt;
+    auto at = [&](int bone) { return glm::vec3(toWorld * model[static_cast<size_t>(bone)][3]); };
+    const glm::vec3 f = at(mid) - at(b), s = at(idx) - at(pky);
+    if (glm::length(f) < 1e-4f || glm::length(s) < 1e-4f) return std::nullopt;
+    // Palm normal: for a left hand, fingers x index-side points out of the palm.
+    const glm::vec3 n = glm::cross(glm::normalize(f), glm::normalize(s)) * (l == 0 ? 1.0f : -1.0f);
+    auto basis = [](glm::vec3 x, glm::vec3 y) {
+        x = glm::normalize(x);
+        y = glm::normalize(y - x * glm::dot(x, y));
+        return glm::mat3(x, y, glm::cross(x, y));
+    };
+    const glm::vec3 palm = palmToward - fingers * glm::dot(palmToward, fingers); // square to the fingers
+    if (glm::length(n) < 1e-4f || glm::length(palm) < 1e-4f) return std::nullopt;
+    const glm::mat3 now = basis(f, n), want = basis(fingers, palm);
+    glm::mat3 r(toWorld * model[static_cast<size_t>(b)]);
+    for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+    return glm::normalize(glm::quat_cast(want * glm::transpose(now)) * glm::quat_cast(r));
 }
 
 // The clips are made against their own ledge; the world's is wherever it
@@ -890,6 +1081,7 @@ void PlayerBody::contactIk(const kke::Locomotion& loco, kke::RigidWorld& world, 
                 m_finger[l][0] = boneNamed(m_rig, l == 0 ? "middle_01_l" : "middle_01_r");
                 m_finger[l][1] = boneNamed(m_rig, l == 0 ? "index_01_l" : "index_01_r");
                 m_finger[l][2] = boneNamed(m_rig, l == 0 ? "pinky_01_l" : "pinky_01_r");
+                m_fingerTip[l] = boneNamed(m_rig, l == 0 ? "middle_03_l" : "middle_03_r");
             }
             if (l < 2 || m_limb[l] < 0) continue;
             glm::mat4 m(1.0f);

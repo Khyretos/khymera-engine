@@ -2,6 +2,7 @@
 
 #include "kke/AnimEvents.h"
 #include "kke/Animator.h"
+#include "kke/Inertialization.h"
 
 #include <glm/glm.hpp>
 
@@ -241,6 +242,11 @@ struct AnimPlay {
     std::optional<float> speed;      // unset = keep the state's
     std::optional<bool> loop;
     std::optional<float> startTime;  // normalized; set = start there (FromStart behaviour)
+    // Switch at once and let the old motion die out instead of
+    // cross-fading (kke/Inertialization.h): `fade` is then ignored and the
+    // player's inertialization.halfLife says how long the settle takes.
+    // Unset = AnimPlayer::inertialization.byDefault.
+    std::optional<bool> inertialize;
 };
 
 // A transition: play() options plus what to play, as data. Games author
@@ -356,6 +362,16 @@ public:
     // ---- running
     float speed = 1.0f;                 // the whole player
     bool eventsWhileFadingOut = false;  // Animancer's RaiseEventsDuringFadeOut
+    // Inertialized switches (AnimPlay::inertialize, task 121): every play()
+    // that doesn't say otherwise inertializes when `byDefault` is on.
+    struct Inertialization {
+        bool byDefault = false;
+        float halfLife = 0.1f; // seconds for the old motion's offset to halve
+    } inertialization;
+    // The offset still showing after an inertialized switch (tools, tests).
+    const PoseInertializer& inertializer() const { return m_inertia; }
+    // Forget a switch in progress (after a teleport): the next pose shows as it is.
+    void resetInertialization() { m_inertia.reset(); }
     // Advance time, fades and events, then pose everything. Callbacks run
     // after the pose is made, so a callback that plays something takes
     // effect next update.
@@ -401,6 +417,8 @@ private:
     std::deque<Pose> m_scratch; // deque: references stay valid as it grows
     glm::vec3 m_rootDelta{0.0f};
     uint64_t m_updates = 0;
+    PoseInertializer m_inertia;
+    bool m_inertiaUsed = false; // an inertialized play() happened: the inertializer follows every pose from then on
 };
 
 } // namespace kke

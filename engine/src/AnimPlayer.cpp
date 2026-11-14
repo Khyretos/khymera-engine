@@ -309,8 +309,15 @@ AnimState* AnimPlayer::play(AnimState& state, const AnimPlay& how) {
     if (how.speed) state.speed = *how.speed;
     if (how.loop) state.loop = *how.loop;
 
-    const float fade = fadeFor(state, how);
+    const bool inertialize = how.inertialize.value_or(inertialization.byDefault);
+    const float fade = inertialize ? 0.0f : fadeFor(state, how);
     const bool restart = isFromStart(how.mode) || how.startTime.has_value();
+    // An inertialized switch: the weights jump, the offset covers it.
+    if (inertialize && (l.m_current != &state || restart || state.weight() < 1.0f)) {
+        if (!m_inertiaUsed && m_updates > 0) m_inertia.seed(m_pose); // the pose shown last: the first switch is covered too
+        m_inertia.transition();
+        m_inertiaUsed = true;
+    }
     if (restart) {
         if (state.weight() > kCopyThreshold && fade > 0.0f) {
             // The old run keeps fading out as a copy while this one starts.
@@ -598,6 +605,7 @@ bool AnimPlayer::loadTransitions(const std::string& text, std::string* error) {
                     else if (k == "layer" && v.is_number_integer()) t.play.layer = v.get<int>();
                     else if (k == "loop" && v.is_boolean()) t.play.loop = v.get<bool>();
                     else if (k == "start" && v.is_number()) t.play.startTime = v.get<float>();
+                    else if (k == "inertialize" && v.is_boolean()) t.play.inertialize = v.get<bool>();
                     else if (k == "end" && v.is_number()) t.endTime = v.get<float>();
                     else if (k == "mode" && v.is_string()) {
                         if (!parseMode(v.get<std::string>(), t.play.mode)) return fail(error, where + "unknown mode \"" + v.get<std::string>() + "\"");
@@ -864,6 +872,12 @@ void AnimPlayer::update(float dt) {
                 if (s->weight() > 0.0f) m_rootDelta += s->weight() * travel(*s);
             m_rootDelta *= w / total;
         }
+    }
+
+    // The old motion dying out after an inertialized switch.
+    if (m_inertiaUsed) {
+        m_inertia.halfLife = inertialization.halfLife;
+        m_inertia.apply(m_pose, dt);
     }
 
     // Callbacks last: they may play or destroy states.

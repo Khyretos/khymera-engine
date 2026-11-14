@@ -63,6 +63,29 @@ them.
 Other options: `layer`, `speed`, `loop`, `start` (normalized time to start
 at; restarts like `fromStart`).
 
+### Inertialization
+
+A cross-fade plays both poses for the length of the fade and mixes them:
+in the middle, arms swim through each other and the body is in neither
+move. `inertialize = true` switches at once instead and lets the old
+motion die out: on the switch the player measures how far, and how fast,
+each bone was from the new pose, and adds that difference back on top,
+shrinking it on a critically damped spring. The body keeps its momentum,
+then settles into the new move, and only one pose is sampled.
+
+```lua
+anim.play(hero, "Idle_Loop", { inertialize = true })  -- this switch
+anim.inertialize(hero, true, 0.1)                     -- every play() from now on; 0.1 s half-life
+```
+
+`halfLife` is how long the offset takes to halve: 0.08 to 0.15 s suits a
+person (short is snappy, long a slow heavy settle). In transitions JSON
+it is `"inertialize": true`; in C++ `AnimPlay::inertialize` and
+`AnimPlayer::inertialization` (`byDefault`, `halfLife`). The code is
+[kke/Inertialization.h](../engine/include/kke/Inertialization.h), learned
+from David Bollo's GDC 2018 talk on Gears of War's transitions and Daniel
+Holden's spring article (theorangeduck.com, 2021); no code from either.
+
 ### Layers and masks
 
 ```lua

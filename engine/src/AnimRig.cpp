@@ -497,8 +497,15 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // would go in). The normal is the one under the ankle, else the
         // highest point's.
         glm::vec3 along(ball.x - feet[i].x, 0.0f, ball.z - feet[i].z);
-        const glm::vec3 points[3] = { feet[i] - along * m_s.heelLength, ball, ball + along * m_s.tipLength };
-        const int count = m_ball[i] >= 0 && glm::length(along) > 1e-3f ? 3 : 1;
+        // A foot in the air also probes where its toe tip is going.
+        glm::vec3 ahead(0.0f);
+        if (m_haveLastFoot && dt > 0.0f && soleAbove[i] > 0.02f) {
+            ahead = (feet[i] - m_lastFoot[i]) * (m_s.lookAhead / dt);
+            ahead.y = 0.0f;
+        }
+        const glm::vec3 points[4] = { feet[i] - along * m_s.heelLength, ball, ball + along * m_s.tipLength, ball + along * m_s.tipLength + ahead };
+        int count = m_ball[i] >= 0 && glm::length(along) > 1e-3f ? 3 : 1;
+        if (count == 3 && glm::length(ahead) > 0.01f) count = 4;
         glm::vec3 normal = up;
         for (int k = 0; k < count; ++k) {
             const glm::vec3 at = k == 0 && count == 1 ? feet[i] : points[k];
@@ -512,7 +519,12 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
                 normal = n;
             }
             found[i] = true;
+            // A step seen ahead stays wanted for the rest of the swing (the
+            // look-ahead probe flickers on and off the step's edge).
+            if (k == 3) m_aheadFloor[i] = std::max(m_aheadFloor[i], hit.y);
         }
+        if (soleAbove[i] <= 0.02f) m_aheadFloor[i] = -1e9f; // planted: the swing is over
+        else if (found[i] && m_aheadFloor[i] > floorOf[i]) floorOf[i] = m_aheadFloor[i];
         if (!found[i]) continue;
         want[i] = glm::clamp(floorOf[i], -m_s.maxDrop, m_s.maxRaise);
         // Tilt toward the slope, at most maxTilt, scaled by weight.
@@ -527,15 +539,23 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     const float k = dt > 0.0f ? 1.0f - std::exp(-m_s.smoothing * dt) : 1.0f;
     const float kUp = dt > 0.0f ? 1.0f - std::exp(-std::max(m_s.riseSmoothing, m_s.smoothing) * dt) : 1.0f;
     for (int i = 0; i < 2; ++i) {
+        const float before = m_footOffset[i];
         m_footOffset[i] += (want[i] - m_footOffset[i]) * (want[i] > m_footOffset[i] ? kUp : k);
+        // A foot in the air rises onto a step at a limited speed (a knee
+        // that snaps up in one frame is a pop); a planted one at once.
+        const bool inAir = soleAbove[i] > 0.02f;
+        const float maxUp = inAir && dt > 0.0f && m_s.swingRiseSpeed > 0.0f ? m_s.swingRiseSpeed * dt : 1e9f;
+        m_footOffset[i] = std::min(m_footOffset[i], std::max(before, 0.0f) + maxUp);
         // Never into the ground: a sole lower than the floor under it comes
         // up at once (a planted foot); one still in the air may ease in.
         if (found[i] && weight > 0.0f) {
             const float least = std::min(want[i], floorOf[i] - soleAbove[i]) * weight;
-            m_footOffset[i] = std::max(m_footOffset[i], least);
+            m_footOffset[i] = std::max(m_footOffset[i], inAir ? std::min(least, before + maxUp) : least);
         }
+        m_lastFoot[i] = feet[i];
         m_footNormal[i] = glm::normalize(m_footNormal[i] + (wantNormal[i] - m_footNormal[i]) * k);
     }
+    m_haveLastFoot = true;
     m_pelvisOffset += (wantPelvis - m_pelvisOffset) * k;
     const bool level = m_footNormal[0].y > 0.99999f && m_footNormal[1].y > 0.99999f;
     if (level && std::abs(m_pelvisOffset) < 1e-5f && std::abs(m_footOffset[0]) < 1e-5f && std::abs(m_footOffset[1]) < 1e-5f) return;

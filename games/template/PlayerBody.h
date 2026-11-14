@@ -5,6 +5,7 @@
 #include "kke/LiveWatch.h"
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
+#include "kke/PosePops.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
@@ -69,13 +70,50 @@ public:
     // 0 = at the side .. 1 = held up.
     float heldRaise() const;
 
+    // Weight (task 121): what makes the body feel heavy, each part on its
+    // own switch (all on by default). The environment sets them at start:
+    // KKE_ANIM_WEIGHT=0 turns them all off (the "before" look), and
+    // KKE_INERTIA, KKE_FOOT_LOCK, KKE_TURN_ORDER, KKE_SETTLE = 0 or 1 one by one.
+    struct Weight {
+        bool inertia = true;   // clips switch at once and the old motion dies out (kke/Inertialization.h)
+        float inertiaHalfLife = 0.1f;
+        bool footLock = true;  // planted feet stay put (CharacterIk::Settings::footLock)
+        bool turnOrder = true; // head first, hips last
+        bool settle = true;    // the pelvis dips on landing and braking
+        // Fixes the pose pop detector and the ledge check found (on by
+        // default; off = the look before task 121): the walk's speed comes
+        // from the controller without the stairs' step-up bursts (they threw
+        // the arms and legs into a sprint pose for a frame), feet rise onto
+        // a step at a walking pace, a catch's hands stay out of the wall.
+        bool fixes = true;
+        float speedHalfLife = 0.05f; // s: the walk's speed follows the controller's this smoothly
+    };
+    void setWeight(const Weight& w);
+    const Weight& weight() const { return m_weight; }
+    // Numbers for the weight work (KKE_ANIM_STATS=1 logs them every 10 s
+    // and at the end): foot slide per plant, pose pops per minute, and the
+    // time the pose layers take. KKE_POSE_POPS=1 also logs each pop.
+    struct Stats {
+        kke::CharacterIk::SlideStats slide;
+        double popsPerMinute = 0.0;
+        uint64_t pops = 0, popsAdded = 0; // popsAdded: not in the clip (IK, layers, blending)
+        double seconds = 0.0;
+        double poseMs = 0.0; // mean, per frame: the animation player, IK and weight layers
+        // Hanging from a ledge: how far a hand or forearm went into the
+        // ledge's block (its skin, not just the bone), the worst frame.
+        uint64_t hangFrames = 0, handInsideFrames = 0;
+        double handInsideWorstCm = 0.0;
+        std::string handInsideWorstPart; // the bone that went deepest
+    };
+    Stats stats() const;
+
 private:
     void poseHeld(const kke::Locomotion& loco, kke::Pose& pose);
     void placeHeld(const kke::Pose& pose);
     void loadHangClips(const std::string& exeDir);
     void alignHangClips();
     void bakeMantles();
-    void animate(const kke::Locomotion& loco, kke::RigidWorld& world);
+    void animate(const kke::Locomotion& loco, kke::RigidWorld& world, float dt);
     bool wallUnderEdge(const kke::Locomotion& loco, kke::RigidWorld& world) const;
     void pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt);
     // Hands and feet kept out of what the character climbs, hangs from or
@@ -84,6 +122,8 @@ private:
     void gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& out, bool haveFace,
                   bool hanging, const kke::WarpTrack* track, float clipTime, const kke::Locomotion& loco, bool behind, bool onTop, float sink,
                   const kke::RigidWorld::RayHit& face, const std::optional<glm::vec3>& elbow);
+    std::optional<glm::quat> handTurn(int l, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& fingers,
+                                      const glm::vec3& palmToward) const;
     kke::AnimState* clip(const char* name, bool loop);
     // Which foot is further forward (0 left, 1 right) in `pose`, -1 without feet.
     int leadFoot(const kke::Pose& pose) const;
@@ -109,6 +149,7 @@ private:
     float m_handSpeed[2] = { 0.0f, 0.0f };   // m/s along the edge
     float m_dt = 0.0f;
     int m_finger[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } }; // middle_01, index_01, pinky_01 per hand
+    int m_fingerTip[2] = { -1, -1 };          // middle_03 per hand
     float m_ankleRest = 0.08f;               // the ankle above the sole, rest pose
     int m_vaultLead = -1;                     // the vault clip's lead foot (0 left, 1 right)
     kke::AnimState* m_vaultNow = nullptr;     // the one playing this vault
@@ -130,6 +171,23 @@ private:
     struct Held;
     std::unique_ptr<Held> m_held;
     bool m_visible = true; // the body is drawn (not first person)
+    Weight m_weight;
+    bool m_statsOn = false, m_popLog = false;
+    kke::PosePopDetector m_pops;
+    kke::Pose m_drawn; // the last pose drawn (stats only)
+    float m_animSpeed = 0.0f, m_animSpeedVel = 0.0f; // the walk's speed (Weight::fixes)
+    double m_poseSeconds = 0.0, m_statsClock = 0.0;
+    uint64_t m_poseFrames = 0;
+    glm::vec3 m_lastFeet{0.0f};
+    bool m_haveFeet = false;
+    void logStats(const char* when) const;
+    // How far the hands and forearms are inside the block hung from (m, 0 = clear), for Stats.
+    float handsInsideLedge(const kke::Locomotion& loco, const kke::Pose& pose, std::string* part) const;
+    struct ArmPoint { int bone = -1, toward = -1; float along = 0.0f, radius = 0.0f; }; // a point between two bones, and the skin's radius there
+    std::vector<ArmPoint> m_armPoints;
+    uint64_t m_hangFrames = 0, m_insideFrames = 0;
+    double m_insideWorst = 0.0;
+    std::string m_insidePart;
     kke::watch::Scope m_watch; // last: it lets go of m_player before m_player goes
 };
 

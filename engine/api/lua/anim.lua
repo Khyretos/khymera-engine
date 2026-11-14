@@ -28,6 +28,17 @@ function anim.extractRootMotion(model, bone) end
 ---@return number value Its value
 function anim.get(inst, name) end
 
+--- Inertialization switches to the new clip at once and covers the jump with an offset that
+--- dies out on a spring, so the body keeps its momentum instead of two clips swimming through
+--- each other in a cross-fade (kke/Inertialization.h, docs/ANIMATION_PLAYER.md). Off by default.
+--- halfLife is the seconds for the offset to halve; 0.08 to 0.15 suits a person.
+---@param inst InstanceId A skinned model this script spawned
+---@param on? boolean On or off; nil keeps it
+---@param halfLife? number Seconds, 0.01 to 2 (default 0.1)
+---@return boolean on On now
+---@return number halfLife The half-life now
+function anim.inertialize(inst, on, halfLife) end
+
 --- A mask lists the bones whose part of the body the layer moves ({"spine_01"} for the upper
 --- body); mask = false lets it move every bone again. Additive layers add on top (a breathing
 --- or hit shake); fromRest makes them relative to the rest pose. Reading gives {weight,

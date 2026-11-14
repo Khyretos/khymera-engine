@@ -90,6 +90,8 @@ set(ENGINE_SOURCES
     src/Structure.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
+    src/Inertialization.cpp
+    src/PosePops.cpp
     src/Mantle.cpp
     src/MotionWarp.cpp
     src/Animator.cpp
