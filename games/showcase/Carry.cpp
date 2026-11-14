@@ -130,6 +130,8 @@ void ShowcaseModule::throwHeld(const kke::Camera& cam) {
     const kke::RigidWorld::BodyId body = m_held.body;
     const glm::vec3 velocity = w.characterVelocity(m_player) + dir * speed, spin = glm::vec3(-dir.z, 0.0f, dir.x) * 2.0f;
     tellThrow(velocity, spin);
+    // The throw blows a jet of air after the thing thrown through the ground mist.
+    mistGust(w.position(body), velocity, std::min(speed * 0.6f, 8.0f), 3.5f, 0.25f);
     m_held = Held{};
     w.setVelocity(body, velocity);
     w.setAngularVelocity(body, spin);

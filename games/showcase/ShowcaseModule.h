@@ -663,7 +663,11 @@ private:
     // Weather and ground mist (Weather.cpp): the pause menu's Weather row (the day it starts with,
     // cloud, rain, storm, fog, Mist) and its Mist amount; players, thrown things, cars and falling
     // trees push the mist, which lies on the terrain.
-    static kke::GroundMistSettings mistSettings(float amount); // Mist amount 0..1 -> coverage, thickness, density
+    // Mist amount 0..1 -> coverage, thickness, density; Mist reacts 0..2 -> wakes, gusts, swirls;
+    // Mist wind 0..2 -> how much of the weather's wind it drifts with.
+    static kke::GroundMistSettings mistSettings(float amount, float react = 1.0f, float wind = 1.0f);
+    // A burst of air into the mist (an axe swing, a throw, a landing, a blast): GroundMist::gust, when there is mist.
+    void mistGust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread = 0.5f);
     void initWeather();
     void buildWeatherRows();
     void applyWeather();
@@ -673,6 +677,8 @@ private:
     int m_weatherChoice = 0;       // index into Weather.cpp's kWeathers: the day the demo starts with
     int m_weatherApplied = 0;      // the weather the sky shows now
     float m_mistAmount = 0.75f;    // the Mist amount row, 0..1
+    float m_mistReact = 1.0f;      // the Mist reacts row, 0..2
+    float m_mistWind = 1.0f;       // the Mist wind row, 0..2
     bool m_weatherPending = false; // applied on the next frame the scripts' weather is there
     bool m_mistOn = false;         // this module turned the ground mist on
     bool m_luaPlayer = false;      // Lua's player.* is registered
@@ -680,6 +686,11 @@ private:
     float m_demoMistArm = 3.5f;    // the camera's arm before the walk
     int m_demoMistSamples = 0, m_demoMistParted = 0; // checks made, checks where the mist had parted
     uint32_t m_demoMistPushes = 0; // the most pushes that reached the mist in one frame
+    // The walk's four shots, measured: how far the wind carried the pattern, how much mist a slow walk
+    // and a run moved, and how much each axe swing threw (GroundMist::disturbance).
+    glm::vec2 m_demoMistDriftFrom{0.0f};
+    float m_demoMistWind = 0.0f, m_demoMistWalk = 0.0f, m_demoMistRun = 0.0f, m_demoMistBefore = 0.0f;
+    int m_demoMistSwings = 0, m_demoMistSwingsMoved = 0;
 
     // Player.
     kke::RigidWorld::CharacterId m_player = 0;

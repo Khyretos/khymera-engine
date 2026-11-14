@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 224 of the engine's 575 Lua functions, from 52 of its 53 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+65 examples call 226 of the engine's 577 Lua functions, from 52 of its 53 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -63,7 +63,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
 | [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
-| [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, curls behind you and closes again, and balls thrown through it leave their own trails | intermediate | `Vec`, `camera.forward`, `camera.position`, `camera.target`, `hook.Add`, `input.define` ... |
+| [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along | intermediate | `Vec`, `camera.forward`, `camera.position`, `camera.target`, `hook.Add`, `input.define` ... |
 | [natural_light.lua](cookbook/recipes/natural_light.lua) | Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe's sun share, the bounce light too) | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [rays.lua](cookbook/recipes/rays.lua) | ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |

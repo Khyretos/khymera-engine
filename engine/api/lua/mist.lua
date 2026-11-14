@@ -4,16 +4,17 @@
 
 
 --- Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of
---- mist that opens round whoever walks through it, curls behind them and slowly closes again.
---- It is a flat map seen from above (128 x 128 cells over 64 m by default) that follows the
---- camera, costs about a tenth of a millisecond a frame, and gives the same mist for the same
---- pushes on every machine. It is drawn in the fog, so the mood needs fog, and it needs the
---- Vulkan renderer. The player's "Ground mist" setting scales how thick it is drawn.
+--- mist that reacts. Walkers part it, a run leaves a swirling wake, a swing or a blast throws it
+--- aside into a bank that rolls back, and it drifts and rolls with the wind. It is a flat map
+--- seen from above (128 x 128 cells over 64 m by default) that follows the camera, costs a
+--- fraction of a millisecond a frame, and gives the same mist for the same pushes and gusts on
+--- every machine. It needs the Vulkan renderer; it drifts with the weather's wind unless you
+--- give it one (mist.wind). The player's "Ground mist" setting scales how thick it is drawn.
 mist = {}
 
---- 0 is none and 1 is full; 0 without mist or outside its square. For "is the player hidden?".
+--- 0 is none and 1 is full (up to 2.5 in a bank of shoved mist); 0 without mist or outside its square. For "is the player hidden?".
 ---@param pos Vec A world position (its height is not used)
----@return number  The mist there, 0..1
+---@return number  The mist there, 0..2.5
 ---@return number  The height of the ground the mist lies on there
 function mist.at(pos) end
 
@@ -26,6 +27,16 @@ function mist.focus(pos) end
 --- comes into the mist's square, so call it again after sculpting the terrain.
 ---@param on boolean true for the terrain, false for the flat base height
 function mist.ground(on) end
+
+--- For an axe swing, a throw, a jump landing or an explosion. The mist in its way is thrown
+--- aside, piles up in a bank at its edge and rolls back. Only counts inside the mist (from at
+--- most the mist's top plus half the radius above the ground).
+---@param pos Vec Where the air starts
+---@param dir Vec Which way it blows (its height is not used); Vec(0, 0, 0) blows all ways out, a blast
+---@param strength number Metres per second where it starts: 4 a landing, 8 a hard swing, 14 a grenade
+---@param radius? number Metres it reaches (default 4)
+---@param spread? number 0 a narrow jet .. 1 a half circle (default 0.5)
+function mist.gust(pos, dir, strength, radius, spread) end
 
 --- pushes is 0 while you push when the pushes are above the mist or off its square.
 ---@return table  The mist now
@@ -45,7 +56,14 @@ function mist.off() end
 function mist.push(pos, radius, velocity) end
 
 --- Fields left out keep their value (the defaults the first time). A new size or extent starts the map again.
----@param opts? {thickness?: number, density?: number, coverage?: number, refill?: number, patchSize?: number, drift?: number, drag?: number, push?: number, base?: number, size?: number, extent?: number} The mist
+---@param opts? {thickness?: number, density?: number, coverage?: number, refill?: number, patchSize?: number, drift?: number, drag?: number, push?: number, base?: number, size?: number, extent?: number, wake?: number, gust?: number, wind?: number, turbulence?: number, swirl?: number, slump?: number} The mist
 ---@return boolean  true
 function mist.set(opts) end
+
+--- Without arguments it follows the weather's wind (the default). The mist drifts at a share of it (mist.set's wind) and rolls as it goes.
+---@param x? number Metres per second along x
+---@param z? number Metres per second along z
+---@return number  The wind along x it drifts with now
+---@return number  The wind along z
+function mist.wind(x, z) end
 

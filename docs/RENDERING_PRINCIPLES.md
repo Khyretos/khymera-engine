@@ -679,46 +679,82 @@ misty-morning mood, 1328 x 682 with 4x MSAA: 0.331 ms off, 0.377 on
 costs too much for a PC without a GPU, so it stays off there.
 
 <a id="ground-mist"></a>
-**Ground mist (2026-11-11).** Low mist that parts round whoever walks or
-swings through it (`mist.*` in Lua, kke/GroundMist.h; the idea is from
-Hector VFX's breakdown of the Kokiri Forest fog in the Ocarina of Time
-remake). A true 3D fluid would be far too dear, and it isn't needed: mist
-hugs the ground, so the simulation is one flat map seen from above, 128 x
-128 cells over a 64 m square that follows the camera in whole cells. Each
-cell holds how much mist stands there. The third dimension comes back when
-it is drawn: a cell with more mist is both thicker and taller (up to
-`thickness` metres), so the flat map reads as banks and hollows. The map
-is a small fluid (Stam 1999, "Stable Fluids"): pushes move the air, twelve
-pressure sweeps make it flow round instead of piling up, the air carries
-the mist, and the mist grows back towards a slowly drifting patchy
-pattern. Only the rectangle where air moves is solved, in fixed 1/60 s
-steps on one core, so the same pushes give the same mist on every
-machine. It is drawn by the volumetric fog's scatter step (the map goes up
-as a 128 KB buffer; four reads per cell of the grid), so the sun's shafts
-and lamp halos light it like the rest of the fog, with no jitter and
-nothing carried between frames. A layer a metre or two thick is thinner
-than the grid's far cells are deep, which showed as rings on the ground
-seen from above; two things remove them without noise: each cell takes
-the layer's exact average over its stretch of the view ray (the layer's
-height curve has a closed integral), and the grid has twice the slices
-(96) while there is mist to draw. Mist to draw turns the fog grid on by
-itself. The player's "Ground mist" setting (`graphics.groundMist`, 0..1)
-scales how thick it is drawn and never the map a game reads (`mist.at`).
-Measured on one core of the cloud build machine (4 vCPUs, the build
-running beside it): 0.05 ms a frame at rest and 0.14 ms with a walker
-ploughing through it, against 16.7 ms. On hills the mist lies on the
-ground a game gives it (`GroundMist::setGround` in C++, `mist.ground(true)`
-in Lua for a script's terrain), read once for each cell as it comes into
-the square. A push only counts inside the mist: at most the mist's
-thickness plus the push's radius above the ground there. A push at a
-third-person camera, which floats above the mist, moves nothing; that was
-the first demo's mistake, so `GroundMist::pushesLanded()` (Lua:
-`mist.info().pushes`) says how many of a frame's pushes reached the mist,
-and 0 while you push means they are in the wrong place. kke_demo shows
-it in a real scene: the pause menu's Weather row has Mist, and players,
-thrown things, cars and falling trees push it (games/showcase/Weather.cpp).
-Not yet: the GL renderer (no fog grid there), and mist that pours down
-slopes.
+**Ground mist (2026-11-11; round 2, task 96b, 2026-11-14).** Low mist
+that reacts to what happens in it (`mist.*` in Lua, kke/GroundMist.h; the
+idea is from Hector VFX's breakdown of the Kokiri Forest fog in the
+Ocarina of Time remake). A true 3D fluid would be far too dear, and it
+isn't needed: mist hugs the ground, so the simulation is one flat map seen
+from above, 128 x 128 cells over a 64 m square that follows the camera in
+whole cells. The third dimension comes back when it is drawn: more mist is
+both thicker and taller (up to `thickness` metres, two and a half times
+that in a bank), so the flat map reads as banks and hollows.
+
+The resting mist is a formula, not a simulation: two sizes of patch
+(value noise), drifting with the weather's wind (`windResponse` of its
+speed: low mist moves slower than the air above) and slowly rolling (a
+domain warp whose phase turns with time, `turbulence`), so it moves even
+when nothing touches it and the CPU pays nothing for that. The map only
+holds the *change* from that pattern, and only where something happened:
+pushes (things moving through it, every frame) and gusts (an axe swing, a
+throw, a landing, a blast: `gust(origin, direction, strength, radius,
+spread)`, once) move the air, and the air carries the mist. It is a thin
+layer, so it behaves like shallow water rather than smoke in a box: where
+the air spreads out the layer thins, where it meets it piles into a bank,
+and a bank slumps back into the gap under its own weight (its extra height
+is its pressure, `slump`). A mover's push grows with its speed (`wake`):
+the body's own room, a bow wave and the air it drags, plus two eddies
+behind it that turn opposite ways and take turns (a vortex street), so a
+run leaves a swirling wake and a slow walk barely stirs it. Stirred air
+keeps curling (vorticity confinement, Fedkiw, Stam and Jensen, "Visual
+Simulation of Smoke", SIGGRAPH 2001; `swirl`), and a little viscosity
+between neighbours keeps the grid's centred differences from growing a
+checkerboard. The change grid drifts with the wind too, in whole cells
+plus an offset where it is read, so a drifting hole keeps its shape (a
+semi-Lagrangian step of a fraction of a cell would blur it away in a
+second). Mist that was pushed grows back to the pattern (`refill`). Reacting
+smoke that an event pushes open and that then flows back is what Valve
+showed for Counter-Strike 2's smoke grenades (2023; their smoke is a voxel
+volume, this is our own 2D layer). Only the rectangle where something is
+off its rest is solved, in fixed 1/60 s steps on one core: the same pushes
+and gusts give the same mist on every machine.
+
+Drawing: per pixel, in every lit shader's fog step (lighting_ubo.glsl
+`groundMistAlong`, before the fog): the stretch of the view ray inside the
+mist's slab (between the lowest ground and the highest top under the map)
+in 8 even steps; each step reads the map once (the change, blended between
+four cells, plus the pattern's formula) and takes the layer's exact
+average up and down that step (its height curve has a closed integral), lit
+by the fog colour, the sun with its shadow (one hardware-filtered tap of
+the shadow map) and the lamps. The map goes up as a 128 KB buffer (set 0,
+binding 26), one copy per frame in flight. Round 1 drew the mist in the
+volumetric fog grid; its depth slices cut the thin layer, so how much of it
+lay in front of the ground jumped where the ground crossed from one slice
+to the next: rings round the camera seen from above (Kees saw them even
+with 96 slices and an exact per-slice average). Per pixel there are no
+slices, so no rings, and no noise or dithering is needed
+(`GroundMist.FromAboveTheGroundShowsNoRings` measures both against an
+exact integral). Mist to draw still turns the fog grid on, for the misty
+air above it, at its normal slice count. The player's "Ground mist"
+setting (`graphics.groundMist`, 0..1) scales how thick it is drawn and
+never the map a game reads (`mist.at`); `GroundMist::seeThrough` is the
+CPU copy of the drawing, for tests.
+
+On hills the mist lies on the ground a game gives it
+(`GroundMist::setGround` in C++, `mist.ground(true)` in Lua for a script's
+terrain), read once for each cell as it comes into the square. A push only
+counts inside the mist: at most the mist's thickness plus the push's
+radius above the ground there. A push at a third-person camera, which
+floats above the mist, moves nothing; that was the first demo's mistake,
+so `GroundMist::pushesLanded()` (Lua: `mist.info().pushes`) says how many
+of a frame's pushes reached the mist, and 0 while you push means they are
+in the wrong place. kke_demo shows it in a real scene: the pause menu's
+Weather row has Mist, with Mist amount, Mist reacts and Mist wind rows;
+players, thrown things, cars and falling trees push it, and swings,
+throws, landings and blasts gust it (games/showcase/Weather.cpp). Measured
+in the cloud (2026-11-14, the 40 s mist demo, its CPU shared with a
+software GPU): the mist's step took 0.46 ms on average and 1.4 ms at
+worst; the unit test keeps a step under 4 ms on any CI machine. Not yet: the GL renderer (no storage buffers
+there), and mist that pours down slopes.
 
 **Bloom (ENG-F10, 2026-10-18).** The graphics setting `bloom` (on by
 default at a 4% share; `KKE_BLOOM=0` or `1` wins; off on the software-GPU

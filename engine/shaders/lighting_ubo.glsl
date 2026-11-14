@@ -68,6 +68,11 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds (binding 24), yz = 1 / the scene's size (px), w = history kept (0..1)
     vec4 cloudGlow;         // x = the sunset glow under the clouds (kke::SkyLife::cloudGlow as drawn, 0 = none),
                             // y = water foam, z = wet shores and shallows (kke::Lighting::water, 0..1), w unused
+    // Ground mist (kke::GroundMist, groundMistAlong below; mistGrid.w = 0: none).
+    vec4 mistGrid;          // xy = the map's corner (world x, z), z = cells per metre, w = cells per side
+    vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = where the pattern starts (coverage), w = 1 / patch size (m)
+    vec4 mistDrift;         // xy = how far the resting pattern has drifted (m), z = its rolling's phase, w = how far the rolling moves it (m)
+    vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y), zw = the change grid's drift off the map's cells (m)
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -123,6 +128,11 @@ layout(set = 0, binding = 6) uniform sampler2D behindImage;
 // in exponential slices, the light the fog scatters towards the camera up
 // to each slice's far edge (rgb) and how much gets through (a).
 layout(set = 0, binding = 7) uniform sampler3D fogVolumeImage;
+
+// Ground mist (kke::GroundMist): per map cell, how far the mist there is from its resting pattern
+// (x: -1 all pushed away .. +1.5 a bank) and the ground's height (y). The pattern itself is
+// groundMistRest() below. Row by row along +x, rows along +z.
+layout(std430, set = 0, binding = 26) readonly buffer GroundMistMap { vec2 mistCells[]; };
 #endif
 
 // Many lights (ENG-F08, kke::ClusterLightPass): the small lights past the
@@ -739,11 +749,156 @@ float fogDepth(vec3 ro, vec3 rd, float dist) {
 }
 float fogAmount(vec3 ro, vec3 rd, float dist) { return clamp(1.0 - exp(-fogDepth(ro, rd, dist)), 0.0, lighting.fogParams.z); }
 
+
+// ---- Ground mist (kke::GroundMist, docs/RENDERING_PRINCIPLES.md "Ground mist") ----
+// Drawn per pixel along the view ray, exactly: no depth slices, so no rings round the camera when it
+// looks down on the mist (task 96b; it used to live in the fog grid). Shaders that include
+// pbr_common.glsl light it with the sun's shadow (kkeMistSun); the rest light it fully.
+#ifdef KKE_MIST_SHADOWED
+float kkeMistSun(vec3 p);
+#endif
+
+// kke::GroundMist's lattice() and valueNoise(): integer hashing, the same numbers as the CPU.
+float mistLattice(int x, int z) {
+    uint h = uint(x) * 0x8da6b343u ^ uint(z) * 0xd8163841u;
+    h ^= h >> 13;
+    h *= 0x5bd1e995u;
+    h ^= h >> 15;
+    return float(h & 0xffffffu) / float(0xffffffu);
+}
+float mistNoise(vec2 p) {
+    vec2 f = floor(p);
+    ivec2 i = ivec2(f);
+    vec2 t = p - f;
+    t = t * t * (3.0 - 2.0 * t);
+    float a = mistLattice(i.x, i.y), b = mistLattice(i.x + 1, i.y), c = mistLattice(i.x, i.y + 1), d = mistLattice(i.x + 1, i.y + 1);
+    return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+}
+// kke::GroundMist::restAt: the resting pattern, drifted with the wind and rolled.
+float groundMistRest(vec2 xz) {
+    vec2 p = xz - lighting.mistDrift.xy;
+    float reach = lighting.mistDrift.w;
+    if (reach > 0.0) {
+        vec2 r = p / 7.0;
+        float roll = lighting.mistDrift.z;
+        p += (vec2(mistNoise(vec2(r.x + roll, r.y)), mistNoise(vec2(r.x + 19.3, r.y - roll * 0.8))) - 0.5) * 2.0 * reach;
+    }
+    vec2 uv = p * lighting.mistShape.w;
+    float n = mistNoise(uv) * 0.65 + mistNoise(uv * 2.7 + vec2(31.0, -17.0)) * 0.35;
+    return clamp((n - lighting.mistShape.z) / 0.5, 0.0, 1.0);
+}
+#ifndef KKE_GL_TIER
+// (mist 0..2.5, ground y) at a world point (kke::GroundMist::drawnAt): the ground from the map's
+// cells, the change from the change grid (which drifts with the wind: mistSlab.zw metres off the map's
+// cells), each blended between its four nearest cells; the mist fades out over the map's last four
+// cells so its edge never shows.
+vec2 groundMistCells(vec2 g) {
+    float n = lighting.mistGrid.w;
+    g = clamp(g, vec2(0.0), vec2(n - 1.0));
+    ivec2 i0 = ivec2(g), i1 = min(i0 + 1, ivec2(int(n) - 1));
+    vec2 t = g - vec2(i0);
+    int w = int(n);
+    return mix(mix(mistCells[i0.y * w + i0.x], mistCells[i0.y * w + i1.x], t.x), mix(mistCells[i1.y * w + i0.x], mistCells[i1.y * w + i1.x], t.x), t.y);
+}
+vec2 groundMistAt(vec2 xz) {
+    float n = lighting.mistGrid.w;
+    vec2 g = (xz - lighting.mistGrid.xy) * lighting.mistGrid.z - 0.5;
+    if (any(lessThan(g, vec2(0.0))) || any(greaterThan(g, vec2(n - 1.0)))) return vec2(0.0, -1e6);
+    float ground = groundMistCells(g).y;
+    float change = groundMistCells(g - lighting.mistSlab.zw * lighting.mistGrid.z).x;
+    vec2 edge = min(g, vec2(n - 1.0) - g);
+    float amount = clamp(groundMistRest(xz) + change, 0.0, 2.5) * clamp(min(edge.x, edge.y) * 0.25, 0.0, 1.0);
+    return vec2(amount, ground);
+}
+// The mist's thickness (extinction per metre) averaged over the ray from p0 to p1, read once at the
+// middle. Up and down the mist is a known curve (full at the ground, gone at its top, and more mist
+// stands taller), so its average between the two heights is exact (kke::groundMistDepth on the CPU).
+float groundMistAverage(vec3 p0, vec3 p1) {
+    vec2 m = groundMistAt((p0.xz + p1.xz) * 0.5);
+    float top = lighting.mistShape.x * m.x;
+    if (top <= 1e-3) return 0.0;
+    float h0 = min(p0.y, p1.y) - m.y, h1 = max(p0.y, p1.y) - m.y;
+    float span = max(h1 - h0, 1e-3);
+    if (h0 >= top || h1 <= 0.0) return 0.0;
+    // f(s) = 3s^2 - 2s^3 with s = 1 - h / top; its integral over h is top * (s^3 - s^4 / 2).
+    float sa = 1.0 - clamp(h0, 0.0, top) / top, sb = 1.0 - clamp(h1, 0.0, top) / top;
+    float inside = top * ((sa * sa * sa - 0.5 * sa * sa * sa * sa) - (sb * sb * sb - 0.5 * sb * sb * sb * sb));
+    return lighting.mistShape.y * m.x * inside / span;
+}
+#endif
+
+// What reaches the camera from `color` seen `dist` away along `rd` (dist < 0: the sky) through the
+// ground mist: the stretch of the ray inside the mist's slab, in 8 even steps, each lit by the sky's
+// fog colour, the sun (in its shadow where the shader has the shadow map) and the lamps.
+vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
+#ifdef KKE_GL_TIER
+    return color;
+#else
+    if (lighting.mistGrid.w < 2.0) return color;
+    float far = dist < 0.0 ? 1e5 : dist;
+    // The slab between the lowest ground and the highest top, then the map's square.
+    float t0 = 0.0, t1 = far;
+    float lo = lighting.mistSlab.x, hi = lighting.mistSlab.y;
+    if (abs(rd.y) > 1e-6) {
+        float a = (lo - ro.y) / rd.y, b = (hi - ro.y) / rd.y;
+        t0 = max(t0, min(a, b));
+        t1 = min(t1, max(a, b));
+    } else if (ro.y < lo || ro.y > hi) {
+        return color;
+    }
+    vec2 boxMin = lighting.mistGrid.xy, boxMax = boxMin + vec2(lighting.mistGrid.w / lighting.mistGrid.z);
+    for (int k = 0; k < 2; ++k) {
+        float o = k == 0 ? ro.x : ro.z, d = k == 0 ? rd.x : rd.z;
+        float mn = k == 0 ? boxMin.x : boxMin.y, mx = k == 0 ? boxMax.x : boxMax.y;
+        if (abs(d) > 1e-6) {
+            float a = (mn - o) / d, b = (mx - o) / d;
+            t0 = max(t0, min(a, b));
+            t1 = min(t1, max(a, b));
+        } else if (o < mn || o > mx) {
+            return color;
+        }
+    }
+    if (t1 <= t0) return color;
+    const int kSteps = 8;
+    float step = (t1 - t0) / float(kSteps);
+    vec3 base = lighting.fogColor.rgb;
+    float glow = pow(max(dot(rd, sunDirection()), 0.0), 8.0) * lighting.fogParams.w;
+    vec3 sunLight = lighting.lights[0].colorIntensity.rgb * glow * dot(base, vec3(0.2126, 0.7152, 0.0722));
+    // The lamps, once, at the middle of the stretch: their light changes slowly over a few metres.
+    vec3 mid = ro + rd * (0.5 * (t0 + t1));
+    vec3 lamps = vec3(0.0);
+    for (int i = 1; i < MAX_LIGHTS; ++i) {
+        float intensity = lighting.lights[i].colorIntensity.a;
+        if (intensity <= 0.0 || lighting.lights[i].directionOrPosition.w < 0.5) continue;
+        lamps += lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, mid) * (1.0 / (4.0 * 3.14159265));
+    }
+    float through = 1.0;
+    vec3 scattered = vec3(0.0);
+    for (int s = 0; s < kSteps; ++s) {
+        vec3 p0 = ro + rd * (t0 + step * float(s)), p1 = p0 + rd * step;
+        float sigma = groundMistAverage(p0, p1);
+        if (sigma <= 0.0) continue;
+        float t = exp(-sigma * step);
+#ifdef KKE_MIST_SHADOWED
+        float sun = lighting.ambient.a > 0.5 ? kkeMistSun((p0 + p1) * 0.5) : 1.0;
+#else
+        float sun = 1.0;
+#endif
+        vec3 light = base * mix(0.35, 1.0, sun) + sunLight * sun + lamps;
+        scattered += through * light * (1.0 - t);
+        through *= t;
+        if (through < 0.003) break;
+    }
+    return color * through + scattered;
+#endif
+}
+
 // What reaches the camera from `color` seen `dist` away along `rd` (dist < 0:
 // the sky). With volumetric fog: the lit fog in the grid up to its far
 // distance (shafts and halos; the CPU copy is kke::integrateFogColumn),
 // then the analytic fog beyond it. Without: the analytic fog alone.
 vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
+    color = groundMistAlong(color, ro, rd, dist); // the mist lies under the fog: the fog covers it as it covers the ground
     if (lighting.fogColor.a <= 0.0) return color;
 #ifdef KKE_GL_TIER
     return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist)); // the analytic fog
@@ -769,7 +924,7 @@ vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
 }
 
 vec3 applyFog(vec3 color, vec3 worldPos) {
-    if (lighting.fogColor.a <= 0.0) return color;
+    if (lighting.fogColor.a <= 0.0 && lighting.mistGrid.w < 2.0) return color;
     vec3 ro = lighting.cameraPos.xyz;
     vec3 d = worldPos - ro;
     float dist = length(d);

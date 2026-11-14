@@ -2,11 +2,14 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 
 // Ground mist (kke/GroundMist.h): a flat map of mist that parts round
-// pushes, flows back, follows the camera and repeats exactly.
+// pushes, flows back, follows the camera and repeats exactly; round 2
+// (task 96b): gusts throw it aside, a run leaves more wake than a walk,
+// the wind carries it, and seen from above it shows no rings.
 
 namespace {
 
@@ -33,12 +36,10 @@ TEST(GroundMist, RestsAsItsPattern) {
     mist.follow(glm::vec3(0.0f));
     for (int i = 0; i < 120; ++i) mist.update(1.0f / 60.0f);
     EXPECT_EQ(mist.steps(), 120u);
-    for (const kke::GroundMist::Cell& c : mist.cells()) {
-        EXPECT_GE(c.mist, 0.0f);
-        EXPECT_LE(c.mist, 1.0f);
-    }
-    // Nothing pushed: the mist is its resting pattern (which creeps slowly, hence the tolerance).
-    EXPECT_NEAR(mist.mistAt(3.0f, -7.0f), mist.restAt(3.0f, -7.0f), 0.05f);
+    // Nothing pushed: no change anywhere, the mist is exactly its resting pattern (which drifts).
+    for (const kke::GroundMist::Cell& c : mist.cells()) EXPECT_EQ(c.change, 0.0f);
+    EXPECT_FLOAT_EQ(mist.mistAt(3.0f, -7.0f), mist.restAt(3.0f, -7.0f));
+    EXPECT_FLOAT_EQ(mist.disturbance(), 0.0f);
     EXPECT_GT(mist.mistAt(3.0f, -7.0f), 0.4f);
 }
 
@@ -153,7 +154,7 @@ TEST(GroundMist, SamePushesSameMist) {
     }
     ASSERT_EQ(a.steps(), b.steps());
     ASSERT_EQ(a.cells().size(), b.cells().size());
-    for (size_t i = 0; i < a.cells().size(); ++i) ASSERT_EQ(a.cells()[i].mist, b.cells()[i].mist) << "cell " << i;
+    for (size_t i = 0; i < a.cells().size(); ++i) ASSERT_EQ(a.cells()[i].change, b.cells()[i].change) << "cell " << i;
 }
 
 TEST(GroundMist, AHitchDoesNotStallTheGame) {
@@ -174,4 +175,212 @@ TEST(GroundMist, CostsFarLessThanAFrame) {
     walk(mist, -10.0f, 5.0f);
     const double msPerStep = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 300.0;
     EXPECT_LT(msPerStep, 4.0);
+}
+
+// ---- Round 2 (task 96b): the mist reacts. ----
+
+namespace {
+
+kke::GroundMistSettings still() {
+    kke::GroundMistSettings s = blanket();
+    s.drift = 0.0f;      // no creep and no rolling: only what the test does moves the mist
+    s.turbulence = 0.0f;
+    return s;
+}
+
+void run(kke::GroundMist& mist, float seconds) {
+    for (int f = 0; f < static_cast<int>(seconds * 60.0f); ++f) mist.update(1.0f / 60.0f);
+}
+
+// A mover crossing along +x at `speed` for `seconds`, starting at x0 on the line z.
+void cross(kke::GroundMist& mist, float x0, float z, float speed, float seconds) {
+    for (int f = 0; f < static_cast<int>(seconds * 60.0f); ++f) {
+        mist.push(glm::vec3(x0 + speed * static_cast<float>(f) / 60.0f, 0.9f, z), 0.45f, glm::vec3(speed, 0.0f, 0.0f));
+        mist.update(1.0f / 60.0f);
+    }
+}
+
+} // namespace
+
+// An axe swing along +z: the mist ahead of it is thrown away from the swing and piles into a bank
+// further on; behind the swing nothing happens; left alone it all rolls back.
+TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
+    kke::GroundMist mist(still());
+    mist.follow(glm::vec3(0.0f));
+    const float rest = mist.restAt(0.0f, 2.0f);
+    mist.gust(glm::vec3(0.0f, 0.8f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f, 0.55f);
+    run(mist, 0.5f);
+    // Ahead, close in: cleared. Further ahead: more than at rest (a bank). Behind: still at rest.
+    EXPECT_LT(mist.mistAt(0.0f, 1.5f), rest * 0.6f);
+    float bank = 0.0f;
+    for (float z = 3.0f; z <= 7.0f; z += 0.25f) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+    EXPECT_GT(bank, 0.15f) << "no bank of thrown mist ahead of the swing";
+    EXPECT_NEAR(mist.mistAt(0.0f, -3.0f), mist.restAt(0.0f, -3.0f), 0.08f);
+    // The air moves the way of the swing.
+    EXPECT_GT(mist.stirAt(0.0f, 2.0f).y, 0.5f);
+    // A gust from above the mist (a bird's wingbeat 6 m up) moves nothing.
+    kke::GroundMist calm(still());
+    calm.follow(glm::vec3(0.0f));
+    calm.gust(glm::vec3(0.0f, 6.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), 9.0f, 4.5f);
+    run(calm, 0.5f);
+    EXPECT_FLOAT_EQ(calm.disturbance(), 0.0f);
+    // It rolls back: after 30 s the mist where the swing cleared it is nearly back at rest.
+    const float moved = mist.disturbance();
+    run(mist, 30.0f);
+    EXPECT_NEAR(mist.mistAt(0.0f, 1.5f), mist.restAt(0.0f, 1.5f), 0.1f);
+    EXPECT_LT(mist.disturbance(), moved * 0.1f);
+}
+
+// A blast throws the mist out all ways: cleared in the middle, a ring bank round it.
+TEST(GroundMist, ABlastClearsAllWaysOut) {
+    kke::GroundMist mist(still());
+    mist.follow(glm::vec3(0.0f));
+    mist.gust(glm::vec3(0.0f, 0.3f, 0.0f), glm::vec3(0.0f), 12.0f, 6.0f);
+    run(mist, 0.4f);
+    EXPECT_LT(mist.mistAt(0.0f, 0.0f), mist.restAt(0.0f, 0.0f) * 0.5f);
+    for (const glm::vec2 d : { glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1) }) {
+        const glm::vec2 v = mist.stirAt(d.x * 2.5f, d.y * 2.5f);
+        EXPECT_GT(glm::dot(v, d), 0.5f) << "the air at " << d.x << ", " << d.y << " is not moving outwards";
+    }
+}
+
+// Same time in the mist: a run (5 m/s) moves far more mist than a slow walk (1.4 m/s), and leaves a
+// longer wake behind it.
+TEST(GroundMist, ARunLeavesMoreWakeThanASlowWalk) {
+    kke::GroundMist walker(still()), runner(still());
+    walker.follow(glm::vec3(0.0f));
+    runner.follow(glm::vec3(0.0f));
+    cross(walker, -12.0f, 0.0f, 1.4f, 3.0f);
+    cross(runner, -12.0f, 0.0f, 5.0f, 3.0f);
+    EXPECT_GT(runner.disturbance(), walker.disturbance() * 2.0f);
+    // Two metres behind where each one is now: the runner's wake is still open and stirring.
+    const float walkerAt = -12.0f + 1.4f * 3.0f, runnerAt = -12.0f + 5.0f * 3.0f;
+    const float walkWake = walker.restAt(walkerAt - 4.0f, 0.0f) - walker.mistAt(walkerAt - 4.0f, 0.0f);
+    const float runWake = runner.restAt(runnerAt - 4.0f, 0.0f) - runner.mistAt(runnerAt - 4.0f, 0.0f);
+    EXPECT_GT(runWake, walkWake + 0.1f);
+    EXPECT_GT(glm::length(runner.stirAt(runnerAt - 3.0f, 0.0f)), glm::length(walker.stirAt(walkerAt - 3.0f, 0.0f)));
+    // Wake 0: movers only make room for their own body.
+    kke::GroundMistSettings calm = still();
+    calm.wake = 0.0f;
+    kke::GroundMist quiet(calm);
+    quiet.follow(glm::vec3(0.0f));
+    cross(quiet, -12.0f, 0.0f, 5.0f, 3.0f);
+    EXPECT_LT(quiet.disturbance(), runner.disturbance() * 0.6f);
+}
+
+// The wind carries the whole layer: the resting pattern and anything stirred in it move downwind.
+TEST(GroundMist, TheWindCarriesIt) {
+    kke::GroundMistSettings s = still();
+    s.coverage = 0.6f; // patches, so a shift shows
+    kke::GroundMist mist(s);
+    mist.setWind(glm::vec2(4.0f, 0.0f));
+    mist.follow(glm::vec3(0.0f));
+    const glm::vec2 v = mist.driftVelocity();
+    EXPECT_NEAR(v.x, 4.0f * s.windResponse, 1e-5f);
+    float before[9];
+    for (int i = 0; i < 9; ++i) before[i] = mist.restAt(static_cast<float>(i) * 2.0f - 8.0f, 5.0f);
+    run(mist, 2.0f);
+    // The pattern 2 s later is the old one moved 2 * v.x metres along +x.
+    const float moved = 2.0f * v.x;
+    EXPECT_NEAR(mist.driftOffset().x, moved, 0.02f);
+    for (int i = 0; i < 9; ++i) EXPECT_NEAR(mist.restAt(static_cast<float>(i) * 2.0f - 8.0f + moved, 5.0f), before[i], 0.02f);
+
+    // A hole made in a blanket goes with the wind: a second later its deepest point is downwind.
+    kke::GroundMist holed(still());
+    holed.setWind(glm::vec2(4.0f, 0.0f));
+    holed.follow(glm::vec3(0.0f));
+    for (int f = 0; f < 30; ++f) {
+        holed.push(glm::vec3(0.0f, 0.5f, 0.0f), 0.8f);
+        holed.update(1.0f / 60.0f);
+    }
+    auto deepest = [&] {
+        float depth = 0.0f, where = -100.0f;
+        for (float x = -4.0f; x <= 8.0f; x += 0.1f)
+            if (const float d = holed.mistAt(x, 0.0f) - holed.restAt(x, 0.0f); d < depth) {
+                depth = d;
+                where = x;
+            }
+        return glm::vec2(where, depth);
+    };
+    const glm::vec2 start = deepest();
+    ASSERT_LT(start.y, -0.3f);
+    run(holed, 1.0f);
+    const glm::vec2 later = deepest();
+    EXPECT_LT(later.y, -0.15f) << "the hole is gone";
+    EXPECT_NEAR(later.x - start.x, v.x, 0.6f) << "the hole should have drifted with the wind";
+
+    // With rolling on, the layer changes shape as it drifts (it is never a picture sliding by).
+    kke::GroundMistSettings r = blanket();
+    r.coverage = 0.6f;
+    kke::GroundMist rolling(r);
+    rolling.follow(glm::vec3(0.0f));
+    const float a = rolling.restAt(3.0f, 3.0f);
+    run(rolling, 4.0f);
+    EXPECT_GT(std::abs(rolling.restAt(3.0f + rolling.driftOffset().x, 3.0f + rolling.driftOffset().y) - a), 1e-3f);
+}
+
+// Seen from above, the ground under the mist must show no rings round the camera. The mist used to
+// be drawn in the fog grid, whose depth slices cut the thin layer: how much of it lay in front of the
+// ground jumped each time the ground crossed into the next slice. Measured here as the largest error
+// against an exact integral (2000 steps) over a top-down view of a flat layer; a copy of the old
+// grid lookup shows the measure catches the rings.
+TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
+    kke::GroundMistSettings s = still();
+    s.coverage = 1.0f;
+    s.patchSize = 400.0f; // one even blanket: anything that varies over the picture is the drawing's
+    kke::GroundMist mist(s);
+    mist.follow(glm::vec3(0.0f));
+    const glm::vec3 eye(0.0f, 7.7f, 4.2f); // where task 96's from-above shot had it: 7.5 m back, 56 degrees down
+    // The old way: 96 exponential slices from 0.5 to 96 m, each holding the layer's exact average over
+    // its stretch of the ray (counting under the ground as full), read at the ground's distance with the
+    // texture's linear blend between the cumulative values at the slices' far edges.
+    auto gridThrough = [&](const glm::vec3& rd, float dist) {
+        const float nearD = 0.5f, farD = 96.0f, slices = 96.0f;
+        auto edge = [&](float k) { return nearD * std::pow(farD / nearD, k / slices); };
+        const float sCont = slices * std::log(dist / nearD) / std::log(farD / nearD);
+        double depth = 0.0, before = 0.0;
+        const int last = static_cast<int>(std::floor(sCont - 0.5f)) + 1;
+        std::vector<double> cumulative;
+        for (int k = 0; k <= last + 1; ++k) {
+            const float d0 = edge(static_cast<float>(k)), d1 = edge(static_cast<float>(k + 1));
+            const glm::vec3 p0 = eye + rd * d0, p1 = eye + rd * d1;
+            const glm::vec2 m = mist.drawnAt((p0.x + p1.x) * 0.5f, (p0.z + p1.z) * 0.5f);
+            const float top = s.thickness * m.x;
+            float h0 = std::min(p0.y, p1.y) - m.y, h1 = std::max(p0.y, p1.y) - m.y;
+            const float span = std::max(h1 - h0, 0.1f);
+            h0 = (h0 + h1 - span) * 0.5f;
+            h1 = h0 + span;
+            float sigma = 0.0f;
+            if (h0 < top && h1 > -2.0f) {
+                const float under = std::max(std::min(h1, 0.0f) - std::max(h0, -2.0f), 0.0f);
+                const float sa = 1.0f - std::clamp(h0, 0.0f, top) / top, sb = 1.0f - std::clamp(h1, 0.0f, top) / top;
+                const float inside = top * ((sa * sa * sa - 0.5f * sa * sa * sa * sa) - (sb * sb * sb - 0.5f * sb * sb * sb * sb));
+                sigma = s.density * m.x * (under + inside) / span;
+            }
+            depth += static_cast<double>(sigma) * (d1 - d0);
+            cumulative.push_back(depth);
+        }
+        // Texel k holds the total to slice k's far edge; the lookup sits at slice coordinate sCont - 1.
+        const float u = std::clamp(sCont - 1.0f, 0.0f, static_cast<float>(cumulative.size() - 1));
+        const int k0 = static_cast<int>(u);
+        const int k1 = std::min(k0 + 1, static_cast<int>(cumulative.size()) - 1);
+        before = cumulative[static_cast<size_t>(k0)] + (cumulative[static_cast<size_t>(k1)] - cumulative[static_cast<size_t>(k0)]) * (u - static_cast<float>(k0));
+        return static_cast<float>(std::exp(-before));
+    };
+    float worstNow = 0.0f, worstGrid = 0.0f;
+    for (float gz = -30.0f; gz <= 30.0f; gz += 0.37f)
+        for (float gx = -30.0f; gx <= 30.0f; gx += 0.37f) {
+            const glm::vec3 ground(gx, 0.0f, gz);
+            const glm::vec3 d = ground - eye;
+            const float dist = glm::length(d);
+            const glm::vec3 rd = d / dist;
+            const float exact = mist.seeThrough(eye, rd, dist, 1.0f, 2000);
+            worstNow = std::max(worstNow, std::abs(mist.seeThrough(eye, rd, dist) - exact));
+            worstGrid = std::max(worstGrid, std::abs(gridThrough(rd, dist) - exact));
+        }
+    // The old way is off by up to ~2% in rings round the camera (visible on a pale layer); the new
+    // one by a few tenths of a percent, smoothly, nowhere in rings.
+    EXPECT_LT(worstNow, 0.004f) << "the per-pixel mist is off the exact integral";
+    EXPECT_GT(worstGrid, 0.01f) << "the old grid lookup should show its rings here (else the measure would catch nothing)";
+    EXPECT_LT(worstNow, worstGrid * 0.35f);
 }

@@ -122,13 +122,17 @@ Settings; elsewhere it is simply off ([RENDERING_PRINCIPLES.md](../RENDERING_PRI
 
 ## Mist that moves out of your way
 
-Low mist lies over the ground. Walk into it and it parts round you, curls
-behind you and slowly closes again; a thrown ball cuts a thin trail of its
-own. `mist.set{...}` turns it on, `mist.push(pos, radius, velocity)` is
-"something is here this frame", and `mist.at(pos)` tells a game how hidden
-a spot is. How it works, and why it is cheap, is in
+Low mist lies over the ground and reacts. Walk into it and it parts
+round you; run and it swirls in a wake behind you; swing and the rush of
+air throws it aside into a bank that rolls back; a breeze rolls it
+along. `mist.set{...}` turns it on, `mist.push(pos, radius, velocity)` is
+"something is here this frame", `mist.gust(pos, dir, strength, radius)`
+is a burst of air once (an attack, a throw, a landing, a blast),
+`mist.wind(x, z)` the breeze it drifts with (the weather's by default),
+and `mist.at(pos)` tells a game how hidden a spot is. How it works, and
+why it is cheap, is in
 [RENDERING_PRINCIPLES.md](../RENDERING_PRINCIPLES.md#ground-mist). It
-needs a mood with fog and the Vulkan renderer.
+needs the Vulkan renderer.
 
 Push where the thing is, not where the camera is. A push only counts
 inside the mist (its thickness plus the push's radius above the ground),

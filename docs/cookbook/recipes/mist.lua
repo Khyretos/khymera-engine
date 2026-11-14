@@ -1,11 +1,14 @@
--- mist.lua: low mist that parts round you, curls behind you and closes
--- again, and balls thrown through it leave their own trails.
+-- mist.lua: low mist that parts round you, swirls behind you when you run
+-- and closes again; balls thrown through it leave their own trails, a swing
+-- throws it aside, and a breeze rolls it along.
 -- (docs/cookbook/gameplay.md "Mist that moves out of your way")
 --
 --   M   more or less mist (a blanket, patches, wisps)
 --   B   throw a ball through it
+--   G   swing: a gust of air ahead of you
+--   N   a breeze on or off
 
-mood.set("misty_morning")        -- mist is drawn in the fog, so the mood needs fog
+mood.set("misty_morning")        -- a misty morning: its fog is the air above the mist
 
 mist.set {
   thickness = 1.4,               -- metres of mist where it is full
@@ -16,12 +19,15 @@ mist.set {
 
 input.define("mist.amount", "More or less mist", "M")
 input.define("mist.ball", "Throw a ball through the mist", "B")
+input.define("mist.gust", "Swing: a gust of air through the mist", "G")
+input.define("mist.wind", "A breeze on or off", "N")
 
 local coverages = { 0.75, 0.45, 0.2, 1.0 }
 local pick = 1
 local balls = {}                 -- thrown balls, oldest first
 local last                       -- where the walker was last frame
 local quiet = 0                  -- seconds the walker moved and the mist did not
+local breeze = false
 
 -- Where the walker's feet are. A game with a character says so (player.position());
 -- without one it is the point the camera looks at, brought down to the mist's floor.
@@ -53,6 +59,17 @@ hook.Add("Think", "mist.push", function(dt)
     pick = pick % #coverages + 1
     mist.set { coverage = coverages[pick] }
     print("mist coverage " .. coverages[pick])
+  end
+
+  if input.pressed("mist.gust") then
+    -- An attack's rush of air: from the chest, the way you face, 9 m/s, 4.5 m long, fanning out.
+    local f = camera.forward()
+    mist.gust(Vec(pos.x, pos.y + 1.0, pos.z), Vec(f.x, 0, f.z), 9, 4.5, 0.55)
+  end
+
+  if input.pressed("mist.wind") then
+    breeze = not breeze
+    if breeze then mist.wind(3, 0) else mist.wind() end   -- no arguments: the weather's wind again
   end
 
   if input.pressed("mist.ball") then

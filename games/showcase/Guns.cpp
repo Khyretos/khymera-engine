@@ -291,6 +291,7 @@ void ShowcaseModule::explode(const glm::vec3& at, float power) {
     for (Grenade& g : m_grenades)
         if (glm::length(w.position(g.body) - at) < radius * 0.5f) g.fuse = std::min(g.fuse, 0.1f);
     const float floor = groundHeight(at.x, at.z);
+    mistGust(at, glm::vec3(0.0f), 14.0f * power + 4.0f, radius * 0.9f); // the blast throws the ground mist out in a ring
     m_fxLib->play("explosion", { at, glm::vec3(0, 1, 0), glm::vec3(0.0f), 1.5f * power, floor });
     m_fxLib->play("impact_dirt", { at, glm::vec3(0, 1, 0), glm::vec3(0.0f), 2.5f * power, floor });
     m_fxLib->play("shockwave", { glm::vec3(at.x, floor + 0.1f, at.z), glm::vec3(0, 1, 0), glm::vec3(0.0f), 1.5f * power, floor });

@@ -9,10 +9,12 @@ namespace {
 
 constexpr float kStep = 1.0f / 60.0f;
 constexpr int kMaxStepsPerUpdate = 4;
-constexpr int kPressureSweeps = 12; // Jacobi sweeps: enough for mist to curl round a push at this map size
+constexpr float kStill = 0.01f;      // m/s: slower air counts as still (off the active rectangle)
+constexpr float kSettled = 0.004f;   // a change this small is dropped: that cell is back at rest
+constexpr float kRollCell = 7.0f;    // metres across one wobble of the rolling
 
 // A repeatable number 0..1 for a lattice point (the same on every machine:
-// integer maths only).
+// integer maths only). shaders/lighting_ubo.glsl mistLattice is the same.
 float lattice(int x, int z) {
     auto h = static_cast<uint32_t>(x) * 0x8da6b343u ^ static_cast<uint32_t>(z) * 0xd8163841u;
     h ^= h >> 13;
@@ -65,9 +67,24 @@ float GroundMist::groundAt(int cx, int cz) const {
     return m_ground((static_cast<float>(cx) + 0.5f) * c, (static_cast<float>(cz) + 0.5f) * c);
 }
 
+glm::vec2 GroundMist::driftVelocity() const { return glm::vec2(m_settings.drift, 0.0f) + m_wind * std::max(m_settings.windResponse, 0.0f); }
+
+float GroundMist::rollReach() const {
+    return std::clamp(std::max(m_settings.turbulence, 0.0f) * (0.6f + 0.25f * glm::length(driftVelocity())), 0.0f, 3.0f);
+}
+
 float GroundMist::restAt(float x, float z) const {
+    // Drifted with the wind, then rolled: a slow warp of where the pattern is read, so banks bulge,
+    // curl and stretch as they go instead of sliding by like a picture.
+    float px = x - m_shift.x, pz = z - m_shift.y;
+    if (const float reach = rollReach(); reach > 0.0f) {
+        const float rx = px / kRollCell, rz = pz / kRollCell;
+        const float wx = valueNoise(rx + m_roll, rz) - 0.5f, wz = valueNoise(rx + 19.3f, rz - m_roll * 0.8f) - 0.5f;
+        px += wx * 2.0f * reach;
+        pz += wz * 2.0f * reach;
+    }
     const float patch = std::max(m_settings.patchSize, 0.25f);
-    const float u = (x - m_time * m_settings.drift) / patch, v = z / patch;
+    const float u = px / patch, v = pz / patch;
     // Two sizes of patch: big banks with smaller wisps on them.
     const float n = valueNoise(u, v) * 0.65f + valueNoise(u * 2.7f + 31.0f, v * 2.7f - 17.0f) * 0.35f;
     // coverage 0: only the densest tenth shows; coverage 1: everything is at least half full.
@@ -76,25 +93,22 @@ float GroundMist::restAt(float x, float z) const {
     return std::clamp((n - low) / 0.5f, 0.0f, 1.0f);
 }
 
+float GroundMist::restAtCell(int x, int z) const {
+    const float c = cellSize();
+    return restAt((static_cast<float>(m_originCell.x + x) + 0.5f + m_driftCells.x) * c, (static_cast<float>(m_originCell.y + z) + 0.5f + m_driftCells.y) * c);
+}
+
 void GroundMist::reset() {
     const size_t count = static_cast<size_t>(m_settings.size) * m_settings.size;
     m_cells.assign(count, Cell{});
     m_velocity.assign(count, glm::vec2(0.0f));
     m_scratchMist.assign(count, 0.0f);
     m_scratchVelocity.assign(count, glm::vec2(0.0f));
-    m_pressure.assign(count, 0.0f);
-    m_pressureNext.assign(count, 0.0f);
-    m_divergence.assign(count, 0.0f);
+    m_curl.assign(count, 0.0f);
     m_rest.assign(count, 0.0f);
-    m_restRow = 0;
     const int n = static_cast<int>(m_settings.size);
-    const float c = cellSize();
     for (int z = 0; z < n; ++z)
-        for (int x = 0; x < n; ++x) {
-            const int cx = m_originCell.x + x, cz = m_originCell.y + z;
-            m_rest[at(x, z)] = restAt((static_cast<float>(cx) + 0.5f) * c, (static_cast<float>(cz) + 0.5f) * c);
-            m_cells[at(x, z)] = { m_rest[at(x, z)], groundAt(cx, cz) };
-        }
+        for (int x = 0; x < n; ++x) m_cells[at(x, z)].ground = groundAt(m_originCell.x + x, m_originCell.y + z);
 }
 
 void GroundMist::follow(const glm::vec3& focus) {
@@ -114,32 +128,35 @@ void GroundMist::follow(const glm::vec3& focus) {
         reset();
         return;
     }
-    // Move what stays, fill what comes in from the resting pattern.
+    // Move what stays; what comes in is at rest.
     std::vector<Cell> cells(m_cells.size());
     std::vector<glm::vec2> velocity(m_velocity.size(), glm::vec2(0.0f));
-    std::vector<float> rest(m_rest.size());
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) {
             const int ox = x + shift.x, oz = z + shift.y; // where this cell was in the old map
             if (ox >= 0 && ox < n && oz >= 0 && oz < n) {
                 cells[at(x, z)] = m_cells[at(ox, oz)];
                 velocity[at(x, z)] = m_velocity[at(ox, oz)];
-                rest[at(x, z)] = m_rest[at(ox, oz)];
             } else {
-                const int cx = want.x + x, cz = want.y + z;
-                rest[at(x, z)] = restAt((static_cast<float>(cx) + 0.5f) * c, (static_cast<float>(cz) + 0.5f) * c);
-                cells[at(x, z)] = { rest[at(x, z)], groundAt(cx, cz) };
+                cells[at(x, z)] = { 0.0f, groundAt(want.x + x, want.y + z) };
             }
         }
     m_cells.swap(cells);
     m_velocity.swap(velocity);
-    m_rest.swap(rest);
     m_originCell = want;
 }
 
 void GroundMist::push(const glm::vec3& position, float radius, const glm::vec3& velocity) {
     if (radius <= 0.0f || m_settings.pushStrength <= 0.0f) return;
     if (m_pushes.size() < 256) m_pushes.push_back({ position, radius, velocity });
+}
+
+void GroundMist::gust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread) {
+    if (radius <= 0.0f || strength <= 0.0f || m_settings.gustStrength <= 0.0f || m_gusts.size() >= 64) return;
+    glm::vec2 d(direction.x, direction.z);
+    const float len = glm::length(d);
+    d = len > 1e-4f ? d / len : glm::vec2(0.0f);
+    m_gusts.push_back({ origin, d, strength, radius, std::clamp(spread, 0.0f, 1.0f) });
 }
 
 void GroundMist::update(float dt) {
@@ -157,16 +174,21 @@ void GroundMist::update(float dt) {
 void GroundMist::applyPushes(float dt) {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
+    const float wake = std::max(m_settings.wake, 0.0f);
     m_pushesLanded = 0;
     for (const Push& p : m_pushes) {
         bool landed = false;
-        // A push reaches a little past the thing itself: the air it shoves.
-        const float reach = p.radius * 3.0f + c;
-        const float gx = p.position.x / c - static_cast<float>(m_originCell.x), gz = p.position.z / c - static_cast<float>(m_originCell.y);
-        const int x0 = std::max(static_cast<int>(std::floor(gx - reach / c)), 0), x1 = std::min(static_cast<int>(std::ceil(gx + reach / c)), n - 1);
-        const int z0 = std::max(static_cast<int>(std::floor(gz - reach / c)), 0), z1 = std::min(static_cast<int>(std::ceil(gz + reach / c)), n - 1);
+        // A push reaches a little past the thing itself: the air it shoves. A fast thing shoves further.
         const glm::vec2 along(p.velocity.x, p.velocity.z);
         const float speed = glm::length(along);
+        const float reach = p.radius * (2.5f + std::min(speed, 8.0f) * 0.15f * wake) + c;
+        const float gx = p.position.x / c - static_cast<float>(m_originCell.x) - m_driftCells.x, gz = p.position.z / c - static_cast<float>(m_originCell.y) - m_driftCells.y;
+        const int x0 = std::max(static_cast<int>(std::floor(gx - reach / c)), 0), x1 = std::min(static_cast<int>(std::ceil(gx + reach / c)), n - 1);
+        const int z0 = std::max(static_cast<int>(std::floor(gz - reach / c)), 0), z1 = std::min(static_cast<int>(std::ceil(gz + reach / c)), n - 1);
+        // Outwards: the body's own room (a still thing still makes a dent) plus a bow wave that grows
+        // with speed; along: the air dragged with it, which is what leaves the wake behind a runner.
+        const float outwards = 0.9f + 0.75f * speed * wake;
+        const float drag = 0.85f * wake;
         for (int z = z0; z <= z1; ++z)
             for (int x = x0; x <= x1; ++x) {
                 Cell& cell = m_cells[at(x, z)];
@@ -180,147 +202,271 @@ void GroundMist::applyPushes(float dt) {
                 float w = 1.0f - dist / reach;
                 w *= w * m_settings.pushStrength;
                 const glm::vec2 out = dist > 1e-4f ? d / dist : glm::vec2(0.0f);
-                // Outwards (a still thing still clears a hole), faster for a faster thing, and dragged along with it.
                 glm::vec2& v = m_velocity[at(x, z)];
-                v += (out * (2.5f + speed) + along * 0.8f) * (w * dt * 14.0f);
-                // The thing itself leaves no room for mist, and thins it a little further out.
-                cell.mist *= std::max(0.0f, 1.0f - w * dt * (dist < p.radius ? 14.0f : 8.0f));
+                v += (out * outwards + along * drag) * (w * dt * 14.0f);
+                // Behind a mover the air rolls in from both sides in two eddies that turn opposite
+                // ways and take turns being the stronger (a vortex street), so the wake swirls.
+                if (speed > 0.5f && wake > 0.0f) {
+                    const glm::vec2 dir = along / speed;
+                    const float behind = -glm::dot(out, dir);
+                    if (behind > 0.0f) {
+                        const float side = dir.x * out.y - dir.y * out.x > 0.0f ? 1.0f : -1.0f;
+                        const float beat = 1.0f + 0.8f * side * std::sin(m_time * speed * 2.6f);
+                        v += glm::vec2(-out.y, out.x) * (side * speed * wake * 0.5f * behind * beat * w * dt * 14.0f);
+                    }
+                }
+                // Where the body itself is there is no room for mist.
+                if (dist < p.radius) {
+                    const float rest = restAtCell(x, z);
+                    const float here = rest + cell.change;
+                    cell.change = here * std::max(0.0f, 1.0f - w * dt * 10.0f) - rest;
+                }
             }
         if (landed) ++m_pushesLanded;
     }
 }
 
-// Takes the "piling up" out of the air's motion, so mist flows round a push
-// and curls behind it (Stam 1999's projection, a few Jacobi sweeps).
-void GroundMist::project() {
+// Gusts: one shove of air each, the moment they are fired.
+void GroundMist::applyGusts() {
+    const int n = static_cast<int>(m_settings.size);
+    const float c = cellSize();
+    for (const Gust& g : m_gusts) {
+        const float gx = g.origin.x / c - static_cast<float>(m_originCell.x) - m_driftCells.x, gz = g.origin.z / c - static_cast<float>(m_originCell.y) - m_driftCells.y;
+        const float r = g.radius;
+        const int x0 = std::max(static_cast<int>(std::floor(gx - r / c)), 0), x1 = std::min(static_cast<int>(std::ceil(gx + r / c)), n - 1);
+        const int z0 = std::max(static_cast<int>(std::floor(gz - r / c)), 0), z1 = std::min(static_cast<int>(std::ceil(gz + r / c)), n - 1);
+        const bool blast = g.direction == glm::vec2(0.0f);
+        // How wide it fans: the cosine of its half angle (spread 1: 90 degrees each side).
+        const float edge = std::cos(g.spread * 1.5707964f);
+        const float strength = g.strength * m_settings.gustStrength;
+        for (int z = z0; z <= z1; ++z)
+            for (int x = x0; x <= x1; ++x) {
+                const Cell& cell = m_cells[at(x, z)];
+                // Air from above the mist's top (by more than the gust's own reach down) misses it.
+                if (g.origin.y > cell.ground + m_settings.thickness + r * 0.5f || g.origin.y < cell.ground - 1.0f) continue;
+                const glm::vec2 d((static_cast<float>(x) + 0.5f - gx) * c, (static_cast<float>(z) + 0.5f - gz) * c);
+                const float dist = glm::length(d);
+                if (dist >= r) continue;
+                const glm::vec2 out = dist > 1e-4f ? d / dist : (blast ? glm::vec2(0.0f) : g.direction);
+                float w = 1.0f - dist / r;
+                w = w * std::sqrt(w); // strong near, soft at the end of its reach
+                glm::vec2 push = out;
+                if (!blast) {
+                    // Only ahead of the swing, softly at the fan's sides; near the origin all of it moves.
+                    const float ahead = glm::dot(out, g.direction);
+                    const float t = std::clamp((ahead - (edge - 0.25f)) / 0.3f, 0.0f, 1.0f);
+                    const float near = std::clamp(1.0f - dist / (c * 2.0f), 0.0f, 1.0f);
+                    w *= std::max(t * t * (3.0f - 2.0f * t), near);
+                    push = g.direction * 0.7f + out * 0.3f; // mostly along the swing, fanning out a little
+                    const float len = glm::length(push);
+                    push = len > 1e-4f ? push / len : g.direction;
+                }
+                m_velocity[at(x, z)] += push * (strength * w);
+            }
+    }
+    m_gusts.clear();
+}
+
+// Stirred air keeps turning (vorticity confinement: Fedkiw, Stam and Jensen, "Visual Simulation of
+// Smoke", SIGGRAPH 2001: a force that feeds the curl back where the grid's blur would smooth it
+// away), and a bank of shoved mist pushes air away from itself (shallow water: the layer's extra
+// height is its pressure), so it slumps back into the gap.
+void GroundMist::swirlAndSlump(float dt) {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
     const int ax0 = m_active[0], az0 = m_active[1], ax1 = m_active[2], az1 = m_active[3];
     auto vel = [&](int x, int z) { return m_velocity[at(std::clamp(x, 0, n - 1), std::clamp(z, 0, n - 1))]; };
-    for (int z = az0; z <= az1; ++z)
-        for (int x = ax0; x <= ax1; ++x)
-            m_divergence[at(x, z)] = 0.5f * c * (vel(x + 1, z).x - vel(x - 1, z).x + vel(x, z + 1).y - vel(x, z - 1).y);
-    // Pressure is solved inside the active rectangle; its edge cells mirror inwards (still air outside).
-    for (int z = az0; z <= az1; ++z)
-        for (int x = ax0; x <= ax1; ++x) m_pressure[at(x, z)] = 0.0f;
-    for (int sweep = 0; sweep < kPressureSweeps; ++sweep) {
-        for (int z = az0; z <= az1; ++z) {
-            const int zm = std::max(z - 1, az0), zp = std::min(z + 1, az1);
-            for (int x = ax0; x <= ax1; ++x) {
-                const int xm = std::max(x - 1, ax0), xp = std::min(x + 1, ax1);
-                m_pressureNext[at(x, z)] =
-                    (m_pressure[at(xm, z)] + m_pressure[at(xp, z)] + m_pressure[at(x, zm)] + m_pressure[at(x, zp)] - m_divergence[at(x, z)]) * 0.25f;
-            }
-        }
+    auto change = [&](int x, int z) { return m_cells[at(std::clamp(x, ax0, ax1), std::clamp(z, az0, az1))].change; };
+    const float swirl = std::max(m_settings.swirl, 0.0f) * 0.6f;
+    if (swirl > 0.0f) {
         for (int z = az0; z <= az1; ++z)
-            for (int x = ax0; x <= ax1; ++x) m_pressure[at(x, z)] = m_pressureNext[at(x, z)];
+            for (int x = ax0; x <= ax1; ++x)
+                m_curl[at(x, z)] = ((vel(x + 1, z).y - vel(x - 1, z).y) - (vel(x, z + 1).x - vel(x, z - 1).x)) * (0.5f / c);
+        auto curl = [&](int x, int z) { return std::abs(m_curl[at(std::clamp(x, ax0, ax1), std::clamp(z, az0, az1))]); };
+        for (int z = az0; z <= az1; ++z)
+            for (int x = ax0; x <= ax1; ++x) {
+                const float w = m_curl[at(x, z)];
+                if (w == 0.0f) continue;
+                glm::vec2 g(curl(x + 1, z) - curl(x - 1, z), curl(x, z + 1) - curl(x, z - 1));
+                const float len = glm::length(g);
+                if (len < 1e-6f) continue;
+                g /= len;
+                m_velocity[at(x, z)] += glm::vec2(g.y, -g.x) * (w * swirl * c * 12.0f * dt);
+            }
     }
-    auto pr = [&](int x, int z) { return m_pressure[at(std::clamp(x, ax0, ax1), std::clamp(z, az0, az1))]; };
-    for (int z = az0; z <= az1; ++z)
-        for (int x = ax0; x <= ax1; ++x)
-            m_velocity[at(x, z)] -= glm::vec2(pr(x + 1, z) - pr(x - 1, z), pr(x, z + 1) - pr(x, z - 1)) * (0.5f / c);
-}
-
-// The air carries the mist and itself along: each cell takes what was
-// upstream of it one step ago (semi-Lagrangian, stable at any speed).
-void GroundMist::advect(float dt) {
-    const int n = static_cast<int>(m_settings.size);
-    const float perCell = dt / cellSize();
-    const float last = static_cast<float>(n - 1);
-    const int ax0 = m_active[0], az0 = m_active[1], ax1 = m_active[2], az1 = m_active[3];
+    // A little blur of the air and the mist between neighbours (viscosity): it keeps the grid's
+    // neighbours talking, so no checkerboard grows out of the centred differences above and below.
     for (int z = az0; z <= az1; ++z)
         for (int x = ax0; x <= ax1; ++x) {
-            const glm::vec2 v = m_velocity[at(x, z)];
+            const glm::vec2 avg = (vel(x + 1, z) + vel(x - 1, z) + vel(x, z + 1) + vel(x, z - 1)) * 0.25f;
+            m_scratchVelocity[at(x, z)] = m_velocity[at(x, z)] + (avg - m_velocity[at(x, z)]) * 0.2f;
+            const float mavg = (change(x + 1, z) + change(x - 1, z) + change(x, z + 1) + change(x, z - 1)) * 0.25f;
+            m_scratchMist[at(x, z)] = m_cells[at(x, z)].change + (mavg - m_cells[at(x, z)].change) * 0.03f;
+        }
+    for (int z = az0; z <= az1; ++z)
+        for (int x = ax0; x <= ax1; ++x) {
+            m_velocity[at(x, z)] = m_scratchVelocity[at(x, z)];
+            m_cells[at(x, z)].change = m_scratchMist[at(x, z)];
+        }
+    const float slump = std::max(m_settings.slump, 0.0f) * 2.0f; // m/s^2 per unit of extra mist across a metre
+    if (slump > 0.0f)
+        for (int z = az0; z <= az1; ++z)
+            for (int x = ax0; x <= ax1; ++x)
+                m_velocity[at(x, z)] -= glm::vec2(change(x + 1, z) - change(x - 1, z), change(x, z + 1) - change(x, z - 1)) * (0.5f / c * slump * dt);
+}
+
+// The air carries the mist and itself along: each cell takes what was upstream of it one step ago
+// (semi-Lagrangian, stable at any speed). The whole layer also drifts with the wind. Then the layer
+// thins where the air spreads out and piles up where it meets (the mist is kept, not lost).
+void GroundMist::advect(float dt) {
+    const int n = static_cast<int>(m_settings.size);
+    const float c = cellSize();
+    const float perCell = dt / c;
+    const float last = static_cast<float>(n - 1);
+    const int ax0 = m_active[0], az0 = m_active[1], ax1 = m_active[2], az1 = m_active[3];
+    // The drift moves the change grid itself (step(), in whole cells, so it blurs nothing), and the
+    // resting pattern is a formula of the drifted place: here only the stirred air carries things. It
+    // brings the resting mist and the change from upstream, so a swirl turns the mist's own banks and
+    // wisps, not only the hole.
+    auto rest = [&](float sx, float sz) {
+        const float cx = std::clamp(sx, static_cast<float>(ax0), static_cast<float>(ax1)), cz = std::clamp(sz, static_cast<float>(az0), static_cast<float>(az1));
+        const int x0 = static_cast<int>(cx), z0 = static_cast<int>(cz);
+        const int x1 = std::min(x0 + 1, ax1), z1 = std::min(z0 + 1, az1);
+        const float tx = cx - static_cast<float>(x0), tz = cz - static_cast<float>(z0);
+        const float top = m_rest[at(x0, z0)] + (m_rest[at(x1, z0)] - m_rest[at(x0, z0)]) * tx;
+        const float bottom = m_rest[at(x0, z1)] + (m_rest[at(x1, z1)] - m_rest[at(x0, z1)]) * tx;
+        return top + (bottom - top) * tz;
+    };
+    for (int z = az0; z <= az1; ++z)
+        for (int x = ax0; x <= ax1; ++x) {
             const size_t i = at(x, z);
-            if (v.x == 0.0f && v.y == 0.0f) { // still air (most of the map): nothing moves
-                m_scratchMist[i] = m_cells[i].mist;
+            const glm::vec2 v = m_velocity[i];
+            if (v == glm::vec2(0.0f)) { // still air: nothing arrives but what is here
+                m_scratchMist[i] = m_rest[i] + m_cells[i].change;
                 m_scratchVelocity[i] = v;
                 continue;
             }
-            const float sx = std::clamp(static_cast<float>(x) - v.x * perCell, 0.0f, last), sz = std::clamp(static_cast<float>(z) - v.y * perCell, 0.0f, last);
+            const float sx = static_cast<float>(x) - v.x * perCell, sz = static_cast<float>(z) - v.y * perCell;
+            const float restUp = rest(sx, sz);
+            if (sx < 0.0f || sz < 0.0f || sx > last || sz > last) { // from off the map: mist at rest, still air
+                m_scratchMist[i] = restUp;
+                m_scratchVelocity[i] = glm::vec2(0.0f);
+                continue;
+            }
             const int x0 = static_cast<int>(sx), z0 = static_cast<int>(sz);
             const int x1 = std::min(x0 + 1, n - 1), z1 = std::min(z0 + 1, n - 1);
             const float tx = sx - static_cast<float>(x0), tz = sz - static_cast<float>(z0);
-            const size_t a = at(x0, z0), b = at(x1, z0), c = at(x0, z1), d = at(x1, z1);
+            const size_t a = at(x0, z0), b = at(x1, z0), cc = at(x0, z1), d = at(x1, z1);
             const float w00 = (1.0f - tx) * (1.0f - tz), w10 = tx * (1.0f - tz), w01 = (1.0f - tx) * tz, w11 = tx * tz;
-            m_scratchMist[i] = m_cells[a].mist * w00 + m_cells[b].mist * w10 + m_cells[c].mist * w01 + m_cells[d].mist * w11;
-            m_scratchVelocity[i] = m_velocity[a] * w00 + m_velocity[b] * w10 + m_velocity[c] * w01 + m_velocity[d] * w11;
+            m_scratchMist[i] = restUp + m_cells[a].change * w00 + m_cells[b].change * w10 + m_cells[cc].change * w01 + m_cells[d].change * w11;
+            m_scratchVelocity[i] = m_velocity[a] * w00 + m_velocity[b] * w10 + m_velocity[cc] * w01 + m_velocity[d] * w11;
         }
+    // Spreading air thins the layer, meeting air piles it up: d(mist)/dt = -mist * div(v).
+    auto vel = [&](int x, int z) { return m_scratchVelocity[at(std::clamp(x, ax0, ax1), std::clamp(z, az0, az1))]; };
     for (int z = az0; z <= az1; ++z)
         for (int x = ax0; x <= ax1; ++x) {
-            m_cells[at(x, z)].mist = m_scratchMist[at(x, z)];
-            m_velocity[at(x, z)] = m_scratchVelocity[at(x, z)];
+            const size_t i = at(x, z);
+            const float div = (vel(x + 1, z).x - vel(x - 1, z).x + vel(x, z + 1).y - vel(x, z - 1).y) * (0.5f / c);
+            float here = m_scratchMist[i]; // all the mist that arrived here
+            if (div != 0.0f) here *= std::exp(-std::clamp(div * dt, -0.5f, 0.5f));
+            m_cells[i].change = std::clamp(here, 0.0f, GroundMist::kMostMist) - m_rest[i];
+            m_velocity[i] = m_scratchVelocity[i];
         }
 }
 
-// The rectangle of cells where air moves or is pushed this step, grown by a
-// margin the air can cross in one step. False when everything is at rest.
+// The rectangle of cells where air moves, mist is off its rest, or something pushes this step,
+// grown by a margin the air can cross in one step. False when everything is at rest.
+// The change and the air move `by` whole cells downwind (the ground stays where it is); what comes in
+// at the upwind edge is at rest.
+void GroundMist::shiftChange(const glm::ivec2& by) {
+    const int n = static_cast<int>(m_settings.size);
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+            const int ox = x - by.x, oz = z - by.y;
+            const bool inside = ox >= 0 && ox < n && oz >= 0 && oz < n;
+            m_scratchMist[at(x, z)] = inside ? m_cells[at(ox, oz)].change : 0.0f;
+            m_scratchVelocity[at(x, z)] = inside ? m_velocity[at(ox, oz)] : glm::vec2(0.0f);
+        }
+    for (size_t i = 0; i < m_cells.size(); ++i) {
+        m_cells[i].change = m_scratchMist[i];
+        m_velocity[i] = m_scratchVelocity[i];
+    }
+}
+
 bool GroundMist::findActive() {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
     int x0 = n, z0 = n, x1 = -1, z1 = -1;
     for (int z = 0; z < n; ++z) {
         const glm::vec2* row = &m_velocity[at(0, z)];
-        int first = -1, last = -1;
+        const Cell* cells = &m_cells[at(0, z)];
+        int first = -1, lastX = -1;
         for (int x = 0; x < n; ++x)
-            if (row[x].x != 0.0f || row[x].y != 0.0f) {
+            if (row[x].x != 0.0f || row[x].y != 0.0f || cells[x].change != 0.0f) {
                 if (first < 0) first = x;
-                last = x;
+                lastX = x;
             }
         if (first >= 0) {
             x0 = std::min(x0, first);
-            x1 = std::max(x1, last);
+            x1 = std::max(x1, lastX);
             z0 = std::min(z0, z);
             z1 = std::max(z1, z);
         }
     }
-    for (const Push& p : m_pushes) {
-        const float reach = p.radius * 3.0f + c;
-        const float gx = p.position.x / c - static_cast<float>(m_originCell.x), gz = p.position.z / c - static_cast<float>(m_originCell.y);
+    auto include = [&](const glm::vec3& p, float reach) {
+        const float gx = p.x / c - static_cast<float>(m_originCell.x) - m_driftCells.x, gz = p.z / c - static_cast<float>(m_originCell.y) - m_driftCells.y;
         x0 = std::min(x0, static_cast<int>(std::floor(gx - reach / c)));
         x1 = std::max(x1, static_cast<int>(std::ceil(gx + reach / c)));
         z0 = std::min(z0, static_cast<int>(std::floor(gz - reach / c)));
         z1 = std::max(z1, static_cast<int>(std::ceil(gz + reach / c)));
-    }
+    };
+    for (const Push& p : m_pushes) include(p.position, p.radius * 4.0f + c);
+    for (const Gust& g : m_gusts) include(g.origin, g.radius + c);
     if (x1 < x0 || z1 < z0) return false;
     constexpr int kMargin = 3;
     m_active = { std::clamp(x0 - kMargin, 0, n - 1), std::clamp(z0 - kMargin, 0, n - 1), std::clamp(x1 + kMargin, 0, n - 1), std::clamp(z1 + kMargin, 0, n - 1) };
     return m_active[2] >= m_active[0] && m_active[3] >= m_active[1];
 }
 
-void GroundMist::refreshRest(int rows) {
-    const int n = static_cast<int>(m_settings.size);
-    const float c = cellSize();
-    for (int r = 0; r < rows; ++r) {
-        const int z = m_restRow;
-        m_restRow = (m_restRow + 1) % n;
-        for (int x = 0; x < n; ++x)
-            m_rest[at(x, z)] = restAt((static_cast<float>(m_originCell.x + x) + 0.5f) * c, (static_cast<float>(m_originCell.y + z) + 0.5f) * c);
-    }
-}
-
 void GroundMist::step(float dt) {
     m_time += dt;
     ++m_steps;
-    const int n = static_cast<int>(m_settings.size);
-    if (m_pushes.empty()) m_pushesLanded = 0;
-    if (findActive()) {
-        applyPushes(dt);
-        project();
-        advect(dt);
-        const float keep = std::exp(-m_settings.drag * dt);
-        for (int z = m_active[1]; z <= m_active[3]; ++z)
-            for (int x = m_active[0]; x <= m_active[2]; ++x) {
-                glm::vec2& v = m_velocity[at(x, z)];
-                v *= keep;
-                if (std::abs(v.x) < 0.01f && std::abs(v.y) < 0.01f) v = glm::vec2(0.0f); // at rest: off the active rectangle
-            }
+    // The whole layer drifts with the wind and rolls; that is a formula, nothing to step per cell.
+    m_shift += driftVelocity() * dt;
+    // The change grid drifts too: a fraction of a cell is an offset (where it is drawn and read), whole
+    // cells move its contents. Exact, so a drifting hole keeps its shape.
+    m_driftCells += driftVelocity() * (dt / cellSize());
+    const glm::ivec2 whole(static_cast<int>(std::floor(m_driftCells.x)), static_cast<int>(std::floor(m_driftCells.y)));
+    if (whole != glm::ivec2(0)) {
+        m_driftCells -= glm::vec2(whole);
+        shiftChange(whole);
     }
-    // The resting pattern creeps slowly, so a sixteenth of its rows are worked out again each step.
-    refreshRest(std::max(n / 16, 1));
+    m_roll += dt * (0.04f + 0.03f * glm::length(driftVelocity())) * std::max(m_settings.turbulence, 0.0f);
+    if (m_pushes.empty()) m_pushesLanded = 0;
+    if (!findActive()) {
+        m_gusts.clear();
+        return;
+    }
+    // The resting pattern under the active cells, once a step.
+    for (int z = m_active[1]; z <= m_active[3]; ++z)
+        for (int x = m_active[0]; x <= m_active[2]; ++x) m_rest[at(x, z)] = restAtCell(x, z);
+    applyPushes(dt);
+    applyGusts();
+    swirlAndSlump(dt);
+    advect(dt);
+    const float keep = std::exp(-m_settings.drag * dt);
     // Grows back towards the resting pattern.
-    const float grow = 1.0f - std::exp(-m_settings.refill * dt);
-    for (size_t i = 0; i < m_cells.size(); ++i) m_cells[i].mist += (m_rest[i] - m_cells[i].mist) * grow;
+    const float settle = std::exp(-std::max(m_settings.refill, 0.0f) * dt);
+    for (int z = m_active[1]; z <= m_active[3]; ++z)
+        for (int x = m_active[0]; x <= m_active[2]; ++x) {
+            const size_t i = at(x, z);
+            glm::vec2& v = m_velocity[i];
+            v *= keep;
+            if (std::abs(v.x) < kStill && std::abs(v.y) < kStill) v = glm::vec2(0.0f); // at rest: off the active rectangle
+            float& change = m_cells[i].change;
+            change *= settle;
+            if (std::abs(change) < kSettled && v == glm::vec2(0.0f)) change = 0.0f;
+        }
 }
 
 float GroundMist::groundUnder(float x, float z) const {
@@ -334,15 +480,91 @@ float GroundMist::groundUnder(float x, float z) const {
 float GroundMist::mistAt(float x, float z) const {
     const int n = static_cast<int>(m_settings.size);
     const float c = cellSize();
-    const float gx = x / c - static_cast<float>(m_originCell.x) - 0.5f, gz = z / c - static_cast<float>(m_originCell.y) - 0.5f;
+    const float gx = x / c - static_cast<float>(m_originCell.x) - 0.5f - m_driftCells.x, gz = z / c - static_cast<float>(m_originCell.y) - 0.5f - m_driftCells.y;
     if (gx < -0.5f || gz < -0.5f || gx > static_cast<float>(n) - 0.5f || gz > static_cast<float>(n) - 0.5f) return 0.0f;
     const float sx = std::clamp(gx, 0.0f, static_cast<float>(n - 1)), sz = std::clamp(gz, 0.0f, static_cast<float>(n - 1));
     const int x0 = static_cast<int>(sx), z0 = static_cast<int>(sz);
     const int x1 = std::min(x0 + 1, n - 1), z1 = std::min(z0 + 1, n - 1);
     const float tx = sx - static_cast<float>(x0), tz = sz - static_cast<float>(z0);
-    const float top = m_cells[at(x0, z0)].mist + (m_cells[at(x1, z0)].mist - m_cells[at(x0, z0)].mist) * tx;
-    const float bottom = m_cells[at(x0, z1)].mist + (m_cells[at(x1, z1)].mist - m_cells[at(x0, z1)].mist) * tx;
-    return top + (bottom - top) * tz;
+    const float top = m_cells[at(x0, z0)].change + (m_cells[at(x1, z0)].change - m_cells[at(x0, z0)].change) * tx;
+    const float bottom = m_cells[at(x0, z1)].change + (m_cells[at(x1, z1)].change - m_cells[at(x0, z1)].change) * tx;
+    return std::clamp(restAt(x, z) + top + (bottom - top) * tz, 0.0f, GroundMist::kMostMist);
+}
+
+glm::vec2 GroundMist::stirAt(float x, float z) const {
+    const int n = static_cast<int>(m_settings.size);
+    const float c = cellSize();
+    const int cx = static_cast<int>(std::floor(x / c - m_driftCells.x)) - m_originCell.x, cz = static_cast<int>(std::floor(z / c - m_driftCells.y)) - m_originCell.y;
+    if (cx < 0 || cz < 0 || cx >= n || cz >= n) return glm::vec2(0.0f);
+    return m_velocity[at(cx, cz)];
+}
+
+glm::vec2 GroundMist::drawnAt(float x, float z) const {
+    // The ground from the map's cells, the change from the drifted change grid; both blended between
+    // their four nearest cells, the mist faded out over the map's last four.
+    const float n = static_cast<float>(m_settings.size);
+    const int last = static_cast<int>(m_settings.size) - 1;
+    auto blend = [&](float gx, float gz, auto get) {
+        gx = std::clamp(gx, 0.0f, n - 1.0f);
+        gz = std::clamp(gz, 0.0f, n - 1.0f);
+        const int x0 = static_cast<int>(gx), z0 = static_cast<int>(gz);
+        const int x1 = std::min(x0 + 1, last), z1 = std::min(z0 + 1, last);
+        const float tx = gx - static_cast<float>(x0), tz = gz - static_cast<float>(z0);
+        const float top = get(at(x0, z0)) + (get(at(x1, z0)) - get(at(x0, z0))) * tx;
+        const float bottom = get(at(x0, z1)) + (get(at(x1, z1)) - get(at(x0, z1))) * tx;
+        return top + (bottom - top) * tz;
+    };
+    const float gx = x / cellSize() - static_cast<float>(m_originCell.x) - 0.5f, gz = z / cellSize() - static_cast<float>(m_originCell.y) - 0.5f;
+    if (gx < 0.0f || gz < 0.0f || gx > n - 1.0f || gz > n - 1.0f) return glm::vec2(0.0f, -1e6f);
+    const float ground = blend(gx, gz, [&](size_t i) { return m_cells[i].ground; });
+    const float change = blend(gx - m_driftCells.x, gz - m_driftCells.y, [&](size_t i) { return m_cells[i].change; });
+    const float edge = std::min(std::min(gx, n - 1.0f - gx), std::min(gz, n - 1.0f - gz));
+    return glm::vec2(std::clamp(restAt(x, z) + change, 0.0f, kMostMist) * std::clamp(edge * 0.25f, 0.0f, 1.0f), ground);
+}
+
+float GroundMist::seeThrough(const glm::vec3& ro, const glm::vec3& rd, float dist, float amount, int steps) const {
+    const float extinction = m_settings.density * amount;
+    if (extinction <= 0.0f || steps < 1) return 1.0f;
+    float low = m_cells.front().ground, high = low;
+    for (const Cell& c : m_cells) {
+        low = std::min(low, c.ground);
+        high = std::max(high, c.ground);
+    }
+    low -= 0.05f;
+    high += m_settings.thickness * kMostMist + 0.05f;
+    float t0 = 0.0f, t1 = dist < 0.0f ? 1e5f : dist;
+    auto clip = [&](float o, float d, float mn, float mx) {
+        if (std::abs(d) > 1e-6f) {
+            const float a = (mn - o) / d, b = (mx - o) / d;
+            t0 = std::max(t0, std::min(a, b));
+            t1 = std::min(t1, std::max(a, b));
+            return true;
+        }
+        return o >= mn && o <= mx;
+    };
+    const glm::vec2 boxMin = origin(), boxMax = boxMin + glm::vec2(m_settings.extent);
+    if (!clip(ro.y, rd.y, low, high) || !clip(ro.x, rd.x, boxMin.x, boxMax.x) || !clip(ro.z, rd.z, boxMin.y, boxMax.y) || t1 <= t0) return 1.0f;
+    const float step = (t1 - t0) / static_cast<float>(steps);
+    float depth = 0.0f;
+    for (int s = 0; s < steps; ++s) {
+        const glm::vec3 p0 = ro + rd * (t0 + step * static_cast<float>(s)), p1 = p0 + rd * step;
+        const glm::vec2 m = drawnAt((p0.x + p1.x) * 0.5f, (p0.z + p1.z) * 0.5f);
+        const float top = m_settings.thickness * m.x;
+        if (top <= 1e-3f) continue;
+        const float h0 = std::min(p0.y, p1.y) - m.y, h1 = std::max(p0.y, p1.y) - m.y;
+        const float span = std::max(h1 - h0, 1e-3f);
+        if (h0 >= top || h1 <= 0.0f) continue;
+        const float sa = 1.0f - std::clamp(h0, 0.0f, top) / top, sb = 1.0f - std::clamp(h1, 0.0f, top) / top;
+        const float inside = top * ((sa * sa * sa - 0.5f * sa * sa * sa * sa) - (sb * sb * sb - 0.5f * sb * sb * sb * sb));
+        depth += extinction * m.x * inside / span * step;
+    }
+    return std::exp(-depth);
+}
+
+float GroundMist::disturbance() const {
+    float sum = 0.0f;
+    for (const Cell& cell : m_cells) sum += std::abs(cell.change);
+    return sum;
 }
 
 } // namespace kke
