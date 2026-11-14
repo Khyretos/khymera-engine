@@ -3,7 +3,7 @@ id: world/buildings-from-a-grammar-on-the-kit-grid
 title: Vary buildings with a grammar on the modular kit's grid, from one seed
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [156b]
 tags: [city, buildings, suburb, procedural, shape grammar, CGA, synty, modular, seed, setback, facade]
@@ -63,3 +63,11 @@ tests/test_town_grammar.cpp: one seed gives one town; lots fill their square and
 (300 seeds); the buildings differ (15+ footprint-and-height kinds, 5+ heights, all six styles,
 setbacks, window patterns); houses stand apart with a gate in front of the door (200 seeds); trees,
 planters, fences and hedges stand in no room and no walking line runs through a house.
+
+## Soucouyant result (2026-11-14)
+
+Merged at a83fb90f: varied buildings and a suburb, with GPU time 0.3 to
+0.8 ms lower and the light count down from 920 to 603. Kees saw wrong faces
+on the new buildings (dark with orange and yellow lines): pieces facing the
+wrong way. That fix is part of task 156. Check the face direction of every
+placed kit piece before showing a generated town.
