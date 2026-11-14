@@ -140,7 +140,8 @@ def index_packs(source, exclude, log):
                 continue
             kind = "zip"
         elif os.path.isdir(full):
-            for root, _dirs, names in os.walk(full):
+            for root, dirs, names in os.walk(full):
+                dirs.sort()  # same order on every PC
                 for fn in sorted(names):
                     p = os.path.join(root, fn)
                     rel = os.path.relpath(p, full).replace(os.sep, "/")

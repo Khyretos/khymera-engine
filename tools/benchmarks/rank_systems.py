@@ -59,7 +59,8 @@ def load_reports(paths):
     files = []
     for p in paths:
         if os.path.isdir(p):
-            for root, _, names in os.walk(p):
+            for root, dirs, names in os.walk(p):
+                dirs.sort()  # same order on every PC
                 files += [os.path.join(root, n) for n in sorted(names) if n.endswith(".json")]
         else:
             files.append(p)

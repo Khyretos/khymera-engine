@@ -59,8 +59,9 @@ def tracked(*paths):
     except (OSError, subprocess.CalledProcessError):
         files = []
         for top in paths:
-            for root, _d, names in os.walk(os.path.join(ROOT, top)):
-                files += [os.path.relpath(os.path.join(root, n), ROOT) for n in names]
+            for root, dirs, names in os.walk(os.path.join(ROOT, top)):
+                dirs.sort()  # same order as git ls-files
+                files += [os.path.relpath(os.path.join(root, n), ROOT) for n in sorted(names)]
         return files
 
 

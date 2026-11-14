@@ -291,8 +291,9 @@ def hook_names():
     desc = re.compile(r'\.name\s*=\s*"(\w+)"')
     ternary = re.compile(r'callHookWith\(\s*[\w.]+\s*\?\s*"(\w+)"\s*:\s*"(\w+)"')
     event_list = re.compile(r'^\s*\{\s*"(\w+)"\s*,\s*"[^"]*"\s*,', re.M)
-    for dirpath, _, files in os.walk(os.path.join(ROOT, "engine", "src")):
-        for n in files:
+    for dirpath, dirs, files in os.walk(os.path.join(ROOT, "engine", "src")):
+        dirs.sort()  # same order on every PC
+        for n in sorted(files):
             if not n.endswith(".cpp"):
                 continue
             with open(os.path.join(dirpath, n), encoding="utf-8") as f:
