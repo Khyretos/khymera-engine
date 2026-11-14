@@ -255,11 +255,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 |---|---|---|---|
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (11)
+### performance (12)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
+| [A point light's shadow faces cull a short list gathered once per light](performance/cull-once-per-light-not-per-face.md) | fix | 148c | The living town's night street missed 60 fps (p95 19.4 ms) although its GPU took only 13.9 ms: recording the shadow passes took 10 ms of CPU. Each of the 24 point-shadow faces (4 lamps or shops x 6) walked all ~53,000 copies of the town and tested each box against its frustum. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |
 | [Threads may look, one thread decides](performance/threads-may-look-one-thread-decides.md) | technique | PF3 | Untangling cloth cannot simply be split over threads because each step changes what the next sees. |

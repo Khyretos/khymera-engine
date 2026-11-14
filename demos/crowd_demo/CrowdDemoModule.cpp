@@ -1963,6 +1963,13 @@ void CrowdDemoModule::buildPanel() {
     look.choice("Shadows", &cs.shadows, { "None", "Nearest people", "Near and mid", "Everyone with a mesh" });
     look.slider("Shadow distance (m)", &cs.shadowDistance, 10.0f, 300.0f, "%.0f");
     look.toggle("People in lamp and shop shadows", &cs.pointShadows);
+    // Task 148c: the town's own costs (ModelModule). The prepass is off until soucouyant measures it faster.
+    if (m_models) {
+        m_depthPrepass = m_models->depthPrepass();
+        m_pointShadowCull = m_models->pointShadowCull();
+        look.toggle("Depth prepass (town)", &m_depthPrepass, [this] { m_models->setDepthPrepass(m_depthPrepass); });
+        look.toggle("Lamp shadows: nearby copies only", &m_pointShadowCull, [this] { m_models->setPointShadowCull(m_pointShadowCull); });
+    }
     look.slider("Draw distance (m)", &cs.drawDistance, 50.0f, 3000.0f, "%.0f");
     look.toggle("Motion vectors (FSR)", &cs.motionVectors);
     look.toggle("Show people", &cs.show);

@@ -16,7 +16,7 @@ endforeach()
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife.json games/crowd_demo/data/wildlife.json)
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/crowd_demo/game.json)
 # The town's pieces (ModelModule) and the people (BigCrowdModule).
-foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert
+foreach(shader model.vert model_instanced.vert depth_prepass_instanced.vert depth_prepass.frag impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert
                shadow_cutout.frag model.frag cube.vert cube.frag shadow.vert shadow.frag motion_objects.frag motion_instanced.vert
                crowd.vert crowd.frag crowd_card.vert crowd_card.frag crowd_shadow.vert crowd_motion.vert crowd_cull.comp crowd_sim.comp
                terrain.vert terrain.frag ocean.vert ocean.frag sky.vert sky.frag)

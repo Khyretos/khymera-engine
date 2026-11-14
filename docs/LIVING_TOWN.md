@@ -298,6 +298,13 @@ what is within its 12 m reach, a shop's over its room and the pavement in
 front (about 7 m). `KKE_LAMP_SHADOWS=0` and `KKE_SHOP_SHADOWS=0` measure them.
 The room boxes make the cells list a room's light only out to its room's far
 corner, so they cost less than nothing on the cells' side.
+Task 148c: each shadowed lamp or shop now gathers the copies within its
+reach once a frame and its six faces test only those (before, every face
+tested all ~53,000 copies of the town: 10 ms of the frame's CPU, which
+made the night street miss 60 fps with the GPU at 13.9 ms).
+`KKE_POINT_SHADOW_CULL=0` measures the old way; the Look panel's
+"Depth prepass (town)" (`KKE_DEPTH_PREPASS=1`) is off until it measures
+faster on a real GPU.
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
 sleeper is the last frame of its fall (`death01@end`) held still and laid

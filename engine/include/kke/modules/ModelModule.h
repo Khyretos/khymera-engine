@@ -347,6 +347,15 @@ public:
     static constexpr uint32_t kGpuCullingFrom = 4096;
     void setGpuCulling(int mode) { m_gpuCullMode = mode; }
     bool gpuCullingActive() const { return m_gpuCulling; }
+    // Task 148c: the depth prepass for the GPU-culled copies (off by default; KKE_DEPTH_PREPASS=1 on).
+    // Active only with GPU culling and the prepass shaders in the game's shader list.
+    void setDepthPrepass(bool on) { m_depthPrepass = on; }
+    bool depthPrepass() const { return m_depthPrepass; }
+    bool depthPrepassActive() const { return m_depthPrepass && m_prepassPipeline && m_gpuCulling; }
+    // Task 148c: a point light's shadow faces walk only the copies within its reach (on; KKE_POINT_SHADOW_CULL=0
+    // off, every face walks every copy). Same picture either way; off only to measure.
+    void setPointShadowCull(bool on) { m_pointCull = on; }
+    bool pointShadowCull() const { return m_pointCull; }
     bool instancingEnabled() const { return m_instancing; }
 
 private:
@@ -543,7 +552,10 @@ private:
     void recordGpuCulling(VkCommandBuffer cmd);
     // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
     // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
-    bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj);
+    // camera: the pipeline a camera pass draws with instead of m_instancedPipeline (the depth prepass, or the
+    // shaded pass after it); prepass: depth only, left out of the draw counts.
+    bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
+                       Pipeline* camera = nullptr, bool prepass = false);
     struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; uint32_t group; bool arena; };
     // Per draw group, made each frame GPU culling is on (recordGpuCulling): the box round its GPU-drawn copies
     // and the levels they can be at. A pass records only the draws of groups whose box it sees, at those levels;
@@ -579,6 +591,17 @@ private:
     std::vector<BatchList> m_batchLists; // reused: no allocation once grown
     std::vector<BatchList> m_fadeLists;  // the levels cross-fading instances leave (buildBatches), reused
     uint64_t m_shadowStamp = 0;          // one per renderShadow call
+    // Task 148c: a point light's shadow faces test only the copies near it. Gathered once per light and frame
+    // (pointCandidates: every copy whose box meets the light's reach, a cube of shadowRange round it), then each
+    // of its six faces culls that short list instead of every copy in the world (the town: ~53,000 copies times
+    // 24 faces was 10 ms of the frame's CPU). KKE_POINT_SHADOW_CULL=0: every face walks every copy (the old way).
+    struct PointCandidate { Instance* inst; glm::vec3 lo, hi; uint32_t group; uint8_t flags; };
+    struct PointCandidates { uint64_t frame = ~0ull; std::vector<PointCandidate> list; };
+    std::vector<PointCandidates> m_pointCandidates; // per Lighting::lights index
+    bool m_pointCull = true;
+    const std::vector<PointCandidate>& pointCandidates(int light);
+    void buildPointBatches(const struct Frustum& f, const std::vector<PointCandidate>& near);
+    std::vector<std::pair<uint64_t, Instance*>> m_pointBatchScratch;
     // Instances with bones, skinned parts or a face: the only ones the
     // per-frame animation, face, pose and skinning passes look at, so a world
     // of props costs them nothing (docs/OPTIMIZATION.md #56).
@@ -745,6 +768,13 @@ private:
     size_t m_instancedCount = 0;
     bool m_instancing = true;
     std::unique_ptr<Pipeline> m_instancedPipeline, m_instancedShadowPipeline;
+    // Task 148c, the depth prepass (docs/OPTIMIZATION.md #37): the GPU-culled copies' depth first
+    // (depth_prepass_instanced.vert + depth_prepass.frag), then their shading with depth writes off, so the
+    // costly model.frag runs once per pixel instead of once per surface behind it. Null when a game's shader
+    // list has no prepass shaders: no prepass. Off by default until a real GPU measures it faster (on lavapipe
+    // the town's main pass took 5x longer with it); KKE_DEPTH_PREPASS=1 or setDepthPrepass(true) turns it on.
+    std::unique_ptr<Pipeline> m_prepassPipeline, m_instancedAfterPrepassPipeline;
+    bool m_depthPrepass = false;
     // Shadow casters whose albedo cuts holes (GpuMaterial::cutout): shadow_cutout*.vert/frag, the material's maps at
     // set 0. Null when the game ships without those shaders: such parts then cast solid shadows.
     std::unique_ptr<Pipeline> m_cutoutShadowPipeline, m_cutoutInstancedShadowPipeline;

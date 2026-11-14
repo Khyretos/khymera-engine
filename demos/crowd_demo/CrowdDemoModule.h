@@ -283,6 +283,8 @@ private:
     // The island and the sky round both scenes (scripts/island.lua).
     kke::ScriptModule* m_scripts = nullptr;
     bool m_island = true;          // KKE_CROWD_ISLAND=0: the flat ground of before
+    bool m_depthPrepass = false;   // task 148c, the town's depth prepass (ModelModule::setDepthPrepass)
+    bool m_pointShadowCull = true; // task 148c, lamp and shop shadows walk only nearby copies (ModelModule::setPointShadowCull)
     bool m_islandPending = false;  // made (or taken away) on the next frame the scripts can
     float m_islandFlat = 0.0f;     // the plain's radius (m)
     float m_islandSize = 0.0f;     // the island's side (m), 0 = none

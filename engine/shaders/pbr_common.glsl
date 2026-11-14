@@ -341,15 +341,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
     // encodes.
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
 
-    float shadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
-    // Ray-traced sun shadows (ENG-F07): last frame's ray where there is one.
-    float rayShadow = lighting.ambient.a > 0.5 ? shadowRayAt(fragPosWorld) : -1.0;
-    if (rayShadow >= 0.0) shadow = rayShadow;
     float clouds = cloudShadowAt(fragPosWorld); // once: the probes' sunlight below takes the same
-    shadow *= clouds; // the clouds' shadows drifting over the ground (their own setting)
-    // Contact shadows (ENG-F16): the small ones the map is too coarse for, from last frame's depth;
-    // they also ground things when the shadow map is off (their own switch).
-    shadow *= contactShadowAt(fragPosWorld);
     vec3 Lo = vec3(0.0);
 
     for (int i = 0; i < MAX_LIGHTS; ++i) {
@@ -367,6 +359,10 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         } else {
             L = normalize(-lighting.lights[i].directionOrPosition.xyz);
         }
+        float NdotL = max(dot(N, L), 0.0);
+        // Task 148c: facing away from the light, its share below is exactly 0 (times NdotL), so its
+        // shadow taps (9 per map) and the rest are skipped; the picture is the same.
+        if (NdotL <= 0.0) continue;
         vec3 H = normalize(V + L);
 
         float NDF = distributionGGX(N, H, roughness);
@@ -385,13 +381,25 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         vec3 kS = F;
         vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
 
-        float NdotL = max(dot(N, L), 0.0);
 
         // The directional key light (light 0) uses the cascaded map; a point
         // light with a point-shadow slot (params.y >= 0) uses its six faces
         // in that slot's tiles of the point map.
         int slot = int(lighting.lights[i].params.y + 0.5);
-        float thisLightShadow = isPositional ? (lighting.lights[i].params.y > -0.5 ? computePointShadow(i, slot, fragPosWorld, N) : 1.0) : (i == 0 ? shadow : 1.0);
+        float thisLightShadow = 1.0;
+        if (isPositional) {
+            if (lighting.lights[i].params.y > -0.5) thisLightShadow = computePointShadow(i, slot, fragPosWorld, N);
+        } else if (i == 0) {
+            // The key light's shadow, only for pixels it lights (task 148c: was taken for every pixel).
+            thisLightShadow = lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0;
+            // Ray-traced sun shadows (ENG-F07): last frame's ray where there is one.
+            float rayShadow = lighting.ambient.a > 0.5 ? shadowRayAt(fragPosWorld) : -1.0;
+            if (rayShadow >= 0.0) thisLightShadow = rayShadow;
+            thisLightShadow *= clouds; // the clouds' shadows drifting over the ground (their own setting)
+            // Contact shadows (ENG-F16): the small ones the map is too coarse for, from last frame's depth;
+            // they also ground things when the shadow map is off (their own switch).
+            thisLightShadow *= contactShadowAt(fragPosWorld);
+        }
         // The ray-shadowed point light (task 133c): last frame's ray where it was cast, the map elsewhere.
         if (isPositional && lighting.lights[i].params.z > 0.5) {
             float pointRay = pointRayAt(fragPosWorld);
