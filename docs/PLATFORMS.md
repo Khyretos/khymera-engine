@@ -163,6 +163,17 @@ What that preset changes, and what it costs:
 | Opus, RNNoise, Box2D | Pick their AVX2 code at run time | The same: they check the CPU themselves, so nothing to change |
 | Your own game code | Whatever you write | Don't use AVX2 intrinsics without a CPU check |
 
+What it costs in speed, `kke_bench` on the same machine (task 107, a
+4-core cloud machine, GCC 13, Release, FEMFX off in both, medians):
+3D physics steps (Jolt crates, cloth, hair) about 10 to 20% slower, Jolt
+raycasts 1.8 times as slow, the MLS-MPM water step and the light-probe bakes
+1.3 to 1.4 times, 2D physics 1.3 to 1.5 times; audio, Lua and networking
+within 10 to 20%. A frame that fits in 16.7 ms (60 fps) with time to spare
+on a newer PC usually still fits; a busy physics scene may not. These
+numbers compare the two builds on one new CPU; an old CPU is also slower
+in itself, so measure on the hardware you target (`kke_bench`,
+[BENCHMARKS.md](BENCHMARKS.md)).
+
 The same works for any other part: every library version is a line in
 `CMakeLists.txt` or `third_party/*/KKE_VENDORED.md`, so a game that has to
 run on old hardware can pin an older version of a library or switch an
