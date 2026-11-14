@@ -37,6 +37,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 namespace kke_destruct {
 
@@ -72,6 +73,23 @@ float yawOf(const glm::vec3& v) { return std::atan2(-v.z, v.x); }
 
 glm::mat3 unscaled(const glm::mat4& m) {
     return glm::mat3(glm::normalize(glm::vec3(m[0])), glm::normalize(glm::vec3(m[1])), glm::normalize(glm::vec3(m[2])));
+}
+
+// One step of `value` toward `target` the way a person moves (task 132e,
+// Kees: "a muscle or a person cannot move within a certain speed"): its
+// speed never past `maxSpeed`, and that speed changes by at most
+// `maxAccel` a second, so it neither jumps nor snaps to a stop; it slows
+// down in time to stop on the target.
+float humanStep(float value, float& speed, float target, float maxSpeed, float maxAccel, float dt) {
+    const float gap = target - value;
+    const float want = std::copysign(std::min(maxSpeed, std::sqrt(2.0f * maxAccel * std::fabs(gap))), gap);
+    speed += std::clamp(want - speed, -maxAccel * dt, maxAccel * dt);
+    const float next = value + speed * dt;
+    if ((target - value) * (target - next) <= 0.0f) { // there (or it would go past)
+        speed = 0.0f;
+        return target;
+    }
+    return next;
 }
 
 // KKE_DESTRUCT_SPEED: "speed[@from[-to]]" (frames).
@@ -157,8 +175,10 @@ void DestructionDemoModule::loadTools() {
     m_models->setVisible(m_ghost, false);
     m_models->setOverlayEnabled(m_ghost, false);
     m_models->setTint(m_ghost, glm::vec3(0.4f, 1.8f, 0.5f)); // green: it would stick there
-    if (PlayerBody* body = m_player ? m_player->body() : nullptr)
+    if (PlayerBody* body = m_player ? m_player->body() : nullptr) {
         body->beforeIk = [this](const std::vector<glm::mat4>& bones, const glm::mat4& toWorld) { holdTools(bones, toWorld); };
+        body->afterIk = [this](const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld) { closeHands(rig, pose, toWorld); };
+    }
 }
 
 int DestructionDemoModule::heldItem() const {
@@ -178,11 +198,13 @@ glm::mat4 DestructionDemoModule::breakerPlace(const glm::vec3& feet, const glm::
     glm::vec3 facing(facingIn.x, 0.0f, facingIn.z);
     facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0, 0, -1);
     const glm::vec3 right = glm::normalize(glm::cross(facing, kUp));
-    const glm::vec3 spot = feet + facing * 0.62f;
-    // The chisel stands on what is there: the road, a lump, the bottom of its hole.
+    const glm::vec3 spot = feet + facing * m_breakerAhead;
+    // The chisel stands on what is there: the road, a lump, the bottom of
+    // its hole; once held, it follows that at a person's speed (updateBreakerBody).
     float ground = feet.y;
     const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f, solidOnly());
     if (h.hit) ground = h.point.y;
+    if (m_breakerGroundSet && std::fabs(m_breakerGround - ground) < 0.5f) ground = m_breakerGround;
     const kke::BreakerFit& f = m_arsenal.breaker();
     const float turn = yawOf(right) - yawOf(f.handleAxis);
     return glm::translate(glm::mat4(1.0f), glm::vec3(spot.x, ground + m_breakerLift, spot.z)) * glm::rotate(glm::mat4(1.0f), turn, kUp) *
@@ -208,11 +230,18 @@ void DestructionDemoModule::holdTools(const std::vector<glm::mat4>& bones, const
     const glm::vec3 right = glm::normalize(glm::cross(glm::vec3(facing.x, 0.0f, facing.z) + glm::vec3(1e-6f, 0.0f, 0.0f), kUp));
     if (m_tool == kJackhammer && m_scene != kCar && !m_inCrane && !m_player->firstPerson()) {
         m_breakerWorld = breakerPlace(m_player->feet(), facing);
-        const kke::BreakerFit& f = m_arsenal.breaker();
-        const glm::vec3 l = glm::vec3(m_breakerWorld * glm::vec4(f.handleLeft, 1.0f)), r = glm::vec3(m_breakerWorld * glm::vec4(f.handleRight, 1.0f));
-        // Elbows out and back, the way you lean on a breaker.
-        body->hand(0, l, l - right * 0.35f - facing * 0.25f - kUp * 0.1f);
-        body->hand(1, r, r + right * 0.35f - facing * 0.25f - kUp * 0.1f);
+        if (m_breakerGrip.grips.size() < 2) buildBreakerGrips();
+        // Each hand where its palm lies on top of its grip (the wrist is
+        // what the arm IK places: aiming the wrist at the handle put the
+        // grip through the hand), turned so the grip lies across the palm,
+        // thumbs in. Elbows out and back, the way you lean on a breaker.
+        for (int side = 0; side < 2; ++side) {
+            const glm::mat4 h = m_equip.handFor(side, m_breakerGrip, side, m_breakerWorld);
+            const glm::vec3 wrist = glm::vec3(h[3]);
+            const float out = side == 0 ? -1.0f : 1.0f;
+            body->hand(side, wrist, wrist + right * (0.35f * out) - facing * 0.25f - kUp * 0.1f, glm::normalize(glm::quat_cast(unscaled(h))));
+            m_wristGoal[side] = wrist;
+        }
         return;
     }
     const int item = heldItem();
@@ -223,10 +252,118 @@ void DestructionDemoModule::holdTools(const std::vector<glm::mat4>& bones, const
     const glm::mat4 itemModel = bones[size_t(rh.hand)] * m_equip.inHand(1, it, 0);
     // The left hand on a gun's handguard (or round the pistol grip).
     if (item <= Arsenal::Fifty && it.grips.size() > 1 && m_equip.hand(0).valid()) {
+        // The IK places the wrist (h's origin), so the palm lands on the grip (task 132e).
         const glm::mat4 h = toWorld * m_equip.handFor(0, it, 1, itemModel);
-        const glm::vec3 palm = glm::vec3(h * m_equip.hand(0).palm[3]);
-        body->hand(0, palm, palm - right * 0.3f - kUp * 0.35f, glm::normalize(glm::quat_cast(unscaled(h))));
+        const glm::vec3 wrist = glm::vec3(h[3]);
+        body->hand(0, wrist, wrist - right * 0.3f - kUp * 0.35f, glm::normalize(glm::quat_cast(unscaled(h))));
     }
+}
+
+// The breaker's two grips as kke::Equipment grips (breaker model space).
+// ItemGrip: origin on the grip's axis; +Y along the grip toward the
+// thumb (inward: thumbs toward the middle, as on a T-bar); +Z the way the
+// palm faces through the grip: down onto it, tipped back a little toward
+// the body (the arms come down to it from behind). The palm's skin sits
+// `radius` from the axis: the grip's radius less the squeeze.
+void DestructionDemoModule::buildBreakerGrips() {
+    const kke::BreakerFit& f = m_arsenal.breaker();
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 toward = glm::cross(up, f.handleAxis); // the body's forward, in the breaker's space
+    const float squeeze = std::clamp(m_gripSqueezeMm * 0.001f, 0.0f, 0.5f * f.gripRadius);
+    m_breakerGrip = kke::Equippable{};
+    m_breakerGrip.name = "breaker";
+    for (int side = 0; side < 2; ++side) {
+        const glm::vec3 centre = side == 0 ? f.handleLeft : f.handleRight;
+        const glm::vec3 outward = side == 0 ? f.gripLeftDir : f.gripRightDir;
+        m_breakerGrip.grips.push_back({ side == 0 ? "left" : "right", frame(centre, -outward, -up - toward * 0.35f), f.gripRadius - squeeze, f.gripHalfLength });
+        m_breakerGrip.shape.push_back({ centre - outward * f.gripHalfLength, centre + outward * f.gripHalfLength, f.gripRadius });
+    }
+}
+
+// PlayerBody::afterIk: the fingers closed round the grips until they touch
+// them (kke::wrapFingers stops each finger at the surface), and how far
+// each palm ended up from its grip, for the log and the checks.
+void DestructionDemoModule::closeHands(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld) {
+    if (m_gripClose <= 0.0f || m_breakerGrip.shape.size() < 2 || !m_equipBuilt) return;
+    const glm::mat4 toModel = glm::inverse(toWorld);
+    std::vector<glm::mat4> world = kke::poseToModel(rig, pose);
+    const glm::mat4 breakerModel = toModel * m_breakerWorld;
+    const kke::BreakerFit& f = m_arsenal.breaker();
+    for (int side = 0; side < 2; ++side) {
+        const kke::HandRig& hr = m_equip.hand(side);
+        if (!hr.valid() || size_t(hr.hand) >= world.size()) continue;
+        const kke::Capsule& c = m_breakerGrip.shape[size_t(side)];
+        kke::GripSurface grip;
+        grip.capsules.push_back({ glm::vec3(breakerModel * glm::vec4(c.a, 1.0f)), glm::vec3(breakerModel * glm::vec4(c.b, 1.0f)), c.radius });
+        kke::wrapFingers(rig, pose, hr, grip, m_gripClose, 1.0f, world);
+        // Where the palm is now against the grip (world): off its surface (+) or pressed in (-).
+        const glm::vec3 palm = glm::vec3(toWorld * world[size_t(hr.hand)] * hr.palm[3]);
+        const glm::vec3 a = glm::vec3(m_breakerWorld * glm::vec4(c.a, 1.0f)), b = glm::vec3(m_breakerWorld * glm::vec4(c.b, 1.0f));
+        const glm::vec3 axis = glm::normalize(b - a), mid = (a + b) * 0.5f;
+        const float along = glm::dot(palm - mid, axis);
+        const glm::vec3 off = palm - mid - axis * along;
+        m_gripGapMm[side] = (glm::length(off) - f.gripRadius) * 1000.0f;
+        m_gripAlongMm[side] = along * 1000.0f;
+    }
+    if (std::getenv("KKE_DESTRUCT_DEBUG") && ++m_gripLogFrame % 60 == 1)
+        std::printf("[destruct] grip: left palm %+.1f mm off its grip (%+.0f mm along), right %+.1f mm (%+.0f mm along), lean %.1f deg, fingers %.2f\n",
+                    double(m_gripGapMm[0]), double(m_gripAlongMm[0]), double(m_gripGapMm[1]), double(m_gripAlongMm[1]), double(m_lean), double(m_gripClose));
+}
+
+// Each frame (after the hands were placed): the chisel's ground followed
+// at a person's speed (a lump rolling under it lifts it in a moment, not
+// in one frame), the fingers closing or opening, and the lean over the
+// breaker: the least bend from the waist that brings both wrists within
+// the arms' reach, moved toward at human speed.
+void DestructionDemoModule::updateBreakerBody(float dt) {
+    PlayerBody* body = m_player ? m_player->body() : nullptr;
+    const bool holding = body && m_tool == kJackhammer && m_scene != kCar && !m_inCrane && !m_player->firstPerson();
+    glm::vec3 facing = m_player ? m_player->facing() : glm::vec3(0, 0, -1);
+    facing.y = 0.0f;
+    facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0, 0, -1);
+    const glm::vec3 right = glm::normalize(glm::cross(facing, kUp));
+    // The ground under the chisel.
+    if (holding) {
+        const glm::vec3 spot = m_player->feet() + facing * m_breakerAhead;
+        float ground = m_player->feet().y;
+        const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f, solidOnly());
+        if (h.hit) ground = h.point.y;
+        if (!m_breakerGroundSet || std::fabs(ground - m_breakerGround) >= 0.5f) { // picked up, or somewhere new: no easing
+            m_breakerGround = ground;
+            m_breakerGroundSpeed = 0.0f;
+            m_breakerGroundSet = true;
+        } else if (ground > m_breakerGround) { // up onto a lump: lifted, quickly but not at once
+            m_breakerGround = humanStep(m_breakerGround, m_breakerGroundSpeed, ground, 2.0f, 25.0f, dt);
+        } else { // down into its hole: it drops, no faster than falling
+            m_breakerGround = humanStep(m_breakerGround, m_breakerGroundSpeed, ground, 3.0f, 9.81f, dt);
+        }
+    } else {
+        m_breakerGroundSet = false;
+    }
+    // The fingers: closed in a fifth of a second, opened as fast.
+    m_gripClose = std::clamp(m_gripClose + (holding ? dt : -dt) * 5.0f, 0.0f, 1.0f);
+    if (!body) return;
+    // The lean: the least bend that brings both wrists within reach.
+    float want = 0.0f;
+    if (holding && m_breakerGrip.grips.size() >= 2) {
+        const glm::vec3 pivot = body->bendPivot();
+        const glm::quat undo = glm::angleAxis(glm::radians(body->bendNow()), right); // the shoulders as if upright
+        glm::vec3 upright[2];
+        for (int side = 0; side < 2; ++side) upright[side] = pivot + undo * (body->shoulder(side) - pivot);
+        want = m_maxLean;
+        for (float deg = 0.0f; deg <= m_maxLean; deg += 1.0f) {
+            const glm::quat bend = glm::angleAxis(-glm::radians(deg), right);
+            bool reach = true;
+            for (int side = 0; side < 2 && reach; ++side)
+                reach = glm::length(pivot + bend * (upright[side] - pivot) - m_wristGoal[side]) <= 0.96f * body->armLength(side);
+            if (reach) {
+                want = deg;
+                break;
+            }
+        }
+    }
+    m_lean = humanStep(m_lean, m_leanSpeed, want, 60.0f, 300.0f, dt);
+    body->bend(m_lean, right);
 }
 
 // After the player's pose: the held models where the hands are now.
@@ -755,10 +892,10 @@ void DestructionDemoModule::streetWalk(float dt) {
     const int row = spot / kCols, col = spot % kCols;
     const int c = row % 2 == 0 ? col : kCols - 1 - col; // back and forth
     const glm::vec3 face(0.0f, 0.0f, -1.0f);
-    // The chisel's spot on the street, and where the feet go for it (breakerPlace: 0.62 m ahead).
+    // The chisel's spot on the street, and where the feet go for it (breakerPlace: m_breakerAhead ahead).
     const glm::vec3 chisel = m_streetCentre + glm::vec3((float(c) - float(kCols - 1) * 0.5f) * kStep, 0.0f, 1.1f - float(row) * kStep);
     const glm::vec3 feet = m_player->feet();
-    glm::vec3 to = chisel - face * 0.62f - feet;
+    glm::vec3 to = chisel - face * m_breakerAhead - feet;
     to.y = 0.0f;
     const float d = glm::length(to);
     if (d > 0.08f) {
@@ -774,6 +911,7 @@ void DestructionDemoModule::streetWalk(float dt) {
 }
 
 void DestructionDemoModule::updateTools(float dt) {
+    updateBreakerBody(dt);
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     const bool aiming = held("aim");
     m_aimHold = std::max(0.0f, m_aimHold - dt);
@@ -792,8 +930,17 @@ void DestructionDemoModule::updateTools(float dt) {
         // from behind, the body hides it): the camera looks at the chisel.
         static const char* sideEnv = std::getenv("KKE_DESTRUCT_SIDECAM");
         if (sideEnv) m_breakerSideView = std::atoi(sideEnv) != 0;
-        if (onFoot && m_tool == kJackhammer && m_breakerSideView && !m_player->firstPerson())
-            m_player->sideView(glm::vec3(breakerPlace(m_player->feet(), m_player->facing()) * glm::vec4(m_arsenal.breaker().tip, 1.0f)));
+        // KKE_DESTRUCT_HANDCAM=1 (or the panel): close on the hands on the grips instead (task 132e).
+        static const char* handEnv = std::getenv("KKE_DESTRUCT_HANDCAM");
+        if (handEnv) m_breakerHandView = std::atoi(handEnv) != 0;
+        if (onFoot && m_tool == kJackhammer && !m_player->firstPerson()) {
+            const glm::mat4 place = breakerPlace(m_player->feet(), m_player->facing());
+            const kke::BreakerFit& f = m_arsenal.breaker();
+            if (m_breakerHandView)
+                m_player->sideView(glm::vec3(place * glm::vec4((f.handleLeft + f.handleRight) * 0.5f, 1.0f)), 0.42f, 0.0f);
+            else if (m_breakerSideView)
+                m_player->sideView(glm::vec3(place * glm::vec4(f.tip, 1.0f)));
+        }
     }
     // The breaker: up off the chisel and down onto it with every blow; lifted to carry it.
     {

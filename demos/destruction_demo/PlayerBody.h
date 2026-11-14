@@ -62,6 +62,25 @@ public:
     // (model space) and the model's transform: the place to put held
     // things and the hands on them (hand()).
     std::function<void(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld)> beforeIk;
+    // Called each frame after the IK, before the pose is drawn: the place
+    // to close the fingers round what the hands hold (kke::wrapFingers).
+    std::function<void(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld)> afterIk;
+    // The upper body bent forward from the waist this frame, `degrees`
+    // spread over the spine (task 132e: leaning over a breaker whose
+    // handles are lower or further than the arms reach standing up).
+    // `rightWorld`: the body's right, the axis it bends round. Set it each
+    // frame (0 = upright); the caller keeps it moving at human speed.
+    void bend(float degrees, const glm::vec3& rightWorld) {
+        m_bend = degrees;
+        m_bendRight = rightWorld;
+    }
+    // The pelvis's point the spine bends round, and a shoulder (0 left,
+    // 1 right), world, as drawn last frame; the arm's length (shoulder to
+    // wrist, m). For working out how far to bend.
+    glm::vec3 bendPivot() const;
+    glm::vec3 shoulder(int side) const;
+    float armLength(int side) const;
+    float bendNow() const { return m_bendDrawn; }
     // The upper body leans into speeding up and turning (CharacterIk); off
     // while the hands hold something placed from the clip (a gun), so the
     // lean can't pull the hands off it.
@@ -105,6 +124,10 @@ private:
     std::vector<glm::mat4> m_bones;
     glm::mat4 m_toWorld{ 1.0f };
     bool m_realMantle[3] = { false, false, false };                   // baked from a clip
+    int m_spine[3] = { -1, -1, -1 };      // spine_01..03: the bend is spread over them
+    int m_upperArm[2] = { -1, -1 }, m_lowerArm[2] = { -1, -1 }, m_handBone[2] = { -1, -1 };
+    float m_bend = 0.0f, m_bendDrawn = 0.0f; // degrees asked for this frame, drawn last frame
+    glm::vec3 m_bendRight{ 1.0f, 0.0f, 0.0f };
 };
 
 } // namespace starter

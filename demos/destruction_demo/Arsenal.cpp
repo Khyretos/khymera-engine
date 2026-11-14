@@ -93,8 +93,9 @@ kke::ModelData blocks(const Want& w) {
         appendBlock(m, { -s.x * 0.4f, -(s.y - body), longGun ? -s.z * 0.12f : -s.z * 0.5f }, { s.x * 0.4f, 0.0f, longGun ? -s.z * 0.06f : -s.z * 0.2f }); // grip
         if (longGun) appendBlock(m, { -s.x * 0.4f, -0.08f, -s.z * 0.5f }, { s.x * 0.4f, body, -s.z * 0.2f });                             // stock
     } else if (w.item == Arsenal::Breaker) {
-        appendBlock(m, { -0.07f, 0.25f, -0.07f }, { 0.07f, 0.66f, 0.07f });
-        appendBlock(m, { -0.28f, 0.64f, -0.025f }, { 0.28f, 0.7f, 0.025f });
+        // The housing, and the T-bar 1 m above the tip, 3.4 cm thick (POLYGON_Construction's proportions: task 132e).
+        appendBlock(m, { -0.07f, 0.27f, -0.07f }, { 0.07f, 0.96f, 0.07f });
+        appendBlock(m, { -0.3f, 0.983f, -0.017f }, { 0.3f, 1.017f, 0.017f });
     } else if (w.item == Arsenal::BreakerBit) {
         appendBlock(m, { -0.015f, 0.0f, -0.015f }, { 0.015f, 0.27f, 0.015f });
     } else {
@@ -184,6 +185,11 @@ void Arsenal::load(kke::ModelModule& models) {
               double(m_breaker.height), double(m_breaker.tip.x), double(m_breaker.tip.y), double(m_breaker.tip.z), double(m_breaker.handleLeft.x),
               double(m_breaker.handleLeft.y), double(m_breaker.handleLeft.z), double(m_breaker.handleRight.x), double(m_breaker.handleRight.y),
               double(m_breaker.handleRight.z), double(m_breaker.bitOffset.x), double(m_breaker.bitOffset.y), double(m_breaker.bitOffset.z));
+    // Task 132e: the grips as measured on their own points.
+    log->info("breaker grips: {:.1f} mm thick, {:.0f} mm long, {:.2f} m above the tip; left axis ({:.2f} {:.2f} {:.2f}), right axis ({:.2f} {:.2f} {:.2f})",
+              double(m_breaker.gripRadius * 2000.0f), double(m_breaker.gripHalfLength * 2000.0f), double(m_breaker.handleLeft.y - m_breaker.tip.y),
+              double(m_breaker.gripLeftDir.x), double(m_breaker.gripLeftDir.y), double(m_breaker.gripLeftDir.z), double(m_breaker.gripRightDir.x),
+              double(m_breaker.gripRightDir.y), double(m_breaker.gripRightDir.z));
     m_status = fromPacks.empty() ? std::string() : "From the packs: " + fromPacks + ".";
     if (!standIns.empty()) {
         m_status += (m_status.empty() ? "" : " ") + std::string("Blocks for: ") + standIns +

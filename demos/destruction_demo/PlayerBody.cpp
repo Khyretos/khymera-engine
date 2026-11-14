@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 namespace starter {
 
@@ -45,6 +47,19 @@ bool PlayerBody::load(kke::ModelModule& models) {
     if (!data || data->bones.empty() || data->animations.empty()) return false;
     m_rig.bones = data->bones;
     m_rig.animations = data->animations;
+    // The bones the bend and the reach use, by their usual names (any rig's spelling).
+    const auto bone = [this](const std::string& want) {
+        for (size_t i = 0; i < m_rig.bones.size(); ++i)
+            if (kke::canonicalBoneName(m_rig.bones[i].name) == want) return static_cast<int>(i);
+        return -1;
+    };
+    for (int i = 0; i < 3; ++i) m_spine[i] = bone("spine_0" + std::to_string(i + 1));
+    for (int side = 0; side < 2; ++side) {
+        const std::string s = side == 0 ? "_l" : "_r";
+        m_upperArm[side] = bone("upperarm" + s);
+        m_lowerArm[side] = bone("lowerarm" + s);
+        m_handBone[side] = bone("hand" + s);
+    }
 
     // Volume 2: real climb and vault clips, added by bone name: the climbs
     // and the vault from the root-motion export (UAL2_RM.fbx: the in-place
@@ -354,12 +369,52 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         }
     }
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
+    // Bent over from the waist (a breaker's handles): spread over the
+    // spine, each bone turned round the body's right, forward.
+    m_bendDrawn = 0.0f;
+    if (std::fabs(m_bend) > 0.01f && m_spine[0] >= 0) {
+        std::vector<glm::mat4> bonesNow = kke::poseToModel(m_rig, pose);
+        const glm::vec3 axis = glm::normalize(glm::transpose(glm::mat3(m_toWorld)) * m_bendRight); // m_toWorld: a turn and a move
+        int n = 0;
+        for (int b : m_spine) n += b >= 0 ? 1 : 0;
+        const glm::quat turn = glm::angleAxis(-glm::radians(m_bend) / static_cast<float>(n), axis);
+        for (int b : m_spine) {
+            if (b < 0) continue;
+            const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
+            const glm::quat parentW = parent >= 0 ? glm::quat_cast(glm::mat3(bonesNow[static_cast<size_t>(parent)])) : glm::quat(1, 0, 0, 0);
+            const glm::quat boneW = glm::quat_cast(glm::mat3(bonesNow[static_cast<size_t>(b)]));
+            pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(parentW) * turn * boneW);
+            kke::updateModelBelow(m_rig, pose, b, bonesNow);
+        }
+        m_bendDrawn = m_bend;
+    }
     // What the hands hold, placed from the clip's pose (a gun in the right
     // palm), and the hands put on it (the left on a rifle's handguard).
     if (beforeIk) beforeIk(kke::poseToModel(m_rig, pose), m_toWorld);
     m_ik.apply(m_rig, pose, m_toWorld, ground, velocity, dt);
+    if (afterIk) afterIk(m_rig, pose, m_toWorld);
     kke::poseToLocals(pose, *locals);
     m_bones = kke::poseToModel(m_rig, pose);
+}
+
+glm::vec3 PlayerBody::bendPivot() const {
+    const int b = m_spine[0] >= 0 ? m_rig.bones[static_cast<size_t>(m_spine[0])].parent : -1;
+    const int at = b >= 0 ? b : m_spine[0];
+    if (at < 0 || size_t(at) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.0f, 0.0f);
+    return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(at)][3]);
+}
+
+glm::vec3 PlayerBody::shoulder(int side) const {
+    const int b = m_upperArm[side & 1];
+    if (b < 0 || size_t(b) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.45f, 0.0f);
+    return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]);
+}
+
+float PlayerBody::armLength(int side) const {
+    const int u = m_upperArm[side & 1], l = m_lowerArm[side & 1], h = m_handBone[side & 1];
+    if (u < 0 || l < 0 || h < 0 || size_t(std::max({ u, l, h })) >= m_bones.size()) return 0.55f;
+    const auto at = [this](int b) { return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(b)][3]); };
+    return glm::length(at(l) - at(u)) + glm::length(at(h) - at(l));
 }
 
 } // namespace starter
