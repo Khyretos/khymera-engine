@@ -278,10 +278,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Count what the player hears and sees, not internal events](physics/count-what-the-player-notices.md) | method | 132d | A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast. |
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 
-### platforms (15)
+### platforms (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked. |
 | [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |
 | [Screen readers on Android, RTL text in the tree, flowing water](platforms/android-talkback-rtl-flow.md) | technique | F85 | TalkBack for a game that draws everything itself, right-to-left text, and flowing water. |
 | [Crash dumps, world text and screen readers](platforms/crash-dumps-world-text-screen-readers.md) | technique | F85 | Testing Windows crash handlers without Windows, and screen readers for world text. |

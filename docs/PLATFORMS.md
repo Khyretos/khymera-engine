@@ -123,7 +123,8 @@ from before about 2013 to 2015, and many low-cost Pentium, Celeron and Atom
 chips sold until about 2021. On those, our downloads don't start: every
 program of the engine checks the CPU first, before any AVX2 code runs, and
 says so in plain words (in the terminal, and in a window when it was started
-without one), then exits with code 86. On a 2010 Intel Core (Westmere):
+without one: a message box on Windows, zenity or kdialog on Linux), then exits
+with code 86. On a 2010 Intel Core (Westmere):
 
 ```text
 This build of Kreative Kompas Engine needs a CPU with AVX2, and this CPU does not have it.

@@ -57,6 +57,9 @@
 #endif
 
 extern "C" const uint32_t kke_cpu_built_features; // CpuBuiltFeatures.cpp
+#if !defined(_WIN32)
+extern "C" char** environ; // POSIX; macOS's <unistd.h> does not declare it
+#endif
 
 namespace {
 
@@ -147,8 +150,34 @@ unsigned long long xcr0() {
 }
 #endif
 
+// The environment the start-up path reads. NOT std::getenv: from
+// .preinit_array the C library's own `environ` is still null (glibc sets it in
+// its own start-up code, which runs after the preinit array), so getenv()
+// finds nothing there: KKE_PRETEND_OLD_CPU, DISPLAY and WAYLAND_DISPLAY all
+// looked unset, and the window and the pretend switch never worked (task
+// 107c, found on soucouyant). The loader hands the environment to every
+// preinit function as its third argument; startupCheck() keeps it here.
+char** gStartupEnv = nullptr;
+
+char** startupEnv() {
+#if defined(_WIN32)
+    return gStartupEnv ? gStartupEnv : _environ;
+#else
+    return gStartupEnv ? gStartupEnv : environ;
+#endif
+}
+
+// getenv() on `env`, in plain C.
+const char* envValue(char** env, const char* name) {
+    if (!env) return nullptr;
+    const size_t n = std::strlen(name);
+    for (char** e = env; *e; ++e)
+        if (std::strncmp(*e, name, n) == 0 && (*e)[n] == '=') return *e + n + 1;
+    return nullptr;
+}
+
 bool pretendOldCpu() {
-    const char* v = std::getenv("KKE_PRETEND_OLD_CPU");
+    const char* v = envValue(startupEnv(), "KKE_PRETEND_OLD_CPU");
     return v && v[0] != '\0' && !(v[0] == '0' && v[1] == '\0');
 }
 
@@ -196,13 +225,33 @@ uint32_t builtFeaturesC() {
 }
 
 #if defined(KKE_CPU_CHECK_POSIX_WINDOW)
-// Runs `argv` and waits; true when it ran and exited with 0.
+// Runs `argv` and waits; true when it ran and exited with 0. Looks the
+// program up on PATH itself: posix_spawnp() would read PATH with getenv(),
+// which sees nothing this early (see gStartupEnv).
 bool runDialog(char* const argv[]) {
-    pid_t pid = 0;
-    if (posix_spawnp(&pid, argv[0], nullptr, nullptr, argv, ::environ) != 0) return false;
-    int status = 0;
-    if (waitpid(pid, &status, 0) != pid) return false;
-    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    char** env = startupEnv();
+    const char* path = envValue(env, "PATH");
+    if (!path || !*path) path = "/usr/local/bin:/usr/bin:/bin";
+    static char exe[1024];
+    for (const char* p = path; *p;) {
+        const char* end = std::strchr(p, ':');
+        const size_t len = end ? size_t(end - p) : std::strlen(p);
+        if (len > 0 && len + std::strlen(argv[0]) + 2 < sizeof(exe)) {
+            std::memcpy(exe, p, len);
+            exe[len] = '/';
+            std::strcpy(exe + len + 1, argv[0]);
+            if (access(exe, X_OK) == 0) {
+                pid_t pid = 0;
+                if (posix_spawn(&pid, exe, nullptr, nullptr, argv, env) != 0) return false;
+                int status = 0;
+                if (waitpid(pid, &status, 0) != pid) return false;
+                return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+            }
+        }
+        if (!end) break;
+        p = end + 1;
+    }
+    return false;
 }
 #endif
 
@@ -219,7 +268,7 @@ void showWindow(const char* text) {
     // Started from a desktop icon there is no terminal to read: show it with
     // the desktop's own dialog tool when there is one (GNOME/GTK, then KDE).
     if (isatty(STDERR_FILENO)) return;
-    if (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY")) return;
+    if (!envValue(startupEnv(), "DISPLAY") && !envValue(startupEnv(), "WAYLAND_DISPLAY")) return;
     static char zenityText[2200], zenityTitle[160], kdialogText[2048], kdialogTitle[160];
     std::snprintf(zenityText, sizeof(zenityText), "--text=%s", text);
     std::snprintf(zenityTitle, sizeof(zenityTitle), "--title=%s", kTitle);
@@ -247,10 +296,14 @@ void showWindow(const char* text) {
     std::_Exit(kke::cpu::kCpuCheckExitCode);
 }
 
-void startupCheck() {
+void startupCheck(char** env) {
+    // Only for the check itself: later, setenv() may move the C library's
+    // environment, and the tests' calls must see that one.
+    gStartupEnv = env;
     const uint32_t built = builtFeaturesC();
     const uint32_t missing = built & ~cpuFeaturesC();
     if (missing != 0) refuseC(missing, true);
+    gStartupEnv = nullptr;
 }
 
 } // namespace
@@ -283,18 +336,18 @@ void refuseToStart(uint32_t missing, bool window) { refuseC(missing, window); }
 #if KKE_CPU_CHECK_X86
 #if defined(_MSC_VER)
 // .CRT$XCB runs before .CRT$XCU, where every C++ static constructor goes.
-static void kkeCpuCheckEntry() { startupCheck(); }
+static void kkeCpuCheckEntry() { startupCheck(nullptr); }
 #pragma section(".CRT$XCB", read)
 extern "C" __declspec(allocate(".CRT$XCB")) void (*kke_cpu_check_hook)() = kkeCpuCheckEntry;
 #elif defined(__linux__) && !defined(__ANDROID__)
 // Linked into executables only (engine/CMakeLists.txt): a shared library may
 // not have a .preinit_array.
-static void kkeCpuCheckEntry(int, char**, char**) { startupCheck(); }
+static void kkeCpuCheckEntry(int, char**, char** envp) { startupCheck(envp); }
 __attribute__((section(".preinit_array"), used)) static void (*const kkeCpuCheckHook)(int, char**, char**) = kkeCpuCheckEntry;
 #else
 // Windows (MinGW), macOS, the BSDs: before every constructor without a
 // priority (0-100 are the C++ runtime's). A Windows DLL keeps its own copy of
 // each inline function, so a DLL's start-up code can't run ours.
-__attribute__((constructor(101), used)) static void kkeCpuCheckEntry() { startupCheck(); }
+__attribute__((constructor(101), used)) static void kkeCpuCheckEntry() { startupCheck(nullptr); }
 #endif
 #endif

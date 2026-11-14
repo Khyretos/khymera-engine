@@ -4,8 +4,16 @@
 // (qemu-x86_64 -cpu Westmere); these hold the parts that need no emulator.
 #include "kke/CpuCheck.h"
 #include <gtest/gtest.h>
+#include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 using namespace kke::cpu;
 
@@ -31,6 +39,23 @@ TEST(CpuCheck, TheBuildAsksForWhatItWasCompiledWith) {
 #endif
 #else
     EXPECT_EQ(built, 0u); // only x86 has the check
+#endif
+}
+
+// Task 107c: on soucouyant the engine needed AVX2 but nothing showed it.
+// This holds the build-features constant to what the CMake options say
+// (tests/CMakeLists.txt, KKE_TEST_NEEDS_AVX2): AVX2 on the normal build, none
+// on low-end-pc.
+TEST(CpuCheck, TheBuildAsksForAvx2ExactlyWhenTheOptionsNeedIt) {
+#if defined(__x86_64__) || defined(_M_X64)
+    EXPECT_EQ((builtFeatures() & AVX2) != 0, KKE_TEST_NEEDS_AVX2 != 0) << featureNames(builtFeatures());
+#if KKE_TEST_NEEDS_AVX2
+    EXPECT_TRUE(builtFeatures() & FMA) << featureNames(builtFeatures());
+#else
+    EXPECT_EQ(builtFeatures() & (AVX | AVX2 | FMA | F16C), 0u) << featureNames(builtFeatures());
+#endif
+#else
+    GTEST_SKIP() << "x86 only";
 #endif
 }
 
@@ -68,5 +93,56 @@ TEST(CpuCheck, AnOldCpuGetsTheMessageAndExitCode86) {
             refuseToStart(missing, false);
         },
         ::testing::ExitedWithCode(builtFeatures() == 0 ? 0 : kCpuCheckExitCode), builtFeatures() == 0 ? "" : "needs a");
+}
+#endif
+
+#if defined(__linux__) && !defined(__ANDROID__) && defined(__x86_64__)
+namespace {
+std::string slurp(const std::filesystem::path& p) {
+    std::ifstream f(p);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+} // namespace
+
+// Task 107c: the real start-up path, not refuseToStart() called by hand.
+// This test program starts itself again with KKE_PRETEND_OLD_CPU=1, so the
+// check in .preinit_array runs as it does for a player. Before the fix it
+// read the switch with getenv(), which sees nothing that early, and the
+// program started normally (exit 0). Also: with a desktop (DISPLAY) and no
+// terminal it shows the window, here a stand-in zenity on PATH that writes
+// down what it got.
+TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
+    if (builtFeatures() == 0) GTEST_SKIP() << "a baseline x86-64 build needs nothing";
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("kke_cpu_check_" + std::to_string(getpid()));
+    fs::create_directories(dir);
+    const fs::path got = dir / "zenity-args.txt";
+    {
+        std::ofstream z(dir / "zenity");
+        z << "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > '" << got.string() << "'\nexit 0\n";
+    }
+    fs::permissions(dir / "zenity", fs::perms::owner_all);
+    const fs::path out = dir / "stderr.txt";
+    const std::string self = fs::read_symlink("/proc/self/exe").string();
+    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:kke-test PATH='" + dir.string() + ":/usr/bin:/bin' KKE_PRETEND_OLD_CPU=1 '" + self +
+                            "' --gtest_list_tests < /dev/null > '" + out.string() + "' 2>&1";
+    const int status = std::system(cmd.c_str());
+    ASSERT_TRUE(WIFEXITED(status)) << cmd;
+    EXPECT_EQ(WEXITSTATUS(status), kCpuCheckExitCode) << slurp(out);
+    const std::string err = slurp(out);
+    EXPECT_NE(err.find("needs a CPU with AVX2"), std::string::npos) << err;
+    EXPECT_EQ(err.find("CpuCheck."), std::string::npos) << "the tests were listed: the program started";
+    const std::string args = slurp(got);
+    EXPECT_NE(args.find("--error"), std::string::npos) << "no window: " << args;
+    EXPECT_NE(args.find("needs a CPU with AVX2"), std::string::npos) << args;
+
+    // KKE_PRETEND_OLD_CPU=0 starts normally.
+    const std::string ok = "KKE_PRETEND_OLD_CPU=0 '" + self + "' --gtest_list_tests > /dev/null 2>&1";
+    const int st2 = std::system(ok.c_str());
+    EXPECT_TRUE(WIFEXITED(st2) && WEXITSTATUS(st2) == 0);
+    std::error_code ec;
+    fs::remove_all(dir, ec);
 }
 #endif

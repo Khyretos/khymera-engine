@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 15
+   "count": 16
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 166,
+ "count": 167,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -175,6 +175,9 @@
   ],
   "107": [
    "platforms/cpu-check-before-any-avx2-code"
+  ],
+  "107c": [
+   "platforms/preinit-has-no-environment"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -4125,6 +4128,32 @@
    "source": "thread lesson file lessons/phone-view-check.md",
    "path": "platforms/phone-view-check.md",
    "words": 196
+  },
+  {
+   "id": "platforms/preinit-has-no-environment",
+   "title": "Code in .preinit_array can't use getenv(): read the envp it is given",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "107c"
+   ],
+   "tags": [
+    "avx2",
+    "cpu",
+    "preinit",
+    "getenv",
+    "environment",
+    "glibc"
+   ],
+   "what": "The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked.",
+   "why": "Kees's rule that an old CPU gets a plain message (and a window when started from an icon), and a switch to see that message on a new PC.",
+   "how": "Take the environment from the preinit function's third argument (envp), look names up in it by hand, search PATH by hand, and pass envp to posix_spawn.",
+   "purpose": "A player with an old PC who starts the game from an icon sees a window that says why it can't run and how to rebuild, instead of nothing happening.",
+   "source": "job sheet TEST-107c.md",
+   "path": "platforms/preinit-has-no-environment.md",
+   "words": 240
   },
   {
    "id": "platforms/simd-port-and-store-builds",

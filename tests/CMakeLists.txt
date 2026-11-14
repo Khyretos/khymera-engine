@@ -291,6 +291,18 @@ endif()
 kke_set_program_kind(kke_tests tests) # bin/tests/
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
+# test_cpu_check.cpp (task 107c): whether this configuration's engine needs
+# AVX2, worked out from the CMake options and not from the test file's own
+# macros, so the test can't agree with a check that asks for nothing. FEMFX
+# (-mavx2 -mfma on x86) or Jolt's USE_AVX2 make the engine need it; the
+# low-end-pc preset turns both off.
+set(KKE_TEST_NEEDS_AVX2 0)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT EMSCRIPTEN)
+    if((KKE_ENABLE_FEMFX AND KKE_FEMFX_X86) OR (KKE_ENABLE_JOLT AND USE_AVX2) OR CMAKE_CXX_FLAGS MATCHES "-march=(x86-64-v[34]|native|haswell|znver)")
+        set(KKE_TEST_NEEDS_AVX2 1)
+    endif()
+endif()
+target_compile_definitions(kke_tests PRIVATE KKE_TEST_NEEDS_AVX2=${KKE_TEST_NEEDS_AVX2})
 # Same seed, same run: physics and Lua (docs/DETERMINISM.md).
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     target_sources(kke_tests PRIVATE test_determinism.cpp test_script_terrain_world.cpp)
