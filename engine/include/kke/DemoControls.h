@@ -4,6 +4,7 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -95,6 +96,17 @@ bool isKeyboardMouse(const InputSource& s);
 // (a demo with more than the six slots loses it first). A viewer demo
 // never gets jump or crouch unless a prompt uses them.
 std::vector<std::string> touchButtons(const InputMap& m, const std::vector<std::string>& prompted, bool items, bool scenes);
+
+// The words on those buttons (task 131c), for TouchControls::setButtonLabels:
+// each button says what the bar says it does now, the label of the first
+// shown prompt (action, label) with its action, first letter capital
+// ("light the torch" -> "Light the torch"). item.next with no prompt of
+// its own names the item it picks ("Next: Particles", `itemsNext`), else
+// says "Next " and the item list's title ("Next character").
+// A button no prompt names keeps its action's own label (left out).
+std::vector<std::pair<std::string, std::string>> touchLabels(const std::vector<std::string>& buttons,
+                                                             const std::vector<std::pair<std::string, std::string>>& prompts,
+                                                             const std::string& itemsTitle = {}, const std::string& itemsNext = {});
 
 // A list the d-pad and the number keys walk through: tools, effects,
 // characters, scenes. Pure: index maths only.

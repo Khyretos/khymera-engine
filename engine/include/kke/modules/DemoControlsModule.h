@@ -116,6 +116,10 @@ public:
     // no item or scene list, no pressed()/held() so far, no uses(). The
     // controls report lists them as problems (tools/ci/check_demo_controls.sh).
     std::vector<std::string> idleTouchButtons() const;
+    // The touch buttons shown now with their words, (action, label); an
+    // empty label shows the action's own (task 131c: a button says what
+    // the bar's prompt for it says).
+    std::vector<std::pair<std::string, std::string>> touchLabels() const;
 
     // The action this frame, for the game (player 1). False while a menu
     // or the settings panel has the controls, and for a mouse click that
@@ -197,6 +201,7 @@ private:
     bool m_touchOwn = false;                // touchButtons() gave the list
     std::vector<std::string> m_touchShown;  // the list given to InputModule last
     std::vector<std::string> m_touchNow;    // this frame's (scratch, no allocation once grown)
+    std::vector<std::pair<std::string, std::string>> m_promptsNow; // this frame's shown prompts (scratch)
     std::vector<std::string> m_uses;        // uses()
     mutable std::vector<std::string> m_read; // asked through pressed()/held() before the report
     bool m_mouseWasOnUi = false;

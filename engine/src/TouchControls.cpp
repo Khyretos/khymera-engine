@@ -190,6 +190,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
 void TouchControls::setDefaults(std::vector<TouchControl> controls) {
     const bool following = !m_haveDefaults || m_layout == m_defaults;
     m_defaults = std::move(controls);
+    labelButtons(m_defaults);
     m_haveDefaults = true;
     if (following) setLayout(m_defaults);
 }
@@ -197,8 +198,31 @@ void TouchControls::setDefaults(std::vector<TouchControl> controls) {
 void TouchControls::setLayout(std::vector<TouchControl> controls) {
     releaseAll();
     m_layout = std::move(controls);
+    labelButtons(m_layout);
     m_latched.assign(m_layout.size(), 0);
     if (m_selected >= static_cast<int>(m_layout.size())) m_selected = -1;
+}
+
+void TouchControls::labelButtons(std::vector<TouchControl>& controls) const {
+    if (!m_labelsGiven) return; // the game never said: keep what the layout has
+    for (TouchControl& c : controls) {
+        if (c.kind != TouchControl::Kind::Button) continue;
+        c.label.clear();
+        for (const auto& [action, label] : m_buttonLabels)
+            if (action == c.action) {
+                c.label = label;
+                break;
+            }
+    }
+}
+
+void TouchControls::setButtonLabels(std::vector<std::pair<std::string, std::string>> labels) {
+    if (m_labelsGiven && labels == m_buttonLabels) return;
+    m_buttonLabels = std::move(labels);
+    m_labelsGiven = true;
+    // In place: no releaseAll(), the fingers keep what they hold.
+    labelButtons(m_defaults);
+    labelButtons(m_layout);
 }
 
 void TouchControls::resetToDefaults() {

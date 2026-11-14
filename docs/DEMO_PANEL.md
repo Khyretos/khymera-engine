@@ -50,9 +50,15 @@ a row and then calls the row's `onChange`.
 
 | State | What shows | Controls |
 |---|---|---|
-| Open (start) | the panel; the game has the controls | the mouse clicks and drags anything |
+| Open (start on a desktop) | the panel; the game has the controls | the mouse clicks and drags anything |
 | Active | a highlighted row | up/down picks a row, left/right changes it (hold to sweep), A presses, B or Esc goes back |
-| Collapsed | only the title | the title or `panel.toggle` opens it |
+| Collapsed (start on a phone) | only the title and "tap here for settings" | the title, that line or `panel.toggle` opens it |
+
+On a phone (the phone UI profile, or touch prompts) the panel starts folded
+up to its title, so it doesn't cover the game (task 131c: the water panel
+covered the top half of an upright phone). Open, it stops at 55 % of the
+screen's height and scrolls, so the touch buttons stay free. A game that
+calls `setState()` itself keeps its choice.
 
 A choice row has two buttons, back and forward, around the option it is on,
 and says where that option is in the list ("2/4"), so it is clear there are

@@ -5,6 +5,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/UiProfile.h"
 #include "kke/Concat.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -41,6 +42,9 @@ const char* kPanelRml = R"(
         #panel { position: absolute; top: 12dp; max-height: 94%; max-width: 92%; overflow-y: auto; pointer-events: auto;
                  padding: 8dp 10dp 8dp 10dp; border-radius: 10dp; background-color: #0e1322e6; border: 1dp #2f3a5c; }
         #panel.active { border-color: #7a9bff; }
+        /* A phone (task 131c): open, it keeps the lower part of the screen
+           (the game and the touch buttons) free and scrolls instead. */
+        #panel.phone { max-height: 55%; }
         #title { font-size: 14dp; font-weight: bold; letter-spacing: 1dp; color: #ffffff; padding: 2dp 4dp; cursor: pointer; }
         #hint { font-size: 12dp; color: #aab3cc; padding: 2dp 4dp 4dp 4dp; }
         #hint img { font-size: 12dp; }
@@ -386,6 +390,7 @@ void DemoPanelModule::setVisible(bool visible) {
 }
 
 void DemoPanelModule::setState(State s) {
+    m_stateChosen = true;
     if (s == m_state) return;
     const bool wasActive = m_state == State::Active;
     m_state = s;
@@ -708,7 +713,11 @@ void DemoPanelModule::setSliderFromMouse(size_t index, float mouseX) {
 
 void DemoPanelModule::onClick(Rml::Element* target, float mouseX, bool down) {
     if (!target) return;
-    if (target->GetId() == "title") {
+    // The title folds and unfolds the panel; folded, its hint line ("tap
+    // here for settings" on a phone) opens it too.
+    bool onHint = false;
+    for (Rml::Element* e = target; e && !onHint; e = e->GetParentNode()) onHint = e->GetId() == "hint";
+    if (target->GetId() == "title" || (onHint && m_state == State::Collapsed)) {
         if (!down) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
         return;
     }
@@ -774,7 +783,20 @@ void DemoPanelModule::frameStart(const UpdateContext& ctx) {
     draw();
 }
 
+bool DemoPanelModule::onPhone() const {
+    return (m_app && m_app->uiProfile() == UiProfile::Phone) || (m_input && m_input->promptStyle() == PromptStyle::Touch);
+}
+
 void DemoPanelModule::input(float dt) {
+    // On a phone the open panel covered the top half of the screen (task
+    // 131c): it starts folded up to its title there, unless the game or the
+    // player already picked a state. Tapping the title opens it.
+    const bool phone = onPhone();
+    if (phone && !m_stateChosen) setState(State::Collapsed);
+    if (phone != m_phoneShown && m_doc) {
+        m_phoneShown = phone;
+        if (Rml::Element* panel = m_doc->GetElementById("panel")) panel->SetClass("phone", phone);
+    }
     m_hasContent = hasContent();
     if (!m_hasContent && m_state == State::Active) setState(State::Open);
     if (!m_input || !m_visible || !uiVisible() || !m_hasContent) return;
@@ -832,6 +854,7 @@ void DemoPanelModule::refresh() {
     // The hint under the title: how to reach the panel from the device
     // the player is holding.
     const bool keyboard = !m_input || m_input->promptStyle() == PromptStyle::Keyboard;
+    const bool touch = m_input && m_input->promptStyle() == PromptStyle::Touch; // no panel.toggle under a finger
     const bool crosshair = m_crosshair && !keyboard && m_state != State::Active;
     if (crosshair != m_crosshairShown) {
         m_crosshairShown = crosshair;
@@ -842,7 +865,9 @@ void DemoPanelModule::refresh() {
         hint = keyboard ? "{key:Up}{key:Down} choose  {key:Left}{key:Right} change  {key:Enter} press  {key:Escape} back to the game"
                         : "{ui.up}{ui.down} choose  {ui.left}{ui.right} change  {ui.accept} press  {ui.back} back to the game";
     else if (m_state == State::Collapsed)
-        hint = "{panel.toggle} open settings";
+        hint = touch ? "tap here for settings" : "{panel.toggle} open settings";
+    else if (touch)
+        hint = "tap the title to fold it away";
     else
         hint = keyboard ? "{panel.toggle} use with the keyboard, or click" : "{panel.toggle} change settings";
     hint = prompts(hint);

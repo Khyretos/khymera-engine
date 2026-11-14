@@ -80,3 +80,31 @@ TEST_F(DemoPanelLayout, ShownChoiceRowsStillLayOutAsAFlexRow) {
     EXPECT_EQ(displayOf("row choice"), Rml::Style::Display::Flex);
     EXPECT_EQ(displayOf("row toggle"), Rml::Style::Display::Block);
 }
+
+// Task 131c: on a phone held upright the open water panel covered the top
+// half of the screen and more. With the "phone" class it stops a bit over
+// half way and scrolls.
+TEST_F(DemoPanelLayout, OnAPhoneTheOpenPanelLeavesTheLowerHalfFree) {
+    Rml::RemoveContext("demo_panel_layout_test");
+    m_context = Rml::CreateContext("demo_panel_layout_test", { 450, 1000 });
+    ASSERT_NE(m_context, nullptr);
+    m_doc = m_context->LoadDocumentFromMemory(kke::DemoPanelModule::panelRml(), "demo_panel");
+    ASSERT_NE(m_doc, nullptr);
+    m_doc->Show();
+    Rml::Element* panel = m_doc->GetElementById("panel");
+    Rml::Element* rows = m_doc->GetElementById("rows");
+    ASSERT_NE(panel, nullptr);
+    ASSERT_NE(rows, nullptr);
+    for (int i = 0; i < 80; ++i) {
+        Rml::ElementPtr row = m_doc->CreateElement("div");
+        row->SetAttribute("class", "row text");
+        row->SetProperty("height", "20px");
+        rows->AppendChild(std::move(row));
+    }
+    m_context->Update();
+    EXPECT_GT(panel->GetOffsetHeight(), 900.0f); // a desktop panel: up to 94 %
+    panel->SetClass("phone", true);
+    m_context->Update();
+    EXPECT_LE(panel->GetOffsetTop() + panel->GetOffsetHeight(), 600.0f); // 12 dp + 55 % + padding
+    EXPECT_GT(panel->GetOffsetHeight(), 400.0f);
+}

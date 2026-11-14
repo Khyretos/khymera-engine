@@ -79,6 +79,14 @@ public:
     void setLayout(std::vector<TouchControl> controls);
     void resetToDefaults();
     bool hasDefaults() const { return m_haveDefaults; }
+    // The words on the buttons, by action, as the game says them right now
+    // ("light the torch" on interact; task 131c): every button of the
+    // defaults and of the shown layout gets its action's label here, or
+    // none (the action's own label) when the list leaves it out. Changes
+    // the words only: a finger on a button or a stick keeps holding it.
+    // Kept for later layouts (a new guess, the player's saved one).
+    void setButtonLabels(std::vector<std::pair<std::string, std::string>> labels);
+    const std::vector<std::pair<std::string, std::string>>& buttonLabels() const { return m_buttonLabels; }
 
     float opacity = 0.6f;  // of the drawn controls, 0.15..1
     // A drag across the screen's short side moves the look axis as a full
@@ -151,6 +159,9 @@ private:
 
     std::vector<TouchControl> m_defaults, m_layout;
     bool m_haveDefaults = false;
+    std::vector<std::pair<std::string, std::string>> m_buttonLabels; // setButtonLabels
+    bool m_labelsGiven = false;
+    void labelButtons(std::vector<TouchControl>& controls) const;
     std::vector<uint8_t> m_latched; // per control
     glm::vec2 m_size{ 0.0f };
     ScreenRect m_safe;

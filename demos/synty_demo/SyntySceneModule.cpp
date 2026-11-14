@@ -450,14 +450,19 @@ void SyntySceneModule::defineInput() {
         for (Character& ch : m_characters) standUp(ch);
     });
     if (kHasGlass) {
-        c->onPress(kke::demo_controls::kUse, "through a glass pane", [this] { throughGlass(m_characters[size_t(m_selected)]); });
-        c->onPress("interact", "drop onto a crate", [this] { throwAtProps(); });
+        c->onPress(kke::demo_controls::kUse, "throw through glass", [this] { throughGlass(m_characters[size_t(m_selected)]); });
+        c->onPress("interact", "drop on a crate", [this] { throwAtProps(); });
     }
     c->onPress("camera.toggle", "bones on / off", [this] { m_showBones = !m_showBones; });
     c->relabel("fire", "Ragdoll the selected character");
     c->relabel("jump", "Ragdoll everyone");
     c->relabel(kke::demo_controls::kReset, "Everyone stands up");
     c->relabel("camera.toggle", "Show bones");
+    if (kHasGlass) {
+        // The Controls table says what they do here, not "Second action" and "Interact" (task 131c).
+        c->relabel(kke::demo_controls::kUse, "Throw the character through a glass pane");
+        c->relabel("interact", "Drop the character onto a crate");
+    }
 }
 
 void SyntySceneModule::select(int index) {

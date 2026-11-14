@@ -189,6 +189,35 @@ TEST(TouchControls, ButtonsHoldActionsAndNeverLoseAQuickTap) {
     EXPECT_FLOAT_EQ(r.map.axis("throttle"), 0.0f);
 }
 
+// Task 131c: the game names its buttons as its prompts do ("light the
+// torch"), and a new name while a finger holds a button or the stick
+// changes only the words.
+TEST(TouchControls, ButtonLabelsChangeWithoutLettingGo) {
+    Rig r;
+    const glm::vec2 jump = r.at(TouchControl::Kind::Button, "jump");
+    const glm::vec2 stick = r.at(TouchControl::Kind::Stick);
+    r.touch.fingerDown(1, jump);
+    r.touch.fingerDown(2, stick);
+    r.touch.fingerMove(2, stick + glm::vec2(500.0f, 0.0f));
+    r.step();
+    EXPECT_TRUE(r.map.pressed("jump"));
+    r.touch.setButtonLabels({ { "jump", "Drop a crate" } });
+    r.step();
+    EXPECT_TRUE(r.map.held("jump"));
+    EXPECT_FALSE(r.map.released("jump"));
+    EXPECT_GT(r.touch.stick(0).x, 0.9f);
+    EXPECT_EQ(r.touch.layout()[static_cast<size_t>(indexOf(r.touch, TouchControl::Kind::Button, "jump"))].label, "Drop a crate");
+    EXPECT_EQ(find(r.touch.defaults(), TouchControl::Kind::Button, "jump")->label, "Drop a crate");
+    EXPECT_EQ(find(r.touch.defaults(), TouchControl::Kind::Button, "fire")->label, ""); // not named: its action's own
+    // A new guess (a script added actions) keeps the names.
+    r.touch.setDefaults(TouchControls::autoLayout(r.map));
+    EXPECT_EQ(find(r.touch.layout(), TouchControl::Kind::Button, "jump")->label, "Drop a crate");
+    // Left out of a later list: back to the action's own label.
+    r.touch.setButtonLabels({ { "fire", "Throw" } });
+    EXPECT_EQ(find(r.touch.layout(), TouchControl::Kind::Button, "jump")->label, "");
+    EXPECT_EQ(find(r.touch.layout(), TouchControl::Kind::Button, "fire")->label, "Throw");
+}
+
 TEST(TouchControls, LatchedButtonsToggle) {
     Rig r;
     const glm::vec2 crouch = r.at(TouchControl::Kind::Button, "crouch");

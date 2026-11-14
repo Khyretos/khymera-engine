@@ -235,18 +235,42 @@ void DemoControlsModule::uses(std::string action) { m_uses.push_back(std::move(a
 
 void DemoControlsModule::updateTouchButtons() {
     // A viewer demo: the buttons of what it does right now (demo_controls::touchButtons).
-    if (m_touchOwn || m_layout != Layout::Shared || !m_input) return;
-    m_touchNow.clear();
+    if (m_layout != Layout::Shared || !m_input) return;
+    // What the shown prompts call their buttons, C++ ones first, then a Lua
+    // script's (controls.prompts{...}): the words on the touch buttons too.
+    m_promptsNow.clear();
     for (const Prompt& p : m_prompts)
-        if (!p.when || p.when()) m_touchNow.push_back(p.action);
-    // A Lua script's prompts (demo_controls.prompts) count the same way.
-    for (const auto& sp : m_scriptPrompts) m_touchNow.push_back(sp.first);
-    // What another module reads for the demo (a player's jump) goes after the prompts.
-    m_touchNow.insert(m_touchNow.end(), m_uses.begin(), m_uses.end());
-    const std::vector<std::string> buttons = demo_controls::touchButtons(m_input->map(0), m_touchNow, m_items.used(), m_scenes.used());
-    if (buttons == m_touchShown && m_frames > 0) return;
-    m_touchShown = buttons;
-    applyTouchButtons();
+        if (!p.when || p.when()) m_promptsNow.emplace_back(p.action, p.label);
+    m_promptsNow.insert(m_promptsNow.end(), m_scriptPrompts.begin(), m_scriptPrompts.end());
+    if (!m_touchOwn) {
+        m_touchNow.clear();
+        for (const auto& p : m_promptsNow) m_touchNow.push_back(p.first);
+        // What another module reads for the demo (a player's jump) goes after the prompts.
+        m_touchNow.insert(m_touchNow.end(), m_uses.begin(), m_uses.end());
+        const std::vector<std::string> buttons = demo_controls::touchButtons(m_input->map(0), m_touchNow, m_items.used(), m_scenes.used());
+        if (buttons != m_touchShown || m_frames == 0) {
+            m_touchShown = buttons;
+            applyTouchButtons();
+        }
+    }
+    // In place, every frame: "take the torch out" becomes "put the torch
+    // away" without the finger on the stick letting go (task 131c).
+    // item.next names what it picks: "Next: Particles" (the water demo's list is called "Water").
+    std::string title, next;
+    if (m_items.used()) {
+        title = m_items.title;
+        const int n = static_cast<int>(m_items.names.size());
+        next = m_items.names[static_cast<size_t>(demo_controls::Cycle::step(m_items.get(), n, 1))];
+    }
+    m_input->touch().setButtonLabels(demo_controls::touchLabels(m_touchShown, m_promptsNow, title, next));
+}
+
+std::vector<std::pair<std::string, std::string>> DemoControlsModule::touchLabels() const {
+    std::vector<std::pair<std::string, std::string>> out;
+    if (!m_input) return out;
+    for (const TouchControl& c : m_input->touch().layout())
+        if (c.kind == TouchControl::Kind::Button) out.emplace_back(c.action, c.label);
+    return out;
 }
 
 std::vector<std::string> DemoControlsModule::idleTouchButtons() const {
@@ -482,12 +506,27 @@ void DemoControlsModule::writeReport() const {
     // a demo with its own layout reads its actions straight from the map.
     if (m_layout == Layout::Shared)
         for (const std::string& a : idleTouchButtons()) problems.push_back("touch button \"" + a + "\" does nothing in this demo (no prompt, list or read uses it)");
+    // A touch button whose words are not its shown prompt's (task 131c: the
+    // dungeon's scene.next said "Next scene" and switched the shadows).
+    if (m_layout == Layout::Shared)
+        for (const auto& [action, label] : touchLabels()) {
+            auto p = std::find_if(m_promptsNow.begin(), m_promptsNow.end(), [&](const auto& pr) { return pr.first == action && !pr.second.empty(); });
+            if (p == m_promptsNow.end()) continue;
+            const auto want = demo_controls::touchLabels({ action }, { *p });
+            if (want.empty() || want[0].second != label)
+                problems.push_back("touch button \"" + action + "\" says \"" + label + "\" but its prompt says \"" + p->second + "\"");
+        }
     f << "problems: " << problems.size() << "\n";
     for (const std::string& p : problems) f << "  PROBLEM " << p << "\n";
     std::string touch;
+    std::string labels;
     for (const TouchControl& c : m_input->touch().defaults())
-        if (c.kind == TouchControl::Kind::Button) touch += (touch.empty() ? "" : ", ") + c.action;
+        if (c.kind == TouchControl::Kind::Button) {
+            touch += (touch.empty() ? "" : ", ") + c.action;
+            labels += (labels.empty() ? "" : ", ") + c.action + " \"" + (c.label.empty() ? "(its own label)" : c.label) + "\"";
+        }
     f << "touch buttons: " << (touch.empty() ? "none" : touch) << "\n";
+    f << "touch labels: " << (labels.empty() ? "none" : labels) << "\n";
     f << "bar: " << barText() << "\n";
     f << "bindings:\n";
     for (const std::string& line : demo_controls::describe(m_input->map(0))) f << "  " << line << "\n";
