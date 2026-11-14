@@ -3,7 +3,7 @@ id: animation/hands-stop-at-surfaces
 title: Hands stop at the surface and grip real edges
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [122b, 132e, 121c]
 tags: [hands, grip, lantern, contact, grab points, clipping, jackhammer, ledge]
@@ -41,3 +41,10 @@ The pick went to the lantern's middle, so the hand had to pass through the glass
 A pick-up must step up to the item first (the hand missed a lantern 1 m away; the tests used 0.4 m).
 A wall touch whose weight ramps with distance leaves the hand hanging mid-air: go full weight inside
 the reach. A grab callback that reads bones before CharacterIk gets the clip hand, not the IK hand.
+
+## Soucouyant result (2026-11-14)
+
+The hand inside the lantern went from 126 mm to 3.5 mm (merged at df8010cd).
+While she lifts it at 2.4 s the lantern still passes through her chest:
+the carried object needs the same no-penetration rule against the body
+(task 122c).
