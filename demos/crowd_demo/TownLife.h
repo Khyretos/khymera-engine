@@ -46,4 +46,27 @@ float shopLight(const kke::LifePlace& p, float hour);
 // Is place `p` open at `hour` (with its staff in)? A place without hours is always open.
 bool placeOpen(const kke::LifePlace& p, float hour);
 
+// Each light's own colour, brightness and reach before the panel's brightness, and whether it fades with
+// the square of the distance (kke::Light::inverseSquare).
+//
+// Task 133f: street lamps fade with distance, as real light does. With only the range's window
+// ((1 - (d/range)^4)^2) a lamp lit everything in its 9 m reach almost evenly and stopped at the edge: the
+// lamps stand 15 m apart and 4.5 m from the shop fronts, so each lit a round pool on the wall and the
+// pavement, and between two pools lay a dark diamond. Seen at an angle the diamonds read as broad dark
+// diagonal bands across the shop fronts (133d, 133e). They were never shadows: they stay with every
+// shadow off. Fading by 1 / (1 + d^2) out to 12 m, the pools grade into each other: the wall between two
+// lamps keeps about a sixth of the light under one instead of none, with no edge, and the street still
+// goes brighter under each lamp and dimmer between (at a 12 m window without the fade it was one evenly
+// lit street, task 133d). 12 m, not more: a ground pixel by the street walks about 3.3 lamps instead of
+// 2 (14 m: 4.4, for a fifth instead of a sixth). 80 keeps the pavement under a lamp near what 4 at 9 m
+// gave (1.8 against 2.4).
+// KKE_TOWN_LAMP_FADE=0 (the panel's "Lamps fade with distance") brings back the old pools to compare.
+struct LampLook {
+    glm::vec3 colour;
+    float intensity;
+    float range;
+    bool inverseSquare = false;
+};
+LampLook lampLook(TownLamp::Kind k, bool fade);
+
 } // namespace kke_crowd

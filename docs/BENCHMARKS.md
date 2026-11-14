@@ -118,6 +118,10 @@ python3 tools/benchmarks/results.py old.json new.json                  # side by
 python3 tools/benchmarks/results.py --hitches kke-benchmark-X.json     # every hitch with its cause
 ```
 
+It also reads one game's own report (`KKE_BENCHMARK=<s> ./games/<game>`, format
+`kke-benchmark-game/1`), as a suite of that one game: `--hitches` on such a file
+lists its hitches too (task 151; `tools/benchmarks/test_results.py`).
+
 Any game can record itself the same way without the launcher:
 `KKE_BENCHMARK=20 ./games/my_game` writes `runtime/benchmark/<game>_<stamp>.json` and
 quits (`KKE_BENCH_WARMUP`, `KKE_BENCH_DIR`, `KKE_BENCH_NAME`,

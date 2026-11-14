@@ -128,4 +128,14 @@ float shopLight(const kke::LifePlace& p, float hour) {
     return closes < kShopWindowsOff && between(hour, closes, kShopWindowsOff) ? kShopWindowLight : 0.0f;
 }
 
+LampLook lampLook(TownLamp::Kind k, bool fade) {
+    switch (k) {
+    case TownLamp::Kind::Street:
+        if (fade) return { { 1.0f, 0.78f, 0.50f }, 80.0f, 12.0f, true };
+        return { { 1.0f, 0.78f, 0.50f }, 4.0f, 9.0f, false };
+    case TownLamp::Kind::Shop: return { { 1.0f, 0.93f, 0.82f }, 5.0f, 7.0f };
+    default: return { { 1.0f, 0.80f, 0.56f }, 3.0f, 5.5f };
+    }
+}
+
 } // namespace kke_crowd

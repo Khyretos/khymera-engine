@@ -16,7 +16,9 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <string>
@@ -287,64 +289,165 @@ TEST(LivingTown, ShopLightsFollowTheOpeningHours) {
     EXPECT_GE(lateFurnished, 2);
 }
 
-// Task 133e: the night's 782 lights cost 2.65 ms of GPU on soucouyant, most of it in lamps a pixel's
-// cell listed but that never reached it (seen from above, a pixel walked about 24 lights to be lit by
-// one). With the first slice ending at 5 m, finer cells and the tiles' side planes, a ground pixel
-// walks a few, and still finds every lamp that reaches it (a missing one would be a hole in a pool).
-TEST(LivingTown, NightCellsListFewLampsAndMissNone) {
-    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+namespace {
+// Where each of the town's lights stands (a street lamp's bulb turned by its pole's yaw) and how far it reaches.
+std::vector<kke::ClusterLight> townLights(const kke_crowd::TownLayout& t, bool fade) {
     std::vector<kke::ClusterLight> lights;
     for (const kke_crowd::TownLamp& l : t.lamps) {
         if (l.kind == kke_crowd::TownLamp::Kind::Street) {
             const kke_crowd::TownPiece& p = t.pieces[static_cast<size_t>(l.piece)];
             const float a = glm::radians(p.yaw);
             const glm::vec3 b = l.pos; // in the pole's frame, turned by its yaw
-            lights.push_back({ p.pos + glm::vec3(std::cos(a) * b.x + std::sin(a) * b.z, b.y, -std::sin(a) * b.x + std::cos(a) * b.z), 9.0f });
+            lights.push_back({ p.pos + glm::vec3(std::cos(a) * b.x + std::sin(a) * b.z, b.y, -std::sin(a) * b.x + std::cos(a) * b.z),
+                               kke_crowd::lampLook(l.kind, fade).range });
         } else {
-            lights.push_back({ l.pos, l.kind == kke_crowd::TownLamp::Kind::Shop ? 7.0f : 5.5f });
+            lights.push_back({ l.pos, kke_crowd::lampLook(l.kind, fade).range });
         }
     }
-    const kke::ClusterGrid g;
-    struct View {
-        glm::vec3 eye, at;
-        float mostListed; // per ground pixel, on average
+    return lights;
+}
+} // namespace
+
+// Task 133e: the night's 782 lights cost 2.65 ms of GPU on soucouyant, most of it in lamps a pixel's
+// cell listed but that never reached it (seen from above, a pixel walked about 24 lights to be lit by
+// one). With the first slice ending near the eye, finer cells and the tiles' side planes, a ground pixel
+// walks a few, and still finds every lamp that reaches it (a missing one would be a hole in a pool).
+// Task 133f: the street lamps reach 12 m now (they fade with distance), and the default cells are
+// 24 x 14 x 32 from 4 m (soucouyant: within 0.1 ms of the best grid it tried); the old 9 m pools on the
+// task 133e cells are checked too, so the two can be compared (the numbers printed).
+TEST(LivingTown, NightCellsListFewLampsAndMissNone) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    struct Setup {
+        const char* name;
+        bool fade;
+        kke::ClusterGrid grid;
+        std::array<float, 3> mostListed; // per ground pixel, on average: street, fly, plaza camera
+    };
+    kke::ClusterGrid old133e;
+    old133e.x = 32, old133e.y = 18, old133e.z = 32, old133e.firstSlice = 5.0f;
+    const std::vector<Setup> setups{
+        { "default (133f)", true, kke::ClusterGrid{}, { 4.0f, 10.0f, 3.5f } },
+        { "133e (9 m pools, 32x18x32@5)", false, old133e, { 3.0f, 7.0f, 2.0f } },
     };
     const glm::vec3 d = glm::normalize(t.streetPath[1] - t.streetPath[0]);
     const float r = t.extent * 0.42f;
-    const std::vector<View> views{
-        { t.streetPath[0] + d * 3.0f, t.streetPath[0] + d * 13.0f + glm::vec3(0.0f, -0.4f, 0.0f), 3.0f }, // the street camera
-        { glm::vec3(r * 0.7f, 52.0f, r * 0.7f), t.plaza + glm::vec3(0.0f, 2.0f, 0.0f), 7.0f },           // the fly camera, high
-        { t.plaza + glm::vec3(17.0f, 7.0f, 0.0f), t.plaza + glm::vec3(0.0f, 0.5f, 0.0f), 2.0f },          // the plaza camera
+    const std::array<std::pair<glm::vec3, glm::vec3>, 3> views{ {
+        { t.streetPath[0] + d * 3.0f, t.streetPath[0] + d * 13.0f + glm::vec3(0.0f, -0.4f, 0.0f) }, // the street camera
+        { glm::vec3(r * 0.7f, 52.0f, r * 0.7f), t.plaza + glm::vec3(0.0f, 2.0f, 0.0f) },           // the fly camera, high
+        { t.plaza + glm::vec3(17.0f, 7.0f, 0.0f), t.plaza + glm::vec3(0.0f, 0.5f, 0.0f) },          // the plaza camera
+    } };
+    for (const Setup& s : setups) {
+        const std::vector<kke::ClusterLight> lights = townLights(t, s.fade);
+        const kke::ClusterGrid& g = s.grid;
+        for (size_t vi = 0; vi < views.size(); ++vi) {
+            const glm::vec3 eye = views[vi].first;
+            const glm::mat4 view = glm::lookAt(eye, views[vi].second, glm::vec3(0.0f, 1.0f, 0.0f));
+            glm::mat4 proj = glm::perspective(glm::radians(45.0f), 16.0f / 9.0f, 0.1f, 600.0f);
+            proj[1][1] *= -1.0f;
+            const auto cells = kke::clusterLights(g, lights, view, proj);
+            for (const auto& c : cells) EXPECT_LT(c.size(), g.maxPerCluster);
+            const glm::mat4 inv = glm::inverse(proj * view);
+            const glm::vec2 screen(256.0f, 144.0f);
+            double listed = 0.0;
+            int pixels = 0, missed = 0;
+            for (int j = 0; j < 144; ++j)
+                for (int i = 0; i < 256; ++i) {
+                    const glm::vec2 px(static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f);
+                    const glm::vec2 ndc = px / screen * 2.0f - 1.0f;
+                    const glm::vec4 a = inv * glm::vec4(ndc, 0.0f, 1.0f), b = inv * glm::vec4(ndc, 1.0f, 1.0f);
+                    const glm::vec3 o = glm::vec3(a) / a.w, dir = glm::normalize(glm::vec3(b) / b.w - o);
+                    if (dir.y > -1e-4f) continue;
+                    const glm::vec3 ground = o - dir * (o.y / dir.y);
+                    const int c = kke::clusterIndex(g, px, screen, -(view * glm::vec4(ground, 1.0f)).z);
+                    if (c < 0) continue;
+                    const std::vector<uint32_t>& list = cells[static_cast<size_t>(c)];
+                    listed += static_cast<double>(list.size());
+                    ++pixels;
+                    for (size_t k = 0; k < lights.size(); ++k)
+                        if (glm::length(ground - lights[k].position) < lights[k].range &&
+                            std::find(list.begin(), list.end(), static_cast<uint32_t>(k)) == list.end())
+                            ++missed;
+                }
+            ASSERT_GT(pixels, 1000);
+            const double perPixel = listed / pixels;
+            std::printf("[ cells    ] %s, camera %zu: %.2f lights listed per ground pixel\n", s.name, vi, perPixel);
+            EXPECT_EQ(missed, 0) << s.name << " eye " << eye.x << " " << eye.y << " " << eye.z;
+            EXPECT_LT(perPixel, static_cast<double>(s.mostListed[vi])) << s.name << " eye " << eye.x << " " << eye.y << " " << eye.z;
+        }
+    }
+}
+
+// Task 133f: broad dark diagonal bands lay across the shop fronts at night. They were the gaps between
+// the street lamps' pools: a lamp lit its whole 9 m reach almost evenly and stopped, the lamps stand 15 m
+// apart and 4.5 m out from the shop fronts, so between two of them the wall got no light at all. Fading
+// with the square of the distance out to 12 m, the light under one lamp grades into the next: along the
+// shop front, at every height up to the first floor's windows, the darkest point keeps a good share of
+// the brightest, and no step is sharp.
+TEST(LivingTown, StreetLampsLeaveNoDarkGapsOnTheShopFronts) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    struct Pole {
+        glm::vec3 foot, bulb, out; // out: from the shop front towards the road
     };
-    for (const View& v : views) {
-        const glm::mat4 view = glm::lookAt(v.eye, v.at, glm::vec3(0.0f, 1.0f, 0.0f));
-        glm::mat4 proj = glm::perspective(glm::radians(45.0f), 16.0f / 9.0f, 0.1f, 600.0f);
-        proj[1][1] *= -1.0f;
-        const auto cells = kke::clusterLights(g, lights, view, proj);
-        for (const auto& c : cells) EXPECT_LT(c.size(), g.maxPerCluster);
-        const glm::mat4 inv = glm::inverse(proj * view);
-        const glm::vec2 screen(256.0f, 144.0f);
-        double listed = 0.0;
-        int pixels = 0, missed = 0;
-        for (int j = 0; j < 144; ++j)
-            for (int i = 0; i < 256; ++i) {
-                const glm::vec2 px(static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f);
-                const glm::vec2 ndc = px / screen * 2.0f - 1.0f;
-                const glm::vec4 a = inv * glm::vec4(ndc, 0.0f, 1.0f), b = inv * glm::vec4(ndc, 1.0f, 1.0f);
-                const glm::vec3 o = glm::vec3(a) / a.w, dir = glm::normalize(glm::vec3(b) / b.w - o);
-                if (dir.y > -1e-4f) continue;
-                const glm::vec3 ground = o - dir * (o.y / dir.y);
-                const int c = kke::clusterIndex(g, px, screen, -(view * glm::vec4(ground, 1.0f)).z);
-                if (c < 0) continue;
-                const std::vector<uint32_t>& list = cells[static_cast<size_t>(c)];
-                listed += static_cast<double>(list.size());
-                ++pixels;
-                for (size_t k = 0; k < lights.size(); ++k)
-                    if (glm::length(ground - lights[k].position) < lights[k].range && std::find(list.begin(), list.end(), static_cast<uint32_t>(k)) == list.end())
-                        ++missed;
+    std::vector<Pole> poles;
+    for (const kke_crowd::TownLamp& l : t.lamps) {
+        if (l.kind != kke_crowd::TownLamp::Kind::Street) continue;
+        const kke_crowd::TownPiece& p = t.pieces[static_cast<size_t>(l.piece)];
+        const float a = glm::radians(p.yaw);
+        const glm::vec3 b = l.pos;
+        const float o = glm::radians(p.yaw - 90.0f); // TownLayout turns a pole 90 degrees past facing the road
+        poles.push_back({ p.pos, p.pos + glm::vec3(std::cos(a) * b.x + std::sin(a) * b.z, b.y, -std::sin(a) * b.x + std::cos(a) * b.z),
+                          glm::vec3(std::sin(o), 0.0f, std::cos(o)) });
+    }
+    ASSERT_GE(poles.size(), 8u);
+    for (const bool fade : { false, true }) {
+        const kke_crowd::LampLook look = kke_crowd::lampLook(kke_crowd::TownLamp::Kind::Street, fade);
+        std::vector<kke::Light> lamps;
+        for (const Pole& p : poles) {
+            kke::Light l;
+            l.enabled = true;
+            l.isDirectional = false;
+            l.position = p.bulb;
+            l.range = look.range;
+            l.inverseSquare = look.inverseSquare;
+            lamps.push_back(l);
+        }
+        // The first pole and the next along its kerb (15 m on): the shop front between them, 4.55 m in
+        // from the poles (5 m from the kerb).
+        const Pole& p0 = poles[0];
+        const Pole* p1 = nullptr;
+        for (const Pole& q : poles) {
+            const float apart = glm::length(q.foot - p0.foot);
+            if (glm::dot(q.out, p0.out) > 0.99f && apart > 13.0f && apart < 17.0f) p1 = &q;
+        }
+        ASSERT_NE(p1, nullptr);
+        const glm::vec3 along = glm::normalize(p1->foot - p0.foot);
+        const glm::vec3 wall0 = p0.foot - p0.out * 4.55f;
+        float worst = 1.0f, sharpest = 0.0f;
+        for (float h : { 1.0f, 3.0f, 5.0f, 7.0f }) {
+            std::vector<float> row;
+            for (float s = 0.0f; s <= glm::length(p1->foot - p0.foot); s += 0.25f) {
+                const glm::vec3 w = wall0 + along * s + glm::vec3(0.0f, h, 0.0f);
+                float e = 0.0f;
+                for (const kke::Light& l : lamps) {
+                    const glm::vec3 toL = l.position - w;
+                    const float nl = glm::dot(p0.out, toL) / std::max(glm::length(toL), 1e-4f);
+                    if (nl > 0.0f) e += l.intensity * l.falloffAt(w) * nl;
+                }
+                row.push_back(e);
             }
-        ASSERT_GT(pixels, 1000);
-        EXPECT_EQ(missed, 0) << "eye " << v.eye.x << " " << v.eye.y << " " << v.eye.z;
-        EXPECT_LT(listed / pixels, static_cast<double>(v.mostListed)) << "eye " << v.eye.x << " " << v.eye.y << " " << v.eye.z;
+            const float hi = *std::max_element(row.begin(), row.end());
+            const float lo = *std::min_element(row.begin(), row.end());
+            ASSERT_GT(hi, 0.0f);
+            worst = std::min(worst, lo / hi);
+            for (size_t i = 1; i < row.size(); ++i) sharpest = std::max(sharpest, std::abs(row[i] - row[i - 1]) / hi);
+        }
+        std::printf("[ shop front ] %s: the darkest point keeps %.0f%% of the brightest; the sharpest step %.1f%% per 25 cm\n",
+                    fade ? "fading lamps (133f)" : "9 m pools (133e)", worst * 100.0f, sharpest * 100.0f);
+        if (fade) {
+            EXPECT_GT(worst, 0.12f);
+            EXPECT_LT(sharpest, 0.06f);
+        } else {
+            EXPECT_LT(worst, 0.02f); // the gap the bands came from
+        }
     }
 }

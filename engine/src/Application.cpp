@@ -359,11 +359,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(std::atof(env)), 0.01f, 1.0f);
     // KKE_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
     if (const char* env = dev::env("KKE_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
-    // KKE_CLUSTER_GRID=16x9x24@5: the cells of the many lights and decals (across x down x deep, @ the first
-    // slice's end in metres; kke::ClusterGrid), to compare what finer or coarser cells cost.
+    // KKE_CLUSTER_GRID=32x18x32@5: the cells of the many lights and decals (across x down x deep, @ the first
+    // slice's end in metres; kke::ClusterGrid, default 24x14x32@4), to compare what finer or coarser cells cost.
     if (const char* env = dev::env("KKE_CLUSTER_GRID"); env && *env) {
         if (const std::optional<ClusterGrid> g = parseClusterGrid(env)) m_clusterGrid = *g;
-        else log::get("Application")->warn("KKE_CLUSTER_GRID={}: not like 32x18x32 or 32x18x32@5; the default cells stay", env);
+        else log::get("Application")->warn("KKE_CLUSTER_GRID={}: not like 24x14x32 or 24x14x32@4; the default cells stay", env);
     }
     // Software rays (ENG-F86) where there's no ray query, or KKE_SOFTWARE_RAYS=1.
     m_raysSoftware = m_renderer->device().softwareRays();
@@ -2022,7 +2022,9 @@ void Application::run() {
                 if (l.enabled && !l.isDirectional && l.intensity > 0.0f) {
                     const float reach = l.range > 0.0f ? l.range : Lighting::kDefaultManyRange;
                     if (cullMany && !clusterLightInView(m_clusterGrid, view, proj, l.position, reach)) continue;
-                    manyLights.push_back({ glm::vec4(l.position, reach), glm::vec4(l.color, l.intensity) });
+                    // A lamp that fades with the square of the distance (Light::inverseSquare) goes up with its
+                    // intensity negative (pbr_common.glsl's many-light loop; task 133f), so the record stays 32 bytes.
+                    manyLights.push_back({ glm::vec4(l.position, reach), glm::vec4(l.color, l.inverseSquare ? -l.intensity : l.intensity) });
                 }
             if (!manyLights.empty()) {
                 if (!m_clusterLights) m_clusterLights = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);

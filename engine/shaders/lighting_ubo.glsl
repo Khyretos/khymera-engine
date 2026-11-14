@@ -140,7 +140,7 @@ layout(std430, set = 0, binding = 26) readonly buffer GroundMistMap { vec2 mistC
 // touch it and which (the cell's run of maxPerCluster entries).
 struct ManyLight {
     vec4 positionRange;  // xyz = world position, w = reach (m)
-    vec4 colorIntensity; // rgb = colour, a = intensity
+    vec4 colorIntensity; // rgb = colour, a = intensity; negative: times 1 / (1 + d^2) too (kke::Light::inverseSquare)
 };
 // Not on the GL tier (KKE_GL_TIER: OpenGL ES 3 / WebGL2 have no storage buffers;
 // docs/plans/rhi.md): there the 16 key lights light everything and decals are off.

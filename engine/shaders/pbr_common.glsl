@@ -430,6 +430,15 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             if (NdotL <= 0.0) continue;
             float t2 = d2 / r2;
             float w = 1.0 - t2 * t2; // kke::Light::falloffAt: (1 - (d / range)^4)^2
+            // Negative intensity: the lamp also thins out with the square of the distance (kke::lampFalloff,
+            // Light::inverseSquare; task 133f). Without it a lamp lights its whole reach almost evenly and
+            // stops at the edge, so pools of lamps 15 m apart leave dark diamonds between them.
+            float intensity = m.colorIntensity.a;
+            float fade = w * w;
+            if (intensity < 0.0) {
+                intensity = -intensity;
+                fade /= 1.0 + d2;
+            }
             float invD = inversesqrt(max(d2, 1e-8));
             vec3 L = toLight * invD;
             NdotL *= invD;
@@ -437,7 +446,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
             vec3 specular = distributionGGX(N, H, roughness) * geometrySmith(N, V, L, roughness) * F / (4.0 * NdotV * NdotL + 0.0001);
             vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
-            Lo += (kD * albedo / PI + specular) * m.colorIntensity.rgb * m.colorIntensity.a * w * w * NdotL;
+            Lo += (kD * albedo / PI + specular) * m.colorIntensity.rgb * intensity * fade * NdotL;
         }
     }
 #endif

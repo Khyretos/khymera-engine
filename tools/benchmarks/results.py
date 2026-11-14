@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Reads kke_benchmark results files (kke-benchmark-*.json) and compares them.
+Also one game's own report (KKE_BENCHMARK=<s>, format kke-benchmark-game/1):
+it reads as a suite of that one game.
 
     tools/benchmarks/results.py FILE.json                 one machine: every demo, problems, hitches
     tools/benchmarks/results.py OLD.json NEW.json ...     side by side, change vs the first file
@@ -12,13 +14,37 @@ struggle where. Only needs Python 3. docs/BENCHMARKS.md explains the keys.
 
 import argparse
 import json
+import os
 import sys
+
+
+def from_game(data, path):
+    """One game's report (kke-benchmark-game/1, Application::startBenchmark) as a kke_benchmark
+    suite of one demo: kke_benchmark keeps each demo's report under demos[i].report (task 151)."""
+    config = data.get("config") or {}
+    name = config.get("suite_item") or config.get("game") or os.path.splitext(os.path.basename(path))[0]
+    return {
+        "format": "kke-benchmark/1",
+        "from_format": data["format"],
+        "started": data.get("started", "?"),
+        "system": data.get("system") or {},
+        "demos": [{
+            "id": name,
+            "status": "ok",
+            "report": data,
+            # A game's own report has no log of its run (kke_benchmark reads the demo's output).
+            "log": {"errors": 0, "warnings": 0, "messages": [], "tail": []},
+        }],
+    }
 
 
 def load(path):
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
-    if data.get("format", "").split("/")[0] != "kke-benchmark":
+    kind = data.get("format", "").split("/")[0]
+    if kind == "kke-benchmark-game":
+        return from_game(data, path)
+    if kind != "kke-benchmark":
         sys.exit(f"{path}: not a kke_benchmark results file")
     return data
 
@@ -120,14 +146,19 @@ def hitches(data):
             continue
         print(f"\n{d['id']}: {len(hs)} hitch(es)")
         for h in hs:
-            print(f"  {h['t_s']:7.2f} s  {h['frame_ms']:7.1f} ms (median {h['median_ms']:.1f}) {h['severity']:<6} {h['cause']}")
+            print(f"  {h['t_s']:7.2f} s  {h['frame_ms']:7.1f} ms (median {h['median_ms']:.1f}) {h['severity']:<6} {h.get('cause', '')}")
             top = ", ".join(f"{c['module']} {c['call']} {c['ms']:.1f}" for c in h.get("top_calls", []))
             if top:
                 print(f"             top calls: {top}")
             if h.get("rss_delta_mb"):
                 print(f"             memory {h['rss_delta_mb']:+.1f} MB")
+            for e in h.get("events", []):
+                print(f"             event: {str(e)[:150]}")
             for line in h.get("log_near", []):
                 print(f"             log: {line[:150]}")
+        hidden = (d.get("report") or {}).get("hitches_not_listed")
+        if hidden:
+            print(f"  ... and {hidden} more not listed")
 
 
 def main():

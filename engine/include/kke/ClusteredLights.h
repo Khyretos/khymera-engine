@@ -12,8 +12,8 @@ namespace kke {
 // Many lights without a deferred path (ENG-F08, kke::ClusterLightPass).
 // A deferred renderer pays for many lights with a G-buffer: no MSAA, no
 // glass, a fat target read back per light. KKE stays forward and clusters
-// instead (Olsson et al. 2012): the view is cut into a grid of cells, 16
-// across, 9 down and 24 deep (thin near the camera, deep far away); once a
+// instead (Olsson et al. 2012): the view is cut into a grid of cells, 24
+// across, 14 down and 32 deep (thin near the camera, deep far away); once a
 // frame a compute pass lists, per cell, the lights whose reach touches it,
 // and each lit pixel walks only its cell's list. The 16 key lights
 // (Lighting::lights, with shadows) are untouched; these are the many small
@@ -27,14 +27,19 @@ namespace kke {
 // cell keeps, so lamps went missing in cell-shaped steps). A light is also
 // tested against the cell's four side planes, not only its box: far cells
 // are long thin wedges whose box is much bigger than they are.
+//
+// Task 133f: the default cells are 24 across, 14 down and 32 deep, the first slice ending at 4 m.
+// Soucouyant compared grids on the town at night (task 133e's runs, KKE_CLUSTER_GRID): 24x14x32@4 came
+// within 0.1 ms of the best one tried, with 40 % fewer cells than 32x18x32 to list each frame and to keep
+// in memory (10752 cells of 128 entries: 5.5 MB of light lists instead of 9.4 MB).
 struct ClusterGrid {
-    uint32_t x = 32, y = 18, z = 32;
-    float firstSlice = 5.0f;      // view depth where the first slice ends (it starts at the eye)
+    uint32_t x = 24, y = 14, z = 32;
+    float firstSlice = 4.0f;      // view depth where the first slice ends (it starts at the eye)
     float farDistance = 300.0f;   // and where the last ends; lights past it are not drawn
     uint32_t maxPerCluster = 128; // lights a cell lists at most
 };
 
-// "32x18x32" (cells across, down, deep), optionally "@5" for the first slice's end in metres
+// "24x14x32" (cells across, down, deep), optionally "@4" for the first slice's end in metres
 // (KKE_CLUSTER_GRID); nullopt for anything else. Each count is 1..128 (deep: 2..128).
 std::optional<ClusterGrid> parseClusterGrid(const std::string& text);
 

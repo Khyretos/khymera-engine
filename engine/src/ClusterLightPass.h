@@ -24,7 +24,7 @@ public:
     static constexpr uint32_t kMaxLights = 1024;
     struct GpuLight {
         glm::vec4 positionRange;  // xyz = world position, w = reach
-        glm::vec4 colorIntensity; // rgb = colour, a = intensity
+        glm::vec4 colorIntensity; // rgb = colour, a = intensity (negative: it fades with the square of the distance too)
     };
 
     ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid);

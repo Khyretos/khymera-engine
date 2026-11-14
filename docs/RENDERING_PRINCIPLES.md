@@ -474,8 +474,29 @@ stills: mean grey 98/255 before the torch was even taken). `Light::inverseSquare
 right at the flame from blowing out). It is the same in every place that
 lights with a lamp (`kke::lampFalloff` in kke/LightProbes.h: the lit
 shaders' `lightFalloff`, the volumetric fog, the light probes' bake and
-instant bounce). Off by default, so every scene made before keeps its look;
-key lights only (the clustered many-lights keep the range fade).
+instant bounce). Off by default, so every scene made before keeps its look.
+Task 133f: the clustered many-lights take it too (a many-light record keeps
+its 32 bytes: the intensity goes up negative, and the light loop divides by
+1 + d^2 then). The window times the inverse square is the shape Karis
+describes for Unreal Engine 4 ("Real Shading in Unreal Engine 4", SIGGRAPH
+2013 course notes); ours keeps its 1 m soft core instead of a source radius.
+
+**Street lamps and the shop fronts' dark bands (task 133f, 2026-11-14).**
+Broad dark diagonal bands lay across the town's shop fronts at night. They
+were not shadows (they stay with every shadow off): with the range fade
+alone a street lamp lit its whole 9 m reach almost evenly and stopped, and
+the lamps stand 15 m apart and 4.5 m out from the shop fronts, so each lit a
+round pool on the wall and between two pools the wall got nothing. Seen at
+an angle the dark diamonds between pools read as bands. A wider range alone
+made the street one evenly lit sheet (133d). The street lamps now fade with
+the square of the distance out to 12 m (intensity 80): along a shop front the
+darkest point keeps about a sixth of the light under a lamp, with no edge
+(`LivingTown.StreetLampsLeaveNoDarkGapsOnTheShopFronts`), and the pavement
+still goes brighter under each lamp. The price: a ground pixel by the street
+walks about 3.3 lamps instead of 2 (from above 8.5 instead of 5.8;
+`LivingTown.NightCellsListFewLampsAndMissNone` prints them); 14 m would give a
+fifth instead of a sixth for 4.4. The crowd demo's "Lamps fade with
+distance" (`KKE_TOWN_LAMP_FADE=0`) shows the old pools.
 
 **A ray-traced lamp (task 133c, 2026-11-13).** One point light can have
 its shadows traced too: `Light::rayShadows` (Lua `light.point{shadows =
@@ -535,8 +556,8 @@ light. KKE stays forward and clusters instead (Olsson et al. 2012): the
 16 key lights (with shadows) are untouched, and the small lights past
 them (`Lighting::manyLights`, up to 1024; script lights spill over there
 when the key slots are full) go into a storage buffer. A compute pass
-lists per cell of the view (32 x 18 cells, 32 slices: the first from the
-eye to 5 m, the rest spaced evenly in log depth out to 300 m, as id's Doom
+lists per cell of the view (24 x 14 cells, 32 slices: the first from the
+eye to 4 m, the rest spaced evenly in log depth out to 300 m, as id's Doom
 2016) the lights whose reach touches the cell's box and the tile's four
 side planes, and each lit pixel walks only its cell's list. Lights out of
 view are left out before (one view). Task 133e: with 16 x 9 cells and 24
@@ -544,8 +565,12 @@ slices from 0.1 m, a third of the slices covered the first metre, so far
 cells were long wedges listing whole streets of lamps; seen from above the
 town at night a ground pixel walked about 24 lamps to be lit by one (2.65 ms
 on soucouyant for 782 lamps). Now about 6, and 2 along the street
-(`LivingTown.NightCellsListFewLampsAndMissNone`). `KKE_CLUSTER_GRID=16x9x24@5`
-sets other cells to compare. The light loop also skips a lamp out of reach
+(`LivingTown.NightCellsListFewLampsAndMissNone`). `KKE_CLUSTER_GRID=32x18x32@5`
+sets other cells to compare. Task 133f: the default became 24 x 14 x 32 from
+4 m (it was 32 x 18 x 32 from 5 m after 133e): on the town at night soucouyant
+measured it within 0.1 ms of the best grid tried, with 42 % fewer cells to
+list and 5.5 MB of light lists instead of 9.4 MB (lights and decals share
+the grid). The light loop also skips a lamp out of reach
 or behind the surface before the square root and the BRDF. Measured on the RX 9070 XT, anim_demo at night at
 1019 x 1384 with 4x MSAA (`KKE_ANIM_LIGHTS`; `KKE_CLUSTERS=0` walks every
 light, which is what forward rendering without clusters costs): no lamps

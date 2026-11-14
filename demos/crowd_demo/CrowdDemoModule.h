@@ -225,6 +225,7 @@ private:
     int m_lampMode = 0;         // 0 at night (by the sun), 1 always on, 2 off (panel "Lights", KKE_TOWN_LIGHTS)
     float m_lampBright = 1.0f;  // times each kind's own brightness (panel)
     float m_lampGlow = 1.0f;    // times the street lamps' lens glow (panel, KKE_TOWN_LAMP_GLOW)
+    bool m_lampFade = true;     // street lamps fade with the square of the distance (panel, KKE_TOWN_LAMP_FADE; task 133f)
     float m_bulbGlowSet = 1.0f; // the glow the lens material has now
     float m_lampClock = 1.0f;   // until the next check (four a second)
     int m_lampsLit = 0;         // lit now (the panel)

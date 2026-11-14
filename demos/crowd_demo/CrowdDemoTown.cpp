@@ -65,24 +65,6 @@ constexpr glm::vec3 kPlaster(0.86f, 0.84f, 0.80f);
 constexpr glm::vec3 kRoofGrey(0.42f, 0.42f, 0.44f);
 constexpr std::array<glm::vec3, 5> kAwnings{ { { 0.70f, 0.18f, 0.16f }, { 0.16f, 0.42f, 0.30f }, { 0.18f, 0.32f, 0.60f }, { 0.80f, 0.60f, 0.20f }, { 0.45f, 0.25f, 0.50f } } };
 
-// Each light's own colour, brightness and reach before the panel's brightness. The engine's point light
-// has no distance falloff, only its range's window ((1 - (d/range)^4)^2): the range draws the pool. A
-// street lamp 6.15 m up with a 9 m range lights a pool about 13 m across under it, and the lamps stand
-// 15 m apart, so the pavement goes light, dark, light (task 133d: at 12 m and 8 the pools ran together
-// into one daylit street once the lamps came on at night).
-struct LampLook {
-    glm::vec3 colour;
-    float intensity;
-    float range;
-};
-LampLook lampLook(TownLamp::Kind k) {
-    switch (k) {
-    case TownLamp::Kind::Street: return { { 1.0f, 0.78f, 0.50f }, 4.0f, 9.0f };
-    case TownLamp::Kind::Shop: return { { 1.0f, 0.93f, 0.82f }, 5.0f, 7.0f };
-    default: return { { 1.0f, 0.80f, 0.56f }, 3.0f, 5.5f };
-    }
-}
-
 // A street lamp's lens: warm, and bright enough to read as the light's source, but under the tone
 // curve's white point at the night's exposure (DayNight: 2.2), so it keeps its colour. At (6, 4.6, 3)
 // it came out as a flat white box next to the camera, blooming (task 133e). The panel's "Lamp glow" and
@@ -346,10 +328,11 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
         light.isDirectional = false;
         light.enabled = false;
         light.position = l.pos;
-        const LampLook look = lampLook(tl.kind);
+        const LampLook look = lampLook(tl.kind, m_lampFade);
         light.color = look.colour;
         light.intensity = look.intensity * m_lampBright;
         light.range = look.range;
+        light.inverseSquare = look.inverseSquare;
         lighting.manyLights.push_back(light);
         m_lamps.push_back(l);
     }
@@ -370,7 +353,7 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
     light.isDirectional = false;
     light.enabled = false;
     light.position = l.pos;
-    const LampLook look = lampLook(l.kind);
+    const LampLook look = lampLook(l.kind, m_lampFade);
     light.color = look.colour;
     light.intensity = look.intensity * m_lampBright;
     light.range = look.range + 1.0f; // the cottage's one room is wider than a flat
@@ -428,7 +411,12 @@ void CrowdDemoModule::updateLamps(float dt) {
         kke::Light& light = lighting.manyLights[m_lampFirst + i];
         light.enabled = on;
         m_lamps[i].lit = on;
-        light.intensity = lampLook(l.kind).intensity * m_lampBright * (m_lampMode == 1 ? 1.0f : level);
+        const LampLook look = lampLook(l.kind, m_lampFade);
+        light.intensity = look.intensity * m_lampBright * (m_lampMode == 1 ? 1.0f : level);
+        if (l.kind == TownLamp::Kind::Street) { // the panel's fade switch (rooms keep their own reach: a cottage's is wider)
+            light.range = look.range;
+            light.inverseSquare = look.inverseSquare;
+        }
         if (l.bulb) m_models->setVisible(l.bulb, on);
         lit += on ? 1 : 0;
     }

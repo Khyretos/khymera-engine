@@ -37,6 +37,8 @@ jobs:
         run: python3 -W error tools/ci/check_dependencies.py
       - name: The dependency check reads what git tracks, not untracked packs
         run: python3 -W error tools/ci/test_check_dependencies.py
+      - name: results.py reads a game's own benchmark report too (task 151)
+        run: python3 -W error tools/benchmarks/test_results.py
       - name: Every game.json lists the modules its game adds
         run: python3 -W error tools/ci/check_game_modules.py
       - name: docs/DEMO_COVERAGE.md matches what every demo uses
