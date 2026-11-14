@@ -1,0 +1,360 @@
+#include "kke/AnimPlayer.h"
+#include "kke/AnimRig.h"
+#include "kke/CharacterIk.h"
+#include "kke/Inertialization.h"
+#include "kke/PosePops.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+
+// Task 121, animation weight: inertialized switches, the pose pop
+// detector, foot locking, the head-chest-hips turn order and the landing
+// dip, on the UAL mannequin (CC0, assets/animations/UAL1_Standard.fbx).
+// The walk at the end is the measurement: the starter player's speed
+// mixer on a scripted walk, stop, turn on the spot and run with a
+// reversal, foot slide per plant and pops counted with the weight layers
+// off (the old look) and on.
+
+namespace {
+
+using kke::Pose;
+
+const kke::ModelData& ual() {
+    static const kke::ModelData m = [] {
+        namespace fs = std::filesystem;
+        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+    }();
+    return m;
+}
+
+#define NEED_UAL()                                                            \
+    if (ual().bones.empty() || ual().meshes.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing"
+
+int bone(const char* name) {
+    for (size_t b = 0; b < ual().bones.size(); ++b)
+        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+    return -1;
+}
+
+float angleDegrees(const glm::quat& a, const glm::quat& b) {
+    return glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(glm::dot(glm::normalize(a), glm::normalize(b))))));
+}
+
+float largestTurn(const Pose& a, const Pose& b) {
+    float most = 0.0f;
+    for (size_t i = 0; i < a.size() && i < b.size(); ++i) most = std::max(most, angleDegrees(a[i].r, b[i].r));
+    return most;
+}
+
+bool floor0(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+    hit = glm::vec3(from.x, 0.0f, from.z);
+    normal = glm::vec3(0, 1, 0);
+    return true;
+}
+
+// A bone turning at `rate` rad/s about Z, from angle `start`.
+Pose spinning(float start, float rate, float t) {
+    Pose p(1);
+    p[0].r = glm::angleAxis(start + rate * t, glm::vec3(0, 0, 1));
+    p[0].t = glm::vec3(rate * t * 0.1f, 0.0f, 0.0f);
+    return p;
+}
+
+float yawOf(const glm::quat& q) { // about +Y, of the model's forward (+Z here)
+    const glm::vec3 f = q * glm::vec3(0, 0, 1);
+    return glm::degrees(std::atan2(f.x, f.z));
+}
+
+} // namespace
+
+// ------------------------------------------------------------- inertialization
+
+TEST(Inertialization, WithoutASwitchThePoseIsUntouched) {
+    kke::PoseInertializer in;
+    for (int i = 0; i < 30; ++i) {
+        Pose p = spinning(0.0f, 2.0f, float(i) / 60.0f);
+        const Pose want = p;
+        in.apply(p, 1.0f / 60.0f);
+        EXPECT_LT(angleDegrees(p[0].r, want[0].r), 1e-3f);
+        EXPECT_LT(glm::length(p[0].t - want[0].t), 1e-6f);
+    }
+    EXPECT_FALSE(in.active());
+}
+
+TEST(Inertialization, ASwitchKeepsTheMotionGoingThenSettlesOnTheNewPose) {
+    kke::PoseInertializer in;
+    in.halfLife = 0.1f;
+    const float dt = 1.0f / 60.0f;
+    Pose last;
+    // The old move: spinning one way at 3 rad/s (172 deg/s).
+    for (int i = 0; i < 20; ++i) {
+        last = spinning(0.0f, 3.0f, float(i) * dt);
+        in.apply(last, dt);
+    }
+    // Switch to a pose 90 degrees away that spins the other way.
+    in.transition();
+    Pose next = spinning(glm::radians(90.0f), -1.0f, 0.0f);
+    in.apply(next, dt);
+    // No jump: the first frame moves on from where the body was by about one frame of its old speed (2.9 degrees).
+    EXPECT_LT(angleDegrees(next[0].r, last[0].r), 4.0f);
+    EXPECT_TRUE(in.active());
+    // ... and it ends on the new pose.
+    Pose out;
+    for (int i = 1; i <= 90; ++i) {
+        out = spinning(glm::radians(90.0f), -1.0f, float(i) * dt);
+        const Pose source = out;
+        in.apply(out, dt);
+        if (i == 90) {
+            EXPECT_LT(angleDegrees(out[0].r, source[0].r), 0.5f);
+        }
+    }
+    // The offset halves about every half-life: after 1.5 s (15 half-lives) it is gone.
+    EXPECT_LT(in.largestOffsetDegrees(), 0.5f);
+}
+
+TEST(Inertialization, AnimPlayerSwitchesWithoutAPopAndEndsOnTheNewClip) {
+    NEED_UAL();
+    kke::AnimationSet set(ual());
+    const float dt = 1.0f / 60.0f;
+    auto run = [&](bool inertialize, float& firstJump, float& afterOneSecond) {
+        kke::AnimPlayer p(set);
+        kke::AnimPlay now;
+        now.fade = 0.0f;
+        p.play("Jog_Fwd_Loop", now);
+        for (int i = 0; i < 20; ++i) p.update(dt);
+        const Pose before = p.pose();
+        kke::AnimPlay sw;
+        sw.fade = 0.0f;
+        sw.inertialize = inertialize;
+        p.play("Idle_Loop", sw);
+        p.update(dt);
+        firstJump = largestTurn(before, p.pose());
+        for (int i = 0; i < 60; ++i) p.update(dt);
+        // Against the idle clip on its own at the same time.
+        kke::AnimPlayer plain(set);
+        plain.play("Idle_Loop", now);
+        for (int i = 0; i < 61; ++i) plain.update(dt);
+        afterOneSecond = largestTurn(plain.pose(), p.pose());
+    };
+    float cutJump = 0.0f, cutEnd = 0.0f, inJump = 0.0f, inEnd = 0.0f;
+    run(false, cutJump, cutEnd);
+    run(true, inJump, inEnd);
+    std::printf("[ weight ] jog -> idle: a cut turns a bone %.1f degrees in one frame, inertialized %.1f; after 1 s %.2f degrees from the idle clip\n",
+                double(cutJump), double(inJump), double(inEnd));
+    EXPECT_GT(cutJump, 20.0f);       // the cut pops
+    EXPECT_LT(inJump, cutJump * 0.4f); // the switch doesn't
+    EXPECT_LT(inEnd, 1.0f);           // and it ends on the idle
+}
+
+TEST(Inertialization, TransitionsFromJsonAndTheDefaultSwitch) {
+    NEED_UAL();
+    kke::AnimationSet set(ual());
+    kke::AnimPlayer p(set);
+    std::string err;
+    ASSERT_TRUE(p.loadTransitions(R"({"transitions": [{"name": "stop", "clip": "Idle_Loop", "inertialize": true}]})", &err)) << err;
+    ASSERT_NE(p.transition("stop"), nullptr);
+    EXPECT_TRUE(p.transition("stop")->play.inertialize.value_or(false));
+    p.inertialization.byDefault = true;
+    p.play("Jog_Fwd_Loop", 0.3f); // the fade is ignored: inertialized
+    p.update(1.0f / 60.0f);
+    EXPECT_FLOAT_EQ(p.layer(0).current()->weight(), 1.0f);
+}
+
+// ------------------------------------------------------------- pose pops
+
+TEST(PosePops, AFlipIsAPopATurningBodyIsNot) {
+    kke::PosePopDetector d;
+    const float dt = 1.0f / 60.0f;
+    Pose p(2);
+    for (int i = 0; i < 60; ++i) {
+        p[0].r = glm::angleAxis(float(i) * 0.1f, glm::vec3(0, 1, 0)); // 344 deg/s: a fast but real turn
+        d.feed(p, dt);
+    }
+    EXPECT_EQ(d.popCount(), 0u);
+    d.note("flip");
+    p[1].r = glm::angleAxis(glm::radians(170.0f), glm::vec3(1, 0, 0)); // the arm flips round
+    EXPECT_EQ(d.feed(p, dt), 1);
+    ASSERT_EQ(d.pops().size(), 1u);
+    EXPECT_EQ(d.pops()[0].bone, 1);
+    EXPECT_NEAR(d.pops()[0].degrees, 170.0f, 0.5f);
+    EXPECT_EQ(d.pops()[0].context, "flip");
+    // A teleport on purpose: not compared.
+    d.skipNext();
+    p[1].r = glm::quat(1, 0, 0, 0);
+    EXPECT_EQ(d.feed(p, dt), 0);
+    EXPECT_GT(d.popsPerMinute(), 0.0);
+}
+
+// ------------------------------------------------------------- turn order, settle
+
+TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
+    NEED_UAL();
+    kke::CharacterIk ik(ual(), &ual());
+    kke::AnimationSet set(ual());
+    const int head = bone("head"), pelvis = bone("pelvis");
+    ASSERT_GE(head, 0);
+    ASSERT_GE(pelvis, 0);
+    const float dt = 1.0f / 60.0f;
+    ik.turnTo(0.0f, dt);
+    // A quick quarter turn (600 deg/s, Locomotion's rate), measured halfway.
+    float yaw = 0.0f, hips = 0.0f;
+    Pose p;
+    for (int i = 0; i < 5; ++i) {
+        yaw = std::min(90.0f, yaw + 600.0f * dt);
+        hips = ik.turnTo(yaw, dt);
+        p = set.restPose();
+        ik.apply(ual(), p, glm::rotate(glm::mat4(1.0f), glm::radians(hips), glm::vec3(0, 1, 0)), floor0, glm::vec3(0.0f), dt);
+    }
+    EXPECT_LT(hips, yaw - 5.0f); // the hips trail
+    const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+    const std::vector<glm::mat4> rest = kke::poseToModel(ual(), set.restPose());
+    auto bodyYaw = [&](int b) {
+        glm::mat3 r(m[static_cast<size_t>(b)]), r0(rest[static_cast<size_t>(b)]);
+        return yawOf(glm::quat_cast(r) * glm::inverse(glm::quat_cast(r0))) + hips;
+    };
+    // The head looks close to where the character faces, ahead of the hips.
+    EXPECT_NEAR(bodyYaw(head), yaw, 3.0f);
+    EXPECT_GT(bodyYaw(head), bodyYaw(pelvis) + 5.0f);
+    // Settled: no twist left.
+    for (int i = 0; i < 60; ++i) hips = ik.turnTo(90.0f, dt);
+    EXPECT_NEAR(hips, 90.0f, 0.2f);
+    EXPECT_LT(std::abs(ik.twistDegrees()), 0.2f);
+}
+
+TEST(AnimationWeight, ThePelvisDipsOnLandingAndComesBack) {
+    NEED_UAL();
+    kke::CharacterIk ik(ual(), &ual());
+    kke::AnimationSet set(ual());
+    const float dt = 1.0f / 60.0f;
+    ik.land(6.0f); // from about 1.8 m
+    float deepest = 0.0f;
+    for (int i = 0; i < 90; ++i) {
+        Pose p = set.restPose();
+        ik.apply(ual(), p, glm::mat4(1.0f), floor0, glm::vec3(0.0f), dt);
+        deepest = std::min(deepest, ik.settleDip());
+    }
+    EXPECT_LT(deepest, -0.06f);
+    EXPECT_GE(deepest, -ik.settings().settle.maxDip - 1e-4f);
+    EXPECT_LT(std::abs(ik.settleDip()), 0.01f);
+    ik.settings().settle.on = false;
+    ik.land(6.0f);
+    Pose p = set.restPose();
+    ik.apply(ual(), p, glm::mat4(1.0f), floor0, glm::vec3(0.0f), dt);
+    EXPECT_FLOAT_EQ(ik.settleDip(), 0.0f);
+}
+
+// ------------------------------------------------------------- the walk
+
+namespace {
+
+struct WalkResult {
+    kke::CharacterIk::SlideStats slide;
+    uint64_t pops = 0, added = 0;
+    double popsPerMinute = 0.0;
+    int steps = 0;      // small steps taken standing (turning on the spot)
+    double ms = 0.0;    // weight layers + IK per frame
+};
+
+// The starter player's body on a scripted run: idle, walk, stop, a
+// quarter turn on the spot, a run with a reversal, stop. Locomotion's
+// speeds and rates (walk 1.6, run 3.6 m/s; 16 / 20 m/s^2; 600 deg/s).
+WalkResult walk(bool weight) {
+    kke::AnimationSet set(ual());
+    kke::AnimPlayer player(set);
+    player.inertialization.byDefault = weight;
+    kke::AnimState* move =
+        player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f }, { "Sprint_Loop", 6.2f } });
+    kke::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*move, now);
+    kke::CharacterIk ik(ual(), &ual());
+    ik.settings().footLock.on = ik.settings().turn.on = ik.settings().settle.on = weight;
+    ik.settings().measure = true;
+    kke::PosePopDetector pops;
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z)); // the model faces +Z at yaw 0 after this
+    const float dt = 1.0f / 60.0f;
+    glm::vec3 pos(0.0f);
+    float speed = 0.0f, facing = 0.0f; // facing: yaw about +Y, 0 = +Z
+    WalkResult r;
+    bool wasStepping[2] = { false, false };
+    for (int f = 0; f < 60 * 10; ++f) {
+        const float t = float(f) * dt;
+        // The script: what the stick asks for.
+        float want = 0.0f, dir = 0.0f;
+        if (t >= 1.0f && t < 3.0f) want = 1.6f;
+        if (t >= 4.0f && t < 5.0f) dir = 90.0f; // standing, turn to the left
+        if (t >= 5.0f) dir = 90.0f;
+        if (t >= 5.5f && t < 8.0f) want = 3.6f;
+        if (t >= 6.8f && t < 8.0f) dir = -90.0f; // reverse while running
+        // Locomotion, simply: the speed eases to the stick, the facing turns to it.
+        const float rate = want > speed ? 16.0f : 20.0f;
+        speed = want > speed ? std::min(want, speed + rate * dt) : std::max(want, speed - rate * dt);
+        float turn = dir - facing;
+        while (turn > 180.0f) turn -= 360.0f;
+        while (turn < -180.0f) turn += 360.0f;
+        facing += std::clamp(turn, -600.0f * dt, 600.0f * dt);
+        const glm::vec3 heading(std::sin(glm::radians(facing)), 0.0f, std::cos(glm::radians(facing)));
+        const glm::vec3 velocity = heading * speed;
+        pos += velocity * dt;
+
+        const float hips = ik.turnTo(facing, dt);
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), pos), glm::radians(hips - modelYaw), glm::vec3(0, 1, 0));
+        move->setParameter(speed);
+        player.update(dt);
+        Pose p = player.pose();
+        const Pose clip = p;
+        const auto before = std::chrono::steady_clock::now();
+        ik.apply(ual(), p, toWorld, floor0, velocity, dt);
+        r.ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - before).count();
+        pops.feed(p, dt, &clip);
+        for (int s = 0; s < 2; ++s) {
+            const bool st = ik.footStepping(static_cast<kke::CharacterIk::Side>(s));
+            if (st && !wasStepping[s]) ++r.steps;
+            wasStepping[s] = st;
+        }
+    }
+    r.slide = ik.footSlide();
+    for (const kke::PosePopDetector::Pop& p : pops.pops())
+        std::printf("[ weight ] %s pop: frame %llu (%.2f s), %s turned %.0f degrees%s\n", weight ? "on" : "off", static_cast<unsigned long long>(p.frame),
+                    double(p.frame) / 60.0, ual().bones[static_cast<size_t>(p.bone)].name.c_str(), double(p.degrees),
+                    p.inClip ? " (the clip does it too)" : " (made after the clip)");
+    r.pops = pops.popCount();
+    r.added = pops.addedCount();
+    r.popsPerMinute = pops.popsPerMinute();
+    r.ms /= 600.0;
+    return r;
+}
+
+} // namespace
+
+TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
+    NEED_UAL();
+    const WalkResult off = walk(false), on = walk(true);
+    for (const auto& [name, r] : { std::pair{ "off", off }, { "on", on } })
+        std::printf("[ weight ] %s: %d plants, foot slide %.2f cm mean, %.2f cm worst, %.1f cm in all; %llu pops (%llu made after the clip, %.1f a minute); %d steps on the "
+                    "spot; %.3f ms a frame (IK + weight)\n",
+                    name, r.slide.steps, r.slide.meanCm, r.slide.worstCm, r.slide.totalCm, static_cast<unsigned long long>(r.pops), static_cast<unsigned long long>(r.added), r.popsPerMinute,
+                    r.steps, r.ms);
+    ASSERT_GT(off.slide.steps, 3);
+    ASSERT_GT(on.slide.steps, 3);
+    // Locked feet slide far less, and never far.
+    EXPECT_LT(on.slide.meanCm, off.slide.meanCm * 0.2);
+    EXPECT_LT(on.slide.meanCm, 2.5);
+    EXPECT_LT(on.slide.worstCm, 8.0);
+    // Turning on the spot takes steps instead of spinning on planted feet.
+    EXPECT_GE(on.steps, 1);
+    // No joint snaps that the clip itself doesn't have (UAL's jog bends the
+    // knee about 30 degrees between some key frames: that one is the clip's).
+    EXPECT_EQ(on.added, 0u);
+    // Cheap: well under a tenth of a millisecond against a 16.7 ms frame.
+    EXPECT_LT(on.ms, 0.5);
+}

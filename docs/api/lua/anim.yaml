@@ -31,10 +31,25 @@ functions:
     - {name: speed, type: number, optional: true, doc: "1 normal, negative backwards"}
     - {name: loop, type: boolean, optional: true, doc: "Default: as the clip says"}
     - {name: start, type: number, optional: true, doc: "Normalized time to start at (restarts)"}
+    - {name: inertialize, type: boolean, optional: true, doc: "Switch at once and let the old motion die out (default: anim.inertialize)"}
   returns: [{name: state, type: integer, doc: "The state's id"}]
   errors: ["is not a model spawned by a script", "has no skeleton to animate",
            "is not a clip, transition or state of this model (see models.clips)", "layer must be 0 to 31"]
   example: anim.play(hero, "Jump_Start", {fade = 0.1, mode = "fromStart", loop = false})
+- name: inertialize
+  tip: Turns inertialization on or off for every play() that doesn't say; returns on, halfLife.
+  doc: |
+    Inertialization switches to the new clip at once and covers the jump with an offset that
+    dies out on a spring, so the body keeps its momentum instead of two clips swimming through
+    each other in a cross-fade (kke/Inertialization.h, docs/ANIMATION_PLAYER.md). Off by default.
+    halfLife is the seconds for the offset to halve; 0.08 to 0.15 suits a person.
+  params:
+  - {name: inst, type: InstanceId, doc: "A skinned model this script spawned"}
+  - {name: on, type: boolean, optional: true, doc: "On or off; nil keeps it"}
+  - {name: halfLife, type: number, optional: true, default: "0.1", doc: "Seconds, 0.01 to 2"}
+  returns: [{name: on, type: boolean, doc: "On now"}, {name: halfLife, type: number, doc: "The half-life now"}]
+  errors: ["is not a model spawned by a script", "halfLife must be 0.01 to 2 seconds"]
+  example: anim.inertialize(hero, true, 0.1)
 - name: stop
   tip: Stops everything (rest pose), or fades one layer out.
   doc: Without a layer it stops at once.

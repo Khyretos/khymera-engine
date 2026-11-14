@@ -194,6 +194,9 @@ public:
     // Measured horizontal speed: drive the blend space with this, so the
     // legs match the ground, including in turns and against walls.
     float groundSpeed() const { return m_measuredSpeed; }
+    // The speed the controller asks for (the measured one can jump on
+    // stairs: the step-up moves the capsule in bursts).
+    float commandedSpeed() const { return m_speed; }
     glm::vec3 facing() const { return m_facing; }
     float facingYaw() const;                   // degrees, 0 = -Z (the camera rig's convention)
     void setFacing(const glm::vec3& dir);      // first person: face the camera

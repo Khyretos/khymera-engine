@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 224 of the engine's 569 Lua functions, from 52 of its 52 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+65 examples call 224 of the engine's 576 Lua functions, from 52 of its 53 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -196,6 +196,7 @@ so the gaps are plain to see.
 | `bt` | [sentry.lua](cookbook/recipes/sentry.lua) |
 | `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [mist.lua](cookbook/recipes/mist.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) ... |
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
+| `controls` | none yet: see its functions in the Lua API reference |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
 | `decal` | [decals.lua](cookbook/recipes/decals.lua) |
 | `editor` | [editing.lua](cookbook/recipes/editing.lua) |

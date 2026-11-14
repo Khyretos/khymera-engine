@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 575,
-  "documented": 575,
+  "functions": 576,
+  "documented": 576,
   "draft": 0,
   "missing": 0
  },
@@ -1622,7 +1622,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:363"
+      "engine/src/modules/ScriptAnim.cpp:380"
      ],
      "stability": "stable",
      "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
@@ -1659,7 +1659,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:419"
+      "engine/src/modules/ScriptAnim.cpp:436"
      ],
      "stability": "stable",
      "errors": [
@@ -1696,9 +1696,59 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:320"
+      "engine/src/modules/ScriptAnim.cpp:337"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:anim.inertialize",
+     "name": "inertialize",
+     "qualified": "anim.inertialize",
+     "signature": "anim.inertialize(inst, on?, halfLife?) -> on, halfLife",
+     "tip": "Turns inertialization on or off for every play() that doesn't say; returns on, halfLife.",
+     "doc": "Inertialization switches to the new clip at once and covers the jump with an offset that\ndies out on a spring, so the body keeps its momentum instead of two clips swimming through\neach other in a cross-fade (kke/Inertialization.h, docs/ANIMATION_PLAYER.md). Off by default.\nhalfLife is the seconds for the offset to halve; 0.08 to 0.15 suits a person.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A skinned model this script spawned"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "On or off; nil keeps it"
+      },
+      {
+       "name": "halfLife",
+       "type": "number",
+       "optional": true,
+       "default": "0.1",
+       "doc": "Seconds, 0.01 to 2"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "On now"
+      },
+      {
+       "name": "halfLife",
+       "type": "number",
+       "doc": "The half-life now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptAnim.cpp:196"
+     ],
+     "stability": "stable",
+     "example": "anim.inertialize(hero, true, 0.1)",
+     "errors": [
+      "is not a model spawned by a script",
+      "halfLife must be 0.01 to 2 seconds"
+     ]
     },
     {
      "id": "lua:anim.layer",
@@ -1779,7 +1829,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:199"
+      "engine/src/modules/ScriptAnim.cpp:216"
      ],
      "stability": "stable",
      "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
@@ -1853,7 +1903,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:246"
+      "engine/src/modules/ScriptAnim.cpp:263"
      ],
      "stability": "stable",
      "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
@@ -1938,6 +1988,12 @@
          "type": "number",
          "optional": true,
          "doc": "Normalized time to start at (restarts)"
+        },
+        {
+         "name": "inertialize",
+         "type": "boolean",
+         "optional": true,
+         "doc": "Switch at once and let the old motion die out (default: anim.inertialize)"
         }
        ]
       }
@@ -1951,7 +2007,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:174"
+      "engine/src/modules/ScriptAnim.cpp:175"
      ],
      "stability": "stable",
      "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
@@ -1991,7 +2047,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:410"
+      "engine/src/modules/ScriptAnim.cpp:427"
      ],
      "stability": "stable"
     },
@@ -2028,7 +2084,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:311"
+      "engine/src/modules/ScriptAnim.cpp:328"
      ],
      "stability": "stable",
      "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
@@ -2066,7 +2122,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:355"
+      "engine/src/modules/ScriptAnim.cpp:372"
      ],
      "stability": "stable",
      "errors": [
@@ -2101,7 +2157,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:335"
+      "engine/src/modules/ScriptAnim.cpp:352"
      ],
      "stability": "stable",
      "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
@@ -2135,7 +2191,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:192"
+      "engine/src/modules/ScriptAnim.cpp:209"
      ],
      "stability": "stable",
      "examples": [
@@ -2178,7 +2234,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:346"
+      "engine/src/modules/ScriptAnim.cpp:363"
      ],
      "stability": "stable",
      "errors": [
@@ -2218,7 +2274,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:382"
+      "engine/src/modules/ScriptAnim.cpp:399"
      ],
      "stability": "stable",
      "examples": [
@@ -2260,7 +2316,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:325"
+      "engine/src/modules/ScriptAnim.cpp:342"
      ],
      "stability": "stable",
      "errors": [
@@ -9009,7 +9065,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:442"
+      "engine/src/modules/ScriptAnim.cpp:459"
      ],
      "stability": "stable",
      "errors": [
@@ -9392,7 +9448,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:485"
+      "engine/src/modules/ScriptAnim.cpp:502"
      ],
      "stability": "stable",
      "errors": [

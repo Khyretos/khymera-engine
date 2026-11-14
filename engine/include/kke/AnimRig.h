@@ -172,6 +172,14 @@ public:
         float riseSmoothing = 40.0f; // 1/s going up (onto a step): quicker than going down
         float tipLength = 0.4f;   // the toe tip lies this share of the ankle-to-ball length past the ball
         float heelLength = 0.25f; // and the heel this share behind the ankle
+        // A foot in the air (the clip has lifted it) is raised onto a step
+        // no faster than this (m/s): lifted at once, the knee snapped 30-50
+        // degrees in one frame on the starter game's stairs (task 121). A
+        // planted foot still comes out of the ground at once. 0 = no limit.
+        float swingRiseSpeed = 3.0f;
+        // ... and it looks for the step where it is going this many seconds
+        // ahead (its motion over the body), so it starts to rise in time. 0 = off.
+        float lookAhead = 0.3f;
     };
 
     FootPlacer() = default;
@@ -196,6 +204,9 @@ private:
     float m_ballRest[2] = { 0.0f, 0.0f };
     Settings m_s;
     float m_footOffset[2] = { 0.0f, 0.0f };
+    glm::vec3 m_lastFoot[2]{};      // last frame's animated ankles (model space), for lookAhead
+    bool m_haveLastFoot = false;
+    float m_aheadFloor[2] = { -1e9f, -1e9f }; // the highest step the look-ahead saw this swing
     float m_pelvisOffset = 0.0f;
     glm::vec3 m_footNormal[2] = { glm::vec3(0, 1, 0), glm::vec3(0, 1, 0) };
 };

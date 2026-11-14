@@ -204,6 +204,44 @@ Contacts are set every frame in world space; a limb without one fades back
 to the clip, so a hand reaching for a ledge or a foot leaving a wall never
 pops.
 
+### Weight: planted feet, turn order, settle (task 121)
+
+Three more layers make a body feel heavy instead of floating. Each has its
+own switch and numbers in `CharacterIk::Settings`:
+
+| Layer | What it does | Settings |
+|---|---|---|
+| Foot locking (`footLock`) | A foot the clip has planted (low, and not moving over the ground) is held where it landed until the clip lifts it. When the body turns or shifts more than `maxStretch` over a standing foot, the foot takes a small quick step (`stepTime`, `stepHeight`) instead of sliding. | `on`, `plantSpeed`, `plantHeight`, `maxStretch`, `lockIn`, `lockOut`, `stepTime`, `stepHeight` |
+| Turn order (`turn`) | The head turns first, then the chest, the hips last. `turnTo(yaw, dt)` returns the yaw to draw the body at; the spine, neck and head make up the rest (shares sum to 1, so the head looks where the character faces). | `on`, `hipsHalfLife`, `maxTwist`, `spine`, `chest`, `upperChest`, `neck`, `head` |
+| Settle (`settle`) | The pelvis dips on landing (`land(speed)`) and when braking hard, on a spring with a little give. | `on`, `perLandingSpeed`, `perBraking`, `maxDip`, `frequency`, `damping` |
+
+```cpp
+// every frame, before drawing the body:
+const float drawYaw = ik.turnTo(facingYaw, dt, onGround);  // hips trail, head leads
+if (justLanded) ik.land(fallSpeed);
+ik.apply(rig, pose, modelToWorld(drawYaw), groundRay, velocity, dt);
+```
+
+`Settings::measure` makes `footSlide()` count how far each planted foot
+travels over the ground per plant (centimetres), and `kke::PosePopDetector`
+([kke/PosePops.h](../engine/include/kke/PosePops.h)) counts joints that turn
+further in one frame than a body can (25 degrees at 60 fps), with what was
+playing: the tool for finding arm flips. The starter player logs both with
+`KKE_ANIM_STATS=1` (and every pop with `KKE_POSE_POPS=1`);
+`KKE_ANIM_WEIGHT=0` turns the weight layers off to compare, and
+`KKE_INERTIA`, `KKE_FOOT_LOCK`, `KKE_TURN_ORDER`, `KKE_SETTLE` (0 or 1)
+switch them one by one. Clip switches can also be inertialized
+([ANIMATION_PLAYER.md](ANIMATION_PLAYER.md#inertialization)). Tests:
+`tests/test_animation_weight.cpp`, which walks, stops, turns on the spot
+and runs the mannequin with the weight off and on and prints the numbers.
+
+Learned from: David Bollo, "Inertialization: High-Performance Animation
+Transitions in Gears of War" (GDC 2018); Daniel Holden, "Spring-It-On: The
+Game Developer's Spring-Roll-Call" (theorangeduck.com, 2021), for the
+half-life springs; the foot locking and turn order follow what Unreal's
+public animation docs describe (distance matching, orientation warping) as
+ideas; no code from any of them.
+
 ```cpp
 kke::CharacterIk ik(rig, &skinnedModel);                  // once: bones, arms, body shape
 // every frame, after the Animator:
