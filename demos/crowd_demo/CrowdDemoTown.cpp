@@ -16,7 +16,10 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
+#include <map>
 #include <string>
+#include <vector>
 #include <utility>
 
 namespace kke_crowd {
@@ -98,6 +101,48 @@ constexpr std::array<glm::vec3, 5> kAwnings{ { { 0.70f, 0.18f, 0.16f }, { 0.16f,
 // it came out as a flat white box next to the camera, blooming (task 133e). The panel's "Lamp glow" and
 // KKE_TOWN_LAMP_GLOW scale it.
 constexpr glm::vec3 kBulbGlow(1.9f, 1.3f, 0.62f);
+
+// POLYGON Shops' walls name their brick "A_Wall<N>" (A_Wall22, A_Wall26, A_Wall34: soucouyant's
+// kke_model_info, 2026-11-14) and point at no file, so the loader gave them the pack's shared atlas: a
+// dark cell crossed by colour bands, on every upper wall (Kees 2026-11-14 23:36). The number names one of
+// the pack's own wall textures: the image whose name has "wall" and that number in it. Found once a pack.
+int wallNumber(const std::string& material) {
+    const std::string m = lower(material);
+    if (m.rfind("a_wall", 0) != 0) return -1;
+    const std::string digits = m.substr(6);
+    if (digits.empty() || !std::all_of(digits.begin(), digits.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; })) return -1;
+    return std::atoi(digits.c_str());
+}
+std::string wallTexture(const kke::CatalogPack& pack, int number) {
+    static std::map<std::string, std::vector<std::string>> walls; // pack -> its images with "wall" in the name
+    auto it = walls.find(pack.name);
+    if (it == walls.end()) {
+        std::vector<std::string> found;
+        for (const std::string& dir : pack.textureDirs) {
+            std::error_code ec;
+            for (auto e = std::filesystem::recursive_directory_iterator(dir, ec); !ec && e != std::filesystem::recursive_directory_iterator(); e.increment(ec)) {
+                if (!e->is_regular_file(ec)) continue;
+                const std::string stem = lower(e->path().stem().string()), ext = lower(e->path().extension().string());
+                if ((ext == ".png" || ext == ".tga" || ext == ".jpg") && stem.find("wall") != std::string::npos && stem.find("normal") == std::string::npos &&
+                    stem.find("emissive") == std::string::npos && stem.find("mask") == std::string::npos)
+                    found.push_back(e->path().string());
+            }
+        }
+        it = walls.emplace(pack.name, std::move(found)).first;
+    }
+    // The number as a whole group of digits ("Wall_34", "Wall34", "Wall_034"), the shortest name first.
+    std::string best;
+    for (const std::string& path : it->second) {
+        const std::string stem = lower(std::filesystem::path(path).stem().string());
+        for (size_t i = 0; i < stem.size(); ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(stem[i])) || (i > 0 && std::isdigit(static_cast<unsigned char>(stem[i - 1])))) continue;
+            size_t j = i;
+            while (j < stem.size() && std::isdigit(static_cast<unsigned char>(stem[j]))) ++j;
+            if (std::atoi(stem.substr(i, j - i).c_str()) == number && (best.empty() || path.size() < best.size())) best = path;
+        }
+    }
+    return best;
+}
 
 bool hourBetween(float h, float on, float off) { return on <= off ? (h >= on && h < off) : (h >= on || h < off); }
 
@@ -260,7 +305,29 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
         }
         if (found) {
             kke::ModelLoadOptions options = kke::packLoadOptions(m_catalog, *found);
-            options.edit = [](kke::ModelData& d) {
+            // The walls' own brick (wallTexture), or, without the image, a plain brick colour the styles tint:
+            // never the shared atlas.
+            const kke::CatalogPack* pack = m_catalog.pack(found->pack);
+            if (pack) {
+                options.textureOverride = [pack](const std::string& material) {
+                    const int n = wallNumber(material);
+                    return n >= 0 ? wallTexture(*pack, n) : std::string();
+                };
+            }
+            const std::string atlas = options.fallbackTexture;
+            int* plainWalls = &m_kitPlainWalls;
+            int* wallImages = &m_kitWallImages;
+            options.edit = [atlas, plainWalls, wallImages](kke::ModelData& d) {
+                for (kke::ModelMaterial& mat : d.materials) {
+                    if (wallNumber(mat.name) < 0) continue;
+                    if (!mat.albedoTexture.empty() && mat.albedoTexture != atlas) {
+                        ++*wallImages;
+                        continue;
+                    }
+                    mat.albedoTexture.clear();
+                    mat.baseColor = kBrick;
+                    ++*plainWalls;
+                }
                 std::vector<kke::ModelMesh> keep;
                 for (kke::ModelMesh& m : d.meshes) {
                     const std::string mat = m.material < d.materials.size() ? lower(d.materials[m.material].name) : std::string();

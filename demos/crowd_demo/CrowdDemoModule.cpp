@@ -472,6 +472,7 @@ void CrowdDemoModule::buildTown() {
         spawnKit(m_layout.kit);
         kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
                                     m_layout.rooms.size(), m_kitFromPack, m_kitOffice, m_kitBoxes);
+        kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_kitWallImages, m_kitPlainWalls);
         makeSignals();
         applyWalls();
     } else {
