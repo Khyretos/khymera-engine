@@ -3,7 +3,7 @@ id: testing/harness-work-matches-play
 title: Test-harness shortcuts must cost what play costs
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [159]
 tags: [harness, fps, videos, profiles, light probes, determinism, KKE_FIXED_DT, KKE_SHOTS]
@@ -53,3 +53,11 @@ and after, against plain `KKE_BENCHMARK`; two harness runs give the same frames 
 
 A test mode that trades a time budget for a fixed amount of work must size that work to the
 scene and keep it where play keeps it; otherwise the "repeatable" numbers measure the test mode.
+
+## Soucouyant result (2026-11-14)
+
+Merged at 1c6f4808: the probe step went from 18.7 ms to 0.04 ms, and
+walk_demo under the harness from 46.8 to 307.8 fps, with byte-identical
+frames. The harness is still about 20% slower than play (record 2.68 vs
+2.12 ms, simulate 0.16 vs 0.06 ms; shadows and the fixed step are the
+suspects): task 159b.

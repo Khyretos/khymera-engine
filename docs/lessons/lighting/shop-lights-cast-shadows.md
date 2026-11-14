@@ -3,7 +3,7 @@ id: lighting/shop-lights-cast-shadows
 title: Lit shops should cast shadows; some shop lights are wrong
 area: lighting
 kind: fix
-status: open
+status: merged
 date: 2026-11-14
 tasks: [133i]
 tags: [point light shadows, shops, night, stress test, town]
@@ -20,3 +20,11 @@ related: [lighting/count-lights-per-pixel, world/citizens-never-overlap]
 
 Idea from 133e: clip flat and shop lights to their room boxes so they stop leaking through walls onto the
 facades. Today only the nearest street lamps get point shadows (key slots 15 down).
+
+## Soucouyant result (2026-11-14)
+
+Merged at 77d06c67: the shop lights cast shadows and room lights stay inside
+their rooms, for +0.23 ms of GPU. The floor shadows inside the shops are
+very black and hard; how soft they should be is a question for Kees (the
+lamp look). The night street was already over budget before this (p95
+19.4 ms, GPU 13.8 ms): task 148c.
