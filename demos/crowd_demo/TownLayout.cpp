@@ -1,5 +1,6 @@
 #include "TownLayout.h"
 
+#include "FloorPlan.h"
 #include "Interiors.h"
 #include "TownGrammar.h"
 
@@ -111,6 +112,39 @@ struct Builder {
         }
         place->interior = !inside.spots.empty();
         place->room = room;
+    }
+    // A unit's floor plans (planUnit) into the town: the walls between its rooms, with their doorways,
+    // on each storey, and each room's furniture (upper storeys only when the flats are furnished).
+    // `firstRoom`: the unit's ground floor in out.rooms, its storeys after it.
+    void placePlans(const KitPlan& plan, int unit, int firstRoom, const std::vector<StoreyPlan>& plans, uint32_t look, bool upper) {
+        for (size_t s = 0; s < plans.size(); ++s) {
+            const StoreyPlan& sp = plans[s];
+            const int room = firstRoom + static_cast<int>(s);
+            if (sp.rooms.empty() || room >= static_cast<int>(out.rooms.size())) continue;
+            const float y = static_cast<float>(s) * kKitStorey;
+            for (const PlanWall& w : sp.walls) {
+                KitPiece p;
+                p.role = w.door ? KitRole::InnerDoor : KitRole::InnerWall;
+                const glm::vec2 pivot = kitWallPivot(w.cell, w.dir);
+                p.pos = kitToWorld(plan, { pivot.x, y, pivot.y });
+                p.yaw = plan.yaw + kitFacing(glm::vec2(w.dir));
+                p.unit = unit;
+                p.storey = static_cast<int>(s);
+                p.variant = static_cast<uint8_t>(look % 3);
+                out.kit.push_back(p);
+            }
+            if (s > 0 && !upper) continue;
+            const KitRoom& kr = out.rooms[static_cast<size_t>(room)];
+            for (size_t r = 0; r < sp.rooms.size(); ++r)
+                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), look + static_cast<uint32_t>(s) * 13u)) {
+                    glm::vec3 at = kitToWorld(plan, { f.at.x, 0.0f, f.at.y });
+                    at.y = kr.mid.y + f.lift;
+                    // Only in the storey's lit room (a core's hall beside a shop is not the shop's).
+                    if (!insideRoom(kr, at, 0.15f)) continue;
+                    const int k = add(f.model, at, plan.yaw + kitFacing(f.facing));
+                    out.pieces[static_cast<size_t>(k)].room = room;
+                }
+        }
     }
     TownPlace& place(kke::LifePlaceKind kind, glm::vec3 door, int block) {
         TownPlace p;
@@ -294,6 +328,10 @@ TownLayout buildTown(const TownOptions& o) {
                 const int floors = b.rng.range(1, 4);
                 const float density = blockDensity(glm::vec2(static_cast<float>(bx), static_cast<float>(bz)), densityCentre, densityRadius);
                 std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors);
+                if (o.plans && o.varied) { // stair cores (task 156c), from their own generator
+                    kke::Rng cores(o.seed * 6364136223846793005ull + static_cast<uint64_t>(bz * blocks + bx) * 1442695040888963407ull + 1u);
+                    addStairCores(lots, cores);
+                }
                 // What each shop sells: its own generator, so the town's buildings stay as they were.
                 kke::Rng trade(o.seed * 7919u + static_cast<uint64_t>(bz * blocks + bx));
                 KitPlan plan;
@@ -360,6 +398,22 @@ TownLayout buildTown(const TownOptions& o) {
                         }
                     const int shopRoom = roomAt;
                     roomAt += ku.storeys;
+                    // Its floor plans (task 156c); a core takes its column off the shop's room.
+                    std::vector<StoreyPlan> plans;
+                    if (o.plans) {
+                        kke::Rng planRng(o.seed * 104729u + static_cast<uint64_t>(firstUnit + static_cast<int>(u)) * 7919u + 3u);
+                        plans = planUnit(plan, u, &lots[u], planRng);
+                        if (lots[u].coreLo.x >= 0) {
+                            glm::ivec2 c0 = ku.cell, c1 = ku.cell + ku.size;
+                            const bool alongX = (lots[u].streetSides & (kSideMinusZ | kSidePlusZ)) != 0;
+                            if (alongX && lots[u].coreLo.x == c0.x) ++c0.x;
+                            else if (alongX) --c1.x;
+                            else if (lots[u].coreLo.y == c0.y) ++c0.y;
+                            else --c1.y;
+                            KitRoom& shop = b.out.rooms[static_cast<size_t>(shopRoom)];
+                            shop = kitRoomOver(plan, c0, c1, 0, shop.unit, shop.front);
+                        }
+                    }
                     const uint32_t placeIndex = static_cast<uint32_t>(b.out.places.size());
                     {
                         TownPlace& sold = b.place(units[u].sells, door, bz * blocks + bx);
@@ -381,7 +435,8 @@ TownLayout buildTown(const TownOptions& o) {
                         const KitRoom& kr = b.out.rooms[static_cast<size_t>(room)];
                         const float area = 4.0f * (kr.half.x + kKitWallHalf) * (kr.half.y + kKitWallHalf);
                         home.homes += std::max(1, static_cast<int>(std::lround(area * 3.0f / 25.0f)));
-                        if (b.furnishFlats) b.furnish(nullptr, flatInterior(b.rng.below(1000)), room);
+                        const uint32_t look = b.furnishFlats ? b.rng.below(1000) : 0u; // drawn as before, so the town stays the same
+                        if (b.furnishFlats && !o.plans) b.furnish(nullptr, flatInterior(look), room);
                         if (!b.lampRoom()) continue;
                         TownLamp flat;
                         flat.kind = TownLamp::Kind::Flat;
@@ -390,6 +445,18 @@ TownLayout buildTown(const TownOptions& o) {
                         flat.on = b.rng.range(16.5f, 19.5f);
                         flat.off = std::fmod(b.rng.range(21.5f, 25.5f), 24.0f);
                         b.out.lamps.push_back(flat);
+                    }
+                    if (!plans.empty()) {
+                        b.placePlans(plan, firstUnit + static_cast<int>(u), shopRoom, plans, static_cast<uint32_t>(ku.look) * 31u + static_cast<uint32_t>(u), b.furnishFlats);
+                        // The flats' own street door, when they have a core: their household comes and goes by it.
+                        for (const KitPiece& kp : built.pieces)
+                            if (kp.unit == firstUnit + static_cast<int>(u) && kp.role == KitRole::WallDoor && kp.storey == 0) {
+                                const float a = glm::radians(kp.yaw);
+                                const glm::vec3 wallMid = kp.pos + glm::vec3(std::cos(a), 0.0f, -std::sin(a)) * (kKitModule * 0.5f);
+                                home.door = wallMid + glm::vec3(std::sin(a), 0.0f, std::cos(a)) * (T - kRingInset);
+                                home.door.y = kPavementTop;
+                                break;
+                            }
                     }
                 }
                 // The courtyard: a tree in its middle (the lots leave at least 2 x 2 cells there), out of the
@@ -406,7 +473,8 @@ TownLayout buildTown(const TownOptions& o) {
                 // (TownKit.h) like the shops: every room whole, a pitched roof over the top floor.
                 const glm::vec3 origin = at(bx, bz, 0.0f, 0.0f);
                 for (const HouseLot& h : suburbBlockLots(b.rng)) {
-                    const KitPlan plan = housePlan(h, origin);
+                    KitPlan plan = housePlan(h, origin);
+                    if (!o.plans) plan.units[0].stairCell = glm::ivec2(-1); // task 156b's houses: no stair
                     const int unit = b.nextUnit++;
                     const KitBuilt built = buildKit(plan, unit);
                     const int firstRoom = static_cast<int>(b.out.rooms.size());
@@ -481,10 +549,14 @@ TownLayout buildTown(const TownOptions& o) {
                     home.homes = 1;
                     // Inside: the ground floor's living room (a cottage's for a 7.5 m front, a flat's for 5 m),
                     // a flat's room upstairs; each lit in the evening.
+                    if (o.plans) {
+                        kke::Rng planRng(o.seed * 104729u + static_cast<uint64_t>(unit) * 7919u + 3u);
+                        b.placePlans(plan, unit, firstRoom, planUnit(plan, 0, nullptr, planRng), h.look, b.furnishFlats);
+                    }
                     for (int f = 0; f < h.storeys; ++f) {
                         const int room = firstRoom + f;
                         const Interior inside = f == 0 && h.size.x + h.size.y >= 5 ? cottageInterior() : flatInterior(h.look + static_cast<uint32_t>(f) * 7u);
-                        if (b.furnishFlats || f == 0) b.furnish(nullptr, inside, room);
+                        if (!o.plans && (b.furnishFlats || f == 0)) b.furnish(nullptr, inside, room);
                         if (!b.lampRoom()) continue;
                         TownLamp lamp;
                         lamp.kind = TownLamp::Kind::Flat;

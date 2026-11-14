@@ -54,6 +54,10 @@ const std::array<KitSource, static_cast<size_t>(KitRole::Count)>& kitSources() {
         { "", "", 2 }, // a garden's lawn and its path: plain slabs
         { "SM_Env_Fence_White_Straight_01", "/FBX/", 2, "POLYGON_Town", "SM_Env_Fence_Wood_Straight_01" },
         { "SM_Env_Hedge_01", "/FBX/", 3, "POLYGON_Town" },
+        // Task 156c: POLYGON Town's house kit, the walls between rooms (three plasters) and the one with a doorway.
+        { "SM_Bld_House_InteriorWall_01", "/FBX/", 3, "POLYGON_Town" },
+        { "SM_Bld_House_InteriorWall_Door_01", "/FBX/", 1, "POLYGON_Town" },
+        { "", "", 4 }, // a stair flight: made to the storey (kitStair)
     } };
     return s;
 }
@@ -188,6 +192,19 @@ kke::ModelModule::ModelId CrowdDemoModule::kitBox(KitRole role, uint8_t variant)
             addBox(a, { x - 0.035f, 0.0f, -0.02f }, { x + 0.035f, 0.95f, 0.02f });
         }
         break;
+    case KitRole::InnerWall: // a thin plastered wall, under the ceiling
+        d.materials[0].baseColor = kPlaster;
+        addBox(a, { 0, 0, -0.05f }, { M, kKitStorey - 0.05f, 0.05f });
+        break;
+    case KitRole::InnerDoor: // and with a doorway in its middle, a frame round it
+        d.materials[0].baseColor = kPlaster;
+        addBox(a, { 0, 0, -0.05f }, { 0.8f, kKitStorey - 0.05f, 0.05f });
+        addBox(a, { 1.7f, 0, -0.05f }, { M, kKitStorey - 0.05f, 0.05f });
+        addBox(a, { 0.8f, 2.2f, -0.05f }, { 1.7f, kKitStorey - 0.05f, 0.05f });
+        addBox(b, { 0.76f, 0.0f, -0.06f }, { 0.8f, 2.2f, 0.06f });
+        addBox(b, { 1.7f, 0.0f, -0.06f }, { 1.74f, 2.2f, 0.06f });
+        addBox(b, { 0.76f, 2.2f, -0.06f }, { 1.74f, 2.24f, 0.06f });
+        break;
     case KitRole::Hedge:
         d.materials[0].baseColor = glm::vec3(0.18f, 0.34f, 0.14f);
         d.materials[0].roughness = 1.0f;
@@ -270,14 +287,17 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
     const kke::ModelData* d = id ? m_models->model(id) : nullptr;
     if (d && !d->meshes.empty()) {
         const glm::vec3 lo = d->boundsMin, hi = d->boundsMax, size = hi - lo;
-        if ((role == KitRole::Fence || role == KitRole::Hedge) && size.x > 0.2f && size.z > 0.0f) {
+        if ((role == KitRole::Fence || role == KitRole::Hedge || role == KitRole::InnerWall || role == KitRole::InnerDoor) && size.x > 0.2f && size.z > 0.0f) {
             // A garden's run (POLYGON Town): its long side along +x from the pivot, stretched to one module,
             // its thickness's middle on the line, its foot on the ground. Turned first if it runs along z.
             const bool alongZ = size.z > size.x;
             const glm::mat4 turn = alongZ ? glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::vec3(0, 1, 0)) : glm::mat4(1.0f);
             const glm::vec3 tlo = alongZ ? glm::vec3(lo.z, lo.y, -hi.x) : lo, thi = alongZ ? glm::vec3(hi.z, hi.y, -lo.x) : hi;
             const float run = thi.x - tlo.x;
-            fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / std::max(run, 0.01f), 1.0f, 1.0f)) *
+            // An inside wall (task 156c) also stands floor to just under the ceiling, whatever its file's height.
+            const bool inner = role == KitRole::InnerWall || role == KitRole::InnerDoor;
+            const float tall = inner && thi.y - tlo.y > 0.5f ? (kKitStorey - 0.06f) / (thi.y - tlo.y) : 1.0f;
+            fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / std::max(run, 0.01f), tall, 1.0f)) *
                   glm::translate(glm::mat4(1.0f), glm::vec3(-tlo.x, -tlo.y, -(tlo.z + thi.z) * 0.5f)) * turn;
         } else if (isWall(role) && size.x > 2.0f && size.x < 3.0f) {
             // Along +x from the pivot, exactly a module; its thickness's middle on the wall line.
@@ -393,6 +413,64 @@ kke::ModelModule::ModelId CrowdDemoModule::kitGable(KitRole role, glm::vec3 size
     return id;
 }
 
+// A stair flight in its kit cell (KitRole::Stair, task 156c), in the plan's frame from the cell's corner:
+// the flight climbs one half of the cell from the side it opens to (`open`: +z, +x, -z, -x) to the far
+// side, a storey up, and lands on a slab over the other half, from which the floor above is reached
+// through the same side. Each step is a slab, not a solid block, so the flight over it keeps its
+// headroom (the flights of a stairwell are a storey apart all along).
+kke::ModelModule::ModelId CrowdDemoModule::kitStair(uint8_t open) {
+    const std::string key = std::string("crowd_kit_stair_") + std::to_string(open % 4);
+    if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
+    kke::ModelData d;
+    d.materials.resize(1);
+    d.meshes.resize(1);
+    d.meshes[0].material = 0;
+    d.materials[0].baseColor = kWood;
+    d.materials[0].roughness = 0.8f;
+    const float M = kKitModule, H = kKitStorey, inset = kKitWallHalf + 0.02f;
+    constexpr int kSteps = 12;
+    // Built for opening to +z (climbing toward -z on the x < M/2 half), then turned about the cell's middle.
+    std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
+    const float rise = H / static_cast<float>(kSteps), run = (M - inset) / static_cast<float>(kSteps);
+    for (int k = 0; k < kSteps; ++k) {
+        const float z1 = M - static_cast<float>(k) * run, z0 = z1 - run - 0.02f;
+        const float top = static_cast<float>(k + 1) * rise;
+        boxes.push_back({ { inset, std::max(0.0f, top - 0.28f), z0 }, { 0.5f * M - 0.01f, top, z1 } });
+    }
+    boxes.push_back({ { 0.5f * M - 0.01f, H - 0.16f, inset }, { M - inset, H, M } }); // the landing slab
+    // Its rail along the drop to the flight below, on the landing's side: from past the flight's top (where
+    // one steps across) to short of the open side (where one steps on to the next flight).
+    boxes.push_back({ { 0.5f * M, H, inset + 0.9f }, { 0.5f * M + 0.05f, H + 0.95f, M - 0.3f } });
+    const float turn = static_cast<float>(open % 4) * 90.0f; // +z, +x, -z, -x: as kitFacing turns +z
+    const float a = glm::radians(turn), c = std::cos(a), sn = std::sin(a);
+    auto turned = [&](glm::vec3 p) {
+        const glm::vec2 q(p.x - 0.5f * M, p.z - 0.5f * M);
+        return glm::vec3(q.x * c + q.y * sn + 0.5f * M, p.y, -q.x * sn + q.y * c + 0.5f * M);
+    };
+    kke::ModelMesh& m = d.meshes[0];
+    for (const auto& [lo, hi] : boxes) {
+        kke::ModelMesh box;
+        addBox(box, lo, hi);
+        const uint32_t base = static_cast<uint32_t>(m.vertices.size());
+        for (kke::ModelVertex v : box.vertices) {
+            v.position = turned(v.position);
+            const glm::vec3 n = v.normal;
+            v.normal = glm::vec3(n.x * c + n.z * sn, n.y, -n.x * sn + n.z * c);
+            m.vertices.push_back(v);
+        }
+        for (uint32_t i : box.indices) m.indices.push_back(base + i);
+    }
+    d.boundsMin = glm::vec3(1e9f);
+    d.boundsMax = glm::vec3(-1e9f);
+    for (const kke::ModelVertex& v : m.vertices) {
+        d.boundsMin = glm::min(d.boundsMin, v.position);
+        d.boundsMax = glm::max(d.boundsMax, v.position);
+    }
+    const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
+    m_modelIds[key] = id;
+    return id;
+}
+
 void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
     for (const KitPiece& p : pieces) {
         const bool gable = p.role == KitRole::GableRoof || p.role == KitRole::GableEnd;
@@ -401,18 +479,20 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
         static constexpr std::array<uint8_t, 6> kOfficeSet{ { 0, 1, 2, 1, 0, 1 } };
         const bool plainWall = p.role == KitRole::Wall || p.role == KitRole::WallWindow || p.role == KitRole::WallWindowWide || p.role == KitRole::WallDoor;
         const uint8_t office = m_officeWalls && plainWall ? kOfficeSet[p.style % kOfficeSet.size()] : 0;
-        const kke::ModelModule::ModelId id = gable ? kitGable(p.role, p.size, p.variant) : kitModel(p.role, p.variant, office);
+        const kke::ModelModule::ModelId id = gable ? kitGable(p.role, p.size, p.variant) : p.role == KitRole::Stair ? kitStair(p.variant) : kitModel(p.role, p.variant, office);
         if (!id) continue;
         const int key = (static_cast<int>(office) * 32 + static_cast<int>(p.role)) * 16 + p.variant;
         glm::mat4 t = glm::translate(glm::mat4(1.0f), p.pos);
         t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
         if (p.role == KitRole::Lawn) t = glm::scale(t, glm::max(p.size, glm::vec3(0.001f)));
-        else if (!gable) t = t * m_kitFix[key];
+        else if (!gable && p.role != KitRole::Stair) t = t * m_kitFix[key];
         m_instances.push_back(m_models->spawn(id, t));
         if (tintedByStyle(p.role) && p.style != 0 && !(office == 2)) m_models->setTint(m_instances.back(), kStyleTints[p.style % kStyleTints.size()]);
         ++m_kitPieces;
-        // Walls off: everything but the ground floors and the gardens, so the rooms show from above.
-        const bool ground = p.role == KitRole::Floor || p.role == KitRole::Lawn || p.role == KitRole::Fence || p.role == KitRole::Hedge;
+        // Walls off: everything but the ground floors and the gardens, so the rooms show from above; the
+        // ground floor's inside walls and stairs stay, so its floor plan shows (task 156c).
+        const bool ground = p.role == KitRole::Floor || p.role == KitRole::Lawn || p.role == KitRole::Fence || p.role == KitRole::Hedge ||
+                            p.role == KitRole::InnerWall || p.role == KitRole::InnerDoor || p.role == KitRole::Stair;
         if (p.storey > 0 || !ground) m_wallsHide.push_back(m_instances.back());
     }
 }

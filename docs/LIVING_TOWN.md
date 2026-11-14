@@ -204,6 +204,41 @@ The town has fewer, larger shops than before (about a hundred instead of
 216) and so fewer room lights at night: 603 lights in the town instead of
 920.
 
+## Floor plans (task 156c)
+
+Each house and flat is split into rooms (demos/crowd_demo/FloorPlan.h), on
+the kit's 2.5 m grid so every inside wall stands on a cell edge and is a real
+piece: POLYGON Town's `SM_Bld_House_InteriorWall_01..03` and
+`SM_Bld_House_InteriorWall_Door_01` (plain stand-ins without the pack).
+
+- **Houses**: one storey holds a hall, the living room, kitchen, a bedroom
+  and the bathroom; two storeys have the hall, living room and kitchen
+  downstairs, the bedrooms and bathroom upstairs, and a stair right behind
+  the front door.
+- **Flats**: over a side shop 3 or more cells along its street, a stair core
+  at one end of the frontage: its own street door into a hall, the stair at
+  the back, a landing on every floor with the flat's door off it. The shop
+  keeps the rest of the ground floor. Over corners and narrow shops, a flat
+  over the whole floor as before, now split into rooms.
+- **How rooms are made**: the stair, hall or landing first; then each room of
+  the storey's program grows from a seed cell (Lopes et al. 2010), living
+  rooms towards the street, kitchens and bathrooms to the back, as
+  rectangles first, then L shapes. The doors are a tree from the entrance
+  (Merrell et al. 2010's rules: the hall, landing and living room give out
+  the doors, a bathroom never opens off the kitchen).
+- **Stairs**: one cell a storey. Each flight climbs half the cell away from
+  the room it opens to and lands on the other half; the flights are a storey
+  apart all along, so they never cut each other's headroom.
+- **Furniture**: per room kind (bed, bedside table, wardrobe; couch,
+  bookshelf, lamp; sink, oven, counters, fridge; bath, toilet, basin), each
+  against a wall facing in, clear of every doorway and of each other; tall
+  pieces only against blank walls, never in front of a window.
+
+`KKE_TOWN_PLANS=0` gives task 156b's one room a storey, with the same
+buildings. `KKE_CROWD_VIEW=plans` looks down on each house and stair core
+in turn, five seconds each, with the walls off. tests/test_floor_plan.cpp
+checks 600 houses and over 1000 flats.
+
 ## Lights at night
 
 The town lights itself with the engine's many lights (kke/ClusteredLights.h,
