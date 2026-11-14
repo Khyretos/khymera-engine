@@ -2213,7 +2213,11 @@ void Application::run() {
             }
 
             ReflectionRays frameRays; // the frame's ray scene, once (buildRayScene), for refraction and reflections
-            m_renderer->beginRenderPass(refractOn);
+            // Contact shadows march the solid scene's depth, taken before the
+            // see-through draws: clear water writes its depth too, and its
+            // ragged edge on a wall cast dark speckles there (task 147).
+            const bool contactNow = contactOn && drawScene;
+            m_renderer->beginRenderPass(refractOn || contactNow);
             renderCtx.cmd = cmd;
             renderCtx.list = &m_commandList;
             renderCtx.frameIndex = m_renderer->currentFrameIndex();
@@ -2233,14 +2237,20 @@ void Application::run() {
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 }
-                if (refractOn) {
+                if (refractOn || contactNow) {
                     // What's drawn so far, readable by the see-through surfaces drawn next.
                     m_renderer->pauseScenePass();
-                    {
+                    if (refractOn) {
                         const Renderer::GpuZone z(*m_renderer, gpuZoneId("refraction copy"));
                         m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
                     }
-                    if (m_recordRays && hardwareRays) {
+                    if (contactNow) {
+                        // One view only (contactOn): d is the frame's camera.
+                        const Renderer::GpuZone z(*m_renderer, gpuZoneId("contact shadows"));
+                        m_contactShadowPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.view, d.proj,
+                                                    -contactSun.direction, m_contactShadowSettings);
+                    }
+                    if (refractOn && m_recordRays && hardwareRays) {
                         // Rays for refraction: the ray scene from the opaque draws, built now (outside the pass).
                         buildRayScene(cmd, d.view, skyEnv, frameRays);
                         if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
@@ -2286,14 +2296,7 @@ void Application::run() {
             } else if (m_shadowRayPass) {
                 m_shadowRayPass->invalidate();
             }
-            if (contactOn && drawScene) {
-                m_renderer->endScenePass();
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("contact shadows"));
-                m_contactShadowPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, -contactSun.direction,
-                                            m_contactShadowSettings);
-            } else if (m_contactShadowPass) {
-                m_contactShadowPass->invalidate();
-            }
+            if (!contactNow && m_contactShadowPass) m_contactShadowPass->invalidate(); // marched above, before the see-through draws
             // The overlay covers the whole window with the first camera.
             renderCtx.view = view;
             renderCtx.proj = proj;
