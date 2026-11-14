@@ -3268,7 +3268,7 @@
    "title": "Lit shops should cast shadows; some shop lights are wrong",
    "area": "lighting",
    "kind": "fix",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "133i"
@@ -3291,7 +3291,7 @@
     "world/citizens-never-overlap"
    ],
    "path": "lighting/shop-lights-cast-shadows.md",
-   "words": 38
+   "words": 103
   },
   {
    "id": "network/replays-tape-the-wire",
@@ -4650,7 +4650,7 @@
    "title": "Test-harness shortcuts must cost what play costs",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "159"
@@ -4685,7 +4685,7 @@
    ],
    "proof": [],
    "path": "testing/harness-work-matches-play.md",
-   "words": 268
+   "words": 327
   },
   {
    "id": "testing/measure-before-guessing",
@@ -5021,7 +5021,7 @@
    "title": "Two people never stand inside each other",
    "area": "world",
    "kind": "fix",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "133i"
@@ -5044,7 +5044,7 @@
     "world/interiors-inside-their-rooms"
    ],
    "path": "world/citizens-never-overlap.md",
-   "words": 29
+   "words": 46
   },
   {
    "id": "world/city-feels-lived-in",

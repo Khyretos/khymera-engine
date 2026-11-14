@@ -3,7 +3,7 @@ id: world/citizens-never-overlap
 title: Two people never stand inside each other
 area: world
 kind: fix
-status: open
+status: merged
 date: 2026-11-14
 tasks: [133i]
 tags: [crowds, clerks, spacing, clipping, town]
@@ -20,3 +20,7 @@ related: [feel/no-clipping, world/interiors-inside-their-rooms]
 
 Give each placed spot a radius, reject or shift spots that overlap another's radius, and add a test over
 the whole town (like `TownKit.ShopAndFlatInteriorsFitTheirRooms` does for rooms).
+
+## Soucouyant result (2026-11-14)
+
+Merged at 77d06c67: the shop clerks stand apart, each with its own shadow.
