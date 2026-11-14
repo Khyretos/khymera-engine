@@ -46,7 +46,7 @@ public:
     void shutdown() override;
 
     enum class Scene : uint8_t { Town, Plane };
-    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans };
 
 private:
     void findAssets();
@@ -181,6 +181,8 @@ private:
     };
     std::vector<CottageRoom> m_cottageRooms;
     bool m_wallsOff = false; // KKE_CROWD_WALLS=0
+    bool planSpotsReady();
+    std::vector<glm::vec3> m_planSpots; // task 156c, KKE_CROWD_VIEW=plans: the buildings with a stair, from above
     void applyWalls();
 
     // The modular buildings (TownKit.h, CrowdDemoTown.cpp): each kit role's model (POLYGON Shops'
@@ -194,6 +196,7 @@ private:
     kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
     // A house's pitched roof or its gable ends (task 156b), made to its size (no stretched normals).
     kke::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
+    kke::ModelModule::ModelId kitStair(uint8_t open); // task 156c: a flight in its cell, made to the kit's storey
     void spawnKit(const std::vector<KitPiece>& pieces);
     std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)

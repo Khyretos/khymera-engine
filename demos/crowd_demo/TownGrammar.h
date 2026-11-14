@@ -40,6 +40,10 @@ struct ShopLot {
     KitUnit unit;
     uint8_t streetSides = 0; // kSide* bits
     bool corner = false;
+    // Task 156c: the flats' stair core (addStairCores), the column of cells [coreLo, coreHi) at one end
+    // of the frontage, from the street to the back: a hall with its own street door and the stair behind
+    // it on the ground, a landing over it. coreLo.x < 0: none (the flats over a corner or a narrow shop).
+    glm::ivec2 coreLo{ -1 }, coreHi{ -1 };
 };
 
 // How built-up a block is, 0 (the town's edge) to 1 (its middle), from its distance to `centre` (in
@@ -53,6 +57,11 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
 
 // A suburb house: its lot's quarter of the block (block-local cells), the way it faces (one of the
 // four axes, block-local), and the house's own rectangle inside the lot.
+// Task 156c: a stair core for the flats over each side lot 3 or more cells along its street and two or
+// more storeys high (its own generator: the town's lots stay as they were). The shop keeps the rest of
+// the ground floor and its door moves off the core's cell.
+void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng);
+
 struct HouseLot {
     glm::ivec2 lotCell{ 0 }, lotSize{ 4 };
     glm::ivec2 face{ 0, -1 };   // its street
@@ -69,5 +78,13 @@ std::vector<HouseLot> suburbBlockLots(kke::Rng& rng);
 // The kit plan of one house: its own grid, turned so its front (the plan's +z) faces `lot.face`, at
 // `blockOrigin` (the block's corner, world). Its one unit is lot's house.
 KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin);
+
+// Task 156c (FloorPlan.h): each storey's floor plan for unit `u` of `plan` (empty for a storey with
+// none). A house (`lot` null): the hall, living room and kitchen under the bedrooms and bathroom, the
+// stair behind the front door; on one storey, all of them. A shop's lot: a flat on each floor over
+// the shop; with a stair core (ShopLot::coreLo), the hall and stair beside the shop and a landing on
+// each floor, the flat's door off it.
+struct StoreyPlan;
+std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* lot, kke::Rng& rng);
 
 } // namespace kke_crowd

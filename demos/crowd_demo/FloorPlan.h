@@ -1,0 +1,118 @@
+#pragma once
+
+// Floor plans for the town's houses and flats (task 156c, docs/LIVING_TOWN.md "Floor plans";
+// research note research/procedural-buildings-156a.md). Pure data from one seed, no GPU.
+//
+// A storey of a building is a grid of the kit's 2.5 m cells (TownKit.h). Its rooms are grown on that
+// grid, so every inside wall stands on a cell edge and is a real kit piece, and the furniture is set
+// against those walls. Learned from, and written anew (no code copied):
+// - Lopes, Tutenel, Smelik, de Kraker and Bidarra 2010, "A Constrained Growth Method for Procedural
+//   Floor Plan Generation": a seed cell per room, rooms grown as rectangles first, then into any free
+//   cell next to them, until the footprint is full.
+// - Merrell, Schkufza and Koltun 2010, "Computer-Generated Residential Building Layouts": the room
+//   program and which rooms open to which (the public rooms, hall and living room, by the door; the
+//   private ones off them; the bathroom off the hall, landing or a bedroom, never the kitchen).
+// - Merrell, Schkufza, Li, Agrawala and Koltun 2011, "Interactive Furniture Layout Using Interior
+//   Design Guidelines" and Yu et al. 2011, "Make It Home": furniture against a wall facing into the
+//   room, clear of doorways and of each other (a first, rule-based pass; 156d refines it).
+
+#include "kke/Random.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace kke_crowd {
+
+enum class RoomKind : uint8_t { Hall, Living, Kitchen, Bedroom, Bath, Landing, Stair, Shop };
+const char* roomKindName(RoomKind kind);
+
+// A room of a storey: its cells (the plan's grid) and which flat it belongs to (-1: the house's own,
+// the stair core's or the shop's).
+struct PlanRoom {
+    RoomKind kind = RoomKind::Living;
+    std::vector<glm::ivec2> cells;
+    int flat = -1;
+};
+
+// An edge between cell `cell` and cell `cell + dir` (dir one of the four axes) with an inside wall on it,
+// a doorway in it or not.
+struct PlanWall {
+    glm::ivec2 cell{ 0 };
+    glm::ivec2 dir{ 1, 0 };
+    bool door = false;
+};
+
+// One storey's plan.
+struct StoreyPlan {
+    std::vector<PlanRoom> rooms;
+    std::vector<PlanWall> walls;
+    int entrance = -1; // the room the storey is entered by (its street door's, or the stair's)
+    std::vector<glm::ivec2> blankBeyond; // as the brief's
+    std::vector<PlanWall> outerDoors;
+    // The room cell (i, j) is in, -1 when the storey hasn't it.
+    int roomAt(glm::ivec2 cell) const;
+};
+
+// What a storey must hold. `cells`: the storey's cells. `fixed`: rooms placed before growing (the stair,
+// the core's hall or landing). `entryCell`: the cell people come in by (its room is the entrance);
+// `entryFrom`: the fixed room that cell is entered from (-1: the street). `front`: the street side
+// (grid direction), where living rooms like to be. `forcedDoors`: doorways that must be there (a
+// stair's top step onto a landing).
+struct StoreyBrief {
+    std::vector<glm::ivec2> cells;
+    std::vector<PlanRoom> fixed;
+    glm::ivec2 entryCell{ -1 };
+    int entryFrom = -1;
+    glm::ivec2 front{ 0, 1 };
+    std::vector<PlanWall> forcedDoors;
+    int flat = -1; // the grown rooms' flat
+    // For the furniture: cells past whose edge the wall is blank (another unit's: a party wall), so tall
+    // pieces may stand against it (the outside walls have windows), and the doors in the outside walls.
+    std::vector<glm::ivec2> blankBeyond;
+    std::vector<PlanWall> outerDoors;
+};
+
+// The rooms a storey of `cells` free cells is given (Merrell et al.'s program, cut to the kit's
+// 6.25 m² cells): a house's ground floor (hall, living room, kitchen; and a bedroom and bathroom when
+// it has no upper floor), a house's upper floor (bedrooms and a bathroom), or a flat.
+enum class Program : uint8_t { HouseGround, HouseOnly, HouseUpper, Flat };
+struct RoomWant {
+    RoomKind kind;
+    int target; // cells
+};
+std::vector<RoomWant> roomProgram(Program program, int cells);
+
+// Grows the program's rooms over the brief's free cells (Lopes et al.'s constrained growth), then
+// puts the inside walls on every edge between two rooms and a doorway on one edge of each pair that
+// joins the rooms into one tree from the entrance (public rooms first). Every cell ends in a room and
+// every room can be reached.
+StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng);
+
+// A piece of furniture placed in a plan room (the plan's frame, metres, cell (0, 0)'s corner at the
+// origin, y up): its model, footprint middle and the direction its front faces (into the room), and
+// its nominal footprint (width along the wall, depth into the room).
+struct PlanFurniture {
+    std::string model;
+    glm::vec2 at{ 0.0f };
+    glm::vec2 facing{ 0.0f, 1.0f };
+    glm::vec2 size{ 0.0f }; // width, depth
+    float lift = 0.0f;
+    int room = -1;          // its room in the StoreyPlan
+};
+
+// The room's furniture by its kind (a bed and a wardrobe in a bedroom, a couch and a TV in the living
+// room, the counters, oven and fridge in the kitchen, a bath, toilet and sink in the bathroom), each
+// against a wall, inside the room, 0.9 m clear of every doorway and of the other pieces.
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look);
+
+// A footprint (middle, width along `facing`'s side, depth along `facing`) is inside the plan room's
+// cells, `margin` metres in from its walls.
+bool footprintInRoom(const PlanRoom& room, glm::vec2 at, glm::vec2 facing, glm::vec2 size, float margin);
+
+// Every room can be reached from the entrance through the plan's doorways (the stair's included).
+bool planConnected(const StoreyPlan& plan);
+
+} // namespace kke_crowd

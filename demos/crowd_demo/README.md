@@ -156,8 +156,9 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
-| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets) (the plane starts with the drone) |
+| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets), plans (from above over each house and stair core, walls off; task 156c) (the plane starts with the drone) |
 | `KKE_TOWN_SEED=<n>`, `KKE_TOWN_VARIED=0`, `KKE_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
+| `KKE_TOWN_PLANS=0` | one furnished room a storey instead of the floor plans (task 156c: rooms, inside walls, doors, stairs, stair cores for the flats) |
 | `KKE_TOWN_OFFICE_WALLS=1`, `KKE_TOWN_OFFICE_FLIP=1` | some buildings in POLYGON Office's plaster and trim walls; flip if their outside shows inside |
 | `KKE_LIFE=0` | no life: people wander the pavements as before |
 | `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |

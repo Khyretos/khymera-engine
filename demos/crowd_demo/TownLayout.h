@@ -112,6 +112,10 @@ struct TownOptions {
     // with gardens along the south edge (KKE_TOWN_SUBURB=0: shops there, as before).
     bool varied = true;
     bool suburb = true;
+    // Task 156c (FloorPlan.h): the houses and flats split into rooms with inside walls, doorways, a
+    // stair and each room's furniture; flats over the wider shops reached by their own stair core
+    // (KKE_TOWN_PLANS=0: one furnished room a storey, as before).
+    bool plans = true;
 };
 
 TownLayout buildTown(const TownOptions& options);

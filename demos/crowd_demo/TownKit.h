@@ -53,6 +53,13 @@ enum class KitRole : uint8_t {
     Lawn,
     Fence,
     Hedge,
+    // Task 156c (FloorPlan.h): the walls between a storey's rooms, on the cell edges like the outside
+    // ones (pivot at the start, along +x, centred on the edge), plain or with a doorway; and a stair
+    // flight in a cell (pivot at the cell's corner, the plan's frame; variant: the direction it opens to,
+    // as the cell edge directions +z, +x, -z, -x).
+    InnerWall,
+    InnerDoor,
+    Stair,
     Count
 };
 const char* kitRoleName(KitRole role);
@@ -102,6 +109,14 @@ struct KitUnit {
     // `setbackSides` is left out, so the top floors step back from the street over a terrace.
     int setbackFrom = 0;
     uint8_t setbackSides = 0;
+    // Task 156c, a stair (FloorPlan.h): in cell `stairCell` (the plan's grid; x < 0: none) on every storey,
+    // opening to the cell next to it in direction `stairOpen`. Each storey's flight climbs one half of the
+    // cell away from that side and lands on the other half; the floors over it are left out.
+    glm::ivec2 stairCell{ -1 };
+    glm::ivec2 stairOpen{ 0, 1 };
+    // The flats' own street door into their stair hall (a shop's ground floor; x < 0: none): the street
+    // wall of this cell is a door, not the shop's glass.
+    glm::ivec2 entryCell{ -1 };
 };
 
 // The window an upper floor's outside wall gets in bay `bay` (counted along the wall's run) for a
@@ -130,6 +145,16 @@ struct KitBuilt {
     std::vector<KitPiece> pieces;
     std::vector<KitRoom> rooms;
 };
+
+// The pivot of a wall on the edge of cell `cell` facing `n` (the start of its run along the piece's +x).
+glm::vec2 kitWallPivot(glm::ivec2 cell, glm::ivec2 n);
+// Degrees a piece's +z turns to face `n` (the plan's frame).
+float kitFacing(glm::vec2 n);
+// The room over cells [c0, c1) of storey `storey`, inside its walls, facing `front` (as buildKit's).
+KitRoom kitRoomOver(const KitPlan& plan, glm::ivec2 c0, glm::ivec2 c1, int storey, int unit, glm::vec2 front);
+
+// The cells unit `k` has on storey `storey` (its rectangle less its setback's rows), row by row.
+std::vector<glm::ivec2> kitStoreyCells(const KitUnit& k, int storey);
 
 // Every piece of the plan's units, and their rooms.
 KitBuilt buildKit(const KitPlan& plan, int firstUnit = 0);

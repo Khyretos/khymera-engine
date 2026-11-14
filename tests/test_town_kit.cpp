@@ -141,7 +141,7 @@ TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
     for (const kke_crowd::TownPiece& p : t.pieces) {
         if (p.room < 0) continue;
         ++furniture;
-        EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(p.room)], p.pos, 0.3f)) << p.model << " at " << p.pos.x << ", " << p.pos.z;
+        EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(p.room)], p.pos, 0.2f)) << p.model << " at " << p.pos.x << ", " << p.pos.z;
     }
     EXPECT_GT(furniture, 1000);
     int shops = 0, inside = 0;
@@ -189,8 +189,13 @@ TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
         const int cells = static_cast<int>(std::lround(2.0f * (r.half.x + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule)) *
                           static_cast<int>(std::lround(2.0f * (r.half.y + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule));
         EXPECT_GE(cells, 4);
-        EXPECT_EQ(c[KitRole::Floor], cells);
-        EXPECT_EQ(c[KitRole::Ceiling], cells);
+        // Task 156c: a stair's cell has no floor over a flight (the storey under it has a Stair piece) and
+        // no ceiling under one (this storey has); every other cell has both. A shop's room leaves out its
+        // flats' stair core (the core's cells are the storey's too).
+        const int below = r.storey > 0 ? n[{ r.unit, r.storey - 1 }][KitRole::Stair] : 0, here = c[KitRole::Stair];
+        EXPECT_LE(here + below, 2);
+        EXPECT_EQ(c[KitRole::Floor] + below, c[KitRole::Ceiling] + here);
+        EXPECT_GE(c[KitRole::Floor] + below, cells);
         const bool house = perUnit[r.unit][KitRole::GableRoof] > 0;
         if (r.storey == 0) {
             if (house) {
@@ -199,7 +204,9 @@ TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
             } else {
                 EXPECT_EQ(c[KitRole::ShopGlassDoor], 1);
                 EXPECT_GE(c[KitRole::ShopGlass], 1);
-                groundCells += cells;
+                EXPECT_LE(c[KitRole::WallDoor], 1); // the flats' own door, by their stair
+                EXPECT_EQ(c[KitRole::WallDoor], c[KitRole::Stair]);
+                groundCells += c[KitRole::Floor];
             }
         } else {
             EXPECT_GE(c[KitRole::WallWindow] + c[KitRole::WallWindowWide], 2); // street and courtyard

@@ -31,6 +31,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <set>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
@@ -401,12 +403,15 @@ void CrowdDemoModule::buildTown() {
     // suburb, KKE_TOWN_SEED=<n> another town (the same n, the same town).
     if (const char* v = std::getenv("KKE_TOWN_VARIED"); v && *v) o.varied = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = std::atoi(v) != 0;
+    // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
+    if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // KKE_TOWN_OFFICE_WALLS=1: some buildings in POLYGON Office's plaster and trim walls (CrowdDemoTown.cpp);
     // KKE_TOWN_OFFICE_FLIP=1 if their outside shows inside.
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_officeWalls = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_officeFlip = std::atoi(v) != 0;
     m_layout = kke_crowd::buildTown(o);
+    m_planSpots.clear();
     m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
     // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
     if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
@@ -945,7 +950,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1021,7 +1026,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
@@ -1115,10 +1120,40 @@ void CrowdDemoModule::setView(View view) {
     // Space / A up and C / B down, Shift faster, right-drag or the right stick to look, middle-drag to
     // slide, the wheel to zoom.
     if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
+    // Floor plans (task 156c): the walls off, so each building's rooms show from above.
+    if (view == View::Plans && !m_wallsOff) {
+        m_wallsOff = true;
+        applyWalls();
+    }
     m_view = view;
     m_viewChoice = static_cast<int>(view);
     m_viewTime = 0.0f;
 }
+
+// The middles of the buildings with a stair (task 156c): a house (it has a gable roof), then a stair core, in turn.
+bool CrowdDemoModule::planSpotsReady() {
+    if (!m_planSpots.empty()) return true;
+    std::map<int, std::pair<glm::vec3, int>> floors;
+    std::set<int> stair, house;
+    for (const KitPiece& p : m_layout.kit) {
+        if (p.role == KitRole::Stair) stair.insert(p.unit);
+        if (p.role == KitRole::GableRoof) house.insert(p.unit);
+        if (p.role != KitRole::Floor || p.storey != 0) continue;
+        auto& f = floors[p.unit];
+        const float a = glm::radians(p.yaw); // the tile's middle: its corner plus half a module along its x and z
+        f.first += p.pos + glm::vec3(std::cos(a) + std::sin(a), 0.0f, -std::sin(a) + std::cos(a)) * (0.5f * kKitModule);
+        ++f.second;
+    }
+    std::vector<glm::vec3> houses, cores;
+    for (const auto& [unit, f] : floors)
+        if (stair.count(unit)) (house.count(unit) ? houses : cores).push_back(f.first / static_cast<float>(f.second));
+    for (size_t i = 0; i < std::max(houses.size(), cores.size()); ++i) {
+        if (i < houses.size()) m_planSpots.push_back(houses[i]);
+        if (i < cores.size()) m_planSpots.push_back(cores[i]);
+    }
+    return !m_planSpots.empty();
+}
+
 
 // The flights: over the town (round it, dipping between the rooftops and
 // the sky), down a street at eye height, or high over the plane. Free: the
@@ -1136,6 +1171,16 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
             const float a = t * 0.06f;
             camera.position = m_layout.plaza + glm::vec3(std::sin(a) * 17.0f, 7.0f, std::cos(a) * 17.0f);
             camera.target = m_layout.plaza + glm::vec3(0.0f, 0.5f, 0.0f);
+        } else if (m_view == View::Plans && planSpotsReady()) {
+            // From above, five seconds a building: a house, then the flats over a shop, in turn.
+            if (!m_wallsOff) { // KKE_CROWD_VIEW=plans starts here, not through setView
+                m_wallsOff = true;
+                applyWalls();
+            }
+            const glm::vec3 p = m_planSpots[static_cast<size_t>(t / 5.0f) % m_planSpots.size()];
+            camera.position = p + glm::vec3(0.0f, 15.0f, 6.5f);
+            camera.target = p;
+            return true;
         } else if ((m_view == View::Street && m_layout.streetPath.size() >= 2) || (m_view == View::Suburb && m_layout.suburbPath.size() >= 2)) {
             // Along the path at walking pace, looking ahead (KKE_CROWD_VIEW=suburb: the suburb's streets, task 156b).
             const std::vector<glm::vec3>& p = m_view == View::Suburb ? m_layout.suburbPath : m_layout.streetPath;
@@ -1798,7 +1843,7 @@ void CrowdDemoModule::buildPanel() {
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
     top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)",
-                                                 "Into the shops (town)", "The suburb (town)" },
+                                                 "Into the shops (town)", "The suburb (town)", "Floor plans (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });
