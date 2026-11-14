@@ -348,6 +348,23 @@ void UnityImportDemoModule::init(kke::Application& app) {
             at = comma + 1;
         }
     }
+    // KKE_UNITY_ALONE=1 (pictures): only the named animals come to the
+    // meadow, so the camera frames them, not a neighbour (task 137d).
+    if (const char* alone = std::getenv("KKE_UNITY_ALONE"); alone && std::atoi(alone) != 0 && !m_wantedAnimals.empty()) {
+        std::vector<AnimalSpec> kept;
+        for (const std::string& want : m_wantedAnimals) {
+            int bestRank = 0;
+            size_t best = 0;
+            for (size_t i = 0; i < m_specs.size(); ++i)
+                if (const int r = animalNameRank(m_specs[i].label, want); r > bestRank) {
+                    bestRank = r;
+                    best = i;
+                }
+            if (bestRank > 0) kept.push_back(m_specs[best]);
+        }
+        log->info("KKE_UNITY_ALONE: {} of {} animals", kept.size(), m_specs.size());
+        m_specs = std::move(kept);
+    }
     if (const char* e = std::getenv("KKE_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(std::atof(e)));
     loadAnimFile();
     showModel();
@@ -526,11 +543,13 @@ void UnityImportDemoModule::redress(Beast& b) {
     const kke::ModelData* base = m_models->model(b.model);
     if (!pack || !base) return;
     const std::string relative = relativeTo(*pack, spec.model);
-    const std::string key = spec.model.string() + (b.dress.custom() ? b.dress.key() : std::string());
+    const std::string key = spec.model.string() + (spec.clipBindsFrom.empty() ? "" : "#clip-binds") + (b.dress.custom() ? b.dress.key() : std::string());
     ModelId id = m_models->find(key);
     if (!id) {
         try {
             kke::ModelData data = kke::loadModel(spec.model.string(), packOptions(*pack, relative, b.dress));
+            if (!spec.clipBindsFrom.empty())
+                if (const kke::ModelData* c = m_models->model(loadPackModel(*pack, relativeTo(*pack, spec.clipBindsFrom)))) adoptClipBinds(data, *c);
             // The clips it has gathered (its clip files' too) come along.
             if (data.bones.size() == base->bones.size()) data.animations = base->animations;
             id = m_models->add(std::move(data), key);
@@ -1260,9 +1279,23 @@ void UnityImportDemoModule::loadNextAnimal() {
         d = id ? m_models->model(id) : nullptr;
         std::string why = "it doesn't load", note;
         if (d && c && !d->meshes.empty() && clipsFitMesh(*d, *c, &why, &note)) {
-            spec.clipsLikeUnity = true;
-            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does, clips from {}{}{}", spec.label, spec.model.filename().string(),
-                                               spec.clipFileModel.filename().string(), note.empty() ? "" : " (", note.empty() ? "" : note + ")");
+            // Unity's way, unless it tears and the clip file's own binds
+            // don't (task 137d round 3: the zebra's neck, the cat's spine).
+            const ClipBinding how = chooseClipBinding(*d, *c);
+            char measured[200];
+            std::snprintf(measured, sizeof measured, "stretch x%.2f Unity's way, x%.2f with the clip file's binds%s", static_cast<double>(how.unityStretch),
+                          static_cast<double>(how.clipBindStretch), how.sharesGeometry ? "" : " (its mesh sits elsewhere: not tried)");
+            note += std::string(note.empty() ? "" : "; ") + measured;
+            if (how.useClipBinds) {
+                kke::ModelData rebound = *d;
+                adoptClipBinds(rebound, *c);
+                id = m_models->add(std::move(rebound), spec.model.string() + "#clip-binds");
+                spec.clipBindsFrom = spec.clipFileModel;
+            } else {
+                spec.clipsLikeUnity = true;
+            }
+            kke::log::get("UnityImport")->info("{}: draws {} as its prefab does{}, clips from {} ({})", spec.label, spec.model.filename().string(),
+                                               how.useClipBinds ? " on the clip file's binds" : "", spec.clipFileModel.filename().string(), note);
         } else {
             kke::log::get("UnityImport")->info("{}: {} won't take the clips ({}): the clip file's own mesh instead", spec.label,
                                                spec.model.filename().string(), why);
@@ -1370,13 +1403,7 @@ void UnityImportDemoModule::focusWantedAnimal() {
     // A name that starts the label beats one inside it: "deer" is the
     // Deer, not the Reindeer (task 137d). Inside a label, only at the
     // start of a word.
-    auto rank = [&](const std::string& label) {
-        const std::string l = lower(label);
-        if (l.rfind(want, 0) == 0) return 2;
-        for (size_t at = l.find(want); at != std::string::npos; at = l.find(want, at + 1))
-            if (!std::isalnum(static_cast<unsigned char>(l[at - 1]))) return 1;
-        return 0;
-    };
+    auto rank = [&](const std::string& label) { return animalNameRank(label, want); };
     int bestRank = 0;
     size_t best = 0;
     for (size_t i = 0; i < m_herd.size(); ++i)

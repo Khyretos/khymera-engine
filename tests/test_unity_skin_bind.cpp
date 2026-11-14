@@ -81,25 +81,30 @@ struct Bone {
     double lclRotZ = 0.0;
     glm::dvec3 bind;     // world place at bind time
     double bindRotZ = 0.0;
+    double meshDrop = 0.0; // the bone's triangle this far (cm) below its bind place
 };
 
 // One file: the skeleton under a "Rig" null, one mesh with a small
 // triangle at each bone's bind place skinned wholly to that bone, and,
 // if `take`, a 2 s take in which Root_M walks along x and Spine_M bends.
-std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool take) {
+// `headFrom` >= 0: the take also moves Head_M up from that height on its parent (cm) to 2 more.
+std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool take, double headFrom = -1.0) {
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += node("Rig", "Null", { 0, 0, 0 });
     for (const Bone& b : bones) fbx += node(b.name, "Limb", b.lcl, b.lclRotZ);
     // The mesh, in bind places (cm), one triangle per bone.
     std::string verts, index;
     for (size_t i = 0; i < bones.size(); ++i) {
-        const glm::dvec3 p = bones[i].bind;
+        const glm::dvec3 p = bones[i].bind - glm::dvec3(0, bones[i].meshDrop, 0);
         for (const glm::dvec3 d : { glm::dvec3(-10, 0, 0), glm::dvec3(10, 0, 0), glm::dvec3(0, 8, 5) }) {
             verts += (verts.empty() ? "" : ",") + num(p.x + d.x) + "," + num(p.y + d.y) + "," + num(p.z + d.z);
         }
         const size_t v = i * 3;
         index += (index.empty() ? "" : ",") + std::to_string(v) + "," + std::to_string(v + 1) + "," + std::to_string(-static_cast<long>(v + 2) - 1);
     }
+    // A neck: one triangle from the spine's top corner to the head's base,
+    // so an edge spans two bones (a tear shows as a stretched edge).
+    if (bones.size() >= 3) index += ",5,6," + std::to_string(-7 - 1);
     fbx += "\tModel: \"Model::Body\", \"Mesh\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n\t\t}\n\t\tVertices: " + verts +
            "\n\t\tPolygonVertexIndex: " + index + "\n\t}\n";
     fbx += "\tDeformer: \"Deformer::Skin\", \"Skin\" {\n\t\tVersion: 100\n\t\tMultiLayer: 0\n\t\tType: \"Skin\"\n\t\tProperties60:  {\n\t\t}\n"
@@ -138,6 +143,12 @@ std::string writeFbx(const fs::path& file, const std::vector<Bone>& bones, bool 
                channel("Y", 100, "") + channel("Z", 0, "") + "\t\t\t\t\tLayerType: 1\n\t\t\t\t}\n\t\t\t}\n\t\t}\n";
         fbx += "\t\tModel: \"Model::Spine_M\" {\n\t\t\tVersion: 1.1\n\t\t\tChannel: \"Transform\" {\n\t\t\t\tChannel: \"R\" {\n" + channel("X", 0, "") +
                channel("Y", 0, "") + channel("Z", 0, bend) + "\t\t\t\t\tLayerType: 2\n\t\t\t\t}\n\t\t\t}\n\t\t}\n";
+        if (headFrom >= 0.0) {
+            std::string lift;
+            for (int f = 0; f <= 60; ++f) lift += (f ? "," : "") + std::to_string(f * second / 30) + "," + num(headFrom + f / 30.0) + ",L";
+            fbx += "\t\tModel: \"Model::Head_M\" {\n\t\t\tVersion: 1.1\n\t\t\tChannel: \"Transform\" {\n\t\t\t\tChannel: \"T\" {\n" + channel("X", 0, "") +
+                   channel("Y", headFrom, lift) + channel("Z", 0, "") + "\t\t\t\t\tLayerType: 1\n\t\t\t\t}\n\t\t\t}\n\t\t}\n";
+        }
         fbx += "\t}\n}\n";
     }
     std::ofstream(file, std::ios::binary) << fbx;
@@ -230,6 +241,18 @@ TEST(UnitySkinBind, APrefabMeshTakesClipsFromAFileSavedMidWalk) {
     ASSERT_GT(frames, 30u);
     const int headEnd = boneNamed(driven, "HeadEnd_M"), head = boneNamed(driven, "Head_M");
     ASSERT_GE(headEnd, 0);
+    float bindApart = 0.0f;
+    {
+        glm::vec3 e(0.0f), h(0.0f);
+        float ne = 0.0f, nh = 0.0f;
+        for (const kke::ModelMesh& mesh : driven.meshes)
+            for (const kke::ModelVertex& v : mesh.vertices) {
+                if (static_cast<int>(v.joints[0]) == headEnd) e += v.position, ne += 1.0f;
+                if (static_cast<int>(v.joints[0]) == head) h += v.position, nh += 1.0f;
+            }
+        ASSERT_GT(ne * nh, 0.0f);
+        bindApart = glm::length(e / ne - h / nh);
+    }
     for (size_t f : { size_t{ 0 }, frames / 2, frames - 1 }) {
         const std::vector<glm::vec3> mine = skinned(driven, 0, f), theirs = skinned(c, 0, f);
         size_t i = 0, onEnd = 0, onHead = 0;
@@ -248,10 +271,10 @@ TEST(UnitySkinBind, APrefabMeshTakesClipsFromAFileSavedMidWalk) {
                 }
                 EXPECT_LT(nearest(theirs, p), 1e-3f) << "frame " << f << " vertex " << i;
             }
-        ASSERT_EQ(onEnd, 3u);
-        ASSERT_EQ(onHead, 3u);
-        // 20 cm apart at bind, and still 20 cm apart: no tear.
-        EXPECT_NEAR(glm::length(endTip / 3.0f - headTip / 3.0f), 0.20f, 1e-3f) << "frame " << f;
+        ASSERT_GE(onEnd, 3u);
+        ASSERT_GE(onHead, 3u);
+        // As far apart as at bind: no tear.
+        EXPECT_NEAR(glm::length(endTip / static_cast<float>(onEnd) - headTip / static_cast<float>(onHead)), bindApart, 1e-3f) << "frame " << f;
     }
     // The walk and the bend do happen (the test would pass on a still clip otherwise).
     const std::vector<glm::vec3> first = skinned(driven, 0, 0), last = skinned(driven, 0, frames - 1);
@@ -298,60 +321,89 @@ TEST(UnitySkinBind, AChannelNoClipKeysKeepsThePrefabsValue) {
     EXPECT_NE(note.find("'Head_M' on 'Spine_M': 0.0 cm, 90 degrees"), std::string::npos) << note;
 }
 
-// The worst stretch of any edge of `m`'s meshes at frame `f` of clip
-// `clip`: played length over bind length, for edges at least 0.5% of the
-// animal's size at bind (smaller ones are eyelids and teeth, where a
-// ratio means nothing). `where` names the edge's bones.
-float worstStretch(const kke::ModelData& m, size_t clip, size_t f, std::string* where) {
-    const std::vector<glm::vec3> played = skinned(m, clip, f);
-    const float size = glm::length(m.boundsMax - m.boundsMin);
-    float worst = 1.0f;
-    size_t at = 0;
-    for (const kke::ModelMesh& mesh : m.meshes) {
-        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
-            for (size_t e = 0; e < 3; ++e) {
-                const uint32_t a = mesh.indices[i + e], b = mesh.indices[i + (e + 1) % 3];
-                const float bind = glm::length(mesh.vertices[a].position - mesh.vertices[b].position);
-                if (bind < 0.005f * size) continue;
-                const float ratio = glm::length(played[at + a] - played[at + b]) / bind;
-                if (ratio > worst) {
-                    worst = ratio;
-                    if (where)
-                        *where = m.bones[mesh.vertices[a].joints[0]].name + " - " + m.bones[mesh.vertices[b].joints[0]].name + " (" + mesh.name + ")";
-                }
+// Round 3: a clip file whose skin binds the head 30 cm higher on a longer
+// neck (another skeleton, the same mesh: the zebra's neck, the cat's
+// spine), with clips that key the head's place. Unity's way (the prefab's
+// binds) lifts the prefab's head off its neck; the clip file's own mesh
+// stays whole. The demo then rebinds the prefab's skin onto the clip
+// file's binds, and it plays as the clip file's own mesh.
+TEST(UnitySkinBind, WhenUnitysWayTearsThePrefabTakesTheClipFilesBinds) {
+    Scratch s("kke_unity_skin_bind_rebind");
+    const kke::ModelData rig = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Rig.fbx", rigBones(), false), loadOptions());
+    std::vector<Bone> longer = clipBones();
+    longer[2].lcl = { 0, 70, 0 };
+    longer[2].bind = { 0, 220, 0 };
+    longer[2].meshDrop = 30.0;
+    const kke::ModelData clips = kke::loadModel(writeFbx(s.dir / "SKM_Beast_Animations.fbx", longer, true, 70.0), loadOptions());
+    std::string why;
+    ASSERT_TRUE(kke_unity::clipsFitMesh(rig, clips, &why)) << why;
+    const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
+    EXPECT_TRUE(how.sharesGeometry);
+    EXPECT_LT(how.geometryApart, 1e-3f);
+    EXPECT_GT(how.unityStretch, 1.6f);
+    EXPECT_LT(how.clipBindStretch, 1.1f);
+    EXPECT_TRUE(how.useClipBinds);
+    kke::ModelData driven = rig;
+    kke_unity::adoptClipBinds(driven, clips);
+    ASSERT_EQ(kke::appendClipsByBoneName(driven, clips), 1u);
+    const size_t last = clips.animations[0].frames.size() - 1;
+    const std::vector<glm::vec3> mine = kke_unity::playedVertices(driven, 0, last), theirs = kke_unity::playedVertices(clips, 0, last);
+    const int headEnd = boneNamed(driven, "HeadEnd_M");
+    size_t i = 0;
+    for (const kke::ModelMesh& mesh : driven.meshes)
+        for (const kke::ModelVertex& v : mesh.vertices) {
+            const glm::vec3 p = mine[i++];
+            if (static_cast<int>(v.joints[0]) != headEnd) {
+                EXPECT_LT(nearest(theirs, p), 1e-3f) << "vertex " << i;
             }
-        at += mesh.vertices.size();
-    }
-    return worst;
+        }
+    EXPECT_LT(kke_unity::playedStretch(driven, 0, last), 1.1f);
+    EXPECT_LT(kke_unity::playedApart(driven, clips, 0, last), 1e-3f);
+    // And where Unity's way doesn't tear (the clip file saved mid-walk), it stays Unity's way.
+    const kke::ModelData walk = kke::loadModel(writeFbx(s.dir / "SKM_Walk_Animations.fbx", clipBones(), true), loadOptions());
+    EXPECT_FALSE(kke_unity::chooseClipBinding(rig, walk).useClipBinds);
+}
+
+// KKE_UNITY_ANIMAL names: the start of the label wins, then a word inside it.
+TEST(UnitySkinBind, AnAnimalsNameStartsItsLabel) {
+    EXPECT_EQ(kke_unity::animalNameRank("Deer (polyperfect)", "deer (poly"), 2);
+    EXPECT_EQ(kke_unity::animalNameRank("Reindeer (polyperfect)", "deer (poly"), 0);
+    EXPECT_EQ(kke_unity::animalNameRank("Wolf (malbers)", "(malbers)"), 1);
+    EXPECT_EQ(kke_unity::animalNameRank("Elephant Female (polyperfect)", "ELEPHANT"), 2);
+    EXPECT_EQ(kke_unity::animalNameRank("Cat (polyperfect)", ""), 0);
 }
 
 // On the PC, with the packs (KKE_UNITY_STORE_DIR=<library>): every
 // polyperfect animal whose prefab draws SKM_<Animal>_Rig.fbx takes the
-// clips of its clip file as Unity plays them, and, played by them, it
-// stretches no edge much more than the clip file's own mesh does with the
-// same clips (that one is the reference: whatever it does is the pack's),
-// and stays where that mesh is (same middle and size within 10%).
+// clips of its clip file the way the demo picks (chooseClipBinding), and
+// played by them, over 8 frames of every clip:
+//  - stretches no edge much more than the clip file's own mesh does with
+//    the same clips (that one is the reference: what it does is the pack's);
+//  - stays on its bones: per bone, the middle of what it carries is where
+//    the clip file's own mesh has it (median over bones, under 10% of the
+//    animal's size), unless the two meshes already sit apart at bind.
 // Skipped in the cloud: the packs stay on the PC.
 TEST(UnitySkinBind, EveryPackAnimalsPrefabMeshTakesItsClips) {
     const char* root = std::getenv("KKE_UNITY_STORE_DIR");
     if (!root || !*root || !fs::is_directory(root)) GTEST_SKIP() << "KKE_UNITY_STORE_DIR (the Unity pack library) is not set";
     const std::vector<kke_unity::StorePack> packs = kke_unity::scanStore(root);
     const std::vector<kke_unity::AnimalSpec> specs = kke_unity::findAnimals(packs);
-    size_t tried = 0, fit = 0;
+    size_t tried = 0, fit = 0, sampled = 0;
     for (const kke_unity::AnimalSpec& spec : specs) {
         if (spec.clipFileModel.empty()) continue;
         ++tried;
-        auto load = [](const fs::path& file) {
+        const float rigScale = kke_unity::unityImportScale(spec.model), clipScale = kke_unity::unityImportScale(spec.clipFileModel);
+        auto load = [](const fs::path& file, float scale) {
             kke::ModelLoadOptions o;
             o.allowNoMeshes = true;
             kke::ModelData m = kke::loadModel(file.string(), o);
-            kke_unity::scaleModel(m, kke_unity::unityImportScale(file));
+            kke_unity::scaleModel(m, scale);
             return m;
         };
         kke::ModelData rig, clips;
         try {
-            rig = load(spec.model);
-            clips = load(spec.clipFileModel);
+            rig = load(spec.model, rigScale);
+            clips = load(spec.clipFileModel, clipScale);
         } catch (const std::exception& e) {
             ADD_FAILURE() << spec.label << ": " << e.what();
             continue;
@@ -362,51 +414,44 @@ TEST(UnitySkinBind, EveryPackAnimalsPrefabMeshTakesItsClips) {
             continue;
         }
         ++fit;
+        const kke_unity::ClipBinding how = kke_unity::chooseClipBinding(rig, clips);
         kke::ModelData driven = rig;
         driven.animations.clear();
-        if (kke_unity::appendClipsLikeUnity(driven, clips) == 0 || clips.animations.empty()) {
-            ADD_FAILURE() << spec.label << ": the clip file has no clips";
-            continue;
+        if (how.useClipBinds) {
+            kke_unity::adoptClipBinds(driven, clips);
+            kke::appendClipsByBoneName(driven, clips);
+        } else {
+            kke_unity::appendClipsLikeUnity(driven, clips);
         }
-        const float size = glm::length(rig.boundsMax - rig.boundsMin);
-        float ours = 1.0f, theirs = 1.0f, worstDrift = 0.0f;
-        std::string where, theirsWhere, when;
-        for (size_t clip = 0; clip < clips.animations.size(); ++clip) {
-            const size_t frames = clips.animations[clip].frames.size();
-            for (size_t f = 0; f < frames; f += std::max<size_t>(1, frames / 8)) {
-                std::string w, tw;
-                const float o = worstStretch(driven, clip, f, &w), t = worstStretch(clips, clip, f, &tw);
-                if (o > ours) {
-                    ours = o;
-                    where = w;
-                    when = clips.animations[clip].name + " frame " + std::to_string(f);
-                }
-                if (t > theirs) {
-                    theirs = t;
-                    theirsWhere = tw;
-                }
-                auto box = [](const std::vector<glm::vec3>& p) {
-                    glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-                    for (const glm::vec3& q : p) {
-                        lo = glm::min(lo, q);
-                        hi = glm::max(hi, q);
-                    }
-                    return std::pair<glm::vec3, glm::vec3>(lo, hi);
-                };
-                const std::vector<glm::vec3> mine = skinned(driven, clip, f), own = skinned(clips, clip, f);
-                if (mine.empty() || own.empty()) continue;
-                const auto [lo1, hi1] = box(mine);
-                const auto [lo2, hi2] = box(own);
-                worstDrift = std::max({ worstDrift, glm::length(0.5f * (lo1 + hi1) - 0.5f * (lo2 + hi2)) / size, glm::length((hi1 - lo1) - (hi2 - lo2)) / size });
+        ASSERT_EQ(driven.animations.size(), clips.animations.size()) << spec.label;
+        float ours = 1.0f, theirs = 1.0f, drift = 0.0f;
+        std::string where, when;
+        const auto frames = kke_unity::sampleFrames(clips, 8);
+        sampled += frames.size();
+        for (const auto& [c, f] : frames) {
+            std::string w;
+            const float o = kke_unity::playedStretch(driven, c, f, &w);
+            if (o > ours) {
+                ours = o;
+                where = w;
+                when = clips.animations[c].name + " frame " + std::to_string(f);
             }
+            theirs = std::max(theirs, kke_unity::playedStretch(clips, c, f));
+            drift = std::max(drift, kke_unity::playedApart(driven, clips, c, f));
         }
-        std::printf("[ animal   ] %s: fits%s%s; stretch x%.2f%s%s%s (its clip file's own mesh: x%.2f%s%s), drift %.0f%%\n", spec.label.c_str(),
-                    note.empty() ? "" : " (", note.empty() ? "" : (note + ")").c_str(), static_cast<double>(ours), when.empty() ? "" : " at ",
-                    when.c_str(), where.empty() ? "" : (", " + where).c_str(), static_cast<double>(theirs), theirsWhere.empty() ? "" : ", ",
-                    theirsWhere.c_str(), static_cast<double>(worstDrift * 100.0f));
+        std::printf("[ animal   ] %s: %s; %zu frames of %zu clips; scale %.3g / %.3g; bind meshes %.0f%% apart; stretch x%.2f%s%s%s "
+                    "(Unity's way x%.2f, clip binds x%.2f, the clip file's own mesh x%.2f); off its bones %.1f%%; %s\n",
+                    spec.label.c_str(), how.useClipBinds ? "the clip file's binds" : "Unity's way", frames.size(), clips.animations.size(),
+                    static_cast<double>(rigScale), static_cast<double>(clipScale), static_cast<double>(how.geometryApart * 100.0f),
+                    static_cast<double>(ours), when.empty() ? "" : " at ", when.c_str(), where.empty() ? "" : (", " + where).c_str(),
+                    static_cast<double>(how.unityStretch), static_cast<double>(how.clipBindStretch), static_cast<double>(theirs),
+                    static_cast<double>(drift * 100.0f), note.c_str());
+        EXPECT_GT(frames.size(), clips.animations.size()) << spec.label << ": too few frames looked at";
         EXPECT_LT(ours, std::max(2.0f, 1.5f * theirs)) << spec.label << " tears at " << when << ": " << where;
-        EXPECT_LT(worstDrift, 0.10f) << spec.label << " is played elsewhere than its clip file's own mesh";
+        if (how.sharesGeometry) {
+            EXPECT_LT(drift, 0.10f) << spec.label << " is played off the bones the clip file's own mesh hangs on";
+        }
     }
-    std::printf("[ animals  ] %zu of %zu prefab meshes take their clips\n", fit, tried);
+    std::printf("[ animals  ] %zu of %zu prefab meshes take their clips (%zu frames looked at)\n", fit, tried, sampled);
     EXPECT_GT(tried, 0u);
 }

@@ -120,8 +120,9 @@ fills in one animal a frame.
 | `KKE_UNITY_PACK=<part of a name>` | the pack picked first in every place (the whole name wins, then a name that starts with it) |
 | `KKE_UNITY_FILE=<part of a name>` | the file (Animations), model (Models) or effect (Effects) picked first |
 | `KKE_UNITY_FOCUS=<n>` | follow the n-th animal of the meadow once it is in |
-| `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
+| `KKE_UNITY_ANIMAL=wolf,fox (malbers),...` | follow these animals one after another (a part of the panel's name: one that starts the name wins, so `deer` is the Deer, not the Reindeer), `KKE_UNITY_ANIMAL_EVERY` seconds each (6) |
 | `KKE_UNITY_CLOSE=1` | a followed animal is framed at its head, close up, from outside the animal as it is posed (pictures; CloseUp.h; the log says which head bone and how far) |
+| `KKE_UNITY_ALONE=1` | with `KKE_UNITY_ANIMAL`, only the named animals come to the meadow, so pictures frame them and not a neighbour (task 137d) |
 | `KKE_UNITY_ANIMALS=<n>` | at most this many animals (default 80) |
 | `KKE_ANIMATIONS_DIR=<folder>` | where to look for `UAL1_Standard.fbx` |
 | `KKE_UNITY_BROWSER=1` | open the file browser at the start |

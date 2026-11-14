@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The Unity Asset Store library (assets/unity-store/<pack>/, unpacked by
@@ -148,6 +149,8 @@ struct AnimalSpec {
     // The prefab's mesh took the clip file's clips: they play on it as Unity
     // plays them (appendClipsLikeUnity), not bone place by bone place.
     bool clipsLikeUnity = false;
+    // Or: its skin was rebound onto this clip file's binds (chooseClipBinding).
+    std::filesystem::path clipBindsFrom;
 };
 // polyperfect style: <...>/Animals/<Animal>/*Animation*.fbx (mesh and
 // clips in one file). MalberS style: <Animal>/Models/**.fbx beside
@@ -170,6 +173,43 @@ bool clipsFitMesh(const kke::ModelData& mesh, const kke::ModelData& clips, std::
 // as unkeyed (FBX has no "no curve"). A bone under another parent in the
 // clip file takes its place in the clip's model space. Returns clips added.
 size_t appendClipsLikeUnity(kke::ModelData& rig, const kke::ModelData& clips);
+// Where frame `frame` of clip `clip` puts every vertex of `m`'s meshes
+// (bone world * inverse bind, as the engine skins), mesh after mesh.
+std::vector<glm::vec3> playedVertices(const kke::ModelData& m, size_t clip, size_t frame);
+// The worst stretch of any edge of `m` at that frame: played length over
+// bind length, over edges of at least 0.5% of the model's size (tinier
+// ones are eyelids and teeth, where a ratio means nothing); 1 = none.
+// `where` names the edge's bones and mesh part.
+float playedStretch(const kke::ModelData& m, size_t clip, size_t frame, std::string* where = nullptr);
+// `perClip` frames of every clip, spread from first to last: (clip, frame).
+std::vector<std::pair<size_t, size_t>> sampleFrames(const kke::ModelData& m, size_t perClip);
+// How far apart two models' meshes are at bind, bone by bone (the middle
+// of what each bone carries, same bone names), as the median over bones
+// in parts of `a`'s size: 0 = the same geometry in the same place.
+float bindGeometryApart(const kke::ModelData& a, const kke::ModelData& b);
+// The same, played: both models at the same frame of their clips.
+float playedApart(const kke::ModelData& a, const kke::ModelData& b, size_t clip, size_t frame);
+// Rebinds `rig`'s skin onto `clips`' skeleton: each bone the clip file's
+// skin binds takes that bind (a bone it doesn't, its nearest ancestor's
+// change), for meshes that sit where the clip file's mesh does.
+void adoptClipBinds(kke::ModelData& rig, const kke::ModelData& clips);
+// How a prefab's mesh (`rig`) takes a clip file's clips, decided by trying
+// both ways on 8 frames of every clip: Unity's (the prefab's binds,
+// appendClipsLikeUnity) unless that stretches an edge past x1.6 and 1.25
+// times what the clip file's own binds do (adoptClipBinds +
+// appendClipsByBoneName), which needs both meshes at the same place.
+struct ClipBinding {
+    bool useClipBinds = false;
+    bool sharesGeometry = false;
+    float geometryApart = 0.0f;   // bindGeometryApart(rig, clips)
+    float unityStretch = 1.0f;    // worst stretch, Unity's way
+    float clipBindStretch = 1.0f; // and with the clip file's binds
+};
+ClipBinding chooseClipBinding(const kke::ModelData& rig, const kke::ModelData& clips);
+// How well `want` (KKE_UNITY_ANIMAL, any case) names the animal `label`:
+// 2 = it starts the label ("deer" for "Deer (polyperfect)"), 1 = it starts
+// a word inside it ("(malbers)"), 0 = not at all ("deer" in "Reindeer").
+int animalNameRank(const std::string& label, const std::string& want);
 bool livesInWater(const std::string& name);
 bool isPeople(const std::string& name);
 
