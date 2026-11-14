@@ -72,6 +72,19 @@ def tracked(*paths):
         return files
 
 
+def music_event_files(text):
+    """The files listed under a music.* event (a music event plays tracks, so a music pack is right there)."""
+    files, event = set(), None
+    for line in text.splitlines():
+        m = re.match(r'^  ([\w.]+):\s*$', line)
+        if m:
+            event = m.group(1)
+            continue
+        if event and event.startswith("music."):
+            files.update(mapping_files(line))
+    return files
+
+
 def mapping_files(text):
     """File paths in a sound_events.yaml/.json, without a YAML library: every quoted or listed path."""
     paths = []
@@ -163,6 +176,7 @@ def main():
             continue
         with open(m, encoding="utf-8", errors="replace") as f:
             text = f.read()
+        music_files = music_event_files(text)
         for p in dict.fromkeys(mapping_files(text)):
             if FORBIDDEN in squeeze(p):
                 errors.append("%s names %s: the SILENT HILL sounds are ripped from a commercial game and must never be used"
@@ -171,7 +185,7 @@ def main():
             if any(squeeze(pack) == squeeze(g) for g in GENERATED_PACKS):
                 errors.append("%s names %s: that pack's sounds are AI-generated; re-run tools/sounds/map_sounds.py"
                               % (os.path.relpath(m, ROOT), p))
-            elif "/" in p and map_sounds.is_music_pack(pack, {}, rules):
+            elif "/" in p and p not in music_files and map_sounds.is_music_pack(pack, {}, rules):
                 errors.append("%s names %s from a music pack: effects and ambience are recordings, not tracks; "
                               "re-run tools/sounds/map_sounds.py" % (os.path.relpath(m, ROOT), p))
         if m == mapping:

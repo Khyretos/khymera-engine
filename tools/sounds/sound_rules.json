@@ -11,7 +11,8 @@
     "rule for the loud variants. 'fallback': events whose files it plays when the library has nothing for it.",
     "Music packs (musicPacks, or a name that says music/tracks/loops and not sfx) never give an effect or an",
     "ambience: an ambience is a recording of a place, not a track. Edit and re-run; sound_mapping_report.md shows",
-    "what each rule found."
+    "what each rule found.",
+    "'music': true = a music event (music.*) whose tracks may come from a music pack."
   ],
   "excludePacks": ["SILENT HILL", "Burps and Farts", "poopie pack", "Sounds", "free-ambience-loops-audio",
                    "Interface_Bleeps_OGG (1)", "SoupTonic UI1 SFX Pack 1 - ogg"],
@@ -120,6 +121,6 @@
     { "event": "music.dungeon", "all": [["spooky", "dungeon", "dark", "cave", "cavern", "mystery", "mysterious", "ambient", "ambience", "horror", "crypt"]],
       "not": ["boss", "battle", "happy", "cozy", "chiptune", "synthwave"],
       "packs": ["Spooky Game Music Pack", "Fantasy Ambiences Music pack", "6 Fantasy Ambient Tracks"],
-      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "prefer": ["dungeon", "dark", "cave", "spooky", "mysterious", "loop"] }
+      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "music": true, "prefer": ["dungeon", "dark", "cave", "spooky", "mysterious", "loop"] }
   ]
 }

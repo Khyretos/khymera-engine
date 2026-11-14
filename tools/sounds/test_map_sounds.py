@@ -169,6 +169,8 @@ class TheRealRules(unittest.TestCase):
 
     def test_ambience_is_never_music_nor_generated(self):
         for ev, e in self.events.items():
+            if ev.startswith("music."):  # a music event plays tracks (music.dungeon)
+                continue
             for f in e["files"]:
                 self.assertFalse(f.startswith("10 Ambient Tracks Music Pack/"), (ev, f))
                 self.assertFalse(f.startswith("free-ambience-loops-audio/"), (ev, f))
