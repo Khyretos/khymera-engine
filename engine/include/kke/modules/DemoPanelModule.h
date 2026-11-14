@@ -48,7 +48,10 @@ class InputModule;
 //             player 1, so the stick that picks rows doesn't also drive
 //             the boat. B, Esc or the toggle again hands control back.
 //   Collapsed just the title and how to open it (the last row, "Hide
-//             panel", or a click on the title).
+//             panel", or a click on the title). A phone (the phone UI
+//             profile or touch prompts) starts here, so the panel doesn't
+//             cover the game; a tap on the title opens it, at most a bit
+//             over half the screen high (task 131c).
 // Keyboard while active: arrows, Enter, Esc. Clicks work in every state.
 //
 // The engine's own ImGui windows (Performance, Camera, Physics...) are
@@ -230,6 +233,9 @@ private:
     size_t m_hideRow = 0;              // the "Hide panel" row, always last
     size_t m_quitRow = SIZE_MAX;       // "Quit" just above it (setEscapeMenu), or none
     State m_state = State::Open;
+    bool m_stateChosen = false; // setState() was called: a phone no longer folds it on its own
+    bool m_phoneShown = false;  // the panel has the "phone" class
+    bool onPhone() const;
     bool m_visible = true;
     bool m_docShown = true;
     bool m_hasContent = true; // hasContent(), once a frame

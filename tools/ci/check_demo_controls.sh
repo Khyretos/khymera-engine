@@ -4,7 +4,8 @@
 # (KKE_CONTROLS_REPORT, kke::DemoControlsModule) with all its bindings and
 # the audit's findings. Fails when a demo has a PROBLEM line (two actions
 # on one button, a basic action with no key or no controller button, a
-# touch button nothing reads: task 131b) or
+# touch button nothing reads: task 131b; a touch button whose words are
+# not its shown prompt's: task 131c) or
 # writes no report at all (it does not use the shared controls).
 #
 #   tools/ci/check_demo_controls.sh [BIN_DIR] [OUT_DIR]
@@ -55,6 +56,7 @@ for exe in "$bin"/demos/*_demo; do
 		failed=1
 	else
 		echo "ok   $demo ($(grep -c '^  [a-z]' "$report") bindings; $(grep '^touch buttons:' "$report" || echo 'touch buttons: ?'))"
+		grep '^touch labels:' "$report" | sed 's/^/       /'
 	fi
 done
 [ "$checked" -gt 0 ] || {

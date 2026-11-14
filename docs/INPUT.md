@@ -195,6 +195,17 @@ shows only the stick and the look drag. A demo that wants its own list
 calls `touchButtons({ ... })` (physics_demo). `Layout::Own` demos keep
 `InputModule::setTouchLayout`.
 
+Each button says what its prompt on the bar says (task 131c,
+`demo_controls::touchLabels`): the dungeon's scene.next reads "Shadows:
+ray-traced", not "Next scene", and the Synty demo's use and interact read
+"Throw through glass" and "Drop on a crate". The words follow the
+prompts every frame, C++ (`prompt()`, `onPress()`) and Lua
+(`controls.prompts{...}`) alike, through `TouchControls::setButtonLabels`,
+which changes only the words: a finger on a button or the stick keeps
+holding it. item.next with no prompt of its own names the item it picks ("Next:
+Particles"); a button no prompt names keeps its
+action's own label.
+
 A vehicle keeps its own layout, the way flight and sailing games do:
 `DemoControlsModule(Layout::Own)` adds no actions and only checks for
 clashes (flying_demo, sea_demo). The sea demo still puts aim, fire,
@@ -211,7 +222,8 @@ press (a tap) while holding it starts the scene again. A demo lists the pairs it
 with `allowShared("drone.up", "jump")` (`"fly.*"` matches a prefix).
 `KKE_CONTROLS_REPORT=<file>` makes a demo write every binding, its
 touch buttons and the findings once it runs (a touch button that nothing
-reads, no prompt, list, `pressed()`/`held()` or `uses()`, is a finding); `tools/ci/check_demo_controls.sh` runs every demo
+reads, no prompt, list, `pressed()`/`held()` or `uses()`, is a finding,
+and so is a touch button whose words are not its prompt's); `tools/ci/check_demo_controls.sh` runs every demo
 so and fails on a finding, and `tests/test_demo_controls.cpp` checks the
 layout itself (one press one shot, the sprint stopping at rest, hold Y).
 

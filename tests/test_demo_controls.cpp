@@ -13,6 +13,7 @@
 #include <map>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -432,4 +433,59 @@ TEST(DemoControls, TouchButtonsEveryOneHasABinding) {
     Rig r;
     const auto b = dc::touchButtons(r.m, { "fire", dc::kUse, "interact", "jump", "aim", dc::kReset }, true, true);
     for (const std::string& a : b) EXPECT_FALSE(r.m.bindingsFor(a).empty()) << a;
+}
+
+// ---- touch labels (task 131c): a button says what the prompt says
+
+TEST(DemoControls, TouchLabelsAreThePromptLabelsNotTheActionNames) {
+    Rig r;
+    // The dungeon's Lua prompts with the torch in hand: before 131c the
+    // scene.next button read "Next scene" but switched the shadows.
+    const std::vector<std::pair<std::string, std::string>> prompts = {
+        { "interact", "light the brazier" }, { dc::kUse, "put the torch away" }, { "fire", "strike" },
+        { dc::kSceneNext, "shadows: ray-traced" }, { dc::kReset, "start again" },
+    };
+    std::vector<std::string> actions;
+    for (const auto& p : prompts) actions.push_back(p.first);
+    const auto buttons = dc::touchButtons(r.m, actions, false, false);
+    const auto labels = dc::touchLabels(buttons, prompts);
+    ASSERT_EQ(labels.size(), buttons.size());
+    for (const auto& [action, label] : labels) {
+        auto p = std::find_if(prompts.begin(), prompts.end(), [&](const auto& pr) { return pr.first == action; });
+        ASSERT_NE(p, prompts.end()) << action;
+        std::string want = p->second;
+        want[0] = static_cast<char>(want[0] - 'a' + 'A');
+        EXPECT_EQ(label, want) << action;
+    }
+    EXPECT_EQ(labels[3], (std::pair<std::string, std::string>{ dc::kSceneNext, "Shadows: ray-traced" }));
+}
+
+TEST(DemoControls, TouchLabelsNameTheItemListAndLeaveTheRestAlone) {
+    // The Synty demo: its character list has no prompt of its own.
+    const auto labels = dc::touchLabels({ "fire", dc::kUse, dc::kItemNext, dc::kReset },
+                                        { { "fire", "ragdoll it" }, { dc::kUse, "throw through glass" }, { dc::kReset, "" } }, "Character");
+    EXPECT_EQ(labels, (std::vector<std::pair<std::string, std::string>>{
+                          { "fire", "Ragdoll it" }, { dc::kUse, "Throw through glass" }, { dc::kItemNext, "Next character" } }));
+    // An all-capitals title stays as it is; no title, no words of ours.
+    EXPECT_EQ(dc::touchLabels({ dc::kItemNext }, {}, "LOD")[0].second, "Next LOD");
+    EXPECT_TRUE(dc::touchLabels({ dc::kItemNext, "jump" }, {}).empty());
+    // With the next item's name, the button says what it picks (the water
+    // demo's list is called "Water": "Next water" said nothing).
+    EXPECT_EQ(dc::touchLabels({ dc::kItemNext }, {}, "Water", "Particles")[0].second, "Next: Particles");
+    // The first shown prompt for an action wins.
+    EXPECT_EQ(dc::touchLabels({ "fire" }, { { "fire", "throw" }, { "fire", "shoot" } })[0].second, "Throw");
+}
+
+TEST(DemoControls, TouchLabelsReachTheLaidOutButtons) {
+    Rig r;
+    const auto buttons = dc::touchButtons(r.m, { "interact", dc::kSceneNext }, false, false);
+    kke::TouchControls t;
+    t.setButtonLabels(dc::touchLabels(buttons, { { "interact", "take the torch" }, { dc::kSceneNext, "shadows: off" } }));
+    kke::TouchLayoutOptions o;
+    o.buttons = buttons;
+    t.setDefaults(kke::TouchControls::autoLayout(r.m, o)); // a layout made after the labels gets them too
+    std::vector<std::pair<std::string, std::string>> shown;
+    for (const kke::TouchControl& c : t.layout())
+        if (c.kind == kke::TouchControl::Kind::Button) shown.emplace_back(c.action, c.label);
+    EXPECT_EQ(shown, (std::vector<std::pair<std::string, std::string>>{ { "interact", "Take the torch" }, { dc::kSceneNext, "Shadows: off" } }));
 }

@@ -194,6 +194,29 @@ std::vector<std::string> describe(const InputMap& m) {
     return out;
 }
 
+std::vector<std::pair<std::string, std::string>> touchLabels(const std::vector<std::string>& buttons,
+                                                             const std::vector<std::pair<std::string, std::string>>& prompts,
+                                                             const std::string& itemsTitle, const std::string& itemsNext) {
+    // ASCII only: the first byte of a UTF-8 letter is left as it is.
+    auto capital = [](std::string s) {
+        if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
+        return s;
+    };
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const std::string& b : buttons) {
+        auto p = std::find_if(prompts.begin(), prompts.end(), [&](const auto& pr) { return pr.first == b && !pr.second.empty(); });
+        if (p != prompts.end()) out.emplace_back(b, capital(p->second));
+        else if (b == kItemNext && !itemsNext.empty())
+            out.emplace_back(b, "Next: " + itemsNext);
+        else if (b == kItemNext && !itemsTitle.empty()) {
+            std::string t = itemsTitle;
+            if (t.size() > 1 && t[0] >= 'A' && t[0] <= 'Z' && !(t[1] >= 'A' && t[1] <= 'Z')) t[0] = static_cast<char>(t[0] - 'A' + 'a'); // "Tool", not "LOD"
+            out.emplace_back(b, "Next " + t);
+        }
+    }
+    return out;
+}
+
 std::vector<std::string> touchButtons(const InputMap& m, const std::vector<std::string>& prompted, bool items, bool scenes) {
     const std::vector<std::string> pressable = TouchControls::buttonActions(m);
     auto canPress = [&](const std::string& a) { return std::find(pressable.begin(), pressable.end(), a) != pressable.end(); };
