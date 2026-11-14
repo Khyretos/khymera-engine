@@ -236,3 +236,15 @@ TEST(UnityCloseUp, ARightHandPanelMovesTheHeadIntoTheRoomItLeaves) {
     EXPECT_LE(h.size, 0.7f * viewWidth * kke_unity::kHeadInFreeWidth + 1e-4f);
     EXPECT_GE(room.distance, 2.0f);
 }
+
+// Task 137f: with the panel's real share (about 23% at 1280x720) the wolf's
+// close-up (head 0.47 m, camera 0.66 m) needs no extra room; the 100% that
+// screenShare() gave before layout pushed it out 2.8 times, to 1.87 m.
+TEST(UnityCloseUp, TheRealPanelShareKeepsTheCloseUpClose) {
+    HeadFrame h;
+    h.valid = true;
+    h.size = 0.47f;
+    const float tanHalfWide = std::tan(0.5f * glm::radians(45.0f)) * 1280.0f / 720.0f;
+    EXPECT_NEAR(kke_unity::roomBesidePanel(h, 0.66f, 0.23f, tanHalfWide).distance, 0.66f, 1e-4f);
+    EXPECT_NEAR(kke_unity::roomBesidePanel(h, 0.66f, 1.0f, tanHalfWide).distance, 1.87f, 0.02f);
+}
