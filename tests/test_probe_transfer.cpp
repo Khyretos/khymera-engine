@@ -186,6 +186,48 @@ TEST(ProbeTransfer, ALampLightsTheRoomInOneUpdateAndOnlyMovingItTracesRays) {
     EXPECT_GT(t.lastShadowRays(), 0u);
 }
 
+// A lamp carried about (a torch in a walking hand) moves every frame: a move shorter than
+// lampMoveTolerance weighs its light again at the new place without a ray, a longer one traces.
+TEST(ProbeTransfer, ASmallLampMoveWeighsAgainWithoutRays) {
+    const Scene r = room();
+    ProbeScene lamp = r.make(glm::vec3(0.02f));
+    lamp.lamps.push_back({ glm::vec3(0, 2.5f, -3), glm::vec3(6.0f, 5.0f, 4.0f), 8.0f, true });
+    LightProbeGrid grid = LightProbeGrid::bake(lamp, roomSettings(1));
+    kke::ProbeTransferSettings ts;
+    ts.lampMoveTolerance = 0.25f;
+    ProbeTransfer t = ProbeTransfer::build(grid, lamp, roomSettings(1), ts);
+    t.update(grid, lamp);
+    EXPECT_GT(t.lastShadowRays(), 0u);
+    const glm::vec3 at(0, 1.5f, -2), down(0, -1, 0);
+    const float before = grid.irradiance(at, down).g;
+
+    lamp.lamps[0].position.y -= 0.2f; // 20 cm nearer the floor: no rays, a little more light below it
+    *r.rays = 0;
+    t.update(grid, lamp);
+    EXPECT_EQ(t.lastShadowRays(), 0u);
+    EXPECT_EQ(*r.rays, 0u);
+    EXPECT_GT(grid.irradiance(at, down).g, before);
+
+    // The same place weighed and traced give about the same light (only the shadows may lag).
+    kke::ProbeTransferSettings exact;
+    exact.lampMoveTolerance = 0.0f;
+    LightProbeGrid traced = LightProbeGrid::bake(r.make(glm::vec3(0.02f)), roomSettings(1));
+    LightProbeGrid weighed = traced;
+    ProbeTransfer te = ProbeTransfer::build(traced, lamp, roomSettings(1), exact);
+    te.update(traced, lamp);
+    ProbeScene start = lamp;
+    start.lamps[0].position.y += 0.2f;
+    ProbeTransfer tw = ProbeTransfer::build(weighed, start, roomSettings(1), ts);
+    tw.update(weighed, start);
+    weighed = LightProbeGrid::bake(r.make(glm::vec3(0.02f)), roomSettings(1));
+    tw.update(weighed, lamp);
+    EXPECT_NEAR(weighed.irradiance(at, down).g, traced.irradiance(at, down).g, traced.irradiance(at, down).g * 0.02f);
+
+    lamp.lamps[0].position.x += 0.3f; // past the tolerance from where it was traced: its shadows again
+    t.update(grid, lamp);
+    EXPECT_GT(t.lastShadowRays(), 0u);
+}
+
 // The sun turning a little traces nothing; once it has turned past sunTurnDegrees its shadows
 // are tested again a slice an update (sunRayBudget), and then it is quiet again.
 TEST(ProbeTransfer, TheSunsShadowsAreTestedAgainInSlicesOnlyAfterItTurned) {

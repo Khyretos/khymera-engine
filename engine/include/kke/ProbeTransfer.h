@@ -40,6 +40,11 @@ struct ProbeTransferSettings {
     // Shadow rays one update may spend testing the sun again after it turned (a day going by): the
     // patches are done a slice at a time, so the shadows sweep along in a few frames. 0 = no limit.
     int sunRayBudget = 4096;
+    // Metres a lamp may move before its shadows are traced again (a torch in a walking hand moves
+    // every frame). Below it only the light is weighed again at the new place, with the shadows
+    // last traced: no rays. The bounce light the probes carry is soft (cells of metres), so a
+    // shadow a few centimetres late does not show. 0 = trace again on every move.
+    float lampMoveTolerance = 0.25f;
 };
 
 class ProbeTransfer {
@@ -89,10 +94,14 @@ private:
         std::array<float, 4> y{}; // the patch's share of each of the probe's four coefficients (SH basis x solid angle)
     };
     struct LampShadow {
-        glm::vec3 position{0.0f};
+        glm::vec3 position{0.0f}; // where its shadows were traced
+        glm::vec3 weighedAt{0.0f}; // where `lit` was last weighed (the lamp's place in the last update)
         float range = -1.0f;
         bool inverseSquare = false;
-        std::vector<std::pair<uint32_t, float>> lit; // patches in its reach that face it, and how much of each it sees
+        // Patches in its reach and not behind it, with a bit per sample point: set where the lamp
+        // was seen (or not tested: facing away or out of reach then), clear where a ray was blocked.
+        std::vector<std::pair<uint32_t, uint16_t>> seen;
+        std::vector<std::pair<uint32_t, float>> lit; // the patches it lights, and how much of each it sees
     };
     struct Building { // a patch while its hits are gathered
         glm::vec3 position{0.0f}, normal{0.0f}, albedo{0.0f}, emissive{0.0f};
@@ -108,7 +117,10 @@ private:
     static void weigh(const LightProbeGrid& grid, Patch& p);
     // Shadow tests: how much of patch p the sun reaches (0..1) along toSun, or a lamp at `at`.
     float sunSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& toSun, size_t& rays) const;
-    float lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& at, float range, bool inverseSquare, size_t& rays) const;
+    // A lamp at `at`: traced (seen gets the sample points it reaches) or weighed with `seen` from
+    // an earlier trace (no rays).
+    float lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& at, float range, bool inverseSquare, size_t& rays, uint16_t& seen) const;
+    float lampWeigh(uint32_t p, const glm::vec3& at, float range, bool inverseSquare, uint16_t seen) const;
 
     glm::ivec3 m_dims{0};
     glm::vec3 m_min{0.0f}, m_cell{1.0f};
@@ -117,6 +129,7 @@ private:
     float m_patchReach = 1.0f; // patchSize: how far a patch's points are from its middle, about
     float m_sunTurnDegrees = 0.5f;
     int m_sunRayBudget = 4096;
+    float m_lampMoveTolerance = 0.25f;
     bool m_weightsVisibility = false; // whether Patch::weights were made with probe visibility
     int m_rays = 0;
     std::vector<glm::vec3> m_dirs;

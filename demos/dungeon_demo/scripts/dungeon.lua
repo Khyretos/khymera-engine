@@ -26,7 +26,7 @@ local PACK = "POLYGON_Dungeon"
 
 -- The map, north (-z) at the top. # rock, . floor, S start, T the torch on the wall,
 -- L a wall torch to light, F the brazier, P a pillar, R rocks (stalagmites, a stalactite over them),
--- G a glowing gem, O a glowing orb, K a skeleton against the wall, B bones, C a chest,
+-- G a glowing gem, O a second, smaller gem, K a skeleton against the wall, B bones, C a chest,
 -- X crates that break, W a puddle.
 local MAP = {
   "###########",
@@ -80,7 +80,6 @@ local P = {
   torch = load("SM_Prop_TorchStick_01"),
   brazier = load("SM_Prop_Brazier_01"),
   gem = load("SM_Env_Gem_Large_01"),
-  orb = load("SM_Env_GlowingOrb_01"),
   skeleton = load("SM_Prop_Skeleton_Slave_Wall_Sitting_01"),
   bones = load("SM_Env_BonePile_01"),
   chest = load("SM_Prop_Chest_01"),
@@ -193,6 +192,10 @@ end
 local TORCH_COLOUR = Vec(1.0, 0.55, 0.24)
 -- At the flame; a half of it 1 m away, a tenth at 3 m, 3% at 6 m (inverse square).
 local TORCH_BRIGHT, LAMP_BRIGHT, BRAZIER_BRIGHT = 12, 8, 16
+-- The torch on the wall at the start burns low (a third of it, reach 6 m) until you take it: the
+-- start is the darkest picture of the demo (task 133g: the PC's darkness score was 21.6 with the
+-- full torch a hand's width from the wall, the goal is 10 or less).
+local TORCH_WALL_BRIGHT, TORCH_WALL_REACH = 4, 6
 -- Every flame here fades with the square of the distance (inverseSquare), as real light does: it
 -- lights what is near it and leaves the far end of the hall black.
 local function lamp(pos, color, intensity, range, shadows, on)
@@ -205,7 +208,7 @@ end
 -- Settings of the demo's own (Game tab), saved with the player's others.
 settings.add { key = "dungeon.torch", kind = "slider", min = 0.25, max = 2.5, step = 0.25, default = 1, format = "%.2fx",
                label = "Torch brightness", hint = "How bright the torch you carry is." }
-settings.add { key = "dungeon.reach", kind = "slider", min = 5, max = 16, step = 1, default = 12, format = "%.0f m",
+settings.add { key = "dungeon.reach", kind = "slider", min = 5, max = 16, step = 1, default = 10, format = "%.0f m",
                label = "Torch reach", hint = "How far the torch's light goes." }
 settings.add { key = "dungeon.flicker", kind = "slider", min = 0, max = 2, step = 0.25, default = 1, format = "%.2fx",
                label = "Flame flicker", hint = "How much the flames flicker (0: a steady light)." }
@@ -300,10 +303,13 @@ each("G", function(s)
   -- A faint glow round it, not a lamp: a metre or two of blue on the floor.
   table.insert(glows, lamp(s.pos + Vec(0, 0.6, 0), Vec(0.3, 0.9, 1.0), 0.8, 3, false, true))
 end)
+-- Round 3 (task 133g): this was Synty's glowing orb. Its glow lit the whole model, a wispy shell
+-- round the ball too, which showed as a flat pale purple blob at the hall's edge. A second, smaller
+-- gem stands there now, the same faint blue as the first.
 each("O", function(s)
-  local inst = put(P.orb, s.pos.x, 0, s.pos.z, 0)
-  if inst then models.glow(inst, "", Vec(0.6, 0.15, 0.8)) end
-  table.insert(glows, lamp(s.pos + Vec(0, 0.8, 0), Vec(0.8, 0.3, 1.0), 0.6, 3, false, true))
+  local inst = put(P.gem, s.pos.x, 0, s.pos.z, 110, Vec(0.6, 0.6, 0.6))
+  if inst then models.glow(inst, "", Vec(0.1, 0.7, 0.8)) end
+  table.insert(glows, lamp(s.pos + Vec(0, 0.4, 0), Vec(0.3, 0.9, 1.0), 0.5, 3, false, true))
 end)
 each("K", function(s)
   local side = wallSide(s, { 4, 3, 1, 2 })
@@ -455,6 +461,54 @@ local function reset()
 end
 
 -- ------------------------------------------------------------------ the tour (TOUR=1)
+-- The tour walks along the map's cells, never straight through rock (round 2 walked at the side
+-- room's crates through the corridor wall and stared at it for 20 s). Cells with something solid
+-- in the middle (brazier, pillar, chest, crates, rocks, gem) are walked round, or passed at the
+-- side when there is no other way (the chest in front of the side room).
+local BUSY = { F = true, P = true, C = true, X = true, R = true, G = true, O = true }
+local function cellOf(p)
+  return math.floor(p.x / C + (COLS + 1) / 2 + 0.5), math.floor(p.z / C + (ROWS + 1) / 2 + 0.5)
+end
+local function route(from, to)
+  local fc, fr = cellOf(from)
+  local tc, tr = cellOf(to)
+  local key = function(c, r) return r * 100 + c end
+  local cost, prev, done = { [key(fc, fr)] = 0 }, {}, {}
+  while true do -- Dijkstra over at most 154 cells: a busy cell costs 20 to cross, a free one 1
+    local low, bc, br = math.huge, nil, nil
+    for k, v in pairs(cost) do
+      if not done[k] and v < low then low, bc, br = v, k % 100, k // 100 end
+    end
+    if not bc or (bc == tc and br == tr) then break end
+    done[key(bc, br)] = true
+    for _, side in ipairs(SIDES) do
+      local nc, nr = bc + side.dc, br + side.dr
+      if open(nc, nr) then
+        local step = (BUSY[at(nc, nr)] and not (nc == tc and nr == tr)) and 20 or 1
+        local k = key(nc, nr)
+        if not cost[k] or low + step < cost[k] then cost[k], prev[k] = low + step, key(bc, br) end
+      end
+    end
+  end
+  local cells = {}
+  local k = key(tc, tr)
+  if not cost[k] then return { to } end -- no way there: straight at it (the stuck check moves on)
+  while k ~= key(fc, fr) do table.insert(cells, 1, k) k = prev[k] end
+  local points = {}
+  for i = 1, #cells - 1 do -- the cells between, through their middles, a busy one at its side
+    local c, r = cells[i] % 100, cells[i] // 100
+    local p = centre(c, r)
+    if BUSY[at(c, r)] then
+      local alongX = cells[i + 1] // 100 == r -- passing along x: step aside in z, toward where it goes
+      local toward = alongX and (to.z - p.z) or (to.x - p.x)
+      local off = (toward > 0 and 1 or -1) * C * 0.35
+      p = alongX and (p + Vec(0, 0, off)) or (p + Vec(off, 0, 0))
+    end
+    table.insert(points, p)
+  end
+  table.insert(points, to)
+  return points
+end
 local tour = nil
 if opt("tour") == "1" then
   local function walk(p) return { walk = p } end
@@ -567,10 +621,23 @@ hook.Add("Think", "dungeon.frame", function(dt)
     local s = tour.steps[tour.i]
     tour.t = tour.t + dt
     if s.walk then
-      local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
-      if to:length() < 0.7 or tour.t > 20 then
+      if not tour.route then
+        tour.route, tour.leg = route(pos, s.walk), 1
+        tour.still, tour.from = 0, pos
+      end
+      local goal = tour.route[tour.leg]
+      local last = tour.leg == #tour.route
+      local to = Vec(goal.x - pos.x, 0, goal.z - pos.z)
+      -- Stuck (something in the way): on after 1.5 s, not 20 s facing a wall.
+      tour.still = tour.still + dt
+      if (Vec(pos.x, 0, pos.z) - Vec(tour.from.x, 0, tour.from.z)):length() > 0.3 then tour.still, tour.from = 0, pos end
+      local stuck = tour.still > 1.5
+      if stuck then kke.log(string.format("dungeon: tour stuck at %.1f, %.1f (%.1f s), on to the next step", pos.x, pos.z, now)) end
+      if to:length() < (last and 0.7 or 1.2) and not last then
+        tour.leg = tour.leg + 1
+      elseif (last and to:length() < 0.7) or stuck then
         player.steer(nil)
-        tour.i, tour.t = tour.i + 1, 0
+        tour.i, tour.t, tour.route = tour.i + 1, 0, nil
       else
         player.steer(to:normalized())
       end
@@ -590,6 +657,10 @@ hook.Add("Think", "dungeon.frame", function(dt)
     end
   elseif tour then
     player.steer(nil)
+    if not tour.finished then
+      tour.finished = true
+      kke.log(string.format("dungeon: tour done at %.1f s", now))
+    end
   end
 
   if controls.pressed("interact") or act == "interact" then
@@ -630,7 +701,11 @@ hook.Add("Think", "dungeon.frame", function(dt)
   if torch.light then
     local f = flicker(now, 0)
     local jitter = Vec(math.sin(now * 11.0), math.sin(now * 9.0) * 0.5, math.cos(now * 12.7)) * (0.015 * settings.get("dungeon.flicker"))
-    light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
+    if torch.held then
+      light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
+    else
+      light.set(torch.light, { on = true, intensity = TORCH_WALL_BRIGHT * f, range = TORCH_WALL_REACH })
+    end
     if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + jitter) end
   end
   if burning then

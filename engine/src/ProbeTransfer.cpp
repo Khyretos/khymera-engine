@@ -81,6 +81,7 @@ void ProbeTransfer::begin(const LightProbeGrid& grid, const ProbeScene& scene, c
     m_maxSamples = static_cast<uint32_t>(std::clamp(t.shadowSamples, 1, 16));
     m_sunTurnDegrees = std::max(t.sunTurnDegrees, 0.0f);
     m_sunRayBudget = std::max(t.sunRayBudget, 0);
+    m_lampMoveTolerance = std::max(t.lampMoveTolerance, 0.0f);
     m_buildProbes = grid.probes().size();
     m_next = 0;
     m_probeLinks.assign(m_buildProbes + 1, 0);
@@ -224,10 +225,12 @@ float ProbeTransfer::sunSeen(const ProbeScene& scene, uint32_t p, const glm::vec
     return static_cast<float>(seen) / static_cast<float>(patch.samples);
 }
 
-float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& lamp, float range, bool inverseSquare, size_t& rays) const {
+float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& lamp, float range, bool inverseSquare, size_t& rays,
+                              uint16_t& seen) const {
     // The lamp's light on the patch for unit intensity: the mean over its
     // points of falloff x facing / pi, each point's shadow ray tested (as the bake lights a hit).
     const Patch& patch = m_patches[p];
+    seen = 0xFFFF;
     if (patch.samples == 0) return 0.0f;
     float sum = 0.0f;
     for (uint32_t k = 0; k < patch.samples; ++k) {
@@ -241,9 +244,29 @@ float ProbeTransfer::lampSeen(const ProbeScene& scene, uint32_t p, const glm::ve
         const float falloff = lampFalloff(dist, range, inverseSquare); // as LightProbes.cpp
         if (scene.trace) {
             ++rays;
-            if (scene.trace(at + patch.normal * 0.02f, l, dist - 0.05f).hit) continue;
+            if (scene.trace(at + patch.normal * 0.02f, l, dist - 0.05f).hit) {
+                seen = static_cast<uint16_t>(seen & ~(1u << k));
+                continue;
+            }
         }
         sum += falloff * ndl / kPi;
+    }
+    return sum / static_cast<float>(patch.samples);
+}
+
+float ProbeTransfer::lampWeigh(uint32_t p, const glm::vec3& lamp, float range, bool inverseSquare, uint16_t seen) const {
+    // lampSeen without the rays: the points last found in shadow stay in shadow.
+    const Patch& patch = m_patches[p];
+    if (patch.samples == 0) return 0.0f;
+    float sum = 0.0f;
+    for (uint32_t k = 0; k < patch.samples; ++k) {
+        if (!(seen & (1u << k))) continue;
+        const glm::vec3 to = lamp - m_samples[patch.firstSample + k];
+        const float dist = glm::length(to);
+        if (dist < 1e-4f || (range > 0.0f && dist >= range)) continue;
+        const float ndl = glm::dot(patch.normal, to) / dist;
+        if (ndl <= 0.0f) continue;
+        sum += lampFalloff(dist, range, inverseSquare) * ndl / kPi;
     }
     return sum / static_cast<float>(patch.samples);
 }
@@ -288,25 +311,41 @@ void ProbeTransfer::update(LightProbeGrid& grid, const ProbeScene& scene) {
         }
     }
 
-    // The lamps' shadows: tested again only for a lamp that moved (or changed its reach).
+    // The lamps' shadows: traced again only for a lamp that moved further than lampMoveTolerance
+    // (or changed its reach); a smaller move weighs its light again at the new place, no rays.
     if (m_lamps.size() > scene.lamps.size()) m_lamps.resize(scene.lamps.size());
+    const float tolerance2 = m_lampMoveTolerance * m_lampMoveTolerance;
     for (size_t l = 0; l < scene.lamps.size(); ++l) {
         const ProbeScene::Lamp& lamp = scene.lamps[l];
         if (l >= m_lamps.size()) m_lamps.emplace_back();
         LampShadow& cache = m_lamps[l];
-        if (cache.range == lamp.range && cache.inverseSquare == lamp.inverseSquare &&
-            glm::dot(cache.position - lamp.position, cache.position - lamp.position) < 1e-6f)
+        const auto dist2 = [](const glm::vec3& a, const glm::vec3& b) { return glm::dot(a - b, a - b); };
+        const bool same = cache.range == lamp.range && cache.inverseSquare == lamp.inverseSquare;
+        if (same && dist2(cache.weighedAt, lamp.position) < 1e-6f) continue;
+        if (same && dist2(cache.position, lamp.position) < std::max(tolerance2, 1e-6f)) {
+            cache.weighedAt = lamp.position;
+            cache.lit.clear();
+            for (const auto& [p, bits] : cache.seen) {
+                const float g = lampWeigh(p, lamp.position, lamp.range, lamp.inverseSquare, bits);
+                if (g > 0.0f) cache.lit.emplace_back(p, g);
+            }
             continue;
-        cache.position = lamp.position;
+        }
+        cache.position = cache.weighedAt = lamp.position;
         cache.range = lamp.range;
         cache.inverseSquare = lamp.inverseSquare;
         cache.lit.clear();
-        const float reach = lamp.range > 0.0f ? lamp.range + m_patchReach : -1.0f;
+        cache.seen.clear();
+        // The reach of the place it was traced from, a tolerance wider: the weighing after a small
+        // move finds the patches it then reaches in `seen`.
+        const float reach = lamp.range > 0.0f ? lamp.range + m_patchReach + m_lampMoveTolerance : -1.0f;
         for (uint32_t p = 0; p < patches; ++p) {
             const glm::vec3 to = lamp.position - m_patches[p].position;
             if (reach > 0.0f && glm::dot(to, to) > reach * reach) continue;
-            if (glm::dot(to, m_patches[p].normal) <= -m_patchReach) continue; // wholly behind it
-            const float g = lampSeen(scene, p, lamp.position, lamp.range, lamp.inverseSquare, m_lastRays);
+            if (glm::dot(to, m_patches[p].normal) <= -(m_patchReach + m_lampMoveTolerance)) continue; // wholly behind it
+            uint16_t bits = 0xFFFF;
+            const float g = lampSeen(scene, p, lamp.position, lamp.range, lamp.inverseSquare, m_lastRays, bits);
+            cache.seen.emplace_back(p, bits);
             if (g > 0.0f) cache.lit.emplace_back(p, g);
         }
     }

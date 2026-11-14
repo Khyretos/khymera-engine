@@ -2,7 +2,8 @@
 
 A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon**
 pieces, in near-total darkness (task 133c). One torch burns on the wall
-behind you at the start. Take it, carry it through the corridor, light the
+behind you at the start, burning low (a third of its light) until you
+take it. Take it, carry it through the corridor, light the
 wall torches and the brazier on the way, and see what the light does:
 
 - **The torch is the light.** Its flame is a point light that flickers and
@@ -21,8 +22,10 @@ wall torches and the brazier on the way, and see what the light does:
   next frame, as you walk.
 - **Haze and mist**: a thin fog glows round the flames; a low mist lies in
   the hall and parts round you.
-- **Glowing things**: a gem and an orb in the hall glow and light the
-  probes round them.
+- **Glowing things**: two gems in the hall glow faintly blue and light the
+  probes round them. (Round 3, task 133g: the second was Synty's glowing
+  orb; its glow lit the whole model, a wispy shell round the ball as well,
+  which showed as a flat pale purple blob at the hall's edge.)
 - **Sound**: the torch crackles where it is, the cave drips, the hall
   echoes (reverb zones), dungeon music plays quietly; all of it Kees's own
   recordings through the sound library (no generated sounds).
@@ -63,7 +66,7 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 
 | Option | Effect |
 |---|---|
-| `KKE_OPTION_TOUR=1` | takes the torch, lights the corridor's wall torches, the brazier and the hall's, strikes the crates |
+| `KKE_OPTION_TOUR=1` | takes the torch, lights the corridor's wall torches, the brazier and the hall's, strikes both crate piles; it walks the map's cells round anything solid, moves on after 1.5 s stuck (logs `dungeon: tour stuck`) and logs `dungeon: tour done at N s` at the end |
 | `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
 | `KKE_OPTION_WALL_TURN=180` | turns every wall piece round (if the pack's walls face the wrong way) |
 | `KKE_OPTION_SCONCE_TURN=180` | the same for the wall torches |

@@ -385,7 +385,12 @@ a mood change or a sunset sky is the same sum). From then on, every frame,
 for the whole grid:
 1. the sun and every lamp light each patch. Their shadows are tested with
    rays only when the light moved: a lamp switched on, dimmed or recoloured
-   costs no ray, one carried about tests the patches in its reach again, and
+   costs no ray, one carried about tests the patches in its reach again once
+   it has gone `lampMoveTolerance` (25 cm) from where they were last tested,
+   and in between only weighs its light again at its new place with the
+   shadows it last found (task 133g: a torch in a walking hand moves every
+   frame; the bench `probes_instant_update_carried_lamp` went from 1.98 ms a
+   frame, tracing on every move, to 0.76 ms in the cloud), and
    the sun tests them again once it has turned half a degree, a slice of
    4096 rays a frame (so its shadows sweep along over a few frames);
 2. each patch takes the bounce light from the eight probes around it (the

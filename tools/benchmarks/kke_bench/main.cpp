@@ -505,6 +505,30 @@ std::vector<Case> makeCases() {
                 });
             } });
         }
+        // A torch in a walking hand (task 133g): 1.3 cm a frame (4 m/s at 300 fps), the hand bobbing. Traced
+        // again on every move (lampMoveTolerance 0, as before 133g) or once it has gone 25 cm (the default).
+        for (const float tolerance : { 0.0f, 0.25f }) {
+            cases.push_back({ tolerance > 0.0f ? "probes_instant_update_carried_lamp" : "probes_instant_update_carried_lamp_exact",
+                              tolerance > 0.0f ? "Light probes: instant bounce, 2000 probes, 8 lamps, one carried at a walk (shadows again every 25 cm)"
+                                               : "Light probes: instant bounce, 2000 probes, 8 lamps, one carried at a walk (shadows again every frame)",
+                              120, [house, tolerance] {
+                auto h = house();
+                auto grid = std::make_shared<kke::LightProbeGrid>(kke::LightProbeGrid::layout(h->settings));
+                kke::ProbeTransferSettings ts;
+                ts.lampMoveTolerance = tolerance;
+                auto t = std::make_shared<kke::ProbeTransfer>(kke::ProbeTransfer::build(*grid, h->scene, h->settings, ts));
+                t->update(*grid, h->scene);
+                auto frame = std::make_shared<int>(0);
+                return std::function<double()>([h, grid, t, frame] {
+                    ++*frame;
+                    const float f = float(*frame % 300);
+                    h->scene.lamps[1].position.x = -3.0f + 0.013f * f;
+                    h->scene.lamps[1].position.y = 1.6f + 0.03f * std::sin(f * 0.4f);
+                    t->update(*grid, h->scene);
+                    return double(grid->probes()[grid->probes().size() / 2][0].g);
+                });
+            } });
+        }
     }
     cases.push_back({ "rigid_raycast_1000", "Jolt: 1000 raycasts into a settled pile of 400 crates", 200, [] {
         auto w = std::make_shared<kke::RigidWorld>([] {
