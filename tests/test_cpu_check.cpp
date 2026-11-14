@@ -10,6 +10,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #if defined(__linux__) && !defined(__ANDROID__)
 #include <sys/wait.h>
 #include <unistd.h>

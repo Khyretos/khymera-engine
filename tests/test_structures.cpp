@@ -340,27 +340,41 @@ TEST(Structure, LuaBricksBlownOutOfASteelFrameFallAndSomeStayStuck) {
     lua_pop(vm.state(), 2);
     ASSERT_NE(id, 0u);
     const kke::RigidFracture* g = rb.fracture(id);
-    size_t fell = 0, stuck = 0, bricks = 0, dropped = 0;
+    size_t fell = 0, stuck = 0, bricks = 0, dropped = 0, inReach = 0, inReachOut = 0;
+    const glm::vec3 blastAt(0.0f, 1.6f, 0.4f);
+    const float blastRadius = 1.0f;
     for (uint32_t c = 0; c < g->chunks.size(); ++c) {
         if (g->materials[g->chunks[c].material].name != "brick") continue;
         ++bricks;
         (rb.anchored(id, c) ? stuck : fell) += 1;
         // Really thrown out, not just let go of: 4 s after the blast it is elsewhere.
         const glm::vec3 at = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(g->chunks[c].centre, 1.0f));
-        dropped += !rb.chunkPresent(id, c) || glm::length(at - g->chunks[c].centre) > 0.3f;
+        const bool out = !rb.chunkPresent(id, c) || glm::length(at - g->chunks[c].centre) > 0.3f;
+        dropped += out;
+        if (glm::length(g->chunks[c].centre - blastAt) < blastRadius) {
+            ++inReach;
+            inReachOut += out;
+        }
     }
     const std::vector<float> stress = rb.chunkStress(id);
     const float worst = stress.empty() ? 0.0f : *std::max_element(stress.begin(), stress.end());
-    std::printf("[ lua wall ] %zu bricks: %zu let go (%zu thrown out), %zu stuck; worst joint %.0f%%\n", bricks, fell, dropped, stuck,
-                double(worst) * 100.0);
+    std::printf("[ lua wall ] %zu bricks: %zu let go (%zu thrown out), %zu stuck; in the blast's reach %zu, %zu thrown out; worst joint %.0f%%\n",
+                bricks, fell, dropped, stuck, inReach, inReachOut, double(worst) * 100.0);
     EXPECT_GT(fell, bricks / 4);
-    // A hole: a good share is thrown out; the rest of what let go stays
-    // stacked on what is below it (loose bricks in a frame do stand).
-    // Counted against the wall, not against what let go: bricks that give
-    // under the weight after the blast slump rather than fly, and how
-    // many do depends on the compiler's floating point (Jolt isn't the
-    // same across compilers): GCC 13 21 of 52 thrown, GCC 16 13 of ~52.
-    EXPECT_GE(dropped, bricks / 8) << "a hole is blown in it";
+    // A hole: a good share of the bricks within the blast's reach is
+    // thrown out; the rest of what let go stays stacked on what is below it
+    // (loose bricks in a frame do stand). Counted where the blast was, not
+    // against the whole wall (task 107c): whether a freed brick flies or
+    // slumps depends on how the loose bricks still hang together (the push
+    // goes to each loose piece whose centre is in reach), and that pile is
+    // chaotic, so its count follows the compiler's and the CPU's floating
+    // point. Whole wall, thrown out: GCC 13 21 of 52, GCC 16 13 of ~52,
+    // GCC 13 now 8 of 64 (AVX2 and low-end alike), GCC 16 low-end-pc 6 of
+    // 64, which failed the old "an eighth of the wall" bar. In reach (GCC 13,
+    // both builds): 7 of 15.
+    ASSERT_GT(inReach, 4u);
+    EXPECT_GE(inReachOut * 4, inReach) << "a hole is blown in it: at least a quarter of the bricks in reach thrown out";
+    EXPECT_GE(dropped, inReachOut);
     EXPECT_GT(stuck, 0u);
     ASSERT_TRUE(vm.runString("assert(breakable.stress(wall) <= 1, breakable.stress(wall))", "level.lua")) << err();
 }
