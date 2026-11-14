@@ -289,7 +289,9 @@ private:
     template <bool Look> bool testVertexTriangle(Cloth& c, uint32_t v, Cloth& o, uint32_t tri);
     template <bool Look> bool testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f);
     template <bool Look> bool narrowPair(uint32_t i);
-    bool pairMovedIn(uint32_t i, uint16_t pass, bool untangled = false) const; // a vertex of pair i was last moved in that pass (untangled: by the last untangle())
+    // A vertex of pair i was last moved in that pass (untangled: by the last untangle()).
+    bool pairMovedIn(uint32_t i, uint16_t pass, bool untangled = false) const;
+    bool pairSelf(uint32_t i) const; // both sides of narrow pair i are of one cloth
     bool m_narrowLook = true;          // KKE_CLOTH_NARROW_LOOK=0: every pair gets the real test, one thread (to check the look against)
     std::vector<uint8_t> m_look;       // protect(): per pair, this pass's look said yes
     // The fail-safe (failSafe()): with it on, a look answers "is this pair
@@ -300,6 +302,15 @@ private:
     bool m_protected = false;          // protect() ran its passes this call (the pair lists are this step's)
     std::vector<uint32_t> m_safeGroup; // failSafe(): per vertex (pass-wide), its group (union-find), UINT32_MAX = not put back
     std::vector<glm::vec4> m_safeSum;  // failSafe(): per group, momentum and mass
+    std::vector<uint8_t> m_safeBack;   // failSafe(): per vertex (pass-wide): 0 not put back, then the stage (failSafe())
+    std::vector<glm::vec3> m_safeFrom; // failSafe(): per vertex, where it was before it was put back
+    std::vector<int> m_safeBy;         // failSafe(): per vertex, the active worn cloth it is carried with (-1 none)
+    bool m_safeHalf = true;            // KKE_CLOTH_FAIL_SAFE_HALF=0: put back all the way at once, not a step at a time
+    std::vector<uint8_t> m_safeWhen;   // failSafe(): per vertex, the round it was last put back in
+    std::vector<glm::mat4> m_safeCarry;   // failSafe(): per active cloth, a worn one's move with the body this collision step
+    std::vector<uint8_t> m_safeCarried;   // failSafe(): per active cloth, 1 = worn and moved (m_safeCarry)
+    bool m_eeEnds = true;              // KKE_CLOTH_EDGE_ENDS=0: edges crossing at the end of an edge that can't move are left to a vertex test (as before 134b round 2)
+    bool m_failSafeWorn = true;        // KKE_CLOTH_FAIL_SAFE_WORN=0: a worn cloth is put back as any other
     uint32_t m_safeRounds = 0, m_safeVerts = 0, m_safeLeft = 0; // this update: rounds run, vertices put back, crossings left after the last round
     void failSafe();
     bool m_untangledNow = false;       // protectAll(): untangle() ran this call (failSafe() leaves what it put back)

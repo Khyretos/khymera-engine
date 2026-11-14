@@ -98,6 +98,24 @@ constexpr uint64_t kSearchProbe = 64;      // searches: the slower of GPU and CP
 constexpr uint64_t kSearchProbeMost = 4096; // ... and at most this seldom, while it stays kProbeSlower times slower
 constexpr double kProbeSlower = 1.5;
 constexpr uint32_t kSafeRounds = 32;        // failSafe(): rounds of putting back at most (each only adds vertices)
+constexpr uint8_t kSafeSteps = 4;            // failSafe(): put back in this many steps (a round each) at most
+constexpr float kSafeWornWeight = 50.0f;     // failSafe(): a worn cloth's vertex counts this many times its mass in its group's velocity
+
+// A joint's pose a share t of the way from a to b: rotation slerped,
+// translation and scale blended (skinBetween(), failSafe()).
+glm::mat4 blendPose(const glm::mat4& a, const glm::mat4& b, float t) {
+    const glm::vec3 sa(glm::length(glm::vec3(a[0])), glm::length(glm::vec3(a[1])), glm::length(glm::vec3(a[2])));
+    const glm::vec3 sb(glm::length(glm::vec3(b[0])), glm::length(glm::vec3(b[1])), glm::length(glm::vec3(b[2])));
+    const glm::mat3 ra(glm::vec3(a[0]) / sa.x, glm::vec3(a[1]) / sa.y, glm::vec3(a[2]) / sa.z);
+    const glm::mat3 rb(glm::vec3(b[0]) / sb.x, glm::vec3(b[1]) / sb.y, glm::vec3(b[2]) / sb.z);
+    const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::quat_cast(ra), glm::quat_cast(rb), t));
+    const glm::vec3 s = glm::mix(sa, sb, t);
+    glm::mat4 m(1.0f);
+    for (int i = 0; i < 3; ++i) m[i] = glm::vec4(r[i] * s[i], 0.0f);
+    m[3] = glm::vec4(glm::mix(glm::vec3(a[3]), glm::vec3(b[3]), t), 1.0f);
+    return m;
+}
+
 constexpr uint32_t kLookPairs = 2048;       // narrow-phase pairs in a step from which the threads look first (protect())
 constexpr float kCornerSlop = 0.25f;       // thicknesses: a solid's corner this far into a triangle is left be
 constexpr float kFlatContact = 0.9f;       // cos: vertices of a triangle resting on faces further apart than this straddle an edge
@@ -336,6 +354,9 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     if (const char* e = std::getenv("KKE_CLOTH_UNTANGLE_LOOK")) m_untangleLook = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_NARROW_LOOK")) m_narrowLook = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE")) m_failSafe = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_WORN")) m_failSafeWorn = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_HALF")) m_safeHalf = *e != '0';
+    if (const char* e = std::getenv("KKE_CLOTH_EDGE_ENDS")) m_eeEnds = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) {
         m_restSubsteps = std::clamp(std::atoi(e), 0, 16);
         m_restFixed = true;
@@ -1003,21 +1024,69 @@ void ClothSystem::failSafe() {
         while (m_safeGroup[v] != v) v = m_safeGroup[v] = m_safeGroup[m_safeGroup[v]];
         return v;
     };
-    auto putBack = [&](uint32_t ci, uint32_t v, uint32_t& group) {
+    // A worn cloth (skinned with a back stop: the body drives it) is put
+    // back where it was on the body: where it was, moved as its first joint
+    // moved over this collision step. Only where that is still crossed is it
+    // put back where it was. Put back where it was in the world, it was left
+    // behind by the body a whole step's move at once: the cape twitched
+    // (task 134b on soucouyant, worst 184 mm against 96 without the
+    // fail-safe). Cloth of the world it went through goes back with it, moved
+    // with the body too: pushed aside.
+    // (Worked out at the first crossing.)
+    auto carryAll = [&] {
+        m_safeCarry.assign(m_active.size(), glm::mat4(1.0f));
+        m_safeCarried.assign(m_active.size(), 0);
+        if (!m_failSafeWorn) return;
+        // This collision step's share of the update: the pass at the end of
+        // an update follows the last step, one between steps the step before
+        // the one about to run.
+        const float sub = float(std::max(1, m_sub));
+        const float t1 = m_sub <= 1 ? 1.0f : m_between ? 1.0f : float(m_collisionStep - 1) / sub;
+        const float t0 = m_sub <= 1 ? 0.0f : t1 - 1.0f / sub;
+        for (size_t ci = 0; ci < m_active.size(); ++ci) {
+            const Cloth& c = *m_active[ci];
+            if (!c.worn || !c.jointsMoved || c.jointsNow.empty() || c.jointsWere.size() != c.jointsNow.size()) continue;
+            const glm::mat4 from = blendPose(c.jointsWere[0], c.jointsNow[0], std::max(t0, 0.0f));
+            const glm::mat4 to = blendPose(c.jointsWere[0], c.jointsNow[0], t1);
+            m_safeCarry[ci] = to * glm::inverse(from);
+            m_safeCarried[ci] = 1;
+        }
+    };
+    auto join = [&](uint32_t ci, uint32_t v, int carrier, uint32_t round, uint32_t& group) {
         Cloth& c = *m_active[ci];
         if (c.invMass[v] <= 0.0f) return;
         const uint32_t g = m_vertBase[ci] + v;
         if (m_safeGroup[g] == UINT32_MAX) {
             m_safeGroup[g] = g;
-            c.pos[v] = c.prev[v];
-            c.movedIn[v] = pass;
             ++c.stats.failSafe;
             ++m_safeVerts;
+        }
+        // Stages, one a round at most: back a quarter of the way at a time
+        // (to where it was on the body, if carried), then where it was. The
+        // least that undoes the crossing, as a time of impact would: a hem
+        // folding over itself fast, put all the way back at once, stops dead
+        // for a frame, a jerk. (KKE_CLOTH_FAIL_SAFE_HALF=0: all the way at
+        // once.)
+        if (m_safeBack[g] == 0) {
+            m_safeFrom[g] = c.pos[v];
+            m_safeBy[g] = carrier;
+        }
+        const bool carried = m_safeBy[g] >= 0;
+        const uint8_t last = uint8_t(carried ? kSafeSteps + 1 : kSafeSteps);
+        if (m_safeBack[g] < last && (m_safeBack[g] == 0 || m_safeWhen[g] < round)) {
+            const uint8_t stage = m_safeHalf ? uint8_t(m_safeBack[g] + 1) : std::max<uint8_t>(uint8_t(m_safeBack[g] + 1), kSafeSteps);
+            m_safeBack[g] = stage;
+            m_safeWhen[g] = uint8_t(round);
+            const glm::vec3 back = carried && stage <= kSafeSteps ? glm::vec3(m_safeCarry[size_t(m_safeBy[g])] * glm::vec4(c.prev[v], 1.0f)) : c.prev[v];
+            c.pos[v] = stage < kSafeSteps ? glm::mix(m_safeFrom[g], back, float(stage) / float(kSafeSteps)) : back;
+            c.movedIn[v] = pass;
         }
         const uint32_t r = find(g);
         if (group == UINT32_MAX) group = r;
         else if (r != group) m_safeGroup[r] = group;
     };
+    // Up to 7 vertices of a pair: cloth, vertex.
+    uint32_t pc[7], pv[7];
     for (uint32_t round = 0; round < kSafeRounds; ++round) {
         shapeTriangles();
         parallel(pairCount, [&](uint32_t begin, uint32_t end, Worker&) {
@@ -1027,21 +1096,29 @@ void ClothSystem::failSafe() {
         for (uint32_t i = 0; i < pairCount; ++i) {
             if (!m_look[i]) continue;
             // (A vertex untangle() just put back to its neighbours' side
-            // went through on purpose: it was through before.)
-            if (m_untangledNow && pairMovedIn(i, 0, true)) continue;
+            // went through its own cloth on purpose: it was through before.
+            // Through another cloth it is put back: untangle() looks at one
+            // cloth at a time, and in a heap of throws left 14 edges through
+            // the next one for good.)
+            if (m_untangledNow && pairSelf(i) && pairMovedIn(i, 0, true)) continue;
             ++crossed;
             if (!any) {
                 any = true;
                 m_safeGroup.assign(verts, UINT32_MAX);
+                m_safeBack.assign(verts, 0);
+                m_safeWhen.assign(verts, 0);
+                m_safeFrom.resize(verts);
+                m_safeBy.resize(verts);
+                carryAll();
             }
-            uint32_t group = UINT32_MAX;
+            uint32_t n = 0;
             if (i < m_vtPairs.size()) {
                 const VtPair& pr = m_vtPairs[i];
                 const uint32_t oi = m_triCloth[pr.tri];
                 const Cloth& o = *m_active[oi];
                 const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
-                putBack(pr.cloth, pr.vertex, group);
-                for (int k = 0; k < 3; ++k) putBack(oi, t[k], group);
+                pc[n] = pr.cloth, pv[n++] = pr.vertex;
+                for (int k = 0; k < 3; ++k) pc[n] = oi, pv[n++] = t[k];
             } else {
                 const EePair& pr = m_eePairs[i - m_vtPairs.size()];
                 const uint32_t ci = m_edgeCloth[pr.a], oi = m_edgeCloth[pr.b];
@@ -1049,11 +1126,18 @@ void ClothSystem::failSafe() {
                 const Cloth& o = *m_active[oi];
                 const uint32_t* ea = &c.edges[size_t(pr.a - c.edgeBase) * 2];
                 const uint32_t* eb = &o.edges[size_t(pr.b - o.edgeBase) * 2];
-                putBack(ci, ea[0], group);
-                putBack(ci, ea[1], group);
-                putBack(oi, eb[0], group);
-                putBack(oi, eb[1], group);
+                pc[n] = ci, pv[n++] = ea[0];
+                pc[n] = ci, pv[n++] = ea[1];
+                pc[n] = oi, pv[n++] = eb[0];
+                pc[n] = oi, pv[n++] = eb[1];
             }
+            uint32_t group = UINT32_MAX;
+            // (Cloth of the world a worn one went through goes back with it,
+            // carried by the body too: pushed aside.)
+            int carrier = -1;
+            for (uint32_t k = 0; k < n && carrier < 0; ++k)
+                if (m_safeCarried[pc[k]]) carrier = int(pc[k]);
+            for (uint32_t k = 0; k < n; ++k) join(pc[k], pv[k], carrier, round, group);
         }
         ++m_safeRounds;
         if (crossed == 0) break;
@@ -1067,7 +1151,9 @@ void ClothSystem::failSafe() {
             for (uint32_t v = 0; v < c.pos.size(); ++v) {
                 const uint32_t g = m_vertBase[ci] + v;
                 if (m_safeGroup[g] == UINT32_MAX) continue;
-                const float m = 1.0f / c.invMass[v];
+                // (A worn cloth weighs as the body that drives it: the world's
+                // cloth it met goes on with it, not it with the curtain.)
+                const float m = (c.worn && m_failSafeWorn ? kSafeWornWeight : 1.0f) / c.invMass[v];
                 m_safeSum[find(g)] += glm::vec4(c.vel[v] * m, m);
             }
         }
@@ -1756,6 +1842,12 @@ void ClothSystem::protect() {
     }
 }
 
+bool ClothSystem::pairSelf(uint32_t i) const {
+    if (i < m_vtPairs.size()) return m_vtPairs[i].cloth == m_triCloth[m_vtPairs[i].tri];
+    const EePair& pr = m_eePairs[i - m_vtPairs.size()];
+    return m_edgeCloth[pr.a] == m_edgeCloth[pr.b];
+}
+
 // Pair i of the narrow phase (the vertex-triangle pairs, then the
 // edge-edge ones): skipped (pass after the first: nothing of it moved in
 // the last; too far apart), else tested. True: it undid a crossing.
@@ -2188,7 +2280,11 @@ bool ClothSystem::testEdgeEdge(Cloth& c, uint32_t e, Cloth& o, uint32_t f) {
         dPrev = glm::mix(c.prev[a0], c.prev[a1], sp) - glm::mix(o.prev[b0], o.prev[b1], tp);
         lPrev = glm::length(dPrev);
     }
-    if (crossing && lPrev > 1e-6f && !tangled && middle(sp) && middle(tp) && middle(s) && middle(t) && glm::dot(d, dPrev) < 0.0f) {
+    // (An end that can't move (pinned, or its cloth asleep) has no vertex
+    // against triangle test of its own: there, the edges' test sees it. A
+    // throw sliding over one asleep was left 6 edges through it for good.)
+    auto endOk = [&](float u, const Cloth& k, uint32_t v0, uint32_t v1) { return middle(u) || (m_eeEnds && k.invMass[u < 0.5f ? v0 : v1] <= 0.0f); };
+    if (crossing && lPrev > 1e-6f && !tangled && endOk(sp, c, a0, a1) && endOk(tp, o, b0, b1) && endOk(s, c, a0, a1) && endOk(t, o, b0, b1) && glm::dot(d, dPrev) < 0.0f) {
         // Went through each other since the last pass: back to the side they came from.
         n = dPrev / lPrev;
         gap = glm::dot(d, n);
@@ -2542,19 +2638,6 @@ void ClothSystem::skinBetween(const JPH::BodyLockInterface& locks) {
     if (m_sub <= 1) return;
     const int k = m_collisionStep;
     if (k >= m_sub) return;
-    auto pose = [](const glm::mat4& a, const glm::mat4& b, float t) {
-        // Rotation slerped, translation and scale blended.
-        const glm::vec3 sa(glm::length(glm::vec3(a[0])), glm::length(glm::vec3(a[1])), glm::length(glm::vec3(a[2])));
-        const glm::vec3 sb(glm::length(glm::vec3(b[0])), glm::length(glm::vec3(b[1])), glm::length(glm::vec3(b[2])));
-        const glm::mat3 ra(glm::vec3(a[0]) / sa.x, glm::vec3(a[1]) / sa.y, glm::vec3(a[2]) / sa.z);
-        const glm::mat3 rb(glm::vec3(b[0]) / sb.x, glm::vec3(b[1]) / sb.y, glm::vec3(b[2]) / sb.z);
-        const glm::mat3 r = glm::mat3_cast(glm::slerp(glm::quat_cast(ra), glm::quat_cast(rb), t));
-        const glm::vec3 s = glm::mix(sa, sb, t);
-        glm::mat4 m(1.0f);
-        for (int i = 0; i < 3; ++i) m[i] = glm::vec4(r[i] * s[i], 0.0f);
-        m[3] = glm::vec4(glm::mix(glm::vec3(a[3]), glm::vec3(b[3]), t), 1.0f);
-        return m;
-    };
     for (auto& [id, c] : m_cloths) {
         if (!c.skinned || !c.jointsMoved || c.jointsNow.empty() || c.jointsWere.size() != c.jointsNow.size()) continue;
         JPH::Body* body = locks.TryGetBody(c.body);
@@ -2565,7 +2648,7 @@ void ClothSystem::skinBetween(const JPH::BodyLockInterface& locks) {
         auto skin = [&](float t) {
             for (size_t j = 0; j < rel.size(); ++j) {
                 const size_t at = std::min(j, c.jointsNow.size() - 1);
-                rel[j] = toJ(toCom * pose(c.jointsWere[at], c.jointsNow[at], t));
+                rel[j] = toJ(toCom * blendPose(c.jointsWere[at], c.jointsNow[at], t));
             }
             softOf(*body)->SkinVertices(com, rel.data(), uint32_t(rel.size()), false, m_skinTemp);
         };

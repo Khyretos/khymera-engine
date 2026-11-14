@@ -921,3 +921,44 @@ TEST(Cloth, SmoothDrawingRoundsFoldsWithoutCracks) {
     // Only the points inside a triangle, and on the outer rim, have no twin.
     EXPECT_LT(lonely, out.positions.size() / 2) << "edges are shared";
 }
+
+// Task 134b round 2: four throws dropped one on the other a tenth of a
+// second apart, in a breeze. Before, 6 to 14 edges stayed through for good:
+// untangle() put a vertex back through the next cloth, and an edge sliding
+// over the end of an asleep cloth's edge was left to a vertex test that
+// cloth (asleep, nothing of it moves) never gets.
+TEST(Cloth, AHeapOfThrowsLandingTogetherStaysApart) {
+    auto heap = [](float wind) {
+        kke::RigidWorld w(single());
+        ground(w);
+        w.setWind(glm::vec3(wind, 0.0f, 0.3f * wind));
+        const char* fabrics[] = { "denim", "wool", "cotton", "silk" };
+        std::vector<kke::ClothDesc> descs;
+        std::vector<kke::RigidWorld::ClothId> ids;
+        std::vector<std::vector<glm::vec3>> p(4);
+        int worst = 0, last = 0;
+        for (int i = 0; i < 300; ++i) {
+            if (i % 6 == 0 && i / 6 < 4) {
+                const int k = i / 6;
+                const float a = 0.7f * float(k);
+                kke::ClothDesc d;
+                d.mesh = kke::clothGrid(glm::vec3(0.04f * float(k), 1.0f + 0.3f * float(k), -0.03f * float(k)), 1.0f, 1.0f, 18, 18, glm::vec3(std::cos(a), 0, std::sin(a)),
+                                        glm::vec3(-std::sin(a), 0, std::cos(a)));
+                d.fabric = kke::clothFabric(fabrics[k]);
+                ids.push_back(w.addCloth(d));
+                descs.push_back(d);
+            }
+            w.step(1.0f / 60.0f);
+            if (i % 5 != 4) continue;
+            for (size_t k = 0; k < ids.size(); ++k) w.clothPositions(ids[k], p[k]);
+            int through = 0;
+            for (size_t a = 0; a < ids.size(); ++a)
+                for (size_t b = a + 1; b < ids.size(); ++b) through += crossings(descs[a].mesh, p[a], descs[b].mesh, p[b]);
+            worst = std::max(worst, through);
+            last = through;
+        }
+        std::printf("[ heap ] wind %.1f: worst %d edges through, %d at the end\n", double(wind), worst, last);
+        return last;
+    };
+    for (const float wind : { 0.0f, 1.0f, 2.5f }) EXPECT_EQ(heap(wind), 0) << "wind " << wind;
+}
