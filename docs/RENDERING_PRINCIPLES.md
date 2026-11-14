@@ -312,8 +312,10 @@ to compare the two on one scene (`natural_light.lua`).
 from what is off screen, the screen-space GI's missing half: after a bake
 (or a load), `probes.bake{..., live = true}`, `probes.live(true)` or
 `Application::setLightProbesLive` keeps the grid relighting itself, a
-slice of probes a frame (about 2 ms of one core, `budget`; a fixed 64
-probes a frame under the test harness so pictures repeat). Each probe
+slice of probes a frame (about 2 ms of one core, `budget`; under the test harness a fixed
+count sized to the grid, the grid once in about 30 frames and 4 to 32 probes, on the
+same worker and waited for, so pictures repeat and the frame costs what play
+costs: task 159). Each probe
 traces its rays again through the scene as it is now and moves a step
 towards what it finds (`keep` 0.85: 85% of the old light stays, so a
 change settles in about 15 sweeps and noise never flickers). The light at

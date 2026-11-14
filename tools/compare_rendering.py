@@ -48,7 +48,7 @@ MODES = {
                    {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen"}),
     "probes_gi": ("Shadow map + live light probes + screen-space GI",
                   {"KKE_SHADOW_RAYS": "off", "KKE_REFLECTIONS": "screen", "KKE_GI": "1", "KKE_OPTION_PROBES": "1", "KKE_LIGHT_PROBES": "1",
-                   # Relit within their 2 ms a frame as in a game, not the test harness's fixed 64 probes a frame.
+                   # Relit within their 2 ms a frame as in a game, not the test harness's fixed count a frame.
                    "KKE_PROBES_TIMED": "1"}),
     "hw_kke": ("Hardware rays, KKE: shadow rays past the shadow map's reach, ray-traced reflections",
                {"KKE_SHADOW_RAYS": "kke", "KKE_REFLECTIONS": "kke"}),
