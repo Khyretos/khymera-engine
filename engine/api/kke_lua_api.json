@@ -3239,7 +3239,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:330"
+      "engine/src/ScriptBreakables.cpp:333"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3352,7 +3352,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:191",
+      "engine/src/ScriptBreakables.cpp:194",
       "engine/src/modules/ScriptBindings.cpp:609"
      ],
      "stability": "stable",
@@ -3399,7 +3399,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:241",
+      "engine/src/ScriptBreakables.cpp:244",
       "engine/src/modules/ScriptBindings.cpp:690"
      ],
      "stability": "stable",
@@ -3424,7 +3424,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:249",
+      "engine/src/ScriptBreakables.cpp:252",
       "engine/src/modules/ScriptBindings.cpp:698"
      ],
      "stability": "stable"
@@ -3452,7 +3452,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:245",
+      "engine/src/ScriptBreakables.cpp:248",
       "engine/src/modules/ScriptBindings.cpp:694"
      ],
      "stability": "stable",
@@ -3487,7 +3487,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:237",
+      "engine/src/ScriptBreakables.cpp:240",
       "engine/src/modules/ScriptBindings.cpp:682"
      ],
      "stability": "stable",
@@ -3524,7 +3524,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:324"
+      "engine/src/ScriptBreakables.cpp:327"
      ],
      "stability": "experimental",
      "errors": [
@@ -3614,7 +3614,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:254"
+      "engine/src/ScriptBreakables.cpp:257"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -3652,7 +3652,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:316"
+      "engine/src/ScriptBreakables.cpp:319"
      ],
      "stability": "experimental",
      "errors": [
