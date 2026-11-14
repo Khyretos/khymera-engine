@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "PlayerFingers.h"
 
 #include "kke/Equipment.h"
 #include "kke/RuntimeFolder.h"
@@ -129,7 +130,7 @@ struct PlayerBody::Held {
     float handoffSeconds = 0.35f;
 };
 
-PlayerBody::PlayerBody() : m_held(std::make_unique<Held>()) {}
+PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {}
 
 bool PlayerBody::holding() const { return m_held->model != 0; }
 
@@ -218,6 +219,7 @@ void PlayerBody::logStats(const char* when) const {
         kke::log::get("Player")->info("anim weight {}: hanging {} frames, a hand or forearm over 1 cm inside the ledge in {} of them, worst {:.1f} cm ({})", when,
                                       st.hangFrames, st.handInsideFrames, st.handInsideWorstCm,
                                       st.handInsideWorstPart.empty() ? "-" : st.handInsideWorstPart);
+    if (fingerStats().frames) logFingerStats(when); // task 121c
 }
 
 float PlayerBody::handsInsideLedge(const kke::Locomotion& loco, const kke::Pose& pose, std::string* part) const {
@@ -236,8 +238,15 @@ float PlayerBody::handsInsideLedge(const kke::Locomotion& loco, const kke::Pose&
         const glm::vec3 p0 = glm::vec3(toWorld * model[static_cast<size_t>(a.bone)][3]);
         const glm::vec3 p1 = a.toward >= 0 ? glm::vec3(toWorld * model[static_cast<size_t>(a.toward)][3]) : p0;
         const glm::vec3 p = glm::mix(p0, p1, a.along);
-        const float under = edge.y - p.y + a.radius, behind = glm::dot(edge - p, out) + a.radius;
-        const float inside = std::min(under, behind);
+        // Task 121c: the skin's depth in the block with its corner round
+        // (kke::EdgeSolid): a point out past the corner and above the top
+        // counts by its distance to the corner, not by the smaller of how
+        // far it is under the top and behind the face (that counted a palm
+        // resting over the lip, 12 mm from the corner, as 11 mm inside).
+        kke::EdgeSolid solid;
+        solid.corner = edge;
+        solid.out = out;
+        const float inside = a.radius - solid.distance(p);
         if (inside > worst) {
             worst = inside;
             if (part) *part = m_rig.bones[static_cast<size_t>(a.bone)].name + (a.toward >= 0 ? " to " + m_rig.bones[static_cast<size_t>(a.toward)].name : std::string());
@@ -827,6 +836,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
             m_insideWorst = inside;
             m_insidePart = part;
         }
+        measureFingers(m_drawn); // task 121c
     }
     // Task 122b: twitching (what the layers add, per joint) and the standing foot.
     if (!m_drawn.empty()) {
@@ -1262,6 +1272,9 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         const char* e = std::getenv("KKE_CONTACT_IK");
         return !(e && e[0] == '0');
     }();
+    // Task 121c: a hand a layer still held as a clip took over (a wall
+    // touch fading out) is handed over to the clip in the body's own space.
+    handoffBegin(clipFeet && contactOn, *locals);
     if (clipFeet && contactOn) contactIk(loco, world, pose);
     else {
         m_prevHandOk[0] = m_prevHandOk[1] = false;
@@ -1313,6 +1326,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         for (int i = 0; i < 2; ++i)
             if (m_limb[i] >= 0) m_gestures.reportHand(i, glm::vec3(bodyToWorld * drawn[static_cast<size_t>(m_limb[i])][3]));
     }
+    placeFingers(pose, clipFeet && contactOn, dt); // task 121c: on the edge a hand holds
     if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
     if (m_statsOn || m_popLog) m_drawn = pose;
     kke::poseToLocals(pose, *locals);
@@ -1327,7 +1341,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
 // track says it holds; a hand pushing on the top with its forearm above it
 // may be further in. Otherwise only a hand deep in the block is moved out
 // to its face.
-void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& out,
+void PlayerBody::gripEdge(int l, const glm::vec3& clipWrist, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& out,
                           bool haveFace, bool hanging, const kke::WarpTrack* track, float clipTime, const kke::Locomotion& loco, bool behind,
                           bool onTop, float sink, const kke::RigidWorld::RayHit& face, const std::optional<glm::vec3>& elbow) {
     constexpr float kWristUp = 0.035f;  // the wrist above the top with the palm on it
@@ -1336,8 +1350,12 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
     constexpr float kMovingOn = 0.3f;   // m/s along the edge: the hand is moving to the next hold (m_handSpeed)
     constexpr float kReachUp = 0.25f;   // how high a hand moving on may lift off the top (task 121b)
     const auto side = static_cast<kke::CharacterIk::Side>(l);
+    // The clip's wrist, plus what is left of a handoff (task 121c): where
+    // the hand is drawn as a clip takes it from a layer.
+    const glm::vec3 handoff = handoffOffset(l, model, toWorld);
+    const glm::vec3 p = clipWrist + handoff;
     auto place = [&](const glm::vec3& to, const std::optional<glm::quat>& rot) {
-        m_ik.hand(side, to, elbow ? std::optional<glm::vec3>(*elbow + (to - p)) : std::nullopt, rot);
+        m_ik.hand(side, to, elbow ? std::optional<glm::vec3>(*elbow + (to - clipWrist)) : std::nullopt, rot);
     };
     // How far this hand is moving on to the next hold, 0..1, eased in and
     // out (task 121b; before, a yes/no that dropped the grip for a frame or
@@ -1421,11 +1439,34 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
         glm::vec3 to = corner + in * d + glm::vec3(0.0f, kWristUp - hookDown * tilt, 0.0f);
         std::optional<glm::quat> turn = handTurn(l, model, toWorld, fingers, glm::vec3(0.0f, -1.0f, 0.0f));
         if (fixes) {
+            // Task 121c: hanging, the knuckles go onto the lip (the wrist
+            // out and below it as the hand's turn puts it), so the fingers
+            // can lie on the top; before, the wrist sat on the top and the
+            // turned-up palm held the knuckles 9 cm over it.
+            // (With the turn the arm IK drew last frame, once there is one.)
+            const std::optional<glm::vec3> knuckle = hanging && turn ? knuckleOffset(l, *turn) : std::nullopt;
+            glm::vec3 clipHand = p; // the clip's wrist, moved with the hold (below)
+            if (knuckle) {
+                const glm::vec3 lip = knuckleOnLip(l, corner, in) - *knuckle;
+                clipHand += lip - to;
+                to = lip;
+            }
             // Moving on: up off the top and out from the face as far as the
             // clip takes the hand, not in.
             const float w = m_moveW[l];
-            to.y += w * std::max(0.0f, p.y - to.y);
-            to += in * (w * std::min(0.0f, glm::dot(p - to, in)));
+            // (Task 121c: as far as the clip lifts it from its hold, measured
+            // from where the hold is now; from the old wrist place it lifted
+            // the hand 7 cm too high and dropped the fingers into the top.)
+            to.y += w * std::max(0.0f, clipHand.y - to.y);
+            to += in * (w * std::min(0.0f, glm::dot(clipHand - to, in)));
+            // (Task 121c: a hand out over the face, moving on or coming back,
+            // stays high enough for its fingers to come down onto the top
+            // over the lip instead of sweeping into the face: up to a hand
+            // and fingers' drop, 7 cm, once its knuckles are 3 cm out.)
+            if (knuckle && m_gripHave[l]) {
+                const float outBy = glm::dot(m_gripPos[l] + *knuckle - corner, -in) - kKnuckleIn;
+                to.y += kFingerClear * std::clamp(outBy / 0.03f, 0.0f, 1.0f);
+            }
             // The hold's target eases (a few frames), so a change of turn
             // or place between frames doesn't flick the arm.
             // A new hold starts from the clip's wrist, out of the face if
@@ -1440,7 +1481,7 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
             m_gripPos[l] = glm::mix(m_gripPos[l], to, k);
             // Still under the top (coming up to it), the fingers point up
             // the face, not into it; over the top they hook.
-            const float under = std::clamp((corner.y - m_gripPos[l].y) / 0.05f, 0.0f, 1.0f);
+            const float under = std::clamp((corner.y - (m_gripPos[l].y + (knuckle ? knuckle->y : 0.0f))) / 0.05f, 0.0f, 1.0f);
             if (turn && under > 0.0f)
                 if (const std::optional<glm::quat> wall = handTurn(l, model, toWorld, glm::vec3(0.0f, 1.0f, 0.0f), in)) turn = glm::slerp(*turn, *wall, under);
             if (turn) {
@@ -1460,6 +1501,9 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
             if (turn) turn = m_gripRot[l];
         }
         place(to, turn);
+        // Task 121c: the fingers go onto this corner after the arm IK (all
+        // of them while it holds, letting go as the hand moves on).
+        noteEdge(l, corner, out, fixes ? 1.0f - m_moveW[l] : 1.0f);
         return;
     } else if (m_weight.fixes && holds && hanging && height < 0.0f && std::max(depth, tipDepth) > -kWristOut) {
         // Hanging, a hand under the top with its wrist or fingers in the
@@ -1474,6 +1518,8 @@ void PlayerBody::gripEdge(int l, const glm::vec3& p, const std::vector<glm::mat4
         m_ik.handNow(side);
     } else if (behind && (!onTop || sink >= 0.35f)) {
         place(face.point + face.normal * 0.04f, std::nullopt); // deep in the block: out to its face
+    } else if (glm::length(handoff) > 0.0f) {
+        place(p, std::nullopt); // task 121c: from where a layer had it to the clip's
     }
     m_gripHave[l] = false; // not holding this frame: the next hold starts where it is
 }

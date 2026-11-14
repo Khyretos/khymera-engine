@@ -137,6 +137,27 @@ the mesh: the finger bones (`_01.._03`, and the `_04_leaf` tips when the
 rig has them), the palm frame, how long the hand is, how thick the
 fingers are.
 
+## Fingers on an edge: `EdgeFingers`
+
+`kke::EdgeFingers` (`kke/EdgeFingers.h`, task 121c) puts the fingers of a
+hand that holds a ledge, a wall top or a crate's rim on the edge. The held
+corner is an `EdgeSolid` (a point on the edge, the top's normal `up`, the
+face's normal `out`; its `distance` is signed and round over the lip).
+Each finger bends knuckle first, as `wrapFingers` does, but both ways: a
+finger above the top curls until its pads touch it (pressed in by
+`squeeze`, 1.5 mm), a finger in the block opens until it is out, and a
+finger that can't reach the block keeps the clip's bend. Joints stay in a
+person's range and, as drawn, turn at most `maxSpeed` (9 rad/s curling,
+`openSpeed` 15 opening) with `maxAccel`, so catching and letting go never
+flick. `apply(model, pose, hand, side, edge, hold, dt, world)` runs after
+the arm IK; `hold` 0 brings the clip's fingers back. `measure` and
+`contact` report each finger's gap and depth.
+
+The starter player (`games/template/PlayerFingers.cpp`) puts the knuckles
+on the lip in the braced hang and the fingers on the top with it;
+`KKE_EDGE_FINGERS=0` turns it off, and `KKE_ANIM_STATS=1` logs "fingers on
+the edge" lines.
+
 ## Trying it
 
 ```sh
@@ -155,3 +176,6 @@ inside the body, six goals per arm that plain IK reaches through the body
 skin, a held stick stays out of the body, the palm faces where the
 fingers curl, the fingers close on a handle without going through it, and
 an item goes where the hand holds it.
+`tests/test_edge_fingers.cpp`: fingers curl onto a top, open out of the
+block, keep the clip far from it, stay under the joint speed limits
+catching and letting go, and get the clip's fingers back after.

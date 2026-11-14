@@ -36,7 +36,8 @@ The cloud's Mixamo copy had no braced shimmy clip, so the cloud said 2 frames an
 the clip, gripEdge let the moving hand go on and off each step (arm pops, fingers in the corner), and
 Hanging Idle was aligned 8 cm in and 6 cm down (elbows in the wall).
 
-## Open (121c)
+## Open
 
-The fingers still sit a little off the ledge lip, and a right-arm burst at the start of the hang is
-most of the 32 pops left. A feet-on-wall braced idle loop would look better than Mixamo's Hanging Idle.
+121c put the fingers on the lip and cut the right-arm burst at the hang start
+(animation/fingers-on-the-ledge-lip). A feet-on-wall braced idle loop would look better than
+Mixamo's Hanging Idle.

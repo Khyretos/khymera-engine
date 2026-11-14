@@ -162,6 +162,15 @@ public:
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
     const kke::ModelData& rig() const { return m_rig; }
+    // Task 121c: how the fingers sit on a held edge while hanging (the
+    // drawn pose; KKE_ANIM_STATS=1 logs it): hand frames, frames with a
+    // finger more than 5 mm off the top, frames with one more than 3 mm in
+    // the block, the fingers' mean and worst gap and the deepest point.
+    struct FingerStats {
+        uint64_t frames = 0, offFrames = 0, insideFrames = 0;
+        float gapMeanMm = 0.0f, worstGapMm = 0.0f, worstInsideMm = 0.0f;
+    };
+    FingerStats fingerStats() const;
 
 private:
     void poseHeld(const kke::Locomotion& loco, kke::Pose& pose);
@@ -180,6 +189,30 @@ private:
                   const kke::RigidWorld::RayHit& face, const std::optional<glm::vec3>& elbow);
     std::optional<glm::quat> handTurn(int l, const std::vector<glm::mat4>& model, const glm::mat4& toWorld, const glm::vec3& fingers,
                                       const glm::vec3& palmToward) const;
+    // Task 121c (PlayerFingers.cpp): the edge a hand holds (gripEdge), the
+    // fingers put on it after the arm IK, and the stats.
+    struct Fingers;
+    std::unique_ptr<Fingers> m_fingers;
+    void noteEdge(int l, const glm::vec3& corner, const glm::vec3& out, float hold);
+    void placeFingers(kke::Pose& pose, bool contact, float dt);
+    void measureFingers(const kke::Pose& drawn);
+    void logFingerStats(const char* when) const;
+    // Task 121c: as a clip takes the hands (a hang starts), a hand that a
+    // layer still holds (a wall touch fading out, in the world) follows the
+    // clip's hand from where it was drawn, the gap closing over
+    // kHandoffSeconds in the body's own space, so the body squaring up to
+    // the wall carries it along (the right arm chased a world target behind the turned body:
+    // 7 pops of 28-78 degrees). `lastLocals`: last frame's drawn bones.
+    void handoffBegin(bool clipOwns, const std::vector<glm::mat4>& lastLocals);
+    // What is left of the handoff this frame (world, from the clip's wrist to where the hand goes).
+    glm::vec3 handoffOffset(int l, const std::vector<glm::mat4>& model, const glm::mat4& toWorld);
+    static constexpr float kHandoffSeconds = 0.25f;
+    static void handsOf(Fingers& f, const kke::ModelData& rig);
+    // From the wrist to the middle knuckle for a hand turned `handWorld`
+    // (world), and where that knuckle sits on a held lip; nullopt when the
+    // fingers' placing is off (KKE_EDGE_FINGERS=0) or there are no fingers.
+    std::optional<glm::vec3> knuckleOffset(int l, const glm::quat& handWorld);
+    glm::vec3 knuckleOnLip(int l, const glm::vec3& corner, const glm::vec3& in);
     kke::AnimState* clip(const char* name, bool loop);
     // Which foot is further forward (0 left, 1 right) in `pose`, -1 without feet.
     int leadFoot(const kke::Pose& pose) const;
@@ -208,6 +241,8 @@ private:
     // A holding hand's target, eased (gripEdge, task 121b).
     static constexpr float kGripFollow = 30.0f; // 1/s
     static constexpr float kGripCatch = 10.0f;  // 1/s, as a hold starts
+    static constexpr float kKnuckleIn = 0.008f;   // m the knuckles sit in over a held lip (task 121c)
+    static constexpr float kFingerClear = 0.07f;  // m a hand out over the face rises so its fingers clear the lip (task 121c)
     float m_gripAge[2] = { 0.0f, 0.0f };        // s since each hold started
     glm::vec3 m_gripPos[2]{};
     glm::quat m_gripRot[2]{ glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) };
