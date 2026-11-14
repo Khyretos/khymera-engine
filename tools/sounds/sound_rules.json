@@ -121,6 +121,18 @@
     { "event": "music.dungeon", "all": [["spooky", "dungeon", "dark", "cave", "cavern", "mystery", "mysterious", "ambient", "ambience", "horror", "crypt"]],
       "not": ["boss", "battle", "happy", "cozy", "chiptune", "synthwave"],
       "packs": ["Spooky Game Music Pack", "Fantasy Ambiences Music pack", "6 Fantasy Ambient Tracks"],
-      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "music": true, "prefer": ["dungeon", "dark", "cave", "spooky", "mysterious", "loop"] }
+      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "music": true, "prefer": ["dungeon", "dark", "cave", "spooky", "mysterious", "loop"] },
+    { "event": "item.pickup", "all": [["pick up", "pickup", "grab", "grabbing"]],
+      "not": ["retro", "coin", "weapon", "blade", "clothing", "coat", "backpack", "dice", "pan", "aluminium", "8 bit"],
+      "maxSeconds": 3.0, "max": 4, "prefer": ["item", "object", "small", "wood", "keys"],
+      "//": "task 122: the walking tour's hand takes a lantern off the ground" },
+    { "event": "bell.ring", "all": [["bell", "chime", "gong"]],
+      "not": ["alarm", "warning", "8 bit", "synth", "retro", "entrance", "door", "bellboy", "positive", "quick", "wobble", "jingle", "arcane"],
+      "minSeconds": 0.3, "maxSeconds": 30.0, "max": 2, "prefer": ["bell", "low", "gong"],
+      "//": "task 122: the bell the walking tour reaches up to ring" },
+    { "event": "music.desert", "all": [["dunes", "sand", "desert", "canyon", "oasis", "mirage", "horizon"]],
+      "not": ["boss", "battle", "chiptune", "synthwave"], "packs": ["Desert Music pack"],
+      "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "music": true, "prefer": ["loops", "dunes", "sand", "desert"],
+      "//": "task 122: the walking tour over the dunes" }
   ]
 }

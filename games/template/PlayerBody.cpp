@@ -106,6 +106,8 @@ struct PlayerBody::Held {
     glm::mat4 world{1.0f};
     bool placed = false;
     kke::Equipment equip;      // the palms, measured on the mannequin's skin
+    std::optional<glm::vec3> from; // where the hand took it (world), task 122: the raise starts there
+    bool low = false;          // carried low at the side (a lantern), not held up (a torch); task 122
 };
 
 PlayerBody::PlayerBody() : m_held(std::make_unique<Held>()) {}
@@ -271,6 +273,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
     }
 
     m_ik = kke::CharacterIk(m_rig, data);
+    m_gestures = Gestures(m_rig);
     m_held->equip = kke::Equipment(*data); // the palms, measured on the mannequin's skin (hold())
     const glm::vec3 fwd = kke::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
@@ -510,7 +513,8 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
 
 // ---------------------------------------------------------------- something in the hand (task 133c)
 
-void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds) {
+void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds,
+                      const std::optional<glm::vec3>& from, bool low) {
     if (!m_models || !m_instance) return;
     m_held->raiseRate = 1.0f / std::max(0.05f, raiseSeconds);
     if (!model) { // lowered first, hidden when it's down (poseHeld)
@@ -524,9 +528,11 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
         m_models->setVisible(m_held->instance, false); // until placeHeld puts it in the palm
         m_held->raise = 0.0f;
         m_held->placed = false;
+        m_held->from = from;
     }
     m_held->model = model;
     m_held->lowering = false;
+    m_held->low = low;
     kke::ItemGrip g;
     g.name = "main";
     g.frame = grip;
@@ -583,10 +589,15 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const float bob = std::min(1.0f, speed / 3.0f) * 0.018f * std::sin(2.0f * m_held->bob);
     const float t = m_held->raise * m_held->raise * (3.0f - 2.0f * m_held->raise); // smoothstep
     const glm::vec3 down = feet + up * 0.86f + right * 0.22f + fwd * 0.06f;
-    const glm::vec3 raised = feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f;
-    const glm::vec3 at = glm::mix(down, raised, t);
+    // Held up in front of the shoulder (a torch), or low at the side, the arm hanging (a lantern, task 122).
+    const glm::vec3 raised = m_held->low ? feet + up * (0.8f + bob * 0.5f) + right * 0.27f + fwd * 0.12f
+                                         : feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f;
+    glm::vec3 at = glm::mix(down, raised, t);
+    // Taken off the ground (task 122): up from where the hand took it, not from the side.
+    if (m_held->from && !m_held->lowering) at = glm::mix(*m_held->from, raised, t);
+    if (m_held->raise >= 1.0f) m_held->from.reset();
     // Upright, leaning a little forward; the palm faces in (toward the left), round the handle.
-    const glm::vec3 y = glm::normalize(up + fwd * glm::mix(0.6f, 0.18f, t));
+    const glm::vec3 y = m_held->low ? up : glm::normalize(up + fwd * glm::mix(0.6f, 0.18f, t));
     const glm::vec3 z = glm::normalize(-right - y * glm::dot(-right, y));
     const glm::vec3 x = glm::cross(y, z);
     glm::mat4 itemWorld(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(at, 1.0f));
@@ -594,7 +605,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const glm::mat4 handWorld = toWorld * m_held->equip.handFor(1, m_held->item, 0, itemModel);
     glm::mat3 r(handWorld);
     for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
-    const glm::vec3 elbow = feet + up * 0.95f + right * 0.5f - fwd * 0.08f;
+    const glm::vec3 elbow = m_held->low ? feet + up * 1.05f + right * 0.34f - fwd * 0.12f : feet + up * 0.95f + right * 0.5f - fwd * 0.08f;
     m_ik.hand(kke::CharacterIk::Right, glm::vec3(handWorld[3]), elbow, glm::normalize(glm::quat_cast(r)));
 }
 
@@ -771,6 +782,21 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     else m_prevHandOk[0] = m_prevHandOk[1] = false;
     const glm::vec3 velocity = st == State::Ground || st == State::Air ? world.characterVelocity(id) : glm::vec3(0.0f);
     poseHeld(loco, pose);
+    // Task 122: reach, pick up, squeeze, balance, slope lean, wall touch, look.
+    {
+        const glm::mat4 toWorld = m_models->transform(m_instance);
+        auto ray = [&world](const glm::vec3& from, const glm::vec3& dir, float length) {
+            const kke::RigidWorld::RayHit h = world.raycast(from, dir, length);
+            Gestures::Ray r;
+            r.hit = h.hit;
+            r.point = h.point;
+            r.normal = h.normal;
+            r.distance = h.distance;
+            return r;
+        };
+        m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground, m_held->model != 0 && !m_held->lowering,
+                         m_ik, ray, dt);
+    }
     m_ik.apply(m_rig, pose, m_models->transform(m_instance), ground, velocity, dt);
     if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
     kke::poseToLocals(pose, *locals);

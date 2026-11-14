@@ -330,6 +330,9 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
 # The crowd demo's town and its life (test_life_sim.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
+# The starter player's procedural actions (task 122): built from games/template.
+target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 # The Unity import demo's pack library (test_unity_store.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo)
 

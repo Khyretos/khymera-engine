@@ -1,0 +1,293 @@
+// The starter player's procedural actions (games/template/PlayerGestures.h,
+// task 122): squeeze between close walls, balance on a wall top, lean into a
+// slope, reach for a point, pick something up. On the engine's own mannequin
+// (assets/animations/UAL1_Standard.fbx, in the repository), against a
+// made-up world seen through the ray function.
+
+#include "PlayerGestures.h"
+
+#include "kke/AnimRig.h"
+#include "kke/Animator.h"
+#include "kke/CharacterIk.h"
+#include "kke/ModelAsset.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+
+namespace {
+
+using starter::Gestures;
+
+struct Body {
+    kke::ModelData rig;
+    std::unique_ptr<kke::AnimationSet> set;
+    kke::Pose clip;      // the walk's first frame (or the rest pose)
+    glm::mat4 toWorld{1.0f};
+    bool ok = false;
+};
+
+Body& mannequin() {
+    static Body b = [] {
+        Body m;
+        const std::filesystem::path f = std::filesystem::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        if (!std::filesystem::exists(f)) return m;
+        m.rig = kke::loadModel(f.string());
+        m.set = std::make_unique<kke::AnimationSet>(m.rig);
+        m.clip = m.set->restPose();
+        const int walk = m.set->find("Walk_Loop");
+        if (walk >= 0) {
+            kke::Animator a(*m.set);
+            a.play(a.addClipState("walk", walk), 0.0f);
+            a.update(0.1f);
+            m.clip = a.pose();
+        }
+        // Facing -Z (the way PlayerBody turns it).
+        const glm::vec3 fwd = kke::modelForward(m.rig);
+        const float yaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
+        m.toWorld = glm::rotate(glm::mat4(1.0f), glm::radians(yaw), glm::vec3(0, 1, 0));
+        m.ok = !m.rig.bones.empty();
+        return m;
+    }();
+    return b;
+}
+
+int boneOf(const kke::ModelData& rig, const char* canonical) {
+    for (size_t i = 0; i < rig.bones.size(); ++i)
+        if (kke::canonicalBoneName(rig.bones[i].name) == canonical) return static_cast<int>(i);
+    return -1;
+}
+
+glm::vec3 worldOf(const Body& b, const kke::Pose& pose, int bone) {
+    const std::vector<glm::mat4> w = kke::poseToModel(b.rig, pose);
+    return glm::vec3(b.toWorld * w[static_cast<size_t>(bone)][3]);
+}
+
+// A flat floor at y = 0 with optional walls at x = -wall and x = +wall.
+Gestures::RayQuery corridor(float wall) {
+    return [wall](const glm::vec3& from, const glm::vec3& dir, float length) {
+        Gestures::Ray r;
+        if (dir.y < -0.5f) { // down to the floor
+            if (from.y >= 0.0f && from.y <= length) {
+                r.hit = true;
+                r.point = glm::vec3(from.x, 0.0f, from.z);
+                r.distance = from.y;
+            }
+            return r;
+        }
+        if (wall > 0.0f && std::abs(dir.x) > 0.5f) {
+            const float face = dir.x > 0.0f ? wall : -wall;
+            const float d = (face - from.x) / dir.x;
+            if (d >= 0.0f && d <= length) {
+                r.hit = true;
+                r.distance = d;
+                r.point = from + dir * d;
+                r.normal = glm::vec3(-glm::sign(dir.x), 0.0f, 0.0f);
+            }
+        }
+        return r;
+    };
+}
+
+// Runs the layer for `seconds` at 60 Hz; returns the last pose (before CharacterIk).
+kke::Pose run(Gestures& g, kke::CharacterIk& ik, const Gestures::RayQuery& ray, float seconds, float speed = 1.4f, bool solveIk = true) {
+    Body& b = mannequin();
+    kke::Pose pose = b.clip;
+    const int frames = static_cast<int>(seconds * 60.0f);
+    auto ground = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+        hit = glm::vec3(from.x, 0.0f, from.z);
+        normal = glm::vec3(0, 1, 0);
+        return true;
+    };
+    for (int i = 0; i < frames; ++i) {
+        pose = b.clip;
+        g.apply(b.rig, pose, b.toWorld, glm::vec3(0, 0, -1), speed, true, false, ik, ray, 1.0f / 60.0f);
+        if (solveIk) {
+            kke::Pose solved = pose;
+            ik.apply(b.rig, solved, b.toWorld, ground, glm::vec3(0, 0, -speed), 1.0f / 60.0f);
+            if (i == frames - 1) return solved;
+        }
+    }
+    return pose;
+}
+
+} // namespace
+
+TEST(PlayerGestures, FindsTheMannequinsBones) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    EXPECT_TRUE(Gestures(b.rig).valid());
+}
+
+TEST(PlayerGestures, ShouldersTurnAndArmsTuckBetweenCloseWalls) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    kke::CharacterIk ikOpen(b.rig, &b.rig), ikTight(b.rig, &b.rig);
+    Gestures open(b.rig), tight(b.rig);
+    const kke::Pose a = run(open, ikOpen, corridor(0.0f), 1.5f);
+    const kke::Pose t = run(tight, ikTight, corridor(0.38f), 1.5f);
+    EXPECT_LT(open.state().squeeze, 0.01f);
+    EXPECT_GT(tight.state().squeeze, 0.85f) << "0.76 m between the walls";
+    // The shoulders' line turns toward the way it walks (-Z): measured on the upper arms.
+    const int l = boneOf(b.rig, "upperarm_l"), r = boneOf(b.rig, "upperarm_r");
+    auto across = [&](const kke::Pose& p) {
+        const glm::vec3 d = worldOf(b, p, r) - worldOf(b, p, l);
+        return std::abs(d.x) / std::max(1e-4f, glm::length(glm::vec2(d.x, d.z)));
+    };
+    EXPECT_GT(across(a), 0.9f) << "square to the path in the open";
+    EXPECT_LT(across(t), 0.75f) << "turned sideways between the walls";
+    // Both hands within the walls (0.38 m either side), with a little room for the fingers.
+    const int hl = boneOf(b.rig, "hand_l"), hr = boneOf(b.rig, "hand_r");
+    EXPECT_LT(std::abs(worldOf(b, t, hl).x), 0.36f);
+    EXPECT_LT(std::abs(worldOf(b, t, hr).x), 0.36f);
+}
+
+TEST(PlayerGestures, ArmsGoOutOnANarrowWallTop) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    // A wall top 0.34 m wide, 1 m above the ground on either side.
+    Gestures::RayQuery wallTop = [](const glm::vec3& from, const glm::vec3& dir, float length) {
+        Gestures::Ray r;
+        if (dir.y < -0.5f) {
+            const float top = std::abs(from.x) <= 0.17f ? 0.0f : -1.0f;
+            if (from.y - top <= length) {
+                r.hit = true;
+                r.point = glm::vec3(from.x, top, from.z);
+                r.distance = from.y - top;
+            }
+        }
+        return r;
+    };
+    kke::CharacterIk ik(b.rig, &b.rig), ikFlat(b.rig, &b.rig);
+    Gestures g(b.rig), flat(b.rig);
+    const kke::Pose p = run(g, ik, wallTop, 2.5f);
+    const kke::Pose f = run(flat, ikFlat, corridor(0.0f), 2.5f);
+    EXPECT_GT(g.state().balance, 0.9f);
+    EXPECT_LT(flat.state().balance, 0.01f);
+    const int hl = boneOf(b.rig, "hand_l"), hr = boneOf(b.rig, "hand_r");
+    const float spanWall = glm::distance(worldOf(b, p, hl), worldOf(b, p, hr));
+    const float spanFlat = glm::distance(worldOf(b, f, hl), worldOf(b, f, hr));
+    EXPECT_GT(spanWall, spanFlat + 0.4f) << "hands " << spanWall << " m apart on the wall, " << spanFlat << " m walking";
+    EXPECT_GT(spanWall, 1.2f);
+}
+
+TEST(PlayerGestures, LeansIntoAHillGoingUp) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    // The ground rises 0.3 m a metre ahead (toward -Z): about 17 degrees.
+    Gestures::RayQuery hill = [](const glm::vec3& from, const glm::vec3& dir, float length) {
+        Gestures::Ray r;
+        if (dir.y < -0.5f) {
+            const float y = -from.z * 0.3f;
+            if (from.y - y <= length && from.y >= y) {
+                r.hit = true;
+                r.point = glm::vec3(from.x, y, from.z);
+                r.distance = from.y - y;
+            }
+        }
+        return r;
+    };
+    kke::CharacterIk ik(b.rig, &b.rig);
+    Gestures g(b.rig);
+    run(g, ik, hill, 2.0f, 1.4f, false);
+    EXPECT_NEAR(g.state().slope, glm::degrees(std::atan(0.3f)), 1.0f);
+    EXPECT_NEAR(g.state().lean, std::min(g.settings().slopeMaxLean, g.state().slope * g.settings().slopeLean), 0.6f);
+    // The chest goes forward of the hips.
+    Gestures plain(b.rig);
+    plain.settings().slope = false;
+    kke::CharacterIk ik2(b.rig, &b.rig);
+    const kke::Pose leaning = run(g, ik, hill, 0.1f, 1.4f, false);
+    const kke::Pose upright = run(plain, ik2, hill, 0.1f, 1.4f, false);
+    const int neck = boneOf(b.rig, "neck_01");
+    ASSERT_GE(neck, 0);
+    // About 8 degrees shared over the three spine bones: the neck goes some 4 cm forward.
+    EXPECT_LT(worldOf(b, leaning, neck).z, worldOf(b, upright, neck).z - 0.03f) << "the neck further ahead (-Z)";
+}
+
+TEST(PlayerGestures, ReachPutsTheHandOnThePoint) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    kke::CharacterIk ik(b.rig, &b.rig);
+    Gestures g(b.rig);
+    const glm::vec3 bell(0.3f, 1.95f, -0.35f);
+    ASSERT_TRUE(g.reach(bell, -1, 1.0f));
+    const kke::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
+    EXPECT_GT(g.state().reach, 0.99f);
+    const int hr = boneOf(b.rig, "hand_r");
+    EXPECT_LT(glm::distance(worldOf(b, p, hr), bell), 0.15f) << "the right hand (the bell is on its side)";
+    // And back again afterwards.
+    run(g, ik, corridor(0.0f), 1.5f, 0.0f);
+    EXPECT_LT(g.state().reach, 0.01f);
+}
+
+TEST(PlayerGestures, PickUpBendsDownGrabsOnceAndStandsUp) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    kke::CharacterIk ik(b.rig, &b.rig);
+    Gestures g(b.rig);
+    int grabs = 0;
+    glm::vec3 handAtGrab(0.0f);
+    const glm::vec3 lantern(0.2f, 0.12f, -0.35f);
+    ASSERT_TRUE(g.pickUp(lantern, [&](const glm::vec3& hand) {
+        ++grabs;
+        handAtGrab = hand;
+    }));
+    EXPECT_FALSE(g.pickUp(lantern, nullptr)) << "one at a time";
+    const int pelvis = boneOf(b.rig, "pelvis");
+    const float standing = worldOf(b, b.clip, pelvis).y;
+    const kke::Pose low = run(g, ik, corridor(0.0f), g.settings().pickBendSeconds - 0.05f, 0.0f);
+    EXPECT_TRUE(g.state().locked);
+    EXPECT_LT(worldOf(b, low, pelvis).y, standing - 0.25f) << "the knees bend";
+    const int hr = boneOf(b.rig, "hand_r");
+    EXPECT_LT(glm::distance(worldOf(b, low, hr), lantern), 0.25f) << "the hand down at it";
+    run(g, ik, corridor(0.0f), 0.2f, 0.0f);
+    EXPECT_EQ(grabs, 1);
+    EXPECT_LT(glm::distance(handAtGrab, lantern), 0.1f);
+    run(g, ik, corridor(0.0f), g.settings().pickRiseSeconds + 0.2f, 0.0f);
+    EXPECT_EQ(grabs, 1);
+    EXPECT_FALSE(g.state().picking);
+    EXPECT_FALSE(g.state().locked);
+}
+
+TEST(PlayerGestures, EverythingOffLeavesTheClipAlone) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    Gestures g(b.rig);
+    Gestures::Settings& s = g.settings();
+    s.reach = s.pickUp = s.squeeze = s.balance = s.slope = s.wallTouch = s.look = false;
+    kke::CharacterIk ik(b.rig, &b.rig);
+    const kke::Pose p = run(g, ik, corridor(0.38f), 1.0f, 1.4f, false);
+    ASSERT_EQ(p.size(), b.clip.size());
+    float worst = 0.0f;
+    for (size_t i = 0; i < p.size(); ++i) {
+        worst = std::max(worst, glm::length(p[i].t - b.clip[i].t));
+        worst = std::max(worst, 1.0f - std::abs(glm::dot(p[i].r, b.clip[i].r)));
+    }
+    EXPECT_LT(worst, 1e-5f);
+    EXPECT_FALSE(g.reach(glm::vec3(0, 1.5f, -0.5f)));
+}
+
+// What the layer costs a frame on the CPU (printed; the budget is 16.7 ms for everything).
+TEST(PlayerGestures, CostPerFrame) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    kke::CharacterIk ik(b.rig, &b.rig);
+    Gestures g(b.rig);
+    const Gestures::RayQuery ray = corridor(0.4f);
+    run(g, ik, ray, 0.5f, 1.4f, false); // warm up
+    const int frames = 600;
+    kke::Pose pose = b.clip;
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < frames; ++i) {
+        pose = b.clip;
+        g.apply(b.rig, pose, b.toWorld, glm::vec3(0, 0, -1), 1.4f, true, false, ik, ray, 1.0f / 60.0f);
+    }
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
+    std::printf("PlayerGestures: %.3f ms a frame (squeezing, 66 bones)\n", ms);
+    EXPECT_LT(ms, 1.0);
+}

@@ -1,0 +1,111 @@
+# Walking tour demo
+
+A character walks a tour where the world decides what the body does. No
+clip was made for any of it: the walk is the same Universal Animation
+Library walk the starter game plays, and the starter player's procedural
+layer (`games/template/PlayerGestures.h`) puts the rest on top, every frame,
+from what rays find round the body.
+
+| Where | What the body does | How |
+|---|---|---|
+| Sand dunes | leans into the hill going up, a little back coming down | the ground half a metre ahead against half a metre behind gives the slope; the spine leans by `slopeLean` degrees a degree |
+| Stone stairs | each foot on its own step, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground) |
+| The ruin wall | the near hand brushes the stone as it passes | a ray from the chest finds a wall within `wallTouchReach`; the hand goes to the wall a little ahead and lower |
+| The bell under the arch | reaches up, rings it; the chest turns toward it and the head looks | `player.reach`: the hand eases out to the point and back; the bell is a Jolt box on a rope (`physics.joint`) and swings |
+| The tight hallway | turns the shoulders sideways, tucks the arms in, slows down | rays left and right: walls closer than `squeezeStart` (1.05 m) turn the upper body by up to `squeezeTurn` |
+| The narrow wall top | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
+| The lantern on the sand | bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}` |
+| Everywhere | footprints and a puff of dust in the sand, footsteps of the ground's own sound | `decal.place("footprint")`, `fx.play("dust")`; the player plays a step each time a foot comes down (`kke::CharacterFootsteps`), sand sounding like dirt (`terrain.create{material = M.Dirt}`) |
+
+Around it, the rest of the engine: the dunes are the engine's terrain with
+Synty desert plants that sway in the wind and grass; the sun sinks while
+you walk (the clock), 3D clouds and their shadows, dust lying in the
+hollows that parts as you go (ground mist), light that bounces round the
+ruins (live light probes), the campfire and the lantern as lamps with
+shadows, the bell and the vases as rigid and breakable bodies, desert music
+and wind from Kees's sound library, a stone hallway that echoes (a reverb
+zone), rumble on the bell, and the number of visits kept between runs.
+
+This is the place to start for any game where a character has to move
+through a built world believably: adventure and exploration games, cozy
+games with things to pick up, platformers with ledges, beams and tight
+gaps.
+
+## Run it
+
+```bash
+cmake --build build --target walk_demo
+cd build/bin
+./demos/walk_demo
+KKE_OPTION_TOUR=1 ./demos/walk_demo                       # it walks the whole tour by itself
+KKE_OPTION_TOUR=1 KKE_OPTION_START=hallway ./demos/walk_demo  # from one place on
+KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with the layer off, to compare
+```
+
+| Option | Effect |
+|---|---|
+| `KKE_OPTION_TOUR=1` | walks the tour by itself, with a camera per place that shows what the body does there |
+| `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `hallway`, `narrow`, `lantern` or `fire` |
+| `KKE_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
+| `KKE_OPTION_RUN=1` | with the tour: jog instead of walk |
+| `KKE_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |
+| `KKE_OPTION_SKIN=<name>` | the character to wear, a model name (`SK_Character_Female_Druid` is tried first, then a farmer and the Synty dummy); `0` keeps the engine's mannequin |
+| `KKE_OPTION_HOUR=<h>` | the hour the walk starts at (16.5) |
+
+The assets: the ruins are Synty's `POLYGON_Dungeon` pieces and the plants,
+rocks and tent `POLYGON_NatureBiomes_AridDesert`, looked for in
+`assets/synty`; the character is a Synty character (`player.skin`, it copies
+the mannequin's pose bone by bone, `kke::PoseRetarget`). The clips are
+`assets/animations/UAL1_Standard.fbx` and `UAL2.fbx`. Without the packs plain
+stone stands in and the log says once what is missing. The music and sounds
+come from the sound library (`tools/sounds/map_sounds.py`: `music.desert`,
+`bell.ring`, `item.pickup`, `footstep.dirt`, `ambience.wind_soft`,
+`fire.torch`).
+
+## Controls
+
+Every demo uses the same layout ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)); the bar at the bottom says what each button does right now.
+
+| What | Keyboard / mouse | Controller |
+|---|---|---|
+| Walk (the camera follows) | W A S D | left stick |
+| Turn the camera | mouse | right stick |
+| Jump, vault, climb | Space | A |
+| Ring the bell, pick up the lantern (when they are in reach) | E | Y (a quick press) |
+| Throw a stone (the vases break) | left click | R2 |
+| Start again | R | hold Y |
+| Settings panel | F3 | View |
+| Pause menu (settings: the body's reactions) | Esc | Start |
+
+The pause menu's settings change the layer while you walk: the body
+reacting at all, how far the shoulders turn, how much it leans into slopes,
+how far the arms go out for balance, the hand on walls, footprints.
+
+## How it works
+
+- [scripts/walk.lua](scripts/walk.lua) builds the level, the sky and the
+  sound, and runs the tour. The stone the feet stand on (stairs, the wall
+  top, the hallway walls) is plain boxes, so every step is exactly where the
+  collision is; the Synty pieces dress it.
+- [games/template/PlayerGestures.cpp](../../games/template/PlayerGestures.cpp)
+  is the layer. It runs after the clip and before `kke::CharacterIk`, so
+  its hand targets go through the human arm solver (joint ranges, the arm
+  kept out of the body) and the feet stay on the ground while it lowers the
+  hips. Each part fades in and out (no pops) and has a switch and its
+  numbers in `Gestures::Settings`; Lua sets them with `player.gestures{}`
+  and reads what the body does with `player.gesture()`.
+- [games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)
+  adds `player.reach`, `player.pickUp`, `player.look`, `player.gestures`,
+  `player.gesture` and `player.skin`, holds the feet still while picking
+  up, and makes the steps careful on a wall top and between close walls.
+
+What it costs: the layer is a handful of rays and a few bone turns, about
+0.05 ms a frame on the CPU (tests/test_player_gestures.cpp prints it).
+
+## Make a game like it
+
+Copy the starter game (`tools/new_game`), build your level in Lua, and call
+`player.reach(pos)` when the player touches something, `player.pickUp(pos,
+{instance = id, model = id})` for things on the ground; the squeeze, the
+balance, the slope and the wall touch need nothing: they come from the
+level's own shape.

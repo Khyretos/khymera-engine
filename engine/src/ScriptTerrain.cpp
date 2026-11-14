@@ -411,6 +411,7 @@ void ScriptTerrain::rebuildCollision() {
     d.position = m_terrain->corner();
     d.friction = 0.8f;
     d.restitution = 0.05f;
+    d.material = m_material;
     m_body = m_world->add(d);
 #endif
 }
@@ -779,6 +780,8 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     }
     t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);
     t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", t->rockSlope), 5.0f, 89.0f);
+    // What it is made of for sound (audio.materials(): footsteps and impacts on it; task 122).
+    m_material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
     lua_getfield(L, 1, "layers");
     if (lua_istable(L, -1)) {
         for (int i = 0; i < Terrain::kLayers; ++i) {

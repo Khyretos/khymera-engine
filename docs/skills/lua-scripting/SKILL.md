@@ -112,6 +112,9 @@ camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0))   player.facing()   -- inside hooks only
 player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand; its top
 player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
+player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it
+player.gestures{squeeze = true, balance = true, slope = true, wallTouch = true}   player.gesture().squeeze   -- the body reacting to tight gaps, wall tops, hills, walls
+player.skin(models.load("SK_Character_Female_Druid"))   -- that character instead of the mannequin, copying its pose
 controls.prompts{{"interact", "light it"}}   controls.note("2 of 6")   controls.pressed("interact")   -- the demo controls bar
 
 -- Mood: sky, sun, fog, colour look and background sound in one go (docs/MOODS.md)
