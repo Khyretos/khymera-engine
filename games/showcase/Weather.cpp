@@ -9,9 +9,15 @@
 // What moves the mist: every player's body (yours, split screen's, the
 // ones online), crates and whatever you spawn or throw, grenades, the
 // cars and the plane on the ground, and a tree coming down. Each is a
-// push at where it is with the speed it has (GroundMist::push); the
-// engine does the rest. The mist lies on the terrain (groundHeight), so
-// it fills the dips and thins over the swells.
+// push at where it is with the speed it has (GroundMist::push): a run
+// leaves a swirling wake, a slow walk barely stirs it. Actions are gusts
+// (GroundMist::gust): an axe swing throws the mist ahead of the blade, a
+// throw blows a jet after the thing thrown, a jump landing puffs it out
+// round the feet, an explosion or a tree crashing down blasts it away.
+// The mist piles up at a gust's edge and rolls back. It drifts and rolls
+// with the weather's wind. The mist lies on the terrain (groundHeight), so
+// it fills the dips and thins over the swells. The pause menu's Mist
+// reacts and Mist wind rows tune how much of all that happens.
 //
 // The weathers other than the starting day use the engine's own sky in
 // the mood's colours, so its clouds show (volumetric: sky.cloudVolume),
@@ -68,8 +74,10 @@ constexpr int kMist = 6;
 
 } // namespace
 
-// How the Mist amount (0..1) becomes mist: more of the ground covered, thicker and harder to see through.
-kke::GroundMistSettings ShowcaseModule::mistSettings(float amount) {
+// How the Mist amount (0..1) becomes mist: more of the ground covered, thicker and harder to see
+// through. Mist reacts (0..2) scales the wakes, gusts and swirls; Mist wind (0..2) how much of the
+// weather's wind it drifts with.
+kke::GroundMistSettings ShowcaseModule::mistSettings(float amount, float react, float wind) {
     const float a = std::clamp(amount, 0.0f, 1.0f);
     kke::GroundMistSettings s;
     // At 0.75, where the row starts, these are the cookbook recipe's numbers (mist.lua).
@@ -77,7 +85,17 @@ kke::GroundMistSettings ShowcaseModule::mistSettings(float amount) {
     s.thickness = 0.8f + 0.8f * a;
     s.density = 0.25f + 0.4f * a;
     s.refill = 0.09f; // a path stays open a little longer than the default: half closed after 8 s
+    const float r = std::clamp(react, 0.0f, 2.0f);
+    s.wake = r;
+    s.gustStrength = r;
+    s.swirl = r;
+    s.windResponse *= std::clamp(wind, 0.0f, 2.0f);
+    s.turbulence = 0.5f + 0.5f * std::clamp(wind, 0.0f, 2.0f);
     return s;
+}
+
+void ShowcaseModule::mistGust(const glm::vec3& origin, const glm::vec3& direction, float strength, float radius, float spread) {
+    if (kke::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr) mist->gust(origin, direction, strength, radius, spread);
 }
 
 void ShowcaseModule::initWeather() {
@@ -105,6 +123,8 @@ void ShowcaseModule::buildWeatherRows() {
     for (const WeatherChoice& c : kWeathers) labels.emplace_back(c.label);
     m_shell->pauseRows().choice("Weather", &m_weatherChoice, labels, [this] { m_weatherPending = true; });
     m_shell->pauseRows().slider("Mist amount", &m_mistAmount, 0.0f, 1.0f, "%.2f", [this] { m_weatherPending = true; });
+    m_shell->pauseRows().slider("Mist reacts", &m_mistReact, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
+    m_shell->pauseRows().slider("Mist wind", &m_mistWind, 0.0f, 2.0f, "%.2f", [this] { m_weatherPending = true; });
 }
 
 // The chosen weather, once the scripts' weather is there to carry it (ScriptModule comes after this one).
@@ -170,7 +190,7 @@ void ShowcaseModule::applyWeather() {
     }
     // The mist itself.
     if (pick == kMist && m_mistAmount > 0.0f) {
-        kke::GroundMist& mist = m_app->enableGroundMist(mistSettings(m_mistAmount));
+        kke::GroundMist& mist = m_app->enableGroundMist(mistSettings(m_mistAmount, m_mistReact, m_mistWind));
         if (!m_mistOn) mist.setGround([this](float x, float z) { return groundHeight(x, z); });
         m_mistOn = true;
     } else if (m_mistOn) {
@@ -198,7 +218,14 @@ void ShowcaseModule::updateMist(float dt) {
     auto person = [&](const glm::vec3& feet, const glm::vec3& velocity) {
         if (near(feet)) mist->push(feet + glm::vec3(0.0f, 0.9f, 0.0f), 0.45f, velocity);
     };
-    if (m_ride == Ride::None) person(me, w.characterVelocity(m_player));
+    if (m_ride == Ride::None) {
+        person(me, w.characterVelocity(m_player));
+        // A jump landing puffs the mist out round the feet, more from higher up.
+        if (m_loco->landed() && m_loco->fallHeight() > 0.4f) {
+            const float fall = std::min(m_loco->fallHeight(), 6.0f);
+            mist->gust(me + glm::vec3(0.0f, 0.2f, 0.0f), glm::vec3(0.0f), 3.0f + 1.5f * fall, 2.2f + 0.4f * fall);
+        }
+    }
     for (const LocalPlayer& p : m_locals) person(w.characterPosition(p.id), w.characterVelocity(p.id));
     for (auto& [id, avatar] : m_avatars) {
         // Someone online: where their character is drawn, and how far that moved since the last frame.
@@ -241,9 +268,15 @@ void ShowcaseModule::updateMist(float dt) {
     }
 }
 
-// KKE_DEMO_MIST=1: a walk through the mist in the nature park's meadow, close behind the character;
-// balls thrown through it; the same walk seen from above; then a tree felled into it. Logs how much
-// mist stands at the character's feet against the mist left alone, and says so if it never parted.
+// KKE_DEMO_MIST=1: the mist walk for a video (40 s), in the nature park's meadow, in four shots that
+// each show one way the mist reacts, then a tree felled into it:
+//    1  0-7 s    the axe from the chopping block, then wind alone: standing still, the camera low,
+//                a steady breeze rolls the mist past
+//    2  7-15 s   a slow walk that barely stirs it, then a run that leaves a swirling wake
+//    3  15-22 s  three axe swings at the air and a throw: each throws the mist aside into a bank
+//    4  22-31 s  from high above: a running circle and a grenade's blast; no rings on the ground
+//       31-40 s  a tree felled into the mist
+// It logs what each shot moved, and "mist demo: FAILED" if one did not happen.
 void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
     m_demoMist += dt;
     const float t = m_demoMist;
@@ -251,8 +284,27 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
     kke::RigidWorld& w = m_rigid->world();
     auto log = kke::log::get(name());
     const glm::vec3 me = w.characterPosition(m_player);
-    if (at(0.3f)) {
+    kke::GroundMist* mist = m_mistOn ? m_app->groundMist() : nullptr;
+    const float moved = mist ? mist->disturbance() : 0.0f;
+    auto face = [&](const glm::vec3& dir, float camYaw) {
+        m_loco->setFacing(dir);
+        m_rig.yaw = camYaw;
+    };
+    if (at(0.2f)) {
+        // The axe first, from the chopping block.
         travelTo(5);
+        m_demoMistArm = m_rig.settings.armLength;
+    }
+    if (at(0.4f)) {
+        const glm::vec3 block = chopBlockAt();
+        m_loco->teleport(block + glm::vec3(0.0f, groundHeight(block.x, block.z) + 0.05f, 0.9f));
+        face(glm::vec3(0, 0, -1), 0.0f); // the axe is picked up only when the character faces it
+    }
+    if (t > 0.9f && t < 1.6f && !axeInHand()) { // once the character stands at the block
+        const int item = itemInReach();
+        if (item >= 0) takeItem(item);
+    }
+    if (at(1.7f)) {
         // The most open spot of the park: the point within 70 m of its middle that is farthest from any tree.
         const glm::vec3 park = kZones[5].centre;
         glm::vec2 open(park.x, park.z);
@@ -267,49 +319,102 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
                     open = p;
                 }
             }
-        log->info("mist demo: walking at {:.0f} {:.0f}, {:.0f} m from the nearest tree", open.x, open.y, best);
+        log->info("mist demo: walking at {:.0f} {:.0f}, {:.0f} m from the nearest tree, axe in hand: {}", open.x, open.y, best, axeInHand());
         m_loco->teleport(glm::vec3(open.x, groundHeight(open.x, open.y + 10.0f) + 0.05f, open.y + 10.0f));
-        m_loco->setFacing(glm::vec3(0, 0, -1));
-        m_rig.yaw = 0.0f;
-        m_rig.pitch = -20.0f; // close behind and a little above
-        m_demoMistArm = m_rig.settings.armLength;
-        m_rig.settings.armLength = 3.2f;
+        face(glm::vec3(0, 0, -1), 0.0f);
+        // Shot 1: low and close, looking along the ground, a steady breeze from the left.
+        m_rig.pitch = -12.0f;
+        m_rig.settings.armLength = 3.6f;
+        m_app->setGroundMistWind(glm::vec2(3.5f, 0.0f));
+        if (mist) m_demoMistDriftFrom = mist->driftOffset();
     }
-    // A winding walk, a stop, and on.
-    if (t > 1.0f && t < 9.0f) m_moveInput = glm::vec2(std::sin(t * 0.7f) * 0.55f, 0.8f);
-    for (float mark : { 10.0f, 10.7f, 11.4f }) {
-        if (!at(mark)) continue;
-        // A ball thrown ahead, low through the mist.
+    if (at(6.8f) && mist) {
+        m_demoMistWind = glm::length(mist->driftOffset() - m_demoMistDriftFrom);
+        log->info("mist demo: shot 1, wind alone: the mist drifted {:.1f} m in 5.1 s and rolled as it went", m_demoMistWind);
+        m_app->setGroundMistWind(glm::vec2(1.2f, 0.0f)); // a lighter breeze for the rest
+    }
+    // Shot 2: a slow walk (3 s), a pause, a run (3 s), the camera a little higher behind.
+    if (at(7.0f)) {
+        m_rig.pitch = -24.0f;
+        m_rig.settings.armLength = 4.2f;
+        m_demoMistBefore = moved;
+    }
+    if (t > 7.0f && t < 10.0f) {
+        m_moveInput = glm::vec2(0.0f, 0.6f);
+        m_walk = true;
+    }
+    if (at(10.5f)) {
+        m_demoMistWalk = moved - m_demoMistBefore;
+        m_demoMistBefore = moved;
+    }
+    if (t > 10.5f && t < 13.5f) {
+        m_moveInput = glm::vec2(std::sin((t - 10.5f) * 1.4f) * 0.35f, 1.0f);
+        m_sprint = true;
+    }
+    if (at(13.6f)) {
+        m_demoMistRun = moved - m_demoMistBefore;
+        log->info("mist demo: shot 2, wake: a slow walk moved {:.0f}, a run {:.0f} (cells of mist off their rest)", m_demoMistWalk, m_demoMistRun);
+    }
+    // Shot 3: three swings at the air, turning between them, then a ball thrown; seen from the side and above.
+    if (at(15.0f)) {
+        m_rig.pitch = -38.0f;
+        m_rig.settings.armLength = 5.5f;
+        m_rig.yaw = 70.0f;
+    }
+    for (float mark : { 15.6f, 17.0f, 18.4f }) {
+        if (at(mark - 0.3f)) {
+            const float a = (mark - 15.6f) * 0.75f; // a different way each time
+            face(glm::vec3(std::sin(a), 0.0f, -std::cos(a)), 70.0f);
+        }
+        if (at(mark)) {
+            m_demoMistBefore = 0.0f;
+            chop = chop || axeInHand();
+        }
+        if (mist && t > mark && t <= mark + 0.9f) {
+            // The fastest the mist flows along the swing, 1 to 3 m ahead (the wake fades on its own,
+            // so the whole map's change is no measure here; the gust's push is).
+            glm::vec3 f = m_loco->facing();
+            f.y = 0.0f;
+            f = glm::length(f) > 1e-3f ? glm::normalize(f) : glm::vec3(0, 0, -1);
+            for (float d : { 1.0f, 2.0f, 3.0f }) {
+                const glm::vec3 p = me + f * d;
+                m_demoMistBefore = std::max(m_demoMistBefore, glm::dot(mist->stirAt(p.x, p.z), glm::vec2(f.x, f.z)));
+            }
+        }
+        if (at(mark + 0.9f)) {
+            ++m_demoMistSwings;
+            if (m_demoMistBefore > 1.0f) ++m_demoMistSwingsMoved;
+            log->info("mist demo: shot 3, axe swing {} threw the mist ahead at {:.1f} m/s at most", m_demoMistSwings, m_demoMistBefore);
+        }
+    }
+    if (at(20.2f)) {
+        // A ball thrown ahead, low through the mist: its jet and its own trail.
         const glm::vec3 f = m_loco->facing();
-        const glm::vec3 side(-f.z, 0.0f, f.x);
         spawnProp(PropShape::Sphere, glm::vec3(0.22f), 400.0f, glm::vec3(0.95f, 0.75f, 0.2f), 0, me + glm::vec3(0.0f, 1.0f, 0.0f) + f * 0.8f, 0.0f, 0.45f);
-        if (!m_props.empty()) w.setVelocity(m_props.back().body, f * 11.0f + side * ((mark - 10.7f) * 4.0f) + glm::vec3(0.0f, 1.5f, 0.0f));
+        if (!m_props.empty()) {
+            const glm::vec3 v = f * 11.0f + glm::vec3(0.0f, 1.5f, 0.0f);
+            w.setVelocity(m_props.back().body, v);
+            mistGust(me + glm::vec3(0.0f, 1.0f, 0.0f) + f * 0.6f, v, 6.0f, 3.5f, 0.25f);
+        }
     }
-    // The same from above: a wide circle, the camera high over it looking down at the trail.
-    if (at(13.0f)) {
-        m_rig.pitch = -56.0f;
-        m_rig.settings.armLength = 7.5f;
-    }
-    if (t > 13.0f && t < 21.0f) {
-        m_moveInput = glm::vec2(0.0f, 0.8f);
-        m_rig.yaw += 42.0f * dt; // the walk follows the view: a circle about 6 m across
-    }
-    if (at(21.0f)) {
-        m_rig.pitch = -20.0f;
-        m_rig.settings.armLength = 3.2f;
-    }
-    // A tree felled into the mist: the axe from the chopping block, the nearest tree.
-    if (at(21.3f)) {
-        const glm::vec3 block = chopBlockAt();
-        m_loco->teleport(block + glm::vec3(0.0f, groundHeight(block.x, block.z) + 0.05f, 0.9f));
-        m_loco->setFacing(glm::vec3(0, 0, -1));
-        m_rig.yaw = 0.0f;
-    }
+    // Shot 4: high above, looking down: a running circle, then a grenade's blast ahead.
     if (at(22.0f)) {
-        const int item = itemInReach();
-        if (item >= 0) takeItem(item);
+        m_rig.pitch = -68.0f;
+        m_rig.settings.armLength = 9.5f;
     }
-    if (at(22.5f)) {
+    if (t > 22.0f && t < 28.0f) {
+        m_moveInput = glm::vec2(0.0f, 1.0f);
+        m_sprint = true;
+        m_rig.yaw += 55.0f * dt; // the run follows the view: a circle
+    }
+    if (at(28.6f)) {
+        const glm::vec3 f = m_loco->facing();
+        const glm::vec3 boom = me + f * 7.0f;
+        explode(glm::vec3(boom.x, groundHeight(boom.x, boom.z) + 0.3f, boom.z), 0.5f);
+    }
+    // A tree felled into the mist: the nearest tree, four swings (each one a gust too).
+    if (at(31.0f)) {
+        m_rig.pitch = -20.0f;
         int best = -1;
         float bestD = 1e9f;
         for (size_t k = 0; k < m_trees.size(); ++k)
@@ -321,39 +426,48 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
             const Tree& tr = m_trees[static_cast<size_t>(best)];
             glm::vec3 from = me - tr.base;
             from.y = 0.0f;
-            from = glm::normalize(from);
+            from = glm::length(from) > 1e-3f ? glm::normalize(from) : glm::vec3(0, 0, 1);
             const glm::vec3 stand = tr.base + from * (tr.trunk + 0.8f);
             m_loco->teleport(glm::vec3(stand.x, groundHeight(stand.x, stand.z) + 0.05f, stand.z));
-            m_loco->setFacing(-from);
-            m_rig.yaw = glm::degrees(std::atan2(-from.x, from.z)) + 35.0f;
+            face(-from, glm::degrees(std::atan2(-from.x, from.z)) + 35.0f);
             m_rig.settings.armLength = 5.0f;
         }
     }
-    for (float mark : { 23.2f, 24.1f, 25.0f, 25.9f }) chop = chop || (axeInHand() && at(mark));
+    for (float mark : { 31.8f, 32.7f, 33.6f, 34.5f }) chop = chop || (axeInHand() && at(mark));
 
     // What the mist does, twice a second: at the feet, and 8 m to the side where nothing walked.
-    if (const kke::GroundMist* mist = m_app->groundMist(); mist && t > 1.0f && std::fmod(t, 0.5f) < dt) {
+    if (mist && t > 1.5f && std::fmod(t, 0.5f) < dt) {
         const glm::vec3 f = m_loco->facing();
         const float here = mist->mistAt(me.x, me.z), rest = mist->restAt(me.x, me.z);
         const float beside = mist->mistAt(me.x - f.z * 8.0f, me.z + f.x * 8.0f);
-        if (rest > 0.5f && t < 21.0f) {
+        if (rest > 0.5f && t > 7.0f && t < 28.0f && glm::length(w.characterVelocity(m_player)) > 0.5f) {
             ++m_demoMistSamples;
-            if (here < rest * 0.5f) ++m_demoMistParted;
+            if (here < rest * 0.6f) ++m_demoMistParted;
         }
         m_demoMistPushes = std::max(m_demoMistPushes, mist->pushesLanded());
-        log->info("mist demo: {:.1f} s, mist at the feet {:.2f} (left alone it would be {:.2f}), 8 m to the side {:.2f}, {} pushes moved it, {:.3f} ms", t, here,
-                  rest, beside, mist->pushesLanded(), m_app->groundMistMs());
+        log->info("mist demo: {:.1f} s, mist at the feet {:.2f} (left alone it would be {:.2f}), 8 m to the side {:.2f}, {:.0f} off its rest, {:.3f} ms", t,
+                  here, rest, beside, moved, m_app->groundMistMs());
     }
-    if (at(33.0f)) {
+    if (at(40.0f)) {
         m_rig.settings.armLength = m_demoMistArm;
-        const bool parted = m_demoMistSamples > 0 && m_demoMistParted * 10 >= m_demoMistSamples * 8;
-        if (!m_mistOn)
+        m_app->clearGroundMistWind();
+        if (!m_mistOn) {
             log->info("mist demo: done without mist (Mist amount 0): the same walk, for comparing frame times");
-        else if (parted)
-            log->info("mist demo: done. The mist parted round the character in {} of {} checks, {} tree(s) felled", m_demoMistParted, m_demoMistSamples, m_felled);
-        else
-            log->error("mist demo: FAILED. The mist parted round the character in only {} of {} checks ({} pushes reached it at most)", m_demoMistParted,
-                       m_demoMistSamples, m_demoMistPushes);
+        } else {
+            // Each shot must have done its part: the wind carried it, a run stirred clearly more than a
+            // slow walk, the swings threw it, and the walker parted it.
+            std::string failed;
+            if (m_demoMistWind < 3.0f) failed += " the wind did not carry it;";
+            if (m_demoMistRun < m_demoMistWalk * 1.5f || m_demoMistRun < 50.0f) failed += " the run left no more wake than the walk;";
+            if (m_demoMistSwingsMoved < 3) failed += kke::formatf(" only %d of 3 swings moved it;", m_demoMistSwingsMoved);
+            if (m_demoMistSamples == 0 || m_demoMistParted * 10 < m_demoMistSamples * 7)
+                failed += kke::formatf(" it parted round the walker in only %d of %d checks;", m_demoMistParted, m_demoMistSamples);
+            if (failed.empty())
+                log->info("mist demo: done. Wind {:.1f} m, walk {:.0f} vs run {:.0f}, {} of 3 swings threw it, parted in {} of {} checks, {} tree(s) felled",
+                          m_demoMistWind, m_demoMistWalk, m_demoMistRun, m_demoMistSwingsMoved, m_demoMistParted, m_demoMistSamples, m_felled);
+            else
+                log->error("mist demo: FAILED:{} ({} pushes reached it at most)", failed, m_demoMistPushes);
+        }
         m_demoMist = -1.0f;
     }
 }

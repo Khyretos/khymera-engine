@@ -348,21 +348,22 @@ TEST(EngineSettings, RiverFlowSpeedIsKeptAndClamped) {
     EXPECT_NE(back, s);
 }
 
-// The sliders reach the shaders: the lighting block's cloudGlow (its last vec4) carries
-// foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
+// The sliders reach the shaders: the lighting block's cloudGlow (the vec4 before the ground
+// mist's four at its end) carries foam in y and the wet banks and shallows in z (ocean.frag, terrain.frag).
 TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     EngineSettings s = kke::settingsFromJson(R"({"graphics": {"waterFoam": 0, "waterShore": 0.25}})");
     s.sanitize();
     kke::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
     const std::vector<uint8_t> block = kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
-    ASSERT_GE(block.size(), sizeof(glm::vec4));
+    constexpr size_t kGlowFromEnd = 5 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, mistDrift, mistSlab
+    ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
-    std::memcpy(&glow, block.data() + block.size() - sizeof(glm::vec4), sizeof(glow));
+    std::memcpy(&glow, block.data() + block.size() - kGlowFromEnd, sizeof(glow));
     EXPECT_FLOAT_EQ(glow.y, 0.0f);
     EXPECT_FLOAT_EQ(glow.z, 0.25f);
     lighting.water = {};
-    std::memcpy(&glow, kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - sizeof(glm::vec4), sizeof(glow));
+    std::memcpy(&glow, kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - kGlowFromEnd, sizeof(glow));
     EXPECT_FLOAT_EQ(glow.y, 1.0f);
     EXPECT_FLOAT_EQ(glow.z, 1.0f);
 }

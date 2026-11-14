@@ -5,6 +5,7 @@
 // byte-for-byte -- see engine/src/LightingBuffer.cpp for the CPU side
 // this is fed from, and Application.h for Light/Lighting, the
 // game-facing API that ultimately fills this in.
+#define KKE_MIST_SHADOWED // groundMistAlong lights the mist with the sun's shadow (kkeMistSun below)
 #include "lighting_ubo.glsl"
 
 // A depth-compare sampler (kke::ShadowMap): texture() returns how lit.
@@ -36,6 +37,18 @@ int shadowCascade(vec2 farClip) {
         if (abs(p.x) <= edge && abs(p.y) <= edge) return c;
     }
     return -1;
+}
+
+// The sun's shadow for the ground mist (lighting_ubo.glsl groundMistAlong): one hardware-filtered
+// tap; the mist is metres across, so the PCF's soft edge would not show.
+float kkeMistSun(vec3 p) {
+    vec4 ls = lighting.lightViewProj * vec4(p, 1.0);
+    vec3 proj = ls.xyz / ls.w;
+    int c = shadowCascade(proj.xy);
+    if (c < 0) return 1.0;
+    vec4 so = lighting.cascadeScaleOffset[c];
+    vec2 uv = lighting.shadowTiles[c].xy + ((proj.xy * so.xy + so.zw) * 0.5 + 0.5) * lighting.shadowTiles[c].zw;
+    return texture(shadowMap, vec3(uv, proj.z - 0.0005 / so.x));
 }
 
 // Shadow lookup, 3x3 PCF on a depth-compare sampler: each tap is itself

@@ -1846,10 +1846,12 @@ void Application::run() {
             stepLightProbeBake();
             stepLiveLightProbes(dt);
         }
-        // Ground mist: after the modules pushed it this frame, before the fog grid reads it.
+        // Ground mist: after the modules pushed it this frame, before the lit shaders read it. It drifts with
+        // the weather's wind unless the game set its own (setGroundMistWind).
         if (m_groundMist) {
             KKE_ENGINE_SECTION("ground mist");
             const auto mistStart = std::chrono::steady_clock::now();
+            m_groundMist->setWind(m_groundMistWindSet ? m_groundMistWind : m_lighting.weather.wind);
             m_groundMist->follow(m_groundMistFocusSet ? m_groundMistFocus : m_camera.position);
             m_groundMist->update(dt);
             m_groundMistMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - mistStart).count();
@@ -1920,21 +1922,15 @@ void Application::run() {
             // Refraction: this frame's scene before the see-through surfaces, copied mid-pass (ENG-F02 part 4).
             const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
             // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
-            // Ground mist lives in the same grid, so mist to draw turns the grid on by itself.
+            // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
+            // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too.
             const bool mistOn = m_groundMist && m_groundMistAmount > 0.0f;
             const bool fogVolumeOn = (m_volumetricFogOn || mistOn) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
             bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
             if (fogVolumeOn && !m_volumetricFog)
                 m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
                                                                       shadowMapSetLayout());
-            if (fogVolumeOn) {
-                // Mist is a layer thinner than the grid's far cells are deep: twice the slices while there is
-                // mist to draw keeps the ground from showing rings where it crosses from one slice to the next.
-                VolumetricFogSettings fogGrid = m_volumetricFogSettings;
-                if (mistOn) fogGrid.slices *= 2;
-                m_volumetricFog->prepare(fogGrid);
-                m_volumetricFog->setMist(mistOn ? m_groundMist.get() : nullptr, m_groundMistAmount);
-            }
+            if (fogVolumeOn) m_volumetricFog->prepare(m_volumetricFogSettings);
             if (refractOn) {
                 if (!m_behindPass) m_behindPass = std::make_unique<BehindPass>(m_renderer->device());
                 m_behindPass->prepare(sceneExtent);
@@ -1999,6 +1995,7 @@ void Application::run() {
                     drawViews[i].lighting->setScreenGi(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f));
                 if (i == 0 && fogVolumeOn) drawViews[i].lighting->setFogVolume(m_volumetricFog->volume(), m_volumetricFog->sampler(), m_volumetricFog->settings());
                 else drawViews[i].lighting->setFogVolume(VK_NULL_HANDLE, VK_NULL_HANDLE, m_volumetricFogSettings);
+                drawViews[i].lighting->setGroundMist(mistOn ? m_groundMist.get() : nullptr, m_groundMistAmount);
                 if (manyOn) {
                     const uint32_t f = m_renderer->currentFrameIndex();
                     drawViews[i].lighting->setManyLights(m_clusterLights->lights(f), m_clusterLights->counts(f), m_clusterLights->indices(f),

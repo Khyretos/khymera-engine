@@ -17,6 +17,7 @@
 namespace kke {
 
 class VulkanDevice;
+class GroundMist;
 struct SkyEnvironment;
 class Texture;
 struct Lighting; // defined in Application.h — forward-declared here since
@@ -187,6 +188,13 @@ public:
         m_behindSampler = sampler;
         m_behindSize = size;
     }
+    // Ground mist (kke::GroundMist, binding 26): the map each update() copies to the GPU and draws
+    // per pixel (lighting_ubo.glsl groundMistAlong), `amount` (0..1, the player's setting) times as
+    // thick. Null or 0: none.
+    void setGroundMist(const GroundMist* mist, float amount) {
+        m_mist = mist;
+        m_mistAmount = mist ? amount : 0.0f;
+    }
     void setScreenGi(VkImageView light, VkImageView depth, VkSampler sampler, const glm::mat4& viewProj, const glm::vec2& size) {
         m_giLight = light;
         m_giDepth = depth;
@@ -223,7 +231,12 @@ private:
     SkyLife m_skyLife;
     float m_skyTime = 0.0f;
 
-    void writeEnvironment(uint32_t slot); // bindings 1-8 of that slot: m_envMap, the GI, reflection, behind, fog and shadow-ray images, or placeholders
+    void writeEnvironment(uint32_t slot);
+    void writeGroundMist(glm::vec4 (&mist)[4]); // binding 26 and the block's four mist rows (mistGrid w = 0: none)
+    const GroundMist* m_mist = nullptr;
+    float m_mistAmount = 0.0f;
+    std::unique_ptr<Buffer> m_mistBuffers[kSlotCount]; // binding 26, one per frame slot (made on the first frame with mist)
+    VkDeviceSize m_mistBytes[kSlotCount] = {}; // bindings 1-8 of that slot: m_envMap, the GI, reflection, behind, fog and shadow-ray images, or placeholders
     void createVolumePlaceholder();
     std::unique_ptr<Texture> m_placeholder; // 1x1 black, bound while there is no map
     const Texture* m_envMap = nullptr;

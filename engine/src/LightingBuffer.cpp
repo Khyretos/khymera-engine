@@ -1,5 +1,6 @@
 #include "kke/LightingBuffer.h"
 #include "kke/Application.h"
+#include "kke/GroundMist.h"
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
 #include "kke/VulkanDevice.h"
@@ -84,8 +85,12 @@ struct LightingUBOData {
     glm::vec4 cloudWind;         // xy = the wind (m/s, x and z), z = lightning flash, w = cloud motion
     glm::vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds, yz = 1 / the scene's size, w = history kept
     glm::vec4 cloudGlow;         // x = the sunset glow under the clouds
+    glm::vec4 mistGrid;          // ground mist (kke::GroundMist): xy = the map's corner, z = cells per metre, w = cells per side (0 = none)
+    glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = the pattern's start, w = 1 / patch size
+    glm::vec4 mistDrift;         // xy = how far the pattern drifted (m), z = its rolling's phase, w = the rolling's reach (m)
+    glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y), zw = the change grid's drift (m)
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 4 * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 } // namespace
@@ -103,11 +108,12 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     // (setTextureFeedback, ENG-F61); 21-22: the volumetric clouds' shape and detail noise
     // (setCloudNoise; also read by the cloud pass's compute); 23: the light probes' sun share
     // (setLightProbes); 24: this frame's volumetric clouds from the cloud pass (setCloudImage);
-    // 25: the light probes' visibility depth tiles (setLightProbes, ENG-F01).
-    std::array<rhi::BindingLayout, 26> bindings;
+    // 25: the light probes' visibility depth tiles (setLightProbes, ENG-F01); 26: the ground mist's
+    // map (setGroundMist, kke::GroundMist).
+    std::array<rhi::BindingLayout, 27> bindings;
     bindings[0] = { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
-    for (uint32_t i = 1; i < 26; ++i)
-        bindings[i] = { i, (i >= 9 && i < 15) || i == 20 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture,
+    for (uint32_t i = 1; i < 27; ++i)
+        bindings[i] = { i, (i >= 9 && i < 15) || i == 20 || i == 26 ? rhi::BindingType::StorageBuffer : rhi::BindingType::Texture,
                         i == 21 || i == 22 ? rhi::kFragment | rhi::kCompute : rhi::kFragment };
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
@@ -238,7 +244,7 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     const auto tex = [](VkSampler sampler, VkImageView view, bool written) {
         return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler), written };
     };
-    std::array<rhi::BindingWrite, 25> w;
+    std::array<rhi::BindingWrite, 26> w;
     w[0].texture = map.ref();
     w[1].texture = gi ? tex(m_giSampler, m_giLight, true) : m_placeholder->ref();
     w[2].texture = gi ? tex(m_giSampler, m_giDepth, true) : w[1].texture;
@@ -288,6 +294,9 @@ void LightingBuffer::writeEnvironment(uint32_t slot) {
     // Without probe visibility the fog volume's placeholder (never read: probeDims.w = 0).
     w[24].binding = 25;
     w[24].texture = m_probeDepth && m_probeSampler ? tex(m_probeSampler, m_probeDepth, false) : tex(m_volumeSampler, m_volumeView, false);
+    // Without mist the placeholder (never read: mistGrid.w = 0).
+    w[25].binding = 26;
+    w[25].buffer = rhi::VulkanCommandList::buffer(m_mistBuffers[slot] ? m_mistBuffers[slot]->handle() : placeholder);
     m_gpu.writeBindGroup(rhi::VulkanCommandList::group(m_descriptorSets[slot]), *m_layout, w);
 }
 
@@ -394,6 +403,35 @@ std::vector<uint8_t> LightingBuffer::compose(const Lighting& lighting, const glm
     return bytes;
 }
 
+// The ground mist's map into this slot's buffer, and what the shaders need to draw it
+// (lighting_ubo.glsl groundMistAlong). The slot's last frame is done on the GPU (setFrame came after
+// its fence), so its buffer can be written, or replaced when the map changed size.
+void LightingBuffer::writeGroundMist(glm::vec4 (&mist)[4]) {
+    mist[0] = mist[1] = mist[2] = mist[3] = glm::vec4(0.0f);
+    if (!m_mist || m_mistAmount <= 0.0f) return; // mistGrid.w = 0: none
+    const std::vector<GroundMist::Cell>& cells = m_mist->cells();
+    static_assert(sizeof(GroundMist::Cell) == 2 * sizeof(float), "lighting_ubo.glsl reads each cell as a vec2");
+    const VkDeviceSize bytes = static_cast<VkDeviceSize>(cells.size() * sizeof(GroundMist::Cell));
+    std::unique_ptr<Buffer>& buffer = m_mistBuffers[m_slot];
+    if (!buffer || m_mistBytes[m_slot] != bytes) {
+        buffer = std::make_unique<Buffer>(m_device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        m_mistBytes[m_slot] = bytes;
+    }
+    buffer->upload(cells.data(), bytes);
+    const GroundMistSettings& s = m_mist->settings();
+    float low = cells.empty() ? 0.0f : cells.front().ground, high = low;
+    for (const GroundMist::Cell& c : cells) {
+        low = std::min(low, c.ground);
+        high = std::max(high, c.ground);
+    }
+    const glm::vec2 origin = m_mist->origin();
+    mist[0] = glm::vec4(origin, 1.0f / m_mist->cellSize(), static_cast<float>(s.size));
+    mist[1] = glm::vec4(s.thickness, s.density * m_mistAmount, 0.9f - std::clamp(s.coverage, 0.0f, 1.0f) * 1.3f,
+                               1.0f / std::max(s.patchSize, 0.25f));
+    mist[2] = glm::vec4(m_mist->driftOffset(), m_mist->rollPhase(), m_mist->rollReach());
+    mist[3] = glm::vec4(low - 0.05f, high + s.thickness * GroundMist::kMostMist + 0.05f, m_mist->changeOffset());
+}
+
 void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                             const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets,
                             const glm::mat4* pointViewProjs, const glm::vec4* pointTiles) {
@@ -433,6 +471,13 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.fogVolume = m_fogVolume ? glm::vec4(1.0f, m_fogVolumeSettings.nearDistance, m_fogVolumeSettings.farDistance,
                                              static_cast<float>(m_fogVolumeSettings.slices))
                                  : glm::vec4(0.0f);
+
+    glm::vec4 mist[4];
+    writeGroundMist(mist);
+    data.mistGrid = mist[0];
+    data.mistShape = mist[1];
+    data.mistDrift = mist[2];
+    data.mistSlab = mist[3];
 
     m_buffers[m_slot]->upload(&data, sizeof(data));
     // This slot's set is free now (setFrame came after the frame's fence wait).

@@ -2241,7 +2241,9 @@ void ScriptModule::bindWindow() {
     // mist.set{...} -> true: low mist that parts round whatever pushes it (kke/GroundMist.h). Fields
     // left out keep their value (the defaults the first time): size (cells per side), extent (metres
     // per side), thickness (metres), density (per metre), coverage (0..1), patchSize (metres),
-    // drift (m/s), refill (per second), drag (per second), push (strength), base (ground height).
+    // drift (m/s), refill (per second), drag (per second), push (strength), base (ground height), and
+    // how it reacts, each a scale with 1 the engine's feel: wake, gust, wind (the share of the wind's
+    // speed it drifts at, 0.5), turbulence, swirl, slump (how fast shoved mist rolls back).
     vm.registerFunction("mist", "set", [this](lua_State* L) {
         GroundMistSettings s = m_app->groundMist() ? m_app->groundMist()->settings() : GroundMistSettings{};
         if (lua_istable(L, 1)) {
@@ -2256,6 +2258,12 @@ void ScriptModule::bindWindow() {
             s.drag = std::clamp(ScriptVM::fieldNumber(L, 1, "drag", s.drag), 0.0f, 20.0f);
             s.pushStrength = std::clamp(ScriptVM::fieldNumber(L, 1, "push", s.pushStrength), 0.0f, 10.0f);
             s.baseHeight = ScriptVM::fieldNumber(L, 1, "base", s.baseHeight);
+            s.wake = std::clamp(ScriptVM::fieldNumber(L, 1, "wake", s.wake), 0.0f, 4.0f);
+            s.gustStrength = std::clamp(ScriptVM::fieldNumber(L, 1, "gust", s.gustStrength), 0.0f, 4.0f);
+            s.windResponse = std::clamp(ScriptVM::fieldNumber(L, 1, "wind", s.windResponse), 0.0f, 2.0f);
+            s.turbulence = std::clamp(ScriptVM::fieldNumber(L, 1, "turbulence", s.turbulence), 0.0f, 4.0f);
+            s.swirl = std::clamp(ScriptVM::fieldNumber(L, 1, "swirl", s.swirl), 0.0f, 3.0f);
+            s.slump = std::clamp(ScriptVM::fieldNumber(L, 1, "slump", s.slump), 0.0f, 4.0f);
         }
         GroundMist& mist = m_app->enableGroundMist(s);
         if (m_mistOnTerrain) mist.setGround(mistGround());
@@ -2282,6 +2290,26 @@ void ScriptModule::bindWindow() {
             m->push(ScriptVM::toVec3(L, 1), static_cast<float>(luaL_optnumber(L, 2, 0.5)), ScriptVM::toVec3(L, 3));
         return 0;
     });
+    // mist.gust(pos, dir, strength [, radius [, spread]]): a burst of air, once: an axe swing, a throw,
+    // a landing, an explosion. dir (a vec3; Vec(0,0,0) = all ways out, a blast), strength in m/s where it
+    // starts (8 is a hard swing), radius in metres (4), spread 0 = a narrow jet .. 1 = a half circle (0.5).
+    vm.registerFunction("mist", "gust", [this](lua_State* L) {
+        if (GroundMist* m = m_app->groundMist())
+            m->gust(ScriptVM::toVec3(L, 1), ScriptVM::toVec3(L, 2), static_cast<float>(luaL_checknumber(L, 3)), static_cast<float>(luaL_optnumber(L, 4, 4.0)),
+                    static_cast<float>(luaL_optnumber(L, 5, 0.5)));
+        return 0;
+    });
+    // mist.wind([x, z]): the wind the mist drifts with, in m/s; without arguments it follows the
+    // weather's wind again (the default). Returns the wind it drifts with now.
+    vm.registerFunction("mist", "wind", [this](lua_State* L) {
+        if (lua_gettop(L) >= 2) m_app->setGroundMistWind(glm::vec2(static_cast<float>(luaL_checknumber(L, 1)), static_cast<float>(luaL_checknumber(L, 2))));
+        else if (lua_gettop(L) == 0) m_app->clearGroundMistWind();
+        const GroundMist* m = m_app->groundMist();
+        const glm::vec2 w = m ? m->wind() : glm::vec2(0.0f);
+        lua_pushnumber(L, static_cast<lua_Number>(w.x));
+        lua_pushnumber(L, static_cast<lua_Number>(w.y));
+        return 2;
+    });
     // mist.at(pos) -> 0..1, ground: how much mist stands there (0 without mist): "is the player
     // hidden?"; and the height of the ground it lies on there (the terrain's after mist.ground(true)).
     vm.registerFunction("mist", "at", [this](lua_State* L) {
@@ -2298,12 +2326,15 @@ void ScriptModule::bindWindow() {
         else m_app->setGroundMistFocus(ScriptVM::toVec3(L, 1));
         return 0;
     });
-    // mist.info() -> {on, ms, size, extent, pushes}: ms is the last frame's cost on the CPU; pushes is
-    // how many of the last frame's mist.push calls touched mist (0 while you push: they are above its
-    // top or off its square, so nothing moves).
+    // mist.info() -> {on, ms, size, extent, pushes, moved}: ms is the last frame's cost on the CPU;
+    // pushes is how many of the last frame's mist.push calls touched mist (0 while you push: they are
+    // above its top or off its square, so nothing moves); moved is how much mist is off its rest now
+    // (cells, summed: a gust that landed makes it jump).
     vm.registerFunction("mist", "info", [this](lua_State* L) {
         const GroundMist* m = m_app->groundMist();
-        lua_createtable(L, 0, 5);
+        lua_createtable(L, 0, 6);
+        lua_pushnumber(L, m ? static_cast<lua_Number>(m->disturbance()) : 0.0);
+        lua_setfield(L, -2, "moved");
         lua_pushboolean(L, m != nullptr);
         lua_setfield(L, -2, "on");
         lua_pushinteger(L, m ? static_cast<lua_Integer>(m->pushesLanded()) : 0);

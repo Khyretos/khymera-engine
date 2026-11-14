@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 575,
-  "documented": 575,
+  "functions": 577,
+  "documented": 577,
   "draft": 0,
   "missing": 0
  },
@@ -460,7 +460,7 @@
       },
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 74
+       "line": 91
       }
      ]
     },
@@ -782,7 +782,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2544"
+      "engine/src/modules/ScriptBindings.cpp:2575"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -861,7 +861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2560"
+      "engine/src/modules/ScriptBindings.cpp:2591"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -4092,7 +4092,7 @@
       },
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 59
+       "line": 66
       },
       {
        "path": "docs/cookbook/recipes/roll_ball.lua",
@@ -4316,7 +4316,7 @@
       },
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 32
+       "line": 38
       },
       {
        "path": "docs/cookbook/recipes/shooter.lua",
@@ -4454,7 +4454,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 32
+       "line": 38
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -8614,7 +8614,7 @@
    "name": "mist",
    "module": "ScriptModule",
    "tip": "Low mist on the ground that parts round whatever moves through it.",
-   "doc": "Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md \"Ground mist\"): a low layer of\nmist that opens round whoever walks through it, curls behind them and slowly closes again.\nIt is a flat map seen from above (128 x 128 cells over 64 m by default) that follows the\ncamera, costs about a tenth of a millisecond a frame, and gives the same mist for the same\npushes on every machine. It is drawn in the fog, so the mood needs fog, and it needs the\nVulkan renderer. The player's \"Ground mist\" setting scales how thick it is drawn.\n",
+   "doc": "Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md \"Ground mist\"): a low layer of\nmist that reacts. Walkers part it, a run leaves a swirling wake, a swing or a blast throws it\naside into a bank that rolls back, and it drifts and rolls with the wind. It is a flat map\nseen from above (128 x 128 cells over 64 m by default) that follows the camera, costs a\nfraction of a millisecond a frame, and gives the same mist for the same pushes and gusts on\nevery machine. It needs the Vulkan renderer; it drifts with the weather's wind unless you\ngive it one (mist.wind). The player's \"Ground mist\" setting scales how thick it is drawn.\n",
    "page": "docs/cookbook/gameplay.md",
    "functions": [
     {
@@ -8623,7 +8623,7 @@
      "qualified": "mist.at",
      "signature": "mist.at(pos) -> number, number",
      "tip": "How much mist stands at a point, and the height of the ground under it.",
-     "doc": "0 is none and 1 is full; 0 without mist or outside its square. For \"is the player hidden?\".",
+     "doc": "0 is none and 1 is full (up to 2.5 in a bank of shoved mist); 0 without mist or outside its square. For \"is the player hidden?\".",
      "params": [
       {
        "name": "pos",
@@ -8634,7 +8634,7 @@
      "returns": [
       {
        "type": "number",
-       "doc": "The mist there, 0..1"
+       "doc": "The mist there, 0..2.5"
       },
       {
        "type": "number",
@@ -8643,14 +8643,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2287"
+      "engine/src/modules/ScriptBindings.cpp:2315"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 78
+       "line": 95
       }
      ]
     },
@@ -8672,7 +8672,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2296"
+      "engine/src/modules/ScriptBindings.cpp:2324"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -8694,10 +8694,62 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2268"
+      "engine/src/modules/ScriptBindings.cpp:2276"
      ],
      "stability": "stable",
      "example": "mist.ground(true)"
+    },
+    {
+     "id": "lua:mist.gust",
+     "name": "gust",
+     "qualified": "mist.gust",
+     "signature": "mist.gust(pos, dir, strength, radius?, spread?)",
+     "tip": "A burst of air, once, that throws the mist aside.",
+     "doc": "For an axe swing, a throw, a jump landing or an explosion. The mist in its way is thrown\naside, piles up in a bank at its edge and rolls back. Only counts inside the mist (from at\nmost the mist's top plus half the radius above the ground).\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where the air starts"
+      },
+      {
+       "name": "dir",
+       "type": "Vec",
+       "doc": "Which way it blows (its height is not used); Vec(0, 0, 0) blows all ways out, a blast"
+      },
+      {
+       "name": "strength",
+       "type": "number",
+       "doc": "Metres per second where it starts: 4 a landing, 8 a hard swing, 14 a grenade"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "optional": true,
+       "default": "4",
+       "doc": "Metres it reaches"
+      },
+      {
+       "name": "spread",
+       "type": "number",
+       "optional": true,
+       "default": "0.5",
+       "doc": "0 a narrow jet .. 1 a half circle"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2296"
+     ],
+     "stability": "stable",
+     "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:mist.info",
@@ -8736,20 +8788,25 @@
          "name": "extent",
          "type": "number",
          "doc": "Metres along each side"
+        },
+        {
+         "name": "moved",
+         "type": "number",
+         "doc": "How much mist is off its rest now (cells, summed): it jumps when a gust lands"
         }
        ]
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2304"
+      "engine/src/modules/ScriptBindings.cpp:2333"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 75
+       "line": 92
       }
      ]
     },
@@ -8764,7 +8821,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2274"
+      "engine/src/modules/ScriptBindings.cpp:2282"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -8805,14 +8862,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2280"
+      "engine/src/modules/ScriptBindings.cpp:2288"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 36
+       "line": 42
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -8874,7 +8931,7 @@
          "type": "number",
          "optional": true,
          "default": "0.35",
-         "doc": "Metres per second the pattern creeps"
+         "doc": "Metres per second the mist creeps along +x even without wind"
         },
         {
          "name": "drag",
@@ -8910,6 +8967,48 @@
          "optional": true,
          "default": "64",
          "doc": "Metres along each side (4..1024)"
+        },
+        {
+         "name": "wake",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How much movers stir it: a run leaves a wake, a slow walk barely does (0..4)"
+        },
+        {
+         "name": "gust",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Scales every mist.gust (0..4)"
+        },
+        {
+         "name": "wind",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "Share of the wind's speed the mist drifts at (0..2)"
+        },
+        {
+         "name": "turbulence",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How much the resting mist rolls and wobbles as it drifts (0..4)"
+        },
+        {
+         "name": "swirl",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How long stirred mist keeps curling (0..3)"
+        },
+        {
+         "name": "slump",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "How fast a bank of shoved mist rolls back into the gap (0..4)"
         }
        ]
       }
@@ -8922,18 +9021,62 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2245"
+      "engine/src/modules/ScriptBindings.cpp:2247"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 10
+       "line": 13
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 355
+      }
+     ]
+    },
+    {
+     "id": "lua:mist.wind",
+     "name": "wind",
+     "qualified": "mist.wind",
+     "signature": "mist.wind(x?, z?) -> number, number",
+     "tip": "The wind the mist drifts with.",
+     "doc": "Without arguments it follows the weather's wind (the default). The mist drifts at a share of it (mist.set's wind) and rolls as it goes.",
+     "params": [
+      {
+       "name": "x",
+       "type": "number",
+       "optional": true,
+       "doc": "Metres per second along x"
+      },
+      {
+       "name": "z",
+       "type": "number",
+       "optional": true,
+       "doc": "Metres per second along z"
+      }
+     ],
+     "returns": [
+      {
+       "type": "number",
+       "doc": "The wind along x it drifts with now"
+      },
+      {
+       "type": "number",
+       "doc": "The wind along z"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2304"
+     ],
+     "stability": "stable",
+     "example": "mist.wind(3, 0)",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/mist.lua",
+       "line": 23
       }
      ]
     }
@@ -9977,7 +10120,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 8
+       "line": 11
       },
       {
        "path": "docs/cookbook/recipes/moods.lua",
@@ -12889,7 +13032,7 @@
       },
       {
        "path": "docs/cookbook/recipes/mist.lua",
-       "line": 49
+       "line": 55
       }
      ]
     }
@@ -13742,7 +13885,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2362"
+      "engine/src/modules/ScriptBindings.cpp:2393"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -13781,7 +13924,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2406"
+      "engine/src/modules/ScriptBindings.cpp:2437"
      ],
      "stability": "stable",
      "examples": [
@@ -13808,7 +13951,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2397"
+      "engine/src/modules/ScriptBindings.cpp:2428"
      ],
      "stability": "stable",
      "errors": [
@@ -13965,7 +14108,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2326"
+      "engine/src/modules/ScriptBindings.cpp:2357"
      ],
      "stability": "stable"
     },
@@ -13993,7 +14136,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2321"
+      "engine/src/modules/ScriptBindings.cpp:2352"
      ],
      "stability": "stable"
     },
@@ -14135,7 +14278,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2344"
+      "engine/src/modules/ScriptBindings.cpp:2375"
      ],
      "stability": "stable"
     },
@@ -14188,7 +14331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2331"
+      "engine/src/modules/ScriptBindings.cpp:2362"
      ],
      "stability": "stable"
     },
@@ -14687,7 +14830,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2440"
+      "engine/src/modules/ScriptBindings.cpp:2471"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -14715,7 +14858,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2456"
+      "engine/src/modules/ScriptBindings.cpp:2487"
      ],
      "stability": "stable",
      "examples": [
@@ -14742,7 +14885,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2430"
+      "engine/src/modules/ScriptBindings.cpp:2461"
      ],
      "stability": "stable"
     },
@@ -14763,7 +14906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2426"
+      "engine/src/modules/ScriptBindings.cpp:2457"
      ],
      "stability": "stable",
      "examples": [
@@ -14790,7 +14933,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2469"
+      "engine/src/modules/ScriptBindings.cpp:2500"
      ],
      "stability": "stable",
      "examples": [
@@ -14828,7 +14971,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2413"
+      "engine/src/modules/ScriptBindings.cpp:2444"
      ],
      "stability": "stable",
      "errors": [
@@ -23106,7 +23249,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2473"
+      "engine/src/modules/ScriptBindings.cpp:2504"
      ],
      "stability": "stable",
      "examples": [

@@ -437,9 +437,10 @@ public:
     // Ground mist that parts round things (kke/GroundMist.h; Lua `mist.*`):
     // a game turns it on with its numbers, pushes it each frame
     // (groundMist()->push) and the engine steps it, keeps it centred on the
-    // camera (or on setGroundMistFocus's point) and draws it in the fog
-    // grid, which it turns on for as long as there is mist to draw. It
-    // needs fog (a mood with fog, or Lighting::fog) and the Vulkan renderer.
+    // camera (or on setGroundMistFocus's point), lets it drift with the
+    // weather's wind, and the lit shaders draw it per pixel (it also turns
+    // the fog grid on, for the misty air above it). It needs the Vulkan
+    // renderer; split screen draws it in every view.
     // The player's "Ground mist" setting (graphics.groundMist, 0..1) scales
     // how thick it is drawn, never the map a game reads.
     GroundMist& enableGroundMist(const GroundMistSettings& settings = {});
@@ -450,6 +451,12 @@ public:
         m_groundMistFocusSet = true;
     }
     void clearGroundMistFocus() { m_groundMistFocusSet = false; }
+    // The wind the mist drifts with (m/s along x and z); without one, the weather's (Lighting::weather.wind).
+    void setGroundMistWind(const glm::vec2& wind) {
+        m_groundMistWind = wind;
+        m_groundMistWindSet = true;
+    }
+    void clearGroundMistWind() { m_groundMistWindSet = false; }
     void setGroundMistAmount(float amount) { m_groundMistAmount = glm::clamp(amount, 0.0f, 1.0f); }
     float groundMistAmount() const { return m_groundMistAmount; }
     // Milliseconds the last frame's mist step took on the CPU (0 without mist).
@@ -903,6 +910,8 @@ private:
     std::unique_ptr<GroundMist> m_groundMist; // made by enableGroundMist
     glm::vec3 m_groundMistFocus{0.0f};
     bool m_groundMistFocusSet = false;
+    glm::vec2 m_groundMistWind{0.0f};
+    bool m_groundMistWindSet = false;
     float m_groundMistAmount = 1.0f; // the player's setting
     float m_groundMistMs = 0.0f;
     std::optional<bool> m_smaaEnv;                              // KKE_SMAA

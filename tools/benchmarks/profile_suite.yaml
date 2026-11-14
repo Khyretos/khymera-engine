@@ -286,16 +286,18 @@ demos:
 
   # The mist walk in the nature park (games/showcase/Weather.cpp), with the ground mist and
   # without it (the same walk under the same sky): the difference is what the mist costs.
+  # 38 s: its four shots (wind, walk and run, axe swings and a throw, a run and a blast from above)
+  # and the start of the felled tree.
   - id: showcase_mist
     exe: kke_demo
     title: "Showcase: a walk through ground mist"
-    seconds: 30
+    seconds: 38
     warmup: 2
     env: { KKE_DEMO_MIST: "1" }
 
   - id: showcase_mist_off
     exe: kke_demo
     title: "Showcase: the mist walk without mist"
-    seconds: 30
+    seconds: 38
     warmup: 2
     env: { KKE_DEMO_MIST: "1", KKE_DEMO_MIST_AMOUNT: "0" }

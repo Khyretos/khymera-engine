@@ -3,10 +3,10 @@
  "generator": "tools/api_index/examples_index.py",
  "counts": {
   "examples": 65,
-  "functions_shown": 224,
-  "functions": 569,
+  "functions_shown": 226,
+  "functions": 577,
   "tables_shown": 52,
-  "tables": 52
+  "tables": 53
  },
  "chapters": [
   {
@@ -698,12 +698,12 @@
   {
    "id": "example:cookbook/recipes/mist",
    "file": "docs/cookbook/recipes/mist.lua",
-   "title": "Low mist that parts round you, curls behind you and closes again, and balls thrown through it leave their own trails",
-   "summary": "(docs/cookbook/gameplay.md \"Mist that moves out of your way\") M   more or less mist (a blanket, patches, wisps) B   throw a ball through it",
+   "title": "Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along",
+   "summary": "(docs/cookbook/gameplay.md \"Mist that moves out of your way\") M   more or less mist (a blanket, patches, wisps) B   throw a ball through it G   swing: a gust of air ahead of you N   a breeze on or off",
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "",
-   "lines": 83,
+   "lines": 100,
    "functions": [
     "Vec",
     "camera.forward",
@@ -713,9 +713,11 @@
     "input.define",
     "input.pressed",
     "mist.at",
+    "mist.gust",
     "mist.info",
     "mist.push",
     "mist.set",
+    "mist.wind",
     "mood.set",
     "physics.position",
     "physics.remove",
@@ -2329,6 +2331,7 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/valley"
   ],
+  "controls": [],
   "crowd": [
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/sentry"
@@ -3161,6 +3164,9 @@
   "mist.at": [
    "example:cookbook/recipes/mist"
   ],
+  "mist.gust": [
+   "example:cookbook/recipes/mist"
+  ],
   "mist.info": [
    "example:cookbook/recipes/mist"
   ],
@@ -3168,6 +3174,9 @@
    "example:cookbook/recipes/mist"
   ],
   "mist.set": [
+   "example:cookbook/recipes/mist"
+  ],
+  "mist.wind": [
    "example:cookbook/recipes/mist"
   ],
   "models.clips": [
@@ -3721,5 +3730,7 @@
    "example:cookbook/recipes/endless_field"
   ]
  },
- "tablesWithoutExamples": []
+ "tablesWithoutExamples": [
+  "controls"
+ ]
 }

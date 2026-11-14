@@ -3,11 +3,12 @@ module: ScriptModule
 tip: Low mist on the ground that parts round whatever moves through it.
 doc: |
   Ground mist (kke/GroundMist.h, docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of
-  mist that opens round whoever walks through it, curls behind them and slowly closes again.
-  It is a flat map seen from above (128 x 128 cells over 64 m by default) that follows the
-  camera, costs about a tenth of a millisecond a frame, and gives the same mist for the same
-  pushes on every machine. It is drawn in the fog, so the mood needs fog, and it needs the
-  Vulkan renderer. The player's "Ground mist" setting scales how thick it is drawn.
+  mist that reacts. Walkers part it, a run leaves a swirling wake, a swing or a blast throws it
+  aside into a bank that rolls back, and it drifts and rolls with the wind. It is a flat map
+  seen from above (128 x 128 cells over 64 m by default) that follows the camera, costs a
+  fraction of a millisecond a frame, and gives the same mist for the same pushes and gusts on
+  every machine. It needs the Vulkan renderer; it drifts with the weather's wind unless you
+  give it one (mist.wind). The player's "Ground mist" setting scales how thick it is drawn.
 page: docs/cookbook/gameplay.md
 functions:
 - name: set
@@ -24,12 +25,18 @@ functions:
     - {name: coverage, type: number, optional: true, default: "0.75", doc: "0 thin wisps only, 1 a full blanket"}
     - {name: refill, type: number, optional: true, default: "0.12", doc: "Per second, how fast a path closes again (0..20)"}
     - {name: patchSize, type: number, optional: true, default: "9", doc: "Metres across one patch of the resting pattern"}
-    - {name: drift, type: number, optional: true, default: "0.35", doc: "Metres per second the pattern creeps"}
+    - {name: drift, type: number, optional: true, default: "0.35", doc: "Metres per second the mist creeps along +x even without wind"}
     - {name: drag, type: number, optional: true, default: "1.1", doc: "Per second, how fast stirred air comes to rest"}
     - {name: push, type: number, optional: true, default: "1", doc: "Scales every push (0: the mist ignores everything)"}
     - {name: base, type: number, optional: true, default: "0", doc: "The height of the ground the mist lies on, where there is no terrain"}
     - {name: size, type: number, optional: true, default: "128", doc: "Cells along each side of the map (16..512)"}
     - {name: extent, type: number, optional: true, default: "64", doc: "Metres along each side (4..1024)"}
+    - {name: wake, type: number, optional: true, default: "1", doc: "How much movers stir it: a run leaves a wake, a slow walk barely does (0..4)"}
+    - {name: gust, type: number, optional: true, default: "1", doc: "Scales every mist.gust (0..4)"}
+    - {name: wind, type: number, optional: true, default: "0.5", doc: "Share of the wind's speed the mist drifts at (0..2)"}
+    - {name: turbulence, type: number, optional: true, default: "1", doc: "How much the resting mist rolls and wobbles as it drifts (0..4)"}
+    - {name: swirl, type: number, optional: true, default: "1", doc: "How long stirred mist keeps curling (0..3)"}
+    - {name: slump, type: number, optional: true, default: "1", doc: "How fast a bank of shoved mist rolls back into the gap (0..4)"}
   returns: [{type: boolean, doc: "true"}]
   example: mist.set{thickness = 1.4, coverage = 0.75}
 - name: "off"
@@ -52,12 +59,36 @@ functions:
   - {name: velocity, type: Vec, optional: true, doc: "Metres per second; left out, it stands still and clears a hole"}
   returns: []
   example: mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)
+- name: gust
+  tip: A burst of air, once, that throws the mist aside.
+  doc: |
+    For an axe swing, a throw, a jump landing or an explosion. The mist in its way is thrown
+    aside, piles up in a bank at its edge and rolls back. Only counts inside the mist (from at
+    most the mist's top plus half the radius above the ground).
+  params:
+  - {name: pos, type: Vec, doc: "Where the air starts"}
+  - {name: dir, type: Vec, doc: "Which way it blows (its height is not used); Vec(0, 0, 0) blows all ways out, a blast"}
+  - {name: strength, type: number, doc: "Metres per second where it starts: 4 a landing, 8 a hard swing, 14 a grenade"}
+  - {name: radius, type: number, optional: true, default: "4", doc: "Metres it reaches"}
+  - {name: spread, type: number, optional: true, default: "0.5", doc: "0 a narrow jet .. 1 a half circle"}
+  returns: []
+  example: mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)
+- name: wind
+  tip: The wind the mist drifts with.
+  doc: Without arguments it follows the weather's wind (the default). The mist drifts at a share of it (mist.set's wind) and rolls as it goes.
+  params:
+  - {name: x, type: number, optional: true, doc: "Metres per second along x"}
+  - {name: z, type: number, optional: true, doc: "Metres per second along z"}
+  returns:
+  - {type: number, doc: "The wind along x it drifts with now"}
+  - {type: number, doc: "The wind along z"}
+  example: mist.wind(3, 0)
 - name: at
   tip: How much mist stands at a point, and the height of the ground under it.
-  doc: 0 is none and 1 is full; 0 without mist or outside its square. For "is the player hidden?".
+  doc: 0 is none and 1 is full (up to 2.5 in a bank of shoved mist); 0 without mist or outside its square. For "is the player hidden?".
   params: [{name: pos, type: Vec, doc: "A world position (its height is not used)"}]
   returns:
-  - {type: number, doc: "The mist there, 0..1"}
+  - {type: number, doc: "The mist there, 0..2.5"}
   - {type: number, doc: "The height of the ground the mist lies on there"}
   example: local hidden = mist.at(player.position()) > 0.5
 - name: ground
@@ -88,4 +119,5 @@ functions:
     - {name: pushes, type: integer, doc: "How many of the last frame's pushes touched mist"}
     - {name: size, type: integer, doc: "Cells along each side"}
     - {name: extent, type: number, doc: "Metres along each side"}
+    - {name: moved, type: number, doc: "How much mist is off its rest now (cells, summed): it jumps when a gust lands"}
   example: print(mist.info().ms)

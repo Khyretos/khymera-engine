@@ -386,6 +386,12 @@ void ShowcaseModule::startChop() {
 void ShowcaseModule::chopHit() {
     kke::RigidWorld& w = m_rigid->world();
     const glm::vec3 me = w.characterPosition(m_player);
+    {
+        // The blade's rush of air throws the ground mist ahead of the swing.
+        glm::vec3 f = m_chopAt - me;
+        f.y = 0.0f;
+        mistGust(me + glm::vec3(0.0f, 0.8f, 0.0f), f, 9.0f, 4.5f, 0.55f);
+    }
     if (m_chopTree >= 0 && static_cast<size_t>(m_chopTree) < m_trees.size() && m_trees[static_cast<size_t>(m_chopTree)].state == TreeState::Standing) {
         Tree& t = m_trees[static_cast<size_t>(m_chopTree)];
         ++t.hits;
@@ -493,6 +499,8 @@ void ShowcaseModule::updateNature(float dt) {
                 t.fall = 1.5f;
                 t.state = TreeState::Down;
                 t.downTime = 0.0f;
+                // The crash blasts the mist out from under the trunk and crown.
+                for (float along : { 0.4f, 0.7f }) mistGust(t.base + t.fallDir * (t.height * along), glm::vec3(0.0f), 8.0f, 2.5f + t.height * 0.25f);
                 const glm::vec3 crown = t.base + t.fallDir * (t.height * 0.65f);
                 for (float s : { 0.3f, 0.6f, 0.85f }) {
                     const glm::vec3 p = t.base + t.fallDir * (t.height * s);
