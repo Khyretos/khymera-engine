@@ -221,7 +221,9 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
     float since = 0.0f;
     const bool trace = std::getenv("KKE_DEMOLITION_TRACE") != nullptr;
     size_t loud = 0;
+    std::vector<float> sleptAt; // s after the charges, each time the rubble was put to sleep
     for (int i = 0; i < 60 * 30; ++i) {
+        const size_t settled = s.breakables.rigid().settles();
         kke_destruct::fireDue(s.charges, since, s.breakables, { s.id }, 1.0f);
         s.world.step(1.0f / 60.0f);
         const std::vector<kke::RigidWorld::Contact> contacts = s.world.takeContacts();
@@ -231,21 +233,38 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
         s.breakables.update(1.0f / 60.0f, contacts);
         s.time += 1.0f / 60.0f;
         since += 1.0f / 60.0f;
+        if (s.breakables.rigid().settles() > settled) sleptAt.push_back(since);
         if (trace && i % 120 == 0) {
             std::printf("t %.0f s: %zu awake, %zu bodies, %zu objects, rubble speed %.3f m/s\n", double(since), s.world.lastStepParts().awakeBodies, s.breakables.rigid().bodyCount(s.id),
                         s.breakables.ids().size(), double(s.breakables.rigid().rubbleSpeed()));
         }
     }
     const size_t awake = s.world.lastStepParts().awakeBodies;
-    std::printf("30 s after the blast: %zu bodies awake, %zu loud contacts in the last second, put to sleep %zu times\n", awake, loud, s.breakables.rigid().settles());
+    std::printf("30 s after the blast: %zu bodies awake, %zu loud contacts in the last second, put to sleep %zu times (at", awake, loud, s.breakables.rigid().settles());
+    for (float t : sleptAt) std::printf(" %.1f", double(t));
+    std::printf(" s)\n");
     EXPECT_LT(awake, 20u);
     EXPECT_LT(loud, 3u);
+    // Task 132d: how many times it is put to sleep is no fixed number. After
+    // the heap sleeps, what was still sliding lands and wakes a few
+    // neighbours, and those sleep again a moment later: once in the cloud
+    // (GCC 13), three times on soucouyant (GCC 16, the same scene, quiet at
+    // 30 s). What matters: it slept, and then stayed asleep. A heap that
+    // keeps waking (the idle sounds of task 132) sleeps again and again, so
+    // a few times at most, and none in the last 10 s.
+    ASSERT_FALSE(sleptAt.empty()) << "the rubble was never put to sleep";
+    EXPECT_LE(sleptAt.size(), 5u) << "the rubble keeps waking up";
+    EXPECT_LE(sleptAt.back(), 20.0f) << "the rubble was still waking up and going back to sleep after 20 s";
+    const size_t sleepsBefore = s.breakables.rigid().settles();
     // A blast in it wakes it: the pieces round it fly, then it settles again.
     s.breakables.rigid().blast(glm::vec3(0.0f, 0.5f, 0.0f), 700.0f, 2.0f, 5.0f);
     float flew = 0.0f;
     size_t woke = 0;
+    float sleptAgainAt = -1.0f; // s after the blast, the last time it was put to sleep
     for (int i = 0; i < 60 * 12; ++i) {
+        const size_t settled = s.breakables.rigid().settles();
         s.step();
+        if (s.breakables.rigid().settles() > settled) sleptAgainAt = float(i + 1) / 60.0f;
         if (i == 5) {
             flew = s.breakables.rigid().rubbleSpeed();
             woke = s.world.lastStepParts().awakeBodies;
@@ -254,7 +273,11 @@ TEST(Demolition, TheRubbleGoesQuietAfterTheImplosion) {
     EXPECT_GT(woke, 20u) << "the blast woke nothing";
     EXPECT_GT(flew, 0.1f) << "the blast moved nothing";
     EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u) << "it never settled again";
-    EXPECT_EQ(s.breakables.rigid().settles(), 2u);
+    const size_t sleepsAfter = s.breakables.rigid().settles() - sleepsBefore;
+    std::printf("after the second blast: put to sleep %zu times, the last %.1f s after it\n", sleepsAfter, double(sleptAgainAt));
+    EXPECT_GE(sleepsAfter, 1u) << "it never went back to sleep after the blast";
+    EXPECT_LE(sleepsAfter, 4u) << "after the blast it keeps waking up";
+    EXPECT_LE(sleptAgainAt, 8.0f) << "after the blast it was still waking up and going back to sleep 8 s later";
 }
 
 // Task 132b: on soucouyant the same implosion's heap rocked for 83 s (370
