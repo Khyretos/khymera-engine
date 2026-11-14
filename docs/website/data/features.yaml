@@ -45,7 +45,7 @@
   accent: "#ff9f1c"
   tagline: Save the file. See it in the game.
   summary: >-
-    Lua 5.4 with Garry's Mod-style hooks and timers. Save a script and the
+    Lua 5.5 with Garry's Mod-style hooks and timers. Save a script and the
     running game reloads it in half a second, removing everything the old
     version made. Scripts are sandboxed, so marketplace content can't touch
     your files.
@@ -112,6 +112,7 @@
     - Speed and direction handled separately, no instant 180s
     - Three floor tiers, so kerbs don't trigger a fall animation
     - Animation blending, foot and hand IK, ragdolls
+    - Weight: clip switches without pops (inertialization), feet that stay planted
   media:
     - { src: media/vault-climb.webp, caption: "Vaulting and climbing on the parkour lane" }
     - { src: media/ledge-hang.webp, caption: "Hanging from a ledge and shimmying along it" }
@@ -255,13 +256,15 @@
   points:
     - Plasticity: metal dents and stays dented
     - Fracture patterns per material, pieces that keep their interior colour
+    - Real fracture: a hard hit cuts walls where it lands, not along lines made beforehand
+    - Weight and supports: columns, frames and collapse; a jackhammer street at 60 fps
     - Jolt rigid bodies, world collision and a character controller
     - A bridge between deformable pieces and rigid bodies
   media:
     - { src: media/glass-shatter.webp, video: media/glass-shatter.webm, caption: "Glass panes, a stone block and a plank hit by iron balls (tutorial 2, recorded in the engine)" }
     - { src: media/crate-rain.webp, caption: "The stress test: crate rain and breakables at an uncapped frame rate" }
-  demo: kke_demo, physics_demo
-  docs: PHYSICS_BRIDGE/
+  demo: kke_demo, physics_demo, destruction_demo
+  docs: BREAKABLES/
 
 - id: jiggle
   title: Jiggle physics
@@ -392,7 +395,7 @@
     GPU particles and instancing, with frustum culling and mip maps. It
     even runs on a software renderer when there's no GPU.
   points:
-    - PBR (Cook-Torrance), up to four lights, soft shadows
+    - PBR (Cook-Torrance), soft shadows, hundreds of clustered lights (a whole town at night)
     - GPU compute particles, instanced models, frustum culling
     - FBX and OBJ import, skinning, asset packs loaded as they are
   media:
@@ -423,14 +426,17 @@
   title: Sound you can see
   icon: fa-solid fa-wave-square
   accent: "#00f5d4"
-  tagline: Every impact synthesized. Every sound shown.
+  tagline: Your own recorded sounds. Every sound shown.
   summary: >-
-    Impacts are synthesized from the materials that met and how hard, then
-    placed in 3D and muffled behind walls. A sound visualizer shows where
+    Every impact, step and ambience plays a recording from your own sound
+    library through named sound events, placed in 3D and muffled behind
+    walls. Where there is no library, impacts are synthesized from the
+    materials that met and how hard. A sound visualizer shows where
     sounds come from, for deaf and hard-of-hearing players.
   points:
     - Own mixer on miniaudio, 3D sound, occlusion, room acoustics
-    - Impact synthesis per material, no sample library needed
+    - Sound events mapped to your library in a data file, never paths in code
+    - Impact synthesis per material as the fallback (the clips below)
     - A sound visualizer and a "ping" that lets you hear the walls
   media:
     - { src: media/sound-visualizer.webp, caption: "The sound visualizer showing impacts around the player" }
