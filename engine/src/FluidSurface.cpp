@@ -2,6 +2,8 @@
 #include "kke/QueueWait.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/PipelineCache.h"
 #include "kke/ShaderUtils.h"
 #include "kke/VulkanCheck.h"
@@ -184,9 +186,11 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     wc.premultipliedAlpha = true;
     wc.pushConstantRange = { rhi::kFragment, 0, sizeof(WaterPush) };
     m_waterPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
+    if constexpr (dev::kEnabled) editor::watch::addLiquid(this);
 }
 
 FluidSurfaceRenderer::~FluidSurfaceRenderer() {
+    if constexpr (dev::kEnabled) editor::watch::removeMesh(this);
     waitDeviceIdle(m_device);
     destroyTargets();
     m_particlePipeline.reset();
@@ -297,6 +301,21 @@ void FluidSurfaceRenderer::createTargets(VkExtent2D e) {
 
 void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount) {
     m_hasContent = false;
+    if constexpr (dev::kEnabled) {
+        const uint64_t tick = editor::watch::frameTick();
+        if (tick != 0 && tick != m_seen.tick) {
+            if (m_seen.tick == 0) editor::watch::adoptOwner(this);
+            m_seen.tick = tick;
+            m_seen.count = particles.size();
+            m_seen.lo = glm::vec3(1e30f);
+            m_seen.hi = glm::vec3(-1e30f);
+            for (const Particle& p : particles) {
+                m_seen.lo = glm::min(m_seen.lo, p.center - glm::vec3(p.radius));
+                m_seen.hi = glm::max(m_seen.hi, p.center + glm::vec3(p.radius));
+            }
+            if (particles.empty()) m_seen.lo = m_seen.hi = glm::vec3(0.0f);
+        }
+    }
     if (particles.empty() || ctx.extent.width == 0 || ctx.extent.height == 0) return;
     if (ctx.extent.width != m_extent.width || ctx.extent.height != m_extent.height) {
         waitDeviceIdle(m_device); // resize only: descriptors and images are about to change

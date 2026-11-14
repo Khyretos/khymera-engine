@@ -24,6 +24,9 @@ class Application;
 class SphereImpostorRenderer {
 public:
     explicit SphereImpostorRenderer(Application& app);
+    ~SphereImpostorRenderer();
+    SphereImpostorRenderer(const SphereImpostorRenderer&) = delete; // the editor lists it by address
+    SphereImpostorRenderer& operator=(const SphereImpostorRenderer&) = delete;
 
     struct Sphere {
         glm::vec3 center;
@@ -35,8 +38,19 @@ public:
     // Call from render(); `spheres` is only read during the call.
     void draw(const RenderContext& ctx, const std::vector<Sphere>& spheres);
 
+    // What the editor shows of the last draw (developer builds, task 158,
+    // kke/EditorWatch.h): how many, the box round them, the editor's frame tick.
+    struct Seen {
+        size_t count = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        float glow = 0.0f; // the hottest
+        uint64_t tick = 0;
+    };
+    const Seen& seen() const { return m_seen; }
+
 private:
     Application& m_app;
+    Seen m_seen;
     std::unique_ptr<Pipeline> m_pipeline;
     std::unique_ptr<rhi::Buffer> m_buffers[Renderer::kMaxFramesInFlight];
     size_t m_capacity[Renderer::kMaxFramesInFlight] = {};
@@ -101,7 +115,24 @@ public:
     };
     RayView rayView(uint32_t frame) const;
 
+    // What the editor shows of it (developer builds, task 158,
+    // kke/EditorWatch.h): how it was last drawn ("lit", "see-through",
+    // "cloth", "own material"), where (the model matrix), at which editor
+    // frame tick; and the mesh's size.
+    struct Seen {
+        const char* how = "";
+        glm::mat4 model{ 1.0f };
+        uint64_t tick = 0;
+    };
+    const Seen& seen() const { return m_seen; }
+    size_t vertexCount() const { return m_vertices.size(); }
+    size_t triangleCount() const { return m_indices.size() / 3; }
+    glm::vec3 boundsLo() const { return m_lo; } // model space
+    glm::vec3 boundsHi() const { return m_hi; }
+
 private:
+    void noteDraw(const char* how, const glm::mat4& model);
+    Seen m_seen;
     struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0; };
     void ensureUploaded(uint32_t frame);
     Application& m_app;

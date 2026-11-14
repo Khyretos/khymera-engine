@@ -9,10 +9,23 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <mutex>
 
 namespace kke {
 
 namespace {
+
+// The editor's saved effect changes and every library they go on (ParticleLibrary::setEdits).
+struct Edits {
+    std::mutex mutex;
+    std::shared_ptr<const nlohmann::json> edits;
+    std::vector<ParticleLibrary*> libraries;
+};
+Edits& editsRegistry() {
+    static Edits r; // function-local: made before the first library, gone after the last
+    return r;
+}
 
 // The built-in effects. Glow, spark and ring colours are light (linear,
 // above 1 blooms); smoke and flake colours are sRGB albedo. Written as the
@@ -408,10 +421,108 @@ ParticleLibrary::ParticleLibrary(ParticleSim& sim, uint32_t seed) : m_sim(sim), 
     if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
         log::get("Particles")->error("built-in particle effects: {}", error);
     if constexpr (dev::kEnabled) editor::watch::addLibrary(this, &m_sim); // the editor's scene tree (kke/EditorWatch.h)
+    {
+        std::lock_guard<std::mutex> lock(editsRegistry().mutex);
+        editsRegistry().libraries.push_back(this);
+    }
+    applyEditsTo({});
 }
 
 ParticleLibrary::~ParticleLibrary() {
     if constexpr (dev::kEnabled) editor::watch::removeLibrary(this);
+    Edits& r = editsRegistry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.libraries.erase(std::remove(r.libraries.begin(), r.libraries.end(), this), r.libraries.end());
+}
+
+void ParticleLibrary::setEdits(std::shared_ptr<const nlohmann::json> edits) {
+    Edits& r = editsRegistry();
+    std::vector<ParticleLibrary*> libraries;
+    {
+        std::lock_guard<std::mutex> lock(r.mutex);
+        r.edits = std::move(edits);
+        libraries = r.libraries;
+    }
+    for (ParticleLibrary* l : libraries) l->applyEditsTo({});
+}
+
+std::shared_ptr<const nlohmann::json> ParticleLibrary::edits() {
+    Edits& r = editsRegistry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    return r.edits;
+}
+
+void ParticleLibrary::applyEditsTo(const std::vector<std::string>& names) {
+    const std::shared_ptr<const nlohmann::json> all = edits();
+    if (!all || !all->is_object()) return;
+    for (auto it = all->begin(); it != all->end(); ++it) {
+        if (!names.empty() && std::find(names.begin(), names.end(), it.key()) == names.end()) continue;
+        if (auto e = m_effects.find(it.key()); e != m_effects.end()) applyEdits(e->second, it.value());
+    }
+}
+
+nlohmann::json ParticleLibrary::editsOf(const Effect& effect) {
+    auto range = [](const Range& r) { return nlohmann::json::array({ r.min, r.max }); };
+    nlohmann::json layers = nlohmann::json::array();
+    for (const Layer& l : effect.layers) {
+        nlohmann::json j;
+        j["kind"] = int(l.kind);
+        j["count"] = l.count;
+        j["rate"] = l.rate;
+        j["duration"] = l.duration;
+        j["delay"] = l.delay;
+        j["speed"] = range(l.speed);
+        j["spread"] = l.spread;
+        j["radius"] = range(l.radius);
+        j["growth"] = l.growth;
+        j["life"] = range(l.life);
+        if (!l.colors.empty()) j["color"] = nlohmann::json::array({ l.colors[0].x, l.colors[0].y, l.colors[0].z });
+        j["opacity"] = l.opacity;
+        j["drag"] = l.drag;
+        j["rise"] = l.rise;
+        j["turbulence"] = l.turbulence;
+        layers.push_back(std::move(j));
+    }
+    return nlohmann::json{ { "layers", std::move(layers) } };
+}
+
+void ParticleLibrary::applyEdits(Effect& effect, const nlohmann::json& patch) {
+    if (!patch.is_object() || !patch.contains("layers") || !patch["layers"].is_array()) return;
+    const nlohmann::json& layers = patch["layers"];
+    for (size_t i = 0; i < layers.size() && i < effect.layers.size(); ++i) {
+        const nlohmann::json& j = layers[i];
+        if (!j.is_object()) continue;
+        Layer& l = effect.layers[i];
+        auto num = [&](const char* key, float& to) {
+            if (auto f = j.find(key); f != j.end() && f->is_number()) to = f->get<float>();
+        };
+        auto range = [&](const char* key, Range& to) {
+            if (auto f = j.find(key); f != j.end() && f->is_array() && f->size() == 2 && (*f)[0].is_number() && (*f)[1].is_number()) {
+                to.min = (*f)[0].get<float>();
+                to.max = std::max(to.min, (*f)[1].get<float>());
+            }
+        };
+        if (auto f = j.find("kind"); f != j.end() && f->is_number_integer())
+            l.kind = ParticleEffects::Kind(std::clamp(f->get<int>(), 0, ParticleSim::kKindCount - 1));
+        num("count", l.count);
+        num("rate", l.rate);
+        num("duration", l.duration);
+        num("delay", l.delay);
+        range("speed", l.speed);
+        num("spread", l.spread);
+        range("radius", l.radius);
+        num("growth", l.growth);
+        range("life", l.life);
+        if (auto f = j.find("color"); f != j.end() && f->is_array() && f->size() == 3 && (*f)[0].is_number() && (*f)[1].is_number() && (*f)[2].is_number()) {
+            const glm::vec3 c((*f)[0].get<float>(), (*f)[1].get<float>(), (*f)[2].get<float>());
+            if (l.colors.empty()) l.colors.push_back(c);
+            else l.colors[0] = c;
+        }
+        num("opacity", l.opacity);
+        num("drag", l.drag);
+        num("rise", l.rise);
+        num("turbulence", l.turbulence);
+    }
 }
 
 void ParticleLibrary::finish(const Emitter& e, bool stopped) {
@@ -497,6 +608,9 @@ bool ParticleLibrary::add(const nlohmann::json& effects, std::string* error) {
         }
         m_effects[name] = std::move(e);
     }
+    std::vector<std::string> names;
+    for (const auto& [name, e] : parsed) names.push_back(name);
+    applyEditsTo(names); // the editor's saved changes stay on an effect the game loads again
     return true;
 }
 

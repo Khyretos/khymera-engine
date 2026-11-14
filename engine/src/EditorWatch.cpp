@@ -1,6 +1,7 @@
 #include "kke/EditorWatch.h"
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 
 namespace kke::editor::watch {
@@ -8,12 +9,14 @@ namespace kke::editor::watch {
 namespace {
 
 thread_local const char* t_owner = nullptr;
+std::atomic<uint64_t> g_tick{ 0 };
 
 struct Registry {
     std::mutex mutex;
     std::vector<Pool> pools;
     std::vector<Library> libraries;
-    uint32_t nextPool = 1, nextLibrary = 1;
+    std::vector<Mesh> meshes;
+    uint32_t nextPool = 1, nextLibrary = 1, nextMesh = 1;
 };
 
 Registry& registry() {
@@ -82,6 +85,56 @@ ParticleLibrary* library(uint32_t slot) {
         if (l.slot == slot) return l.library;
     return nullptr;
 }
+
+void addMesh(const DynamicMeshRenderer* mesh) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.meshes.push_back({ mesh, nullptr, nullptr, ownerNow(), {}, r.nextMesh++ });
+}
+
+void addSpheres(const SphereImpostorRenderer* spheres) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.meshes.push_back({ nullptr, spheres, nullptr, ownerNow(), {}, r.nextMesh++ });
+}
+
+void addLiquid(FluidSurfaceRenderer* liquid) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.meshes.push_back({ nullptr, nullptr, liquid, ownerNow(), {}, r.nextMesh++ });
+}
+
+void removeMesh(const void* thing) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.meshes.erase(std::remove_if(r.meshes.begin(), r.meshes.end(),
+                                  [thing](const Mesh& m) { return address(m) == thing; }),
+                   r.meshes.end());
+}
+
+void name(const void* thing, const std::string& name) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    for (Mesh& m : r.meshes)
+        if (address(m) == thing) m.name = name;
+}
+
+void adoptOwner(const void* thing) {
+    if (!t_owner || !*t_owner) return;
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    for (Mesh& m : r.meshes)
+        if (address(m) == thing && m.owner.empty()) m.owner = t_owner;
+}
+
+std::vector<Mesh> meshes() {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    return r.meshes;
+}
+
+void tick() { g_tick.fetch_add(1, std::memory_order_relaxed); }
+uint64_t frameTick() { return g_tick.load(std::memory_order_relaxed); }
 
 const Pool* findPool(const std::vector<Pool>& pools, const ParticleSim* sim) {
     for (const Pool& p : pools)

@@ -206,6 +206,8 @@ public:
     void stopAll();
     bool isPlaying(uint32_t id) const;
     void setPosition(uint32_t id, const glm::vec3& position);
+    // The voice's own volume (its VoiceDesc::gain, 1 = the file as it is), at once; a fade multiplies it.
+    void setGain(uint32_t id, float gain);
     // Glides the voice's gain to `gain` (its VoiceDesc::gain is 1x) over
     // `seconds`; with stopWhenSilent a fade to 0 ends it. 0 seconds: at once.
     void fade(uint32_t id, float gain, float seconds, bool stopWhenSilent = false);

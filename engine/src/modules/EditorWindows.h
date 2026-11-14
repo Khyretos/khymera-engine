@@ -13,4 +13,5 @@ inline constexpr const char* kAnimation = "###Animation";
 inline constexpr const char* kMachine = "###StateMachine";
 inline constexpr const char* kClips = "###ClipViewer";
 inline constexpr const char* kLook = "###Lighting";
+inline constexpr const char* kDemo = "###DemoSettings";
 } // namespace kke::editor_windows

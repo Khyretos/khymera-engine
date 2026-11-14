@@ -229,11 +229,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (7)
+### editor (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
+| [Systems list themselves so the editor can show every demo](editor/systems-list-themselves.md) | fix | 158 | Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view. |
 | [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |
 | [Editor handles over a running game without the game noticing](editor/handles-over-a-running-game.md) | technique | earlier | Pick, drag handles and fly a free camera while gameplay never sees the editor's input. |
 | [Name colours by their job; a theme is a table](editor/name-colours-by-their-job.md) | technique | themes | Four editor themes needed no change in any of the 12 panel files. |

@@ -250,7 +250,7 @@ void DebugUi::drawFps() {
         h += d.y;
     }
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const ImVec2 at(vp->WorkPos.x + pad, vp->WorkPos.y + pad);
+    const ImVec2 at = m_fpsCornerX >= 0.0f ? ImVec2(m_fpsCornerX + pad, m_fpsCornerY + pad) : ImVec2(vp->WorkPos.x + pad, vp->WorkPos.y + pad);
     ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     dl->AddRectFilled(at, ImVec2(at.x + w + pad * 2.0f, at.y + h + pad * 1.4f), lin(0.04f, 0.05f, 0.08f, 0.72f), pad);
     m_fpsBottom = io.DisplaySize.y > 0.0f ? (at.y + h + pad * 1.4f) / io.DisplaySize.y : 0.0f;

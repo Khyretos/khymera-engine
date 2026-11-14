@@ -14,6 +14,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -71,7 +72,7 @@ public:
         // the effects play into, and what code sprays into it directly);
         // Sound: a voice playing now; Script: a Lua file; Event: a hook event
         // (task 158, EditorWatchUi.cpp).
-        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Effect, Particles, Sound, Script, Event, Module } kind = Kind::Camera;
+        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Effect, Particles, Sound, Script, Event, Mesh, Module } kind = Kind::Camera;
         uint32_t id = 0;   // a light's slot, an instance's or body's id, a portal's index, a module's index (the watch kinds: EditorWatchUi.cpp)
         std::string label; // what the row says
     };
@@ -295,6 +296,9 @@ private:
     void watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
     void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
+    void demoSettingsPanel();                    // the demo's own settings panel (DemoPanelModule), as editor rows
+    // Writes the effects changed in the inspector to `file` (ParticleLibrary::setEdits' form), merged with what it has.
+    bool saveEffectEdits(const std::filesystem::path& file, std::string* message = nullptr);
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -412,6 +416,8 @@ private:
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
+    bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
+    bool m_demoDocked = false; // docked with the inspector once, the first time it shows
     bool m_tallPanel = false;
     int m_tallFrames = 0;
     // fitPanelsToWindow: the dock space size the panels were last fitted to,

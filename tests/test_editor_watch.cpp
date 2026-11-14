@@ -10,6 +10,7 @@
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -189,4 +190,56 @@ timer.Simple(2, function() end)
     const ScriptVM::Listing after = vm.listing();
     EXPECT_EQ(after.hooks.size(), 1u);
     EXPECT_TRUE(after.timers.empty());
+}
+
+TEST(EditorWatch, SavedEffectEditsGoOnEveryLibraryAndStay) {
+    ParticleSim sim(4000);
+    ParticleLibrary before(sim);
+    const ParticleLibrary::Effect* fire = before.effect("campfire");
+    ASSERT_NE(fire, nullptr);
+    ASSERT_GE(fire->layers.size(), 2u);
+    // What the editor saves: one effect, its first layer changed.
+    ParticleLibrary::Effect changed = *fire;
+    changed.layers[0].rate = 123.0f;
+    changed.layers[0].colors[0] = glm::vec3(0.1f, 0.9f, 0.2f);
+    changed.layers[0].life = { 2.0f, 3.0f };
+    auto edits = std::make_shared<nlohmann::json>();
+    (*edits)["campfire"] = ParticleLibrary::editsOf(changed);
+    ParticleLibrary::setEdits(edits);
+
+    // On the library that was there, and on one made after.
+    EXPECT_FLOAT_EQ(before.effect("campfire")->layers[0].rate, 123.0f);
+    ParticleLibrary after(sim);
+    const ParticleLibrary::Layer& l = after.effect("campfire")->layers[0];
+    EXPECT_FLOAT_EQ(l.rate, 123.0f);
+    EXPECT_EQ(l.colors[0], glm::vec3(0.1f, 0.9f, 0.2f));
+    EXPECT_FLOAT_EQ(l.life.min, 2.0f);
+    EXPECT_FLOAT_EQ(l.life.max, 3.0f);
+    // What the editor does not change stays as the effect had it.
+    EXPECT_EQ(after.effect("campfire")->layers[1].rate, fire->layers[1].rate);
+    EXPECT_EQ(l.colorEnd, fire->layers[0].colorEnd);
+    // A game loading the effect again keeps the saved change on it.
+    ASSERT_TRUE(after.add(nlohmann::json::parse(R"({"campfire": {"layers": [{"kind": "glow", "rate": 5}]}})")));
+    EXPECT_FLOAT_EQ(after.effect("campfire")->layers[0].rate, 123.0f);
+    // Bad patches are skipped, not fatal.
+    ParticleLibrary::Effect e = changed;
+    ParticleLibrary::applyEdits(e, nlohmann::json::parse(R"({"layers": [{"rate": "lots", "life": [1]}, 7]})"));
+    EXPECT_FLOAT_EQ(e.layers[0].rate, 123.0f);
+    ParticleLibrary::setEdits(nullptr);
+}
+
+TEST(EditorWatch, AVoicesVolumeCanBeChangedLive) {
+    AudioMixer m;
+    auto sound = std::make_shared<SoundBuffer>();
+    sound->sampleRate = 48000;
+    sound->samples.assign(48000, 0.25f);
+    VoiceDesc d;
+    d.sound = sound;
+    d.gain = 0.5f;
+    const uint32_t id = m.play(d);
+    m.setGain(id, 1.5f);
+    ASSERT_EQ(m.activeSounds().size(), 1u);
+    EXPECT_FLOAT_EQ(m.activeSounds()[0].gain, 1.5f);
+    m.setGain(id, -1.0f); // never below silent
+    EXPECT_FLOAT_EQ(m.activeSounds()[0].gain, 0.0f);
 }

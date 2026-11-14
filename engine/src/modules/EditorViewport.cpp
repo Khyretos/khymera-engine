@@ -258,7 +258,8 @@ bool EditorModule::selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& h
     }
     case Kind::Effect:
     case Kind::Particles:
-    case Kind::Sound: return watchBounds(item, lo, hi); // EditorWatchUi.cpp
+    case Kind::Sound:
+    case Kind::Mesh: return watchBounds(item, lo, hi); // EditorWatchUi.cpp
     default: return false;
     }
 }
@@ -280,6 +281,7 @@ bool EditorModule::pickAt(float x, float y) {
         Light* l = lightOf(*m_app, it.id);
         glm::vec2 at;
         if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
+        if (editor::markerFade(glm::length(l->position - m_app->camera().position)) < 0.3f) continue; // faded out: not in the way
         const float d = glm::length(at - glm::vec2(x, y));
         if (d < bestDist) {
             bestDist = d;
@@ -305,6 +307,13 @@ bool EditorModule::pickAt(float x, float y) {
         add(Kind::Body);
         const int hit = editor::pickNearest(ray, boxes);
         if (hit >= 0) best = owners[size_t(hit)];
+        if (!best) { // then the meshes modules draw themselves (cloth, water...): their boxes are big, so only when nothing else is hit
+            owners.clear();
+            boxes.clear();
+            add(Kind::Mesh);
+            const int mesh = editor::pickNearest(ray, boxes);
+            if (mesh >= 0) best = owners[size_t(mesh)];
+        }
     }
     if (!best) {
         m_hasSelection = false;
@@ -575,13 +584,15 @@ void EditorModule::sceneOverlay() {
         glm::vec2 at;
         if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
         const bool selected = m_hasSelection && m_selected.kind == Kind::Light && m_selected.id == it.id;
+        const float a = selected ? 1.0f : editor::markerFade(glm::length(l->position - cam.position)); // far lamps fade out
+        if (a <= 0.01f) continue;
         const glm::vec3 c = glm::clamp(l->color, glm::vec3(0.0f), glm::vec3(1.0f));
-        dl->AddCircleFilled(ImVec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f));
-        dl->AddCircle(ImVec2(at.x, at.y), iconSize * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, 1.0f)),
-                      0, selected ? 2.0f : 1.0f);
+        dl->AddCircleFilled(ImVec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
+        dl->AddCircle(ImVec2(at.x, at.y), iconSize * 0.75f,
+                      selected ? ui::colour(ui::Colour::Orange) : ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, a)), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 glyph = ui::utf8(fa::Lightbulb);
         const ImVec2 sz = font->CalcTextSizeA(iconSize * 0.8f, FLT_MAX, 0.0f, glyph.s);
-        dl->AddText(font, iconSize * 0.8f, ImVec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn), glyph.s);
+        dl->AddText(font, iconSize * 0.8f, ImVec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn, a), glyph.s);
     }
 
     // What a click would pick, faintly; the selection, clearly.

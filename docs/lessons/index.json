@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 7
+   "count": 8
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 160,
+ "count": 161,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -371,6 +371,9 @@
   ],
   "157": [
    "world/city-feels-lived-in"
+  ],
+  "158": [
+   "editor/systems-list-themselves"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1933,6 +1936,56 @@
    "source": "job sheet TEST-128.md",
    "path": "editor/rebuild-what-can-change-behind-a-copy.md",
    "words": 118
+  },
+  {
+   "id": "editor/systems-list-themselves",
+   "title": "Systems list themselves so the editor can show every demo",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "scene tree",
+    "particles",
+    "sounds",
+    "scripts",
+    "meshes",
+    "liquids",
+    "demo panel"
+   ],
+   "what": "Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view.",
+   "why": "Kees wants to open any demo, see how it is built (where each effect is, when it emits, which script does what) and fix things by hand instead of asking.",
+   "how": "Each system adds itself to a small registry when made (kke/EditorWatch.h) with the module that made it; the editor only reads it. The demo panel's rows show as an editor tab.",
+   "purpose": "Any new particle library, mesh, liquid, sound or script shows up in the editor with no editor code in the game.",
+   "settings": [
+    {
+     "name": "editor::kMarkerNear / kMarkerFar",
+     "default": "25 m / 45 m",
+     "range": "metres",
+     "does": "markers (lamps, effects, sounds) fade out between these distances; a picked one always shows"
+    },
+    {
+     "name": "editor_effects.json",
+     "default": "none",
+     "range": "file next to the game's scripts",
+     "does": "effect layer numbers saved from the editor, laid over the effect of that name in every library"
+    },
+    {
+     "name": "KKE_EDITOR_DUMP",
+     "default": "unset",
+     "range": "file[:frame]",
+     "does": "writes what the scene tree lists, for audits (tools/editor/audit_demos.sh)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158/"
+   ],
+   "path": "editor/systems-list-themselves.md",
+   "words": 354
   },
   {
    "id": "effects/gpu-sorted-particles-and-trails",

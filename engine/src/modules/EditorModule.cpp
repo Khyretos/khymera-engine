@@ -1,4 +1,5 @@
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/DemoPanelModule.h"
 #include "kke/Profiler.h"
 #include "kke/LuaAux.h"
 
@@ -8,6 +9,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+#include "kke/EditorWatch.h"
 #include "EditorWindows.h"
 #include "kke/ImGuiPlacement.h"
 #include "kke/LightProbes.h"
@@ -71,6 +73,8 @@ void EditorModule::shutdown() {
 }
 
 void EditorModule::frameStart(const UpdateContext& ctx) {
+    // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
+    if (m_open) editor::watch::tick();
     if (m_openAtStart) {
         m_openAtStart = false;
         setOpen(true);
@@ -243,6 +247,8 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
 void EditorModule::setOpen(bool open) {
     m_open = open;
     if (!open && m_app) {
+        if (auto* panel = m_app->getModule<DemoPanelModule>()) panel->setEditorOpen(false); // the demo's own panel is back
+        m_app->debugUi().setFpsCorner(-1.0f, 0.0f);                                          // and the frame rate in the window's corner
         m_app->setGameArea(std::nullopt); // the game has the whole window again
         m_app->setCameraOverride(std::nullopt);
         stopFlying();
@@ -335,6 +341,7 @@ ui::Icon EditorModule::iconOf(const Item& item) {
     case Item::Kind::Sound: return fa::VolumeHigh;
     case Item::Kind::Script: return fa::FileCode;
     case Item::Kind::Event: return fa::Bolt;
+    case Item::Kind::Mesh: return fa::DrawPolygon;
     case Item::Kind::Module: return fa::PuzzlePiece;
     }
     return fa::Cube;
@@ -694,11 +701,11 @@ void EditorModule::renderUi() {
         const ImGuiWindowFlags notPanel = ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_ChildWindow;
         for (ImGuiWindow* w : GImGui->Windows) {
             if (!m_seenWindows.insert(w->ID).second) continue; // looked at once, the first frame it was there
-            const bool fresh = ImGui::FindWindowSettingsByID(w->ID) == nullptr;
-            if (!fresh || w->DockId != 0 || (w->Flags & notPanel) || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0 ||
+            // Floating, even where an earlier run left it (imgui.ini): once a run, so it can be pulled out again.
+            if (w->DockId != 0 || (w->Flags & notPanel) || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0 ||
                 std::strncmp(w->Name, "WindowOverViewport", 18) == 0 || std::strstr(w->Name, kSideBar) || std::strstr(w->Name, kInspector) ||
                 std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
-                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook))
+                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo))
                 continue;
             if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
@@ -720,6 +727,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.machine"); machinePanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
+        demoSettingsPanel();
     }
     if (m_tallFrames > 0) {
         --m_tallFrames;
@@ -739,6 +747,8 @@ void EditorModule::renderUi() {
         ImGui::SetWindowFocus(m_focusWindow.c_str());
         m_focusWindow.clear();
     }
+    // The frame rate readout over the game's picture, not over the scene tree.
+    if (m_app) m_app->debugUi().setFpsCorner(m_sceneUi.z > 0.0f ? m_sceneUi.x : -1.0f, m_sceneUi.y);
     m_frameItemsValid = false; // outside the UI the scene changes: outline() again
 }
 

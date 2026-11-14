@@ -384,6 +384,42 @@ void DemoPanelModule::setTitle(std::string title) {
     m_dirty = true;
 }
 
+std::vector<DemoPanelModule::ViewSection> DemoPanelModule::view() const {
+    std::vector<ViewSection> out;
+    for (const Section& s : m_sections) {
+        if (s.m_visible && !s.m_visible()) continue;
+        ViewSection v;
+        v.title = s.m_title;
+        for (size_t index : s.m_rows) {
+            if (!rowLive(index)) continue;
+            const Row& r = m_rows[index];
+            ViewRow row;
+            row.kind = ViewRow::Kind(int(r.kind));
+            row.index = index;
+            row.label = r.liveLabel ? r.liveLabel() : r.label;
+            if ((r.kind == Row::Kind::Text || r.kind == Row::Kind::Note) && r.live) row.label = r.live();
+            row.f = r.f ? r.f() : nullptr;
+            row.i = r.i ? r.i() : nullptr;
+            row.b = r.b ? r.b() : nullptr;
+            row.min = r.min;
+            row.max = r.max;
+            row.format = r.format;
+            row.options = r.optionsFn ? r.optionsFn() : r.options;
+            v.rows.push_back(std::move(row));
+        }
+        if (!v.rows.empty()) out.push_back(std::move(v));
+    }
+    return out;
+}
+
+void DemoPanelModule::changed(size_t index) {
+    if (index < m_rows.size() && m_rows[index].onChange) m_rows[index].onChange();
+}
+
+void DemoPanelModule::pressed(size_t index) {
+    if (index < m_rows.size() && m_rows[index].kind == Row::Kind::Button) press(index);
+}
+
 void DemoPanelModule::setVisible(bool visible) {
     m_visible = visible;
     if (!visible && m_state == State::Active) setState(State::Open);
@@ -754,11 +790,11 @@ void DemoPanelModule::onEvent(const SDL_Event& e) {
     // Esc is the pause-menu key (setEscapeMenu): it opens the panel with
     // the keyboard on it; while Active it goes back (below).
     if (m_escapeMenu && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE && m_state != State::Active &&
-        m_visible && uiVisible()) {
+        m_visible && !m_editorOpen && uiVisible()) {
         setState(State::Active);
         return;
     }
-    if (e.type != SDL_EVENT_KEY_DOWN || m_state != State::Active || !m_visible) return;
+    if (e.type != SDL_EVENT_KEY_DOWN || m_state != State::Active || !m_visible || m_editorOpen) return;
     // The keyboard reaches the panel directly (ui.* are pad-only by
     // default, see InputModule::defineUiActions); key repeat repeats.
     switch (e.key.key) {
@@ -799,7 +835,8 @@ void DemoPanelModule::input(float dt) {
     }
     m_hasContent = hasContent();
     if (!m_hasContent && m_state == State::Active) setState(State::Open);
-    if (!m_input || !m_visible || !uiVisible() || !m_hasContent) return;
+    if (m_editorOpen && m_state == State::Active) setState(State::Open); // the editor has the keys
+    if (!m_input || !m_visible || m_editorOpen || !uiVisible() || !m_hasContent) return;
     const InputMap& m = m_input->map(0);
     if (m.pressed("panel.toggle")) {
         setState(m_state == State::Active ? State::Open : State::Active);
@@ -856,7 +893,7 @@ float DemoPanelModule::screenShareOf(Rml::Element* panel, int viewWidth, Side si
 void DemoPanelModule::draw() {
     if (!m_doc) return;
     // KKE_HIDE_UI (clean screenshots) hides it like any module's panels.
-    const bool show = m_visible && uiVisible() && m_hasContent;
+    const bool show = m_visible && !m_editorOpen && uiVisible() && m_hasContent;
     if (show != m_docShown) {
         m_docShown = show;
         m_doc->SetProperty("visibility", show ? "visible" : "hidden");
