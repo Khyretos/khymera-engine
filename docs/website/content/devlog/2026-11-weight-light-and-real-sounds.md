@@ -32,13 +32,18 @@ the frame budget.
 - **Touch controls that say what they do,** and a demo panel that fits on
   a phone ([Touch](/docs/TOUCH/)).
 - **Editor panels keep their share of the window** when you resize it.
-- **A build for older CPUs without AVX2** that you can make yourself
-  ([Platforms](/docs/PLATFORMS/)).
+- **A plain message on a CPU without AVX2** instead of a crash, in the
+  terminal and in a window, plus a build for older CPUs you can make
+  yourself ([Platforms](/docs/PLATFORMS/)).
+
+- **Every demo and game opens in the editor,** with its effects, sounds,
+  scripts and events listed and editable.
+- **A lessons database** that records why each setting is what it is, for
+  people and for AI helpers ([Lessons](/docs/lessons/)).
 
 ## Next
 
-Human speed limits for every joint so bodies never twitch, hands that stop
-at a surface and really grip it, a plain message instead of a crash on a
-CPU without AVX2, every demo opening in the editor, a
-lessons database that records why each setting is what it is, and a city
-with buildings that differ and shelves you can take things from.
+Walking tall on straight knees with the feet on the ground, stairs climbed
+foot over foot, a walking route with a crawl and a balance beam, and a city
+built procedurally from one seed: varied buildings, a suburb, rooms with
+furniture and shelves you can take things from.

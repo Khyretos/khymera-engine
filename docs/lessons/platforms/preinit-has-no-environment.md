@@ -3,7 +3,7 @@ id: platforms/preinit-has-no-environment
 title: "Code in .preinit_array can't use getenv(): read the envp it is given"
 area: platforms
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [107c]
 tags: [avx2, cpu, preinit, getenv, environment, glibc]
@@ -43,3 +43,12 @@ executable again), not by calling the function from inside a running one.
 Sources: System V gABI, "Initialization and Termination Functions"
 (DT_PREINIT_ARRAY gets argc, argv, envp); glibc csu/init-first.c (`__environ`
 set in libc's own init).
+
+## Soucouyant result (2026-11-14)
+
+Merged (538c15d0, 3619426e, a2d478e2): on a CPU without AVX2 the programs
+print the message, exit with code 86 and show a window (zenity). The
+low-end build passes the wall test. Still open (task 107d): closing the
+zenity box with X or Esc makes the check fall back to kdialog and show the
+message twice; treat zenity's exit 1 or 5 as shown and fall back only when
+it could not start.

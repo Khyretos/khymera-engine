@@ -4135,7 +4135,7 @@
    "title": "Code in .preinit_array can't use getenv(): read the envp it is given",
    "area": "platforms",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "107c"
@@ -4154,7 +4154,7 @@
    "purpose": "A player with an old PC who starts the game from an icon sees a window that says why it can't run and how to rebuild, instead of nothing happening.",
    "source": "job sheet TEST-107c.md",
    "path": "platforms/preinit-has-no-environment.md",
-   "words": 240
+   "words": 315
   },
   {
    "id": "platforms/simd-port-and-store-builds",
@@ -4843,7 +4843,7 @@
    "title": "Count a chaotic pile where the cause was, not across the whole object",
    "area": "testing",
    "kind": "method",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "107c"
