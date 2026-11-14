@@ -25,7 +25,14 @@ public:
     struct GpuLight {
         glm::vec4 positionRange;  // xyz = world position, w = reach
         glm::vec4 colorIntensity; // rgb = colour, a = intensity (negative: it fades with the square of the distance too)
+        // Task 133i: xyz = its room's middle (Light::clipCentre), w = its range (the fade's window: the
+        // reach above can be shorter, to the room's far corner, Light::clippedReach); xyz = half the
+        // room's size (Light::clipHalf; x 0: no room), w = the room's turn (Light::clipYaw, radians).
+        // The cells list by positionRange alone.
+        glm::vec4 clipCentreRange{ 0.0f };
+        glm::vec4 clipHalfYaw{ 0.0f };
     };
+    static_assert(sizeof(GpuLight) == 64, "the shaders' ManyLight (lighting_ubo.glsl, cluster_lights.comp)");
 
     ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid);
     ~ClusterLightPass();

@@ -198,17 +198,50 @@ its sky:
   (two by default) light from a key slot with point shadows, so people, poles
   and trees near you throw shadows on the pavement. They move to the nearest
   ones as you walk.
+- **The shops you look into** (task 133i): the nearest lit shops whose street
+  side faces you (two by default, within 25 m) light from a key slot with
+  point shadows too: the counter, the shelves and the staff throw shadows, the
+  walls keep the light in, and the window's opening shapes the light on the
+  pavement. Lamps and shops share the engine's four point-shadow maps
+  (`ShadowMap::kMaxPointShadows`); when more want one, the nearest win.
+- **Room lights stay in their rooms** (task 133i): a shop's, a flat's or a
+  cottage's light without shadows is kept to its room's box
+  (`kke::Light::clipCentre/clipHalf/clipYaw`, one test in the many-light
+  loop). Before, a shop's 7 m light shone through the walls: an open shop lit
+  the closed one next door at about 60% of its own light, and the flats over
+  it. A shop's box reaches 4.5 m out over the pavement in front of its window,
+  about where its light fades out anyway, so its pool on the pavement stays.
+- **Shadows near what you see** (task 133i): the flights and the shops tour
+  place the camera after every module's update (`Application::setCameraDirector`),
+  so the demo picked its shadowed lamps near the orbit camera's spot, not near
+  the view. It now picks them near where the last frame was seen from.
+- **People in the lamps' and shops' shadows** (task 133i): the crowd drew no
+  point-light shadows at all, so the clerks and passers-by cast none from a
+  street lamp or a shop. Now the people the view draws at their nearest level
+  (within about 30 m) are drawn into each shadowed light's six faces
+  (`BigCrowdModule::Settings::pointShadows`, the Look panel's "People in lamp
+  and shop shadows", `KKE_CROWD_POINT_SHADOWS=0` to measure it).
+- **Nobody stands inside another** (task 133i): indoors nobody's avoidance
+  moves people, so their places keep them apart. The two behind a counter
+  stand side by side 0.85 m apart (`kke::CrowdSpot::row`); in the old 0.25 m
+  spread they stood 0.32 m apart, shoulders inside each other. Tests:
+  `LivingTown.NobodyIndoorsStandsInsideAnother`, `LifeSim.NoTwoPeopleIndoorsOverlap`,
+  `LivingTown.RoomLightsStayInTheirRooms`.
 
-The panel's Life section: **Lamp shadows** (off, 1 to 4 nearest), **Moon**
+The panel's Life section: **Lamp shadows** (off, 1 to 4 nearest), **Shop
+shadows** (off, 1 to 4 nearest), **Room lights stay in their rooms**, **Moon**
 (full, half, crescent, new), **Moonlight** and **Moonlit sky** (0 to 3);
 the Weather row picks clear or cloudy. From the start: `KKE_MOON=full|half|
-crescent|new`, `KKE_MOON_LIGHT=<x>`, `KKE_MOON_SKY=<x>`, `KKE_LAMP_SHADOWS=0..4`
-and `KKE_CROWD_WEATHER=clear|partly_cloudy|overcast|...`.
+crescent|new`, `KKE_MOON_LIGHT=<x>`, `KKE_MOON_SKY=<x>`, `KKE_LAMP_SHADOWS=0..4`,
+`KKE_SHOP_SHADOWS=0..4`, `KKE_TOWN_ROOM_CLIP=0` (the old leaking room lights) and `KKE_CROWD_WEATHER=clear|partly_cloudy|overcast|...`.
 
 What it costs: the moon and its sky cost nothing extra (the key light and the
 sky were there already); the many lights are clustered (each pixel only walks
 the lamps whose cell it is in); each shadowed lamp is six shadow passes over
-what is within its 12 m reach. `KKE_LAMP_SHADOWS=0` measures it.
+what is within its 12 m reach, a shop's over its room and the pavement in
+front (about 7 m). `KKE_LAMP_SHADOWS=0` and `KKE_SHOP_SHADOWS=0` measure them.
+The room boxes make the cells list a room's light only out to its room's far
+corner, so they cost less than nothing on the cells' side.
 
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
 sleeper is the last frame of its fall (`death01@end`) held still and laid

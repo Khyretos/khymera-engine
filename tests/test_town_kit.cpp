@@ -9,6 +9,7 @@
 #include "TownLife.h"
 
 #include "kke/Application.h"
+#include "kke/BigCrowd.h"
 #include "kke/ClusteredLights.h"
 #include "kke/DayNight.h"
 
@@ -450,4 +451,146 @@ TEST(LivingTown, StreetLampsLeaveNoDarkGapsOnTheShopFronts) {
             EXPECT_LT(worst, 0.02f); // the gap the bands came from
         }
     }
+}
+
+// Task 133i: Kees saw two shop clerks standing inside each other. Indoors nobody's avoidance moves the
+// people (they are put at their places, kke::CrowdTown::claimSpot), so the places alone keep them apart:
+// every two places of the town's rooms (behind the counters, at the shelves, the till, the tables, the
+// couches and the beds) are at least kMinApart apart, and each stands in its room. The staff behind a
+// counter stand side by side (kke::CrowdSpot::row); in the old 0.25 m spread two stood 0.32 m apart.
+TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
+    constexpr float kMinApart = 0.5f; // between two people's middles: a body is about 0.45 m across the shoulders
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    struct Place {
+        glm::vec3 at;
+        int spot;
+    };
+    std::vector<Place> places;
+    for (size_t s = 0; s < t.spots.size(); ++s) {
+        const kke::CrowdSpot& sp = t.spots[s];
+        if (!sp.inside) continue;
+        const int n = std::max(1, sp.capacity);
+        for (int k = 0; k < n; ++k) places.push_back({ kke::CrowdTown::seatPoint(sp, k, n), static_cast<int>(s) });
+    }
+    ASSERT_GT(places.size(), 1000u);
+    // Each in its room (the rooms the places' shops have).
+    int checked = 0;
+    for (const kke_crowd::TownPlace& place : t.places) {
+        if (place.room < 0) continue;
+        std::vector<int> spots = place.seats;
+        if (place.post >= 0) spots.push_back(place.post);
+        for (int s : spots) {
+            const kke::CrowdSpot& sp = t.spots[static_cast<size_t>(s)];
+            for (int k = 0; k < std::max(1, sp.capacity); ++k) {
+                EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(place.room)], kke::CrowdTown::seatPoint(sp, k, std::max(1, sp.capacity)), 0.2f))
+                    << kke::lifePlaceKindName(place.kind);
+                ++checked;
+            }
+        }
+    }
+    EXPECT_GT(checked, 1000);
+    // No two closer than kMinApart (sorted by x, then a window: the town has thousands).
+    std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return a.at.x < b.at.x; });
+    float closest = 1e9f;
+    int tooClose = 0;
+    for (size_t a = 0; a < places.size(); ++a)
+        for (size_t b = a + 1; b < places.size() && places[b].at.x - places[a].at.x < kMinApart; ++b) {
+            const glm::vec3 d = places[b].at - places[a].at;
+            if (std::fabs(d.y) > 1.0f) continue; // another floor
+            const float apart = std::sqrt(d.x * d.x + d.z * d.z);
+            closest = std::min(closest, apart);
+            if (apart < kMinApart) {
+                ++tooClose;
+                if (tooClose < 5) ADD_FAILURE() << "two places " << apart << " m apart, spots " << places[a].spot << " and " << places[b].spot;
+            }
+        }
+    std::printf("[ indoors ] %zu places, the closest two %.2f m apart\n", places.size(), closest);
+    EXPECT_EQ(tooClose, 0);
+    // The two behind a counter: side by side across the way they face, the counter's width between them.
+    kke::CrowdSpot post;
+    post.pos = glm::vec3(1.0f, 0.0f, 2.0f);
+    post.yaw = glm::radians(90.0f); // facing +x: side by side along z
+    post.row = 0.85f;
+    const glm::vec3 a = kke::CrowdTown::seatPoint(post, 0, 2), b = kke::CrowdTown::seatPoint(post, 1, 2);
+    EXPECT_NEAR(glm::length(a - b), 0.85f, 1e-4f);
+    EXPECT_NEAR(a.x, 1.0f, 1e-4f);
+    EXPECT_NEAR(0.5f * (a.z + b.z), 2.0f, 1e-4f);
+}
+
+namespace {
+// The light at `at` from a room light as the shaders take it: its fade, and its room's box when it has one.
+float roomLight(const kke::Light& l, const glm::vec3& at) { return l.falloffAt(at); }
+
+kke::Light roomLamp(const kke_crowd::TownLayout& t, const kke_crowd::TownLamp& tl, bool clip) {
+    kke::Light l;
+    l.isDirectional = false;
+    l.enabled = true;
+    l.position = tl.pos;
+    const kke_crowd::LampLook look = kke_crowd::lampLook(tl.kind, true);
+    l.range = look.range;
+    l.inverseSquare = look.inverseSquare;
+    if (clip) {
+        const bool shop = tl.kind == kke_crowd::TownLamp::Kind::Shop;
+        const kke_crowd::RoomLightBox b = kke_crowd::roomLightBox(t.rooms[static_cast<size_t>(tl.room)], shop ? kke_crowd::kShopSpill : 0.0f,
+                                                                  shop ? kke_crowd::kShopSpillDown : 0.0f);
+        l.clipCentre = b.centre;
+        l.clipHalf = b.half;
+        l.clipYaw = b.yaw;
+    }
+    return l;
+}
+} // namespace
+
+// Task 133i: "some shop lighting is not correct". A shop's light (7 m reach in a 4.7 m room) and a flat's
+// (5.5 m) have no shadows, so they shone through the walls: an open shop lit the closed one next door at
+// 60% of its own light, and the flats over it. Kept to its room's box, a light lights its own room (all
+// of it: the floor's corners, the walls, the ceiling), its window's pool on the pavement for a shop, and
+// nothing in the rooms beside, over or under it.
+TEST(LivingTown, RoomLightsStayInTheirRooms) {
+    const kke_crowd::TownLayout t = kke_crowd::buildTown({});
+    int lamps = 0, neighbours = 0;
+    float leakBefore = 0.0f, leakAbove = 0.0f, leakAfter = 0.0f;
+    for (const kke_crowd::TownLamp& tl : t.lamps) {
+        if (tl.kind == kke_crowd::TownLamp::Kind::Street || tl.room < 0) continue;
+        ++lamps;
+        const kke_crowd::KitRoom& own = t.rooms[static_cast<size_t>(tl.room)];
+        const kke::Light old = roomLamp(t, tl, false), now = roomLamp(t, tl, true);
+        ASSERT_TRUE(now.clipped());
+        // Its own room, corner to corner, floor to ceiling, and the walls' inner faces.
+        for (float x : { -1.0f, 0.0f, 1.0f })
+            for (float z : { -1.0f, 0.0f, 1.0f })
+                for (float y : { 0.0f, 1.5f, 2.94f }) {
+                    const glm::vec3 p = kke_crowd::roomPoint(own, { x * (own.half.x + 0.01f), z * (own.half.y + 0.01f) }, y);
+                    EXPECT_TRUE(now.insideClip(p)) << x << " " << y << " " << z;
+                }
+        // A shop's window lights the pavement out front; a flat's light stays in.
+        const glm::vec3 pavement = kke_crowd::roomPoint(own, { 0.0f, own.half.y + 2.0f }, -0.02f);
+        EXPECT_EQ(now.insideClip(pavement), tl.kind == kke_crowd::TownLamp::Kind::Shop);
+        EXPECT_FALSE(now.insideClip(kke_crowd::roomPoint(own, { 0.0f, -own.half.y - 0.3f }, 1.0f))); // behind the back wall
+        // Every other room near it gets none of it (its middle, a metre up, and the floor by the shared wall).
+        for (size_t r = 0; r < t.rooms.size(); ++r) {
+            if (static_cast<int>(r) == tl.room) continue;
+            const kke_crowd::KitRoom& other = t.rooms[r];
+            if (glm::length(other.mid - own.mid) > 7.0f) continue;
+            ++neighbours;
+            // Before: the share of its own room's middle it gave the neighbour's middle (a metre up: walls,
+            // furniture and people face it there), beside it and over or under it.
+            const float ownMiddle = std::max(roomLight(old, kke_crowd::roomPoint(own, { 0.0f, 0.0f }, 1.0f)), 1e-6f);
+            const float share = roomLight(old, kke_crowd::roomPoint(other, { 0.0f, 0.0f }, 1.0f)) / ownMiddle;
+            if (other.storey == own.storey) leakBefore = std::max(leakBefore, share);
+            else leakAbove = std::max(leakAbove, share);
+            for (const glm::vec3& p : { kke_crowd::roomPoint(other, { 0.0f, 0.0f }, 1.0f), kke_crowd::roomPoint(other, { 0.0f, 0.0f }, 0.05f) })
+                leakAfter = std::max(leakAfter, roomLight(now, p));
+        }
+        // The reach the cells list it by: no farther than its box's far corner, never past its range.
+        EXPECT_LE(now.clippedReach(), now.range + 1e-4f);
+        EXPECT_GT(now.clippedReach(), 3.0f);
+    }
+    std::printf("[ room lights ] %d lights, %d rooms near them: before, the most one lit the room beside's middle %.0f%% as bright as its own, "
+                "the room over or under %.0f%%; now %.0f%%\n",
+                lamps, neighbours, static_cast<double>(leakBefore) * 100.0, static_cast<double>(leakAbove) * 100.0, static_cast<double>(leakAfter) * 100.0);
+    EXPECT_GT(lamps, 500);
+    EXPECT_GT(neighbours, 1000);
+    EXPECT_GT(leakBefore, 0.3f); // the bug: a third and more through the wall
+    EXPECT_EQ(leakAfter, 0.0f);
 }

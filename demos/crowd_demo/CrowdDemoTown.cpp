@@ -323,6 +323,13 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
             }
         } else {
             l.pos = tl.pos;
+            if (tl.room >= 0 && static_cast<size_t>(tl.room) < m_layout.rooms.size()) {
+                const KitRoom& room = m_layout.rooms[static_cast<size_t>(tl.room)];
+                // A shop's window lights the pavement in front of it (kShopSpill); a flat's stays in.
+                const bool shop = tl.kind == TownLamp::Kind::Shop;
+                l.box = roomLightBox(room, shop ? kShopSpill : 0.0f, shop ? kShopSpillDown : 0.0f);
+                l.front = glm::normalize(roomPoint(room, { 0.0f, 1.0f }, 0.0f) - room.mid);
+            }
         }
         kke::Light light;
         light.isDirectional = false;
@@ -333,6 +340,7 @@ void CrowdDemoModule::makeLamps(const std::vector<glm::mat4>& pieceAt) {
         light.intensity = look.intensity * m_lampBright;
         light.range = look.range;
         light.inverseSquare = look.inverseSquare;
+        clipLamp(light, l);
         lighting.manyLights.push_back(light);
         m_lamps.push_back(l);
     }
@@ -349,6 +357,8 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
     l.pos = roomPoint(room, { 0.0f, 0.0f }, 2.4f);
     l.on = 17.0f;
     l.off = 22.5f;
+    l.box = roomLightBox(room);
+    l.front = glm::normalize(roomPoint(room, { 0.0f, 1.0f }, 0.0f) - room.mid);
     kke::Light light;
     light.isDirectional = false;
     light.enabled = false;
@@ -357,6 +367,7 @@ void CrowdDemoModule::addCottageLamps(const KitRoom& room) {
     light.color = look.colour;
     light.intensity = look.intensity * m_lampBright;
     light.range = look.range + 1.0f; // the cottage's one room is wider than a flat
+    clipLamp(light, l);
     lighting.manyLights.push_back(light);
     m_lamps.push_back(l);
     m_lampsDirty = true;
@@ -417,6 +428,7 @@ void CrowdDemoModule::updateLamps(float dt) {
             light.range = look.range;
             light.inverseSquare = look.inverseSquare;
         }
+        clipLamp(light, l); // the panel's "Room lights stay in their rooms" 
         if (l.bulb) m_models->setVisible(l.bulb, on);
         lit += on ? 1 : 0;
     }
@@ -428,10 +440,24 @@ void CrowdDemoModule::updateLamps(float dt) {
     }
 }
 
-// Every frame: the nearest lit street lamps (up to m_lampShadows, within 45 m) light the scene from a key
-// light slot with point shadows instead of their many-light, so people, poles and trees near the camera
-// throw shadows on the pavement. The rest stay shadowless many-lights (clustered, cheap). Each shadowed
-// lamp costs six shadow passes, only over what is within its reach (Light::shadowRange).
+void CrowdDemoModule::clipLamp(kke::Light& light, const Lamp& lamp) const {
+    if (m_roomClip && lamp.box.half.x > 0.0f) {
+        light.clipCentre = lamp.box.centre;
+        light.clipHalf = lamp.box.half;
+        light.clipYaw = lamp.box.yaw;
+    } else {
+        light.clipHalf = glm::vec3(0.0f);
+    }
+}
+
+// Every frame: the nearest lit street lamps (up to m_lampShadows, within 45 m) and the nearest lit shops
+// the camera can see into (up to m_shopShadows, within 25 m) light the scene from a key light slot with
+// point shadows instead of their many-light: people, poles and trees near the camera throw shadows on the
+// pavement, and in a shop the counter, the shelves and the staff throw theirs, its walls keep its light in
+// and its window's opening shapes the light on the pavement (task 133i). The engine draws four point
+// shadows (ShadowMap::kMaxPointShadows): when more want one, the nearest win. The rest stay shadowless
+// many-lights (clustered, cheap; a room's kept to its room). Each shadowed light costs six shadow passes,
+// only over what is within its reach (Light::shadowRange; a shop's: its room and the pavement).
 void CrowdDemoModule::updateLampShadows() {
     kke::Lighting& lighting = m_app->lighting();
     for (int slot : m_shadowSlots) lighting.lights[static_cast<size_t>(slot)].enabled = false;
@@ -442,40 +468,63 @@ void CrowdDemoModule::updateLampShadows() {
             m_lamps[i].shadowed = false;
             lighting.manyLights[m_lampFirst + i].enabled = m_lamps[i].lit;
         }
-    if (m_lampShadows <= 0 || !lighting.shadowsEnabled) return;
-    const glm::vec3 eye = m_app->camera().position;
-    constexpr float kNear = 45.0f;
-    std::array<std::pair<float, size_t>, 4> best{};
-    size_t found = 0;
-    const size_t want = static_cast<size_t>(std::clamp(m_lampShadows, 0, 4));
+    if ((m_lampShadows <= 0 && m_shopShadows <= 0) || !lighting.shadowsEnabled) return;
+    const glm::vec3 eye = m_shotEyeSet ? m_shotEye : m_app->camera().position;
+    constexpr float kNear = 45.0f, kShopNear = 25.0f;
+    constexpr size_t kMax = kke::ShadowMap::kMaxPointShadows;
+    // Keep the `want` nearest of a kind, sorted (an insertion into a list of four).
+    struct Nearest {
+        std::array<std::pair<float, size_t>, kMax> best{};
+        size_t found = 0, want = 0;
+        void offer(float d2, size_t i) {
+            size_t at = std::min(found, want);
+            while (at > 0 && best[at - 1].first > d2) {
+                if (at < want) best[at] = best[at - 1];
+                --at;
+            }
+            if (at < want) {
+                best[at] = { d2, i };
+                found = std::min(found + 1, want);
+            }
+        }
+    };
+    Nearest street, shops;
+    street.want = static_cast<size_t>(std::clamp(m_lampShadows, 0, static_cast<int>(kMax)));
+    shops.want = static_cast<size_t>(std::clamp(m_shopShadows, 0, static_cast<int>(kMax)));
     for (size_t i = 0; i < m_lamps.size(); ++i) {
         const Lamp& l = m_lamps[i];
-        if (!l.lit || l.kind != TownLamp::Kind::Street) continue;
+        if (!l.lit) continue;
         const glm::vec3 d = l.pos - eye;
         const float d2 = glm::dot(d, d);
-        if (d2 > kNear * kNear) continue;
-        // Keep the `want` nearest, sorted (an insertion into a list of four).
-        size_t at = std::min(found, want);
-        while (at > 0 && best[at - 1].first > d2) {
-            if (at < want) best[at] = best[at - 1];
-            --at;
-        }
-        if (at < want) {
-            best[at] = { d2, i };
-            found = std::min(found + 1, want);
+        if (l.kind == TownLamp::Kind::Street) {
+            if (d2 <= kNear * kNear) street.offer(d2, i);
+        } else if (l.kind == TownLamp::Kind::Shop && d2 <= kShopNear * kShopNear) {
+            // Only a shop whose inside shows: the camera on its street side (or in it), not behind it.
+            const glm::vec3 fromRoom = eye - l.box.centre;
+            const bool inside = insideLightBox(l.box, eye);
+            if (inside || glm::dot(fromRoom, l.front) > 0.0f) shops.offer(d2, i);
         }
     }
+    // Both lists, nearest first, four at most.
+    std::array<size_t, kMax> pick{};
+    size_t picked = 0, a = 0, b = 0;
+    while (picked < kMax && (a < street.found || b < shops.found)) {
+        const bool takeStreet = b >= shops.found || (a < street.found && street.best[a].first <= shops.best[b].first);
+        pick[picked++] = takeStreet ? street.best[a++].second : shops.best[b++].second;
+    }
     int slot = kke::Lighting::kMaxLights - 1; // from the top down: scripts take the free ones from 2 up
-    for (size_t k = 0; k < found; ++k) {
+    for (size_t k = 0; k < picked; ++k) {
         while (slot >= 2 && lighting.lights[static_cast<size_t>(slot)].enabled) --slot;
         if (slot < 2) break;
-        const size_t i = best[k].second;
+        const size_t i = pick[k];
         kke::Light& many = lighting.manyLights[m_lampFirst + i];
         kke::Light& key = lighting.lights[static_cast<size_t>(slot)];
         key = many;
         key.enabled = true;
         key.castsShadows = true;
-        key.shadowRange = many.range;
+        // A shop's: as far as its room and the pavement in front reach (fewer casters, finer depth).
+        key.shadowRange = many.clipped() ? many.clippedReach() : many.range;
+        key.clipHalf = glm::vec3(0.0f); // its walls keep it in now (the key lights have no box)
         many.enabled = false;
         m_lamps[i].shadowed = true;
         m_shadowSlots.push_back(slot);

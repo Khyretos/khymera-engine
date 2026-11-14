@@ -32,6 +32,7 @@
 
 #include <glm/glm.hpp>
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -119,11 +120,42 @@ struct Light {
     // the dark, which must light the wall beside you and leave the far end black.
     bool inverseSquare = false;
 
+    // Point lights only (task 133i): a box the light stays inside, a room's. clipHalf > 0 (half its
+    // size along its own x, y, z) turns it on; clipCentre is its middle, clipYaw (radians) turns it
+    // about +y as glm::rotate does (its +z goes to (sin, cos)). A shop's or a flat's light without
+    // shadows otherwise shines through the walls: an open shop lit the closed one next door at 60%
+    // of its own brightness, and the flats over it. A light with point shadows is stopped by the walls
+    // themselves; the box is for the many shadowless ones. Costs the many-light loop one test, only
+    // for pixels the light already reaches.
+    glm::vec3 clipCentre{ 0.0f };
+    glm::vec3 clipHalf{ 0.0f };
+    float clipYaw = 0.0f;
+    bool clipped() const { return clipHalf.x > 0.0f && clipHalf.y > 0.0f && clipHalf.z > 0.0f; }
+    // Is `at` inside the clip box (always, without one)? The shaders mirror it (pbr_common.glsl).
+    bool insideClip(const glm::vec3& at) const {
+        if (!clipped()) return true;
+        const glm::vec3 d = at - clipCentre;
+        const float c = std::cos(clipYaw), s = std::sin(clipYaw);
+        const float lx = d.x * c - d.z * s, lz = d.x * s + d.z * c; // into the box's frame (the inverse turn)
+        return std::fabs(lx) <= clipHalf.x && std::fabs(d.y) <= clipHalf.y && std::fabs(lz) <= clipHalf.z;
+    }
+    // How far from the light the box's farthest corner is: the light reaches no farther (what the
+    // clustered lights list it by). Without a box, range.
+    float clippedReach() const {
+        const float r = range > 0.0f ? range : 1e30f;
+        if (!clipped()) return range;
+        const glm::vec3 d = position - clipCentre;
+        const float c = std::cos(clipYaw), s = std::sin(clipYaw);
+        const glm::vec3 local(std::fabs(d.x * c - d.z * s), std::fabs(d.y), std::fabs(d.x * s + d.z * c));
+        return std::min(r, glm::length(local + clipHalf));
+    }
+
     // The share of this light that reaches at: 1 for a directional light, else lampFalloff (the
     // range's fade, times the inverse square when that is on); the shaders mirror it (lightFalloff in
     // engine/shaders/lighting_ubo.glsl), the light probes too (LightProbes.cpp, ProbeTransfer.cpp).
     float falloffAt(const glm::vec3& at) const {
         if (isDirectional) return 1.0f;
+        if (!insideClip(at)) return 0.0f;
         return lampFalloff(glm::length(at - position), range, inverseSquare); // kke/LightProbes.h
     }
 };

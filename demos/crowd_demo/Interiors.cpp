@@ -11,13 +11,17 @@ using kke::CrowdAction;
 
 constexpr float kDoubleBedTop = 0.80f; // SM_Prop_Bed_Double_01's mattress, less a little sink
 constexpr float kSingleBedTop = 0.62f; // SM_Prop_Bed_Single_01's
-constexpr float kSeatForward = 0.12f;  // from a chair's middle to where its sitter's spot is (as the park benches)
+constexpr float kSeatForward = 0.12f; // from a chair's middle to where its sitter's spot is (as the park benches)
+// Task 133i: the two behind a counter stand side by side, this far between their middles. In a
+// 0.25 m spread (the old post) the sunflower put them 0.32 m apart: shoulders inside each other.
+// A body is about 0.45 m across the shoulders; 0.85 m leaves a hand's width between their elbows.
+constexpr float kStaffApart = 0.85f;
 
 // A chair facing `turn` and the seat on it.
 void chair(Interior& r, const char* model, glm::vec2 at, float turn) {
     r.pieces.push_back({ model, at, turn, 0.0f });
     const float a = glm::radians(turn);
-    r.spots.push_back({ Use::Seat, at + glm::vec2(std::sin(a), std::cos(a)) * kSeatForward, turn, 0.0f, CrowdAction::Sit, 0.0f, 1 });
+    r.spots.push_back({ Use::Seat, at + glm::vec2(std::sin(a), std::cos(a)) * kSeatForward, turn, 0.0f, CrowdAction::Sit, 0.0f, 1, 0.0f });
 }
 
 // A couch facing `turn`, three seats along it.
@@ -25,7 +29,7 @@ void couch(Interior& r, glm::vec2 at, float turn) {
     r.pieces.push_back({ "SM_Prop_Couch_01", at, turn, 0.0f });
     const float a = glm::radians(turn);
     const glm::vec2 fwd(std::sin(a), std::cos(a)), side(fwd.y, -fwd.x);
-    for (float s : { -0.55f, 0.0f, 0.55f }) r.spots.push_back({ Use::Seat, at + side * s + fwd * kSeatForward, turn, 0.0f, CrowdAction::Sit, 0.0f, 1 });
+    for (float s : { -0.55f, 0.0f, 0.55f }) r.spots.push_back({ Use::Seat, at + side * s + fwd * kSeatForward, turn, 0.0f, CrowdAction::Sit, 0.0f, 1, 0.0f });
 }
 
 void bed(Interior& r, const char* model, glm::vec2 at, float turn, float top, std::initializer_list<float> sides) {
@@ -33,7 +37,7 @@ void bed(Interior& r, const char* model, glm::vec2 at, float turn, float top, st
     const float a = glm::radians(turn);
     const glm::vec2 fwd(std::sin(a), std::cos(a)), side(fwd.y, -fwd.x);
     // The sleeper's middle a little towards the foot: the pillow end has the headboard.
-    for (float s : sides) r.spots.push_back({ Use::Bed, at + side * s + fwd * 0.1f, turn, top, CrowdAction::Sleep, 0.0f, 1 });
+    for (float s : sides) r.spots.push_back({ Use::Bed, at + side * s + fwd * 0.1f, turn, top, CrowdAction::Sleep, 0.0f, 1, 0.0f });
 }
 
 } // namespace
@@ -67,7 +71,7 @@ Interior shopInterior(kke::LifePlaceKind kind) {
     case kke::LifePlaceKind::Cafe:
         r.pieces.push_back({ "SM_Prop_ShopCounter_01", { -0.6f, -1.2f }, 0.0f, 0.0f });
         r.pieces.push_back({ "SM_Prop_FridgeDrinks_01", { 1.65f, -1.95f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { -0.6f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
+        r.spots.push_back({ Use::Post, { -0.6f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
         for (float x : { -1.05f, 1.05f }) {
             r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Table_01", { x, 0.55f }, 0.0f, 0.0f });
             chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x - 0.7f, 0.55f }, 90.0f);
@@ -78,18 +82,18 @@ Interior shopInterior(kke::LifePlaceKind kind) {
         r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
         r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, -1.2f }, 0.0f, 0.97f });
         r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, -1.2f }, 0.0f, 0.97f });
-        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
-        r.spots.push_back({ Use::Seat, { 0.0f, -0.1f }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3 }); // the queue
+        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+        r.spots.push_back({ Use::Seat, { 0.0f, -0.1f }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3, 0.0f }); // the queue
         break;
     case kke::LifePlaceKind::Shop:
     case kke::LifePlaceKind::CornerShop:
         r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -1.9f, 0.3f }, 90.0f, 0.0f });
         r.pieces.push_back({ "SM_Prop_ShopShelf_01", { 1.9f, 0.3f }, -90.0f, 0.0f });
         r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.25f, 2 });
-        r.spots.push_back({ Use::Seat, { -1.2f, 0.3f }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 }); // at the shelves
-        r.spots.push_back({ Use::Seat, { 1.2f, 0.3f }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 });
-        r.spots.push_back({ Use::Seat, { 0.0f, -0.35f }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2 }); // at the till
+        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+        r.spots.push_back({ Use::Seat, { -1.2f, 0.3f }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the shelves
+        r.spots.push_back({ Use::Seat, { 1.2f, 0.3f }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f });
+        r.spots.push_back({ Use::Seat, { 0.0f, -0.35f }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the till
         break;
     default: break;
     }
@@ -121,6 +125,7 @@ kke::CrowdSpot roomCrowdSpot(const RoomSpot& s, const glm::vec3& mid, float yaw)
     c.action = s.action;
     c.spread = s.spread;
     c.capacity = s.capacity;
+    c.row = s.row;
     c.minStay = c.maxStay = 1.0f; // claimed spots are kept until released
     c.staffOnly = true;
     c.inside = true;

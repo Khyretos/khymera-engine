@@ -69,4 +69,12 @@ struct LampLook {
 };
 LampLook lampLook(TownLamp::Kind k, bool fade);
 
+// Task 133i: a shop's light, which has no shadows away from the camera, stays in its room
+// (roomLightBox) and kShopSpill metres out over the pavement in front of its window, kShopSpillDown
+// under its floor (the pavement's top). 4.5 m: about where its 7 m reach fades out on the pavement
+// anyway (from a bulb 2.55 m up and 2.4 m back from the glass), so the pool on the pavement ends as it
+// did, and as it does when the shop's light casts shadows (then the window's opening shapes it).
+inline constexpr float kShopSpill = 4.5f;
+inline constexpr float kShopSpillDown = 0.3f;
+
 } // namespace kke_crowd

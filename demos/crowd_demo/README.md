@@ -166,6 +166,9 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_TOWN_LAMP_GLOW=<x>` | times the street lamps' lens glow (1; 0 = unlit glass) |
 | `KKE_TOWN_LAMP_FADE=0` | street lamps light an even 9 m pool, as before task 133f (1: they fade with the square of the distance out to 12 m) |
 | `KKE_LAMP_SHADOWS=0..4` | how many of the nearest lit street lamps cast shadows (2) |
+| `KKE_SHOP_SHADOWS=0..4` | how many of the nearest lit shops you can see into cast shadows (2; they share the four point-shadow maps with the lamps, nearest first; task 133i) |
+| `KKE_CROWD_POINT_SHADOWS=0` | people cast no shadows from the shadowed street lamps and shops (1: the nearest people in view do; task 133i) |
+| `KKE_TOWN_ROOM_CLIP=0` | shop, flat and cottage lights shine through the walls as before task 133i (1: each stays in its room) |
 | `KKE_MOON=full\|half\|crescent\|new` | the moon's phase at night (full) |
 | `KKE_MOON_LIGHT=<x>` / `KKE_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |
 | `KKE_TOWN_FLATS=0` | the flats without furniture |

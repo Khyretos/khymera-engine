@@ -1105,18 +1105,20 @@ void BigCrowdModule::render(const RenderContext& ctx) {
 }
 
 void BigCrowdModule::renderShadow(const ShadowRenderContext& ctx) {
-    if (!m_culled || !ctx.list || ctx.pointLight >= 0 || m_settings.shadows <= 0 ||
-        ctx.cascade >= static_cast<uint32_t>(ShadowMap::kCascades))
-        return;
+    if (!m_culled || !ctx.list || m_settings.shadows <= 0 || ctx.cascade >= static_cast<uint32_t>(ShadowMap::kCascades)) return;
+    const bool point = ctx.pointLight >= 0;
+    if (point && !m_settings.pointShadows) return;
     rhi::CommandList& list = *ctx.list;
-    const uint32_t pass = ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade;
+    // A point light's face: the people the first view draws at its nearest level (the GPU culled no
+    // list for the face itself); the faces' own view clips the rest. A cascade: its own list.
+    const uint32_t pass = point ? 0u : ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade;
     const ShadowPush pc{ ctx.lightViewProj };
     m_shadowPipeline->bind(list);
     list.bindGroups(*m_shadowPipeline, 2, rhi::VulkanCommandList::groups(&m_set, 1));
     list.pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     list.bindVertexBuffer(0, rhi::VulkanCommandList::buffer(m_vertices->handle()), 0);
     list.bindIndexBuffer(rhi::VulkanCommandList::buffer(m_indices->handle()), 0, rhi::IndexType::U32);
-    drawLevels(ctx.cmd, pass, 0, std::clamp(m_settings.shadows, 1, kCrowdMeshLevels) - 1);
+    drawLevels(ctx.cmd, pass, 0, point ? 0 : std::clamp(m_settings.shadows, 1, kCrowdMeshLevels) - 1);
 }
 
 // Motion vectors for FSR: every person's own movement and pose, the first view's mesh levels.

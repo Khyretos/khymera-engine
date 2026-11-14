@@ -912,10 +912,7 @@ void CrowdTown::step(float dt, TaskPool* pool) {
                             w.spot = static_cast<int>(sIdx);
                             w.seat = static_cast<int>(seat);
                             const CrowdSpot& sp = m_spots[sIdx];
-                            // Places spread round the spot (a circle, a crowd) or the point itself (a seat).
-                            const float ang = static_cast<float>(seat) * 2.39996f;
-                            const float r = sp.spread * std::sqrt((static_cast<float>(seat) + 0.5f) / static_cast<float>(seats.size()));
-                            w.target = sp.pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
+                            w.target = seatPoint(sp, static_cast<int>(seat), static_cast<int>(seats.size()));
                             w.state = ToSpot;
                             stopped = true;
                             break;
@@ -1119,6 +1116,18 @@ void CrowdTown::sendTo(size_t i, uint32_t node) {
     aimAtNode(w);
 }
 
+glm::vec3 CrowdTown::seatPoint(const CrowdSpot& sp, int seat, int seats) {
+    if (sp.row > 0.0f) {
+        // Side by side across the way they face (yaw turns +z to (sin, cos), so its side is (cos, -sin)).
+        const float along = (static_cast<float>(seat) - 0.5f * static_cast<float>(std::max(1, seats) - 1)) * sp.row;
+        return sp.pos + glm::vec3(std::cos(sp.yaw) * along, 0.0f, -std::sin(sp.yaw) * along);
+    }
+    // Places spread round the spot (a circle, a crowd) or the point itself (a seat).
+    const float ang = static_cast<float>(seat) * 2.39996f;
+    const float r = sp.spread * std::sqrt((static_cast<float>(seat) + 0.5f) / static_cast<float>(std::max(1, seats)));
+    return sp.pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
+}
+
 bool CrowdTown::claimSpot(size_t i, int spot) {
     if (i >= m_walkers.size() || spot < 0 || static_cast<size_t>(spot) >= m_spots.size()) return false;
     Walker& w = m_walkers[i];
@@ -1138,9 +1147,7 @@ bool CrowdTown::claimSpot(size_t i, int spot) {
     w.seat = static_cast<int>(seat);
     w.directed = true;
     const CrowdSpot& sp = m_spots[static_cast<size_t>(spot)];
-    const float ang = static_cast<float>(seat) * 2.39996f;
-    const float r = sp.spread * std::sqrt((static_cast<float>(seat) + 0.5f) / static_cast<float>(seats.size()));
-    w.target = sp.pos + glm::vec3(std::sin(ang) * r, 0.0f, std::cos(ang) * r);
+    w.target = seatPoint(sp, static_cast<int>(seat), static_cast<int>(seats.size()));
     w.state = ToSpot;
     w.timer = 0.0f;
     if (sp.inside) {

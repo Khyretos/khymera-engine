@@ -965,6 +965,9 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
     if (const char* v = std::getenv("KKE_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
     if (const char* v = std::getenv("KKE_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(std::atoi(v), 0, 4);
+    if (const char* v = std::getenv("KKE_SHOP_SHADOWS"); v && *v) m_shopShadows = std::clamp(std::atoi(v), 0, 4);
+    if (const char* v = std::getenv("KKE_CROWD_POINT_SHADOWS"); v && *v && m_crowd) m_crowd->settings().pointShadows = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_ROOM_CLIP"); v && *v) m_roomClip = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_LIFE_STATS"); v && *v) {
         m_lifeStatsFile = v;
         if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
@@ -996,7 +999,12 @@ void CrowdDemoModule::init(kke::Application& app) {
         m_scene = m_bench.front().scene;
         if (m_scene == Scene::Town) m_townPeople = static_cast<int>(m_bench.front().people);
     }
-    app.setCameraDirector([this](kke::Camera& camera, float dt) { return directCamera(camera, dt); });
+    app.setCameraDirector([this](kke::Camera& camera, float dt) {
+        const bool directed = directCamera(camera, dt);
+        m_shotEye = camera.position; // where this frame is seen from (updateLampShadows, next frame)
+        m_shotEyeSet = true;
+        return directed;
+    });
     setScene(m_scene);
     if (m_view == View::Free && m_orbit) m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor); // KKE_CROWD_VIEW=free
     buildPanel();
@@ -1824,10 +1832,12 @@ void CrowdDemoModule::buildPanel() {
     life.toggle("Lamps fade with distance", &m_lampFade, [this] { m_lampsDirty = true; });
     life.text([this] { return m_lamps.empty() ? std::string() : std::to_string(m_lampsLit) + " of " + std::to_string(m_lamps.size()) + " lights on (street lamps, shops, flats)"; });
     life.choice("Lamp shadows", &m_lampShadows, { "Off", "Nearest lamp", "2 nearest", "3 nearest", "4 nearest" });
+    life.choice("Shop shadows", &m_shopShadows, { "Off", "Nearest shop", "2 nearest", "3 nearest", "4 nearest" });
+    life.toggle("Room lights stay in their rooms", &m_roomClip, [this] { m_lampsDirty = true; });
     life.choice("Moon", &m_moonChoice, { "Full", "Half", "Crescent", "New (starlight)" });
     life.slider("Moonlight", &m_moonLight, 0.0f, 3.0f, "%.2f");
     life.slider("Moonlit sky", &m_moonSky, 0.0f, 3.0f, "%.2f");
-    life.note("At night the moon lights the town (blue, from high up) and its sky fills the shadows; both follow the moon's phase, and clouds (the Weather row) dim them: a clear night with a full moon is the brightest, an overcast one much darker. The nearest street lamps cast shadows too (six shadow passes each).");
+    life.note("At night the moon lights the town (blue, from high up) and its sky fills the shadows; both follow the moon's phase, and clouds (the Weather row) dim them: a clear night with a full moon is the brightest, an overcast one much darker. The nearest street lamps cast shadows too (six shadow passes each), and so do the nearest lit shops you can see into: the counter, the shelves and the staff throw shadows, and the window frames on the pavement. Lamps and shops share four shadowed lights, the nearest win. A shop's or a flat's light without shadows stays in its room (the toggle), so it never lights the room next door through the wall.");
     life.button("Follow someone (next)", [this] {
         m_followAnimal = -1;
         followNext();
@@ -1943,6 +1953,7 @@ void CrowdDemoModule::buildPanel() {
     look.slider("Detail distance", &cs.lodBias, 0.25f, 4.0f, "x%.2f");
     look.choice("Shadows", &cs.shadows, { "None", "Nearest people", "Near and mid", "Everyone with a mesh" });
     look.slider("Shadow distance (m)", &cs.shadowDistance, 10.0f, 300.0f, "%.0f");
+    look.toggle("People in lamp and shop shadows", &cs.pointShadows);
     look.slider("Draw distance (m)", &cs.drawDistance, 50.0f, 3000.0f, "%.0f");
     look.toggle("Motion vectors (FSR)", &cs.motionVectors);
     look.toggle("Show people", &cs.show);

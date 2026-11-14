@@ -219,6 +219,10 @@ private:
         kke::ModelModule::InstanceId bulb = 0; // a street lamp's glowing bulb
         bool lit = false;      // on now (updateLamps)
         bool shadowed = false; // lit from a key slot with shadows this frame instead of its many-light (updateLampShadows)
+        // Shops, flats, cottages (task 133i): the room the light stays in (kke::Light::clipHalf), and a
+        // shop's street side (world, unit), from which its inside shows (which shops get shadows).
+        RoomLightBox box;
+        glm::vec3 front{ 0.0f };
     };
     std::vector<Lamp> m_lamps;
     size_t m_lampFirst = 0;     // where ours start in manyLights
@@ -226,6 +230,7 @@ private:
     float m_lampBright = 1.0f;  // times each kind's own brightness (panel)
     float m_lampGlow = 1.0f;    // times the street lamps' lens glow (panel, KKE_TOWN_LAMP_GLOW)
     bool m_lampFade = true;     // street lamps fade with the square of the distance (panel, KKE_TOWN_LAMP_FADE; task 133f)
+    bool m_roomClip = true;     // shop, flat and cottage lights stay in their rooms (panel, KKE_TOWN_ROOM_CLIP; task 133i)
     float m_bulbGlowSet = 1.0f; // the glow the lens material has now
     float m_lampClock = 1.0f;   // until the next check (four a second)
     int m_lampsLit = 0;         // lit now (the panel)
@@ -239,9 +244,20 @@ private:
     // (0..4, panel "Lamp shadows", KKE_LAMP_SHADOWS; each is six more shadow passes), the moon's phase,
     // its light and the moonlit sky's glow (the engine's day/night clock, kke::DayNight).
     void updateLampShadows();
+    // A room's light kept to its room (Lamp::box) while the panel says so, else free (task 133i).
+    void clipLamp(kke::Light& light, const Lamp& lamp) const;
     void applyNight();
     int m_lampShadows = 2;          // 0 off, else how many of the nearest lamps
+    // Task 133i: how many of the nearest lit shops whose inside the camera sees cast shadows too (0..4,
+    // panel "Shop shadows", KKE_SHOP_SHADOWS). They share the engine's four point-shadow maps with the
+    // street lamps (ShadowMap::kMaxPointShadows): the nearest of both kinds win.
+    int m_shopShadows = 2;
     std::vector<int> m_shadowSlots; // the key light slots our shadowed lamps took this frame
+    // Where the last frame was seen from: the flights and the shops tour place the camera after every
+    // module's update (Application::setCameraDirector), so during updateLampShadows camera() is still
+    // the orbit camera's. Task 133i: the shadowed lamps were picked near that one, not near the view.
+    glm::vec3 m_shotEye{ 0.0f };
+    bool m_shotEyeSet = false;
     int m_moonChoice = 0;           // index into kMoons: full
     float m_moonLight = 1.0f;       // kke::DayNight::moonLight
     float m_moonSky = 1.0f;         // kke::DayNight::moonSky
