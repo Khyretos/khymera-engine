@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 10
+   "count": 11
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 169,
+ "count": 170,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -381,6 +381,9 @@
   ],
   "156": [
    "world/city-feels-lived-in"
+  ],
+  "156b": [
+   "world/buildings-from-a-grammar-on-the-kit-grid"
   ],
   "157": [
    "world/city-feels-lived-in"
@@ -5285,6 +5288,89 @@
    "words": 549
   },
   {
+   "id": "world/buildings-from-a-grammar-on-the-kit-grid",
+   "title": "Vary buildings with a grammar on the modular kit's grid, from one seed",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "156b"
+   ],
+   "tags": [
+    "city",
+    "buildings",
+    "suburb",
+    "procedural",
+    "shape grammar",
+    "CGA",
+    "synty",
+    "modular",
+    "seed",
+    "setback",
+    "facade"
+   ],
+   "what": "Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges.",
+   "why": "Sameness reads as a placeholder; a real street has narrow and wide fronts, taller corners and mixed roofs, and a town thins out at its edge.",
+   "how": "Decide the shape on a grid of the kit's own module (2.5 m x 3 m storeys), then let the kit builder place real pieces: a mass model of filled cells per storey (Müller et al. 2006), corner lots 2-3 cells a side and one storey taller, the sides between split into lots 2-4 cells wide and no deeper than the shallower corner (so no two lots ever share a cell), heights from a density value per block (Parish and Müller 2001: 2 storeys at the edge, 5 in the middle, a storey either way), the top floor stepped back on 5+ storeys, and one window pattern per building so windows line up floor over floor (Wonka et al. 2003). Walls, floors, roofs and parapets all come from which neighbour cells are filled, so setbacks and mixed heights need no special cases.",
+   "purpose": "Any procedural town or building set: choose shapes on the asset kit's grid, never free-form, so every result can be built from real pieces and every room is whole; keep one seed for the whole town.",
+   "kees": "every building is the same ... buildings a lot of times have just a lot different shapes and sizes, and there's also no suburban area",
+   "source": "Kees 2026-11-14 18:25 and 20:42 (build the city entirely procedurally); research note research/procedural-buildings-156a.md",
+   "settings": [
+    {
+     "name": "KKE_TOWN_VARIED",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 builds task 133's ring of twelve alike shops (for before/after videos on the same build)"
+    },
+    {
+     "name": "KKE_TOWN_SUBURB",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 puts shops on the south edge again instead of the suburb's houses"
+    },
+    {
+     "name": "KKE_TOWN_SEED",
+     "default": "11",
+     "range": "any whole number",
+     "does": "another town; the same number always gives the same town"
+    },
+    {
+     "name": "KKE_TOWN_OFFICE_WALLS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "1 draws some buildings in POLYGON Office's plaster and trim walls instead of the Shops brick (needs the pack; check the look first)"
+    },
+    {
+     "name": "KKE_TOWN_OFFICE_FLIP",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "1 turns the Office walls round if their outside shows on the inside"
+    },
+    {
+     "name": "kKitRoofPitch",
+     "default": "0.75",
+     "range": "0.4 to 1.2 (code constant, TownKit.h)",
+     "does": "a house roof's rise over its half depth (0.75 is about 37 degrees)"
+    },
+    {
+     "name": "style tints",
+     "default": "6 styles (pack brick, warm red, grey, sand, dark brown, pale green-grey)",
+     "does": "kStyleTints in CrowdDemoTown.cpp; under 1.1 so no wall glows"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156b/"
+   ],
+   "related": [
+    "world/city-feels-lived-in",
+    "world/interiors-inside-their-rooms",
+    "feel/no-clipping"
+   ],
+   "path": "world/buildings-from-a-grammar-on-the-kit-grid.md",
+   "words": 213
+  },
+  {
    "id": "world/citizens-never-overlap",
    "title": "Two people never stand inside each other",
    "area": "world",
@@ -5319,7 +5405,7 @@
    "title": "A city feels lived in: varied buildings, a suburb, physical items",
    "area": "world",
    "kind": "direction",
-   "status": "open",
+   "status": "queued",
    "date": "2026-11-14",
    "tasks": [
     "156",
@@ -5338,11 +5424,12 @@
    ],
    "what": "Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style.",
    "why": "The city sim needs an overview and a walk-around mode where the player interacts and sees citizen profiles (Watch Dogs style); sameness and fake items break that.",
-   "how": "Planned: 156 builds buildings procedurally from the Synty modular pieces (footprints, heights, roofs, setbacks, facades; Mueller et al. 2006 CGA shape grammar, Parish and Mueller 2001) plus a suburb with a seed setting; 157 places the empty shelf shells and the separate item models as sleeping physics bodies.",
+   "how": "156b (queued): every shops block is cut into lots of their own widths, depths and heights by a building grammar on the 2.5 m kit grid, tall in the middle of town, with setbacks, wall colours and window patterns; the south edge is a suburb of detached houses with pitched roofs and gardens (world/buildings-from-a-grammar-on-the-kit-grid). Still planned: floor plans (156c), furniture and clutter (156d), and 157 places the empty shelf shells and the separate item models as sleeping physics bodies.",
    "purpose": "Any town in a game: vary the buildings and make the things people would touch real objects.",
    "kees": "every building is the same. I don't know if you need maybe some papers on how to make buildings ... there's also no suburban area, so things like that can make the city more lively.",
    "source": "Kees 2026-11-14 18:25",
    "related": [
+    "world/buildings-from-a-grammar-on-the-kit-grid",
     "world/citizens-never-overlap",
     "animation/hands-stop-at-surfaces",
     "feel/game-vision"

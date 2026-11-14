@@ -7,12 +7,15 @@
 //
 // Every block is 6 x 6 tiles of 5 m (the pack's road and pavement tiles):
 // a ring of pavement round 4 x 4 tiles of shops, an office tower, the city
-// hall, a park or the plaza. Roads between blocks are two tiles wide.
+// hall, a park, the plaza or a suburb's houses. Roads between blocks are two
+// tiles wide.
 //
-// The shops blocks are built from the modular kit (TownKit.h): a ring of
-// twelve buildings, each a shop with flats over it, round a courtyard. Every
-// shop and flat is a room with a floor, a ceiling and windows, and its
-// furniture and people stand inside it (docs/LIVING_TOWN.md "Buildings").
+// The shops blocks are built from the modular kit (TownKit.h): lots of their
+// own widths, depths and heights (TownGrammar.h, task 156b), each a shop with
+// flats over it, round a courtyard. Every shop and flat is a room with a
+// floor, a ceiling and windows, and its furniture and people stand inside it
+// (docs/LIVING_TOWN.md "Buildings"). The suburb's blocks hold four detached
+// houses each, with pitched roofs, gardens, fences and hedges.
 
 #include "kke/BigCrowd.h"
 #include "kke/LifeSim.h"
@@ -93,6 +96,9 @@ struct TownLayout {
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).
     std::vector<glm::vec3> streetPath;
+    // The same through the suburb (task 156b, KKE_CROWD_VIEW=suburb): the road between it and the town,
+    // then back along the town's south edge. Empty without a suburb.
+    std::vector<glm::vec3> suburbPath;
     glm::vec3 plaza{ 0.0f }; // the plaza's middle
 };
 
@@ -101,6 +107,11 @@ struct TownOptions {
     float tile = 5.0f;       // the pack's tile size
     uint64_t seed = 11;      // which shop where, how many floors
     bool furnishFlats = true; // the flats' living rooms (seen through their windows); KKE_TOWN_FLATS=0 leaves them bare
+    // Task 156b (TownGrammar.h): every shops block cut into lots of their own widths, depths and
+    // heights (KKE_TOWN_VARIED=0: task 133's ring of twelve alike), and a suburb of detached houses
+    // with gardens along the south edge (KKE_TOWN_SUBURB=0: shops there, as before).
+    bool varied = true;
+    bool suburb = true;
 };
 
 TownLayout buildTown(const TownOptions& options);

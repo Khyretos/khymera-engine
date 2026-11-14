@@ -20,12 +20,17 @@ without that pack they are plain boxes of the same sizes.
 ## The scenes
 
 **Town** (default, 3000 people): 25 blocks of 30 m on a 210 m square. Shops
-with one to three floors of flats, office towers, the city hall, two parks
-and a plaza in the middle. Each shops block is a ring of twelve buildings
-round a courtyard, built wall by wall from POLYGON Shops' modular pieces
-(TownKit.h, docs/LIVING_TOWN.md "Buildings"): glass shop fronts with a door
-and an awning, windows all round the flats, a floor and a ceiling in every
-room, one roofline per block. Every shop is furnished inside, the flats have
+with one to five floors of flats, three office towers, the city hall, two
+parks, a plaza in the middle and a suburb of detached houses along the south
+edge. Each shops block is cut into lots of their own widths, depths and
+heights round a courtyard (TownGrammar.h, docs/LIVING_TOWN.md "Varied
+buildings and the suburb"), built wall by wall from POLYGON Shops' modular
+pieces (TownKit.h, "Buildings"): glass shop fronts with a door and an awning,
+windows round the flats in each building's own pattern and wall colour,
+taller corners, the top floor stepped back on the tallest, a floor and a
+ceiling in every room. The suburb's houses have pitched roofs, gardens,
+picket fences and hedges. One seed (`KKE_TOWN_SEED`) gives the same town
+every time; `KKE_TOWN_VARIED=0` the old ring of alike shops. Every shop is furnished inside, the flats have
 living rooms you see through their windows, and at night the street lamps,
 the open shops and the flats light up (docs/LIVING_TOWN.md "Lights at night"), the moon lights the streets by its phase and clouds dim it ("The night"). People walk the pavements, wait for green at the
 crossings (each light 18 s), sit on benches, wait at bus stops, look in shop
@@ -151,7 +156,9 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_PLANE=<n>` | the plane's (the nearest size at or under it) |
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
-| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops) (the plane starts with the drone) |
+| `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets) (the plane starts with the drone) |
+| `KKE_TOWN_SEED=<n>`, `KKE_TOWN_VARIED=0`, `KKE_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
+| `KKE_TOWN_OFFICE_WALLS=1`, `KKE_TOWN_OFFICE_FLIP=1` | some buildings in POLYGON Office's plaster and trim walls; flip if their outside shows inside |
 | `KKE_LIFE=0` | no life: people wander the pavements as before |
 | `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |
 | `KKE_LIFE_SPEED=<x>` | time speed: 1, 10, 30 (default), 60 or 120 |

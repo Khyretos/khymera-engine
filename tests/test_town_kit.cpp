@@ -162,8 +162,8 @@ TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
         // Its door on the pavement, right in front of its shop door.
         EXPECT_LT(glm::length(place.door - r.mid), 7.0f);
     }
-    EXPECT_GT(shops, 150);
-    EXPECT_GT(inside, 500);
+    EXPECT_GT(shops, 85); // task 156b: fewer, larger shops (lots 2 to 4 cells wide) and a suburb of houses
+    EXPECT_GT(inside, 330);
     // No two rooms of one storey overlap (each building's walls are its own).
     for (size_t a = 0; a < t.rooms.size(); ++a)
         for (size_t b = a + 1; b < t.rooms.size(); ++b) {
@@ -177,30 +177,48 @@ TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
     const kke_crowd::TownLayout t = kke_crowd::buildTown({});
     // Per unit and storey: floors, ceilings, the street glass and windows.
     std::map<std::pair<int, int>, std::map<KitRole, int>> n;
-    for (const kke_crowd::KitPiece& p : t.kit) ++n[{ p.unit, p.storey }][p.role];
+    std::map<int, std::map<KitRole, int>> perUnit;
+    for (const kke_crowd::KitPiece& p : t.kit) {
+        ++n[{ p.unit, p.storey }][p.role];
+        ++perUnit[p.unit][p.role];
+    }
+    int groundCells = 0, gables = 0, houses = 0;
     for (const kke_crowd::KitRoom& r : t.rooms) {
         auto& c = n[{ r.unit, r.storey }];
-        EXPECT_EQ(c[KitRole::Floor], 4);
-        EXPECT_EQ(c[KitRole::Ceiling], 4);
+        // A floor and a ceiling tile on every cell of the room (task 156b: rooms of 2 x 2 to 3 x 4 cells).
+        const int cells = static_cast<int>(std::lround(2.0f * (r.half.x + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule)) *
+                          static_cast<int>(std::lround(2.0f * (r.half.y + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule));
+        EXPECT_GE(cells, 4);
+        EXPECT_EQ(c[KitRole::Floor], cells);
+        EXPECT_EQ(c[KitRole::Ceiling], cells);
+        const bool house = perUnit[r.unit][KitRole::GableRoof] > 0;
         if (r.storey == 0) {
-            EXPECT_EQ(c[KitRole::ShopGlassDoor], 1);
-            EXPECT_GE(c[KitRole::ShopGlass], 1);
+            if (house) {
+                EXPECT_EQ(c[KitRole::WallDoor], 1);
+                ++houses;
+            } else {
+                EXPECT_EQ(c[KitRole::ShopGlassDoor], 1);
+                EXPECT_GE(c[KitRole::ShopGlass], 1);
+                groundCells += cells;
+            }
         } else {
             EXPECT_GE(c[KitRole::WallWindow] + c[KitRole::WallWindowWide], 2); // street and courtyard
         }
     }
-    // A roof over every top storey's cell, and no two walls in one place (they would flicker).
+    // A flat roof over every ground cell of the shops (at its top, or on a setback's terrace), one
+    // pitched roof a house; no two walls in one place (they would flicker).
     std::set<std::tuple<long, long, long>> walls;
     int roofs = 0;
     for (const kke_crowd::KitPiece& p : t.kit) {
         roofs += p.role == KitRole::Roof ? 1 : 0;
+        gables += p.role == KitRole::GableRoof ? 1 : 0;
         if (!isWall(p.role)) continue;
         const glm::vec3 m = wallMid(p);
         EXPECT_TRUE(walls.insert({ std::lround(m.x * 10.0f), std::lround(m.y * 10.0f), std::lround(m.z * 10.0f) }).second) << m.x << ", " << m.y << ", " << m.z;
     }
-    int shopsBlocksCells = 0;
-    for (const kke_crowd::KitRoom& r : t.rooms) shopsBlocksCells += r.storey == 0 ? 4 : 0;
-    EXPECT_EQ(roofs, shopsBlocksCells);
+    EXPECT_EQ(roofs, groundCells);
+    EXPECT_EQ(gables, houses);
+    EXPECT_GE(houses, 20);
 }
 
 TEST(LivingTown, LightsForTheNight) {
@@ -472,7 +490,7 @@ TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
         const int n = std::max(1, sp.capacity);
         for (int k = 0; k < n; ++k) places.push_back({ kke::CrowdTown::seatPoint(sp, k, n), static_cast<int>(s) });
     }
-    ASSERT_GT(places.size(), 1000u);
+    ASSERT_GT(places.size(), 600u); // task 156b: fewer, larger shops
     // Each in its room (the rooms the places' shops have).
     int checked = 0;
     for (const kke_crowd::TownPlace& place : t.places) {
@@ -488,7 +506,7 @@ TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
             }
         }
     }
-    EXPECT_GT(checked, 1000);
+    EXPECT_GT(checked, 600); // task 156b: fewer, larger shops
     // No two closer than kMinApart (sorted by x, then a window: the town has thousands).
     std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return a.at.x < b.at.x; });
     float closest = 1e9f;
@@ -589,7 +607,7 @@ TEST(LivingTown, RoomLightsStayInTheirRooms) {
     std::printf("[ room lights ] %d lights, %d rooms near them: before, the most one lit the room beside's middle %.0f%% as bright as its own, "
                 "the room over or under %.0f%%; now %.0f%%\n",
                 lamps, neighbours, static_cast<double>(leakBefore) * 100.0, static_cast<double>(leakAbove) * 100.0, static_cast<double>(leakAfter) * 100.0);
-    EXPECT_GT(lamps, 500);
+    EXPECT_GT(lamps, 350); // task 156b: fewer, larger shops and flats
     EXPECT_GT(neighbours, 1000);
     EXPECT_GT(leakBefore, 0.3f); // the bug: a third and more through the wall
     EXPECT_EQ(leakAfter, 0.0f);
