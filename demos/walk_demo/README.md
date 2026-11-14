@@ -51,6 +51,11 @@ KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KKE_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |
 | `KKE_OPTION_SKIN=<name>` | the character to wear, a model name (`SK_Character_Female_Druid` is tried first, then a farmer and the Synty dummy); `0` keeps the engine's mannequin |
 | `KKE_OPTION_HOUR=<h>` | the hour the walk starts at (16.5) |
+| `KKE_BODY_LIMITS=0` | human speed limits on the joints off, to compare (task 122b) |
+| `KKE_STANCE_PUSH=0` | the standing foot held by the ankle again, and the body not pushed from it |
+| `KKE_STRIDE_MATCH=0` | the walk played at its own speed (the standing foot drags) |
+| `KKE_SKIN_PINS=0` | the Synty character's hands and feet not pinned where the mannequin's are |
+| `KKE_ANIM_STATS=1` | logs foot slide, pops, twitching and the standing foot's slide (`body limits` lines) |
 
 The assets: the ruins are Synty's `POLYGON_Dungeon` pieces and the plants,
 rocks and tent `POLYGON_NatureBiomes_AridDesert`, looked for in

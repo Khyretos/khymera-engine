@@ -56,6 +56,12 @@ public:
         float slopeMaxLean = 12.0f;     // degrees, at most
         float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
         float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
+        // Task 122b: a hand sent somewhere stops at what is in the way
+        // (a ray from the shoulder), and its skin stays out of that surface
+        // (CharacterIk::handKeepOut). True lets hands through (a ghost).
+        bool handsThroughThings = false;
+        float grabReach = 0.025f;       // m: the hand this close to its grip takes the thing
+        float grabWait = 0.6f;          // s at the bottom at most, waiting for the hand
     };
     // What the body is doing now, for a HUD, a test or a log line.
     struct State {
@@ -68,6 +74,11 @@ public:
         float crouch = 0.0f;    // 0..1 (picking up)
         bool picking = false;   // a pick-up is on
         bool locked = false;    // the feet should stay put (picking up)
+        // A hand is on what it touches (the bottom of a pick-up, a box to
+        // stay out of): touch guides it there, not the speed limits (the
+        // limiter's straight path would go through the thing and the guard
+        // would push it back every frame, task 122b).
+        bool handOnContact = false;
     };
     struct Ray {
         bool hit = false;
@@ -79,6 +90,18 @@ public:
     // the hand is, world space): the game takes it out of the world and
     // into the hand (PlayerBody::hold).
     using OnGrab = std::function<void(const glm::vec3& hand)>;
+    // How the hand takes a thing (task 122b): where the hand bone goes and
+    // how it is turned to hold it (world; from the thing's own grip,
+    // kke::Equipment::handFor), and the thing's body as a box the hand must
+    // stay out of (only the handle is held: before, the hand went to the
+    // middle of the lantern and into it).
+    struct Grab {
+        glm::vec3 hand{0.0f};
+        std::optional<glm::quat> rotation;   // world
+        std::optional<glm::mat4> box;        // the body's frame (centre and axes, world)
+        glm::vec3 boxHalf{0.0f};
+        float squeeze = 0.004f;              // m the skin may press into it
+    };
 
     Gestures() = default;
     explicit Gestures(const kke::ModelData& rig);
@@ -90,6 +113,14 @@ public:
     // Bend down to `point` (world, on or near the ground) with the right
     // hand; `onGrab` runs when the hand is there. False when off, busy picking, or out of reach later (it gives up).
     bool pickUp(const glm::vec3& point, OnGrab onGrab);
+    // The same with the hand's grip and the thing's body known (task 122b).
+    // The bend waits at the bottom until the drawn hand is on the grip
+    // (reportHand), at most grabWait seconds.
+    bool pickUp(const glm::vec3& point, const Grab& grab, OnGrab onGrab);
+    // After the pose is final (IK, limits): where hand `hand` is drawn (world).
+    void reportHand(int hand, const glm::vec3& drawn) { m_drawnHand[hand & 1] = drawn; m_haveDrawnHand[hand & 1] = true; }
+    // How far the right hand was from its grip when it took the thing (m), -1 before any.
+    float grabGap() const { return m_grabGap; }
     // The head looks at `point` (world) until look(nullopt).
     void look(const std::optional<glm::vec3>& point) { m_lookAt = point; }
     // Stop everything at once (a teleport, the script reloading).
@@ -130,9 +161,13 @@ private:
     struct Pick {
         glm::vec3 point{0.0f};
         OnGrab onGrab;
-        float t = 0.0f;
+        float t = 0.0f, waited = 0.0f;
         bool on = false, grabbed = false;
+        std::optional<Grab> grab;
     } m_pick;
+    glm::vec3 m_drawnHand[2]{};
+    bool m_haveDrawnHand[2] = { false, false };
+    float m_grabGap = -1.0f;
     // Smoothed layer weights (0..1) and the slope lean.
     float m_squeezeW = 0.0f, m_balanceW = 0.0f, m_touchW[2] = { 0.0f, 0.0f }, m_lean = 0.0f;
     float m_squeezeSign = 1.0f;  // which way the shoulders turn (toward the wider side's back)

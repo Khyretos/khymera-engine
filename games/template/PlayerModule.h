@@ -55,7 +55,7 @@ public:
     // along +Y), the handle `radius` thick. 0 puts it away. False without
     // the animated body. Lua: player.hold.
     bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f,
-              const std::optional<glm::vec3>& from = std::nullopt, bool low = false);
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
     // Where the held item's top is (a torch's flame), nullopt when nothing is held.
     std::optional<glm::vec3> heldTop() const;
     // Walks him along `dir` (world, horizontal, length up to 1) while no

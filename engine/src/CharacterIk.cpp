@@ -102,6 +102,142 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
             if (rig.bones[b].parent == foot) low = std::min(low, positionOf(rest[b]).y);
         m_ankleRest[i] = std::max(0.02f, ankle - low);
     }
+    // The balls of the feet (task 122b: a standing foot rolls over its ball).
+    m_ball[Left] = findBone(rig, "ball_l");
+    m_ball[Right] = findBone(rig, "ball_r");
+    for (int i = 0; i < 2; ++i) {
+        if (m_ball[i] < 0 || !m_leg[i].valid() || rig.bones[static_cast<size_t>(m_ball[i])].parent != m_leg[i].end) {
+            m_ball[i] = -1;
+            continue;
+        }
+        float low = 0.0f;
+        for (size_t b = 0; b < rig.bones.size(); ++b)
+            if (rig.bones[b].parent == m_ball[i]) low = std::min(low, positionOf(rest[b]).y);
+        m_ballRest[i] = std::max(0.0f, positionOf(rest[static_cast<size_t>(m_ball[i])]).y - low);
+    }
+    // The hand's skin for keep-out boxes (task 122b): the wrist, the
+    // knuckles and each finger's joints, with about a person's thickness
+    // there (half of it: the bone runs through the middle).
+    const char* sides[2] = { "_l", "_r" };
+    for (int i = 0; i < 2; ++i) {
+        auto add = [&](const std::string& name, float radius) {
+            const int b = findBone(rig, name.c_str());
+            if (b >= 0) m_handSkin[i].push_back({ b, radius });
+        };
+        add(std::string("hand") + sides[i], 0.024f);
+        for (const char* f : { "thumb", "index", "middle", "ring", "pinky" }) {
+            add(std::string(f) + "_01" + sides[i], 0.012f);
+            add(std::string(f) + "_02" + sides[i], 0.010f);
+            add(std::string(f) + "_03" + sides[i], 0.008f);
+        }
+    }
+}
+
+void CharacterIk::handKeepOut(Side side, const glm::mat4& boxToWorld, const glm::vec3& halfSize, float squeeze) {
+    m_keep[side] = { boxToWorld, glm::max(halfSize, glm::vec3(0.0f)), std::max(0.0f, squeeze), true };
+}
+
+// The box's frame without scale: a point's place in it, and back.
+namespace {
+struct BoxFrame {
+    glm::mat3 axes{1.0f};
+    glm::vec3 centre{0.0f};
+};
+BoxFrame boxFrame(const glm::mat4& m) {
+    BoxFrame f;
+    f.centre = glm::vec3(m[3]);
+    for (int k = 0; k < 3; ++k) {
+        const glm::vec3 a(m[k]);
+        const float len = glm::length(a);
+        f.axes[k] = len > 1e-8f ? a / len : glm::vec3(k == 0, k == 1, k == 2);
+    }
+    return f;
+}
+} // namespace
+
+float CharacterIk::deepest(const std::vector<glm::mat4>& model, const glm::mat4& toWorld, Side side, const KeepOut& box, glm::vec3& out) const {
+    // The way out is the face of the box turned toward the shoulder (the
+    // side the arm reaches in from, so the hand can always get back out
+    // there: a hand pushed out of the far side would need a longer arm), the
+    // same for every skin point (pushed by each one's own nearest face, the
+    // fingers under the wrist would send it down while the wrist goes up).
+    const BoxFrame f = boxFrame(box.toWorld);
+    glm::vec3 local[64];
+    float radius[64];
+    int n = 0;
+    glm::vec3 mid(0.0f);
+    for (const SkinPoint& sp : m_handSkin[side]) {
+        if (n >= 64 || sp.bone < 0 || static_cast<size_t>(sp.bone) >= model.size()) continue;
+        const glm::vec3 p = glm::vec3(toWorld * glm::vec4(positionOf(model[static_cast<size_t>(sp.bone)]), 1.0f));
+        local[n] = glm::transpose(f.axes) * (p - f.centre);
+        radius[n] = sp.radius;
+        mid += local[n];
+        ++n;
+    }
+    if (n == 0) return 0.0f;
+    mid /= static_cast<float>(n);
+    glm::vec3 from = mid; // without an arm: the face nearest the hand's middle
+    const int upper = m_arm[side].chain.upper;
+    if (upper >= 0 && static_cast<size_t>(upper) < model.size())
+        from = glm::transpose(f.axes) * (glm::vec3(toWorld * glm::vec4(positionOf(model[static_cast<size_t>(upper)]), 1.0f)) - f.centre);
+    int axis = 0;
+    float best = -1e9f;
+    for (int k = 0; k < 3; ++k) {
+        const float side_ = std::abs(from[k]) / std::max(1e-4f, box.half[k]); // how far out that way, in half sizes
+        if (side_ > best) {
+            best = side_;
+            axis = k;
+        }
+    }
+    const float sign = from[axis] < 0.0f ? -1.0f : 1.0f;
+    out = f.axes[axis] * sign;
+    float worst = 0.0f;
+    for (int i = 0; i < n; ++i) {
+        // Inside the box's other two extents (with the skin), and how far in from the chosen face.
+        bool over = true;
+        for (int k = 0; k < 3; ++k)
+            if (k != axis && std::abs(local[i][k]) > box.half[k] + radius[i]) over = false;
+        if (!over) continue;
+        const float in = box.half[axis] + radius[i] - sign * local[i][axis];
+        if (in > 0.0f && sign * local[i][axis] > -box.half[axis] - radius[i]) worst = std::max(worst, in);
+    }
+    return worst;
+}
+
+float CharacterIk::keepOut(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, Side side, const KeepOut& box) {
+    if (!box.set || !m_arm[side].valid() || m_handSkin[side].empty()) return 0.0f;
+    std::vector<glm::mat4> model = poseToModel(rig, pose);
+    const glm::mat4 toModel = glm::inverse(toWorld);
+    glm::vec3 out(0.0f);
+    const float first = deepest(model, toWorld, side, box, out);
+    float depth = first;
+    // A few passes: moving the hand out along one face can press a finger in at another.
+    for (int pass = 0; pass < 4 && depth > box.squeeze; ++pass) {
+        const int hand = m_arm[side].chain.end;
+        const glm::vec3 handWorld = glm::vec3(toWorld * glm::vec4(positionOf(model[static_cast<size_t>(hand)]), 1.0f));
+        ArmGoal goal;
+        goal.hand = glm::vec3(toModel * glm::vec4(handWorld + out * (depth - box.squeeze + 0.0005f), 1.0f));
+        goal.handRotation = rotationOf(model[static_cast<size_t>(hand)]);
+        const int elbow = m_arm[side].chain.lower;
+        goal.elbowToward = positionOf(model[static_cast<size_t>(elbow)]);
+        goal.weight = 1.0f;
+        solveHumanArm(rig, pose, m_arm[side], goal, m_s.arm, model);
+        depth = deepest(model, toWorld, side, box, out);
+    }
+    return first;
+}
+
+float CharacterIk::guardHands(const ModelData& rig, Pose& pose, const glm::mat4& toWorld) {
+    float worst = 0.0f;
+    for (int i = 0; i < 2; ++i) worst = std::max(worst, keepOut(rig, pose, toWorld, static_cast<Side>(i), m_keepUsed[i]));
+    return worst;
+}
+
+float CharacterIk::handDepth(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, Side side, const glm::mat4& boxToWorld,
+                             const glm::vec3& halfSize) const {
+    KeepOut box{ boxToWorld, halfSize, 0.0f, true };
+    glm::vec3 out(0.0f);
+    return deepest(poseToModel(rig, pose), toWorld, side, box, out);
 }
 
 void CharacterIk::hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward, const std::optional<glm::quat>& rotation) {
@@ -147,10 +283,13 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
 
     // Where the clip has the ankles (model space), before anything moves
     // them: what foot locking and the slide meter call planted.
-    glm::vec3 clipAnkle[2]{};
+    glm::vec3 clipAnkle[2]{}, clipBall[2]{};
     if (m_leg[0].valid() && m_leg[1].valid()) {
         const std::vector<glm::mat4> clip = poseToModel(rig, pose);
-        for (int i = 0; i < 2; ++i) clipAnkle[i] = positionOf(clip[static_cast<size_t>(m_leg[i].end)]);
+        for (int i = 0; i < 2; ++i) {
+            clipAnkle[i] = positionOf(clip[static_cast<size_t>(m_leg[i].end)]);
+            clipBall[i] = m_ball[i] >= 0 ? positionOf(clip[static_cast<size_t>(m_ball[i])]) : clipAnkle[i];
+        }
     }
 
     // 3 first, on the spine: the arms are then solved from where the
@@ -172,9 +311,15 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         };
         m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW);
     }
-    lockFeet(rig, pose, toWorld, clipAnkle, velocity, dt);
+    lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, dt);
     plantFeet(rig, pose, toModel);
     placeHands(rig, pose, toModel);
+    // The hands out of this frame's boxes (task 122b), after the arms are solved.
+    for (int i = 0; i < 2; ++i) {
+        m_keepUsed[i] = m_keep[i];
+        if (m_handW[i] > 0.0f) keepOut(rig, pose, toWorld, static_cast<Side>(i), m_keep[i]);
+        m_keep[i].set = false;
+    }
     if (m_s.measure) {
         const bool planted[2] = { m_lock[0].planted && m_lock[0].state != LockState::Stepping, m_lock[1].planted && m_lock[1].state != LockState::Stepping };
         measureSlide(rig, pose, toWorld, planted);
@@ -324,8 +469,8 @@ void CharacterIk::settleDown(const ModelData& rig, Pose& pose, const glm::mat4& 
     pose[static_cast<size_t>(m_pelvis)].t += down;
 }
 
-void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3& velocity,
-                           float dt) {
+void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
+                           const glm::vec3& velocity, float dt) {
     const Settings::FootLock& f = m_s.footLock;
     if (!m_leg[0].valid() || !m_leg[1].valid()) return;
     const glm::mat4 toModel = glm::inverse(toWorld);
@@ -339,95 +484,186 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
     glm::vec3 bodyModel = glm::transpose(rot) * velocity;
     bodyModel.y = 0.0f;
     std::vector<glm::mat4> world = poseToModel(rig, pose);
+    // 1. Which feet the clip has down. Planted in the clip? Low, and not
+    // swinging forward: a foot in stance moves back under the body (in the
+    // model's frame), one in the air goes forward past it. Still over the
+    // ground counts too. (Comparing with the body's own speed alone fails
+    // on stairs: the body stalls at each step while the clip walks on.)
+    // With ballPivot the ball of the foot decides (task 122b): it stays
+    // down through the push-off, when the heel and the ankle rise.
+    // Walking pace: the ball pivot and the weight transfer are a walk's
+    // (running, both feet leave the ground between steps, and a sprinter
+    // lands on the ball anyway).
+    const bool walking = glm::length(bodyModel) < f.transferMaxSpeed;
     for (int i = 0; i < 2; ++i) {
         Lock& L = m_lock[i];
-        // Planted in the clip? Low, and not swinging forward: a foot in
-        // stance moves back under the body (in the model's frame), one in
-        // the air goes forward past it. Still over the ground counts too.
-        // (Comparing with the body's own speed alone fails on stairs: the
-        // body stalls at each step while the clip walks on.)
+        const bool byBall = f.ballPivot && m_ball[i] >= 0 && (L.state != LockState::Free ? L.byBall : walking);
+        const glm::vec3 point = byBall ? clipBall[i] : clipAnkle[i];
         bool planted = false;
         if (L.haveLast && dt > 0.0f) {
-            glm::vec3 v = (clipAnkle[i] - L.lastClip) / dt;
+            glm::vec3 v = (point - L.lastClip) / dt;
             v.y = 0.0f;
             const float body = glm::length(bodyModel);
             const glm::vec3 heading = body > 0.2f ? bodyModel / body : m_forward;
             const bool still = glm::length(v + bodyModel) < f.plantSpeed;
             const bool goingBack = glm::dot(v, heading) < f.plantSpeed && body > 0.2f;
-            planted = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight && (still || goingBack);
+            const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
+            planted = low && (still || goingBack);
         }
-        L.lastClip = clipAnkle[i];
+        L.lastClip = point;
         L.haveLast = true;
         L.planted = planted && m_groundW > 0.5f && m_footW[i] <= 0.0f;
-
-        const glm::vec3 placed = glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(m_leg[i].end)]), 1.0f));
+    }
+    // 2. Held, stepping or free, each foot.
+    // The leg to put the ankle on `goal` (world), the sole keeping its turn.
+    auto solveLeg = [&](int i, const glm::vec3& goal) {
+        const size_t endBone = static_cast<size_t>(m_leg[i].end);
+        const TwoBoneChain& leg = m_leg[i];
+        const glm::quat footModel = rotationOf(world[endBone]);
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]);
+        const glm::vec3 knee = positionOf(world[static_cast<size_t>(leg.lower)]);
+        const glm::vec3 ankle = positionOf(world[endBone]);
+        glm::vec3 bend = knee - (hip + ankle) * 0.5f;
+        if (glm::length(bend) < 1e-3f) bend = m_forward;
+        solveTwoBone(rig, pose, leg, glm::vec3(toModel * glm::vec4(goal, 1.0f)), knee + glm::normalize(bend) * 0.5f, 1.0f, world);
+        // The sole keeps the angle the ground gave it.
+        const int parent = rig.bones[endBone].parent;
+        const glm::quat parentModel = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
+        pose[endBone].r = glm::normalize(glm::inverse(parentModel) * footModel);
+        world = poseToModel(rig, pose);
+    };
+    for (int i = 0; i < 2; ++i) {
+        Lock& L = m_lock[i];
+        const Lock& other = m_lock[1 - i];
+        const size_t endBone = static_cast<size_t>(m_leg[i].end);
+        // Held by what it took hold with; a free foot takes hold by the ball at a walk.
+        const glm::vec3 ankleNow = glm::vec3(toWorld * glm::vec4(positionOf(world[endBone]), 1.0f));
+        const glm::vec3 ballNow = m_ball[i] >= 0 ? glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(m_ball[i])]), 1.0f)) : ankleNow;
+        if (L.state == LockState::Free) {
+            const bool was = L.byBall;
+            L.byBall = f.ballPivot && m_ball[i] >= 0 && walking;
+            // Still gliding back from a hold of the other kind: the same spot, the other point of the foot.
+            if (was != L.byBall && L.weight > 0.0f) {
+                L.at += L.byBall ? ballNow - ankleNow : ankleNow - ballNow;
+                // And the clip height it is lifted from, by the same point
+                // (else the lift jumps by the ankle's height over the ball:
+                // the foot leapt 14 cm in a frame going from a walk to a run).
+                L.clipY += L.byBall ? clipBall[i].y - clipAnkle[i].y : clipAnkle[i].y - clipBall[i].y;
+            }
+        }
+        const bool byBall = L.byBall;
+        // The point held: the ball (byBall) or the ankle, where it is drawn now.
+        const glm::vec3 placed = byBall ? ballNow : ankleNow;
+        const float clipY = byBall ? clipBall[i].y : clipAnkle[i].y;
         if (!f.on || m_groundW <= 0.5f || m_footW[i] > 0.0f) {
             // In the air, or the foot has a contact of its own: no lock.
             L.state = LockState::Free;
             L.weight = 0.0f;
+            L.out = -1.0f;
+            L.wait = 0.0f;
             continue;
         }
+        // The other foot has the weight: it is down (the clip's) or held.
+        const bool otherDown = other.planted || other.state == LockState::Locked;
+        // (A hold taken at a walk keeps the walk's rules until it lets go:
+        // switching them mid-step as the body speeds up snapped the knee.)
+        const bool single = f.weightTransfer && (L.state != LockState::Free ? L.byBall || walking : walking) && !otherDown;
+        const float maxStretch = single ? std::max(f.maxStretch, f.maxStretchSingle) : f.maxStretch;
         const float stretch = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z));
         switch (L.state) {
         case LockState::Free:
             if (L.planted) {
                 // Take hold where the foot is drawn now (still gliding back
                 // from the last hold, it holds there: no jump either way).
-                const glm::vec3 held(L.at.x, L.at.y + std::max(0.0f, clipAnkle[i].y - L.clipY), L.at.z);
-                L.at = L.weight > 0.0f ? glm::mix(placed, held, L.weight) : placed;
-                L.clipY = clipAnkle[i].y;
-                L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > f.maxStretch ? LockState::Stepping : LockState::Locked;
+                L.at = L.weight > 0.0f ? placed + L.shift : placed;
+                L.clipY = clipY;
+                L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
+                L.wait = 0.0f;
             }
             break;
         case LockState::Locked:
-            if (!L.planted) L.state = LockState::Free; // the clip lifts it: it glides back as it goes
-            else if (stretch > f.maxStretch) {
-                // Turned or shifted too far over it while standing: a step.
+            if (!L.planted) {
+                // The clip lifts it: it glides back as it goes. With weight
+                // transfer only once the other foot has the weight (or after
+                // transferWait: both feet up, a run's flight).
+                L.wait += dt;
+                if (!single || L.wait >= f.transferWait) {
+                    L.state = LockState::Free;
+                    L.wait = 0.0f;
+                }
+            } else if (stretch > maxStretch && !single) {
+                // Turned or shifted too far over it while standing: a step
+                // (never on one leg: there is nothing to stand on meanwhile).
                 L.state = LockState::Stepping;
                 L.step = 0.0f;
+                L.wait = 0.0f;
+            } else {
+                L.wait = 0.0f;
             }
             break;
         case LockState::Stepping:
-            L.step += f.stepTime > 0.0f ? dt / f.stepTime : 1.0f;
+            // A longer step takes longer (the smoothstep peaks at 1.5 times
+            // the distance over the time): never faster than releaseSpeed.
+            if (L.step <= 0.0f) L.stepDur = std::max(f.stepTime, f.releaseSpeed > 0.0f ? 1.5f * stretch / f.releaseSpeed : 0.0f);
+            L.step += L.stepDur > 0.0f ? dt / L.stepDur : 1.0f;
             if (L.step >= 1.0f) {
                 L.state = L.planted ? LockState::Locked : LockState::Free;
                 L.at = placed;
-                L.clipY = clipAnkle[i].y;
+                L.clipY = clipY;
                 L.step = 0.0f;
             }
             break;
         }
         const bool holding = L.state != LockState::Free;
-        L.weight += ((holding ? 1.0f : 0.0f) - L.weight) * fade(dt, holding ? f.lockIn : f.lockOut);
+        if (holding) {
+            L.weight += (1.0f - L.weight) * fade(dt, f.lockIn);
+            L.out = -1.0f;
+        } else if (L.weight > 0.0f) {
+            if (L.out < 0.0f) {
+                L.out = 0.0f;
+                L.outFrom = L.weight;
+                L.outShift = L.shift;
+                L.outTime = std::max(f.releaseTime, f.releaseSpeed > 0.0f ? 1.875f * glm::length(L.shift) / f.releaseSpeed : 0.0f);
+            }
+            L.out = std::min(1.0f, L.out + (L.outTime > 0.0f ? dt / L.outTime : 1.0f));
+            const float s = L.out;
+            const float left = 1.0f - s * s * s * (10.0f + s * (-15.0f + 6.0f * s));
+            L.weight = L.outFrom * left;
+            // Letting go, the foot goes with the clip's foot, the gap the hold
+            // left easing away: before, it glided toward the spot it was held
+            // on while the clip's foot ran ahead (starting to walk the gap grew
+            // to 48 cm and a quick step had to close it, a twitch).
+            L.shift = L.outShift * left;
+            if (L.weight < 1e-3f) {
+                L.weight = 0.0f;
+                L.shift = glm::vec3(0.0f);
+                continue;
+            }
+            const glm::vec3 goal = placed + L.shift + (ankleNow - placed);
+            if (glm::length(goal - ankleNow) >= 1e-4f) solveLeg(i, goal);
+            continue;
+        }
         if (L.weight < 1e-3f) {
             L.weight = 0.0f;
+            L.shift = glm::vec3(0.0f);
             continue;
         }
         // Held where it landed, at the height it landed at (on a stair the
         // ground under the clip's foot can be the next step: following it
-        // would snap the leg), lifted only as the clip lifts the heel.
-        glm::vec3 target(L.at.x, L.at.y + std::max(0.0f, clipAnkle[i].y - L.clipY), L.at.z);
+        // would snap the leg), lifted only as the clip lifts it.
+        glm::vec3 target(L.at.x, L.at.y + std::max(0.0f, clipY - L.clipY), L.at.z);
         if (L.state == LockState::Stepping) {
             const float p = L.step * L.step * (3.0f - 2.0f * L.step);
             target = glm::mix(L.at, placed, p);
             target.y += f.stepHeight * std::sin(3.14159265f * L.step);
         }
-        const glm::vec3 goal = glm::mix(placed, target, L.weight);
-        if (glm::length(goal - placed) < 1e-4f) continue;
-        const TwoBoneChain& leg = m_leg[i];
-        const glm::quat footModel = rotationOf(world[static_cast<size_t>(leg.end)]);
-        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]);
-        const glm::vec3 knee = positionOf(world[static_cast<size_t>(leg.lower)]);
-        const glm::vec3 ankle = positionOf(world[static_cast<size_t>(leg.end)]);
-        glm::vec3 bend = knee - (hip + ankle) * 0.5f;
-        if (glm::length(bend) < 1e-3f) bend = m_forward;
-        solveTwoBone(rig, pose, leg, glm::vec3(toModel * glm::vec4(goal, 1.0f)), knee + glm::normalize(bend) * 0.5f, 1.0f, world);
-        // The sole keeps the angle the ground gave it.
-        const int parent = rig.bones[static_cast<size_t>(leg.end)].parent;
-        const glm::quat parentModel = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
-        pose[static_cast<size_t>(leg.end)].r = glm::normalize(glm::inverse(parentModel) * footModel);
-        world = poseToModel(rig, pose);
+        // Held by the ball: the ankle goes where the foot, turned as it is
+        // now (the heel up in a push-off), has its ball on that spot.
+        L.shift = (target - placed) * L.weight;
+        const glm::vec3 goal = placed + L.shift + (ankleNow - placed);
+        if (glm::length(goal - ankleNow) < 1e-4f) continue;
+        solveLeg(i, goal);
     }
 }
 
@@ -435,7 +671,10 @@ void CharacterIk::measureSlide(const ModelData& rig, const Pose& pose, const glm
     if (!m_leg[0].valid() || !m_leg[1].valid()) return;
     const std::vector<glm::mat4> world = poseToModel(rig, pose);
     for (int i = 0; i < 2; ++i) {
-        const glm::vec3 p = glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(m_leg[i].end)]), 1.0f));
+        // The ball of the foot where it has one (task 122b): the point that
+        // stays on the ground through the push-off, as the heel and ankle rise.
+        const int at = m_ball[i] >= 0 ? m_ball[i] : m_leg[i].end;
+        const glm::vec3 p = glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(at)]), 1.0f));
         if (planted[i]) {
             if (!m_sliding[i]) {
                 m_sliding[i] = true;

@@ -350,6 +350,22 @@ end
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
                 hallway = Vec(0, 3.7, 2.4), narrow = Vec(2.6, 0.9, -3.4), lantern = Vec(1.8, 0.9, -2.0), fire = Vec(3.0, 1.4, -3.2) }
 local cam = { shot = nil, pos = nil }
+-- Task 122b: the dunes beside the path are higher than the shot's offset,
+-- so the tour began (and was still at frame 240) with the camera inside a
+-- dune: a brown screen. A shot stays 0.7 m over the sand where it is, and
+-- comes in front of anything between it and the body (a dune's crest, a wall).
+local CAMERA_CLEAR = 0.7
+local function clearShot(look, at)
+  local h = terrain.exists() and terrain.height(at.x, at.z) or nil
+  if h and at.y < h + CAMERA_CLEAR then at = Vec(at.x, h + CAMERA_CLEAR, at.z) end
+  local to = at - look
+  local len = to:length()
+  if len > 0.3 then
+    local hit = physics.raycast(look, to / len, len)
+    if hit and hit.distance > 0.4 then at = look + to / len * (hit.distance - 0.3) end
+  end
+  return at
+end
 local function directCamera(pos, dt)
   if not tour or opt("camera") == "follow" then return end
   if tour.done then
@@ -358,13 +374,15 @@ local function directCamera(pos, dt)
   end
   local off = SHOTS[tour.station or "dunes"]
   if not off then return end
-  local want = pos + off
   local look = pos + Vec(0, 1.0, 0)
+  local want = clearShot(look, pos + off)
   if not cam.pos or cam.shot ~= tour.station then
     cam.pos = cam.pos or want
     cam.shot = tour.station
   end
   cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * 2.5)
+  -- The eased camera too: never under the sand on its way (task 122b).
+  cam.pos = clearShot(look, cam.pos)
   camera.hold(cam.pos, look, { fov = 50, blend = 0 })
 end
 

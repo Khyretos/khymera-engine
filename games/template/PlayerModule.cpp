@@ -53,6 +53,8 @@ struct PlayerModule::Skin {
     kke::ModelModule::ModelId model = 0;
     kke::ModelModule::InstanceId instance = 0;
     kke::PoseRetarget retarget;
+    kke::RetargetPins pins; // task 122b: its hands and feet where the mannequin's are
+    const kke::ModelData* rig = nullptr;
 };
 
 PlayerModule::PlayerModule() = default;
@@ -201,7 +203,17 @@ glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosi
 
 glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
 
-bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low) {
+namespace {
+// The grip hold() gives a model: on its middle axis at `grip` of its height (0 bottom .. 1 top).
+glm::mat4 gripOf(const kke::ModelData& d, float grip) {
+    const glm::vec3 lo = d.boundsMin, hi = d.boundsMax;
+    const glm::vec3 mid = (lo + hi) * 0.5f;
+    return glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, lo.y + std::clamp(grip, 0.0f, 1.0f) * (hi.y - lo.y), mid.z));
+}
+} // namespace
+
+bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low,
+                        const std::optional<glm::mat4>& fromFrame) {
     if (!m_mannequin) return false;
     if (!model) {
         m_mannequin->hold(0, glm::mat4(1.0f), radius);
@@ -214,7 +226,8 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     const glm::vec3 mid = (lo + hi) * 0.5f;
     const float y = lo.y + std::clamp(grip, 0.0f, 1.0f) * (hi.y - lo.y);
     m_heldTop = glm::vec3(mid.x, hi.y, mid.z);
-    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, y, mid.z)), radius, 0.45f, from, low);
+    (void)y;
+    m_mannequin->hold(model, gripOf(*d, grip), radius, 0.45f, from, low, fromFrame);
     return true;
 }
 
@@ -339,6 +352,10 @@ bool PlayerModule::skin(kke::ModelModule::ModelId model) {
                                       s->retarget.valid() ? s->retarget.match().matched : 0);
         return false;
     }
+    s->rig = d;
+    s->pins = kke::RetargetPins(m_mannequin->rig(), *d, s->retarget.placement());
+    // KKE_SKIN_PINS=0: the plain retarget (to compare).
+    if (const char* e = std::getenv("KKE_SKIN_PINS"); e && e[0] == '0') s->pins = kke::RetargetPins{};
     s->instance = models->spawn(model, models->transform(m_mannequin->instance()));
     kke::log::get("Player")->info("player.skin: {} of the mannequin's bones drive the character", s->retarget.match().matched);
     m_skin = std::move(s);
@@ -378,6 +395,10 @@ void PlayerModule::updateSkin() {
     std::vector<glm::mat4>* to = models->boneLocals(m_skin->instance);
     if (!from || !to) return;
     m_skin->retarget.apply(*from, *to);
+    // Other proportions put the same turns' hands and feet elsewhere: a foot
+    // the mannequin holds still slid on the character, a hand on a handle
+    // went into the lantern (task 122b). The ends go where the mannequin's are.
+    if (m_skin->pins.valid() && m_skin->rig) m_skin->pins.apply(m_mannequin->rig(), *from, *m_skin->rig, *to);
     const bool shown = m_rig.mode != kke::CameraRig::Mode::FirstPerson;
     models->setTransform(m_skin->instance, models->transform(body) * m_skin->retarget.placement());
     models->setVisible(m_skin->instance, shown);
@@ -427,13 +448,56 @@ void PlayerModule::registerGesturesLua() {
             grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
             radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
         }
-        const bool ok = m_mannequin->gestures().pickUp(at, [this, instance, model, grip, radius, low](const glm::vec3& hand) {
-            auto* models = m_app->getModule<kke::ModelModule>();
-            if (models && instance) models->remove(instance);
-            if (model) hold(model, grip, radius, hand, low);
-        });
+        // Task 122b: with the instance and its model known, the hand goes to
+        // the grip (the handle: `grip` of its height), turned to hold it, and
+        // stays out of the rest of it (its bounds below the handle).
+        auto* models = m_app->getModule<kke::ModelModule>();
+        const kke::ModelData* d = models && model ? models->model(model) : nullptr;
+        std::optional<Gestures::Grab> grab;
+        if (d && instance) {
+            const glm::mat4 itemWorld = models->transform(instance);
+            const glm::mat4 g = gripOf(*d, grip);
+            if (const std::optional<glm::mat4> hand = m_mannequin->handToTake(g, radius, itemWorld)) {
+                Gestures::Grab take;
+                take.hand = glm::vec3((*hand)[3]);
+                glm::mat3 r(*hand);
+                for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+                take.rotation = glm::normalize(glm::quat_cast(r));
+                // The body: the bounds up to a hand's width under the grip.
+                const glm::vec3 lo = d->boundsMin, hi = d->boundsMax;
+                const float top = std::max(lo.y + 0.02f, std::min(hi.y, g[3].y - std::max(0.05f, radius * 3.0f)));
+                const glm::vec3 centre((lo.x + hi.x) * 0.5f, (lo.y + top) * 0.5f, (lo.z + hi.z) * 0.5f);
+                const glm::vec3 half((hi.x - lo.x) * 0.5f, (top - lo.y) * 0.5f, (hi.z - lo.z) * 0.5f);
+                glm::mat4 box = itemWorld * glm::translate(glm::mat4(1.0f), centre);
+                glm::vec3 scale(glm::length(glm::vec3(box[0])), glm::length(glm::vec3(box[1])), glm::length(glm::vec3(box[2])));
+                for (int k = 0; k < 3; ++k)
+                    if (scale[k] > 1e-6f) box[k] /= scale[k];
+                take.box = box;
+                take.boxHalf = half * scale;
+                grab = take;
+                m_mannequin->watchPick(box, take.boxHalf);
+            }
+        }
+        auto onGrab = [this, instance, model, grip, radius, low](const glm::vec3& hand) {
+            auto* mm = m_app->getModule<kke::ModelModule>();
+            std::optional<glm::mat4> frame;
+            if (mm && instance) {
+                frame = mm->transform(instance); // where it stood: it turns from there in the hand
+                mm->remove(instance);
+            }
+            m_mannequin->watchPick(std::nullopt, glm::vec3(0.0f));
+            if (model) hold(model, grip, radius, hand, low, frame);
+        };
+        const bool ok = grab ? m_mannequin->gestures().pickUp(at, *grab, onGrab) : m_mannequin->gestures().pickUp(at, onGrab);
         lua_pushboolean(L, ok);
         return 1;
+    });
+    // player.superpower(seconds): no human speed limits on the body for that long (a dash, a blink; task 122b).
+    vm.registerFunction("player", "superpower", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        const float s = static_cast<float>(luaL_optnumber(L, 1, 0.5));
+        if (std::isfinite(s) && s > 0.0f) m_mannequin->limits().unlimited(std::min(s, 60.0f));
+        return 0;
     });
     // player.look(pos): the head turns to it; player.look(nil) stops.
     vm.registerFunction("player", "look", [this](lua_State* L) {

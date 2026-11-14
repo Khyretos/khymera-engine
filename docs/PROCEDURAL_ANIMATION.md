@@ -211,7 +211,7 @@ own switch and numbers in `CharacterIk::Settings`:
 
 | Layer | What it does | Settings |
 |---|---|---|
-| Foot locking (`footLock`) | A foot the clip has planted (low, and not moving over the ground) is held where it landed until the clip lifts it. When the body turns or shifts more than `maxStretch` over a standing foot, the foot takes a small quick step (`stepTime`, `stepHeight`) instead of sliding. | `on`, `plantSpeed`, `plantHeight`, `maxStretch`, `lockIn`, `lockOut`, `stepTime`, `stepHeight` |
+| Foot locking (`footLock`) | A foot the clip has planted (low, and not moving over the ground) is held where it landed until the clip lifts it. When the body turns or shifts more than `maxStretch` over a standing foot, the foot takes a small quick step (`stepTime`, `stepHeight`) instead of sliding. | `on`, `plantSpeed`, `plantHeight`, `maxStretch`, `lockIn`, `releaseTime`, `stepTime`, `stepHeight` |
 | Turn order (`turn`) | The head turns first, then the chest, the hips last. `turnTo(yaw, dt)` returns the yaw to draw the body at; the spine, neck and head make up the rest (shares sum to 1, so the head looks where the character faces). | `on`, `hipsHalfLife`, `maxTwist`, `spine`, `chest`, `upperChest`, `neck`, `head` |
 | Settle (`settle`) | The pelvis dips on landing (`land(speed)`) and when braking hard, on a spring with a little give. | `on`, `perLandingSpeed`, `perBraking`, `maxDip`, `frequency`, `damping` |
 
@@ -261,6 +261,81 @@ and runs the mannequin with the weight off and on and prints the numbers.
   hand in the corner 379 of 503 hang frames (worst 9.9 cm) -> 1 frame;
   pose pops 150 (136 made after the clip) -> 25 (11); foot slide 2.14 ->
   2.11 cm mean. `tools/anim_weight/check_log.py` checks a tour log.
+
+#### Round 3 (task 122b): human limits, the standing foot, real grips
+
+- **Joint speed limits** (`kke::PoseRateLimiter`,
+  [kke/MotionLimits.h](../engine/include/kke/MotionLimits.h)): what the
+  layers add to the clip (IK, a reaching hand, balancing arms, the chest in
+  a hallway) may turn each joint only so fast and speed up or slow down
+  only so fast, per body part (arms 400 degrees/s, the chest slower, the
+  fingers faster). The clip's own motion goes through untouched. It brakes
+  before it arrives, so it never overshoots. `player.superpower(seconds)`
+  turns the limits off for a moment (a dash, a hit); hanging and climbing
+  ease them off so the grip is exact, and so does a hand at the bottom of
+  a pick-up (the straight path would go through the thing).
+- **The standing foot stays put.** The Universal Animation Library walk's
+  stride covers 0.98 m/s; the controller walks at 1.6, so the standing
+  foot was dragged 36 cm a step. Three fixes: the walk plays faster to
+  match (`strideRate`, `kke::clipStrideSpeed` measures each clip); the foot
+  is held by its ball, so the heel lifts while the ball stays
+  (`FootLock::ballPivot`); and a held foot lets go only once the other
+  foot is down (`FootLock::weightTransfer`). The drawn body is pushed by
+  the standing foot (at most 8 cm off the capsule, easing back), so the
+  hips follow the leg that carries them, not the swinging one.
+- **Hands stay out of things.** `CharacterIk::handKeepOut(side, box, half)`
+  keeps the hand's skin (the wrist and every finger joint, with their
+  radii) out of a box, with a small squeeze; `guardHands` checks it again
+  after the limits. A pick-up takes a thing by its grip
+  (`Equipment::handFor`), upright the way it is carried, with the body
+  below the handle as a box; the hand is not closed until it is within
+  2.5 cm. A reaching hand and the wall touch stop 3 cm before what a ray
+  from the shoulder finds. `Gestures::Settings::handsThroughThings` lets a
+  hand through (a ghost, a game rule).
+- **No snaps from the foot lock**: a foot letting go follows the clip's
+  foot plus the gap the hold left, and the gap eases away on a
+  minimum-jerk curve (`FootLock::releaseTime`, never faster than
+  `releaseSpeed` past the clip; a long quick step takes longer too).
+  Before, it glided toward the spot it was held on while the clip's foot
+  ran ahead, and the step that closed the gap snapped. A foot switching
+  from ball to ankle hold (a walk becoming a run) also hopped 14 cm.
+- **The hand-over to the carry**: the pick-up's grab hands the item to
+  `PlayerBody::hold` in the same frame (before, nothing held the hand for
+  one frame and it fell to the clip's), and the carry starts from where
+  the hand is drawn, easing to its own place.
+- **Other bodies**: `kke::RetargetPins` puts a retargeted character's hands
+  and feet where the mannequin's are (a Synty body has other proportions,
+  so the same joint turns put its hand in the lantern and slid its feet).
+- **Meters**: `kke::TwitchMeter` (per joint: how much faster and sharper
+  than the clip it moves; limits 2.5 m/s and 60 m/s^2) and
+  `kke::StanceSlideMeter` (the standing foot's travel during single
+  support). `KKE_ANIM_STATS=1` logs them as `body limits` lines;
+  `KKE_POSE_POPS=1` also logs every frame past the twitch limits with what
+  the body was doing. `tools/anim_weight/record_122b.sh` records the
+  close-up before/after videos.
+- Switches (0 or 1): `KKE_BODY_LIMITS`, `KKE_STANCE_PUSH`,
+  `KKE_STRIDE_MATCH`, `KKE_SKIN_PINS`. Tests:
+  `tests/test_motion_limits.cpp`, the lantern test in
+  `tests/test_player_gestures.cpp`.
+- Numbers (mannequin, tests): standing foot 36 cm a step (ankle lock at
+  1.6 m/s) -> 12 cm (ball lock, weight transfer) -> 0 at the matched
+  stride; the hand's skin 126 mm inside the lantern -> 3.5 mm, on the grip
+  (0.0 cm) when it takes it; retargeted hand 5.2 cm off -> 0.
+- Numbers (cloud, the walking tour, mannequin): the standing foot 36.5 ->
+  0.2 cm a single step (first 40 s), 25 -> 0.3 cm at the lantern; pose
+  pops made after the clip 14 -> 1 (40 s) and 14 -> 0 (lantern); the
+  hand on the lantern's grip, 0 mm inside it. Frames past the twitch
+  limits remain on the stairs and in the crouch (calves and feet, the
+  foot placer's work), see the hand-off sheet.
+
+Learned from (round 3): Torsten Kröger and Friedrich Wahl, "Online
+Trajectory Generation: Basic Concepts for Instantaneous Reactions to
+Unforeseen Events", IEEE Transactions on Robotics 26(1), 2010 (speed and
+acceleration limited motion); Arthur Kuo, "The six determinants of gait
+and the inverted pendulum analogy", Human Movement Science 26, 2007 (the
+body vaults over the standing leg); Tamar Flash and Neville Hogan, "The
+coordination of arm movements", Journal of Neuroscience 5(7), 1985 (the
+minimum-jerk curve a foot or hand eases along); ideas only, no code.
 
 Learned from: David Bollo, "Inertialization: High-Performance Animation
 Transitions in Gears of War" (GDC 2018); Daniel Holden, "Spring-It-On: The
