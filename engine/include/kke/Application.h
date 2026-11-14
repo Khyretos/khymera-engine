@@ -471,6 +471,11 @@ public:
     float groundMistAmount() const { return m_groundMistAmount; }
     // Milliseconds the last frame's mist step took on the CPU (0 without mist).
     float groundMistMs() const { return m_groundMistMs; }
+    // Mist to draw also turns the volumetric fog grid on, for the light shafts in the misty air above
+    // it (on by default). Off: the mood's plain fog above the mist, which costs the GPU less.
+    // KKE_MIST_FOG_GRID=0 or 1 wins over it.
+    void setGroundMistFogGrid(bool on) { m_groundMistFogGrid = m_groundMistFogGridEnv >= 0 ? m_groundMistFogGridEnv == 1 : on; }
+    bool groundMistFogGrid() const { return m_groundMistFogGrid; }
     // Morphological anti-aliasing (ENG-F05, Renderer::setSmaa): the graphics
     // setting "smaa"; KKE_SMAA=1 or 0 wins over it.
     void setSmaa(bool on);
@@ -924,6 +929,8 @@ private:
     bool m_groundMistWindSet = false;
     float m_groundMistAmount = 1.0f; // the player's setting
     float m_groundMistMs = 0.0f;
+    bool m_groundMistFogGrid = true;
+    int m_groundMistFogGridEnv = -1; // KKE_MIST_FOG_GRID: -1 unset, 0 off, 1 on
     std::optional<bool> m_smaaEnv;                              // KKE_SMAA
     std::optional<bool> m_taaEnv;                               // KKE_TAA
     std::optional<bool> m_dofEnv;                               // KKE_DOF

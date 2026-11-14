@@ -679,6 +679,8 @@ private:
     float m_mistAmount = 0.75f;    // the Mist amount row, 0..1
     float m_mistReact = 1.0f;      // the Mist reacts row, 0..2
     float m_mistWind = 1.0f;       // the Mist wind row, 0..2
+    float m_mistSteps = 8.0f;      // the Mist steps row, 1..16 (GroundMistSettings::drawSteps)
+    bool m_mistShafts = true;      // the Mist light shafts row (Application::setGroundMistFogGrid)
     bool m_weatherPending = false; // applied on the next frame the scripts' weather is there
     bool m_mistOn = false;         // this module turned the ground mist on
     bool m_luaPlayer = false;      // Lua's player.* is registered
