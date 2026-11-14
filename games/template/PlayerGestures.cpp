@@ -1,0 +1,370 @@
+// The player's procedural actions (task 122): reach, pick up, squeeze,
+// balance, lean into slopes, brush walls, look. See PlayerGestures.h.
+
+#include "PlayerGestures.h"
+
+#include "kke/AnimRig.h"
+
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace starter {
+
+namespace {
+
+float fade(float dt, float rate) { return 1.0f - std::exp(-rate * std::max(0.0f, dt)); }
+float smooth01(float x) {
+    x = std::clamp(x, 0.0f, 1.0f);
+    return x * x * (3.0f - 2.0f * x);
+}
+// By canonical name (kke::canonicalBoneName), so UAL, Mixamo and Synty rigs all match.
+int bone(const kke::ModelData& rig, const char* name) {
+    for (size_t b = 0; b < rig.bones.size(); ++b)
+        if (kke::canonicalBoneName(rig.bones[b].name) == name) return static_cast<int>(b);
+    return -1;
+}
+glm::quat rotationOf(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int i = 0; i < 3; ++i) {
+        const float len = glm::length(r[i]);
+        if (len > 1e-8f) r[i] /= len;
+    }
+    return glm::normalize(glm::quat_cast(r));
+}
+glm::mat3 unscaled(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int i = 0; i < 3; ++i) {
+        const float len = glm::length(r[i]);
+        if (len > 1e-8f) r[i] /= len;
+    }
+    return r;
+}
+glm::vec3 flat(glm::vec3 v) {
+    v.y = 0.0f;
+    const float len = glm::length(v);
+    return len > 1e-5f ? v / len : glm::vec3(0.0f, 0.0f, -1.0f);
+}
+
+} // namespace
+
+Gestures::Gestures(const kke::ModelData& rig) {
+    m_pelvis = bone(rig, "pelvis");
+    m_spine[0] = bone(rig, "spine_01");
+    m_spine[1] = bone(rig, "spine_02");
+    m_spine[2] = bone(rig, "spine_03");
+    m_handBone[0] = bone(rig, "hand_l");
+    m_handBone[1] = bone(rig, "hand_r");
+    m_shoulder[0] = bone(rig, "upperarm_l");
+    m_shoulder[1] = bone(rig, "upperarm_r");
+    m_head = kke::LookAt::humanoid(rig);
+    // The body's own sizes from its rest pose (model space, feet at 0).
+    kke::Pose rest(rig.bones.size());
+    for (size_t i = 0; i < rig.bones.size(); ++i) {
+        const glm::mat4& l = rig.bones[i].localRest;
+        rest[i].t = glm::vec3(l[3]);
+        rest[i].r = rotationOf(l);
+        rest[i].s = glm::vec3(glm::length(glm::vec3(l[0])), glm::length(glm::vec3(l[1])), glm::length(glm::vec3(l[2])));
+    }
+    if (valid() && m_shoulder[1] >= 0) {
+        const std::vector<glm::mat4> world = kke::poseToModel(rig, rest);
+        float footY = 0.0f;
+        const int foot = bone(rig, "foot_r");
+        if (foot >= 0) footY = world[static_cast<size_t>(foot)][3].y - 0.08f;
+        const glm::vec3 s(world[static_cast<size_t>(m_shoulder[1])][3]);
+        const glm::vec3 h(world[static_cast<size_t>(m_handBone[1])][3]);
+        const float height = s.y - footY;
+        const float arm = glm::length(h - s);
+        if (height > 0.5f && height < 3.0f) m_shoulderHeight = height;
+        if (arm > 0.2f && arm < 1.5f) m_armLength = arm;
+    }
+}
+
+bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds) {
+    if (!m_s.reach || !valid()) return false;
+    m_reach.point = point;
+    m_reach.hand = hand;   // -1: picked in apply(), from the side it is on
+    m_reach.hold = std::max(0.0f, holdSeconds);
+    // Already out: go on from where the hand is (no snap back first).
+    if (!m_reach.on) m_reach.t = 0.0f;
+    else m_reach.t = std::min(m_reach.t, m_s.reachSeconds);
+    m_reach.on = true;
+    return true;
+}
+
+bool Gestures::pickUp(const glm::vec3& point, OnGrab onGrab) {
+    if (!m_s.pickUp || !valid() || m_pick.on) return false;
+    m_pick.point = point;
+    m_pick.onGrab = std::move(onGrab);
+    m_pick.t = 0.0f;
+    m_pick.on = true;
+    m_pick.grabbed = false;
+    return true;
+}
+
+void Gestures::reset() {
+    m_reach = Reach{};
+    m_pick = Pick{};
+    m_lookAt.reset();
+    m_squeezeW = m_balanceW = m_lean = 0.0f;
+    m_touchW[0] = m_touchW[1] = 0.0f;
+    m_state = State{};
+}
+
+// What is round the body: walls either side, drops beside the feet, the slope ahead.
+void Gestures::sense(const glm::vec3& feet, const glm::vec3& fwd, const glm::vec3& right, bool onGround, const RayQuery& ray, float dt) {
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    auto wall = [](const Ray& r) { return r.hit && std::abs(r.normal.y) < 0.45f; };
+
+    // Walls left and right, at the chest.
+    const glm::vec3 chest = feet + up * (m_shoulderHeight * 0.85f);
+    const float look = std::max(m_s.squeezeStart, m_s.wallTouchReach + 0.3f);
+    const Ray l = ray(chest, -right, look), r = ray(chest, right, look);
+    float squeeze = 0.0f;
+    if (onGround && wall(l) && wall(r) && m_s.squeeze) {
+        const float width = l.distance + r.distance;
+        squeeze = smooth01((m_s.squeezeStart - width) / std::max(0.05f, m_s.squeezeStart - m_s.squeezeFull));
+    }
+    m_squeezeW += (squeeze - m_squeezeW) * fade(dt, 5.0f);
+
+    // A hand brushes a wall close by (not while squeezing: the arms are in).
+    const Ray* side[2] = { &l, &r };
+    for (int i = 0; i < 2; ++i) {
+        float w = 0.0f;
+        const Ray& h = *side[i];
+        if (m_s.wallTouch && onGround && wall(h) && squeeze < 0.05f) {
+            // All the way on inside the reach, fading out over its last 15 cm (a hand
+            // half way to the wall would hang in the air).
+            w = smooth01((m_s.wallTouchReach - h.distance) / 0.15f);
+            if (w > 0.0f) {
+                // A little ahead of the shoulder and lower: a hand trailing along the stone.
+                const glm::vec3 at = h.point + fwd * 0.28f - up * (m_shoulderHeight * 0.22f) + h.normal * 0.035f;
+                if (m_touchW[i] < 0.02f) m_touchPoint[i] = at;
+                else m_touchPoint[i] += (at - m_touchPoint[i]) * fade(dt, 14.0f);
+                m_touchNormal[i] = h.normal;
+            }
+        }
+        m_touchW[i] += (w - m_touchW[i]) * fade(dt, w > m_touchW[i] ? 6.0f : 4.0f);
+    }
+
+    // A drop on both sides of the feet: a wall top, a beam.
+    float balance = 0.0f;
+    if (m_s.balance && onGround && m_s.balanceArms > 0.0f) {
+        const float from = 0.4f;
+        const Ray mid = ray(feet + up * from, -up, from + 0.25f);
+        if (mid.hit) {
+            int drops = 0;
+            for (float s : { -1.0f, 1.0f }) {
+                const Ray d = ray(feet + right * (s * m_s.balanceSide) + up * from, -up, from + m_s.balanceDrop);
+                if (!d.hit || d.point.y < mid.point.y - m_s.balanceDrop * 0.9f) ++drops;
+            }
+            balance = drops == 2 ? 1.0f : 0.0f;
+        }
+    }
+    m_balanceW += (balance - m_balanceW) * fade(dt, balance > m_balanceW ? 3.0f : 2.0f);
+
+    // The slope: the ground half a metre ahead against half a metre behind.
+    float slope = 0.0f;
+    if (m_s.slope && onGround) {
+        const float span = 0.45f;
+        const Ray a = ray(feet + fwd * span + up * 0.8f, -up, 1.6f), b = ray(feet - fwd * span + up * 0.8f, -up, 1.6f);
+        if (a.hit && b.hit && std::abs(a.point.y - b.point.y) < 0.7f)
+            slope = glm::degrees(std::atan2(a.point.y - b.point.y, 2.0f * span));
+    }
+    m_slope += (slope - m_slope) * fade(dt, 4.0f);
+}
+
+// Turns the upper body by `modelDelta` (model space), shared up the spine.
+void Gestures::turnSpine(const kke::ModelData& rig, kke::Pose& pose, const glm::quat& modelDelta) const {
+    const float shares[3] = { 0.25f, 0.35f, 0.4f };
+    float total = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        if (m_spine[i] >= 0) total += shares[i];
+    if (total <= 0.0f) return;
+    const float angle = glm::angle(modelDelta);
+    if (angle < 1e-4f) return;
+    const glm::vec3 axis = glm::axis(modelDelta);
+    for (int i = 0; i < 3; ++i) {
+        const int b = m_spine[i];
+        if (b < 0) continue;
+        const std::vector<glm::mat4> world = kke::poseToModel(rig, pose);
+        const glm::quat boneWorld = rotationOf(world[static_cast<size_t>(b)]);
+        const glm::quat d = glm::angleAxis(angle * shares[i] / total, axis);
+        pose[static_cast<size_t>(b)].r = glm::normalize(pose[static_cast<size_t>(b)].r * (glm::inverse(boneWorld) * d * boneWorld));
+    }
+}
+
+void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
+                     bool heldRight, kke::CharacterIk& ik, const RayQuery& ray, float dt) {
+    m_state = State{};
+    if (!valid() || pose.size() != rig.bones.size()) return;
+    m_time += dt;
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 feet(toWorld[3]);
+    const glm::vec3 fwd = flat(facing);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    const glm::mat3 toWorldR = unscaled(toWorld);
+    const glm::mat3 toModelR = glm::transpose(toWorldR);
+    const glm::mat4 toModel = glm::inverse(toWorld);
+    auto modelTurn = [&](const glm::vec3& worldAxis, float degrees) {
+        return glm::angleAxis(glm::radians(degrees), glm::normalize(toModelR * worldAxis));
+    };
+
+    if (ray) sense(feet, fwd, right, onGround, ray, dt);
+    else m_squeezeW = m_balanceW = m_touchW[0] = m_touchW[1] = 0.0f;
+
+    // ---- the pick-up's timeline: down, grab, up.
+    float crouch = 0.0f;
+    if (m_pick.on) {
+        m_pick.t += dt;
+        const float bend = std::max(0.1f, m_s.pickBendSeconds), rise = std::max(0.1f, m_s.pickRiseSeconds);
+        if (m_pick.t < bend) {
+            crouch = smooth01(m_pick.t / bend);
+        } else {
+            if (!m_pick.grabbed) {
+                m_pick.grabbed = true;
+                // Where the hand is sent at the bottom (the pose here is still before
+                // CharacterIk, so the bone itself is where the clip left it).
+                if (m_pick.onGrab) m_pick.onGrab(m_pick.point + up * 0.05f);
+            }
+            crouch = 1.0f - smooth01((m_pick.t - bend) / rise);
+            if (m_pick.t >= bend + rise) m_pick = Pick{};
+        }
+        m_state.picking = true;
+        m_state.locked = true;
+    }
+    m_state.crouch = crouch;
+
+    // ---- the reach's timeline: out, hold, back.
+    float reachW = 0.0f;
+    if (m_reach.on) {
+        m_reach.t += dt;
+        const float out = std::max(0.05f, m_s.reachSeconds);
+        if (m_reach.t < out) reachW = smooth01(m_reach.t / out);
+        else if (m_reach.t < out + m_reach.hold) reachW = 1.0f;
+        else reachW = 1.0f - smooth01((m_reach.t - out - m_reach.hold) / out);
+        if (m_reach.t >= 2.0f * out + m_reach.hold) m_reach.on = false;
+        if (m_reach.hand < 0) m_reach.hand = (heldRight || glm::dot(m_reach.point - feet, right) < 0.0f) ? 0 : 1;
+    }
+    m_state.reach = reachW;
+
+    // ---- the spine: the slope's lean, the squeeze's turn, the pick-up's bow, the reach's turn, the balance's sway.
+    float lean = 0.0f;
+    if (m_s.slope) {
+        lean = m_slope > 0.0f ? m_slope * m_s.slopeLean : m_slope * m_s.slopeLean * 0.5f;
+        lean = std::clamp(lean, -m_s.slopeMaxLean, m_s.slopeMaxLean);
+    }
+    m_lean += (lean - m_lean) * fade(dt, 5.0f);
+    m_state.lean = m_lean;
+    m_state.slope = m_slope;
+    glm::quat spine(1.0f, 0.0f, 0.0f, 0.0f);
+    // Forward: about the body's right (a + angle about -right tips the chest forward).
+    const float bow = m_lean + crouch * m_s.pickBack;
+    if (std::abs(bow) > 0.05f) spine = modelTurn(-right, bow) * spine;
+    const float turn = m_squeezeW * m_s.squeezeTurn;
+    if (turn > 0.05f) spine = modelTurn(up, turn) * spine;
+    if (reachW > 0.0f) {
+        // Up to 30 degrees toward the point, half of what it takes.
+        const glm::vec3 to = flat(m_reach.point - feet);
+        const float yaw = glm::degrees(std::atan2(glm::dot(glm::cross(fwd, to), up), glm::dot(fwd, to)));
+        spine = modelTurn(up, std::clamp(yaw * 0.4f, -30.0f, 30.0f) * reachW) * spine;
+    }
+    if (m_balanceW > 0.01f) spine = modelTurn(fwd, std::sin(m_time * 1.9f) * 3.5f * m_balanceW * m_s.balanceSway) * spine;
+    if (glm::angle(spine) > 1e-4f) turnSpine(rig, pose, spine);
+
+    // ---- the knees: the pelvis goes down, CharacterIk keeps the feet on the ground.
+    if (crouch > 0.0f && m_pelvis >= 0) {
+        const float itemUp = m_pick.point.y - feet.y;
+        const float drop = std::clamp(m_shoulderHeight - itemUp - m_armLength * 0.9f - 0.12f, 0.0f, m_shoulderHeight * 0.5f) * crouch;
+        const std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
+        const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
+        const glm::vec3 modelDown = toModelR * (-up * drop) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
+        const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(modelDown, 0.0f)) : modelDown;
+        // Back a little too, the way hips go back when someone squats.
+        const glm::vec3 modelBack = toModelR * (-fwd * (drop * 0.35f)) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
+        const glm::vec3 localBack = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(modelBack, 0.0f)) : modelBack;
+        pose[static_cast<size_t>(m_pelvis)].t += local + localBack;
+    }
+
+    // ---- the hands, from where the clip (and the turns above) left them.
+    const std::vector<glm::mat4> world = kke::poseToModel(rig, pose);
+    glm::vec3 clipHand[2], shoulder[2];
+    for (int i = 0; i < 2; ++i) {
+        clipHand[i] = glm::vec3(toWorld * world[static_cast<size_t>(m_handBone[i])][3]);
+        shoulder[i] = m_shoulder[i] >= 0 ? glm::vec3(toWorld * world[static_cast<size_t>(m_shoulder[i])][3])
+                                         : feet + up * m_shoulderHeight + right * (i == 0 ? -0.18f : 0.18f);
+    }
+    bool used[2] = { false, false };
+    auto setHand = [&](int i, const glm::vec3& to, float w, const glm::vec3& elbow) {
+        if (used[i] || w < 0.01f) return;
+        used[i] = true;
+        const glm::vec3 at = glm::mix(clipHand[i], to, std::clamp(w, 0.0f, 1.0f));
+        ik.hand(static_cast<kke::CharacterIk::Side>(i), at, elbow);
+    };
+    auto sideOf = [&](int i) { return i == 0 ? -right : right; };
+
+    // The pick-up: the right hand to the thing, palm over it.
+    // After the grab the hand is PlayerBody::hold's (it carries the thing up from there).
+    if (crouch > 0.0f && !m_pick.grabbed) {
+        const glm::vec3 to = m_pick.point + up * 0.05f;
+        setHand(1, to, smooth01(crouch * 1.25f), shoulder[1] + right * 0.35f + fwd * 0.1f);
+    }
+    // The reach.
+    if (reachW > 0.0f) {
+        const int i = std::clamp(m_reach.hand, 0, 1);
+        // Never further than the arm goes (it straightens toward it).
+        glm::vec3 to = m_reach.point;
+        const glm::vec3 d = to - shoulder[i];
+        const float len = glm::length(d);
+        if (len > m_armLength * 1.02f) to = shoulder[i] + d * (m_armLength * 1.02f / len);
+        setHand(i, to, reachW, shoulder[i] + sideOf(i) * 0.4f - up * 0.35f);
+    }
+    // Balancing: arms out to the sides, slowly see-sawing.
+    if (m_balanceW > 0.01f) {
+        for (int i = 0; i < 2; ++i) {
+            if (i == 1 && heldRight) continue;
+            const float sway = std::sin(m_time * 1.9f + (i == 0 ? 0.0f : glm::pi<float>())) * 0.09f * m_s.balanceSway;
+            const glm::vec3 to = shoulder[i] + sideOf(i) * (m_armLength * 0.92f) + up * (sway - 0.06f) + fwd * 0.08f;
+            setHand(i, to, m_balanceW * std::clamp(m_s.balanceArms, 0.0f, 1.0f), shoulder[i] + sideOf(i) * 0.2f - up * 0.3f - fwd * 0.2f);
+        }
+    }
+    // Squeezing: hands in front of the belly, elbows in.
+    if (m_squeezeW > 0.01f) {
+        const glm::vec3 chestFwd = glm::normalize(glm::angleAxis(glm::radians(turn), up) * fwd);
+        const glm::vec3 chestRight = glm::normalize(glm::cross(chestFwd, up));
+        const glm::vec3 belly = feet + up * (m_shoulderHeight * 0.68f) + chestFwd * 0.2f;
+        for (int i = 0; i < 2; ++i) {
+            if (i == 1 && heldRight) continue;
+            const glm::vec3 to = belly + chestRight * (i == 0 ? -0.07f : 0.07f) + up * (i == 0 ? 0.05f : 0.0f);
+            setHand(i, to, m_squeezeW * 0.9f, shoulder[i] - up * 0.35f + chestFwd * 0.05f);
+        }
+    }
+    m_state.squeeze = m_squeezeW;
+    m_state.balance = m_balanceW;
+    // A hand on the wall close by, only walking (standing still it would hang there).
+    const float moving = smooth01((speed - 0.2f) / 0.6f);
+    for (int i = 0; i < 2; ++i) {
+        if (i == 1 && heldRight) continue;
+        const float w = m_touchW[i] * moving;
+        m_state.wallTouch[i] = w;
+        if (w > 0.01f) setHand(i, m_touchPoint[i], w, shoulder[i] - up * 0.3f - fwd * 0.15f + sideOf(i) * 0.1f);
+    }
+
+    // ---- the head: what the hand goes for, else what the game points at.
+    if (m_s.look && m_head.valid()) {
+        std::optional<glm::vec3> target;
+        if (m_pick.on) target = m_pick.point;
+        else if (reachW > 0.0f) target = m_reach.point;
+        else if (m_lookAt) target = m_lookAt;
+        if (target) {
+            const glm::vec3 t(toModel * glm::vec4(*target, 1.0f));
+            m_head.apply(rig, pose, &t, dt, m_s.lookWeight);
+        } else {
+            m_head.apply(rig, pose, nullptr, dt, m_s.lookWeight);
+        }
+    }
+}
+
+} // namespace starter

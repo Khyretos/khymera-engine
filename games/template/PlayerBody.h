@@ -9,6 +9,8 @@
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
+#include "PlayerGestures.h"
+
 #include <memory>
 #include <optional>
 #include <string>
@@ -63,7 +65,11 @@ public:
     // handle. model 0 puts it away (lowered, then hidden). The body's
     // ModelModule instance is its own: not a shadow caster for point lights,
     // so the light it carries isn't shaded by it.
-    void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f);
+    // `from` (world): where the hand has it now (picked up off the ground,
+    // task 122): the arm starts there instead of at the side. `low`: carried
+    // low at the side with the arm hanging (a lantern), not held up.
+    void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false);
     bool holding() const;
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
@@ -106,6 +112,13 @@ public:
         std::string handInsideWorstPart; // the bone that went deepest
     };
     Stats stats() const;
+    // Reach, pick up, squeeze, balance, slope lean, wall touch, look
+    // (task 122, PlayerGestures.h). Valid after load().
+    Gestures& gestures() { return m_gestures; }
+    const Gestures& gestures() const { return m_gestures; }
+    // The drawn mannequin (0 before load()), for a skin that copies its pose.
+    kke::ModelModule::InstanceId instance() const { return m_instance; }
+    const kke::ModelData& rig() const { return m_rig; }
 
 private:
     void poseHeld(const kke::Locomotion& loco, kke::Pose& pose);
@@ -136,6 +149,7 @@ private:
     std::unique_ptr<kke::AnimPlayer> m_player;
     std::shared_ptr<const kke::MantleSet> m_mantles;
     kke::CharacterIk m_ik;
+    Gestures m_gestures; // task 122
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;

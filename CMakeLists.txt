@@ -1597,6 +1597,11 @@ add_subdirectory(demos/particles_demo)
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/dungeon_demo)
 endif()
+# A walk over dunes, stairs, ruins, a narrow wall and a tight hallway, the body reacting to each
+# (demos/walk_demo/README.md, task 122). Jolt: the character, the stone, the bell; Lua: the level.
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/walk_demo)
+endif()
 add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)

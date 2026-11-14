@@ -1,0 +1,35 @@
+{
+  "id": "engine.kke.walk_demo",
+  "title": "KKE Walking Tour",
+  "description": "A walk over sand dunes, up stone stairs, through ruins, sideways down a hallway too tight for the shoulders and along a narrow wall top. The body reacts to all of it with no clip made for it: it leans into the hill, puts a hand on the wall, turns its shoulders, holds its arms out for balance, reaches up to ring a bell and bends down to pick up a lantern.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": ["demo", "animation", "procedural", "ik"],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "Player",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "The ruins are Synty's POLYGON_Dungeon pieces and the desert plants and rocks POLYGON_NatureBiomes_AridDesert, looked for in assets/synty; the character is a Synty one (POLYGON_Fantasy_Characters) when it is there. Without them plain stone and the engine's mannequin stand in. The walk's clips are UAL1 and UAL2 in assets/animations."
+  }
+}

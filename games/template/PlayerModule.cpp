@@ -2,7 +2,11 @@
 
 #include "PlayerBody.h"
 
+#include "kke/AnimRig.h"
 #include "kke/Application.h"
+#include "kke/Footsteps.h"
+#include "kke/modules/AudioModule.h"
+#include "kke/Log.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
@@ -38,6 +42,18 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
 }
 
 } // namespace
+
+// A character drawn instead of the mannequin, copying its pose (skin()).
+struct PlayerModule::Steps {
+    kke::CharacterFootsteps feet; // a step of the ground's own sound each time a foot comes down (task 122)
+    bool bound = false;
+};
+
+struct PlayerModule::Skin {
+    kke::ModelModule::ModelId model = 0;
+    kke::ModelModule::InstanceId instance = 0;
+    kke::PoseRetarget retarget;
+};
 
 PlayerModule::PlayerModule() = default;
 PlayerModule::~PlayerModule() = default;
@@ -116,7 +132,7 @@ void PlayerModule::registerLua() {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
         return 0;
     });
-    // player.hold(model [, {grip = 0.25, radius = 0.02}]) -> true, or false + reason; player.hold(nil) puts it away.
+    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false}]) -> true, or false + reason; player.hold(nil) puts it away.
     vm.registerFunction("player", "hold", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             lua_pushboolean(L, hold(0));
@@ -124,12 +140,14 @@ void PlayerModule::registerLua() {
         }
         const auto model = static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         float grip = 0.25f, radius = 0.02f;
+        bool low = false;
         if (lua_istable(L, 2)) {
             grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
             radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
+            low = kke::ScriptVM::fieldBool(L, 2, "low", false);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
-        const bool ok = hold(model, grip, radius);
+        const bool ok = hold(model, grip, radius, std::nullopt, low);
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
@@ -166,6 +184,7 @@ void PlayerModule::registerLua() {
         kke::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
     });
+    registerGesturesLua();
 }
 
 void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
@@ -182,7 +201,7 @@ glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosi
 
 glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
 
-bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius) {
+bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low) {
     if (!m_mannequin) return false;
     if (!model) {
         m_mannequin->hold(0, glm::mat4(1.0f), radius);
@@ -195,7 +214,7 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     const glm::vec3 mid = (lo + hi) * 0.5f;
     const float y = lo.y + std::clamp(grip, 0.0f, 1.0f) * (hi.y - lo.y);
     m_heldTop = glm::vec3(mid.x, hi.y, mid.z);
-    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, y, mid.z)), radius);
+    m_mannequin->hold(model, glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, y, mid.z)), radius, 0.45f, from, low);
     return true;
 }
 
@@ -255,6 +274,15 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const float diff = std::remainder(want - m_rig.yaw, 360.0f);
         m_rig.addLook(diff * std::min(1.0f, dt * 2.0f), 0.0f);
     }
+    // Task 122: still while picking something up, careful steps on a wall top and between close walls.
+    if (m_mannequin) {
+        const Gestures::State& g = m_mannequin->gestures().state();
+        if (g.locked) li.move = glm::vec3(0.0f);
+        if (g.balance > 0.5f || g.squeeze > 0.5f) {
+            li.slow = true;
+            li.fast = false;
+        }
+    }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground the game has no crouch yet.
@@ -275,6 +303,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         return hit.hit ? hit.distance : maxDist;
     }, m_app->camera());
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
+    updateSkin();
+    playSteps(dt);
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
@@ -288,6 +318,189 @@ void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     if (!m_body) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
+}
+
+// ---------------------------------------------------------------- task 122: skin and gestures
+
+bool PlayerModule::skin(kke::ModelModule::ModelId model) {
+    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    if (!models || !m_mannequin || !m_mannequin->loaded()) return false;
+    if (m_skin && m_skin->instance) models->remove(m_skin->instance);
+    m_skin.reset();
+    if (!model) return true;
+    const kke::ModelData* d = models->model(model);
+    if (!d || d->bones.empty()) return false;
+    auto s = std::make_unique<Skin>();
+    s->model = model;
+    s->retarget = kke::PoseRetarget(m_mannequin->rig(), *d, kke::matchBones(m_mannequin->rig(), *d), true);
+    // A person needs at least the hips, the spine, the arms and the legs to follow.
+    if (!s->retarget.valid() || s->retarget.match().matched < 15) {
+        kke::log::get("Player")->warn("player.skin: only {} bones match the mannequin's; keeping the mannequin",
+                                      s->retarget.valid() ? s->retarget.match().matched : 0);
+        return false;
+    }
+    s->instance = models->spawn(model, models->transform(m_mannequin->instance()));
+    kke::log::get("Player")->info("player.skin: {} of the mannequin's bones drive the character", s->retarget.match().matched);
+    m_skin = std::move(s);
+    updateSkin();
+    return true;
+}
+
+// Footsteps from the mannequin's feet: the ground's material picks the sound (footstep.dirt on sand).
+void PlayerModule::playSteps(float dt) {
+    if (!m_mannequin || !m_mannequin->loaded()) return;
+    auto* audio = m_app->getModule<kke::AudioModule>();
+    auto* models = m_app->getModule<kke::ModelModule>();
+    if (!audio || !models) return;
+    if (!m_steps) {
+        m_steps = std::make_unique<Steps>();
+        m_steps->bound = m_steps->feet.bind(m_mannequin->rig());
+    }
+    if (!m_steps->bound) return;
+    const std::vector<glm::mat4>* locals = models->boneLocals(m_mannequin->instance());
+    const kke::ModelData& rig = m_mannequin->rig();
+    if (!locals || locals->size() != rig.bones.size()) return;
+    m_stepBones.resize(locals->size());
+    for (size_t b = 0; b < locals->size(); ++b) { // parents come first in the bone list
+        const int parent = rig.bones[b].parent;
+        m_stepBones[b] = parent >= 0 ? m_stepBones[static_cast<size_t>(parent)] * (*locals)[b] : (*locals)[b];
+    }
+    const bool grounded = m_loco->state() == kke::Locomotion::State::Ground;
+    m_steps->feet.update(m_stepBones, models->transform(m_mannequin->instance()), m_rigid->world(), audio, m_loco->groundSpeed(), grounded, dt);
+}
+
+// After the mannequin is posed: the skin takes its pose and its place, the mannequin hides.
+void PlayerModule::updateSkin() {
+    if (!m_skin || !m_skin->instance || !m_mannequin) return;
+    auto* models = m_app->getModule<kke::ModelModule>();
+    const kke::ModelModule::InstanceId body = m_mannequin->instance();
+    std::vector<glm::mat4>* from = models->boneLocals(body);
+    std::vector<glm::mat4>* to = models->boneLocals(m_skin->instance);
+    if (!from || !to) return;
+    m_skin->retarget.apply(*from, *to);
+    const bool shown = m_rig.mode != kke::CameraRig::Mode::FirstPerson;
+    models->setTransform(m_skin->instance, models->transform(body) * m_skin->retarget.placement());
+    models->setVisible(m_skin->instance, shown);
+    models->setVisible(body, false);
+}
+
+// player.reach, player.pickUp, player.look, player.gestures, player.gesture, player.skin.
+void PlayerModule::registerGesturesLua() {
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    if (!scripts) return;
+    kke::ScriptVM& vm = scripts->vm();
+    auto noBody = [](lua_State* L) {
+        lua_pushboolean(L, 0);
+        lua_pushstring(L, "the player has no animated body (assets/animations missing)");
+        return 2;
+    };
+    // player.reach(pos [, {hand = "left"|"right", hold = 0.6}]) -> true: a hand goes out to pos and back.
+    vm.registerFunction("player", "reach", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.reach: pos must be a Vec");
+        int hand = -1;
+        float holdFor = 0.6f;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "hand");
+            if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
+            lua_pop(L, 1);
+            holdFor = kke::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
+        }
+        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f));
+        return 1;
+    });
+    // player.pickUp(pos, {instance = id, model = id, grip = 0.25, radius = 0.02, low = false}) -> true: bends down, the
+    // hand takes it (the instance goes from the world; with model he carries it, player.hold), stands up.
+    vm.registerFunction("player", "pickUp", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        const glm::vec3 at = kke::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
+        if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "player.pickUp: pos must be a Vec");
+        kke::ModelModule::InstanceId instance = 0;
+        kke::ModelModule::ModelId model = 0;
+        float grip = 0.25f, radius = 0.02f;
+        bool low = false;
+        if (lua_istable(L, 2)) {
+            low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            instance = static_cast<kke::ModelModule::InstanceId>(kke::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
+            model = static_cast<kke::ModelModule::ModelId>(kke::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
+            grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
+            radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
+        }
+        const bool ok = m_mannequin->gestures().pickUp(at, [this, instance, model, grip, radius, low](const glm::vec3& hand) {
+            auto* models = m_app->getModule<kke::ModelModule>();
+            if (models && instance) models->remove(instance);
+            if (model) hold(model, grip, radius, hand, low);
+        });
+        lua_pushboolean(L, ok);
+        return 1;
+    });
+    // player.look(pos): the head turns to it; player.look(nil) stops.
+    vm.registerFunction("player", "look", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        if (lua_isnoneornil(L, 1)) m_mannequin->gestures().look(std::nullopt);
+        else m_mannequin->gestures().look(kke::ScriptVM::toVec3(L, 1, glm::vec3(0.0f)));
+        return 0;
+    });
+    // player.gestures{reach = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true,
+    //                 pickUp = true, squeezeTurn = 62, slopeLean = 0.5, balanceArms = 1, balanceSway = 1, wallTouchReach = 0.62}
+    vm.registerFunction("player", "gestures", [this](lua_State* L) {
+        if (!m_mannequin || !lua_istable(L, 1)) return 0;
+        Gestures::Settings& g = m_mannequin->gestures().settings();
+        auto flag = [L](const char* name, bool& v) {
+            lua_getfield(L, 1, name);
+            if (!lua_isnil(L, -1)) v = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        };
+        auto number = [L](const char* name, float& v, float lo, float hi) {
+            const float n = kke::ScriptVM::fieldNumber(L, 1, name, v);
+            if (std::isfinite(n)) v = std::clamp(n, lo, hi);
+        };
+        flag("reach", g.reach);
+        flag("pickUp", g.pickUp);
+        flag("squeeze", g.squeeze);
+        flag("balance", g.balance);
+        flag("slope", g.slope);
+        flag("wallTouch", g.wallTouch);
+        flag("look", g.look);
+        number("squeezeTurn", g.squeezeTurn, 0.0f, 90.0f);
+        number("slopeLean", g.slopeLean, 0.0f, 2.0f);
+        number("balanceArms", g.balanceArms, 0.0f, 1.0f);
+        number("balanceSway", g.balanceSway, 0.0f, 3.0f);
+        number("wallTouchReach", g.wallTouchReach, 0.3f, 1.2f);
+        number("lookWeight", g.lookWeight, 0.0f, 1.0f);
+        return 0;
+    });
+    // player.gesture() -> {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight} (0..1, degrees).
+    vm.registerFunction("player", "gesture", [this](lua_State* L) {
+        if (!m_mannequin) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const Gestures::State& g = m_mannequin->gestures().state();
+        lua_createtable(L, 0, 9);
+        auto set = [L](const char* k, double v) {
+            lua_pushnumber(L, v);
+            lua_setfield(L, -2, k);
+        };
+        set("squeeze", g.squeeze);
+        set("balance", g.balance);
+        set("slope", g.slope);
+        set("lean", g.lean);
+        set("reach", g.reach);
+        set("crouch", g.crouch);
+        set("touchLeft", g.wallTouch[0]);
+        set("touchRight", g.wallTouch[1]);
+        lua_pushboolean(L, g.picking);
+        lua_setfield(L, -2, "picking");
+        return 1;
+    });
+    // player.skin(model): that character (models.load("SK_Character_...")) instead of the mannequin; nil goes back.
+    vm.registerFunction("player", "skin", [this](lua_State* L) {
+        const auto model = lua_isnoneornil(L, 1) ? kke::ModelModule::ModelId(0) : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, skin(model));
+        return 1;
+    });
 }
 
 } // namespace starter

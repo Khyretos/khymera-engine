@@ -90,6 +90,11 @@ functions:
       doc: Degrees for rock
       optional: true
       default: '38'
+    - name: material
+      type: integer
+      doc: What it sounds like underfoot and when hit, an id from audio.materials() (M.Dirt for sand)
+      optional: true
+      default: '0'
   returns:
   - name: ok
     type: boolean|nil

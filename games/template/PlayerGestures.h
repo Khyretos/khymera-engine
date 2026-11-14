@@ -1,0 +1,144 @@
+#pragma once
+
+#include "kke/Animator.h"
+#include "kke/CharacterIk.h"
+#include "kke/ModelAsset.h"
+#include "kke/ProceduralAnim.h"
+
+#include <glm/glm.hpp>
+
+#include <functional>
+#include <optional>
+
+namespace starter {
+
+// The player's procedural actions (task 122): the things a body does on
+// top of its walk that no clip can know about, because they depend on
+// what is around it.
+//
+//   - reach: a hand goes out to a point (a bell, a branch, a wall) and
+//     comes back; the chest turns a little toward it and the head looks;
+//   - pick up: the knees bend and the back leans until the hand reaches
+//     the thing on the ground, it is taken (PlayerBody::hold carries it
+//     on), and the body stands up again;
+//   - squeeze: between two walls closer than the shoulders want, the
+//     upper body turns sideways and the arms tuck in;
+//   - balance: on a wall top or a beam with a drop on both sides, the
+//     arms go out and sway, the steps get careful;
+//   - slope: the upper body leans into a hill going up, a little back
+//     going down;
+//   - wall touch: walking close by a wall, the near hand brushes it;
+//   - look: the head turns to what the hand goes for (or a point the game
+//     names).
+//
+// Each one has a switch and its numbers in Settings, so a game can turn
+// any off or make it stronger (Lua: player.gestures{...}). It poses after
+// the clip and before kke::CharacterIk (which it hands its hand targets
+// to), so feet stay on the ground: a lowered pelvis bends the knees.
+// Pure CPU, no physics of its own: the world is seen through a ray
+// function. Unit-tested in tests/test_player_gestures.cpp.
+class Gestures {
+public:
+    struct Settings {
+        bool reach = true, pickUp = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true;
+        float reachSeconds = 0.4f;      // out to the point (the same back)
+        float pickBendSeconds = 0.7f;   // down to the thing on the ground
+        float pickRiseSeconds = 0.6f;   // back up with it
+        float pickBack = 38.0f;         // degrees the back bends forward at the bottom
+        float squeezeStart = 1.05f;     // m between the walls where the shoulders start to turn
+        float squeezeFull = 0.7f;       // m where they are turned all the way
+        float squeezeTurn = 62.0f;      // degrees the upper body turns, all the way
+        float balanceArms = 1.0f;       // 0 none .. 1 arms straight out at the sides
+        float balanceSway = 1.0f;       // how much they sway (0 still)
+        float balanceDrop = 0.45f;      // m down beside the feet that counts as a drop
+        float balanceSide = 0.45f;      // m out from the feet where it looks for one
+        float slopeLean = 0.5f;         // degrees of lean per degree of slope (up; half of it back, down)
+        float slopeMaxLean = 12.0f;     // degrees, at most
+        float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
+        float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
+    };
+    // What the body is doing now, for a HUD, a test or a log line.
+    struct State {
+        float squeeze = 0.0f;   // 0..1
+        float balance = 0.0f;   // 0..1
+        float slope = 0.0f;     // degrees, + uphill ahead
+        float lean = 0.0f;      // degrees the slope layer leans (+ forward)
+        float wallTouch[2] = { 0.0f, 0.0f }; // per hand, 0..1
+        float reach = 0.0f;     // 0..1 (the reaching hand out)
+        float crouch = 0.0f;    // 0..1 (picking up)
+        bool picking = false;   // a pick-up is on
+        bool locked = false;    // the feet should stay put (picking up)
+    };
+    struct Ray {
+        bool hit = false;
+        glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
+        float distance = 0.0f;
+    };
+    using RayQuery = std::function<Ray(const glm::vec3& from, const glm::vec3& dir, float length)>;
+    // Called once when the hand reaches the thing being picked up (where
+    // the hand is, world space): the game takes it out of the world and
+    // into the hand (PlayerBody::hold).
+    using OnGrab = std::function<void(const glm::vec3& hand)>;
+
+    Gestures() = default;
+    explicit Gestures(const kke::ModelData& rig);
+    bool valid() const { return m_pelvis >= 0 && m_handBone[0] >= 0 && m_handBone[1] >= 0; }
+
+    // A hand to `point` (world) for `holdSeconds`, then back. hand: 0
+    // left, 1 right, -1 the one on that side. False when off or the rig has no arms.
+    bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f);
+    // Bend down to `point` (world, on or near the ground) with the right
+    // hand; `onGrab` runs when the hand is there. False when off, busy picking, or out of reach later (it gives up).
+    bool pickUp(const glm::vec3& point, OnGrab onGrab);
+    // The head looks at `point` (world) until look(nullopt).
+    void look(const std::optional<glm::vec3>& point) { m_lookAt = point; }
+    // Stop everything at once (a teleport, the script reloading).
+    void reset();
+
+    // Every frame: after the clip's pose, before CharacterIk::apply.
+    // `toWorld` the body's transform (feet at its origin), `facing` the
+    // way it faces (flat), `speed` over the ground (m/s), `onGround` it
+    // stands (not climbing, hanging or in the air), `heldRight` the right
+    // hand carries something (the reach and touch use the left then).
+    void apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, bool onGround,
+               bool heldRight, kke::CharacterIk& ik, const RayQuery& ray, float dt);
+
+    const State& state() const { return m_state; }
+    Settings& settings() { return m_s; }
+    const Settings& settings() const { return m_s; }
+
+private:
+    void sense(const glm::vec3& feet, const glm::vec3& fwd, const glm::vec3& right, bool onGround, const RayQuery& ray, float dt);
+    void turnSpine(const kke::ModelData& rig, kke::Pose& pose, const glm::quat& modelDelta) const;
+
+    Settings m_s;
+    int m_pelvis = -1, m_spine[3] = { -1, -1, -1 }, m_handBone[2] = { -1, -1 }, m_shoulder[2] = { -1, -1 };
+    float m_shoulderHeight = 1.4f, m_armLength = 0.6f;
+    kke::LookAt m_head;
+    State m_state;
+    std::optional<glm::vec3> m_lookAt;
+    float m_time = 0.0f;
+
+    // The reach: where, which hand, how far through (seconds).
+    struct Reach {
+        glm::vec3 point{0.0f};
+        int hand = 1;
+        float hold = 0.0f, t = 0.0f;
+        bool on = false;
+    } m_reach;
+    // The pick-up: down (bend), grab, up (rise).
+    struct Pick {
+        glm::vec3 point{0.0f};
+        OnGrab onGrab;
+        float t = 0.0f;
+        bool on = false, grabbed = false;
+    } m_pick;
+    // Smoothed layer weights (0..1) and the slope lean.
+    float m_squeezeW = 0.0f, m_balanceW = 0.0f, m_touchW[2] = { 0.0f, 0.0f }, m_lean = 0.0f;
+    float m_squeezeSign = 1.0f;  // which way the shoulders turn (toward the wider side's back)
+    glm::vec3 m_touchPoint[2]{};  // where each hand brushes the wall (world)
+    glm::vec3 m_touchNormal[2]{};
+    float m_slope = 0.0f;
+};
+
+} // namespace starter

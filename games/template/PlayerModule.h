@@ -54,7 +54,8 @@ public:
     // held by its handle `grip` of the way up its height (the model stands
     // along +Y), the handle `radius` thick. 0 puts it away. False without
     // the animated body. Lua: player.hold.
-    bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f);
+    bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f,
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false);
     // Where the held item's top is (a torch's flame), nullopt when nothing is held.
     std::optional<glm::vec3> heldTop() const;
     // Walks him along `dir` (world, horizontal, length up to 1) while no
@@ -62,8 +63,17 @@ public:
     // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
     void steer(std::optional<glm::vec3> dir, bool slow = false);
 
+    // Task 122: a character model (a Synty SK_Character_*, any humanoid)
+    // drawn instead of the mannequin, copying its pose every frame
+    // (kke::PoseRetarget). 0 goes back to the mannequin. False without the
+    // animated body or when its bones don't match a person's. Lua: player.skin.
+    bool skin(kke::ModelModule::ModelId model);
+
 private:
     void registerLua();
+    void registerGesturesLua();
+    void updateSkin();
+    void playSteps(float dt);
     void setCaptured(bool on);
 
     kke::Application* m_app = nullptr;
@@ -76,6 +86,11 @@ private:
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
     glm::vec3 m_heldTop{0.0f}; // the held model's top, model space (hold())
     std::optional<glm::vec3> m_steer; // steer()
+    struct Skin;
+    std::unique_ptr<Skin> m_skin;     // skin()
+    struct Steps;
+    std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
+    std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
     bool m_captured = false;
     bool m_jumpQueued = false;

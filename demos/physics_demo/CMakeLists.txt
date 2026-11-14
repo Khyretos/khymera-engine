@@ -2,7 +2,7 @@
 # PlayerBody.cpp), built from there so it keeps every improvement the
 # starter game gets (task 135).
 kke_add_game(physics_demo main.cpp PhysicsDemoModule.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp)
+    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp)
 target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 target_link_libraries(physics_demo PRIVATE kke_engine)
 
