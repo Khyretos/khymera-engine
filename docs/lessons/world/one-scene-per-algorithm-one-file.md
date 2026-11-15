@@ -3,7 +3,7 @@ id: world/one-scene-per-algorithm-one-file
 title: One scene file per algorithm, built through a context that takes it all away again
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [165]
 tags: [procedural, showcase, demo, docs, examples, terrain, voxels, wfc, dungeon, city, lua]
@@ -72,3 +72,7 @@ rebuild.
 Cloud: the tour of all 37 small demos runs to "worlds tour: done" with no
 script error (lavapipe, no Synty packs, no sound library). Look check and
 frame times on soucouyant: TEST-165.md.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 165 (PC batch 24, HEAD 4169fff0, 3072 pass); benchmark 775 fps, slowest 1% at 244. Open in 165b: the city scene hits the 2000-models-per-script limit, Vulkan validation errors on scene switches, the tour does not quit, first-build hitches of 260 and 182 ms.
