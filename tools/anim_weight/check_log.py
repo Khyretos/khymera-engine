@@ -3,6 +3,8 @@
 
     tools/anim_weight/check_log.py LOG [--max-inside N] [--max-added N] [--max-slide CM]
         [--max-stance CM] [--max-twitch-frames N] [--max-pick-mm MM] [--max-grab-cm CM]
+        [--max-pelvis-low CM] [--min-knee DEG] [--max-sole-gap MM] [--max-hang-inside CM]
+        [--max-carry-mm MM]
 
 Reads the last "anim weight at the end" lines (KKE_ANIM_STATS=1) and fails
 (exit 1) when a hand or forearm was inside the ledge in more than
@@ -14,7 +16,13 @@ on average (default 2), when more than --max-twitch-frames frames went past
 the twitch limits (default 0), and, when the log has a pick-up, when the
 hand's skin went more than --max-pick-mm into the thing (default 6) or took
 it more than --max-grab-cm from its grip (default 3). Prints the numbers
-either way.
+either way. Task 122c ("gait", "hang fit" and "carry clear" lines): fails
+when walking puts the pelvis more than --max-pelvis-low cm under the idle's
+on average (default 2), the standing knee at mid-stance is under --min-knee
+degrees on average (default 150), the standing soles float more than
+--max-sole-gap mm on average (default 5), the hanging body is more than
+--max-hang-inside cm in the wall or a shoulder past its reach (default 1),
+or the carried thing goes more than --max-carry-mm into the body (default 5).
 """
 import argparse
 import re
@@ -31,6 +39,11 @@ def main() -> int:
     ap.add_argument("--max-twitch-frames", type=int, default=0)
     ap.add_argument("--max-pick-mm", type=float, default=6.0)
     ap.add_argument("--max-grab-cm", type=float, default=3.0)
+    ap.add_argument("--max-pelvis-low", type=float, default=2.0)
+    ap.add_argument("--min-knee", type=float, default=150.0)
+    ap.add_argument("--max-sole-gap", type=float, default=5.0)
+    ap.add_argument("--max-hang-inside", type=float, default=1.0)
+    ap.add_argument("--max-carry-mm", type=float, default=5.0)
     a = ap.parse_args()
     with open(a.log, encoding="utf-8", errors="replace") as f:
         text = f.read()
@@ -73,6 +86,32 @@ def main() -> int:
             bad.append(f"the hand {mm} mm inside the thing > {a.max_pick_mm}")
         if float(cm) > a.max_grab_cm:
             bad.append(f"took it {cm} cm from the grip > {a.max_grab_cm}")
+    gait = re.findall(r"gait at the end \(.*?\): (\d+) walking frames, the pelvis ([0-9.-]+) cm lower than standing \(worst ([0-9.-]+)\), the standing knee "
+                      r"([0-9.]+) degrees at mid-stance \(most bent ([0-9.]+), (\d+) frames\), standing soles ([0-9.-]+) mm off the ground \(p95 ([0-9.-]+)", text)
+    if gait:
+        frames, low, lowWorst, knee, kneeMin, mid, gap, gap95 = gait[-1]
+        print(f"walking {frames} frames: the pelvis {low} cm under the idle's (worst {lowWorst}), the standing knee {knee} degrees (most bent {kneeMin}), "
+              f"soles {gap} mm off the ground (p95 {gap95})")
+        if int(frames) > 0:
+            if float(low) > a.max_pelvis_low:
+                bad.append(f"the pelvis {low} cm lower than standing > {a.max_pelvis_low}")
+            if int(mid) > 0 and float(knee) < a.min_knee:
+                bad.append(f"the standing knee {knee} degrees < {a.min_knee}")
+            if float(gap) > a.max_sole_gap:
+                bad.append(f"the soles {gap} mm off the ground > {a.max_sole_gap}")
+    hangFit = re.findall(r"hang fit at the end \((on|off)\): the body ([0-9.]+) cm in the wall at worst \(([0-9.]+) as the clip has it\), a shoulder ([0-9.]+) cm past "
+                         r"the arm's reach \(([0-9.]+)\)", text)
+    if hangFit:
+        on, inside, insideClip, over, overClip = hangFit[-1]
+        print(f"hang fit {on}: the body {inside} cm in the wall (the clip {insideClip}), a shoulder {over} cm past its reach (the clip {overClip})")
+        if float(inside) > a.max_hang_inside or float(over) > a.max_hang_inside:
+            bad.append(f"hanging: {inside} cm in the wall, {over} cm past the reach > {a.max_hang_inside}")
+    carry = re.findall(r"carry clear at the end \((on|off)\): carrying (\d+) frames, the carried thing over 5 mm inside the body in (\d+) of them, ([0-9.]+) mm", text)
+    if carry:
+        on, frames, inside, mm = carry[-1]
+        print(f"carry clear {on}: {frames} frames carrying, {inside} with it over 5 mm in the body, {mm} mm at worst")
+        if float(mm) > a.max_carry_mm:
+            bad.append(f"the carried thing {mm} mm in the body > {a.max_carry_mm}")
     if "stand-in pose" in text:
         bad.append("the log says stand-in poses were used (missing UAL2 or Mixamo files)")
     for b in bad:

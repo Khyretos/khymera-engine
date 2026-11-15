@@ -328,6 +328,43 @@ and runs the mannequin with the weight off and on and prints the numbers.
   limits remain on the stairs and in the crouch (calves and feet, the
   foot placer's work), see the hand-off sheet.
 
+Task 122c (round 4, Kees: "One does not walk with bent knees", "it feels
+like the character is floating", stairs "walks like a kid", the hang
+"clipping through the wall and the shoulders are dislocated"):
+
+- **Stand tall** (`CharacterIk::Settings::tall`, `KKE_STAND_TALL`): after
+  the feet are placed, the pelvis rises toward its rest height until a
+  leg would pass 97 % of its length (per foot: the ankle's height plus
+  sqrt(R^2 - h^2), the inverted pendulum), a soft minimum of the wanted
+  height and both caps; both legs are solved again to the same feet.
+  Turned down by crouching and under a low ceiling.
+- **Feet flush** (`KKE_FEET_FLUSH`): a held foot follows the clip down as
+  well as up (`FootLock::followDown`); the floor is the plane under the
+  ball (`FootPlacer::Settings::slopePlane`); a step seen ahead counts only
+  while the foot rises (`lookAheadUntilDown`); a toe tip over a stair's
+  edge backs the foot off the edge (`toeBackOff`); the last 3 cm snap the
+  sole onto the ground (`soleSnap`).
+- **Stride warp** (`strideScale`, `KKE_STRIDE_WARP`): the run plays no
+  slower than 80 % and shortens the steps for the rest.
+- **Carry clear** (`BodyAvoid::held`, `KKE_CARRY_CLEAR`): the held item's
+  capsule stays out of the body, not only the hand.
+- **Hang fit** (`PlayerBody::hangFit`, `KKE_HANG_FIT`): with the Mixamo
+  hang clips, the body is pushed out of the wall and toward the grip
+  until each shoulder is within 97 % of its arm's reach.
+- **Meters**: `kke::GaitMeter` (pelvis against idle, stance knee at
+  mid-stance, sole gap) logged as `gait` lines; `carry clear`, `hang fit`
+  and `twitch by joint` lines. Test: `tests/test_gait.cpp`.
+  `tools/anim_weight/record_122c.sh` records the before/after videos.
+- Numbers (cloud harness, 1.6 m/s): pelvis below idle 4.4 / 17.5 / 13.8 cm
+  (flat / slope / stairs) -> -1.1 / 2.8 / 1.4; stance knee 126 / 96 / 102
+  -> 152 / 147 / 143 degrees; sole gap 65 / 170 / 139 mm -> 1 / 4 / 13.
+  walk_demo stairs: knee 117 -> 148 degrees, soles 83 -> 10 mm, twitch
+  frames 83 -> 91.
+
+Learned from (round 4): the stride warping idea from Epic's Paragon
+locomotion talks (GDC 2016); Kuo 2007 again for the stiff standing leg;
+ideas only, no code.
+
 Learned from (round 3): Torsten Kröger and Friedrich Wahl, "Online
 Trajectory Generation: Basic Concepts for Instantaneous Reactions to
 Unforeseen Events", IEEE Transactions on Robotics 26(1), 2010 (speed and

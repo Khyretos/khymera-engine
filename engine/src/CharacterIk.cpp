@@ -101,6 +101,8 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
         for (size_t b = 0; b < rig.bones.size(); ++b)
             if (rig.bones[b].parent == foot) low = std::min(low, positionOf(rest[b]).y);
         m_ankleRest[i] = std::max(0.02f, ankle - low);
+        const glm::vec3 hip = positionOf(rest[static_cast<size_t>(m_leg[i].upper)]), knee = positionOf(rest[static_cast<size_t>(m_leg[i].lower)]);
+        m_legLength[i] = glm::length(knee - hip) + glm::length(positionOf(rest[static_cast<size_t>(foot)]) - knee);
     }
     // The balls of the feet (task 122b: a standing foot rolls over its ball).
     m_ball[Left] = findBone(rig, "ball_l");
@@ -261,6 +263,8 @@ void CharacterIk::reset() {
     m_lean = glm::vec3(0.0f);
     m_accel = glm::vec3(0.0f);
     for (Lock& l : m_lock) l = Lock{};
+    m_haveTall = false;
+    m_tall = 0.0f;
     m_turning = false;
     m_twist = m_hipsYawVel = 0.0f;
     m_dip = m_dipVel = 0.0f;
@@ -281,11 +285,14 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
     }
     m_groundW += ((m_groundWanted ? 1.0f : 0.0f) - m_groundW) * fade(dt, m_s.groundBlend);
 
+    warpStride(rig, pose); // task 122c: the steps as long as the ground the body covers
     // Where the clip has the ankles (model space), before anything moves
     // them: what foot locking and the slide meter call planted.
     glm::vec3 clipAnkle[2]{}, clipBall[2]{};
+    float clipPelvisY = 0.0f;
     if (m_leg[0].valid() && m_leg[1].valid()) {
         const std::vector<glm::mat4> clip = poseToModel(rig, pose);
+        if (m_pelvis >= 0) clipPelvisY = positionOf(clip[static_cast<size_t>(m_pelvis)]).y;
         for (int i = 0; i < 2; ++i) {
             clipAnkle[i] = positionOf(clip[static_cast<size_t>(m_leg[i].end)]);
             clipBall[i] = m_ball[i] >= 0 ? positionOf(clip[static_cast<size_t>(m_ball[i])]) : clipAnkle[i];
@@ -312,6 +319,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW);
     }
     lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, dt);
+    standTall(rig, pose, clipPelvisY, dt);
     plantFeet(rig, pose, toModel);
     placeHands(rig, pose, toModel);
     // The hands out of this frame's boxes (task 122b), after the arms are solved.
@@ -651,8 +659,14 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         }
         // Held where it landed, at the height it landed at (on a stair the
         // ground under the clip's foot can be the next step: following it
-        // would snap the leg), lifted only as the clip lifts it.
-        glm::vec3 target(L.at.x, L.at.y + std::max(0.0f, clipY - L.clipY), L.at.z);
+        // would snap the leg), moved up and down only as the clip moves it.
+        // Task 122c: before, only up. Taken at heel strike by the ball, with
+        // the toes still 7 cm up, the ball was then held 7 cm over the
+        // ground all through the stance as the clip put the sole down: the
+        // standing foot floated and its knee bent by as much (Kees: "it
+        // feels like the character is floating", "walking with bent knees").
+        const float lift = m_s.footLock.followDown ? clipY - L.clipY : std::max(0.0f, clipY - L.clipY);
+        glm::vec3 target(L.at.x, L.at.y + lift, L.at.z);
         if (L.state == LockState::Stepping) {
             const float p = L.step * L.step * (3.0f - 2.0f * L.step);
             target = glm::mix(L.at, placed, p);
@@ -664,6 +678,107 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         const glm::vec3 goal = placed + L.shift + (ankleNow - placed);
         if (glm::length(goal - ankleNow) < 1e-4f) continue;
         solveLeg(i, goal);
+    }
+}
+
+// Stand tall (task 122c): the pelvis as high as the standing legs let it,
+// up to Settings::StandTall::height. For each foot that stands (the clip
+// has it down or the lock holds it), the hip may rise until the leg is
+// `reach` of its length from the ankle where it is now:
+//   rise <= (ankle.y - hip.y) + sqrt(R^2 - h^2)
+// (h the hip's distance from the ankle over the ground). The lowest of
+// those, with a foot in the air leaving `slack`, is how far the pelvis may
+// go; both legs are then solved to their ankles again, the soles keeping
+// their turn. The knee of a standing leg comes out near straight, the
+// swing leg bends as much as it needs.
+void CharacterIk::standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt) {
+    const Settings::StandTall& s = m_s.tall;
+    if (!s.on || m_pelvis < 0 || !m_leg[0].valid() || !m_leg[1].valid() || m_groundW <= 0.0f) {
+        m_tall = 0.0f;
+        m_haveTall = false;
+        return;
+    }
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 pelvis = positionOf(world[static_cast<size_t>(m_pelvis)]);
+    // Where it should stand: the idle's height (or the clip's, if higher), less the landing's dip.
+    const float w = glm::clamp(s.weight, 0.0f, 1.0f) * m_groundW;
+    const float tallY = s.height > 0.0f ? std::max(clipPelvisY, s.height) : clipPelvisY;
+    const float target = clipPelvisY + (tallY - clipPelvisY) * w - m_dip;
+    const float wantRise = std::min(target - pelvis.y, clipPelvisY + s.maxRaise - pelvis.y);
+    float caps[3] = { wantRise, 0.0f, 0.0f };
+    glm::vec3 ankle[2];
+    for (int i = 0; i < 2; ++i) {
+        const Lock& L = m_lock[i];
+        const float down = (L.planted || L.state == LockState::Locked) && m_footW[i] <= 0.0f ? 1.0f : 0.0f;
+        m_tallDown[i] = m_haveTall ? m_tallDown[i] + (down - m_tallDown[i]) * fade(dt, s.standIn) : down;
+        ankle[i] = positionOf(world[static_cast<size_t>(m_leg[i].end)]);
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
+        const float R = s.reach * m_legLength[i];
+        const float h2 = (hip.x - ankle[i].x) * (hip.x - ankle[i].x) + (hip.z - ankle[i].z) * (hip.z - ankle[i].z);
+        caps[i + 1] = (ankle[i].y - hip.y) + std::sqrt(std::max(0.0f, R * R - h2)) + (1.0f - m_tallDown[i]) * s.slack;
+    }
+    // The lowest of the three, rounded (a soft minimum over `soften` m):
+    // where one leg takes over from the other the pelvis turns smoothly,
+    // not with a kink the knees would snap through (a near-straight knee
+    // turns fast for a small change of the hip's height).
+    float rise = std::min(caps[0], std::min(caps[1], caps[2]));
+    if (s.soften > 0.0f) {
+        double sum = 0.0;
+        for (float c : caps) sum += std::exp(-double(c - rise) / double(s.soften));
+        rise -= s.soften * static_cast<float>(std::log(sum));
+    }
+    rise = std::max(rise, -s.maxDrop);
+    // Both ways eased (half-lives); down much quicker: a standing leg stretches a few mm at most.
+    if (m_haveTall && dt > 0.0f) {
+        const float h = rise > m_tall ? s.riseHalfLife : s.dropHalfLife;
+        if (h > 0.0f) rise = m_tall + (rise - m_tall) * (1.0f - std::exp(-0.69314718f * dt / h));
+    }
+    m_tall = rise;
+    m_haveTall = true;
+    if (std::abs(rise) < 1e-5f) return;
+    const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
+    const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
+    pose[static_cast<size_t>(m_pelvis)].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(pelvis + glm::vec3(0.0f, rise, 0.0f), 1.0f));
+    glm::quat footModel[2];
+    for (int i = 0; i < 2; ++i) footModel[i] = rotationOf(world[static_cast<size_t>(m_leg[i].end)]);
+    world = poseToModel(rig, pose);
+    for (int i = 0; i < 2; ++i) {
+        const TwoBoneChain& leg = m_leg[i];
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]), knee = positionOf(world[static_cast<size_t>(leg.lower)]);
+        glm::vec3 bend = knee - (hip + positionOf(world[static_cast<size_t>(leg.end)])) * 0.5f;
+        if (glm::length(bend) < 1e-3f) bend = m_forward;
+        solveTwoBone(rig, pose, leg, ankle[i], knee + glm::normalize(bend) * 0.5f, 1.0f, world);
+        const size_t end = static_cast<size_t>(leg.end);
+        const int fp = rig.bones[end].parent;
+        const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
+        pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel[i]); // (the other leg's bones don't hang from this foot)
+    }
+}
+
+// Stride warping (task 122c): the feet's place along the walk scaled about
+// the pelvis, each leg solved to it, the sole keeping its turn.
+void CharacterIk::warpStride(const ModelData& rig, Pose& pose) {
+    const float k = m_s.strideScale;
+    if (std::abs(k - 1.0f) < 1e-3f || m_pelvis < 0 || !m_leg[0].valid() || !m_leg[1].valid()) return;
+    glm::vec3 axis(m_s.strideAxis.x, 0.0f, m_s.strideAxis.z);
+    if (glm::length(axis) < 1e-3f) axis = glm::vec3(m_forward.x, 0.0f, m_forward.z);
+    if (glm::length(axis) < 1e-3f) return;
+    axis = glm::normalize(axis);
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 pelvis = positionOf(world[static_cast<size_t>(m_pelvis)]);
+    for (int i = 0; i < 2; ++i) {
+        const TwoBoneChain& leg = m_leg[i];
+        const size_t end = static_cast<size_t>(leg.end);
+        const glm::vec3 ankle = positionOf(world[end]);
+        const glm::vec3 goal = ankle + axis * (glm::dot(ankle - pelvis, axis) * (k - 1.0f));
+        const glm::quat footModel = rotationOf(world[end]);
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]), knee = positionOf(world[static_cast<size_t>(leg.lower)]);
+        glm::vec3 bend = knee - (hip + ankle) * 0.5f;
+        if (glm::length(bend) < 1e-3f) bend = m_forward;
+        solveTwoBone(rig, pose, leg, goal, knee + glm::normalize(bend) * 0.5f, 1.0f, world);
+        const int fp = rig.bones[end].parent;
+        const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
+        pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel);
     }
 }
 
@@ -749,7 +864,11 @@ void CharacterIk::placeHands(const ModelData& rig, Pose& pose, const glm::mat4& 
             goal.handRotation = glm::normalize(glm::quat_cast(r) * *c.rotation);
         }
         goal.weight = w;
-        if (m_body.valid()) solveHumanArm(rig, pose, m_arm[i], goal, m_body, m_s.avoid, &m_avoid[i], m_s.arm);
+        if (m_body.valid() && m_s.avoidHeldSide >= 0 && m_s.avoidHeldSide != i && !m_s.avoid.held.empty()) {
+            BodyAvoid a = m_s.avoid;
+            a.held.clear();
+            solveHumanArm(rig, pose, m_arm[i], goal, m_body, a, &m_avoid[i], m_s.arm);
+        } else if (m_body.valid()) solveHumanArm(rig, pose, m_arm[i], goal, m_body, m_s.avoid, &m_avoid[i], m_s.arm);
         else solveHumanArm(rig, pose, m_arm[i], goal, m_s.arm);
     }
 }

@@ -1,22 +1,36 @@
 ---
 id: animation/hang-rest-pose-stays-out-of-the-wall
-title: "The resting ledge hang stays out of the wall, shoulders in their sockets"
+title: "Hanging: the body stays out of the wall and the arms within reach"
 area: animation
-kind: direction
-status: open
+kind: fix
+status: queued
 date: 2026-11-15
-tasks: [122c, 121c]
-tags: [ledge, hang, rest-pose, clipping, shoulders, ik]
-what: "In the resting pose of the ledge hang the body went completely through the wall and the shoulders looked dislocated."
-why: "Kees hates clipping, and a stretched shoulder reads as broken at once; the hang is a pose players stare at."
-how: "Push the chest and hips out from the wall face by the body's thickness, keep the arms within their reach so the shoulders stay in place (the IK must bend the elbows or move the body, never stretch the arm out of its socket), and test the drawn mesh against the wall, not only the bones."
-purpose: "Every hang, climb and lean against a wall: check the rest pose close up from the side."
+tasks: [122c]
+tags: [hang, ledge, wall, clipping, shoulders, reach, mixamo]
+what: "In the hanging rest pose the body went through the wall and the shoulders looked dislocated: the hands were on the edge, but the arms were stretched past their length to reach it."
+why: "Kees hates clipping, and a stretched arm reads as a broken shoulder at once. The hang clip was made for another wall and another grip height, so it never fits the edge as it is."
+how: "Each hanging frame, fit the whole body before the IK: (1) push it out along the wall's normal until the trunk, thigh and knee capsules are in front of the wall face under the edge (5 mm squeeze allowed; the feet stay on the face); (2) move it toward the grip until each shoulder is within 97 % of its arm's length of where the hand holds (the edge, 3.5 cm up, 2 cm out), twice so the second pass sees the first, never back into the wall. Ease the shift in at 14/s and out at 8/s so hanging starts and ends without a pop. Then the hand IK only bends the arm, it never has to stretch it."
+purpose: "Any pose that holds on to something (hanging, climbing, pulling): fit the body to the holds and the wall first, then let the IK bend the limbs."
 kees: "the rested position of when the player is hanging is completely clipping through the wall and the shoulders are dislocated."
-source: Kees 2026-11-15 00:26 UTC
-related: [feel/no-clipping, animation/fingers-on-the-ledge-lip, animation/human-joint-limits]
+source: Kees 2026-11-15 00:26 UTC, on the starter game's ledge after 121c
+settings:
+  - name: KKE_HANG_FIT
+    default: KKE_ANIM_WEIGHT (1)
+    range: 0 or 1
+    does: fits the hanging body out of the wall and the shoulders within the arms' reach
+proof: [showcase/3d-gameplay/task122c/]
+related: [animation/ledge-hang-hands-on-the-edge, animation/fingers-on-the-ledge-lip, feel/no-clipping]
 ---
 
-## Lesson
+## Measure
 
-Fix the hand on the ledge, then place the body: out of the wall by its own
-thickness, arms within reach. Never let IK stretch a limb to make a hand land.
+`KKE_ANIM_STATS=1` logs "hang fit": how deep the drawn body is in the wall
+at worst and how far a shoulder is past its arm's reach, next to what the
+clip alone would give. Both should be about 0 with the fit on.
+
+## Check on the PC
+
+The fit runs only with the Mixamo hang clips (assets/animations/mixamo/,
+local only); without them the hang uses the stand-in pose, which was never
+in the wall. `tools/anim_weight/record_122c.sh` records the hang from the
+side (`KKE_OPTION_FINGERS_CAM=wall`) and saves stills of the rest pose.

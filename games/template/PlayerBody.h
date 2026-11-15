@@ -89,6 +89,8 @@ public:
     // KKE_ANIM_WEIGHT=0 turns them all off (the "before" look), and
     // KKE_INERTIA, KKE_FOOT_LOCK, KKE_TURN_ORDER, KKE_SETTLE = 0 or 1 one by one.
     struct Weight {
+        bool hangFit = true;    // task 122c: the hanging body out of the wall, the arms within reach (KKE_HANG_FIT)
+        bool carryClear = true; // task 122c: what the hand carries kept out of the body (KKE_CARRY_CLEAR)
         bool inertia = true;   // clips switch at once and the old motion dies out (kke/Inertialization.h)
         float inertiaHalfLife = 0.1f;
         bool footLock = true;  // planted feet stay put (CharacterIk::Settings::footLock)
@@ -119,6 +121,23 @@ public:
         float stancePushMax = 0.08f;      // m the drawn body may be off the capsule
         float stancePushHalfLife = 0.35f; // s it eases back to it
         bool strideMatch = true;
+        // Task 122c (Kees: "One does not walk with bent knees", "it feels
+        // like the character is floating"), switches KKE_STAND_TALL and
+        // KKE_FEET_FLUSH = 0 or 1:
+        //  - standTall: the pelvis as high as the standing legs allow, up
+        //    to the idle's height (CharacterIk::Settings::StandTall): the
+        //    standing knee near straight, no walking lower than standing;
+        //  - feetFlush: the feet on the ground, not over it: a held foot
+        //    follows the clip down as well as up (the standing foot was held
+        //    at its heel strike's height, 7 cm up, all stance), a slope's
+        //    plane is the floor under a foot (not its toe's ground), a step
+        //    seen ahead counts only while the foot rises, a toe over the
+        //    next stair backs off its edge, and a sole the clip has nearly
+        //    down lies flush (FootPlacer::Settings, CharacterIk::FootLock).
+        bool standTall = true;
+        bool feetFlush = true;
+        bool strideWarp = true; // the run's steps shortened to the ground it covers (KKE_STRIDE_WARP)
+        float feetFlushWithin = 0.03f; // m
     };
     void setWeight(const Weight& w);
     const Weight& weight() const { return m_weight; }
@@ -151,6 +170,17 @@ public:
         float pickInsideWorstMm = 0.0f;
         uint64_t pickFrames = 0;
         float grabGapCm = -1.0f; // how far the hand was from the grip when it took the thing
+        // Task 122c, hanging: the trunk or a thigh in the wall under the edge
+        // and a shoulder further from its grip than the arm reaches, worst
+        // (cm), as drawn and as the clip alone would have it.
+        float hangInsideCm = 0.0f, hangOverReachCm = 0.0f;
+        float hangInsideClipCm = 0.0f, hangOverReachClipCm = 0.0f;
+        // Task 122c, walking (kke::GaitMeter): the pelvis lower than the
+        // idle's, the standing knee at mid-stance, the standing soles' gap.
+        kke::GaitMeter::Result gait;
+        // Task 122c: the carried thing in the body (its capsule against the trunk, legs, head and other arm).
+        float carryInsideMm = 0.0f;
+        uint64_t carryFrames = 0, carryInsideFrames = 0;
     };
     Stats stats() const;
     // Reach, pick up, squeeze, balance, slope lean, wall touch, look
@@ -277,6 +307,7 @@ private:
     kke::PoseRateLimiter m_limiter; // task 122b
     kke::TwitchMeter m_twitch;
     kke::StanceSlideMeter m_stance;
+    kke::GaitMeter m_gait; // task 122c
     glm::vec3 m_push{0.0f};          // the drawn body off the capsule (stancePush), world, flat
     glm::vec3 m_pushLastFoot[2]{};   // last frame's clip balls (model)
     bool m_pushHave = false;
@@ -288,7 +319,24 @@ private:
     int m_ballBone[2] = { -1, -1 };
     float m_ballRestY[2] = { 0.03f, 0.03f };
     void stancePush(const kke::Locomotion& loco, float dt);
-    float strideRate(float speed) const;
+    // Task 122c (Kees: "the rested position of when the player is hanging is
+    // completely clipping through the wall and the shoulders are
+    // dislocated"): where the hanging body goes (world, off where the hang
+    // clip puts it) so its trunk and thighs stay out of the wall under the
+    // edge and each shoulder stays within reach of its grip (the elbows bend,
+    // the arms are never pulled out of their sockets). `toWorld`: the body as
+    // it would be drawn, `clip`: this frame's clip pose.
+    glm::vec3 hangFit(const kke::Locomotion& loco, const glm::mat4& toWorld, const kke::Pose& clip, float* insideCm, float* overReachCm) const;
+    glm::vec3 m_hangShift{0.0f};  // the shift drawn, eased
+    float m_hangInsideWorst = 0.0f, m_hangReachWorst = 0.0f; // cm, the drawn pose (stats)
+    float m_hangInsideBefore = 0.0f, m_hangReachBefore = 0.0f; // cm, the clip's own (stats)
+    float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
+    int m_handBone[2] = { -1, -1 };
+    std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
+    float m_carryInsideWorst = 0.0f;          // mm
+    uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
+    float strideRate(float speed, float* warp = nullptr) const;
+    float m_strideWarp = 1.0f; // task 122c: the steps' length against the clip's (CharacterIk::Settings::strideScale)
     float m_stride[4] = { 0.0f, 0.0f, 0.0f, 0.0f };   // m/s each clip's stride covers (idle, walk, jog, sprint)
     float m_strideAt[4] = { 0.0f, 1.6f, 3.6f, 6.2f }; // the mixer's speeds for them
     bool m_strideOk = false;
@@ -299,6 +347,8 @@ private:
     double m_poseSeconds = 0.0, m_statsClock = 0.0;
     uint64_t m_poseFrames = 0;
     glm::vec3 m_lastFeet{0.0f};
+    float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
+    float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)
     bool m_haveDrawnY = false;
     bool m_haveFeet = false;
