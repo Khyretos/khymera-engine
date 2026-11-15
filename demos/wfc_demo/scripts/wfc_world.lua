@@ -333,6 +333,10 @@ end
 
 -- ------------------------------------------------------------------ building the dungeon
 local C, WALL_H = 4.0, 4.0
+-- Without the pack, a key, bombs or a bomb flower is a plain box. Boxes are solid, so they float over
+-- the character's head: you walk under one to take it instead of bumping into it (the pack's
+-- models have no collider and sit on the floor).
+local LIFT = 2.1
 if P.tile then local s = size(P.tile) C = math.max(2.0, math.min(6.0, math.max(s.x, s.z))) end
 if P.wall then WALL_H = math.max(2.5, math.min(6.0, size(P.wall).y)) end
 local SIDES = { { dc = 0, dr = -1, yaw = 0 }, { dc = 0, dr = 1, yaw = 180 }, { dc = -1, dr = 0, yaw = 90 }, { dc = 1, dr = 0, yaw = 270 } }
@@ -421,15 +425,15 @@ local function buildDungeon(rows, blockOf)
               for _, k in ipairs(plan and plan.keys or {}) do if k.x == c and k.y == r then t.level = k.level end end
               local inst = model(P.gem, p.x, 0.3, p.z, 30, Vec(0.6, 0.6, 0.6))
               if inst then models.glow(inst, "", keyColour(t.level), true) t.models[1] = inst
-              else t.body = solid(Vec(p.x, 0.5, p.z), Vec(0.4, 0.6, 0.4), true, keyColour(t.level)) end
+              else t.body = solid(Vec(p.x, LIFT + 0.3, p.z), Vec(0.4, 0.6, 0.4), true, keyColour(t.level)) end
               t.light = keep(made.lights, light.point({ pos = p + Vec(0, 1.0, 0), color = keyColour(t.level), intensity = 2, range = 4, inverseSquare = true }))
             elseif ch == "b" then
               local inst = model(P.bombs, p.x, 0, p.z, 0)
-              if inst then t.models[1] = inst else t.body = solid(Vec(p.x, 0.25, p.z), Vec(0.5, 0.5, 0.5), true, Vec(0.12, 0.12, 0.14)) end
+              if inst then t.models[1] = inst else t.body = solid(Vec(p.x, LIFT + 0.25, p.z), Vec(0.5, 0.5, 0.5), true, Vec(0.12, 0.12, 0.14)) end
             else
               local inst = model(P.flower, p.x, 0, p.z, 0)
               if inst then models.glow(inst, "", Vec(0.9, 0.25, 0.15), true) t.models[1] = inst
-              else t.body = solid(Vec(p.x, 0.3, p.z), Vec(0.6, 0.6, 0.6), true, Vec(0.9, 0.25, 0.15)) end
+              else t.body = solid(Vec(p.x, LIFT + 0.3, p.z), Vec(0.6, 0.6, 0.6), true, Vec(0.9, 0.25, 0.15)) end
             end
             things[#things + 1] = t
           elseif ch == "o" then
