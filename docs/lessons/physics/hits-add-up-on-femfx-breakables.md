@@ -3,7 +3,7 @@ id: physics/hits-add-up-on-femfx-breakables
 title: Hits add up on FEMFX breakables, so several rounds break a plank
 area: physics
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [188b]
 tags: [bullets, wear, damage, femfx, breakable, fracture, plank, stone, accumulate]
@@ -34,3 +34,7 @@ border to break.
 
 One float per tet. physicsWear loops over the hit part's tets once
 (centres from FEMFX's current positions); nothing runs per frame.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 26 at 3afe9aa5 (3075 pass, 0 warnings, 60 fps steady): the FEMFX plank and stone walls keep bullet wear, so a few rounds break them. Video /media/development/Software/kk-engine/showcase/3d-gameplay/task166c/range-wear-closeup.mp4.

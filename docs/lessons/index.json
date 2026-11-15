@@ -5748,7 +5748,7 @@
    "title": "Hits add up on FEMFX breakables, so several rounds break a plank",
    "area": "physics",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "188b"
@@ -5788,7 +5788,7 @@
     "physics/bullets-hit-push-and-stick"
    ],
    "path": "physics/hits-add-up-on-femfx-breakables.md",
-   "words": 82
+   "words": 117
   },
   {
    "id": "physics/nan-slips-through-range-checks",
@@ -7353,7 +7353,7 @@
    "title": "Game prompts stay readable over developer panels, and panels start out of the middle",
    "area": "ui",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "166c"
@@ -7395,7 +7395,7 @@
     "controls/start-stop-in-the-world"
    ],
    "path": "ui/prompts-stay-clear-of-dev-panels.md",
-   "words": 111
+   "words": 144
   },
   {
    "id": "world/a-living-town-is-a-schedule",
