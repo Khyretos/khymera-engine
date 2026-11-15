@@ -3,7 +3,7 @@ id: testing/numbers-in-any-spelling
 title: Numbers in data files read in any spelling; a bad one names file and line
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [160]
 tags: [yaml, json, data files, numbers, effects, particles, parsers, errors, silent defaults]
@@ -47,3 +47,9 @@ the racing wheel setup, climb race mountains, the sound visualizer settings, ser
 scales, the game manifest's vram_mb, the input map's version and AI policies' hidden size.
 Left alone: files only the engine writes and reads back (leaderboards, licences, tet meshes,
 node graph positions, the legacy sandbox layout).
+
+## Soucouyant result (2026-11-15)
+
+Merged on soucouyant at bc73060d with the GCC 16 strict build: 2939 tests pass,
+0 fail. A scan of the particles, goblin_horde and racing effect files found no
+number that is still read as text.
