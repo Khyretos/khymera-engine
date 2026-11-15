@@ -325,6 +325,14 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
             normal = glm::normalize(glm::mat3(toModel) * n);
             return true;
         };
+        m_feet.setBodyVelocity(glm::mat3(toModel) * velocity); // the footstep planning (task 122g)
+        {
+            const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+            const float y = toWorld[3].y;
+            m_feet.setBodyRise(m_haveOriginY ? (y - m_originY) / scaleY : 0.0f);
+            m_originY = y;
+            m_haveOriginY = true;
+        }
         m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW);
     }
     lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, dt);
@@ -678,7 +686,10 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         glm::vec3 target(L.at.x, L.at.y + lift, L.at.z);
         if (L.state == LockState::Stepping) {
             const float p = L.step * L.step * (3.0f - 2.0f * L.step);
-            target = glm::mix(L.at, placed, p);
+            // From where it was held, the clip's lift included (task 122g: the step started
+            // from the bare spot, so a foot held lifted, a push-off's heel or followDown's
+            // height, dropped by that much in one frame: a 33 degree knee pop on stopping).
+            target = glm::mix(glm::vec3(L.at.x, L.at.y + lift, L.at.z), placed, p);
             target.y += f.stepHeight * std::sin(3.14159265f * L.step);
         }
         // Held by the ball: the ankle goes where the foot, turned as it is

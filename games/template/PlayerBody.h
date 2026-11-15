@@ -140,6 +140,7 @@ public:
         bool standTall = true;
         bool feetFlush = true;
         bool strideWarp = true; // the run's steps shortened to the ground it covers (KKE_STRIDE_WARP)
+        bool stepPlan = true; // task 122g: each step planned onto one stair tread as the foot lifts (KKE_STEP_PLAN)
         float feetFlushWithin = 0.03f; // m
     };
     void setWeight(const Weight& w);

@@ -300,6 +300,8 @@ private:
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
     bool m_handSnap[2] = { false, false };
     bool m_groundWanted = true;
+    float m_originY = 0.0f;   // the model origin's world height last frame (FootPlacer::setBodyRise)
+    bool m_haveOriginY = false;
     float m_groundW = 1.0f;
 
     // Foot locking, per foot.

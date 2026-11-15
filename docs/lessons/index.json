@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 22
+   "count": 24
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 9
+   "count": 10
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 225,
+ "count": 228,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -226,6 +226,11 @@
    "animation/crawl-through-low-spaces",
    "animation/hang-rest-pose-stays-out-of-the-wall",
    "animation/layers-must-not-pop-the-pose"
+  ],
+  "122g": [
+   "animation/a-standing-step-starts-where-the-foot-is",
+   "animation/plan-each-step-onto-one-tread",
+   "destruction/a-thrown-stone-is-a-rigid-sphere"
   ],
   "124": [
    "physics/nan-slips-through-range-checks"
@@ -731,6 +736,37 @@
   ]
  },
  "lessons": [
+  {
+   "id": "animation/a-standing-step-starts-where-the-foot-is",
+   "title": "A standing foot's small step starts where the foot is held, lift included",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122g"
+   ],
+   "tags": [
+    "foot lock",
+    "step",
+    "pop",
+    "knee",
+    "stop",
+    "turn in place"
+   ],
+   "what": "Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s.",
+   "why": "Pops are the cheapest-looking thing a character can do; this one came every time the walk stopped, so it showed at the end of every route.",
+   "how": "The foot lock holds a standing foot at its spot plus the clip's lift (followDown: the ball or heel the clip raises). When the body turns or shifts too far over it, the lock takes a small step (Stepping); that step eased from the bare spot, without the lift, so the foot dropped by the lift in one frame. The step now starts from the held spot with the lift (CharacterIk.cpp, Stepping). Found by turning the fixes off one at a time (KKE_FOOT_LOCK=0, KKE_STANCE_PUSH=0, KKE_FEET_FLUSH=0 each removed it).",
+   "purpose": "Every character with the foot lock: any state change of a held thing must start from where it is drawn now.",
+   "kees": "Remove them without making the walk stiff.",
+   "source": "122g list item (PC batch 27: 78 pops on the route, 47 at the end)",
+   "related": [
+    "animation/real-weight-starts-stops-and-planted-feet",
+    "animation/plan-each-step-onto-one-tread"
+   ],
+   "path": "animation/a-standing-step-starts-where-the-foot-is.md",
+   "words": 73
+  },
   {
    "id": "animation/a-teleport-lets-go-of-the-old-spot",
    "title": "A teleport lets the IK go of the old spot, and lands the feet on the ground",
@@ -1472,6 +1508,53 @@
    ],
    "path": "animation/look-at-what-you-act-on.md",
    "words": 286
+  },
+  {
+   "id": "animation/plan-each-step-onto-one-tread",
+   "title": "Stairs: plan each step as the foot lifts, so the whole sole lands on one tread",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122g"
+   ],
+   "tags": [
+    "stairs",
+    "steps",
+    "footstep",
+    "prediction",
+    "foot",
+    "float",
+    "ik"
+   ],
+   "what": "On the stairs the feet floated over the steps and landed across a step's edge (heel on one tread, toes over the next riser).",
+   "why": "A foot that hangs in the air or over an edge is the first thing anyone sees on stairs; feet planted flat on the treads make the climb look heavy and real.",
+   "how": "Two fixes in FootPlacer. (1) The float: the feet's height offsets are eased in model space, and the body rises a step while a foot swings, so the landing foot stayed 3-5 cm over the tread and the foot lock held it there. Each frame the body's own rise (CharacterIk -> setBodyRise) is taken off the offsets. (2) The plan (after Johansen 2009, ch. 5): when a foot lifts, predict its landing (the clip's landing spot plus body speed times the swing time left), sample the ground every 2 cm along the walk round it, and take the smallest shift (planFoothold 0.2 m) where heel to toe lies on one tread, preferring a tread the other foot is not on. Look again at 40 % of the swing but keep that tread (re-planning freely flip-flopped between -0.2 and +0.14 m because the body rises mid-swing: heights are judged from the other foot's floor, not the model origin). Ease the shift in over planReach (65 %) of the swing; the swing aims at the planned tread's height. Unlike the 122c foothold fit (removed), this plans once per step from a prediction, so it does not chase edges or see slopes as stairs.",
+   "purpose": "Any character walking up or down stairs, kerbs or terraced ground: the step plan is on by default (planFoothold 0 turns it off).",
+   "kees": "it still struggles a lot with stairs ... the feet are not planted under stairs, they're actually floating under stairs",
+   "source": "Kees 2026-11-15 13:28 UTC, on walk_demo after 122e. Papers he sent: R. S. Johansen, Automated Semi-Procedural Animation for Character Locomotion (Aarhus 2009) and the MPL-2.0 Locomotion System (github.com/runevision/LocomotionSystem; learnt from, reimplemented, nothing copied); Kovar, Schreiner, Gleicher, Footskate Cleanup for Motion Capture Editing (SCA 2002: the foot lock idea, already in CharacterIk); Rosen, An Indie Approach to Procedural Animation (GDC 2014); Abdul Karim et al., Procedural Locomotion of Multilegged Characters in Dynamic Environments (2013).",
+   "settings": [
+    {
+     "name": "FootPlacer::Settings planFoothold",
+     "default": "0.2",
+     "range": "0 to 0.3 (m; 0 = no plan)",
+     "does": "how far a planned step may be moved to land on one tread"
+    },
+    {
+     "name": "FootPlacer::Settings planMargin / planHeelBack / planReach",
+     "default": "0.035 / 0.06 / 0.65",
+     "range": "C++",
+     "does": "kept off each edge (m), heel behind the ankle (m), share of the swing the shift eases in over"
+    }
+   ],
+   "related": [
+    "animation/stairs-one-foot-over-the-other",
+    "animation/walk-tall-with-a-straight-stance-knee",
+    "animation/real-weight-starts-stops-and-planted-feet"
+   ],
+   "path": "animation/plan-each-step-onto-one-tread.md",
+   "words": 138
   },
   {
    "id": "animation/porting-a-locomotion-system",
@@ -2564,6 +2647,36 @@
    ],
    "path": "controls/touch-buttons-from-prompts.md",
    "words": 66
+  },
+  {
+   "id": "destruction/a-thrown-stone-is-a-rigid-sphere",
+   "title": "A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122g"
+   ],
+   "tags": [
+    "throw",
+    "rock",
+    "physics",
+    "breakable",
+    "femfx",
+    "reset"
+   ],
+   "what": "In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying.",
+   "why": "An action must do what it says: a throw shows a stone leaving the hand and landing, and a reset puts everything back.",
+   "how": "The old throw used breakable.ball, which only exists in a FEMFX build: without FEMFX it hit a Lua error and nothing was made. The stone is now a physics.sphere (7.5 cm, density 2400, bounce 0.25) with a Synty rock drawn on it. player.strike('OverhandThrow') plays the UAL2 overhand throw on the arms' layer; the stone follows player.hand('right') until the hand moves forward faster than 3.5 m/s after the draw-back (or 1.1 s), then leaves with 13 m/s toward the aim. The demo keeps the last 12 and Reset removes them with the vases rebuilt, the lantern put back and the brazier put out.",
+   "purpose": "Any thrown thing in any demo or game: a rigid body (physics.sphere / box) works in every build; breakable.ball is for FEMFX builds only.",
+   "kees": "there is an option to throw a rock, but it does some weird animation. I don't see an actual physical rock being thrown ... when I click to throw a rock and I reset it, the throw rock is not reset as well",
+   "source": "Kees 2026-11-15 13:28 UTC, on walk_demo",
+   "related": [
+    "animation/look-at-what-you-act-on"
+   ],
+   "path": "destruction/a-thrown-stone-is-a-rigid-sphere.md",
+   "words": 75
   },
   {
    "id": "destruction/bonds-on-a-rigid-engine",

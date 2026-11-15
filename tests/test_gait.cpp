@@ -117,11 +117,12 @@ struct Gait {
 // stride covers the ground, foot lock by the ball with weight transfer)
 // for 6 s at 1.6 m/s along +Z over `ground`, the body drawn where a capsule
 // would be (on stairs it follows each step up over a few frames).
-Gait walkOver(Ground ground, bool tall) {
+Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
     kke::AnimationSet set(ual());
     kke::AnimPlayer player(set);
-    const float walkAt = 1.6f, strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
-    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", 3.6f } });
+    const float walkAt = std::getenv("KKE_GAIT_SPEED") && ground == Ground::Stairs ? float(std::atof(std::getenv("KKE_GAIT_SPEED"))) : 1.6f;
+    const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
     kke::AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
@@ -136,6 +137,8 @@ Gait walkOver(Ground ground, bool tall) {
         ik.settings().feet.toeBackOff = 0.0f;
     }
     if (!tall) { ik.settings().feet.heelOnTread = 0.0f; ik.settings().feet.pelvisRiseAccel = 0.0f;}
+    if (plan >= 0.0f) ik.settings().feet.planFoothold = plan;
+    if (const char* p = std::getenv("KKE_GAIT_PLAN")) ik.settings().feet.planFoothold = float(std::atof(p));
     float idleY = 0.0f;
     {
         const std::vector<glm::vec3> t = set.boneTrack(ual(), bone("pelvis"), player.findClip("Idle_Loop"), 31);
@@ -170,14 +173,14 @@ Gait walkOver(Ground ground, bool tall) {
         drawnY = std::clamp(drawnY, capsuleY - 0.3f, capsuleY + 0.3f);
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
         move->setParameter(speed);
-        move->speed = strideWalk > 0.3f ? std::clamp(1.0f + (walkAt / strideWalk - 1.0f) * std::min(1.0f, speed / walkAt), 0.5f, 2.0f) : 1.0f;
+        move->speed = strideWalk > 0.3f ? std::clamp(1.0f + (1.6f / strideWalk - 1.0f) * std::min(1.0f, speed / 1.6f), 0.5f, 2.0f) : 1.0f;
         player.update(dt);
         kke::Pose p = player.pose();
         const kke::Pose clip = p;
         ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, speed), dt);
         twitch.feed(ual(), clip, p, dt, toWorld);
         const bool planted[2] = { ik.clipPlanted(kke::CharacterIk::Left), ik.clipPlanted(kke::CharacterIk::Right) };
-        meter.feed(ual(), p, toWorld, planted, glm::vec3(0, 0, 1), f > 60 && speed > 1.5f, meterGround);
+        meter.feed(ual(), p, toWorld, planted, glm::vec3(0, 0, 1), f > 60 && speed > walkAt * 0.9f, meterGround);
         if (ground == Ground::Stairs && tall && std::getenv("KKE_GAIT_DUMP") && f > 60) {
             const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
             const int th[2] = { bone("thigh_l"), bone("thigh_r") };
@@ -262,4 +265,20 @@ TEST(Gait, TheWalkStandsTallOnAStraightStanceKneeWithTheSolesOnTheGround) {
         // ... without twitching much more than the clip (stairs: each step up is a fast foot move either way).
         EXPECT_LT(after.twitchOver, before.twitchOver + (ground == Ground::Stairs ? 20u : 10u)) << name;
     }
+}
+
+// Task 122g (Kees: "the feet are not planted ... they're actually floating under stairs"): with
+// the footstep planning (FootPlacer::Settings::planFoothold) every foot comes down with all of
+// it on one tread, none across an edge, without twitching more; and with the body's rise taken
+// out of the feet's smoothing (FootPlacer::setBodyRise) the soles sit on the treads.
+TEST(Gait, FootstepsPlannedOntoOneTreadEachAndTheSolesOnIt) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const Gait off = walkOver(Ground::Stairs, true, 0.0f), on = walkOver(Ground::Stairs, true, 0.2f);
+    print("planning off", off);
+    print("planning on ", on);
+    EXPECT_GT(off.straddle, 0);
+    EXPECT_EQ(on.straddle, 0);
+    EXPECT_LT(on.r.soleGapMm, 10.0);
+    EXPECT_LT(off.r.soleGapMm, 6.0); // 8.5 mm before the rise fix
+    EXPECT_LE(on.twitchOver, off.twitchOver);
 }

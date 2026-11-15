@@ -461,7 +461,138 @@ FootPlacer::FootPlacer(const ModelData& model, const TwoBoneChain& left, const T
         const float floor = std::min(0.0f, std::min(ankle, ball));
         m_ankleRest[i] = ankle - floor;
         m_ballRest[i] = ball - floor;
+        if (m_ball[i] >= 0) {
+            glm::vec3 along = positionOf(rest[static_cast<size_t>(m_ball[i])]) - positionOf(rest[static_cast<size_t>(foot)]);
+            along.y = 0.0f;
+            m_footFront[i] = glm::length(along) * (1.0f + m_s.tipLength);
+        }
     }
+    m_forward = modelForward(model);
+    m_forward.y = 0.0f;
+    m_forward = glm::length(m_forward) > 1e-4f ? glm::normalize(m_forward) : glm::vec3(0.0f, 0.0f, 1.0f);
+}
+
+// Task 122g: where along `forward` (m, + = further) the foot about to land at
+// `landing` should come down so all of it, heel to toe, stands on one tread.
+// 0 off stairs, or when no spot within planFoothold is clear.
+float FootPlacer::planShift(int foot, const glm::vec3& landing, const glm::vec3& forward, const SurfaceQuery& ground, float otherFloor,
+                            bool otherDown, bool* stairs, const float* keepTread, float* tread) const {
+    constexpr int kHalf = 32;          // samples each way
+    constexpr float kStep = 0.02f;     // m between them
+    constexpr float kRiser = 0.04f;    // a jump this high between two samples is a step's edge
+    constexpr float kSame = 0.015f;    // within this, one tread
+    float h[2 * kHalf + 1];
+    bool ok[2 * kHalf + 1];
+    const float base = otherDown ? otherFloor : 0.0f;
+    const float top = base + m_s.maxRaise + 0.25f;
+    bool riser = false;
+    for (int k = -kHalf; k <= kHalf; ++k) {
+        const glm::vec3 q = landing + forward * (float(k) * kStep);
+        glm::vec3 hit, n;
+        const size_t j = static_cast<size_t>(k + kHalf);
+        // Within a step's reach of the standing foot's floor (the body's own height moves through
+        // the swing: what is out of reach now from the body's origin is not from the other foot).
+        ok[j] = ground(glm::vec3(q.x, top, q.z), hit, n) && n.y > 0.7f && hit.y < base + m_s.maxRaise + 0.05f && hit.y > base - m_s.maxDrop - 0.05f;
+        h[j] = ok[j] ? hit.y : 0.0f;
+        if (j > 0 && ok[j] && ok[j - 1] && std::abs(h[j] - h[j - 1]) > kRiser) riser = true;
+    }
+    if (stairs) *stairs = riser;
+    if (!riser) return 0.0f; // flat ground or a slope: the clip's step is fine
+    const int back = static_cast<int>(std::ceil((m_s.planHeelBack + m_s.planMargin) / kStep));
+    const int front = static_cast<int>(std::ceil((m_footFront[foot & 1] + m_s.planMargin) / kStep));
+    const int reach = std::min(kHalf - std::max(back, front), static_cast<int>(m_s.planFoothold / kStep));
+    float best = 1e9f, bestShift = 0.0f;
+    for (int c = -reach; c <= reach; ++c) {
+        const size_t jc = static_cast<size_t>(c + kHalf);
+        if (!ok[jc]) continue;
+        bool clear = true;
+        for (int k = c - back; k <= c + front && clear; ++k) {
+            const size_t j = static_cast<size_t>(k + kHalf);
+            clear = ok[j] && std::abs(h[j] - h[jc]) < kSame;
+        }
+        if (!clear) continue;
+        float cost = std::abs(float(c) * kStep);
+        // One foot to a tread: the one the other foot stands on costs more.
+        if (otherDown && std::abs(h[jc] - otherFloor) < 0.03f && std::abs(h[jc] - h[static_cast<size_t>(kHalf)]) < 0.3f) cost += 0.12f;
+        // The second look keeps the first one's tread (told apart by its height over the other
+        // foot's floor, which the body's rising does not change), unless it is no longer clear.
+        if (keepTread && otherDown && std::abs((h[jc] - otherFloor) - *keepTread) > 0.03f) cost += 0.15f;
+        if (cost < best) {
+            best = cost;
+            bestShift = float(c) * kStep;
+            if (tread) *tread = h[jc] - base;
+        }
+    }
+    return bestShift;
+}
+
+// Task 122g: the swing's footstep. Learns, from each landing, where the clip
+// puts the ankle down and how long a swing lasts; as the foot lifts (and
+// again at 40 % of the swing) predicts this landing (that spot, carried on
+// by the body's motion for the rest of the swing) and plans the move there;
+// grows the move over the swing. Returns this frame's move (model space).
+glm::vec3 FootPlacer::planFootstep(int i, const glm::vec3& clipAnkle, float soleAbove, const SurfaceQuery& ground, float dt) {
+    const bool inAir = soleAbove > 0.02f;
+    if (inAir && !m_air[i]) { // lifting off: a new swing
+        m_airTime[i] = 0.0f;
+        m_plans[i] = 0;
+        m_planStairs[i] = false;
+        m_plan[i] = glm::vec3(0.0f);
+        m_planApplied[i] = glm::vec3(0.0f);
+    } else if (!inAir && m_air[i]) { // landing: what this swing was
+        if (m_airTime[i] > 0.08f && m_airTime[i] < 1.2f)
+            m_swingTime[i] = m_swingTime[i] > 0.0f ? 0.5f * (m_swingTime[i] + m_airTime[i]) : m_airTime[i];
+        m_landAt[i] = clipAnkle;
+        m_haveLand[i] = true;
+        if (glm::length(m_planApplied[i]) > 0.005f) ++m_plannedLandings;
+    }
+    m_air[i] = inAir;
+    if (!inAir) {
+        m_planFloorOk[i] = false;
+        return m_planApplied[i]; // standing where it was put down (the lock holds it there)
+    }
+    m_airTime[i] += dt;
+    glm::vec3 v(m_bodyVelocity.x, 0.0f, m_bodyVelocity.z);
+    const float speed = glm::length(v);
+    const float swing = m_swingTime[i];
+    if (m_haveLand[i] && swing > 0.1f && speed > 0.3f && m_plans[i] < 2 && (m_plans[i] == 0 || m_airTime[i] > 0.4f * swing)) {
+        ++m_plans[i];
+        const glm::vec3 forward = v / speed;
+        glm::vec3 landing = m_landAt[i] + v * std::max(0.0f, swing - m_airTime[i]);
+        landing.y = clipAnkle.y;
+        // The other foot's floor: where it stands now (it is down while this one swings).
+        float otherFloor = 0.0f;
+        bool otherDown = !m_air[1 - i]; // last frame's: this frame's is not known yet for the right foot
+        if (otherDown) {
+            glm::vec3 hit, n;
+            const glm::vec3 other = m_lastFoot[1 - i];
+            otherDown = ground(glm::vec3(other.x, m_s.maxRaise + 0.25f, other.z), hit, n);
+            otherFloor = hit.y;
+        }
+        bool stairs = false;
+        float tread = 0.0f;
+        const float keep = m_planTread[i];
+        m_plan[i] = forward * planShift(i, landing, forward, ground, otherFloor, otherDown, &stairs, m_plans[i] > 1 && m_planStairs[i] ? &keep : nullptr, &tread);
+        m_planStairs[i] = stairs;
+        m_planTread[i] = tread;
+    }
+    // On stairs, the tread it will land on, looked up again each frame (the body rises and moves
+    // on under it): the swing goes to that height, not to a step seen further on (apply).
+    m_planFloorOk[i] = false;
+    if (m_planStairs[i] && m_haveLand[i] && swing > 0.1f) {
+        glm::vec3 landing = m_landAt[i] + v * std::max(0.0f, swing - m_airTime[i]) + m_plan[i];
+        glm::vec3 hit, n;
+        if (ground(glm::vec3(landing.x, m_s.maxRaise + 0.25f, landing.z), hit, n) && hit.y < m_s.maxRaise + 0.05f) {
+            m_planFloor[i] = hit.y;
+            m_planFloorOk[i] = true;
+        }
+    }
+    const float reach = std::max(0.05f, m_s.planReach * (swing > 0.1f ? swing : 0.35f));
+    const float t = glm::clamp(m_airTime[i] / reach, 0.0f, 1.0f);
+    const glm::vec3 want = m_plan[i] * (t * t * (3.0f - 2.0f * t));
+    // A re-plan that moves the spot eases to it (never a jump in one frame).
+    m_planApplied[i] += (want - m_planApplied[i]) * (dt > 0.0f ? 1.0f - std::exp(-25.0f * dt) : 1.0f);
+    return m_planApplied[i];
 }
 
 void FootPlacer::apply(const ModelData& model, Pose& pose, const GroundQuery& ground, float dt, float weight) {
@@ -476,13 +607,21 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const GroundQuery& gr
 
 void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& ground, float dt, float weight) {
     if (!valid()) return;
+    // The ground stays where it is in the world while the body rises or sinks over it (setBodyRise).
+    if (std::abs(m_bodyRise) > 1e-6f && std::abs(m_bodyRise) < 0.5f) {
+        for (int i = 0; i < 2; ++i) {
+            m_footOffset[i] -= m_bodyRise;
+            if (m_aheadFloor[i] > -1e8f) m_aheadFloor[i] -= m_bodyRise;
+        }
+    }
+    m_bodyRise = 0.0f;
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const float maxTilt = glm::radians(m_s.maxTilt);
     glm::vec3 wantNormal[2] = { up, up };
     weight = glm::clamp(weight, 0.0f, 1.0f);
     const std::vector<glm::mat4> world = poseToModel(model, pose);
     const TwoBoneChain* legs[2] = { &m_left, &m_right };
-    glm::vec3 feet[2];
+    glm::vec3 feet[2], clipFeet[2];
     float want[2] = { 0.0f, 0.0f };
     float floorOf[2] = { 0.0f, 0.0f };   // the highest ground under the foot, unclamped
     float snap[2] = { 0.0f, 0.0f };      // how far down a nearly planted sole goes to lie flush (Settings::soleSnap)
@@ -491,9 +630,16 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     bool found[2] = { false, false };
     for (int i = 0; i < 2; ++i) {
         feet[i] = positionOf(world[static_cast<size_t>(legs[i]->end)]);
-        const glm::vec3 ball = m_ball[i] >= 0 ? positionOf(world[static_cast<size_t>(m_ball[i])]) : feet[i];
+        glm::vec3 ball = m_ball[i] >= 0 ? positionOf(world[static_cast<size_t>(m_ball[i])]) : feet[i];
         soleAbove[i] = std::max(0.0f, std::min(feet[i].y - m_ankleRest[i], ball.y - m_ballRest[i]));
+        clipFeet[i] = feet[i];
         if (weight <= 0.0f || !ground) continue;
+        // Task 122g: the footstep planned as the foot lifted; the foot is probed, and put down, there.
+        if (m_s.planFoothold > 0.0f) {
+            const glm::vec3 shift = planFootstep(i, clipFeet[i], soleAbove[i], ground, dt);
+            feet[i] += shift;
+            ball += shift;
+        }
         // Heel, ball and tip: the highest ground under any of them is the
         // foot's (stepping onto a box with the toes, it rises before they
         // would go in). The normal is the one under the ankle, else the
@@ -502,7 +648,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // A foot in the air also probes where its toe tip is going.
         glm::vec3 ahead(0.0f);
         if (m_haveLastFoot && dt > 0.0f && soleAbove[i] > 0.02f) {
-            ahead = (feet[i] - m_lastFoot[i]) * (m_s.lookAhead / dt);
+            ahead = (clipFeet[i] - m_lastFoot[i]) * (m_s.lookAhead / dt);
             ahead.y = 0.0f;
         }
         const glm::vec3 points[4] = { feet[i] - along * m_s.heelLength, ball, ball + along * m_s.tipLength, ball + along * m_s.tipLength + ahead };
@@ -616,7 +762,10 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // by now. Kept to the end of the swing, a step seen 0.3 s ahead (the
         // next tread, or the one after) put the foot down on air over the
         // one it landed on, 20 cm up (Kees: "walks like a kid" on the stairs).
-        if (m_haveLastFoot && dt > 0.0f && m_s.lookAheadUntilDown && (feet[i].y - m_lastFoot[i].y) / dt < -0.05f) m_aheadFloor[i] = -1e9f;
+        if (m_haveLastFoot && dt > 0.0f && m_s.lookAheadUntilDown && (clipFeet[i].y - m_lastFoot[i].y) / dt < -0.05f) m_aheadFloor[i] = -1e9f;
+        // Task 122g: on stairs the planned landing's tread is where the swing goes (a step seen 0.3 s
+        // ahead lifted the foot to the tread after it, and it came down late, landing 5-10 cm over the step).
+        if (m_planFloorOk[i] && soleAbove[i] > 0.02f) m_aheadFloor[i] = m_planFloor[i];
         if (soleAbove[i] <= 0.02f) m_aheadFloor[i] = -1e9f; // planted: the swing is over
         else if (found[i] && m_aheadFloor[i] > floorOf[i]) floorOf[i] = m_aheadFloor[i];
         if (!found[i]) continue;
@@ -658,7 +807,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
             const float least = std::min(want[i], floorOf[i] - soleAbove[i]) * weight;
             m_footOffset[i] = std::max(m_footOffset[i], inAir ? std::min(least, before + maxUp) : least);
         }
-        m_lastFoot[i] = feet[i];
+        m_lastFoot[i] = clipFeet[i];
         m_footNormal[i] = glm::normalize(m_footNormal[i] + (wantNormal[i] - m_footNormal[i]) * k);
     }
     m_haveLastFoot = true;

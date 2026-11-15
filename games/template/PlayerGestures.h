@@ -120,6 +120,10 @@ public:
     bool pickUp(const glm::vec3& point, const Grab& grab, OnGrab onGrab);
     // After the pose is final (IK, limits): where hand `hand` is drawn (world).
     void reportHand(int hand, const glm::vec3& drawn) { m_drawnHand[hand & 1] = drawn; m_haveDrawnHand[hand & 1] = true; }
+    // Where hand `hand` (0 left, 1 right) was drawn last frame (world), nullopt before the first frame.
+    std::optional<glm::vec3> drawnHand(int hand) const {
+        return m_haveDrawnHand[hand & 1] ? std::optional<glm::vec3>(m_drawnHand[hand & 1]) : std::nullopt;
+    }
     // How far the right hand was from its grip when it took the thing (m), -1 before any.
     float grabGap() const { return m_grabGap; }
     // The head looks at `point` (world) until look(nullopt).

@@ -118,6 +118,8 @@ player.gestures{squeeze = true, balance = true, slope = true, wallTouch = true} 
 player.jump()   player.crouch(true)   player.gesture().posture   -- jump as the button does; crouch (under a low roof it crouches, or crawls on hands and knees, by itself: posture 0 stand, 1 crouch, 2 crawl)
 player.look(pos)   player.look(nil)   player.gesture().gazeOff   -- the eyes turn to what an action is for (picking up, reaching do it by themselves); gazeOff = degrees the view is off it
 player.skin(models.load("SK_Character_Female_Druid"))   -- that character instead of the mannequin, copying its pose
+player.strike("OverhandThrow", {rate = 1.15})   player.hand("right")   -- a throw on the arms; where that hand is now (nil before the body is drawn): a stone rides in it until you let go
+player.looking()   -- seconds since the camera was last turned by hand (mouse or right stick): give the camera back to the player when it is small
 player.superpower(0.5)   -- for half a second the body may move faster than a person can (a dash, a blink); otherwise human speed limits hold
 controls.prompts{{"interact", "light it"}}   controls.note("2 of 6")   controls.pressed("interact")   -- the demo controls bar
 

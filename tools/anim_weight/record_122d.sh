@@ -21,6 +21,8 @@
 # about a thousand. The shot list goes in a file (KKE_SHOTS=@file): 3800 paths
 # are more than one variable may hold ("Argument list too long", task 122e).
 # TAG (default 122d) is the files' prefix: TAG=122e for a later round in its own folder.
+# Task 122g adds two parts (not in the default PARTS): steps (KKE_STEP_PLAN off and on
+# at the stairs, side by side) and throw (a stone at the vases, Reset at 6 s).
 # Needs ffmpeg.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
@@ -103,6 +105,13 @@ for part in ${PARTS:-route crawl cave end gaze stairs}; do
         record stairs-before stairs 900 2 KKE_FEET_FLUSH=0
         record stairs-after stairs 900 2 KKE_FEET_FLUSH=1
         sidebyside stairs-before stairs-after "before (no flush feet)" "after (122c + 122d)" stairs-side-by-side ;;
+    steps) # Task 122g, Kees: "the feet are not planted under stairs, they're actually floating"
+        record steps-before stairs 900 2 KKE_STEP_PLAN=0  # the 122e feet (no step plan)
+        record steps-after stairs 900 2 KKE_STEP_PLAN=1   # each step planned onto one tread
+        sidebyside steps-before steps-after "before (122e)" "after (122g step plan)" steps-side-by-side ;;
+    throw) # Task 122g: a real stone at the vases, then Reset at 6 s puts everything back
+        record throw bell 600 2 KKE_OPTION_RESETAT=6
+        grep -E "walk: (tour throw|reset)" "$out/${tag}-throw.log" || true ;;
     esac
 done
 echo "videos in $out"
