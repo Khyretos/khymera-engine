@@ -131,6 +131,10 @@ public:
     Topology topology(int outW, int outH, bool wrap = false) const;
     // The output colours (undecided cells give `undecided`).
     std::vector<uint32_t> decode(const Solver& solver, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const;
+    // The same from a tile per cell (Solver::result(), Outcome::tiles).
+    std::vector<uint32_t> decode(const std::vector<int>& tiles, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const;
+    // The solver cell that output colour (x, y) comes from, and where in its pattern.
+    bool cellFor(int outW, int outH, bool wrap, int x, int y, int& cell, int& ox, int& oy) const;
     // Makes output colour (x, y) be `colour` (a door at the edge, the
     // ground row). False if the sample has no pattern that allows it.
     bool fixColour(Solver& solver, int outW, int outH, bool wrap, int x, int y, uint32_t colour) const;
@@ -138,7 +142,6 @@ public:
     uint32_t colourAt(int pattern, int x, int y) const;
 
 private:
-    bool cellFor(int outW, int outH, bool wrap, int x, int y, int& cell, int& ox, int& oy) const;
     int m_n = 3;
     std::vector<uint32_t> m_colours;
     std::vector<std::vector<uint16_t>> m_patterns; // colour indices, n * n, row by row

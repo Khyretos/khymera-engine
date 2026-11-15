@@ -298,13 +298,17 @@ uint32_t OverlapModel::colourAt(int pattern, int x, int y) const {
 }
 
 std::vector<uint32_t> OverlapModel::decode(const Solver& solver, int outW, int outH, bool wrap, uint32_t undecided) const {
+    return decode(solver.result(), outW, outH, wrap, undecided);
+}
+
+std::vector<uint32_t> OverlapModel::decode(const std::vector<int>& tiles, int outW, int outH, bool wrap, uint32_t undecided) const {
     std::vector<uint32_t> out(static_cast<size_t>(std::max(0, outW)) * static_cast<size_t>(std::max(0, outH)), undecided);
     for (int y = 0; y < outH; ++y)
         for (int x = 0; x < outW; ++x) {
             int cell = 0, ox = 0, oy = 0;
-            if (!cellFor(outW, outH, wrap, x, y, cell, ox, oy)) continue;
-            const int p = solver.decided(cell);
-            if (p >= 0) out[static_cast<size_t>(x + y * outW)] = colourAt(p, ox, oy);
+            if (!cellFor(outW, outH, wrap, x, y, cell, ox, oy) || static_cast<size_t>(cell) >= tiles.size()) continue;
+            const int p = tiles[static_cast<size_t>(cell)];
+            if (p >= 0 && p < patternCount()) out[static_cast<size_t>(x + y * outW)] = colourAt(p, ox, oy);
         }
     return out;
 }

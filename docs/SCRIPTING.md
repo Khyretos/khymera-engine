@@ -428,6 +428,23 @@ A table exists only when its module is in the game (no RigidBodyModule,
 no `physics`); `store` is always there. Script bodies are drawn by ScriptModule as one batched
 mesh with shadows.
 
+## Building worlds from pieces
+
+`wfc.solve{...}` fills a grid with pieces that fit their neighbours (Wave
+Function Collapse, docs/WFC.md): corridors and rooms, roads and buildings,
+clutter in a room. `wfc.start{...}` does it on a worker thread and calls
+back on a later frame, so a big one never holds up a frame. The same seed
+always gives the same grid.
+
+```lua
+local r = wfc.solve{ size = {20, 12}, seed = 7, border = "rock", tiles = {
+  { name = "rock", glyph = "#", weight = 6, sides = "w" },
+  { name = "hall", glyph = "-", weight = 2, symmetry = "I", sides = {"f", "w", "f", "w"} },
+  { name = "bend", glyph = "+", symmetry = "L", sides = {"f", "f", "w", "w"} },
+} }
+for _, row in ipairs(r.map) do print(row) end
+```
+
 ## Finding the way
 
 `nav.build()` makes a navmesh (docs/AI.md "Navigation") from the level's

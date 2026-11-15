@@ -33,6 +33,7 @@ struct AnimViewState;  // the Animation panel's (EditorAnimUi.cpp)
 struct MachineViewState; // the State Machine panel's (EditorMachineUi.cpp)
 struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
 struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
+struct WfcViewState;     // its Wave Function Collapse view's (EditorWfcUi.cpp)
 struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct Mood;
@@ -202,6 +203,9 @@ public:
     bool showWeather(const std::string& type = std::string(), float seconds = 0.0f);
     // KKE_EDITOR_WEATHER: "storm", "rain:20" (over 20 seconds) or "1": shows it a few frames from now.
     void watchForWeather(const std::string& spec);
+    // The Wave Function Collapse view (task 162, docs/WFC.md "In the editor"): the problems the
+    // game's scripts solved, run again step by step, their pieces editable.
+    bool showWfc();
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -275,6 +279,8 @@ private:
     LookViewState& lookView() const;
     void lookMoodView();
     void weatherPanel();
+    void wfcPanel(); // EditorWfcUi.cpp
+    WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
     WeatherViewState& weatherView() const;
@@ -411,6 +417,8 @@ private:
     mutable std::shared_ptr<ClipViewState> m_clipView;
     mutable std::shared_ptr<LookViewState> m_lookView;
     mutable std::shared_ptr<WeatherViewState> m_weatherView;
+    mutable std::shared_ptr<WfcViewState> m_wfcView;
+    bool m_showWfc = false, m_wfcSeen = false;
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)

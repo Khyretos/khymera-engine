@@ -1,0 +1,613 @@
+-- wfc_world.lua: the world builder (demos/wfc_demo/README.md, task 162).
+--
+-- Wave Function Collapse (wfc.*, docs/WFC.md) builds two places from Synty kit pieces:
+--   dungeon  POLYGON_Dungeon: corridors, bends, forks, dead ends and rooms on a grid of 3 x 3
+--            blocks; every room and corridor is reachable (a path constraint through the exits),
+--            the entrance is fixed at the bottom; torches, a brazier, pillars, crates, a chest
+--            and bones are put where the layout has room for them.
+--   town     POLYGON_City: roads, crossings, offices, parks and squares; the roads form one
+--            network, there are 1 to 3 parks.
+-- The solver runs on a worker thread (wfc.start): the frame never waits for it. The pieces then
+-- appear in the order the solver decided them, from high above, so you watch the grid collapse;
+-- then you walk through it. A new seed builds a new one; the same seed always the same one.
+--
+-- Without the packs, plain blocks stand in and the log says what is missing.
+--
+-- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
+--   SCENE=dungeon|town   which one to build first (default dungeon)
+--   SEED=<n>             the first seed (default 162)
+--   WATCH=0              no filling: everything at once
+--   FILL=<seconds>       how long the filling takes (default 6)
+--   SIZE=<w>x<h>         the grid in blocks (dungeon default 9x7, town 8x8)
+--   WALK=0               stay up in the overview after it filled (videos of the layout)
+--   AUTO=<seconds>       by itself: a new seed that long after each one stands, the other scene
+--                        every second time (the benchmark suite's run)
+--   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
+
+local opt = kke.option or function() return nil end
+if player then pcall(player.steer, nil) end
+local M = audio and audio.materials() or {}
+
+local scene = opt("scene") == "town" and "town" or "dungeon"
+-- The seed you looked at last is kept (store), so the demo opens on it again; SEED= wins.
+local seed = tonumber(opt("seed") or "") or store.load("wfc.seed", 162)
+local WATCH = opt("watch") ~= "0"
+local FILL = tonumber(opt("fill") or "") or 6
+local WALK = opt("walk") ~= "0"
+local BENCH = tonumber(opt("bench") or "") or 0
+local AUTO = tonumber(opt("auto") or "") or 0
+local doneAt, autoCount = 0, 0
+
+-- ------------------------------------------------------------------ pieces
+local missing = {}
+local function load(pack, name)
+  local id = models.load(pack .. "/" .. name)
+  if not id then missing[#missing + 1] = pack .. "/" .. name end
+  return id
+end
+local function size(id)
+  local lo, hi = models.bounds(id)
+  return hi - lo, lo, hi
+end
+
+local DUNGEON = "POLYGON_Dungeon"
+local P = {
+  tile = load(DUNGEON, "SM_Env_Tiles_01"),
+  wall = load(DUNGEON, "SM_Env_Wall_01_DoubleSided") or load(DUNGEON, "SM_Env_Wall_01"),
+  ceiling = load(DUNGEON, "SM_Env_Ceiling_Stone_Flat_01"),
+  pillar = load(DUNGEON, "SM_Env_Pillar_Square_01"),
+  sconce = load(DUNGEON, "SM_Prop_Torch_Ornate_01"),
+  brazier = load(DUNGEON, "SM_Prop_Brazier_01"),
+  chest = load(DUNGEON, "SM_Prop_Chest_01"),
+  bones = load(DUNGEON, "SM_Env_BonePile_01"),
+  gem = load(DUNGEON, "SM_Env_Gem_Large_01"),
+  stalagmite = load(DUNGEON, "SM_Env_Stalagmite_01"),
+}
+local CITY = "POLYGON_City"
+local T = {
+  road = load(CITY, "SM_Env_Road_01"),
+  crossing = load(CITY, "SM_Env_Road_Crossing_01"),
+  pavement = load(CITY, "SM_Env_Sidewalk_01"),
+  offices = { load(CITY, "SM_Bld_OfficeSquare_01"), load(CITY, "SM_Bld_OfficeOld_Large_01") },
+  tree = load(CITY, "SM_Env_Tree_01"),
+  bench = load(CITY, "SM_Prop_ParkBench_01"),
+  lamp = load(CITY, "SM_Prop_LightPole_Base_01"),
+  hydrant = load(CITY, "SM_Prop_Hydrant_01"),
+  bin = load(CITY, "SM_Prop_Trashbin_01"),
+  busstop = load(CITY, "SM_Prop_BusStop_01"),
+}
+
+-- Places a model so its box's middle is at x, z and its bottom at y (whatever its pivot), turned by
+-- yaw degrees and scaled per axis (the same as the dungeon demo's).
+local function put(id, x, y, z, yaw, scale)
+  if not id then return nil end
+  scale = scale or Vec(1, 1, 1)
+  local lo, hi = models.bounds(id)
+  local cx, cz = (lo.x + hi.x) * 0.5 * scale.x, (lo.z + hi.z) * 0.5 * scale.z
+  local r = math.rad(yaw or 0)
+  local ox, oz = cx * math.cos(r) + cz * math.sin(r), -cx * math.sin(r) + cz * math.cos(r)
+  return models.spawn(id, { pos = Vec(x - ox, y - lo.y * scale.y, z - oz), yaw = yaw or 0, scale = scale })
+end
+
+-- ------------------------------------------------------------------ what is built, to take away
+local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {} }
+local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order position, fn}
+local function clear()
+  if probes then probes.clear() end
+  for _, m in ipairs(made.models) do pcall(models.remove, m) end
+  for _, b in ipairs(made.bodies) do pcall(physics.remove, b) end
+  for _, l in ipairs(made.lights) do pcall(light.remove, l) end
+  for _, s in ipairs(made.sounds) do pcall(audio.stop, s, 0.5) end
+  for _, f in ipairs(made.fx) do pcall(fx.stop, f) end
+  for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end
+  for _, d in ipairs(made.decals) do pcall(decal.remove, d) end
+  made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {} }
+  queue, queued, shown = {}, 0, 0
+end
+local function keep(list, h) if h then list[#list + 1] = h end return h end
+local function model(id, x, y, z, yaw, scale) return keep(made.models, put(id, x, y, z, yaw, scale)) end
+local function body(spec) return keep(made.bodies, physics.box(spec)) end
+local function solid(pos, sz, show, color)
+  return body { pos = pos, size = sz, static = true, material = M.Stone or 0, visible = show, color = color or Vec(0.3, 0.28, 0.26) }
+end
+-- `fn` builds the piece of grid cell `cell` when the filling reaches it.
+local orderOf = {}
+local function later(cell, fn)
+  queued = queued + 1
+  queue[#queue + 1] = { at = orderOf[cell] or 0, n = queued, fn = fn }
+end
+
+-- ------------------------------------------------------------------ the dungeon's tiles
+-- Sides go round each piece: +x, +y, -x, -y (y is the grid's row, south in the world). "f" is an
+-- open corridor side, "w" a closed one; rooms are closed to corridors except through a door.
+local DUNGEON_TILES = {
+  { name = "rock", glyph = "#", weight = 3.0, sides = "w" },
+  { name = "hall", glyph = "-", weight = 2.0, symmetry = "I", sides = { "f", "w", "f", "w" } },
+  { name = "bend", glyph = "+", weight = 1.0, symmetry = "L", sides = { "f", "f", "w", "w" } },
+  { name = "fork", glyph = "T", weight = 0.6, symmetry = "T", sides = { "f", "f", "f", "w" } },
+  { name = "cross", glyph = "x", weight = 0.25, sides = "f" },
+  { name = "dead", glyph = "d", weight = 0.35, symmetry = "L", sides = { "f", "w", "w", "w" } },
+  { name = "room", glyph = "r", weight = 1.6, sides = "w" },
+  { name = "door", glyph = "D", weight = 0.5, symmetry = "L", sides = { "f", "w", "w", "w" } },
+}
+-- Which ways each piece lets you walk out (copy 0, before it is turned): the path constraint
+-- follows these, so a corridor running past a room's wall doesn't count as a way in.
+local EXITS = {
+  hall = { "+x", "-x" }, bend = { "+x", "+y" }, fork = { "+x", "+y", "-x" }, cross = { "+x", "-x", "+y", "-y" },
+  dead = { "+x" }, room = { "+x", "-x", "+y", "-y" }, door = { "+x", "-x", "+y", "-y" },
+}
+-- Each piece as 3 x 3 map cells (copy 0), rows from -y to +y: # rock, . floor.
+local BLOCKS = {
+  rock = { "###", "###", "###" }, hall = { "###", "...", "###" }, bend = { "###", "#..", "#.#" },
+  fork = { "###", "...", "#.#" }, cross = { "#.#", "...", "#.#" }, dead = { "###", "#..", "###" },
+  room = { "...", "...", "..." }, door = { "...", "...", "..." },
+}
+-- A block turned `turns` quarter turns (+x towards +y, as the solver turns its copies).
+local function turned(block, turns)
+  local out = { {}, {}, {} }
+  for y = 0, 2 do for x = 0, 2 do out[y + 1][x + 1] = block[y + 1]:sub(x + 1, x + 1) end end
+  for _ = 1, turns % 4 do
+    local nxt = { {}, {}, {} }
+    for y = -1, 1 do for x = -1, 1 do nxt[1 + 1 + x][1 + 1 - y] = out[1 + 1 + y][1 + 1 + x] end end
+    out = nxt
+  end
+  return out
+end
+
+local function dungeonSpec(w, h, s)
+  -- A ring of rock round the grid, so no corridor runs into the edge; the entrance at the bottom.
+  local W, H = w + 2, h + 2
+  local mid = math.floor(W / 2) + 1
+  return {
+    name = "dungeon", tiles = DUNGEON_TILES, size = { W, H }, seed = s, border = "rock",
+    fixed = { { x = mid, y = H - 1, tile = "dead@3" }, { x = mid, y = 2, tile = "room" } }, -- the entrance opens north; a room at the far end
+    path = { tiles = { "hall", "bend", "fork", "cross", "dead", "room", "door" }, ends = { { mid, H - 1 }, { mid, 2 } }, exits = EXITS },
+    counts = { { tiles = { "room", "door" }, min = 8 }, { tiles = { "cross" }, max = 2 } },
+  }
+end
+
+-- The solver's grid of blocks to a map of cells (3 per block), with S at the entrance, T on the
+-- wall behind it, and where the props go.
+local function dungeonMap(r)
+  local W, H = r.width, r.height
+  local grid = {}
+  for y = 1, H * 3 do grid[y] = {} for x = 1, W * 3 do grid[y][x] = "#" end end
+  local blockOf = {}
+  for by = 1, H do
+    for bx = 1, W do
+      local i = bx + (by - 1) * W
+      local piece = r.pieces[i] or "rock"
+      local b = turned(BLOCKS[piece] or BLOCKS.rock, (r.yaw[i] or 0) // 90)
+      for y = 1, 3 do for x = 1, 3 do
+        grid[(by - 1) * 3 + y][(bx - 1) * 3 + x] = b[y][x]
+        blockOf[((by - 1) * 3 + y) * 1000 + (bx - 1) * 3 + x] = i
+      end end
+    end
+  end
+  local function at(x, y) return (grid[y] and grid[y][x]) or "#" end
+  local function wallNear(x, y) return at(x + 1, y) == "#" or at(x - 1, y) == "#" or at(x, y + 1) == "#" or at(x, y - 1) == "#" end
+  -- The entrance: the middle of the bottom-most dead end the setup fixed.
+  local mid = math.floor(W / 2) + 1
+  local sx, sy = (mid - 1) * 3 + 2, (H - 2) * 3 + 2
+  grid[sy][sx] = "S"
+  grid[sy - 1][sx] = "T" -- a torch just ahead, so you start in its light
+  -- Props, spread out with a small generator of their own (the same seed, the same dungeon).
+  local s = r.seedUsed or 7
+  local function rnd() s = (s * 1103515245 + 12345) % 2147483648 return s / 2147483648 end
+  local placed = {}
+  local function free(x, y) return at(x, y) == "." and not placed[y * 1000 + x] end
+  local function mark(x, y, ch) grid[y][x] = ch placed[y * 1000 + x] = true end
+  local rooms, corridors, ends = {}, {}, {}
+  for by = 2, H - 1 do for bx = 2, W - 1 do
+    local i = bx + (by - 1) * W
+    local cx, cy = (bx - 1) * 3 + 2, (by - 1) * 3 + 2
+    local p = r.pieces[i]
+    if p == "room" or p == "door" then rooms[#rooms + 1] = { x = cx, y = cy, i = i, bx = bx, by = by }
+    elseif p == "dead" and not (cx == sx and cy == sy) then ends[#ends + 1] = { x = cx, y = cy }
+    elseif p and p ~= "rock" then corridors[#corridors + 1] = { x = cx, y = cy } end
+  end end
+  local function roomAt(bx, by) local p = r.pieces[bx + (by - 1) * W] return p == "room" or p == "door" end
+  -- The brazier in the room with the most room round it; pillars in rooms walled in by rooms.
+  local best, bestN = nil, -1
+  for _, rm in ipairs(rooms) do
+    local n = 0
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do if roomAt(rm.bx + d[1], rm.by + d[2]) then n = n + 1 end end
+    rm.n = n
+    if n > bestN then best, bestN = rm, n end
+  end
+  if best then mark(best.x, best.y, "F") end
+  local pillars = 0
+  for _, rm in ipairs(rooms) do
+    if rm ~= best and rm.n == 4 and pillars < 6 and rnd() < 0.7 then mark(rm.x, rm.y, "P") pillars = pillars + 1 end
+  end
+  -- Wall torches along the corridors and on the rooms' walls, about one in three.
+  local lamps = 0
+  for _, c in ipairs(corridors) do
+    if lamps < 10 and rnd() < 0.4 and free(c.x, c.y) and wallNear(c.x, c.y) then mark(c.x, c.y, "L") lamps = lamps + 1 end
+  end
+  for _, rm in ipairs(rooms) do
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local x, y = rm.x + d[1], rm.y + d[2]
+      if lamps < 16 and free(x, y) and wallNear(x, y) and rnd() < 0.3 then mark(x, y, "L") lamps = lamps + 1 end
+    end
+  end
+  -- The far room (fixed at the top) gets the chest; dead ends get crates and bones.
+  local far = (mid - 1) * 3 + 2
+  if free(far, 5) then mark(far, 5, "C") elseif free(far, 6) then mark(far, 6, "C") end
+  for k, e in ipairs(ends) do mark(e.x, e.y, k % 2 == 1 and "X" or "B") end
+  for _, rm in ipairs(rooms) do
+    local cx, cy = rm.x + (rnd() < 0.5 and -1 or 1), rm.y + (rnd() < 0.5 and -1 or 1)
+    if free(cx, cy) then
+      local u = rnd()
+      mark(cx, cy, u < 0.25 and "G" or (u < 0.55 and "R" or (u < 0.75 and "B" or ".")))
+    end
+  end
+  local rows = {}
+  for y = 1, H * 3 do rows[y] = table.concat(grid[y]) end
+  return rows, blockOf
+end
+
+-- ------------------------------------------------------------------ building the dungeon
+local C, WALL_H = 4.0, 4.0
+if P.tile then local s = size(P.tile) C = math.max(2.0, math.min(6.0, math.max(s.x, s.z))) end
+if P.wall then WALL_H = math.max(2.5, math.min(6.0, size(P.wall).y)) end
+local SIDES = { { dc = 0, dr = -1, yaw = 0 }, { dc = 0, dr = 1, yaw = 180 }, { dc = -1, dr = 0, yaw = 90 }, { dc = 1, dr = 0, yaw = 270 } }
+local spawnAt, overview = Vec(0, 0.1, 0), { pos = Vec(0, 60, 1), look = Vec(0, 0, 0) }
+local dungeonBox -- the dungeon's inside, for the bounce light's probes
+
+local function buildDungeon(rows, blockOf)
+  local R, Cn = #rows, #rows[1]
+  local function at(c, r) if r < 1 or r > R or c < 1 or c > Cn then return "#" end return rows[r]:sub(c, c) end
+  local function open(c, r) return at(c, r) ~= "#" end
+  local function centre(c, r) return Vec((c - (Cn + 1) / 2) * C, 0, (r - (R + 1) / 2) * C) end
+  local plain = P.tile == nil or P.wall == nil
+  local tileSink = 0
+  if P.tile then local lo = models.bounds(P.tile) tileSink = models.walkTop(P.tile) - lo.y end
+  local wallSize = P.wall and size(P.wall) or nil
+  local alongX = wallSize and wallSize.x >= wallSize.z
+  local wallLen = wallSize and math.max(wallSize.x, wallSize.z) or C
+  local wallThick = wallSize and math.min(wallSize.x, wallSize.z) or 0.3
+  solid(Vec(0, -0.25, 0), Vec(Cn * C, 0.5, R * C), plain, Vec(0.22, 0.21, 0.2))
+  for r = 1, R do
+    for c = 1, Cn do
+      local ch, p = at(c, r), centre(c, r)
+      local cell = blockOf[r * 1000 + c]
+      if ch == "#" then
+        local near = false
+        for dr = -1, 1 do for dc = -1, 1 do if open(c + dc, r + dr) then near = true end end end
+        if near then
+          later(cell, function() solid(Vec(p.x, WALL_H / 2, p.z), Vec(C, WALL_H, C), plain) end)
+        end
+      else
+        later(cell, function()
+          if P.tile then local s = size(P.tile) model(P.tile, p.x, -tileSink, p.z, 0, Vec(C / s.x, 1, C / s.z)) end
+          if P.ceiling then local s = size(P.ceiling) model(P.ceiling, p.x, WALL_H, p.z, 0, Vec(C / s.x, 1, C / s.z)) end
+          if P.wall then
+            for _, side in ipairs(SIDES) do
+              if not open(c + side.dc, r + side.dr) then
+                local x, z = p.x + side.dc * (C / 2 + wallThick / 2), p.z + side.dr * (C / 2 + wallThick / 2)
+                local yaw = side.yaw + (alongX and 0 or 90)
+                local k = C / wallLen
+                model(P.wall, x, 0, z, yaw, alongX and Vec(k, WALL_H / wallSize.y, 1) or Vec(1, WALL_H / wallSize.y, k))
+              end
+            end
+          end
+          -- What stands here.
+          if ch == "S" then spawnAt = p + Vec(0, 0.1, 0) end
+          local function wallSide()
+            -- The entrance torch goes on a side wall (lighting the way in), the others on any wall.
+            if ch == "T" then for k = 3, 4 do local side = SIDES[k] if not open(c + side.dc, r + side.dr) then return side end end end
+            for _, side in ipairs(SIDES) do if not open(c + side.dc, r + side.dr) then return side end end
+            return SIDES[1]
+          end
+          if ch == "L" or ch == "T" then
+            local side = wallSide()
+            local wx, wz = p.x + side.dc * (C / 2 - 0.12), p.z + side.dr * (C / 2 - 0.12)
+            model(P.sconce, wx, 2.0, wz, side.yaw)
+            local flame = Vec(wx - side.dc * 0.1, 2.0 + (P.sconce and size(P.sconce).y or 0.4) + 0.1, wz - side.dr * 0.1)
+            keep(made.lights, light.point({ pos = flame, color = Vec(1.0, 0.58, 0.26), intensity = ch == "T" and 12 or 8, range = 10, inverseSquare = true, shadows = ch == "T" }))
+            -- Soot on the wall above the flame.
+            keep(made.decals, decal.place("scorch", Vec(side.dc ~= 0 and wx or flame.x, flame.y + 0.45, side.dr ~= 0 and wz or flame.z),
+              { normal = Vec(-side.dc, 0, -side.dr), size = 1.1, opacity = 0.7 }))
+            keep(made.fx, fx.start("torch", flame))
+            if #made.sounds < 6 then keep(made.sounds, audio.event("fire.torch", { pos = flame, loop = true, volume = 0.35, near = 1, range = 10 })) end
+          elseif ch == "F" then
+            if P.brazier then model(P.brazier, p.x, 0, p.z, 0) end
+            local top = P.brazier and size(P.brazier).y or 0.8
+            if not P.brazier then solid(Vec(p.x, 0.4, p.z), Vec(0.8, 0.8, 0.8), true, Vec(0.15, 0.13, 0.12)) end
+            keep(made.lights, light.point({ pos = Vec(p.x, top + 0.6, p.z), color = Vec(1.0, 0.5, 0.2), intensity = 16, range = 14, inverseSquare = true, shadows = true }))
+            keep(made.fx, fx.start("campfire", Vec(p.x, top + 0.1, p.z)))
+            keep(made.sounds, audio.event("fire.torch", { pos = Vec(p.x, top, p.z), loop = true, volume = 0.7, near = 1, range = 14 }))
+          elseif ch == "P" then
+            if P.pillar then local sz = size(P.pillar) model(P.pillar, p.x, 0, p.z, 0, Vec(1, WALL_H / sz.y, 1)) end
+            solid(Vec(p.x, WALL_H / 2, p.z), Vec(0.9, WALL_H, 0.9), P.pillar == nil)
+          elseif ch == "C" then
+            model(P.chest, p.x, 0, p.z, 90)
+            solid(Vec(p.x, 0.4, p.z), Vec(1.0, 0.8, 0.7), P.chest == nil, Vec(0.4, 0.25, 0.1))
+          elseif ch == "X" then
+            for k = 0, 2 do
+              local id = breakable.box({ pos = Vec(p.x + (k - 1) * 0.85, 0.4 + (k == 1 and 0.8 or 0), p.z), size = Vec(0.8, 0.8, 0.8), material = "wood", arm = 1.5, seed = k + c * 10 + r })
+              if not id then break end
+              keep(made.breakables, id)
+            end
+          elseif ch == "B" then
+            model(P.bones, p.x, 0, p.z, 40)
+          elseif ch == "G" then
+            local inst = model(P.gem, p.x, 0, p.z, 30)
+            if inst then models.glow(inst, "", Vec(0.25, 0.4, 0.45), true) end
+            keep(made.lights, light.point({ pos = p + Vec(0, 1.2, 0), color = Vec(0.3, 0.9, 1.0), intensity = 0.8, range = 3, inverseSquare = true }))
+          elseif ch == "R" then
+            if P.stalagmite then model(P.stalagmite, p.x, 0, p.z, (c * 37 + r * 11) % 360) end
+            solid(Vec(p.x, 0.6, p.z), Vec(0.6, 1.2, 0.6), P.stalagmite == nil)
+          end
+        end)
+      end
+    end
+  end
+  dungeonBox = { min = Vec(-Cn * C / 2 + 0.3, 0.3, -R * C / 2 + 0.3), max = Vec(Cn * C / 2 - 0.3, WALL_H - 0.3, R * C / 2 - 0.3) }
+  local span = math.max(Cn, R) * C
+  overview = { pos = Vec(0, span * 0.72, span * 0.3), look = Vec(0, 0, span * 0.12) }
+  if plain then kke.log("wfc: POLYGON_Dungeon not found: plain blocks stand in") end
+end
+
+-- ------------------------------------------------------------------ the town block
+-- "r" is a road's side, "s" a pavement's: a road runs on into a road or a crossing, buildings and
+-- parks stand side by side. The roads are one network (a path through the crossings).
+local TOWN_TILES = {
+  { name = "road", glyph = "=", weight = 1.4, symmetry = "I", sides = { "r", "s", "r", "s" } },
+  { name = "crossing", glyph = "+", weight = 0.4, sides = "r" },
+  { name = "office", glyph = "O", weight = 2.5, sides = "s" },
+  { name = "park", glyph = "*", weight = 0.6, sides = "s" },
+  { name = "square", glyph = "_", weight = 0.6, sides = "s" },
+}
+local function townSpec(w, h, s)
+  return {
+    name = "town block", tiles = TOWN_TILES, size = { w, h }, seed = s,
+    path = { tiles = { "road", "crossing" }, exits = { road = { "+x", "-x" }, crossing = { "+x", "-x", "+y", "-y" } } },
+    counts = { { tiles = { "park" }, min = 1, max = 3 }, { tiles = { "road", "crossing" }, min = math.max(w, h) } },
+  }
+end
+
+local function buildTown(r)
+  local W, H = r.width, r.height
+  local B = 12.0 -- a block's size: one road tile (measured below)
+  if T.road then local s = size(T.road) B = math.max(6.0, math.min(24.0, math.max(s.x, s.z))) end
+  local plain = T.road == nil
+  solid(Vec(0, -0.25, 0), Vec(W * B + 40, 0.5, H * B + 40), true, Vec(0.25, 0.3, 0.2))
+  local first
+  for y = 1, H do
+    for x = 1, W do
+      local i = x + (y - 1) * W
+      local p = Vec((x - (W + 1) / 2) * B, 0, (y - (H + 1) / 2) * B)
+      local piece, yaw = r.pieces[i], r.yaw[i] or 0
+      local hash = (x * 73 + y * 151 + (r.seedUsed or 0)) % 997
+      later(i, function()
+        local function ground(id, color, height)
+          if id then local s = size(id) model(id, p.x, 0, p.z, yaw, Vec(B / s.x, 1, B / s.z))
+          else body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color } end
+        end
+        if piece == "road" then
+          -- The road tile runs along its long side; turned so it runs the way the copy does.
+          ground(T.road, Vec(0.12, 0.12, 0.13))
+          if not first then first = p end
+        elseif piece == "crossing" then
+          ground(T.crossing or T.road, Vec(0.16, 0.16, 0.17))
+          if not first then first = p end
+        else
+          ground(T.pavement, Vec(0.55, 0.54, 0.5), 0.15)
+          if piece == "office" then
+            local id = T.offices[1 + hash % 2] or T.offices[1]
+            if id then
+              local s = size(id)
+              local k = math.min(1.0, (B * 0.8) / math.max(s.x, s.z))
+              model(id, p.x, 0.15, p.z, (hash % 4) * 90, Vec(k, k, k))
+              body { pos = p + Vec(0, s.y * k / 2, 0), size = Vec(s.x * k * 0.9, s.y * k, s.z * k * 0.9), static = true, visible = false }
+            else
+              local hgt = 8 + hash % 20
+              body { pos = p + Vec(0, hgt / 2, 0), size = Vec(B * 0.75, hgt, B * 0.75), static = true, color = Vec(0.5 + (hash % 5) * 0.06, 0.45, 0.42) }
+            end
+          elseif piece == "park" then
+            if not T.pavement then body { pos = p + Vec(0, 0.17, 0), size = Vec(B * 0.85, 0.05, B * 0.85), static = true, color = Vec(0.2, 0.45, 0.18) } end
+            for k = 0, 2 do
+              local a = (hash + k * 120) % 360
+              local tx, tz = p.x + math.cos(math.rad(a)) * B * 0.28, p.z + math.sin(math.rad(a)) * B * 0.28
+              if T.tree then model(T.tree, tx, 0.15, tz, a) else body { pos = Vec(tx, 2.5, tz), size = Vec(1.2, 5, 1.2), static = true, color = Vec(0.15, 0.4, 0.15) } end
+            end
+            model(T.bench, p.x, 0.15, p.z, yaw)
+          elseif piece == "square" then
+            model(T.lamp, p.x - B * 0.3, 0.15, p.z - B * 0.3, 0)
+            model(T.hydrant, p.x + B * 0.3, 0.15, p.z - B * 0.3, 0)
+            model(T.bin, p.x - B * 0.3, 0.15, p.z + B * 0.3, 0)
+            model(T.busstop, p.x, 0.15, p.z + B * 0.25, 180)
+          end
+        end
+      end)
+    end
+  end
+  spawnAt = Vec(0, 0.3, 0)
+  for i = 1, W * H do
+    if r.pieces[i] == "road" or r.pieces[i] == "crossing" then
+      local x, y = (i - 1) % W + 1, (i - 1) // W + 1
+      spawnAt = Vec((x - (W + 1) / 2) * B, 0.3, (y - (H + 1) / 2) * B)
+      break
+    end
+  end
+  local span = math.max(W, H) * B
+  overview = { pos = Vec(span * 0.15, span * 0.9, span * 0.55), look = Vec(0, 0, 0) }
+  if plain then kke.log("wfc: POLYGON_City not found: plain blocks stand in") end
+end
+
+-- ------------------------------------------------------------------ making one
+local state = "idle" -- generating, filling, walking
+local job, startedAt, fillStart, lastResult = nil, 0, 0, nil
+local ambience, music
+local function sizeFor(which)
+  local w, h = (opt("size") or ""):match("(%d+)x(%d+)")
+  if w then return tonumber(w), tonumber(h) end
+  if which == "town" then return 8, 8 end
+  return 9, 7
+end
+
+local function setLook(which)
+  if which == "town" then
+    mood.set("clear_day")
+    if sky and sky.cloudVolume then sky.cloudVolume(0.5) end
+    if weather then weather.set("clear", 0) end
+  else
+    mood.set("wfc_dungeon_above")
+    if sky and sky.cloudVolume then sky.cloudVolume(0) end
+  end
+  if ambience then audio.stop(ambience, 1) end
+  if music then audio.stop(music, 1) end
+  ambience = audio.event(which == "town" and "ambience.town_day" or "ambience.cave_drips", { loop = true, volume = 0.6, category = "ambience", fade = 2 })
+  local tune = { loop = true, volume = 0.3, category = "music", fade = 3 }
+  if which == "town" then music = audio.event("music.town", tune) else music = audio.event("music.dungeon", tune) end
+  -- A low mist on the dungeon's floors that parts round you (MIST=0: none); none in town.
+  if which ~= "town" and opt("mist") ~= "0" then mist.set({ thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0 }) else mist.off() end
+  if not music then kke.log("wfc: no " .. which .. " music in the sound library") end
+end
+
+local function build(r)
+  lastResult = r
+  orderOf = {}
+  for k, cell in ipairs(r.order or {}) do orderOf[cell] = k end
+  if scene == "town" then
+    buildTown(r)
+  else
+    local rows, blockOf = dungeonMap(r)
+    for _, row in ipairs(rows) do kke.log("wfc: " .. row) end
+    buildDungeon(rows, blockOf)
+  end
+  table.sort(queue, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
+  kke.log(string.format("wfc: %s seed %d: %dx%d blocks in %.2f ms on a worker (%d choices, %d backtracks, %d tries), %d pieces to place",
+    scene, seed, r.width, r.height, r.ms, r.decisions, r.backtracks, r.tries, #queue))
+  camera.hold(overview.pos, overview.look, { blend = 1.0 })
+  state, fillStart, shown = "filling", kke.time(), 0
+  if not WATCH then
+    for _, q in ipairs(queue) do q.fn() end
+    shown = #queue
+  end
+end
+
+local function generate()
+  clear()
+  if job then wfc.cancel(job) job = nil end
+  setLook(scene)
+  local w, h = sizeFor(scene)
+  local spec = scene == "town" and townSpec(w, h, seed) or dungeonSpec(w, h, seed)
+  state, startedAt = "generating", kke.time()
+  job = wfc.start(spec, function(r)
+    job = nil
+    r.seedUsed = seed
+    if not r.ok then
+      kke.log(string.format("wfc: %s seed %d failed (%s) - trying the next seed", scene, seed, tostring(r.failure)))
+      seed = seed + 1
+      generate()
+      return
+    end
+    build(r)
+  end)
+end
+
+-- ------------------------------------------------------------------ controls
+local function prompts()
+  local list = {
+    { "interact", "a new seed" },
+    { "scene.next", scene == "town" and "build the dungeon" or "build the town block" },
+    { "reset", "the same seed again" },
+  }
+  if state == "walking" then list[#list + 1] = { "use", "look from above" } end
+  if state == "overview" then list[#list + 1] = { "use", "walk in it" } end
+  controls.prompts(list)
+  local what = state == "generating" and "solving on a worker..." or (state == "filling" and string.format("placing %d / %d", shown, #queue) or "")
+  controls.note(string.format("Wave Function Collapse: %s, seed %d %s", scene, seed, what))
+end
+
+local function walk()
+  if scene ~= "town" then mood.set("wfc_dungeon") end
+  camera.release(1.0)
+  player.teleport(spawnAt)
+  state = "walking"
+end
+
+-- BENCH=<n>: how long each scene takes to solve, over n seeds (the numbers in docs/WFC.md).
+local function bench(n)
+  for _, which in ipairs({ "dungeon", "town" }) do
+    local w, h = sizeFor(which)
+    local times, backs, failed = {}, 0, 0
+    for k = 1, n do
+      local r = wfc.solve(which == "town" and townSpec(w, h, k) or dungeonSpec(w, h, k))
+      if r.ok then times[#times + 1] = r.ms backs = backs + r.backtracks else failed = failed + 1 end
+    end
+    table.sort(times)
+    local sum = 0
+    for _, t in ipairs(times) do sum = sum + t end
+    if #times > 0 then
+      kke.log(string.format("wfc bench: %s %dx%d, %d seeds: median %.2f ms, mean %.2f, 95%% %.2f, max %.2f; %.1f backtracks a seed; %d failed after their tries",
+        which, w, h, n, times[(#times + 1) // 2], sum / #times, times[math.max(1, math.ceil(#times * 0.95))], times[#times], backs / #times, failed))
+    end
+  end
+end
+
+hook.Add("Init", "wfc.start", function()
+  if BENCH > 0 then bench(BENCH) end
+  generate()
+end)
+
+hook.Add("Think", "wfc.frame", function(dt)
+  if state == "filling" then
+    local total = #queue
+    local t = (kke.time() - fillStart) / math.max(0.1, FILL)
+    local want = math.min(total, math.floor(t * total + 0.5))
+    local before = shown
+    while shown < want do
+      shown = shown + 1
+      queue[shown].fn()
+    end
+    -- A soft knock as pieces land (Kees's own recordings, through the sound library).
+    if shown > before and (shown // 12) ~= (before // 12) then
+      audio.event(scene == "town" and "impact.wood" or "impact.stone", { volume = 0.25, category = "effects" })
+      input.rumble(0.08, 0.04, 0.05)
+    end
+    if shown >= total then
+      doneAt = kke.time()
+      -- Bounce light once every piece stands: probes over the dungeon, relit every frame from
+      -- what they saw once, so the torches' light bounces off the walls. The town has the sky.
+      if scene ~= "town" and dungeonBox then
+        local ok, why = probes.bake({ min = dungeonBox.min, max = dungeonBox.max, spacing = 2, rays = 128, bounces = 2, live = true, instant = true })
+        if not ok then kke.log("wfc: bounce light: " .. tostring(why)) end
+      else
+        probes.clear()
+      end
+      if WALK then walk() else state = "overview" end
+    end
+  end
+  if AUTO > 0 and (state == "overview" or state == "walking") and kke.time() - doneAt > AUTO then
+    autoCount = autoCount + 1
+    if autoCount % 2 == 0 then scene = scene == "town" and "dungeon" or "town" end
+    seed = seed + 1
+    generate()
+  end
+  if controls.pressed("interact") then
+    seed = seed + 1
+    store.save("wfc.seed", seed)
+    generate()
+  end
+  if controls.pressed("reset") then generate() end
+  if controls.pressed("scene.next") or controls.pressed("scene.prev") then
+    scene = scene == "town" and "dungeon" or "town"
+    generate()
+  end
+  if controls.pressed("use") then
+    if state == "walking" then
+      if scene ~= "town" then mood.set("wfc_dungeon_above") end
+      camera.hold(overview.pos, overview.look, { blend = 1.0 })
+      state = "overview"
+    elseif state == "overview" then walk() end
+  end
+  prompts()
+end)
+
+if #missing > 0 then
+  kke.log(string.format("wfc: %d pieces not found (packs not installed?), plain blocks stand in: %s", #missing, table.concat(missing, ", ")))
+end

@@ -17,6 +17,7 @@
 #include "kke/ScriptTables.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptWeather.h"
+#include "kke/ScriptWfc.h"
 #include "kke/ScriptWorld.h"
 #include "kke/RulesScript.h"
 #include "kke/ScriptVM.h"
@@ -232,6 +233,8 @@ public:
     ScriptClock* clock() { return m_clock.get(); }
     // weather.* (kke/ScriptWeather.h): quiet until a script, or the editor, starts it.
     ScriptWeather& weather() { return m_weather; }
+    // wfc.* (kke/ScriptWfc.h): Wave Function Collapse, and the problems scripts solved (the editor's view).
+    ScriptWfc& wfc() { return m_wfc; }
 
     // Whether a script file runs on this machine right now (realms above).
     static bool runsHere(const std::string& path, bool authority);
@@ -404,6 +407,7 @@ private:
     ScriptMusic m_music;                      // music.* (kke/ScriptMusic.h)
     ScriptWorld m_world;                      // world.* (kke/ScriptWorld.h)
     ScriptWeather m_weather;                  // weather.* (kke/ScriptWeather.h)
+    ScriptWfc m_wfc;                          // wfc.* (kke/ScriptWfc.h)
     struct WeatherStream {                    // the rain or snow emitters the weather keeps running
         std::string effect;
         std::vector<uint32_t> ids;
