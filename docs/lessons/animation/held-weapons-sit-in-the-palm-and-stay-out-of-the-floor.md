@@ -3,7 +3,7 @@ id: animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor
 title: A held weapon sits in the palm, stays out of the floor, and its blade touches what it hits
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [175b]
 tags: [combat, weapons, grip, clipping, floor, handedness, knockdown, get-up, hitboxes, timing, facing]
@@ -102,3 +102,7 @@ put them there. When a clip owns a move (a swing, a get-up), let it own the limb
 and play the next clip on the state change, not on a loop change. For a hit to look exact, measure it:
 print where the blade is against the body in the frames the hit is tested, then time the clip and
 space the fighters to that, and check which way the model faces in its own file.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 28 at 484c4165 (3087 pass, 0 warnings): the sparring partner faces you, blades meet bodies and dropped weapons rest on the floor. Videos /media/development/Software/kk-engine/showcase/3d-gameplay/task175b/. Open: the Polytope weapons are not picked up yet (task 202).

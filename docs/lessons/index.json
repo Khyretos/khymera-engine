@@ -1135,7 +1135,7 @@
    "title": "A held weapon sits in the palm, stays out of the floor, and its blade touches what it hits",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "175b"
@@ -1206,7 +1206,7 @@
     "effects/held-flames-burn-in-the-basket"
    ],
    "path": "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor.md",
-   "words": 764
+   "words": 807
   },
   {
    "id": "animation/hits-push-bodies-and-parries-push-back",
@@ -3437,7 +3437,7 @@
    "title": "Prefabs - a model that brings its own light, flame, sound and handles",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3489,7 +3489,7 @@
     "showcase/editor/task158-5/"
    ],
    "path": "editor/prefabs-carry-their-parts.md",
-   "words": 318
+   "words": 343
   },
   {
    "id": "editor/problems-panel-from-spdlog",
