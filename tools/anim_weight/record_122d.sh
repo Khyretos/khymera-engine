@@ -23,6 +23,9 @@
 # TAG (default 122d) is the files' prefix: TAG=122e for a later round in its own folder.
 # Task 122g adds two parts (not in the default PARTS): steps (KKE_STEP_PLAN off and on
 # at the stairs, side by side) and throw (a stone at the vases, Reset at 6 s).
+# Task 122h adds two more: riser (the stairs with KKE_RISER_EASE off and on: the shaking, a
+# foot put up a whole riser in one frame) and settle (the dunes with KKE_GROUND_SETTLE off and
+# on: the held feet floating over the sand).
 # Needs ffmpeg.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
@@ -111,7 +114,15 @@ for part in ${PARTS:-route crawl cave end gaze stairs}; do
         sidebyside steps-before steps-after "before (122e)" "after (122g step plan)" steps-side-by-side ;;
     throw) # Task 122g: a real stone at the vases, then Reset at 6 s puts everything back
         record throw bell 600 2 KKE_OPTION_RESETAT=6
-        grep -E "walk: (tour throw|reset)" "$out/${tag}-throw.log" || true ;;
+        grep -E "walk: (tour fire|stone thrown|vase [0-9] broken|reset)" "$out/${tag}-throw.log" || true ;;
+    riser) # Task 122h, Kees: "you see the character shaking a lot" going up the stairs
+        record riser-before stairs 900 2 KKE_RISER_EASE=0  # the 122g feet: up a riser in one frame
+        record riser-after stairs 900 2 KKE_RISER_EASE=1
+        sidebyside riser-before riser-after "BEFORE (122g)" "after (122h riser eased)" riser-side-by-side ;;
+    settle) # Task 122h: the held feet over the dunes' sand (soles 14.5 mm off on average)
+        record settle-before dunes 1250 2 KKE_GROUND_SETTLE=0
+        record settle-after dunes 1250 2 KKE_GROUND_SETTLE=1
+        sidebyside settle-before settle-after "BEFORE (122g)" "after (122h feet settle)" settle-side-by-side ;;
     esac
 done
 echo "videos in $out"

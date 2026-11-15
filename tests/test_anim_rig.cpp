@@ -223,6 +223,45 @@ TEST(AnimRig, ASwingingFootOverAHighStepKeepsItsReach) {
     EXPECT_LT(run(old).first, 0.3f); // before: folded up under the hip
 }
 
+// Task 122h (Kees: "you see the character shaking a lot" on the stairs): a foot with the clip's
+// sole still down whose floor comes up a whole riser at once (a swing starting with the toes on the
+// floor, slid over the next stair's edge) rises eased, at the swing's speed, instead of in one frame
+// (16 cm, the knee 61 degrees in a frame, once a step). It still gets there.
+TEST(AnimRig, AFloorComingUpARiserAtOnceIsClimbedEased) {
+    ModelData m = legs();
+    const kke::TwoBoneChain l = kke::findChain(m, "thigh_l", "calf_l", "foot_l");
+    const kke::TwoBoneChain r = kke::findChain(m, "thigh_r", "calf_r", "foot_r");
+    int frame = 0;
+    auto ground = [&frame](const glm::vec3& from, glm::vec3& hit) {
+        hit = glm::vec3(from.x, from.x < 0.0f && frame >= 10 ? 0.2f : 0.0f, from.z);
+        return true;
+    };
+    auto run = [&](const kke::FootPlacer::Settings& s, float* firstRise, float* end) {
+        kke::FootPlacer placer(m, l, r, 1, s);
+        float before = 0.0f;
+        *firstRise = 0.0f;
+        for (frame = 0; frame < 60; ++frame) {
+            Pose p = restPose(m);
+            // The clip's foot a little forward and bent, its sole on the floor.
+            kke::solveTwoBone(m, p, l, glm::vec3(-0.1f, 0.0f, 0.15f), glm::vec3(-0.1f, 0.5f, 1.0f));
+            placer.apply(m, p, ground, 1.0f / 60.0f);
+            const float y = pos(m, p, l.end).y;
+            if (frame == 10) *firstRise = y - before;
+            before = y;
+            *end = y;
+        }
+    };
+    float first = 0.0f, end = 0.0f;
+    const kke::FootPlacer::Settings now;
+    run(now, &first, &end);
+    EXPECT_LT(first, 0.03f);         // the first frame: a little (at once it was the whole 0.2 m)
+    EXPECT_GT(end, 0.19f);           // and it gets onto the step
+    kke::FootPlacer::Settings old;
+    old.stepUpAtOnce = 10.0f;        // the 122g rule: a sole that is down goes up at once
+    run(old, &first, &end);
+    EXPECT_GT(first, 0.1f);
+}
+
 // The shoulder girdle: overhead, the clavicle lifts (the shoulder rises);
 // reaching low in front, it barely moves.
 ModelData armsWithClavicles() {

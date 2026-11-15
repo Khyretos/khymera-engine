@@ -8,11 +8,11 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 26
+   "count": 29
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 2
+   "count": 3
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 254,
+ "count": 258,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -231,6 +231,12 @@
    "animation/a-standing-step-starts-where-the-foot-is",
    "animation/plan-each-step-onto-one-tread",
    "destruction/a-thrown-stone-is-a-rigid-sphere"
+  ],
+  "122h": [
+   "animation/a-held-foot-settles-onto-the-ground",
+   "animation/a-riser-is-climbed-eased-never-in-one-frame",
+   "animation/crawl-keeps-its-still-frame-until-up",
+   "camera/frame-a-throw-over-the-shoulder"
   ],
   "124": [
    "physics/nan-slips-through-range-checks"
@@ -795,6 +801,107 @@
  },
  "lessons": [
   {
+   "id": "animation/a-held-foot-settles-onto-the-ground",
+   "title": "A held (locked) foot settles onto the ground under it, not at the height it was taken at",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122h"
+   ],
+   "tags": [
+    "foot",
+    "lock",
+    "float",
+    "knee",
+    "dunes",
+    "slope",
+    "stance",
+    "ik"
+   ],
+   "what": "On the dunes, the beam and stepping off a bank the standing soles floated 1.5-12 cm over the ground for whole stances, with the standing knee bent by as much (122g route: soles 8.9 mm off on average, p95 61 mm; standing knee 149 degrees).",
+   "why": "A floating standing foot reads as weightless, and the bent knee under it is the 'walking with bent knees' Kees named in 122c.",
+   "how": "Found by switching the parts off one at a time (KKE_FOOT_LOCK=0: soles -2.4 mm, knee 155) and the new KKE_GAIT_TRACE=<mm> log line (every standing sole further off than that, with where and the knee). CharacterIk's foot lock held a foot at the height it took hold at, moved only by the clip's own lift. The clip calls a foot down a little before it touches, the body's rise moves the ground under it on a dune, and stepping down off a 0.4 m bank the hold was taken 12 cm over the sand. Now a held foot eases (groundSettle 14/s) onto the ground under the spot it is held on: the held point (ball or ankle) at the ground plus its rest height plus what the clip has it over its rest. Ground more than 8 cm above (a step's riser) or 16 cm below (an edge, a ray past the beam) is left alone. With the feet down the standing legs could stretch a little more: StandTall reach 0.97 -> 0.98.",
+   "purpose": "Every character with foot locking (CharacterIk footLock, on by default).",
+   "kees": "it feels like the character is floating",
+   "source": "Kees in 122c; the 122g PC run's check_log (2026-11-15 19:00 UTC).",
+   "settings": [
+    {
+     "name": "CharacterIk::Settings footLock.groundSettle",
+     "default": "14",
+     "range": "0 to 40 (1/s; 0 = off)",
+     "does": "how fast a held foot settles onto the ground under it"
+    },
+    {
+     "name": "CharacterIk::Settings footLock.settleReach / settleDrop",
+     "default": "0.08 / 0.16",
+     "range": "m",
+     "does": "ground further above / below the hold than this is not this foot's"
+    },
+    {
+     "name": "CharacterIk::Settings tall.reach",
+     "default": "0.98",
+     "range": "0.95 to 0.99",
+     "does": "share of the leg a standing leg stretches to"
+    }
+   ],
+   "related": [
+    "animation/walk-tall-with-a-straight-stance-knee",
+    "animation/real-weight-starts-stops-and-planted-feet",
+    "animation/a-riser-is-climbed-eased-never-in-one-frame"
+   ],
+   "path": "animation/a-held-foot-settles-onto-the-ground.md",
+   "words": 108
+  },
+  {
+   "id": "animation/a-riser-is-climbed-eased-never-in-one-frame",
+   "title": "Stairs: a foot never goes up a riser in one frame, even with its sole still down",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122h"
+   ],
+   "tags": [
+    "stairs",
+    "steps",
+    "foot",
+    "knee",
+    "pop",
+    "shaking",
+    "ik"
+   ],
+   "what": "Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30).",
+   "why": "A knee that snaps is the shaking Kees sees on stairs; a climb only looks balanced when each leg's motion is smooth.",
+   "how": "Found with a per-frame trace of each leg (lock state, the FootPlacer offset, its floor): as a foot starts its swing the clip still has its sole on the floor (under 2 cm) while it moves forward, so the toes slide over the next tread's edge. FootPlacer took the new floor as the floor of a planted foot and put the foot up the whole riser at once (16 cm, offset -0.108 -> +0.055). The swing's rise limit (swingRiseSpeed) only held for feet whose clip sole was up, and it was measured from max(before, 0), so a foot held below the model's origin (the body had risen a step) could jump to the origin's height in one frame anyway. Now a floor that comes up more than stepUpAtOnce (4 cm) in a frame is climbed at the swing's speed whatever the clip's sole says, from where the foot is, and the rise eases in (swingRiseAccel 60 m/s^2): 5 cm in the first frame still bent a near-straight knee 35 degrees. Small fits of a planted foot (under 4 cm) still happen at once.",
+   "purpose": "Every character on stairs, kerbs and steps (FootPlacer, on by default).",
+   "kees": "the procedural animation to go up the stairs is very wonky still. You see the character shaking a lot.",
+   "source": "Kees 2026-11-15 21:57 UTC on the walk demo after 122g.",
+   "settings": [
+    {
+     "name": "FootPlacer::Settings stepUpAtOnce",
+     "default": "0.04",
+     "range": "0.02 to 0.1 (m; 10 = the old rule)",
+     "does": "a floor coming up more than this in one frame is climbed eased even with the sole down"
+    },
+    {
+     "name": "FootPlacer::Settings swingRiseAccel",
+     "default": "60",
+     "range": "0 to 200 (m/s^2; 0 = full swingRiseSpeed at once)",
+     "does": "how fast the rise speeds up to swingRiseSpeed"
+    }
+   ],
+   "related": [
+    "animation/plan-each-step-onto-one-tread",
+    "animation/stairs-one-foot-over-the-other",
+    "animation/a-held-foot-settles-onto-the-ground"
+   ],
+   "path": "animation/a-riser-is-climbed-eased-never-in-one-frame.md",
+   "words": 106
+  },
+  {
    "id": "animation/a-standing-step-starts-where-the-foot-is",
    "title": "A standing foot's small step starts where the foot is held, lift included",
    "area": "animation",
@@ -916,6 +1023,43 @@
    ],
    "path": "animation/carried-things-stay-out-of-the-body.md",
    "words": 77
+  },
+  {
+   "id": "animation/crawl-keeps-its-still-frame-until-up",
+   "title": "Getting up from a crawl: the still frame stays until the crawl has faded out",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122h"
+   ],
+   "tags": [
+    "crawl",
+    "pop",
+    "blend",
+    "getting-up"
+   ],
+   "what": "Standing up out of the crawl the pelvis, thighs and arms turned 31-49 degrees in one frame, and the crawl meter showed a limb at 10.3 m/s (limit 6).",
+   "why": "A body that snaps as it stands up is the kind of pop Kees sees at once.",
+   "how": "The crawl is drawn over one still frame of the clip, taken afresh each frame until the crawl is half in (122e), because the first frames are still the upright walk. Fading out, the weight passed under that half again and the still frame was swapped for the live clip (the walk by then) in one frame, half blended in. Now once the crawl has been half in, the still frame stays until it has faded out completely.",
+   "purpose": "games/template's crawl (PlayerCrawl), any blend over a frozen base pose.",
+   "kees": "(no quote: found in the PC run's log)",
+   "source": "122g PC route log (2026-11-15 19:00 UTC): frame 4930.",
+   "settings": [
+    {
+     "name": "Crawl::Settings baseUntil",
+     "default": "0.5",
+     "range": "0 to 1",
+     "does": "the still frame is retaken until the crawl is this far in (only on the way in)"
+    }
+   ],
+   "related": [
+    "animation/crawl-through-low-spaces",
+    "animation/a-held-foot-settles-onto-the-ground"
+   ],
+   "path": "animation/crawl-keeps-its-still-frame-until-up.md",
+   "words": 57
   },
   {
    "id": "animation/crawl-through-low-spaces",
@@ -2497,6 +2641,44 @@
    ],
    "path": "camera/close-up-frames-the-visible-part.md",
    "words": 135
+  },
+  {
+   "id": "camera/frame-a-throw-over-the-shoulder",
+   "title": "A tour's throw: turn to the target, film it over the shoulder, arm the targets",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122h"
+   ],
+   "tags": [
+    "camera",
+    "throw",
+    "tour",
+    "video",
+    "breakable",
+    "reset"
+   ],
+   "what": "The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune.",
+   "why": "A demo video has to show the thing it is about: the throw, the flight and the hit.",
+   "how": "Four causes. (1) The tour threw without turning (turn = not tour): the body faced the bell and threw backwards past itself; now a face step turns it first and the throw turns it too. (2) breakable.box arms only after 3 s by default, and the throw video starts at the bell station, so the stone arrived before the vases could break; they are made with arm = 1. (3) The aim was the middle of the three vases, where a 7.5 cm stone passes between them; it aims at the nearest vase now. (4) The shot: cam.throw puts the camera over the shoulder away from the throwing arm (the bell's post is on that side), looking 70 % of the way to the target, for 3.4 s. It skips the shot's clearing ray, which runs from the look point back through the thrower and pulled the camera in behind the head. Reset: player.teleport(pos, facing) turns the body down the route and puts the gameplay camera behind it; the tour's camera snaps behind the player until the route moves on.",
+   "purpose": "Any scripted tour shot of an action at a target (walk_demo, the other demos' autoplay).",
+   "kees": "(no quote: from the 122g videos' review)",
+   "source": "122g PC videos (2026-11-15 19:00 UTC).",
+   "settings": [
+    {
+     "name": "breakable.box arm",
+     "default": "3",
+     "range": "0 to 600 s",
+     "does": "seconds after it is made before a hit can break it"
+    }
+   ],
+   "related": [
+    "destruction/a-thrown-stone-is-a-rigid-sphere"
+   ],
+   "path": "camera/frame-a-throw-over-the-shoulder.md",
+   "words": 59
   },
   {
    "id": "camera/overview-sets-its-draw-distance",

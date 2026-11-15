@@ -178,8 +178,17 @@ void PlayerModule::registerLua() {
         kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
         return 1;
     });
+    // player.teleport(pos [, facing]): `facing` (a Vec, flat) also turns the body that way and puts
+    // the camera behind it, level (task 122h: after the walk demo's Reset the camera stayed where it
+    // looked from at the vases, 47 m away, and swung back to the camp through a dune).
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
+        const glm::vec3 face = kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
+        if (std::isfinite(face.x) && std::isfinite(face.z) && face.x * face.x + face.z * face.z > 1e-6f) {
+            m_loco->setFacing(face);
+            m_rig.yaw = glm::degrees(std::atan2(face.x, -face.z));
+            m_rig.pitch = -12.0f;
+        }
         return 0;
     });
     // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}]) -> true, or false + reason;
