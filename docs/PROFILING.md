@@ -180,7 +180,24 @@ and the numbers put side by side. The benchmark report
 (the friends' suite plus the demos it leaves out), one per call, at a
 pinned 1280x720 window, uncapped, with `KKE_FIXED_DT=60` so each frame
 does one 60 Hz frame's fixed-step work. `tools/benchmarks/rank_systems.py` reads
-the results and writes the ranking as Markdown:
+the results and writes the ranking as Markdown.
+
+Reading a profile against play (task 159b):
+
+- Under `KKE_FIXED_DT` the benchmark's warm-up and measured length are seconds
+  of the **game** (the report's `config.clock` says `"game"`, and
+  `summary.game_seconds` how much was measured); frame times and fps are still
+  wall time. So a 90 s run covers the same 90 s of the demo as a played
+  `KKE_BENCHMARK=90`, however fast the machine draws. (Before, it counted wall
+  seconds: walk_demo at 300 fps played 460 s of its 95 s tour and spent most of
+  the run at the campfire, with its point-light shadows: the likely reason "record"
+  was 25% dearer than in play; TEST-159b.md measures it.)
+- Each harness frame still does a whole 60 Hz frame's fixed-step work, where a
+  played frame at 380 fps does a sixth of one. "simulate" (and anything paid per
+  fixed tick) is therefore higher per frame in a profile than in play, by design:
+  it is what that work costs at 60 fps.
+- `kke_benchmark` gives a run under `KKE_FIXED_DT` up to 4 times its game
+  seconds on the wall (down to 15 fps) before calling it hung.
 
 ```bash
 tools/benchmarks/profile.sh build/bin /tmp/prof showcase_walk     # one demo (repeat per id)

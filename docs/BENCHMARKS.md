@@ -32,7 +32,10 @@ one after the other, each in its own process with its own autopilot or bot
 mode, so nobody has to play and a demo that crashes, hangs or can't start
 is recorded as that while the rest still run. Each demo measures itself
 (`kke/BenchRecorder.h`): after a 3 s warm-up, 20 s uncapped (no vsync, no
-frame cap).
+frame cap). With `KKE_FIXED_DT` set (`tools/benchmarks/profile.sh` does) those
+are seconds of the game, not of the wall: every frame moves the game by the
+same step, so the run covers the same part of the demo at any frame rate
+(`config.clock` = `"game"` in the report, `summary.game_seconds`; task 159b).
 
 ```bash
 ./kke_benchmark                      # every demo, about 10 minutes

@@ -139,8 +139,11 @@ void BenchRecorder::setModules(std::vector<std::string> names, std::vector<doubl
     m_moduleFramePeak.assign(m_moduleNames.size(), 0.0);
 }
 
-void BenchRecorder::beginFrame(double tSeconds, double epochMs) {
+void BenchRecorder::beginFrame(double tSeconds, double epochMs, double gameSeconds, double gameStep) {
     m_frame.t = tSeconds;
+    m_gameClock = m_gameClock || gameStep > 0.0;
+    m_frameGame = gameSeconds;
+    m_frameGameStep = gameStep;
     m_frame.epochMs = epochMs;
     m_frame.stageMs.fill(0.0);
     m_frame.modules.clear();
@@ -148,7 +151,10 @@ void BenchRecorder::beginFrame(double tSeconds, double epochMs) {
     m_frame.eventsParts = {};
     m_frame.gpuMs = -1.0;
     m_frame.fixedSteps = m_frame.maxFixedSteps = 0;
-    if (m_measureStart < 0.0 && tSeconds >= m_options.warmup) m_measureStart = tSeconds;
+    if (m_measureStart < 0.0 && (m_gameClock ? gameSeconds >= m_options.warmup - 1e-9 : tSeconds >= m_options.warmup)) {
+        m_measureStart = tSeconds;
+        m_measureStartGame = gameSeconds;
+    }
 }
 
 void BenchRecorder::setEventsParts(EventsParts parts) {
@@ -232,6 +238,7 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
         m_excludedMs += wallMs;
     }
     m_lastT = m_frame.t + wallMs / 1000.0;
+    m_lastGame = m_frameGame + m_frameGameStep;
 
     if (measured) {
         const size_t n = m_frameMs.size();
@@ -390,7 +397,9 @@ void BenchRecorder::pickShots(double tMeasured, double wallMs) {
     ++m_secondFrames;
     // Three views spread over the run: what the demo looks like.
     static constexpr double kViewAt[3] = { 0.1, 0.5, 0.9 };
-    if (m_viewsTaken < 3 && tMeasured >= kViewAt[m_viewsTaken] * m_options.seconds &&
+    // With the game's clock the views are spread over the game's measured seconds (the run's own pace varies).
+    const double progress = m_gameClock ? m_frameGame - m_measureStartGame : tMeasured;
+    if (m_viewsTaken < 3 && progress >= kViewAt[m_viewsTaken] * m_options.seconds &&
         request("view-" + std::to_string(m_viewsTaken + 1) + "-of-3", nullptr, 0.0, tMeasured))
         ++m_viewsTaken;
 }
@@ -440,6 +449,8 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     for (const auto& [k, v] : config) j["config"][k] = v;
     j["config"]["measure_s"] = m_options.seconds;
     j["config"]["warmup_s"] = m_options.warmup;
+    // "game": measure_s and warmup_s are seconds of the game (a fixed time step, KKE_FIXED_DT); "wall": real seconds.
+    j["config"]["clock"] = m_gameClock ? "game" : "wall";
     j["config"]["uncapped"] = m_options.uncapped;
     j["config"]["hitch_rule"] = "frame > " + std::to_string(m_options.hitchFactor).substr(0, 4) + " x median of the last 61 frames and > median + " +
                                 std::to_string(static_cast<int>(m_options.hitchMinMs)) + " ms";
@@ -456,6 +467,8 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     // leave the frame statistics): a slow machine that took pictures still
     // ran for as long as it was asked.
     s["seconds"] = round3((total + m_excludedMs) / 1000.0);
+    // The game's clock: how much of the game those wall seconds covered (= measure_s).
+    if (m_gameClock && m_measureStartGame >= 0.0) s["game_seconds"] = round3(std::min(m_lastGame - m_measureStartGame, m_options.seconds));
     s["fps_avg"] = round3(total > 0.0 ? 1000.0 * static_cast<double>(m_frameMs.size()) / total : 0.0);
     s["fps_1pct_low"] = round3(lowFps(m_frameMs, 0.01));
     s["fps_0_1pct_low"] = round3(lowFps(m_frameMs, 0.001));
