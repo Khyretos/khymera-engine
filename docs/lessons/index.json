@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 16
+   "count": 17
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 181,
+ "count": 182,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -179,6 +179,9 @@
   "107c": [
    "platforms/preinit-has-no-environment",
    "testing/count-a-chaotic-pile-where-the-cause-was"
+  ],
+  "107d": [
+   "platforms/a-closed-dialog-was-still-shown"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -4256,6 +4259,33 @@
    "source": "thread lesson file lessons/2d-lights-shadows-and-editor-formats.md",
    "path": "platforms/2d-lights-shadows-and-editor-formats.md",
    "words": 547
+  },
+  {
+   "id": "platforms/a-closed-dialog-was-still-shown",
+   "title": "A dialog tool's exit code says which button, not whether it showed",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "107d"
+   ],
+   "tags": [
+    "avx2",
+    "cpu",
+    "zenity",
+    "kdialog",
+    "dialog",
+    "exit-code",
+    "fallback"
+   ],
+   "what": "Closing the old-CPU zenity box with the window X or Esc showed the same message a second time, from kdialog.",
+   "why": "Kees's rule that an old CPU gets one plain message window when started from an icon, not two.",
+   "how": "Count any zenity exit as shown; fall back to kdialog only when zenity never ran (not on PATH, posix_spawn failed, exit 126 or 127).",
+   "purpose": "A player on an old PC closes the message once and is done, however they close it.",
+   "source": "job sheet TEST-107d.md",
+   "path": "platforms/a-closed-dialog-was-still-shown.md",
+   "words": 177
   },
   {
    "id": "platforms/a-probe-process-still-writes-to-the-terminal",

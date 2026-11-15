@@ -147,3 +147,53 @@ TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
     fs::remove_all(dir, ec);
 }
 #endif
+
+#if defined(__linux__) && !defined(__ANDROID__) && defined(__x86_64__)
+namespace {
+// Task 107d: starts this test program with KKE_PRETEND_OLD_CPU=1 and stand-in
+// zenity and kdialog tools that write down that they ran and exit with the
+// given codes. Returns which ones ran ("zenity", "kdialog", one per line).
+std::string dialogsShownWhenZenityExits(int zenityExit, int* programExit) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("kke_cpu_check_107d_" + std::to_string(getpid()) + "_" + std::to_string(zenityExit));
+    fs::create_directories(dir);
+    const fs::path ran = dir / "ran.txt";
+    for (const char* tool : {"zenity", "kdialog"}) {
+        std::ofstream z(dir / tool);
+        z << "#!/bin/sh\necho " << tool << " >> '" << ran.string() << "'\nexit " << (std::string(tool) == "zenity" ? zenityExit : 0) << "\n";
+    }
+    fs::permissions(dir / "zenity", fs::perms::owner_all);
+    fs::permissions(dir / "kdialog", fs::perms::owner_all);
+    const std::string self = fs::read_symlink("/proc/self/exe").string();
+    const std::string cmd = "env -u WAYLAND_DISPLAY DISPLAY=:kke-test PATH='" + dir.string() + ":/usr/bin:/bin' KKE_PRETEND_OLD_CPU=1 '" + self +
+                            "' --gtest_list_tests < /dev/null > /dev/null 2>&1";
+    const int status = std::system(cmd.c_str());
+    *programExit = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    std::string shown = slurp(ran);
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    return shown;
+}
+} // namespace
+
+// Closing the zenity box with the window's X or Esc makes zenity exit 1 (5 on
+// a timeout). Before task 107d that counted as "no window" and the same
+// message came up a second time from kdialog.
+TEST(CpuCheck, ClosingTheBoxWithTheWindowXShowsItOnlyOnce) {
+    if (builtFeatures() == 0) GTEST_SKIP() << "a baseline x86-64 build needs nothing";
+    for (int code : {1, 5}) {
+        int exitCode = 0;
+        EXPECT_EQ(dialogsShownWhenZenityExits(code, &exitCode), "zenity\n") << "zenity exit " << code;
+        EXPECT_EQ(exitCode, kCpuCheckExitCode);
+    }
+}
+
+// zenity that cannot run (127 = not found, from a wrapper script) still
+// falls back to kdialog.
+TEST(CpuCheck, AZenityThatCannotRunFallsBackToKdialog) {
+    if (builtFeatures() == 0) GTEST_SKIP() << "a baseline x86-64 build needs nothing";
+    int exitCode = 0;
+    EXPECT_EQ(dialogsShownWhenZenityExits(127, &exitCode), "zenity\nkdialog\n");
+    EXPECT_EQ(exitCode, kCpuCheckExitCode);
+}
+#endif

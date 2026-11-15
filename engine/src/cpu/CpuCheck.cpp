@@ -225,7 +225,12 @@ uint32_t builtFeaturesC() {
 }
 
 #if defined(KKE_CPU_CHECK_POSIX_WINDOW)
-// Runs `argv` and waits; true when it ran and exited with 0. Looks the
+// Runs `argv` and waits; true when the dialog tool ran, whatever it
+// exited with. Task 107d: zenity exits 1 when the player closes the box with
+// the window's X or Esc (5 on a timeout), and the box was still on screen, so
+// a non-zero exit is not a reason to show the same message again with
+// kdialog. Only "it never ran" counts as false: not on PATH, the spawn
+// failed, or the shell codes 126 (cannot run) and 127 (not found). Looks the
 // program up on PATH itself: posix_spawnp() would read PATH with getenv(),
 // which sees nothing this early (see gStartupEnv).
 bool runDialog(char* const argv[]) {
@@ -245,7 +250,8 @@ bool runDialog(char* const argv[]) {
                 if (posix_spawn(&pid, exe, nullptr, nullptr, argv, env) != 0) return false;
                 int status = 0;
                 if (waitpid(pid, &status, 0) != pid) return false;
-                return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+                if (!WIFEXITED(status)) return true; // killed while it showed: still shown once
+                return WEXITSTATUS(status) != 126 && WEXITSTATUS(status) != 127;
             }
         }
         if (!end) break;
