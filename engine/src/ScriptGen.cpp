@@ -7,6 +7,7 @@
 
 #include <lua.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <utility>
