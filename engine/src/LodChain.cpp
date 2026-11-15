@@ -8,7 +8,7 @@
 namespace kke {
 
 // kke::modelcache::lodChain keeps what this makes on disk: a change to it (or
-// to simplifyIndicesKeepSeams) needs kVersion in ModelCache.cpp bumped.
+// to simplifyIndicesKeepSeams / simplifyIndicesFaceted) needs kLodVersion in ModelCache.cpp bumped.
 std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& settings) {
     std::vector<LodLevel> chain;
     const size_t full = mesh.indices.size() / 3;
@@ -18,6 +18,15 @@ std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& se
     const size_t levels = std::min(settings.ratios.size(), settings.errors.size());
     for (size_t i = 0; i < levels; ++i) {
         std::vector<uint32_t> indices = simplifyIndicesKeepSeams(mesh, settings.ratios[i], settings.errors[i]); // task 194: never across a seam
+        // Task 194b: flat-shaded art hardly simplifies that way (every edge a hard edge), so it tries the faceted
+        // simplification (MeshLod.h), which keeps colour borders and gives each merged face its own normal. A level
+        // whose faces it cannot light as themselves (curved art, too far) is not used.
+        if (settings.faceted && static_cast<float>(indices.size() / 3) > static_cast<float>(before) * (1.0f - settings.minReduction)) {
+            float bad = 0.0f;
+            const float degrees = settings.facetedDegrees.empty() ? 20.0f : settings.facetedDegrees[std::min(i, settings.facetedDegrees.size() - 1)];
+            std::vector<uint32_t> faceted = simplifyIndicesFaceted(mesh, settings.ratios[i], settings.errors[i], &bad, degrees);
+            if (bad <= settings.maxBadShare && faceted.size() < indices.size()) indices = std::move(faceted);
+        }
         const size_t triangles = indices.size() / 3;
         // Worth having only if it is clearly cheaper than the level before it.
         if (triangles == 0 || static_cast<float>(triangles) > static_cast<float>(before) * (1.0f - settings.minReduction)) continue;
@@ -32,6 +41,12 @@ std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& se
         chain.push_back(std::move(level));
     }
     return chain;
+}
+
+float busySceneLodBias(float bias, size_t copies, int busyCopies) {
+    if (busyCopies <= 0 || copies <= static_cast<size_t>(busyCopies)) return bias;
+    const float floor = std::min(bias, 1.0f);
+    return std::max(floor, bias * std::sqrt(static_cast<float>(busyCopies) / static_cast<float>(copies)));
 }
 
 float lodScreenHeight(float radius, float distance, float tanHalfFov) {

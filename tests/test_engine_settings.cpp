@@ -34,6 +34,7 @@ TEST(EngineSettings, ModifiedValuesRoundTrip) {
     s.graphics.autoLod = false;
     s.graphics.lodBias = 1.75f;
     s.graphics.lodFade = 0.5f;
+    s.graphics.lodBusyCopies = 20000;
     s.graphics.impostors = false;
     s.graphics.frameGeneration = true;
     s.graphics.textureStreaming = false;
@@ -65,6 +66,10 @@ TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     EngineSettings s;
     EXPECT_TRUE(s.graphics.autoLod);
     EXPECT_FLOAT_EQ(s.graphics.lodBias, 2.0f); // task 194: the higher-detail default
+    EXPECT_EQ(s.graphics.lodBusyCopies, 10000); // task 194b: busy scenes draw full detail less far
+    EngineSettings busy = kke::settingsFromJson(R"({"graphics": {"lodBusyCopies": -5}})");
+    busy.sanitize();
+    EXPECT_EQ(busy.graphics.lodBusyCopies, 0);
     EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"lodBias": 99}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 4.0f);

@@ -191,6 +191,8 @@ void ModelModule::init(Application& app) {
     m_app = &app;
     // Automatic levels of detail: the model-wide switch sizes (kke/LodChain.h) and the developer's off switch.
     if (const char* lod = dev::env("KKE_LOD"); lod && std::string(lod) == "0") m_autoLod = false;
+    // KKE_LOD_FACETED=0: flat-shaded parts keep their full mesh again (task 194's levels), for comparisons (task 194b).
+    if (const char* faceted = dev::env("KKE_LOD_FACETED"); faceted && std::string(faceted) == "0") m_lodSettings.faceted = false;
     if (auto* settings = app.getModule<SettingsModule>()) onSettingsChanged(settings->settings()); // it may have applied before this module existed
     {
         float last = 1.0f;
@@ -1334,6 +1336,8 @@ void ModelModule::update(const UpdateContext& ctx) {
     // GPU culling's copies fade on the GPU by the same step (kke::advanceLodFade's dt / seconds, made here once).
     m_gpuFadeStep = m_lodFade > 0.0f ? std::max(ctx.dt, 0.0f) / m_lodFade : 1.0f;
     advanceClips(ctx);
+    // Task 194b: a busy scene draws full detail less far (graphics.lodBusyCopies, kke::busySceneLodBias).
+    m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
     if (m_autoLod && !m_lodSwitch.empty()) {
@@ -1347,7 +1351,7 @@ void ModelModule::update(const UpdateContext& ctx) {
                 if (!inst.visible) continue;
                 const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
                 const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-                if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBias < m_lodSwitch.front() * 1.3f) ensureLods(lm);
+                if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBiasNow < m_lodSwitch.front() * 1.3f) ensureLods(lm);
             }
         }
     }
@@ -1886,7 +1890,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     lod.on = m_autoLod && !m_lodSwitch.empty();
     lod.eye = fv.eye[0];
     // updateLods' limits for the first view: the shader decides exactly as it would.
-    lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBias);
+    lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBiasNow);
     lod.fadePass = m_gpuFadePass;
     lod.fadeStep = m_gpuFadeStep;
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
@@ -2263,6 +2267,10 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     const char* env = dev::env("KKE_LOD");
     m_autoLod = settings.graphics.autoLod && !(env && std::string(env) == "0");
     m_lodBias = settings.graphics.lodBias;
+    m_lodBusyCopies = settings.graphics.lodBusyCopies;
+    // KKE_LOD_BUSY=<copies> (0: off) wins over graphics.lodBusyCopies, for comparisons (task 194b).
+    if (const char* busy = dev::env("KKE_LOD_BUSY")) m_lodBusyCopies = std::max(0, std::atoi(busy));
+    m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     m_gpuLayoutDirty = true; // levels on or off
     // KKE_LOD_FADE=<seconds> (0: switch at once) wins over graphics.lodFade, for comparisons.
     const char* fade = dev::env("KKE_LOD_FADE");
@@ -2378,7 +2386,7 @@ void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool f
     if (firstView) m_lodInstances = m_lodSaved = 0;
     const float tanHalf = proj[1][1] != 0.0f ? 1.0f / std::fabs(proj[1][1]) : 0.0f;
     // The exact form of selectLod (kke/LodChain.h), the one gpu_cull.comp uses: same levels either way.
-    const LodLimits limits = lodLimits(m_lodSwitch, tanHalf, m_lodBias);
+    const LodLimits limits = lodLimits(m_lodSwitch, tanHalf, m_lodBiasNow);
     std::unordered_map<uint32_t, LodLimits> impostorLimits; // per model with impostors: its own switch sizes
     // Group by group (kke/DrawGroups.h): a model without levels is skipped
     // whole, its instances never touched (their level is always 0).
@@ -2406,7 +2414,7 @@ void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool f
             if (lm.impostor) {
                 auto it = impostorLimits.find(static_cast<uint32_t>(group.key.model));
                 if (it == impostorLimits.end())
-                    it = impostorLimits.emplace(static_cast<uint32_t>(group.key.model), lodLimits(lm.lodSwitch, tanHalf, m_lodBias)).first;
+                    it = impostorLimits.emplace(static_cast<uint32_t>(group.key.model), lodLimits(lm.lodSwitch, tanHalf, m_lodBiasNow)).first;
                 own = &it->second;
             }
             const LodLimits& use = *own;

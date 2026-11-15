@@ -266,6 +266,9 @@ std::vector<SettingInfo> build() {
     b.slider("graphics.lodBias", "Detail distance", "More keeps the full shapes further away; less drops them sooner.", KKE_FIELD(graphics.lodBias), 0.25f,
              4.0f, 0.25f, "%.2fx");
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
+    b.choiceInt("graphics.lodBusyCopies", "Busy scenes", "In scenes with more objects than this, detail distance shrinks (to 1x at most) to keep the frame rate.",
+                KKE_FIELD(graphics.lodBusyCopies), { 0, 2500, 5000, 10000, 20000, 50000 }, { "Off", "2 500", "5 000", "10 000", "20 000", "50 000" });
+    b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
     b.slider("graphics.lodFade", "Detail fade", "Seconds an object takes to blend into its simpler shape (0 = switch at once).", KKE_FIELD(graphics.lodFade),
              0.0f, 1.0f, 0.05f, "%.2f s");
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
