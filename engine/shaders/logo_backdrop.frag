@@ -3,7 +3,8 @@
 // The intro's backdrop: deep violet, a glow behind the logo (orange above,
 // violet below, like the brand colours) and faint light rays turning
 // slowly behind it. mode.x = 1 draws the fade-to/from-black
-// overlay instead (alpha = params.z).
+// overlay instead (alpha = params.z); mode.x = 2 the load screen's
+// progress bar, filled to mode.y.
 
 layout(location = 0) in vec2 inUV;
 
@@ -19,6 +20,26 @@ vec3 srgbToLinear(vec3 c) {
 }
 
 void main() {
+    if (pc.mode.x > 1.5) {
+        // The load screen's bar (task 217): a thin rounded track under the
+        // name, filled to mode.y in the brand's orange, with a soft light
+        // running along the fill so it visibly lives while the game loads.
+        vec2 p = (inUV - vec2(0.5, 0.935)) * vec2(pc.params.y, 1.0); // aspect-correct, centred on the bar
+        float halfW = 0.36 * min(pc.params.y, 1.6), halfH = 0.0045;
+        vec2 q = abs(p) - vec2(halfW - halfH, 0.0);
+        float d = length(max(q, 0.0)) - halfH; // a capsule
+        float edge = fwidth(d) + 1e-4;
+        float inside = 1.0 - smoothstep(-edge, edge, d);
+        if (inside <= 0.0) discard;
+        float u = (p.x + halfW) / (2.0 * halfW);
+        vec3 track = srgbToLinear(vec3(0.20, 0.14, 0.30));
+        vec3 fill = mix(srgbToLinear(vec3(0.95, 0.42, 0.10)), srgbToLinear(vec3(1.0, 0.70, 0.22)), u);
+        float run = fract(pc.params.x * 0.6);
+        fill += vec3(0.35) * exp(-pow((u - run * pc.mode.y) * 18.0, 2.0)) * step(u, pc.mode.y);
+        vec3 c = u <= pc.mode.y ? fill : track;
+        outColor = vec4(c, inside * pc.params.z);
+        return;
+    }
     if (pc.mode.x > 0.5) {
         outColor = vec4(0.0, 0.0, 0.0, pc.params.z);
         return;

@@ -136,7 +136,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | Row | What |
 | --- | --- |
 | Scene | Town or Plane |
-| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (fly: WASD to move, Q/E down and up, Shift faster, right-drag to look, middle-drag to slide, wheel to zoom), Drone (the plane), Follow someone (the town) |
+| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (the engine's drone camera, also F4 or a controller's Share button: WASD or the left stick to fly level, Space/E and C/Q or the triggers up and down, Shift faster, right-drag or the right stick to turn, middle-drag to slide, wheel or d-pad up/down closer; it eases up to speed and glides to a stop, docs/INPUT.md "Drone camera"), Drone (the plane), Follow someone (the town) |
 | FPS on screen | the big frame-rate number top left: off, frames a second, with frame time |
 | Frame | average and 95th percentile frame time against the 16.7 ms a 60 fps frame has, GPU time, the town's tick |
 | People | how many are in view at each level of detail, triangles, draw calls |
@@ -157,6 +157,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_COLLIDE=0` | the plane without collision |
 | `KKE_CROWD_CROSS=1` | the plane's two crowds |
 | `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb\|plans\|inside` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets), plans (from above over each house and stair core, walls off; task 156c), inside (in at an office's door, across the lobby, up in the lift to the top floor; task 156i) (the plane starts with the drone) |
+| `KKE_TOWN_STREAM=0\|1`, `KKE_TOWN_BUDGET_MS=<ms>` | task 217: the town is planned (and its model files parsed) on a worker thread, then built a few milliseconds a frame (6 by default) behind the title menu under a bar at the top; 0 builds it all at once (the default for benchmarks and runs with `KKE_SHOTS` or `KKE_FIXED_DT`) |
 | `KKE_CROWD_FREE_EYE=<x,y,z>\|lift\|stair`, `KKE_CROWD_FREE_LOOK=<x,y,z>` | with `KKE_CROWD_VIEW=free`: where the camera starts and what it looks at (metres, the town's frame), for close-ups; `lift`/`stair`: 2.2 m in front of the first lift door or stair (task 156i) |
 | `KKE_TOWN_DISTRICT_KITS=0` | every building in POLYGON Shops' kit (task 156i: by default the shopping district by the plaza has Shopping Plaza's glass fronts and the office district POLYGON Office's walls, glass and lift doors) |
 | `KKE_TOWN_SEED=<n>`, `KKE_TOWN_VARIED=0`, `KKE_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |

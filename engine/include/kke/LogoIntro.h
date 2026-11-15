@@ -41,6 +41,11 @@ public:
     // Jump to a point in the animation (screenshots, tests).
     void setTime(float t) { m_time = t; }
 
+    // The load screen (task 217): the finished logo with a progress bar
+    // under the name, filled to `fraction`; `clock` keeps the light on the
+    // bar moving. Below 0: no bar (the intro itself).
+    void setLoadBar(float fraction, float clock) { m_bar = fraction; m_barClock = clock; }
+
     // Draws the whole screen (backdrop, logo, name) inside the scene render pass.
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
@@ -65,6 +70,7 @@ private:
     glm::vec2 m_titleSize{0.0f}; // pixels
     float m_titleSplit = 0.5f;    // v coordinate between the two text lines
     float m_time = 0.0f;
+    float m_bar = -1.0f, m_barClock = 0.0f;
 };
 
 } // namespace kke

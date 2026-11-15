@@ -335,6 +335,14 @@ void LogoIntro::render(rhi::CommandList& list) {
         }
     }
 
+    // The load screen's bar under the name.
+    if (m_bar >= 0.0f) {
+        BackdropPush b{ { m_barClock, aspect, 1.0f, 0.0f }, { 2.0f, std::clamp(m_bar, 0.0f, 1.0f), 0.0f, 0.0f } };
+        list.bindPipeline(*m_fade);
+        list.pushConstants(*m_fade, stages, 0, sizeof(b), &b);
+        list.draw(3, 1, 0, 0);
+    }
+
     // Fade in from black.
     const float fade = 1.0f - easeOutCubic(progress(t, 0.0f, 0.7f));
     if (fade > 0.0f) {

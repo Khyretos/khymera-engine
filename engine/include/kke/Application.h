@@ -29,6 +29,7 @@
 #include "kke/Texture.h"
 #include "kke/TextureStreaming.h"
 #include "kke/VirtualTexture.h"
+#include "kke/LoadProgress.h"
 
 #include <glm/glm.hpp>
 #include <algorithm>
@@ -46,6 +47,8 @@
 #include <vector>
 
 namespace kke {
+
+class LogoIntro;
 
 class BenchRecorder;
 struct BenchOptions;
@@ -351,6 +354,19 @@ public:
     // one run whatever this says.
     void setIntroEnabled(bool enabled) { m_introEnabled = enabled; }
     bool introEnabled() const { return m_introEnabled; }
+
+    // The load screen (task 217): while the modules' init() runs, the
+    // finished logo stays on screen with a progress bar under it, redrawn
+    // between modules and whenever a module says how far it is, so the
+    // window never looks frozen. A slow init() calls this now and then
+    // (every few milliseconds of work is plenty; it draws at most 60 times
+    // a second): `fraction` of its own work, 0..1, and what it is doing.
+    // Outside the start (or with KKE_LOAD_SCREEN=0, a benchmark, the GL
+    // tier) it does nothing, so it is safe to call from anywhere on the
+    // main thread. Work after the start belongs on a worker thread with
+    // its results handed over a little each frame (the crowd demo's town).
+    void reportLoading(float fraction, const std::string& what = {});
+    bool loadScreenShown() const { return m_loadIntro != nullptr; }
 
     Window& window() { return m_window; }
     Renderer& renderer() { return *m_renderer; }
@@ -915,6 +931,14 @@ private:
     // ShadowMap::setTiles recreated it).
     void writeShadowMapDescriptor();
     void playIntro();
+    void startLoadScreen();
+    void drawLoadFrame(bool force);
+    void endLoadScreen();
+    std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
+    LoadProgress m_loadProgress;
+    std::chrono::steady_clock::time_point m_loadLastDraw{};
+    float m_loadClock = 0.0f;
+    std::string m_loadTimesPath;
     void writeBenchmarkReport();
     void safeInvoke(Module* m, const char* stage, const std::function<void()>& fn);
     std::unordered_map<uint32_t, uint32_t> m_gpuZoneIds; // a module call's profiler id -> its "gpu: " zone id

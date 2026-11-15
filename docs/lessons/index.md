@@ -147,12 +147,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 
-### camera (2)
+### camera (3)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
+| [A free camera feels like a drone when every input sets a wanted speed the camera eases to](camera/free-camera-flies-like-a-drone.md) | technique | 217 | The demos' free camera (an orbit camera in editor controls) started and stopped dead, moved the point it orbits instead of itself, had no up and down on a controller and the same speed at 2 m and at 200 m; Kees found it annoying: it did not feel like a drone. |
 
 ### cloth (8)
 
@@ -309,11 +310,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (18)
+### performance (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
+| [A start never looks frozen: a moving load screen, slow work on a worker thread](performance/a-start-never-looks-frozen.md) | fix | 217 | The town demo showed the intro's last frame (or nothing) for many seconds while it built, with the window not answering; Kees thought the PC or the command had frozen and cancelled starts that only needed time. |
 | [A point light's shadow faces cull a short list gathered once per light](performance/cull-once-per-light-not-per-face.md) | fix | 148c | The living town's night street missed 60 fps (p95 19.4 ms) although its GPU took only 13.9 ms: recording the shadow passes took 10 ms of CPU. Each of the 24 point-shadow faces (4 lamps or shops x 6) walked all ~53,000 copies of the town and tested each box against its frustum. |
 | [Decode sounds off the frame, and name every part of a long frame](performance/decode-sounds-off-the-frame.md) | fix | 162e | After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms. |
 | [Flat-shaded levels of detail pick each corner's closest normal](performance/flat-shaded-lods-pick-the-closest-normal.md) | fix | 194b | After task 194 the crowd town (./kke demo crowd, 51k rigid copies) fell from 134 to 33-39 fps on the RX 9070 XT: GPU 6.5 -> 21 ms, about 3x the triangles. |

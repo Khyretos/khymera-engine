@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <functional>
 #include <vector>
 
 namespace kke {
@@ -139,6 +140,8 @@ public:
         float evaporation = 0.01f;
         float gravity = 4.0f;
         int radius = 3;           // samples a drop wears away around itself
+        // Called now and then with the share of drops done (the load screen's bar, task 217).
+        std::function<void(float done)> progress;
     };
     Rect erode(const Erosion& erosion);
     // A river from `source` down the steepest way, through the cells, to the

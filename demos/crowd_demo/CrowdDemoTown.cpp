@@ -40,10 +40,13 @@ bool hourBetween(float h, float on, float off) { return on <= off ? (h >= on && 
 
 void CrowdDemoModule::addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi) { TownDresser::addBox(m, lo, hi); }
 
-void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
+void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) { spawnKit(pieces, 0, pieces.size()); }
+
+void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin, size_t end) {
     m_dresser.attach(m_models, &m_catalog, name(), m_city);
     TownDresser::Piece d;
-    for (const KitPiece& p : pieces) {
+    for (size_t i = begin; i < std::min(end, pieces.size()); ++i) {
+        const KitPiece& p = pieces[i];
         if (!m_dresser.piece(p, d)) continue;
         m_instances.push_back(m_models->spawn(d.model, d.transform));
         if (d.tinted) m_models->setTint(m_instances.back(), d.tint);

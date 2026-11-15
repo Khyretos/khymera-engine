@@ -155,6 +155,8 @@ add_executable(kke_tests
     test_editor_edits.cpp
     test_editor_shell.cpp
     test_editor_view.cpp
+    test_drone_camera.cpp
+    test_load_progress.cpp
     test_editor_watch.cpp
     test_editor_anim.cpp
     test_rml_patch.cpp

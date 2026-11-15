@@ -3,6 +3,7 @@
 // and scale the selection with undo and snapping, and a free camera flies
 // around without the game knowing. The math is in kke/EditorView.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/DroneCameraModule.h"
 
 #include "kke/Application.h"
 #include "kke/DebugUi.h"
@@ -192,7 +193,8 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
 void EditorModule::updateFlight(float dt) {
     if (!m_app) return;
     if (!m_open || !m_freeCam || m_tab != Tab::Scene) {
-        m_app->setCameraOverride(std::nullopt);
+        // Not while the drone camera (F4, task 217) flies the view: it is that module's override.
+        if (const auto* drone = m_app->getModule<DroneCameraModule>(); !drone || !drone->flying()) m_app->setCameraOverride(std::nullopt);
         if (!m_open) stopFlying();
         m_lookDelta = m_panDelta = glm::vec2(0.0f);
         m_wheel = 0.0f;
