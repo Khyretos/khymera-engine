@@ -343,6 +343,12 @@ made the night street miss 60 fps with the GPU at 13.9 ms).
 "Depth prepass (town)" (`KKE_DEPTH_PREPASS=1`) is off until it measures
 faster on a real GPU.
 
+Task 148d: the bench's p95 under vsync was not slow frames. The GPU took
+14.2 ms every frame; the CPU's intervals swung 13.8 / 19.5 ms in pairs (two
+refreshes) while the screen got a new picture every refresh. The bench CSV
+now adds `missed_refreshes` and `shown_p95_ms` (kke/FramePacing.h): judge a
+vsync run by those (0 and 16.67 at 60 Hz = smooth).
+
 Lying down: the crowd bodies' library (UAL1) has no sleep loop, so a
 sleeper is the last frame of its fall (`death01@end`) held still and laid
 straight on the bed. UAL2's lying-down (`idletolay@end`) is used first

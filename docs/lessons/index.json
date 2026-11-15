@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 21
+   "count": 22
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 184,
+ "count": 185,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -374,7 +374,11 @@
    "performance/a-setter-with-the-same-value-costs-nothing"
   ],
   "148c": [
-   "performance/cull-once-per-light-not-per-face"
+   "performance/cull-once-per-light-not-per-face",
+   "testing/vsync-p95-is-not-what-the-screen-shows"
+  ],
+  "148d": [
+   "testing/vsync-p95-is-not-what-the-screen-shows"
   ],
   "149": [
    "editor/layout-as-shares"
@@ -5636,6 +5640,49 @@
    ],
    "path": "testing/visual-work-needs-kees-look.md",
    "words": 36
+  },
+  {
+   "id": "testing/vsync-p95-is-not-what-the-screen-shows",
+   "title": "Under vsync, the p95 of frame intervals is not what the screen shows",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "148d",
+    "148c"
+   ],
+   "tags": [
+    "vsync",
+    "fifo",
+    "frame pacing",
+    "p95",
+    "benchmark",
+    "missed refresh",
+    "night",
+    "town"
+   ],
+   "what": "The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames).",
+   "why": "With FIFO and a frame queue, a GPU faster than the refresh runs ahead until it waits for a free screen image; the CPU's intervals swing early/late around 16.7 while presentation stays steady. A p95 of those intervals flags a smooth run as over budget and sends the work to the wrong place.",
+   "how": "kke::framePacing (kke/FramePacing.h): missed refreshes (drift behind a one-picture-per-refresh clock, in whole refreshes, never counted twice) and shown_p95_ms (how long each picture stayed on screen). The crowd bench CSV has missed_refreshes and shown_p95_ms columns; refresh from the window's monitor, only with vsync on.",
+   "purpose": "Judge vsync runs by missed refreshes, and runs without vsync by intervals. Before chasing a p95, look at the interval sequence: pairs that sum to two refreshes are pacing, a lone 33 ms is a miss.",
+   "source": "perf/task148c traces A and B (2026-11-15, idle GPU): A 0 missed, B 1 missed of 119; GPU 14.2 ms steady.",
+   "settings": [
+    {
+     "name": "missed_refreshes, shown_p95_ms",
+     "range": "crowd bench CSV columns",
+     "does": "what the screen showed under vsync (0 and 16.67 at 60 Hz = smooth)"
+    }
+   ],
+   "proof": [
+    "showcase/performance/task148c/"
+   ],
+   "related": [
+    "performance/cull-once-per-light-not-per-face",
+    "performance/rank-against-the-budget"
+   ],
+   "path": "testing/vsync-p95-is-not-what-the-screen-shows.md",
+   "words": 68
   },
   {
    "id": "testing/wfc-prove-backtracking-with-a-trap",
