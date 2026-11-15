@@ -209,6 +209,12 @@ In developer builds, `editor.*` makes the editor's edits (docs/EDITOR.md "Edits 
 `moods/`), `editor.undo()`, `editor.redo()`, `editor.dirty()`, `editor.save()` (true and what it wrote, or false and why),
 `editor.open([on])`.
 
+Groups: `models.group(inst, "Trees")` (or `models.spawn(m, { pos = p, group = "Trees" })`) files a model under a folder of
+that name in the editor's scene tree; slashes nest (`"Town/Shop 3"`), `""` takes it out, `models.group(inst)` returns it.
+Only a name: drawing, physics and saving are untouched. Models of the same file with no group fold under that file's name
+by themselves. In the editor, right-click a model: **Put in group** (kept by Save in `editor_placed.json` for models a
+script placed).
+
 ## Motion capture and other rigs' clips
 
 `models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2, feet = true}])` makes the source model's clips for

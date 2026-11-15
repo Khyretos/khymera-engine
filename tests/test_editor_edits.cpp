@@ -94,6 +94,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     lamp.intensity = 3.0f;
     lamp.range = 7.5f;
     out.lights["level.lua light#1"] = lamp;
+    out.groups["level.lua#3"] = "Town/Shop 3"; // task 158-3: the editor's Put in group
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
@@ -107,6 +108,8 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     ASSERT_EQ(in.lights.count("level.lua light#1"), 1u);
     EXPECT_FLOAT_EQ(in.lights["level.lua light#1"].range, 7.5f);
     EXPECT_FLOAT_EQ(in.lights["level.lua light#1"].position.y, 2.5f);
+    ASSERT_EQ(in.groups.count("level.lua#3"), 1u);
+    EXPECT_EQ(in.groups["level.lua#3"], "Town/Shop 3");
     std::ofstream(file) << R"({"models": {"a.lua#1": {"position": [1, 2]}}})";
     EXPECT_FALSE(in.load(file, &error));
     EXPECT_NE(error.find("a.lua#1"), std::string::npos);

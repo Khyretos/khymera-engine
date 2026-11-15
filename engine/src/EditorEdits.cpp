@@ -92,6 +92,14 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             lights[key] = o;
         }
     }
+    groups.clear();
+    if (j.contains("groups")) {
+        if (!j["groups"].is_object()) return fail("\"groups\" is not an object");
+        for (const auto& [key, g] : j["groups"].items()) {
+            if (!g.is_string()) return fail("groups." + key + " is not a name");
+            if (!g.get<std::string>().empty()) groups[key] = g.get<std::string>();
+        }
+    }
     if (!j.contains("models")) return true;
     if (!j["models"].is_object()) return fail("\"models\" is not an object");
     for (const auto& [key, m] : j["models"].items()) {
@@ -123,6 +131,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     for (const auto& [key, l] : lights)
         ls[key] = { { "position", vec(l.position) }, { "color", vec(l.color) }, { "intensity", tidy(l.intensity) }, { "range", tidy(l.range) } };
     if (!ls.empty()) j["lights"] = ls;
+    if (!groups.empty()) j["groups"] = groups;
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     // Written next to it and moved over it: a crash mid-write leaves the old file whole.

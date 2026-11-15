@@ -39,8 +39,8 @@ report="$out/report.md"
 	echo
 	echo "$(date -u '+%Y-%m-%d %H:%M UTC'), $frames frames each at $window, bin: $bin"
 	echo
-	echo "| Program | Ran | Editor open | Lights | Models | Bodies | Effects | Pools | Sounds | Scripts | Events | Meshes | Modules |"
-	echo "|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+	echo "| Program | Ran | Editor open | Lights | Models | Bodies | Effects | Pools | Sounds | Scripts | Events | Meshes | Soft | Modules |"
+	echo "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
 } >"$report"
 
 failed=0
@@ -62,7 +62,7 @@ for exe in "$bin"/demos/* "$bin"/games/* "$bin"/editor/kke_editor; do
 	if [ -f "$dump" ]; then
 		open="$(sed -n 's/^editor open: //p' "$dump")"
 		row="| $name | yes (exit $rc) | $open"
-		for g in Lights Models "Physics bodies" Effects "Particle pools" Sounds Scripts Events Meshes Modules; do row="$row | $(count "$g" "$dump")"; done
+		for g in Lights Models "Physics bodies" Effects "Particle pools" Sounds Scripts Events Meshes "Soft and breakable" Modules; do row="$row | $(count "$g" "$dump")"; done
 		echo "$row |" >>"$report"
 		[ "$rc" = 0 ] || failed=1
 	else

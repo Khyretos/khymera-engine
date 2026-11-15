@@ -9,6 +9,14 @@ functions:
   doc: Whether edits were made since the last save.
   params: []
   returns: [{name: dirty, type: boolean, doc: "Unsaved edits"}]
+- name: group
+  tip: Puts a model in a scene tree group, as the editor's Put in group does (one undo step).
+  doc: Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json "groups"). "" takes it out.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: name, type: string, doc: "The group; slashes nest"}
+  returns: []
+  errors: ["no models in this game"]
 - name: light
   tip: Edits a light a script placed (pos, color, intensity, range); returns its saved key.
   doc: Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.

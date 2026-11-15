@@ -652,6 +652,18 @@ glm::vec3 ModelModule::instanceTint(InstanceId instance) const {
     return it != m_instances.end() ? it->second.tint : glm::vec3(1.0f);
 }
 
+void ModelModule::setGroup(InstanceId instance, std::string group) {
+    if (!m_instances.count(instance)) return;
+    if (group.empty()) m_groups.erase(instance);
+    else m_groups[instance] = std::move(group);
+}
+
+const std::string& ModelModule::group(InstanceId instance) const {
+    static const std::string none;
+    const auto it = m_groups.find(instance);
+    return it != m_groups.end() ? it->second : none;
+}
+
 bool ModelModule::instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const {
     const auto it = m_instances.find(instance);
     if (it == m_instances.end()) return false;
@@ -801,6 +813,7 @@ void ModelModule::remove(InstanceId id) {
     if (inst.isLeader) m_leaders.erase(inst.leaderKey);
     dropRigged(inst);
     if (const auto np = std::find(m_noPointShadow.begin(), m_noPointShadow.end(), inst.id); np != m_noPointShadow.end()) m_noPointShadow.erase(np);
+    m_groups.erase(inst.id);
     m_instances.erase(it);
 }
 

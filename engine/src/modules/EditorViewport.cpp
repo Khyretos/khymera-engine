@@ -259,7 +259,8 @@ bool EditorModule::selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& h
     case Kind::Effect:
     case Kind::Particles:
     case Kind::Sound:
-    case Kind::Mesh: return watchBounds(item, lo, hi); // EditorWatchUi.cpp
+    case Kind::Mesh:
+    case Kind::Soft: return watchBounds(item, lo, hi); // EditorWatchUi.cpp
     default: return false;
     }
 }
@@ -305,6 +306,7 @@ bool EditorModule::pickAt(float x, float y) {
         };
         add(Kind::Model); // before bodies: a crate's model and its body share a box, and the model is what was meant
         add(Kind::Body);
+        add(Kind::Soft);
         const int hit = editor::pickNearest(ray, boxes);
         if (hit >= 0) best = owners[size_t(hit)];
         if (!best) { // then the meshes modules draw themselves (cloth, water...): their boxes are big, so only when nothing else is hit

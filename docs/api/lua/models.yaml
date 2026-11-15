@@ -36,9 +36,22 @@ functions:
     - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees"}
     - {name: scale, type: Vec|number, optional: true, default: "1", doc: "Size: one number, or per axis"}
     - {name: tint, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Multiplies its colours"}
+    - {name: group, type: string, optional: true, doc: "The editor scene tree's folder for it (see models.group)"}
   returns: [{name: inst, type: InstanceId, doc: "For move, play, remove..."}]
   errors: ["not a loaded model (use models.load)", "this script already has 2000 models (maxModelsPerScript)"]
   example: local box = models.spawn(crate, {pos = Vec(2, 0, -3), yaw = 45, scale = 1.5})
+- name: group
+  tip: Files a script's model under a folder in the editor's scene tree; returns it.
+  doc: |
+    A name only, for finding things in the editor (docs/EDITOR.md "The scene tree"): drawing,
+    physics and saving are untouched. Slashes nest folders ("Town/Shop 3"); "" takes it out;
+    leave the name out to read it.
+  params:
+  - {name: inst, type: InstanceId, doc: "From models.spawn"}
+  - {name: name, type: string, optional: true, doc: "The group; \"\" for none"}
+  returns: [{name: group, type: string, doc: "Its group now (\"\" for none)"}]
+  errors: ["not a model spawned by a script", "the group is a name (a string)"]
+  example: models.group(tree, "Park/Trees")
 - name: move
   tip: Moves, turns and resizes one of this script's instances.
   doc: Puts the instance at a new position, yaw and scale (each time all three; yaw 0 and scale 1 when left out).

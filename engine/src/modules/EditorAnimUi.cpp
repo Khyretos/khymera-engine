@@ -211,12 +211,14 @@ bool EditorModule::showAnimation(const std::string& name) {
     focusWindow(kAnimation);
     if (name.empty()) return !a.sources.empty();
     const std::string want = lower(name);
-    for (const AnimSource& s : a.sources)
-        if (lower(s.label).find(want) != std::string::npos) {
-            a.picked = s.key;
-            a.state = -1;
-            return true;
-        }
+    // The same name first ("crate #12" is not "crate #123"), then a part of one.
+    for (int pass = 0; pass < 2; ++pass)
+        for (const AnimSource& s : a.sources)
+            if (pass == 0 ? lower(s.label) == want : lower(s.label).find(want) != std::string::npos) {
+                a.picked = s.key;
+                a.state = -1;
+                return true;
+            }
     return false;
 }
 

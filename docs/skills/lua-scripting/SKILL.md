@@ -146,6 +146,7 @@ store.save("best", 42)   store.load("best", 0)   store.add("coins", 5)   store.r
 -- 3D models from installed asset packs
 local m = models.load("SM_Prop_Crate_01")   local inst = models.spawn(m, { pos = Vec(0,0,0), yaw = 90 })
 models.move(inst, pos [, yaw])   models.play(inst, "Walk", true)   models.remove(inst)
+models.group(inst, "Town/Shop 3")   -- a folder in the editor's scene tree (or spawn(m, {group = "Trees"}))
 -- Characters: clips from code with fades, layers, mixers, events (docs/ANIMATION_PLAYER.md)
 anim.play(inst, "Walk_Loop", 0.25)   anim.play(inst, "Punch_Jab", { layer = 1, fade = 0.1, mode = "fromStart", loop = false })
 anim.layer(inst, 1, { mask = { "spine_01" } })   anim.mixer(inst, "move", { param = "speed", children = { { "Idle_Loop", 0 }, { "Walk_Loop", 1.4 } } })

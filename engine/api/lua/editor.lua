@@ -10,6 +10,11 @@ editor = {}
 ---@return boolean dirty Unsaved edits
 function editor.dirty() end
 
+--- Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json "groups"). "" takes it out.
+---@param inst InstanceId Any model instance
+---@param name string The group; slashes nest
+function editor.group(inst, name) end
+
 --- Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
 ---@param light Handle From light.point
 ---@param edit {pos?: Vec, color?: Color, intensity?: number, range?: number} What to change

@@ -184,8 +184,8 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
 
 TEST(EditorShell, TreeGroupsRowsUnderTheRoot) {
     const std::vector<editor::TreeRow> rows = {
-        { "Camera", "Camera", true }, { "Lights", "Sun", false }, { "Models", "crate #1", false },
-        { "Lights", "Light 1", false }, { "Models", "crate #2", false },
+        { "Camera", "Camera", true, "" }, { "Lights", "Sun", false, "" }, { "Models", "crate #1", false, "" },
+        { "Lights", "Light 1", false, "" }, { "Models", "crate #2", false, "" },
     };
     const std::vector<editor::TreeNode> nodes = editor::buildTree("My Game", rows);
     ASSERT_FALSE(nodes.empty());
@@ -210,6 +210,40 @@ TEST(EditorShell, TreeGroupsRowsUnderTheRoot) {
     for (size_t i = 0; i < nodes.size(); ++i)
         for (int c : nodes[i].children) EXPECT_GT(size_t(c), i);
     EXPECT_EQ(editor::buildTree("Empty", {}).size(), 1u);
+}
+
+// Task 158-3: groups (folders) inside a kind's group, nested by slashes,
+// sitting where their first row would; rows without one stay loose.
+TEST(EditorShell, TreeFoldersNestRowsInsideTheirGroup) {
+    std::vector<editor::TreeRow> rows = {
+        { "Models", "hero #1", false, "" }, { "Models", "crate #2", false, "crate" }, { "Models", "tree #3", false, "Town/Park" },
+        { "Models", "crate #4", false, "crate" }, { "Models", "bench #5", false, "Town/Park" }, { "Models", "door #6", false, "Town" },
+    };
+    const std::vector<editor::TreeNode> nodes = editor::buildTree("Game", rows);
+    const editor::TreeNode& models = nodes[size_t(nodes[0].children[0])];
+    ASSERT_EQ(models.children.size(), 3u); // hero, crate folder, Town folder
+    EXPECT_EQ(nodes[size_t(models.children[0])].label, "hero #1");
+    const editor::TreeNode& crate = nodes[size_t(models.children[1])];
+    EXPECT_TRUE(crate.folder);
+    EXPECT_EQ(crate.label, "crate");
+    EXPECT_EQ(crate.depth, 2);
+    ASSERT_EQ(crate.children.size(), 2u);
+    EXPECT_EQ(nodes[size_t(crate.children[1])].row, 3);
+    EXPECT_EQ(nodes[size_t(crate.children[1])].depth, 3);
+    const editor::TreeNode& town = nodes[size_t(models.children[2])];
+    EXPECT_EQ(town.label, "Town");
+    ASSERT_EQ(town.children.size(), 2u); // the Park folder, then the door
+    const editor::TreeNode& park = nodes[size_t(town.children[0])];
+    EXPECT_TRUE(park.folder);
+    EXPECT_EQ(park.label, "Park");
+    EXPECT_EQ(park.depth, 3);
+    ASSERT_EQ(park.children.size(), 2u);
+    EXPECT_EQ(nodes[size_t(park.children[1])].label, "bench #5");
+    EXPECT_EQ(nodes[size_t(park.children[1])].depth, 4);
+    EXPECT_EQ(nodes[size_t(town.children[1])].label, "door #6");
+    EXPECT_FALSE(nodes[size_t(town.children[1])].folder);
+    for (size_t i = 0; i < nodes.size(); ++i)
+        for (int c : nodes[i].children) EXPECT_GT(size_t(c), i);
 }
 
 TEST(EditorLog, ParseLocationFindsFileAndLine) {

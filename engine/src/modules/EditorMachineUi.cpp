@@ -152,14 +152,16 @@ bool EditorModule::showStateMachine(const std::string& name) {
     focusWindow(kMachine);
     if (name.empty()) return !v.sources.empty();
     const std::string want = lower(name);
-    for (const MachineSource& s : v.sources)
-        if (lower(s.label).find(want) != std::string::npos) {
-            v.picked = s.key;
-            v.state = fsm::kNoState;
-            v.transition = -1;
-            v.fitPending = true;
-            return true;
-        }
+    // The same name first ("guard #1" is not "guard #12"), then a part of one.
+    for (int pass = 0; pass < 2; ++pass)
+        for (const MachineSource& s : v.sources)
+            if (pass == 0 ? lower(s.label) == want || lower(s.label).rfind(want + " (", 0) == 0 : lower(s.label).find(want) != std::string::npos) {
+                v.picked = s.key;
+                v.state = fsm::kNoState;
+                v.transition = -1;
+                v.fitPending = true;
+                return true;
+            }
     return false;
 }
 
