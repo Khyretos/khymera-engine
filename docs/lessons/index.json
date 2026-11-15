@@ -381,6 +381,7 @@
    "testing/vsync-p95-is-not-what-the-screen-shows"
   ],
   "148d": [
+   "performance/variable-rate-shading",
    "testing/vsync-p95-is-not-what-the-screen-shows"
   ],
   "149": [
@@ -4321,7 +4322,8 @@
    "status": "merged",
    "date": "2026-11-01",
    "tasks": [
-    "F06"
+    "F06",
+    "148d"
    ],
    "tags": [
     "vrs",
@@ -4333,7 +4335,7 @@
    "how": "See the body.",
    "source": "thread lesson file lessons/variable-rate-shading-attachment.md",
    "path": "performance/variable-rate-shading.md",
-   "words": 280
+   "words": 353
   },
   {
    "id": "performance/virtual-texturing-terrain",
@@ -5953,7 +5955,7 @@
     "performance/rank-against-the-budget"
    ],
    "path": "testing/vsync-p95-is-not-what-the-screen-shows.md",
-   "words": 68
+   "words": 95
   },
   {
    "id": "testing/wfc-prove-backtracking-with-a-trap",

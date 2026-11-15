@@ -5,7 +5,7 @@ area: performance
 kind: technique
 status: merged
 date: 2026-11-01
-tasks: [F06]
+tasks: [F06, 148d]
 tags: [vrs, vulkan, shading rate]
 what: VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles.
 why: Cheaper shading where detail is not seen.
@@ -38,3 +38,11 @@ software Vulkan (lavapipe) against those functions tile by tile. Only the attach
 crashes at start when it loads the .spv.
 
 From the thread lesson file lessons/variable-rate-shading-attachment.md.
+
+## Default (task 148d, Kees 2026-11-15)
+
+Adaptive VRS is on by default (`Renderer`'s game request: adaptive, strength 0.5). On the night street it took
+2.7-3.4 ms off the GPU; Kees compared stills and said "vrs can stay on as a default, I barely see the
+difference, and users/programmers can choose any other option anyways". A game sets another mode with
+`render.shadingRate{mode = "off"}`; a player with Settings > graphics.shadingRate; a run with `KKE_VRS_MODE`.
+
