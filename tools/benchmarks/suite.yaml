@@ -227,3 +227,14 @@ demos:
     synty: true
     env: { KKE_OPTION_TOUR: "1" }
     quick: false
+
+  - id: worlds_demo
+    exe: worlds_demo
+    title: "World algorithms: every scene and small demo in turn (terrain, voxels, meshers, far land, WFC, kits, dungeon, city, deform)"
+    # KKE_OPTION_TOUR=4: the 37 small demos of the 11 scenes, 4 s each (about 150 s), overview camera,
+    # each demo's action once halfway: terrain made and eroded, voxel worlds filled and meshed on the
+    # workers, WFC and the generators solved on workers, far land streamed while the camera flies.
+    seconds: 160
+    synty: true
+    env: { KKE_OPTION_TOUR: "4" }
+    quick: false

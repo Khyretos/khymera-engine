@@ -192,11 +192,15 @@ Order: the research now; building phases after 156 and 122c.
 | **P6** | `KitPlacer`: dual-grid WFC on the field (cavern walls, cliff kits), seam tools (world UVs, weld normals, trims, merge per chunk) applied to the city too | 156 look, Kees's seam gripe |
 | **P7** | `Dungeon`: graph → rooms → carve → WFC dress; the dungeon demo moves onto it | dungeon demo, 133 |
 | **P8** | `DeformZones`: VoxelEdit budget, crater from Hahn size, FEM patch from voxel cells (femfx P2), GPU field generation (option) | destruction in the land |
-| **165** | One showcase demo, one scene per algorithm (below); scenes join as phases land | docs examples |
+| **165** | One showcase demo, one scene per algorithm (below); scenes join as phases land | docs examples. **First push done in task 165** (`demos/worlds_demo`): 11 scenes, 37 small demos, one Lua file each; the clipmap, Transvoxel and KitPlacer demos wait for P2-P6 |
 
 ### 165: scenes and the small demos inside each
 
 Each scene's code is the docs example for that brick (`docs/api/...` points at it).
+What exists now (task 165, `demos/worlds_demo/README.md`): land, voxels, marching cubes, dual contouring,
+far land (streamed tiles until P4), WFC tiled (2D, hex, 3D), WFC overlapping, dual-grid kits (boxes until
+P6), dungeon (stage by stage), building grammar and city (modules as boxes; textured in the crowd demo),
+deformable zones (rigid pieces; FEMFX patches with P8).
 
 | Scene | Small demos inside |
 |---|---|

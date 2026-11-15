@@ -27,6 +27,8 @@ what is allowed: `rooms 999 is outside 2..80`, `no parameter 'room' (did you mea
 `no generator 'dungen' - did you mean 'dungeon'?`. Exit code 0 worked, 1 the generator could
 not (for example a WFC seed with no answer: try another), 2 a mistake on the command line.
 
+**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_09_dungeon.lua (stage by stage, dressed, loops, the WFC dungeon) and scene_10_city.lua (the city).
+
 ## What there is
 
 | Generator | Makes | Knobs (besides `seed`) | Where |

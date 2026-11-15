@@ -1,0 +1,45 @@
+{
+  "id": "engine.kke.worlds_demo",
+  "title": "KKE World Algorithms",
+  "description": "Every way the engine builds worlds, one scene per algorithm and several small demos in each: heightfield land (noise, erosion, a river, biomes), the voxel field (dig and build, blocks, chunks, 0.5 m vs 0.25 m), marching cubes, dual contouring, far land streamed round the camera, Wave Function Collapse from tiles and from a drawn sample (2D, hex, 3D), dual-grid kit pieces, the dungeon generator stage by stage, the building grammar and city, and the zones that may change in play. Each scene is one Lua file that doubles as its docs example.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "demo",
+    "procedural",
+    "terrain",
+    "voxels",
+    "marching cubes",
+    "dual contouring",
+    "wave function collapse",
+    "dungeon",
+    "city"
+  ],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "Player",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "The Synty POLYGON_Nature, POLYGON_NatureBiomes_MeadowForest, POLYGON_Dungeon, POLYGON_City and POLYGON_Town packs are looked for in assets/synty; without them plain shapes stand in (or nothing for the trees) and the log says which are missing."
+  }
+}

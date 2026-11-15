@@ -27,6 +27,7 @@ what you see and which keys to press; the build puts the programs in
 | `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
 | `walk_demo/` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
 | `voxel_demo/` | Voxel worlds you dig and build in: a hill with caves in a hole cut in the terrain, a sharp stone ruin, a block plot, and the same hill at 0.5 m and 0.25 m with what each costs |
+| `worlds_demo/` | Every way the engine builds worlds, one scene per algorithm with small demos in each: terrain, voxels, marching cubes, dual contouring, far land, WFC tiles and samples, dual-grid kits, dungeons, the city grammar, deformable zones; each scene's Lua is its docs example |
 | `wfc_demo/` | Wave Function Collapse builds a dungeon and a town block from Synty pieces while you watch, then you walk in it |
 | `water_demo/` | Water breaking out of a tank |
 
