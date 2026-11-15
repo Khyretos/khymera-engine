@@ -32,6 +32,7 @@ class TaskPool;
 class OrbitCameraModule;
 class ScriptModule;
 struct Camera;
+class DynamicMeshRenderer;
 }
 
 namespace kke_crowd {
@@ -45,6 +46,7 @@ public:
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
     void shutdown() override;
+    void renderTranslucent(const kke::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };
     enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside };
@@ -205,6 +207,32 @@ private:
         bool shown = true;
     };
     std::vector<InteriorPiece> m_interior;
+    // Task 156j: the lifts. Each car rides its shaft to the storey of whoever stands in it (the camera),
+    // once its doors are shut; a storey's doors slide open while the car stands there and someone is
+    // in front of them, and for 2 s after it arrives or someone steps in.
+    struct LiftDoor {
+        KitPiece piece;
+        kke::ModelModule::InstanceId left = 0, right = 0;
+        float open = 0.0f; // 0 shut .. 1 open
+        int car = -1;      // m_liftCars
+    };
+    struct LiftCar {
+        KitPiece piece;
+        kke::ModelModule::InstanceId id = 0;
+        glm::mat4 at{ 1.0f }; // at the shaft's foot
+        float y = 0.0f, top = 0.0f; // metres over the foot: now, and the top storey's
+        bool inside = false, waiting = false;
+        float stoppedAt = -100.0f, enteredAt = -100.0f;
+    };
+    std::vector<LiftDoor> m_liftDoors;
+    std::vector<LiftCar> m_liftCars;
+    float m_liftClock = 0.0f;
+    void updateLifts(float dt);
+    // Task 156j: the town's window and shop glass, see-through (TownDresser::glassOf), one mesh;
+    // KKE_TOWN_GLASS=0 leaves the panes out (open frames, as before).
+    std::unique_ptr<kke::DynamicMeshRenderer> m_glass;
+    size_t m_glassTriangles = 0;
+    bool m_glassOn = true;
     float m_interiorFar = 70.0f;
     int m_interiorHidden = 0;
     void cullInterior();
@@ -229,6 +257,7 @@ private:
     struct InsideStop {
         glm::vec3 eye{ 0.0f }, look{ 0.0f };
         float speed = 1.3f; // metres a second to here
+        float hold = 0.0f;  // seconds waited here (the lift's doors open or close, task 156j)
     };
     std::vector<InsideStop> m_insidePath;
     bool m_insideTried = false;

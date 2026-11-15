@@ -114,6 +114,7 @@ struct KitUnit {
     glm::ivec2 size{ 2, 2 };  // cells
     int storeys = 1;
     KitUse use = KitUse::Shop;
+    int flatsFrom = -1;       // task 156j: an office's storeys from this one up are flats (-1: none)
     uint8_t look = 0;         // picks awnings and windows
     int doorCell = -1;        // the shop door's / cottage door's module along its front, from the front's start (-1: the first)
     // Task 156b, the building grammar (TownGrammar.h):

@@ -13,6 +13,7 @@
 //       if (dresser.piece(k, p)) models.setTint(models.spawn(p.model, p.transform), p.tint);
 
 #include "kke/AssetCatalog.h"
+#include "kke/Mesh.h"
 #include "kke/modules/ModelModule.h"
 
 #include "TownKit.h"
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace kke_crowd {
 
@@ -48,6 +50,24 @@ public:
     kke::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
     kke::ModelModule::ModelId kitStair(uint8_t open);   // task 156c: a flight in its cell, made to the kit's storey
     kke::ModelModule::ModelId kitLiftCar(uint8_t open); // task 156i: a lift's car at its shaft's foot
+    // Task 156j: a lift's two doors as models of their own, to slide open: each placed with the lift
+    // wall's transform times `fix` (the kit's frame to the file's), moved along the wall (+x, kit
+    // frame) by up to `slide` metres, the left one to -x and the right one to +x.
+    struct LiftLeaves {
+        kke::ModelModule::ModelId left = 0, right = 0;
+        glm::mat4 fix{ 1.0f };
+        float slide = 0.0f;
+        bool fromPack = false; // the pack's own door parts (else plain steel leaves)
+    };
+    LiftLeaves liftLeaves(uint8_t officeSet);
+    uint8_t setFor(const KitPiece& p) const; // the wall set piece() draws `p` from
+    // A lift wall's (KitRole::ElevatorDoor) two doors, `open` of the way open (0 closed, 1 open): false
+    // for any other piece. Spawn them with the wall (every demo that draws the town), then move them.
+    bool liftDoors(const KitPiece& p, float open, Piece& left, Piece& right);
+    // Task 156j: the glass the pack's piece for `p` holds (kitModel takes it out of the model), in the
+    // town's frame, both faces, appended for DynamicMeshRenderer::drawTranslucent (vertex colour =
+    // `tint`); the triangles added. A stand-in or a piece without glass adds none.
+    int glassOf(const KitPiece& p, std::vector<kke::Vertex>& vertices, std::vector<uint32_t>& indices, glm::vec3 tint = glm::vec3(0.80f, 0.90f, 0.92f));
     static void addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi);
 
     // Switches (the crowd demo reads them from KKE_TOWN_*; see its buildTown).
@@ -73,6 +93,10 @@ private:
     std::map<std::string, kke::ModelModule::ModelId> m_modelIds; // made models by key
     std::map<int, kke::ModelModule::ModelId> m_kitModels;        // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix; // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
+    std::map<int, kke::ModelData> m_liftDoorParts;  // per lift wall key: its file's door parts (task 156j)
+    std::map<uint8_t, LiftLeaves> m_liftLeaves;     // per wall set
+    std::map<std::string, std::vector<kke::ModelMesh>> m_glassParts; // per file: its glass (task 156j)
+    std::map<int, std::string> m_fileOf;                             // per model key: the file it came from
 };
 
 } // namespace kke_crowd

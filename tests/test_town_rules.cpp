@@ -328,7 +328,7 @@ TEST(TownRules, RoomThingsTakeTheirPackAndRealSize) {
     EXPECT_EQ(r.interiors.pack, "POLYGON_Town");
     const ModelFit* mat = r.interiors.fitFor("SM_Prop_BathroomRug_01");
     ASSERT_NE(mat, nullptr);
-    EXPECT_NEAR(1.66f * mat->scale, 1.0f, 0.12f);
+    EXPECT_TRUE(mat->stretch) << "task 156j: the bath mat stretched to its 1.0 x 0.6 m spot";
     EXPECT_EQ(r.interiors.fitFor("SM_Prop_Couch_01"), nullptr);
     // Through the JSON and back, and a fit without a scale is refused.
     TownRules back;
@@ -350,6 +350,8 @@ TEST(TownRules, RoomThingsTakeTheirPackAndRealSize) {
             ++mats;
             EXPECT_FLOAT_EQ(p.fitScale, mat->scale);
             EXPECT_NEAR(p.scale, p.fitScale, 1e-4f) << "placed at its fitted size";
+            EXPECT_NEAR(p.stretchTo.x, 1.0f, 1e-4f);
+            EXPECT_NEAR(p.stretchTo.y, 0.6f, 1e-4f);
         }
         if (!p.interior && !p.preferPack.empty()) ++gardens;
     }

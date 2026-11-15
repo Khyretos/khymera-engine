@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 27
+   "count": 31
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 228,
+ "count": 232,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -446,6 +446,12 @@
   ],
   "156i": [
    "world/buildings-need-circulation"
+  ],
+  "156j": [
+   "world/districts-read-from-above-and-house-people",
+   "world/furniture-plans-take-the-models-own-size",
+   "world/glass-is-drawn-see-through",
+   "world/lifts-open-ride-and-shut"
   ],
   "157": [
    "world/city-feels-lived-in"
@@ -7899,6 +7905,61 @@
    "words": 341
   },
   {
+   "id": "world/districts-read-from-above-and-house-people",
+   "title": "Give each district its own paints, and put flats on the office towers",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156j"
+   ],
+   "tags": [
+    "districts",
+    "procedural city",
+    "offices",
+    "households",
+    "colour",
+    "mixed use",
+    "town life"
+   ],
+   "what": "PC batch 22 (156i): the overview with and without the district kits looked the same (the kits differ in detail, not at a distance), and the office row housed nobody: 942 households against 1262.",
+   "why": "A district has to read from the air as one place, or it isn't a district to the player; and a town centre where nobody lives in the tallest row empties its streets at night.",
+   "how": "TownDresser paints each district from its own palette (offices: pale stone, steel and white; shopping: cream, warm white and terracotta; the centre keeps the old six), so the colour carries where the kit's detail doesn't. ShopRules::flatsOnTop / flatsOnTopFrom (town_rules.json office_district.flats_on_top 2, flats_on_top_from 5): a tower of 5+ storeys has flats on its top two (KitUnit::flatsFrom), planned as flats off the same landing and lift, and counted as households; its desks count only the office floors.",
+   "purpose": "Any generated city: make each district differ in what reads at a distance (colour, height, roof line), and mix uses so every district has people in it at every hour.",
+   "source": "PC batch 22 report (2026-11-15 09:13): overview-after.mp4 against overview-before.mp4; the life test's households",
+   "settings": [
+    {
+     "name": "office_district.flats_on_top (town_rules.json)",
+     "default": "2",
+     "range": "0 (offices only) - 3",
+     "does": "how many top storeys of a tall office building are flats"
+    },
+    {
+     "name": "office_district.flats_on_top_from (town_rules.json)",
+     "default": "5",
+     "range": "3 - 8 storeys",
+     "does": "from how many storeys a tower gets flats on top"
+    },
+    {
+     "name": "KKE_TOWN_DISTRICT_KITS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0: every district in the centre's kit and paints"
+    }
+   ],
+   "proof": [
+    "tests/test_town_156j.cpp",
+    "showcase/3d-gameplay/task156j/"
+   ],
+   "related": [
+    "world/buildings-need-circulation",
+    "world/a-living-town-is-a-schedule"
+   ],
+   "path": "world/districts-read-from-above-and-house-people.md",
+   "words": 115
+  },
+  {
    "id": "world/dress-rooms-with-wfc-on-the-free-floor",
    "title": "Dress rooms and gardens with WFC on the floor the furniture left free",
    "area": "world",
@@ -8075,6 +8136,61 @@
    "words": 241
   },
   {
+   "id": "world/furniture-plans-take-the-models-own-size",
+   "title": "Plan furniture at its model's own size, measured before the plans are drawn",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156j"
+   ],
+   "tags": [
+    "furniture",
+    "interiors",
+    "synty",
+    "polygon office",
+    "polygon town",
+    "rugs",
+    "sizes",
+    "floor plans",
+    "procedural city"
+   ],
+   "what": "PC batch 22: eight town furniture models were off their rules by more than 12 cm (POLYGON Office's Desk_02 is a 1.96 x 1.96 m corner desk against a 1.40 x 0.70 rule, Desk_01 1.96 x 0.88, the cabinets fit only turned, the plant, water cooler, drawers and Town's Plant_02). Rug_01, fitted by one even scale, left its 1.8 x 1.2 m spot short at 1.45 x 1.20.",
+   "why": "A rule's footprint is what the floor plan makes room for: a desk bigger than its rule reaches through the wall or into the next desk, and a guessed size needs a PC run per model to correct. The real size is in the model, so the plan should read it.",
+   "how": "InteriorRules::fitMeasured (TownRules.h): before buildTown the crowd demo loads each room rule's model as it will draw it (InteriorRules::pack first) and measures its bounds; a rule whose model, after its ModelFit turn and scale, is more than 12 cm off takes the model's footprint (log: 'furniture fitted to its model:'). Flat things get ModelFit::stretch: stretched along each side to their spot when placed (TownPiece::stretchTo), as thin as they were. POLYGON Office's cabinets get the drawers' quarter turn.",
+   "purpose": "Any generator placing assets by a footprint rule: measure the installed model first and plan with its size; keep the rule's size only as the stand-in's when the pack is missing. Stretch flat things (rugs, mats, posters) to their spot instead of scaling them evenly.",
+   "source": "PC batch 22 report (2026-11-15 09:13): the 'furniture size:' lines of the 156i run",
+   "settings": [
+    {
+     "name": "fitMeasured tolerance",
+     "default": "0.12 m",
+     "range": "0.05 - 0.3 m",
+     "does": "how far a model may be off its rule before the rule takes the model's own footprint"
+    },
+    {
+     "name": "interiors.models[].stretch (town_rules.json)",
+     "default": "true for SM_Prop_Rug_01, SM_Prop_Rug_02, SM_Prop_BathroomRug_01",
+     "range": "true or false",
+     "does": "stretches the model along its width and depth to its rule's footprint exactly (for flat things)"
+    },
+    {
+     "name": "furniture fitted to its models: N rules took their model's own size (log)",
+     "default": "N > 0 on the first run with the packs, then 'furniture sizes: ... 0 off by more than 12 cm'",
+     "does": "says which rules were corrected and to what"
+    }
+   ],
+   "proof": [
+    "tests/test_town_156j.cpp"
+   ],
+   "related": [
+    "world/room-furniture-from-one-pack-at-real-size",
+    "world/floor-plans-grown-on-the-kit-grid"
+   ],
+   "path": "world/furniture-plans-take-the-models-own-size.md",
+   "words": 270
+  },
+  {
    "id": "world/generated-towns-dress-their-kit-in-cpp",
    "title": "A generated town dresses its kit in C++, from one shared dresser",
    "area": "world",
@@ -8162,6 +8278,52 @@
    "words": 14
   },
   {
+   "id": "world/glass-is-drawn-see-through",
+   "title": "Draw a pack's glass see-through instead of leaving it out",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156j"
+   ],
+   "tags": [
+    "glass",
+    "windows",
+    "shop fronts",
+    "translucent",
+    "synty",
+    "procedural city",
+    "rendering"
+   ],
+   "what": "The town's kit pieces dropped their glass parts (models draw no see-through glass), so the office lobbies and the top floors' glass sides read as empty air with frames floating in it (PC batch 22, 156i); every window was an open hole.",
+   "why": "Glass tells a building is closed and lived in; a frame with nothing in it reads as a ruin or a bug.",
+   "how": "TownDresser keeps each file's glass parts ('..._Glass' parts, or a material named glass) aside per file; glassOf(piece) puts them in the town's frame with both faces. The crowd demo merges the whole town's glass into one DynamicMeshRenderer mesh, uploaded once when the town is built, and draws it in renderTranslucent (drawTranslucent, a light blue-green filter, roughness 0.05, index 1.5), not in the walls-off view.",
+   "purpose": "Any pack with glass parts: draw them with the translucent pass in one merged mesh per static scene, not as opaque models and not left out.",
+   "source": "PC batch 22 report (2026-11-15 09:13): top-floor glass and glass-close.png",
+   "settings": [
+    {
+     "name": "KKE_TOWN_GLASS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 leaves the glass out (open frames, as before)"
+    },
+    {
+     "name": "town glass: N triangles, see-through (log)",
+     "default": "N > 0 with the packs installed",
+     "does": "how much glass the town draws (one draw call)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156j/"
+   ],
+   "related": [
+    "world/generated-towns-dress-their-kit-in-cpp"
+   ],
+   "path": "world/glass-is-drawn-see-through.md",
+   "words": 137
+  },
+  {
    "id": "world/ground-sits-under-placed-pieces",
    "title": "The ground sits a little under the pieces placed on it",
    "area": "world",
@@ -8244,6 +8406,60 @@
    ],
    "path": "world/interiors-inside-their-rooms.md",
    "words": 102
+  },
+  {
+   "id": "world/lifts-open-ride-and-shut",
+   "title": "A lift's doors slide open for whoever stands at them, and its car rides with its rider",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156j"
+   ],
+   "tags": [
+    "lift",
+    "elevator",
+    "doors",
+    "interiors",
+    "procedural city",
+    "camera",
+    "polygon office",
+    "animation"
+   ],
+   "what": "PC batch 22 (156i): the lift doors never opened, so the interior walk passed through them and spent about 8 s in a dark close-up in the shaft; the car stayed at the foot while the camera rose past it; lift-door.png showed no door (its camera stood on the shaft's side of a wall that faced either way).",
+   "why": "A building you can go up in must work the way a person knows: you call it, the doors open, you step in, they shut, you ride, they open at your floor. Anything else reads as a broken set or as clipping, which Kees hates.",
+   "how": "TownDresser takes a lift wall's door parts out of its file (POLYGON Office's '..._Door_L' and '_Door_R'; plain steel leaves inside the wall for the stand-in and the Shopping Plaza wall), so liftDoors(piece, open) places them slid apart along the wall. CrowdDemoModule::updateLifts: the car follows the camera's storey when the camera is in its shaft, but only once every door of the shaft is shut; a storey's doors open while the car stands there and the camera is in front, and for 2 s after it arrives or someone steps in. The walk waits at each door (InsideStop::hold). The car got a lit panel. The cameras take the door's landing side as the one away from the car.",
+   "purpose": "Any lift, door or gate a player or a camera goes through: give the moving parts their own models and drive them from the rider's position, never let the camera pass a closed one.",
+   "source": "PC batch 22 report (2026-11-15 09:13), showcase/3d-gameplay/task156i/inside-walk.mp4 and lift-door.png",
+   "settings": [
+    {
+     "name": "lift door speed",
+     "default": "1.25 (0.8 s from shut to open)",
+     "range": "0.5 - 3 per second",
+     "does": "how fast the leaves slide"
+    },
+    {
+     "name": "lift dwell",
+     "default": "2 s",
+     "range": "1 - 5 s",
+     "does": "how long the doors stay open after the car arrives or someone steps in, with nobody in front"
+    },
+    {
+     "name": "lift call distance",
+     "default": "3 m",
+     "range": "1.5 - 5 m",
+     "does": "how near the door (on its landing side, within 1.5 m of eye height) someone must be to keep it open"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156j/"
+   ],
+   "related": [
+    "world/buildings-need-circulation"
+   ],
+   "path": "world/lifts-open-ride-and-shut.md",
+   "words": 190
   },
   {
    "id": "world/nav-links-and-own-blocks",

@@ -94,6 +94,11 @@ void WorldsCityModule::update(const kke::UpdateContext&) {
         if (!inst) continue;
         if (d.tinted) m_models->setTint(inst, d.tint);
         m_instances.push_back(inst);
+        // A lift wall's doors are models of their own (task 156j), shown closed here.
+        kke_crowd::TownDresser::Piece left, right;
+        if (m_dresser.liftDoors(m_queue[m_next], 0.0f, left, right))
+            for (const kke_crowd::TownDresser::Piece& leaf : { left, right })
+                if (const kke::ModelModule::InstanceId l = m_models->spawn(leaf.model, leaf.transform)) m_instances.push_back(l);
     }
     if (m_next >= m_queue.size()) {
         kke::log::get(name())->info("city kit: {} pieces ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_instances.size(),

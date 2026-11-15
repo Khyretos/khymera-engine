@@ -10,6 +10,7 @@
 #include "kke/Log.h"
 #include "kke/MaterialList.h"
 #include "kke/SceneLoader.h"
+#include "kke/SphereImpostors.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -43,8 +44,11 @@ void CrowdDemoModule::addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi) { To
 void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
     m_dresser.attach(m_models, &m_catalog, name(), m_city);
     TownDresser::Piece d;
+    std::vector<kke::Vertex> glassVertices;
+    std::vector<uint32_t> glassIndices;
     for (const KitPiece& p : pieces) {
         if (!m_dresser.piece(p, d)) continue;
+        if (m_glassOn) m_dresser.glassOf(p, glassVertices, glassIndices);
         m_instances.push_back(m_models->spawn(d.model, d.transform));
         if (d.tinted) m_models->setTint(m_instances.back(), d.tint);
         ++m_kitPieces;
@@ -56,6 +60,106 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
         if (p.storey > 0 || !ground) m_wallsHide.push_back(m_instances.back());
         if (inside)
             m_interior.push_back({ m_instances.back(), glm::vec2(p.pos.x, p.pos.z), p.storey > 0, true });
+        // Task 156j: a lift's doors (they slide, updateLifts) and its car (it rides).
+        TownDresser::Piece left, right;
+        if (m_dresser.liftDoors(p, 0.0f, left, right)) {
+            LiftDoor door;
+            door.piece = p;
+            door.left = m_models->spawn(left.model, left.transform);
+            door.right = m_models->spawn(right.model, right.transform);
+            for (const kke::ModelModule::InstanceId leaf : { door.left, door.right }) {
+                m_instances.push_back(leaf);
+                if (p.storey > 0) m_wallsHide.push_back(leaf);
+                m_interior.push_back({ leaf, glm::vec2(p.pos.x, p.pos.z), p.storey > 0, true });
+            }
+            m_liftDoors.push_back(door);
+        }
+        if (p.role == KitRole::ElevatorCar) {
+            LiftCar car;
+            car.piece = p;
+            car.id = m_instances.back();
+            car.at = d.transform;
+            m_liftCars.push_back(car);
+        }
+    }
+    m_glassTriangles = glassIndices.size() / 3;
+    if (m_glassTriangles > 0) {
+        if (!m_glass) m_glass = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_glass->upload(glassVertices, glassIndices);
+    }
+    kke::log::get(name())->info("town glass: {} triangles, see-through", m_glassTriangles);
+    // Each storey's doors to their shaft's car (same building, same cell).
+    for (LiftDoor& door : m_liftDoors)
+        for (size_t c = 0; c < m_liftCars.size(); ++c) {
+            LiftCar& car = m_liftCars[c];
+            if (car.piece.unit != door.piece.unit) continue;
+            door.car = static_cast<int>(c);
+            car.top = std::max(car.top, static_cast<float>(door.piece.storey) * kKitStorey);
+            break;
+        }
+}
+
+void CrowdDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
+    if (m_glass && m_glassTriangles > 0 && !m_wallsOff && m_scene == Scene::Town) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f);
+}
+
+// Task 156j: the lifts at work (see LiftDoor in CrowdDemoModule.h). The one who rides is the camera:
+// the free camera, the interior walk (KKE_CROWD_VIEW=inside) or a fly-through.
+void CrowdDemoModule::updateLifts(float dt) {
+    if (m_liftCars.empty()) return;
+    m_liftClock += dt;
+    const glm::vec3 eye = m_app->camera().position;
+    constexpr float kEye = 1.6f, kCarHigh = 2.3f, kOpenSpeed = 1.25f, kDwell = 2.0f, kNear = 3.0f;
+    // The cars: where the rider is, and whether they want to go elsewhere.
+    std::vector<float> want(m_liftCars.size(), 0.0f);
+    for (size_t c = 0; c < m_liftCars.size(); ++c) {
+        LiftCar& car = m_liftCars[c];
+        const glm::vec3 local = glm::vec3(glm::inverse(car.at) * glm::vec4(eye, 1.0f));
+        const bool column = local.x > 0.0f && local.x < kKitModule && local.z > 0.0f && local.z < kKitModule;
+        const bool inside = column && local.x > 0.3f && local.x < kKitModule - 0.3f && local.z > 0.3f && local.z < kKitModule - 0.3f && local.y > car.y &&
+                            local.y < car.y + kCarHigh;
+        if (inside && !car.inside) car.enteredAt = m_liftClock;
+        car.inside = inside;
+        want[c] = column ? std::clamp(local.y - kEye, 0.0f, car.top) : car.y;
+        car.waiting = std::fabs(want[c] - car.y) > 0.02f;
+    }
+    // The doors: open while the car stands at their storey and someone is in front, or just after it
+    // came or someone stepped in; shut while it is called away.
+    std::vector<uint8_t> shut(m_liftCars.size(), 1);
+    for (LiftDoor& door : m_liftDoors) {
+        bool open = false;
+        if (door.car >= 0) {
+            const LiftCar& car = m_liftCars[static_cast<size_t>(door.car)];
+            const float storeyY = static_cast<float>(door.piece.storey) * kKitStorey;
+            const bool here = std::fabs(car.y - storeyY) < 0.02f;
+            const float a = glm::radians(door.piece.yaw);
+            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a));
+            const glm::vec3 mid = door.piece.pos + along * (0.5f * kKitModule);
+            // Its landing side: away from the car's cell (a plan's wall may face either way).
+            const glm::vec3 shaft = glm::vec3(car.at * glm::vec4(0.5f * kKitModule, 0.0f, 0.5f * kKitModule, 1.0f));
+            glm::vec3 out(std::sin(a), 0.0f, std::cos(a));
+            if (glm::dot(mid - shaft, out) < 0.0f) out = -out;
+            const glm::vec3 d = eye - mid;
+            const bool inFront = glm::dot(d, out) > 0.0f && glm::length(glm::vec2(d.x, d.z)) < kNear && std::fabs(d.y - kEye) < 1.5f;
+            const float since = std::max(car.stoppedAt, car.inside ? car.enteredAt : -100.0f);
+            open = here && !car.waiting && (inFront || m_liftClock - since < kDwell);
+        }
+        const float before = door.open;
+        door.open = std::clamp(door.open + (open ? 1.0f : -1.0f) * kOpenSpeed * dt, 0.0f, 1.0f);
+        if (door.open > 0.0f && door.car >= 0) shut[static_cast<size_t>(door.car)] = 0;
+        if (door.open == before) continue;
+        TownDresser::Piece left, right;
+        if (!m_dresser.liftDoors(door.piece, door.open, left, right)) continue;
+        m_models->setTransform(door.left, left.transform);
+        m_models->setTransform(door.right, right.transform);
+    }
+    // A car called away goes once its doors are shut, with its rider.
+    for (size_t c = 0; c < m_liftCars.size(); ++c) {
+        LiftCar& car = m_liftCars[c];
+        if (!car.waiting || !shut[c]) continue;
+        car.y = want[c];
+        car.stoppedAt = m_liftClock;
+        m_models->setTransform(car.id, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, car.y, 0.0f)) * car.at);
     }
 }
 
@@ -384,11 +488,22 @@ void CrowdDemoModule::makeTour() {
         // The threshold: on the shop's front wall, straight in from where its door place is.
         glm::vec3 threshold = p.door - out * (glm::dot(toDoor, out) - (r.half.y + kKitWallHalf));
         threshold.y = r.mid.y;
-        const glm::vec3 counter = roomPoint(r, { 0.0f, -1.2f }, 1.0f);
+        // Task 156j: at the clerks (the place's post behind the counter, which 156i moved to the room's real
+        // back wall), not a fixed 1.2 m in: PC batch 22's still looked past them at the middle of a deep shop.
+        glm::vec3 counter = roomPoint(r, { 0.0f, -1.2f }, 1.0f);
+        if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
+            counter = m_layout.spots[static_cast<size_t>(p.post)].pos;
+            counter.y = r.mid.y + 1.2f;
+        }
         m_tour.push_back({ p.door + along * 6.0f + up, p.door + up * 0.9f, 4.0f });          // along the pavement, the shop in view
         m_tour.push_back({ p.door + up, threshold + up * 0.9f, 3.0f });                      // in front of its door
         m_tour.push_back({ threshold + out * 0.4f + up, counter, 2.5f });                    // on the threshold
-        const glm::vec3 inside = roomPoint(r, { x * 0.5f, 0.9f }, kEye);
+        // Before the counter: 2.4 m from the clerks, or 0.9 m in from the front in a shallow shop.
+        glm::vec3 inside = roomPoint(r, { x * 0.5f, 0.9f }, kEye);
+        if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
+            const float frontToPost = glm::dot(threshold - glm::vec3(counter.x, threshold.y, counter.z), out);
+            if (frontToPost > 3.3f) inside = threshold - out * (frontToPost - 2.4f) + along * (x * 0.5f) + up;
+        }
         m_tour.push_back({ inside, counter, 2.5f });                                                // inside, before the counter
         m_tour.push_back({ inside, roomPoint(r, { -1.8f, -0.3f }, 1.2f), 2.5f });                  // a look round
         m_tour.push_back({ inside, roomPoint(r, { 1.8f, -0.3f }, 1.2f), 3.0f });

@@ -379,7 +379,9 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
                 brief.entryFrom = 1;
                 brief.forcedDoors.push_back({ landing, side, true });
                 const int free = static_cast<int>(brief.cells.size() - core.cells.size()) - (stair ? 1 : 0) - (lift ? 1 : 0);
-                program = roomProgram(office ? Program::Office : Program::Flat, free);
+                // Task 156j: a mixed tower's top storeys are flats (KitUnit::flatsFrom).
+                const bool officeHere = office && !(k.flatsFrom > 0 && s >= k.flatsFrom);
+                program = roomProgram(officeHere ? Program::Office : Program::Flat, free);
             }
         } else {
             if (s == 0) continue; // a shop with no core: its own furniture (Interiors.h), no plan

@@ -12,6 +12,7 @@
 
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,10 @@ struct ShopRules {
     int minStoreys = 2, maxStoreys = 6;
     int setbackFrom = 5;             // storeys and up step the top floor back from the street
     int setbackMinDepth = 3;         // where the lot is this deep (2 cells stay: a flat's room)
+    // Task 156j: a mixed tower: on buildings of `flatsOnTopFrom` storeys and up, the top `flatsOnTop`
+    // storeys are flats over the offices (the office row had no households: 942 against 1262).
+    int flatsOnTop = 0;
+    int flatsOnTopFrom = 5;
 };
 
 // The flats over the shops.
@@ -111,6 +116,9 @@ struct ModelFit {
     std::string model;
     float turn = 0.0f;  // degrees, added to its yaw
     float scale = 1.0f; // times the model's own size, all axes
+    // Task 156j: a flat thing (a rug, a mat) stretched along each side to its rule's footprint exactly,
+    // whatever its file's proportions (a rug of another shape left the spot too short or too narrow).
+    bool stretch = false;
 };
 struct InteriorRules {
     float wallGap = 0.03f;       // between a piece's back and its wall
@@ -125,6 +133,13 @@ struct InteriorRules {
     std::vector<ModelFit> models; // by model name (TownPiece::model); every room kind's and the gardens'
     const RoomRule* ruleFor(RoomKind kind) const;
     const ModelFit* fitFor(const std::string& model) const; // null: the model as it is
+    // Task 156j: the furniture's footprints from its models' own sizes. `ownSize` gives a model's size
+    // (width x, height y, depth z, metres, as in its file) when it is installed; each room rule's piece
+    // whose model, turned and scaled by its ModelFit, is more than `tolerance` off its rule's footprint
+    // takes the model's, so the floor plans make room for the real thing (Synty's Desk_02 is a corner
+    // desk, 1.96 x 1.96 m, not a 1.40 x 0.70 one). Returns how many rules changed; `notes` says which.
+    int fitMeasured(const std::function<bool(const std::string& model, glm::vec3& size)>& ownSize, float tolerance = 0.12f,
+                    std::vector<std::string>* notes = nullptr);
 };
 
 // Task 156d: a house's back garden, scattered like a room's clutter (on a 1 m grid between the house
