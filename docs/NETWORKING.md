@@ -543,6 +543,27 @@ When a host quits, it tells every player ("the host ended the game")
 before it closes, so they log it as news, not the warning a lost
 connection gets.
 
+## In the dungeon (co-op)
+
+The dungeon demo (demos/dungeon_demo/README.md "Online", task 181) is the
+host-authoritative co-op pattern on top of NetModule:
+
+- Remote players are the game's own player (`starter::PlayerModule` with a
+  `drive` hook that walks it to the network's state), so `standIns` is off.
+  A jump of more than 3 m goes out with `kPlayerTeleported`; the host's
+  movement check would refuse every later move otherwise.
+- World state lives in Lua: joiners ask (`net.send("dg.ask")`), the host
+  checks reach and answers everyone (`dg.ev`, numbered); a joiner first gets
+  the host's options and everything so far (`dg.world`) and rebuilds when its
+  options differ. Both screens log the same checksum of the world.
+- The level's crates are `replicateBreakable` (through Lua:
+  `online.replicateCrates`), so a joiner's crates are followers.
+- An enemy is one of the host's local players (`addLocalPlayer`, a "bot
+  slot"). Hits are decided by the host's CombatWorld; a joiner's swing is
+  tested against where the enemy stood when the joiner saw it (a 1 s
+  history of its positions on the host, matched to the position the joiner
+  sends with the swing).
+
 ## In kke_demo
 
 - Players: the local character model, with its own animator per remote

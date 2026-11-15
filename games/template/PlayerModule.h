@@ -66,6 +66,22 @@ public:
     // Called after the body has placed the held item this frame (as player.onHeld), for C++
     // (the second player's torch flame, task 179).
     std::function<void(const glm::vec3& top, const glm::vec3& head, float raise)> onHeldCpp;
+    // Task 181 (online co-op): a player on another PC, drawn here with this body. `drive` fills
+    // the movement each frame instead of the devices (the network's state: go there at that
+    // speed, jump); no camera, mouse or Lua table of its own. park() takes it out of the world
+    // (a friend left) until start() brings it back.
+    std::function<void(kke::Locomotion::Input& in, float dt)> drive;
+    void park();
+    bool parked() const { return m_parked; }
+    kke::Locomotion* locomotion() { return m_loco.get(); }
+    const kke::Locomotion* locomotion() const { return m_loco.get(); }
+    void setCrouch(bool on) { m_crouchToggle = on; }
+    int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
+    // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
+    bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f);
+    void endStrike();
+    kke::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
+    kke::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
@@ -132,6 +148,7 @@ private:
     std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
     bool m_captured = false;
+    bool m_parked = false; // park(): out of the world until start()
     bool m_jumpQueued = false;
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.

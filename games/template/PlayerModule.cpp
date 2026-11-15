@@ -119,6 +119,12 @@ void PlayerModule::init(kke::Application& app) {
 }
 
 void PlayerModule::start(const glm::vec3& at, float yaw) {
+    if (m_loco && m_parked) { // back in (task 181: a friend who left joins again)
+        m_parked = false;
+        m_loco->teleport(at);
+        m_rig.yaw = yaw;
+        return;
+    }
     if (m_loco || !m_app) return;
     kke::Application& app = *m_app;
     m_ownCamera = app.camera();
@@ -161,6 +167,32 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
     }
 }
+
+void PlayerModule::park() {
+    if (!m_loco || m_parked) return;
+    m_parked = true;
+    hold(0);
+    endStrike();
+    // Far under the level, where nothing meets it; update() leaves it there.
+    m_loco->teleport(glm::vec3(0.0f, -500.0f, 0.0f));
+    if (auto* models = m_app->getModule<kke::ModelModule>(); models && m_mannequin && m_mannequin->instance())
+        models->setVisible(m_mannequin->instance(), false);
+}
+
+bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt) {
+    if (!m_mannequin || !m_mannequin->loaded()) return false;
+    for (const std::string& n : clips)
+        if (m_mannequin->strike(n, rate, mirror, 0.06f, hitAt)) return true;
+    return false;
+}
+
+void PlayerModule::endStrike() {
+    if (m_mannequin) m_mannequin->endStrike(0.1f);
+}
+
+kke::ModelModule::InstanceId PlayerModule::bodyInstance() const { return m_mannequin ? m_mannequin->instance() : 0; }
+
+kke::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_mannequin ? m_mannequin->heldInstance() : 0; }
 
 const kke::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
 
@@ -411,7 +443,7 @@ void PlayerModule::onEvent(const SDL_Event& e) {
 }
 
 void PlayerModule::update(const kke::UpdateContext& ctx) {
-    if (!m_loco) return; // not started yet (deferStart)
+    if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
     const float dt = ctx.dt;
     // Task 179: a second player reads its own InputModule player; none yet (the map comes with
     // LobbyModule::applyInput): it stands still.
@@ -463,6 +495,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             const float diff = std::remainder(want - m_rig.yaw, 360.0f);
             m_rig.addLook(diff * std::min(1.0f, dt * 2.0f), 0.0f);
         }
+    }
+    // Task 181: a friend's player on another PC goes where the network says, not where a stick points.
+    if (drive) {
+        li = kke::Locomotion::Input{};
+        drive(li, dt);
     }
     // Task 122: still while picking something up, careful steps on a wall top and between close walls.
     if (m_mannequin) {
@@ -566,14 +603,14 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
-    if (!m_loco || !m_body || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
+    if (!m_loco || !m_body || m_parked || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     m_body->draw(ctx, t, 0.0f, 0.6f);
 }
 
 void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
-    if (!m_loco || !m_body) return;
+    if (!m_loco || !m_body || m_parked) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
 }
@@ -789,10 +826,7 @@ void PlayerModule::registerGesturesLua() {
         }
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
         if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");
-        bool ok = false;
-        for (const std::string& n : names)
-            if ((ok = m_mannequin->strike(n, rate, mirror, 0.06f, hitAt))) break;
-        lua_pushboolean(L, ok ? 1 : 0);
+        lua_pushboolean(L, strike(names, rate, mirror, hitAt) ? 1 : 0);
         return 1;
     });
     // player.endStrike(): the swing stops and the arms go back to the walk (a feint, a hit taken).

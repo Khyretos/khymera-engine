@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 3
+   "count": 4
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 254,
+ "count": 255,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -583,6 +583,9 @@
   ],
   "180": [
    "physics/cut-pieces-are-classed-by-volume"
+  ],
+  "181": [
+   "network/friends-body-is-your-player-driven-by-the-wire"
   ],
   "182": [
    "animation/hits-push-bodies-and-parries-push-back"
@@ -6084,6 +6087,53 @@
    ],
    "path": "lighting/shop-lights-cast-shadows.md",
    "words": 103
+  },
+  {
+   "id": "network/friends-body-is-your-player-driven-by-the-wire",
+   "title": "A friend online is your own player, driven by the network",
+   "area": "network",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "181"
+   ],
+   "tags": [
+    "co-op",
+    "online",
+    "multiplayer",
+    "host authority",
+    "hit history",
+    "lag compensation",
+    "dungeon"
+   ],
+   "what": "The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real.",
+   "why": "Kees wants to play the dungeon with a friend on another PC, and every online demo should keep one truth (the host's) without feeling slow at 100 ms of lag.",
+   "how": "Each friend is drawn with the same starter player (a RemoteBody subclass) whose `drive` hook walks it to the network's state at their speed; the host owns the world, joiners ask (dg.ask) and act on the host's answer (dg.ev); the host decides every sword hit, testing a friend's swing against where its own partner stood when the friend's screen showed it (a 1 s hit history).",
+   "purpose": "Add online co-op to any game built on the starter player, and make lag-fair hits in any host-authoritative fight.",
+   "settings": [
+    {
+     "name": "KKE_NET",
+     "default": "(off)",
+     "range": "host or join:ADDRESS",
+     "does": "hosts or joins at once (the title menu's Play > Host online and \"Join <name>\" do the same)"
+    },
+    {
+     "name": "KKE_OPTION_NETLOG",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "logs each friend's body against where the network has them, once a second, and the world checksum every 5 s"
+    },
+    {
+     "name": "KKE_OPTION_SPAR_BOT",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "joined in a sparring host's game, closes in and swings by itself (tests, the two-window video)"
+    }
+   ],
+   "proof": [],
+   "path": "network/friends-body-is-your-player-driven-by-the-wire.md",
+   "words": 538
   },
   {
    "id": "network/replays-tape-the-wire",

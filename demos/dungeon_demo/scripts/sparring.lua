@@ -16,6 +16,8 @@
 --   BUILD=light|medium|heavy   your body (default medium); FOE_BUILD the partner's (default heavy)
 --   HAND=left       you are left-handed: every swing mirrored
 --   SPAR_CAM=follow the usual camera behind you in SPAR=auto (default: from the side, both bodies in view)
+--   SPAR_BOT=1      joined online (task 181): you close in on the host's partner and swing by yourself
+--                   (a light every 1.6 s, from a side that changes), for tests and the two-window video
 --   BLADE=0         a sphere in front of the swinger hits, as in 175 (default since 175b: the blade is
 --                   what hits, on the body's own hurt boxes: head, torso, arms, hands, legs)
 --
@@ -24,13 +26,35 @@
 -- item before/after (Z, X / d-pad) or 1-4 the side you swing from and guard: left, right,
 -- top, thrust.
 --
+-- Online (task 181, Online.h): the partner is the host's. The host runs its mind and its fight; a
+-- friend's swings are pressed on the host (sp.press) by a fighter of theirs there (a "ghost" on
+-- their body), so the host decides every hit, and every hit, swing and fall goes out (sp.hit,
+-- sp.swing): a joiner's screen shows the partner reel only when the host said it was hit. For lag
+-- the host keeps where the partner stood over the last second (hit history): a friend's swing is
+-- tested against the partner where their screen showed it, not where it has walked since.
+--
 -- Not yet (later list items): bodies that react with an active ragdoll (176), blades that slow in
 -- what they cut and limbs that come off (177), stick-direction targeting (184), real enemy AI (185).
 
-local opt = kke.option or function() return nil end
+local rawOpt = kke.option or function() return nil end
+local WORLD_KEYS = { spar = true, foe = true, foe_build = true } -- online: the host's (dungeon.lua's opt)
+local function opt(k)
+  if WORLD_KEYS[k] and online then
+    local has, v = online.option(k)
+    if has then return v end
+  end
+  return rawOpt(k)
+end
 local mode = opt("spar")
 if not mode or mode == "0" then return end
-local auto = mode == "auto"
+-- Task 181: joined online, this screen shows the host's partner and asks the host for every swing.
+local client = online and (online.state()) == "client"
+local auto = mode == "auto" and not client
+local function myId() return online and online.playerId(0) or 0 end
+local function v3(p) return { p.x, p.y, p.z } end
+local function fromV3(t) return type(t) == "table" and Vec(tonumber(t[1]) or 0, tonumber(t[2]) or 0, tonumber(t[3]) or 0) or nil end
+local function hosting() return online and (online.state()) == "host" end
+local function send(name, data) if net and net.send then net.send(name, data) end end
 local blade = opt("blade") ~= "0"
 
 local SIDES = { "left", "right", "top", "thrust" }
@@ -96,6 +120,7 @@ local function hasClip(name) return clipFor({ name }, false) ~= nil end
 local started = false
 local me, foe, body, foeWeapon
 local foePos, foeVel, foeYaw = Vec(0, 0, 0), Vec(0, 0, 0), 0
+local foeDir, foeStep = Vec(0, 0, 1), 0 -- where it faces and how fast it steps (online: sent to the others)
 local side = mine.hand == "left" and "left" or "right"
 local foeSide, foeGuard = "right", "right"
 local plan, planAt, planWait = nil, 0, 1.0
@@ -136,7 +161,10 @@ local function begin()
   me = combat.add({ team = 0, weapon = mine.weapon, build = mine.build, hand = mine.hand, pos = pos, facing = facing })
   foePos = pos + facing * (spacing(mine.weapon) + 0.2)
   foeYaw = math.deg(math.atan(-facing.x, -facing.z)) + FRONT
-  foe = combat.add({ team = 1, weapon = theirs.weapon, build = theirs.build, pos = foePos, facing = facing * -1, health = 160 })
+  foeDir = facing * -1
+  -- (Joined online the partner here only holds its sword and shows where it stands: on your own team,
+  -- so this screen decides no hit; the host does.)
+  foe = combat.add({ team = client and 0 or 1, weapon = theirs.weapon, build = theirs.build, pos = foePos, facing = facing * -1, health = 160 })
   -- Your weapon in your hand.
   local w = weaponInfo[mine.weapon]
   local wid, wn = nil, nil
@@ -234,8 +262,8 @@ local function rnd()
   return foeRand / 2147483648
 end
 
-local function partner(dt, now, pos)
-  local f, m = stateOf(foe), stateOf(me)
+local function partner(dt, now, pos, target)
+  local f, m = stateOf(foe), stateOf(target or me)
   if not f.alive then return end
   -- Walk up to sword reach, face you.
   local to = Vec(pos.x - foePos.x, 0, pos.z - foePos.z)
@@ -251,6 +279,7 @@ local function partner(dt, now, pos)
   foeVel = foeVel * math.max(0, 1 - dt * 6)
   foePos = foePos + (dir * step + foeVel) * dt
   foeYaw = math.deg(math.atan(dir.x, dir.z)) + FRONT
+  foeDir, foeStep = dir, step
   combat.place(foe, foePos, dir)
   if body then
     models.move(body, foePos, foeYaw)
@@ -309,9 +338,11 @@ local function feel(e)
     audio.event(sound == "weapon.shield" and "impact.wood" or "impact.metal", { pos = e.point, volume = 0.7 })
   end
   fx.play("sparks", e.point, { normal = Vec(0, 1, 0) })
-  camera.shake(e.outcome == "parried" and 0.35 or (heavy and 0.25 or 0.12), 0.25)
-  input.rumble(heavy and 0.7 or 0.4, 0.3, 0.15)
-  local who = e.attacker == me and "you" or "partner"
+  if not e.far then -- a friend's fight across the hall doesn't shake your camera
+    camera.shake(e.outcome == "parried" and 0.35 or (heavy and 0.25 or 0.12), 0.25)
+    input.rumble(heavy and 0.7 or 0.4, 0.3, 0.15)
+  end
+  local who = e.attacker == me and "you" or (e.attacker == foe and "partner" or (e.who or "a friend"))
   say(string.format("%s %s from %s: %s%s, %.0f damage%s%s", who, e.attack, e.from, e.outcome, (e.zone or "") ~= "" and (" on the " .. e.zone) or "", e.damage,
     e.wrongGuard and " (guard on the wrong side)" or "", e.outcome == "parried" and string.format(", %.0f kg m/s back", e.returned:length()) or ""))
   if e.target == foe then
@@ -330,8 +361,187 @@ local function feel(e)
   if e.attacker == foe and e.outcome == "parried" then playFoe({ "Hit_Head", "Hit_Chest" }, { fade = 0.04 }) end
 end
 
+-- ------------------------------------------------------------------ online (task 181)
+-- The weapons by number (a friend's flags carry theirs), sorted so every screen counts the same.
+local weaponNames = {}
+for _, w in ipairs(combat.weapons()) do weaponNames[#weaponNames + 1] = w.name end
+table.sort(weaponNames)
+local function weaponIndex(name) for i, n in ipairs(weaponNames) do if n == name then return i end end return 0 end
+local GUARD_NUM = { left = 0, right = 1, top = 2 }
+local GUARD_NAME = { [0] = "left", [1] = "right", [2] = "top" }
+local SIDE_OK = { left = true, right = true, top = true, thrust = true, any = true }
+local ghosts = {}       -- host: friend's id -> their fighter here {id, name, pos, offset, untilT, bound}
+local history = {}      -- host: where the partner stood, {t, pos}, the last second
+local HISTORY_SECONDS = 1.0 -- at most a second back (a friend on a slow link isn't favoured further)
+local weaponModels = {} -- weapon name -> model, for friends' hands
+local myHealth, foeHealth = nil, nil -- joined: what the host says
+local foeState = 0                    -- joined: the host's partner, 0 up, 1 down
+local function weaponModel(name)
+  if weaponModels[name] == nil then
+    local w = weaponInfo[name]
+    weaponModels[name] = (w and firstModel(w.model)) or false
+  end
+  return weaponModels[name] or nil
+end
+local function whoOf(fighter)
+  if fighter == me then return myId() end
+  if fighter == foe then return -1 end
+  for id, g in pairs(ghosts) do if g.id == fighter then return id end end
+  return -2
+end
+local function nameOf(fighter)
+  for _, g in pairs(ghosts) do if g.id == fighter then return g.name end end
+  return nil
+end
+
+-- Host: a fighter for every friend holding a weapon, on their body here; the partner's place in
+-- the hit history; the partner out as one of the host's players (others draw it from that).
+local function hostFrame(now)
+  if not hosting() then
+    for id, g in pairs(ghosts) do combat.remove(g.id) ghosts[id] = nil end
+    return
+  end
+  local seen = {}
+  for _, r in ipairs(online.remotes()) do
+    if r.character == "dungeon" and r.held == 2 then
+      seen[r.id] = true
+      local g = ghosts[r.id]
+      if not g then
+        local wname = weaponNames[r.flags >> 3] or theirs.weapon
+        g = { id = combat.add({ team = 0, weapon = wname, build = "medium", pos = r.pos, facing = r.facing }), name = r.name,
+              offset = Vec(0, 0, 0), untilT = 0 }
+        ghosts[r.id] = g
+        say(r.name .. " joins the fight with a " .. wname)
+      end
+      -- Their hurt boxes ride their body here (the host's copy of them).
+      if r.body and g.bound ~= r.body then combat.body(g.id, r.body) g.bound = r.body end
+      g.pos = r.pos
+      combat.place(g.id, now < g.untilT and (r.pos + g.offset) or r.pos, r.facing)
+      combat.block(g.id, (r.flags & 1) == 1, GUARD_NAME[(r.flags >> 1) & 3] or "right")
+      local gs = combat.started(g.id)
+      if gs then
+        online.strike(r.id, gs.clips, { rate = gs.rate, mirror = gs.mirror, hitAt = gs.windup + gs.active * 0.5 })
+        send("sp.swing", { who = r.id, clips = gs.clips, rate = gs.rate, mirror = gs.mirror, hitAt = gs.windup + gs.active * 0.5 })
+      end
+    end
+  end
+  for id, g in pairs(ghosts) do
+    if not seen[id] then
+      combat.remove(g.id)
+      ghosts[id] = nil
+    end
+  end
+  history[#history + 1] = { t = now, pos = foePos }
+  while #history > 1 and now - history[1].t > HISTORY_SECONDS do table.remove(history, 1) end
+  local f = stateOf(foe)
+  online.bot(2, { name = "Sparring partner", pos = foePos, facing = foeDir, speed = math.abs(foeStep),
+                  state = (f.alive and f.state ~= "knockdown") and 0 or 1, health = math.max(0, f.health) / 160 * 255 })
+end
+
+-- Who the partner goes for: the nearest of you and your friends.
+local function target(pos)
+  local at, who, best = pos, me, (pos - foePos):length()
+  for _, g in pairs(ghosts) do
+    if g.pos and (g.pos - foePos):length() < best then at, who, best = g.pos, g.id, (g.pos - foePos):length() end
+  end
+  return at, who
+end
+
+-- Joined: the host's partner where the host has it; its walk from its speed.
+local function showHostsPartner(now)
+  local bot = nil
+  for _, r in ipairs(online.remotes()) do if r.character == "dungeon.bot" then bot = r end end
+  if not bot then return end
+  foePos = bot.netPos
+  foeDir = bot.facing
+  foeYaw = math.deg(math.atan(foeDir.x, foeDir.z)) + FRONT
+  foeHealth = foeHealth or bot.health / 255 * 160
+  combat.place(foe, foePos, foeDir)
+  if body then
+    models.move(body, foePos, foeYaw)
+    local want = bot.speed > 0.1 and "Walk_Loop" or "Idle_Loop"
+    if not foeDown and now >= upUntil and want ~= bodyLoop then anim.play(body, want, 0.2) bodyLoop = want end
+  end
+  if foeDown and bot.state == 0 then -- the host has it up again
+    foeDown, bodyLoop = false, nil
+    if playFoe(GET_UP, { layer = 0, fade = 0.15 }) then upUntil = now + 1.4 else upUntil = now + 0.5 end
+    say("the partner gets up")
+  end
+end
+
+-- Friends' weapons in their bodies' hands (every screen).
+local function friendsWeapons()
+  if not online then return end
+  for _, r in ipairs(online.remotes()) do
+    if r.character == "dungeon" and r.held == 2 then
+      local m = weaponModel(weaponNames[r.flags >> 3] or "")
+      if m then online.hold(r.id, m, { grip = 0.12 }) end
+    end
+  end
+end
+
+hook.Add("NetMessage", "sparring.online", function(name, data, from)
+  if type(data) ~= "table" then return end
+  local now = kke.time()
+  if hosting() then
+    local g = ghosts[tonumber(data.by) or from]
+    if not g then return end
+    if name == "sp.press" then
+      -- Hit history: their screen showed the partner where it stood a moment ago (the network's
+      -- delay). Find that moment here and test their swing against it: their fighter stands
+      -- where they stood relative to the partner then, for the length of the swing.
+      local seen = fromV3(data.foe)
+      local sample, bestD = nil, math.huge
+      for _, h in ipairs(history) do
+        local d = seen and (h.pos - seen):length() or math.huge
+        if d <= bestD then sample, bestD = h, d end -- the latest of equals
+      end
+      if sample and bestD < 0.6 then
+        g.offset = foePos - sample.pos
+        if g.offset:length() > 1.5 then g.offset = g.offset:normalized() * 1.5 end
+        g.untilT = now + 1.2
+        kke.log(string.format("spar: online: %s's %s from %s tested against the partner %.0f ms ago (%.2f m from where it is now; %.2f m apart)",
+          g.name, tostring(data.input), tostring(data.side), (now - sample.t) * 1000, g.offset:length(), ((g.pos or foePos) - sample.pos):length()))
+      else
+        g.offset, g.untilT = Vec(0, 0, 0), 0
+      end
+      local side_ = SIDE_OK[data.side] and data.side or "right"
+      combat.press(g.id, data.input == "heavy" and "heavy" or "light", side_)
+    elseif name == "sp.dodge" then combat.dodge(g.id)
+    elseif name == "sp.feint" then combat.feint(g.id)
+    end
+  elseif client then
+    if name == "sp.hit" then
+      local t, a = tonumber(data.t), tonumber(data.a)
+      local e = { hitStop = tonumber(data.hitStop) or 0, outcome = tostring(data.outcome), point = fromV3(data.point) or foePos,
+                  target = t == -1 and foe or (t == myId() and me or -98), attacker = a == -1 and foe or (a == myId() and me or -99),
+                  attack = tostring(data.attack or ""), from = tostring(data.from or ""), zone = data.zone, damage = tonumber(data.damage) or 0,
+                  wrongGuard = data.wrong, push = Vec(0, 0, 0), returned = fromV3(data.returned) or Vec(0, 0, 0), who = data.name }
+      e.far = t ~= myId() and a ~= myId()
+      if t == -1 then foeHealth = tonumber(data.health) elseif t == myId() then myHealth = tonumber(data.health) end
+      feel(e) -- the reaction (a reel, a fall) only now: the host confirmed it
+    elseif name == "sp.swing" then
+      local who = tonumber(data.who)
+      local opts = { rate = tonumber(data.rate) or 1, mirror = data.mirror == true, hitAt = tonumber(data.hitAt) or 0 }
+      if who == -1 then
+        playFoe(data.clips or {}, opts)
+        audio.event("weapon.swing", { pos = foePos + Vec(0, 1.2, 0), volume = 0.6 })
+      elseif who and who ~= myId() then
+        online.strike(who, data.clips or {}, opts)
+      end
+    end
+  end
+end)
+
+-- This screen's swings: pressed here (your arms move at once) and, joined, on the host.
+local function press(input)
+  combat.press(me, input, side)
+  if client then send("sp.press", { input = input, side = side, foe = v3(foePos), by = myId() }) end
+end
+
 -- ------------------------------------------------------------------ every frame
 local downFor, myDownFor = 0, 0
+local botAt = nil -- SPAR_BOT=1: the next swing
 hook.Add("Think", "sparring.frame", function(dt)
   if not started then begin() end
   local now = kke.time()
@@ -384,24 +594,62 @@ hook.Add("Think", "sparring.frame", function(dt)
       end
     end
   else
-    if controls.pressed("fire") then combat.press(me, "light", side) end
-    if controls.pressed("use") then combat.press(me, "heavy", side) end
+    -- SPAR_BOT=1 (joined): close in and swing by yourself.
+    if client and opt("spar_bot") == "1" then
+      local to = Vec(foePos.x - pos.x, 0, foePos.z - pos.z)
+      local d = to:length()
+      if d > spacing(mine.weapon) + 0.1 then player.steer(to * (1 / d), { slow = true })
+      elseif d > 0.01 and facing:dot(to * (1 / d)) < 0.94 then player.steer(to * (0.15 / d))
+      else player.steer(nil) end
+      botAt = botAt or now + 2
+      if now >= botAt and d < spacing(mine.weapon) + 0.6 then
+        botAt = now + 1.6
+        side = SIDES[(math.floor(now) % 3) + 1]
+        press("light")
+      end
+    end
+    if controls.pressed("fire") then press("light") end
+    if controls.pressed("use") then press("heavy") end
     if controls.pressed("interact") and combat.feint(me) then
       player.endStrike()
       say("you feint")
+      if client then send("sp.feint", { by = myId() }) end
     end
-    if controls.pressed("crouch") then combat.dodge(me) end
+    if controls.pressed("crouch") and combat.dodge(me) and client then send("sp.dodge", { by = myId() }) end
     combat.block(me, input.held("aim"), guardSide)
   end
 
+  -- What you hold and how you guard, for the others (task 181): a weapon, guard up, its side.
+  if online then
+    local m0 = stateOf(me)
+    online.setHeld(2, (m0.blocking and 1 or 0) | ((GUARD_NUM[guardSide] or 1) << 1) | (weaponIndex(mine.weapon) << 3))
+    friendsWeapons()
+  end
   -- (Hit stop: combat.step holds both fighters for the length of the blow by itself.)
-  partner(dt, now, pos)
+  if client then
+    showHostsPartner(now)
+  else
+    hostFrame(now)
+    local tpos, tid = target(pos)
+    partner(dt, now, tpos, tid)
+  end
   ring(pos)
-  for _, e in ipairs(combat.step(dt)) do feel(e) end
+  -- (At most a tenth of a second: a load's long first frame is not a blow's length.)
+  for _, e in ipairs(combat.step(math.min(dt, 0.1))) do
+    e.far = e.attacker ~= me and e.target ~= me
+    e.who = nameOf(e.attacker)
+    feel(e)
+    if hosting() then -- every hit is the host's to tell
+      send("sp.hit", { a = whoOf(e.attacker), t = whoOf(e.target), outcome = e.outcome, damage = e.damage, point = v3(e.point), zone = e.zone,
+                       from = e.from, attack = e.attack, hitStop = e.hitStop, health = stateOf(e.target).health, wrong = e.wrongGuard,
+                       returned = v3(e.returned), name = nameOf(e.attacker) or "the host" })
+    end
+  end
 
   local s = combat.started(me)
   if s then
     local played = player.strike(s.clips, { rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 })
+    if hosting() then send("sp.swing", { who = myId(), clips = s.clips, rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 }) end
     local sound = audio.event("weapon.swing", { pos = pos + Vec(0, 1.2, 0), volume = 0.7, intensity = s.input == "heavy" and 1 or 0.4 })
     if not sound then audio.event("cloth.rustle", { pos = pos, volume = 0.4 }) end
     say(string.format("you %s (%s, step %d) from %s%s", s.move, s.input, s.step, s.from, played and "" or " (no clip for it)"))
@@ -410,8 +658,9 @@ hook.Add("Think", "sparring.frame", function(dt)
     audio.event("bow.shot", { pos = pos + Vec(0, 1.4, 0), volume = 0.8 })
     say(string.format("arrow away at %.0f m/s", combat.shot(me)))
   end
-  local fs = combat.started(foe)
+  local fs = not client and combat.started(foe)
   if fs then
+    if hosting() then send("sp.swing", { who = -1, clips = fs.clips, rate = fs.rate, mirror = fs.mirror, hitAt = fs.windup + fs.active * 0.5 }) end
     playFoe(fs.clips, { rate = fs.rate, mirror = fs.mirror, hitAt = fs.windup + fs.active * 0.5 })
     audio.event("weapon.swing", { pos = foePos + Vec(0, 1.2, 0), volume = 0.6, intensity = fs.input == "heavy" and 1 or 0.4 })
     say(string.format("partner %s (%s) from %s", fs.move, fs.input, fs.from))
@@ -419,7 +668,9 @@ hook.Add("Think", "sparring.frame", function(dt)
 
   -- Down or out: up again. A knockdown ends by itself (combat's knockdownTime); a defeat after a breath.
   local f = stateOf(foe)
-  if not f.alive then
+  if client then
+    -- (the host gets it up; showHostsPartner follows)
+  elseif not f.alive then
     downFor = downFor + dt
     if downFor > 2.5 then
       downFor = 0
@@ -429,7 +680,7 @@ hook.Add("Think", "sparring.frame", function(dt)
   else
     downFor = 0
   end
-  if foeDown and f.alive and f.state ~= "knockdown" then
+  if not client and foeDown and f.alive and f.state ~= "knockdown" then
     foeDown, bodyLoop = false, nil
     if playFoe(GET_UP, { layer = 0, fade = 0.15 }) then
       upUntil = now + 1.4
@@ -442,7 +693,9 @@ hook.Add("Think", "sparring.frame", function(dt)
   end
   -- You too: up from a knockdown after a breath, a new round after a defeat (or press reset).
   local mine_ = stateOf(me)
-  if not mine_.alive or mine_.state == "knockdown" then
+  if client then
+    -- joined: the host's numbers are yours (below)
+  elseif not mine_.alive or mine_.state == "knockdown" then
     myDownFor = myDownFor + dt
     if myDownFor > 2.0 or (not mine_.alive and controls.pressed("reset")) then
       myDownFor = 0
@@ -457,5 +710,6 @@ hook.Add("Think", "sparring.frame", function(dt)
   controls.prompts({ { "fire", "light" }, { "use", "heavy" }, { "aim", "guard " .. guardSide }, { "interact", "feint" },
                      { "crouch", "dodge" }, { "item.next", "side: " .. side } })
   controls.note(string.format("You %3.0f hp  %3.0f stamina  %s %s   ·   partner %3.0f hp  %s   ·   %s",
-    m.health, m.stamina, m.state, m.move ~= "" and ("(" .. m.move .. ")") or "", f.health, f.state, log[#log] or ""))
+    client and (myHealth or m.health) or m.health, m.stamina, m.state, m.move ~= "" and ("(" .. m.move .. ")") or "",
+    client and (foeHealth or f.health) or f.health, client and (foeDown and "down" or "up") or f.state, log[#log] or ""))
 end)
