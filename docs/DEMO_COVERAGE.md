@@ -98,7 +98,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, DebugControl, Stats, DemoControls |
 | destruction_demo | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
 | duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell |
-| dungeon_demo | 23 of 40 | 0 | 0 | 17 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, Lobby, Partner, Coop, DebugControl, Stats |
+| dungeon_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 30 of 40 | 0 | 0 | 10 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
 | flying_demo | 10 of 40 | 0 | 0 | 30 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
@@ -171,7 +171,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Save game (`saves`) | 9 of 38 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
 | Lua scripts (`lua`) | 14 of 38 | game rules in Lua that reload while it runs (the Scripts module) |
 | Split screen and lobby (`local`) | 10 of 38 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
-| Online play (`online`) | 10 of 38 | play over the network (the Network module, rollback netcode) |
+| Online play (`online`) | 11 of 38 | play over the network (the Network module, rollback netcode) |
 
 ## Table: Characters
 
@@ -451,7 +451,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | crowd_demo | yes | yes | no | yes | no | yes | yes | no | no |
 | destruction_demo | yes | yes | yes | yes | no | no | yes | no | no |
 | duel | yes | yes | yes | yes | no | no | no | no | no |
-| dungeon_demo | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| dungeon_demo | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | farm_demo | yes | yes | no | yes | no | no | no | no | no |
 | first_lua_game | yes | yes | yes | yes | no | yes | yes | yes | yes |
 | flying_demo | yes | yes | yes | yes | no | no | no | yes | yes |
@@ -526,7 +526,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### dungeon_demo
 
-- Missing: Volumetric clouds, Weather, Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Wind on plants, Vehicles, Combat, Voice chat, Online play.
+- Missing: Volumetric clouds, Weather, Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Wind on plants, Vehicles, Combat, Voice chat.
 
 ### farm_demo
 

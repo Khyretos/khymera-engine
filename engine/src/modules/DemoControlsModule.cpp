@@ -41,12 +41,15 @@ const char* kBarRml = R"(
         div { display: block; }
         #bar { position: absolute; left: 0; width: 100%; bottom: 10dp; text-align: center; }
         #bar.top { bottom: auto; top: 8dp; }
-        .box { display: block; width: 86%; margin-left: auto; margin-right: auto; padding: 5dp 10dp; border-radius: 9dp; background-color: #0e1322cc; border: 1dp #2f3a5c; }
-        .line { font-size: 17dp; padding: 2dp 0; }
-        .line img { font-size: 17dp; }
-        .basics { font-size: 14dp; color: #aab3cc; }
-        .basics img { font-size: 14dp; }
-        .note { font-size: 14dp; color: #cfd6e6; }
+        /* Task 196 (Kees: the help panel took about 90% of the screen's width): a narrow, quiet card;
+           a phone keeps the width it needs for thumbs. */
+        .box { display: block; width: 46%; min-width: 440dp; max-width: 820dp; margin-left: auto; margin-right: auto; padding: 4dp 8dp; border-radius: 8dp; background-color: #0e1322b8; border: 1dp #2f3a5c; }
+        body.kke-phone .box { width: 92%; min-width: 0; }
+        .line { font-size: 15dp; padding: 1dp 0; }
+        .line img { font-size: 15dp; }
+        .basics { font-size: 12dp; color: #aab3cc; }
+        .basics img { font-size: 12dp; }
+        .note { font-size: 12dp; color: #cfd6e6; }
         .chip { display: inline; padding: 1dp 6dp; margin: 1dp 3dp; border-radius: 6dp; border: 1dp #00000000; }
         /* Lit while its button is down: the player sees the press landed. */
         .chip.on { background-color: #4f7cff; border-color: #cfd9ff; color: #ffffff; }

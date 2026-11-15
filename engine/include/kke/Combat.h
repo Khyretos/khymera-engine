@@ -199,6 +199,9 @@ struct HitEvent {
     // How long both fighters hold still for it (AttackDesc::hitStop):
     // freeze their animation as long, shake the camera, flash the hit.
     float hitStop = 0.0f;
+    // Task 196: the attacker's strike quality when it landed (Combatant::setStrikeScale): 1 = the
+    // edge, face or point the weapon strikes with; less = it landed wrong (a blade's flat).
+    float strikeScale = 1.0f;
 };
 
 class Combatant {
@@ -235,6 +238,10 @@ public:
     // starts a new sweep (no motion assumed).
     void setStrikeVolumes(const std::vector<Capsule>& now);
     void clearStrikeVolumes() { m_volumes.clear(); m_volumesBefore.clear(); }
+    // Task 196: how well the weapon strikes this step (its edge, face or point leading = 1, its
+    // flat = less): a clean hit's damage and poise damage scale with it. Set every step.
+    void setStrikeScale(float scale) { m_strikeScale = scale < 0.0f ? 0.0f : (scale > 2.0f ? 2.0f : scale); }
+    float strikeScale() const { return m_strikeScale; }
     bool hasStrikeVolumes() const { return !m_volumes.empty(); }
     const std::vector<Capsule>& strikeVolumes() const { return m_volumes; }
     const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
@@ -332,6 +339,7 @@ private:
     std::vector<HurtBox> m_hurt;
     glm::vec3 m_hurtCenter{0.0f};
     float m_hurtRadius = 0.0f;
+    float m_strikeScale = 1.0f;
     std::vector<float> m_partHealth, m_partMax; // per capsule, 0 max = not breakable
     std::vector<Capsule> m_volumes, m_volumesBefore;
 };

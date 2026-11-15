@@ -881,6 +881,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {

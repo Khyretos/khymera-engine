@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 669,
+  "functions": 678,
   "tables_shown": 52,
-  "tables": 61
+  "tables": 62
  },
  "chapters": [
   {
@@ -2573,6 +2573,7 @@
   "profile": [
    "example:cookbook/recipes/shading_rate"
   ],
+  "ragdoll": [],
   "rays": [
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays"
@@ -3745,6 +3746,7 @@
   "gen",
   "interact",
   "prefab",
+  "ragdoll",
   "rulebook",
   "voxel",
   "wfc"

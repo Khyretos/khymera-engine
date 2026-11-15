@@ -480,6 +480,21 @@ if p then voxel.dig(w, p, 1.2) end            -- or build / paint / smooth
 voxel.mesher(w, "sharp")                      -- smooth, sharp, nets or blocks
 ```
 
+## Bodies that take hits
+
+`ragdoll.add(body)` gives a person-shaped model a powered ragdoll
+(docs/COMBAT.md "Hit reactions"): a light hit moves the struck part, a
+harder one makes the legs step, one past what the balance takes drops the
+body loose with muscle tone, and it gets up by itself. `camera.toScreen`
+puts a health bar over it.
+
+```lua
+ragdoll.add(foe, {mass = 80})
+local r = ragdoll.hit(foe, hitPoint, push, {brace = blocking and 1 or 0, from = myPos})
+local s = ragdoll.info(foe)                   -- s.state, s.physical, s.feet, s.facing
+local x, y = camera.toScreen(Vec(s.feet.x, 2.1, s.feet.z))  -- 0..1, nil behind the camera
+```
+
 ## Finding the way
 
 `nav.build()` makes a navmesh (docs/AI.md "Navigation") from the level's

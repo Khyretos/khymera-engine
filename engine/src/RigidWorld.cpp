@@ -928,8 +928,11 @@ bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
         const JPH::EMotorState state = strength > 1e-3f ? JPH::EMotorState::Position : JPH::EMotorState::Off;
         anyMotor = anyMotor || state != JPH::EMotorState::Off;
         JPH::Constraint* c = rd.joints[j].GetPtr();
+        // Task 196: a relaxed joint springs to its own rest (muscle tone), at its own stiffness.
+        const bool relaxed = j < drive.relaxed.size() && drive.relaxed[j] != 0;
+        const float freq = drive.frequency * (j < drive.jointFrequency.size() ? std::clamp(drive.jointFrequency[j], 0.05f, 10.0f) : 1.0f);
         auto setMotor = [&](JPH::MotorSettings& ms) {
-            ms.mSpringSettings.mFrequency = std::max(0.1f, drive.frequency);
+            ms.mSpringSettings.mFrequency = std::max(0.1f, freq);
             ms.mSpringSettings.mDamping = 1.0f;
             ms.SetTorqueLimit(torque);
         };
@@ -939,12 +942,23 @@ bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
             setMotor(st->GetTwistMotorSettings());
             st->SetSwingMotorState(state);
             st->SetTwistMotorState(state);
-            if (state != JPH::EMotorState::Off) st->SetTargetOrientationBS(toJ(q));
+            // Relaxed: the constraint's own frame, i.e. the middle of the cone, untwisted.
+            if (state != JPH::EMotorState::Off) {
+                if (relaxed) st->SetTargetOrientationCS(JPH::Quat::sIdentity());
+                else st->SetTargetOrientationBS(toJ(q));
+            }
         } else if (c->GetSubType() == JPH::EConstraintSubType::Hinge) {
             auto* h = static_cast<JPH::HingeConstraint*>(c);
             setMotor(h->GetMotorSettings());
             h->SetMotorState(state);
-            if (state != JPH::EMotorState::Off) h->SetTargetOrientationBS(toJ(q));
+            if (state != JPH::EMotorState::Off) {
+                if (relaxed) {
+                    const float rest = j < drive.restAngle.size() ? drive.restAngle[j] : 0.0f;
+                    h->SetTargetAngle(std::clamp(glm::radians(rest), h->GetLimitsMin(), h->GetLimitsMax()));
+                } else {
+                    h->SetTargetOrientationBS(toJ(q));
+                }
+            }
         }
     }
     // The assist is applied before every physics step (RigidWorld::step),

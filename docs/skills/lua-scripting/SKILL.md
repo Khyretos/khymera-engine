@@ -111,6 +111,7 @@ hook.Add("InputStyle", "my.prompts", function(style) end)  -- device changed: re
 camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0))   player.facing()   -- inside hooks only
 player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand ({hand = "left"}: the left); held() = top, head, raise (last frame); no grip given: its grab point from the editor (interactions.json)
+player.holdAdjust(combat.heldAdjust(me))   -- after combat.step: the held weapon turns as combat aims its edge and keeps it out of bodies (nil: none)
 player.strike(s.clips, {rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active / 2})   player.endStrike()   -- a combat swing on the arms; hitAt times it so the blade is in the target while the hit counts
 player.body()   player.heldItem()   -- the body's and the carried item's model instances (for combat.body / combat.wield)
 interact.points(inst, "grab")   interact.has(inst, "pickup")   interact.near(pos, 2, "sittable")   interact.inside(chair, "seat", pos)   -- what the editor's Interactions section says about a thing

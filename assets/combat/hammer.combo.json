@@ -5,6 +5,7 @@
   "grip": "two_hands",
   "blunt": true,
   "length": 1.1,
+  "strike": { "kind": "face", "from": 0.82, "to": 1.0, "sides": 2, "wrongScale": 0.5 },
   "mass": 4.0,
   "radius": 0.09,
   "parryWindow": 0.15,

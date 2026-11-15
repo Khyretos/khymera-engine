@@ -79,6 +79,12 @@ function(kke_add_moods TARGET)
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/combat/${n})
     endforeach()
+    # The powered ragdolls' tuning (kke/ScriptRagdoll.h, ragdoll.* in Lua; task 196).
+    file(GLOB ragdoll_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/ragdoll/*.ragdoll.json)
+    foreach(f ${ragdoll_files})
+        get_filename_component(n ${f} NAME)
+        engine_copy_runtime_file(${TARGET} ${f} assets/ragdoll/${n})
+    endforeach()
     # The moods' colour LUTs (ENG-F10; made by tools/luts/make_luts.py).
     file(GLOB lut_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/luts/*.cube)
     foreach(f ${lut_files})

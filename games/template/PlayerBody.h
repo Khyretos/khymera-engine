@@ -81,6 +81,10 @@ public:
     int heldHand() const { return m_holdSide; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
+    // Task 196: a turn of the held item in its own space (about its handle), laid on after the hand
+    // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
+    // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
+    void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.
@@ -401,6 +405,7 @@ private:
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
     int m_handBone[2] = { -1, -1 };
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
+    glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;

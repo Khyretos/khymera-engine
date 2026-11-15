@@ -198,7 +198,7 @@ Holding the weapon (task 175b):
 - **Facing.** UAL's mannequin faces -Z in its file; `models.front(model)` is
   the yaw to add so it faces a heading. The 175 partner had its back to you.
 
-Not yet: bodies that react (active ragdoll, 176), blades that slow in what
+Bodies that react came with task 196 (below, "Hit reactions"). Not yet: blades that slow in what
 they cut and limbs that come off (177), stick-direction targeting (184),
 enemy AI (185), vital points (186), arrows in flight (187).
 
@@ -208,6 +208,55 @@ A fighter with hurt boxes ([HITBOXES.md](HITBOXES.md)) takes a hit on
 the box it touched: `HitEvent::zone` and `part`, the zone's damage and
 poise scale, and a breakable part's health (`setParts`, `partBroken`).
 `AttackDesc::zones` limits an attack to some zones.
+
+## Strike surfaces (task 196)
+
+Every weapon says what part of it strikes: its combo table's `"strike"`
+(`kind` edge, face or point; `from`/`to` the share of the length that
+strikes; `sides` 1 or 2; `wrongScale`, what a hit with the wrong side
+does, 0.4 for the flat of a sword; `aimDegrees`, `thrustTilt`). Blunt
+weapons default to their face. While a swing is active the held weapon
+rolls about its length (at most `aimDegrees`, 900 degrees a second) so
+the surface leads into the target, and a thrust tilts its point at the
+nearest hurt box. Which way the edges lie comes from the weapon's own
+mesh (`kke::strikeWideAxis`: the striking part's cross-section; under
+1.6 to 1 it is round and nothing is aimed). A hit led by the wrong side
+scales the damage and poise (`Combatant::setStrikeScale`, the event's
+`strikeScale`). The blade is also held out of other fighters' hurt
+boxes (shrunk 3 cm, so a cut sinks in a little and never passes
+through). In Lua: `combat.info(id).surface`, `.aimed`, `.wrongSide`;
+a weapon `player.hold` places takes the turn with
+`player.holdAdjust(combat.heldAdjust(id))`. A fighter that is down
+(knocked down, dead, getting up) holds its weapon loosely: it eases
+down to lie on the floor beside the body, pointing away from it, never
+stood on its point (`kke::layHeldOnFloor`, `combat.info(id).weaponLaid`).
+
+## Hit reactions (task 196)
+
+`kke/PoweredRagdoll.h` (Lua `ragdoll.*`, docs/api/lua/ragdoll.yaml): a
+powered ragdoll with a balance controller. A hit's push (m/s at the
+struck part) against what the body takes now (`absorb` x balance +
+`braceAbsorb` x brace) decides:
+
+| Push | Reaction |
+|---|---|
+| under `flinchShare` of it | flinch: only the struck part gives (a thigh hit moves the thigh) |
+| under it | stagger: the legs step toward the capture point (an upper-body hit makes the legs step) |
+| past it, or knocked down | fall: limp with muscle tone, flung with `fallFling` of the excess |
+| braced and taken | braced: the torso leans into the hit, the feet slide back a little |
+
+Muscle tone (after Kees's video "Improving ragdolls forever",
+youtu.be/yY6vck8SuCY): a limp joint keeps `tone` of its muscle toward
+its rest, knees about 12 and elbows about 15 degrees bent, fingers
+curled. A body that has lain still `riseDelay` seconds gets up
+procedurally (no clip): its targets ease from where it lies to the
+stance at the pelvis's place, face up toward its feet, face down toward
+its head, the muscles coming back from tone and the pelvis and chest
+lifted, then the skin blends back to the clip. Tuning:
+`assets/ragdoll/humanoid.ragdoll.json` (commented), a game's own
+`ragdoll/<name>.ragdoll.json` first, `ragdoll.setJoint`, and the
+editor's Ragdolls view (View > Ragdolls), which saves the game's file.
+The dungeon demo's sparring partner uses all of it.
 
 ## Around it
 

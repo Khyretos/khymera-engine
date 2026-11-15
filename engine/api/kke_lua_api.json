@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 669,
-  "documented": 669,
+  "functions": 678,
+  "documented": 678,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:436",
+      "engine/src/modules/ScriptModule.cpp:442",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -278,7 +278,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:425",
+      "engine/src/modules/ScriptModule.cpp:431",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -333,7 +333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:407"
+      "engine/src/modules/ScriptModule.cpp:413"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:442"
+      "engine/src/modules/ScriptModule.cpp:448"
      ],
      "stability": "stable",
      "example": "if kke.option(\"tour\") then kke.quit() end",
@@ -386,7 +386,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:435",
+      "engine/src/modules/ScriptModule.cpp:441",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -1872,7 +1872,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 159
+       "line": 214
       }
      ]
     },
@@ -2056,7 +2056,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 128
+       "line": 180
       }
      ]
     },
@@ -2286,7 +2286,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 125
+       "line": 177
       }
      ]
     },
@@ -2647,11 +2647,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 573
+       "line": 620
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 305
+       "line": 376
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -2700,7 +2700,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:892"
+      "engine/src/modules/ScriptModule.cpp:898"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2736,7 +2736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:905"
+      "engine/src/modules/ScriptModule.cpp:911"
      ],
      "stability": "stable",
      "examples": [
@@ -2750,7 +2750,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 41
+       "line": 58
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -2797,7 +2797,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 944
+       "line": 1213
       }
      ]
     },
@@ -3147,7 +3147,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 571
+       "line": 618
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3257,7 +3257,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 678
+       "line": 726
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -3440,7 +3440,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 663
+       "line": 710
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -3563,7 +3563,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 539
+       "line": 558
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3612,6 +3612,12 @@
      "stability": "stable",
      "errors": [
       "not a breakable made by a script"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1105
+      }
      ]
     },
     {
@@ -4309,7 +4315,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:541"
+      "engine/src/modules/ScriptModule.cpp:547"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -4344,7 +4350,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:586"
+      "engine/src/modules/ScriptModule.cpp:592"
      ],
      "stability": "stable"
     },
@@ -4377,7 +4383,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:564"
+      "engine/src/modules/ScriptModule.cpp:570"
      ],
      "stability": "stable",
      "errors": [
@@ -4406,7 +4412,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:560"
+      "engine/src/modules/ScriptModule.cpp:566"
      ],
      "stability": "stable",
      "errors": [
@@ -4441,7 +4447,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:570"
+      "engine/src/modules/ScriptModule.cpp:576"
      ],
      "stability": "stable",
      "errors": [
@@ -4465,7 +4471,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:581"
+      "engine/src/modules/ScriptModule.cpp:587"
      ],
      "stability": "stable"
     },
@@ -4486,7 +4492,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:574"
+      "engine/src/modules/ScriptModule.cpp:580"
      ],
      "stability": "stable",
      "errors": [
@@ -4520,7 +4526,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:121"
+      "engine/src/modules/ScriptCamera.cpp:145"
      ],
      "stability": "stable",
      "examples": [
@@ -4547,7 +4553,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:47"
+      "engine/src/modules/ScriptCamera.cpp:54"
      ],
      "stability": "stable",
      "examples": [
@@ -4594,7 +4600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:52"
+      "engine/src/modules/ScriptCamera.cpp:59"
      ],
      "stability": "stable"
     },
@@ -4643,7 +4649,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:103"
+      "engine/src/modules/ScriptCamera.cpp:127"
      ],
      "stability": "stable",
      "example": "camera.hold(Vec(0, 3, 6), Vec(0, 1, 0), {fov = 40, blend = 1})",
@@ -4673,7 +4679,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 887
+       "line": 935
       }
      ]
     },
@@ -4741,7 +4747,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:66"
+      "engine/src/modules/ScriptCamera.cpp:90"
      ],
      "stability": "stable",
      "example": "camera.path({\n  {pos = Vec(-10, 6, 10), look = Vec(0, 0, 0)},\n  {pos = Vec(10, 4, 10), look = Vec(0, 1, 0), fov = 35},\n}, {seconds = 6})\n",
@@ -4783,7 +4789,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:45"
+      "engine/src/modules/ScriptCamera.cpp:52"
      ],
      "stability": "stable",
      "examples": [
@@ -4837,7 +4843,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:55"
+      "engine/src/modules/ScriptCamera.cpp:79"
      ],
      "stability": "stable",
      "errors": [
@@ -4877,7 +4883,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:117"
+      "engine/src/modules/ScriptCamera.cpp:141"
      ],
      "stability": "stable",
      "examples": [
@@ -4887,7 +4893,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 882
+       "line": 930
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -4931,7 +4937,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:122"
+      "engine/src/modules/ScriptCamera.cpp:146"
      ],
      "stability": "stable",
      "example": "camera.shake(0.6, 0.5)",
@@ -4942,11 +4948,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 667
+       "line": 714
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 309
+       "line": 381
       }
      ]
     },
@@ -4967,7 +4973,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:46"
+      "engine/src/modules/ScriptCamera.cpp:53"
      ],
      "stability": "stable",
      "examples": [
@@ -4982,6 +4988,45 @@
       {
        "path": "games/showcase/scripts/toys.lua",
        "line": 22
+      }
+     ]
+    },
+    {
+     "id": "lua:camera.toScreen",
+     "name": "toScreen",
+     "qualified": "camera.toScreen",
+     "signature": "camera.toScreen(pos) -> x, y",
+     "tip": "Where a world point shows on screen (0..1 across and down), nil when behind the camera.",
+     "doc": "Projects a world position through the camera the player saw last frame: x from the left edge,\ny from the top, both 0..1 (outside that range is off screen). For health bars and markers over\nthings (the dungeon demo's sparring bars).\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The world point"
+      }
+     ],
+     "returns": [
+      {
+       "name": "x",
+       "type": "number|nil",
+       "doc": "0 left .. 1 right; nil when the point is behind the camera"
+      },
+      {
+       "name": "y",
+       "type": "number|nil",
+       "doc": "0 top .. 1 bottom"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptCamera.cpp:62"
+     ],
+     "stability": "stable",
+     "example": "local x, y = camera.toScreen(Vec(0, 2, 0))\nif x then print(x, y) end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 628
       }
      ]
     }
@@ -5475,7 +5520,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:356"
+      "engine/src/ScriptCombat.cpp:538"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -5486,7 +5531,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 136
+       "line": 188
       }
      ]
     },
@@ -5518,7 +5563,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:440"
+      "engine/src/ScriptCombat.cpp:622"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -5529,7 +5574,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 265
+       "line": 335
       }
      ]
     },
@@ -5561,7 +5606,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:477"
+      "engine/src/ScriptCombat.cpp:659"
      ],
      "stability": "stable",
      "errors": [
@@ -5571,7 +5616,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 149
+       "line": 204
       }
      ]
     },
@@ -5598,7 +5643,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:453"
+      "engine/src/ScriptCombat.cpp:635"
      ],
      "stability": "stable",
      "errors": [
@@ -5607,7 +5652,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 369
+       "line": 559
       }
      ]
     },
@@ -5634,7 +5679,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:433"
+      "engine/src/ScriptCombat.cpp:615"
      ],
      "stability": "stable",
      "errors": [
@@ -5643,7 +5688,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 366
+       "line": 560
       }
      ]
     },
@@ -5664,7 +5709,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:467"
+      "engine/src/ScriptCombat.cpp:649"
      ],
      "stability": "stable",
      "errors": [
@@ -5673,7 +5718,44 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 446
+       "line": 833
+      }
+     ]
+    },
+    {
+     "id": "lua:combat.heldAdjust",
+     "name": "heldAdjust",
+     "qualified": "combat.heldAdjust",
+     "signature": "combat.heldAdjust(id) -> matrix",
+     "tip": "How combat turns a placed weapon (strike surface aimed, kept out of bodies).",
+     "doc": "For a weapon wielded with placed = true (player.hold puts it in the hand), combat.step works out\nhow the item should turn about its handle: the strike surface (the weapon's \"strike\" in its combo\ntable: edge, face or point) rolled toward the target, a thrust tilted at the nearest hurt box, and\nthe blade held out of other fighters' bodies. This is that turn as a 4x4 matrix (16 numbers,\ncolumn-major) in the item's space; pass it to player.holdAdjust after combat.step.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter"
+      }
+     ],
+     "returns": [
+      {
+       "name": "matrix",
+       "type": "number[]",
+       "doc": "16 numbers, column-major; identity when nothing turns"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptCombat.cpp:775"
+     ],
+     "stability": "stable",
+     "example": "player.holdAdjust(combat.heldAdjust(me))",
+     "errors": [
+      "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 781
       }
      ]
     },
@@ -5700,7 +5782,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:583"
+      "engine/src/ScriptCombat.cpp:791"
      ],
      "stability": "stable",
      "errors": [
@@ -5709,7 +5791,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 115
+       "line": 167
       }
      ]
     },
@@ -5740,7 +5822,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:412"
+      "engine/src/ScriptCombat.cpp:594"
      ],
      "stability": "stable",
      "errors": [
@@ -5750,7 +5832,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 251
+       "line": 321
       }
      ]
     },
@@ -5782,7 +5864,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:421"
+      "engine/src/ScriptCombat.cpp:603"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -5793,7 +5875,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 274
+       "line": 345
       }
      ]
     },
@@ -5814,11 +5896,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:404"
+      "engine/src/ScriptCombat.cpp:586"
      ],
      "stability": "stable",
      "errors": [
       "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 450
+      }
      ]
     },
     {
@@ -5838,7 +5926,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:460"
+      "engine/src/ScriptCombat.cpp:642"
      ],
      "stability": "stable",
      "errors": [
@@ -5847,7 +5935,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 423
+       "line": 811
       }
      ]
     },
@@ -5874,7 +5962,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:632"
+      "engine/src/ScriptCombat.cpp:849"
      ],
      "stability": "stable",
      "errors": [
@@ -5883,7 +5971,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 406
+       "line": 791
       }
      ]
     },
@@ -5910,7 +5998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:621"
+      "engine/src/ScriptCombat.cpp:838"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -5920,7 +6008,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 399
+       "line": 470
       }
      ]
     },
@@ -5947,7 +6035,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:640"
+      "engine/src/ScriptCombat.cpp:857"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -5957,7 +6045,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 397
+       "line": 769
       }
      ]
     },
@@ -5978,14 +6066,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:299"
+      "engine/src/ScriptCombat.cpp:481"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 42
+       "line": 82
       }
      ]
     },
@@ -6024,7 +6112,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:509"
+      "engine/src/ScriptCombat.cpp:691"
      ],
      "stability": "stable",
      "errors": [
@@ -6035,7 +6123,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 152
+       "line": 207
       }
      ]
     }
@@ -6066,17 +6154,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:129"
+      "engine/src/modules/DemoControlsModule.cpp:132"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 921
+       "line": 1297
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 456
+       "line": 872
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -6111,17 +6199,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:134"
+      "engine/src/modules/DemoControlsModule.cpp:137"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1028
+       "line": 1410
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 341
+       "line": 685
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -6158,7 +6246,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:107"
+      "engine/src/modules/DemoControlsModule.cpp:110"
      ],
      "stability": "stable",
      "example": "controls.prompts({ { \"use\", \"take the torch\" } })",
@@ -6168,11 +6256,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 916
+       "line": 1285
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 454
+       "line": 870
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -6638,7 +6726,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:639"
+      "engine/src/modules/ScriptModule.cpp:645"
      ],
      "stability": "stable"
     },
@@ -6659,7 +6747,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:643"
+      "engine/src/modules/ScriptModule.cpp:649"
      ],
      "stability": "stable"
     },
@@ -6767,7 +6855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:592"
+      "engine/src/modules/ScriptModule.cpp:598"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -6778,7 +6866,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 472
+       "line": 491
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -6817,7 +6905,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:618"
+      "engine/src/modules/ScriptModule.cpp:624"
      ],
      "stability": "stable",
      "example": "decal.prepare(\"scorch\", \"crack\")",
@@ -6851,7 +6939,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:635"
+      "engine/src/modules/ScriptModule.cpp:641"
      ],
      "stability": "stable"
     },
@@ -6872,7 +6960,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:647"
+      "engine/src/modules/ScriptModule.cpp:653"
      ],
      "stability": "stable",
      "examples": [
@@ -8628,7 +8716,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:703"
+      "engine/src/modules/ScriptModule.cpp:709"
      ],
      "stability": "stable"
     },
@@ -8665,7 +8753,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:725"
+      "engine/src/modules/ScriptModule.cpp:731"
      ],
      "stability": "stable",
      "examples": [
@@ -8703,7 +8791,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:692"
+      "engine/src/modules/ScriptModule.cpp:698"
      ],
      "stability": "stable",
      "errors": [
@@ -8716,7 +8804,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 942
+       "line": 1212
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8741,7 +8829,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:716"
+      "engine/src/modules/ScriptModule.cpp:722"
      ],
      "stability": "stable"
     },
@@ -8814,7 +8902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:673"
+      "engine/src/modules/ScriptModule.cpp:679"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -8825,11 +8913,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 662
+       "line": 709
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 308
+       "line": 379
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -8868,7 +8956,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:709"
+      "engine/src/modules/ScriptModule.cpp:715"
      ],
      "stability": "stable",
      "example": "fx.prepare(\"torch\", \"campfire\")",
@@ -8918,7 +9006,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:679"
+      "engine/src/modules/ScriptModule.cpp:685"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -8929,7 +9017,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 641
+       "line": 688
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -8966,7 +9054,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:697"
+      "engine/src/modules/ScriptModule.cpp:703"
      ],
      "stability": "stable",
      "errors": [
@@ -8975,7 +9063,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 677
+       "line": 725
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9000,7 +9088,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:739"
+      "engine/src/modules/ScriptModule.cpp:745"
      ],
      "stability": "stable",
      "examples": [
@@ -9388,7 +9476,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:746"
+      "engine/src/modules/ScriptModule.cpp:752"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -9445,7 +9533,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:811"
+      "engine/src/modules/ScriptModule.cpp:817"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -9470,7 +9558,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:819"
+      "engine/src/modules/ScriptModule.cpp:825"
      ],
      "stability": "stable"
     },
@@ -9508,7 +9596,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:857"
+      "engine/src/modules/ScriptModule.cpp:863"
      ],
      "stability": "stable",
      "errors": [
@@ -9550,7 +9638,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:834"
+      "engine/src/modules/ScriptModule.cpp:840"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -9586,7 +9674,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:838"
+      "engine/src/modules/ScriptModule.cpp:844"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -9617,7 +9705,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:772"
+      "engine/src/modules/ScriptModule.cpp:778"
      ],
      "stability": "stable",
      "examples": [
@@ -9635,7 +9723,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 391
+       "line": 750
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
@@ -9670,7 +9758,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:771"
+      "engine/src/modules/ScriptModule.cpp:777"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -9736,7 +9824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:878"
+      "engine/src/modules/ScriptModule.cpp:884"
      ],
      "stability": "stable"
     },
@@ -9769,7 +9857,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:884"
+      "engine/src/modules/ScriptModule.cpp:890"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -9815,17 +9903,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:782"
+      "engine/src/modules/ScriptModule.cpp:788"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 628
+       "line": 675
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 310
+       "line": 382
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -9880,7 +9968,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:791"
+      "engine/src/modules/ScriptModule.cpp:797"
      ],
      "stability": "stable"
     },
@@ -9902,7 +9990,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:843"
+      "engine/src/modules/ScriptModule.cpp:849"
      ],
      "stability": "stable"
     },
@@ -9930,7 +10018,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:853"
+      "engine/src/modules/ScriptModule.cpp:859"
      ],
      "stability": "stable",
      "errors": [
@@ -9966,7 +10054,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:773"
+      "engine/src/modules/ScriptModule.cpp:779"
      ],
      "stability": "stable"
     },
@@ -10000,7 +10088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:847"
+      "engine/src/modules/ScriptModule.cpp:853"
      ],
      "stability": "stable"
     }
@@ -10240,7 +10328,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:533"
+      "engine/src/modules/ScriptModule.cpp:539"
      ],
      "stability": "stable"
     },
@@ -10266,7 +10354,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:511"
+      "engine/src/modules/ScriptModule.cpp:517"
      ],
      "stability": "stable",
      "errors": [
@@ -10283,11 +10371,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 893
+       "line": 941
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 191
+       "line": 251
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -10374,7 +10462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:476"
+      "engine/src/modules/ScriptModule.cpp:482"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -10422,7 +10510,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:527"
+      "engine/src/modules/ScriptModule.cpp:533"
      ],
      "stability": "stable",
      "errors": [
@@ -10501,7 +10589,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:515"
+      "engine/src/modules/ScriptModule.cpp:521"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -10528,7 +10616,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 408
+       "line": 427
       }
      ]
     }
@@ -11146,7 +11234,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 591
+       "line": 638
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11195,7 +11283,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1109
+       "line": 1220
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11379,7 +11467,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 589
+       "line": 636
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -11560,7 +11648,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 233
+       "line": 251
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11620,7 +11708,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 304
+       "line": 323
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11680,7 +11768,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 67
+       "line": 107
       }
      ]
     },
@@ -11758,7 +11846,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 63
+       "line": 103
       }
      ]
     },
@@ -11813,7 +11901,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 513
+       "line": 532
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12124,7 +12212,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 80
+       "line": 120
       }
      ]
     },
@@ -12178,12 +12266,16 @@
        "line": 42
       },
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1247
+      },
+      {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
        "line": 30
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 253
+       "line": 323
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12282,6 +12374,10 @@
       {
        "path": "docs/cookbook/recipes/villagers.lua",
        "line": 55
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 579
       }
      ]
     },
@@ -12311,7 +12407,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 624
+       "line": 671
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12408,7 +12504,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 72
+       "line": 112
       }
      ]
     },
@@ -12708,7 +12804,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 343
+       "line": 362
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12743,7 +12839,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:464"
+      "engine/src/modules/ScriptModule.cpp:470"
      ],
      "stability": "stable",
      "examples": [
@@ -12770,7 +12866,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:465"
+      "engine/src/modules/ScriptModule.cpp:471"
      ],
      "stability": "stable",
      "examples": [
@@ -12808,7 +12904,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:454"
+      "engine/src/modules/ScriptModule.cpp:460"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -12823,7 +12919,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 36
+       "line": 53
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -14088,6 +14184,10 @@
       {
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 10
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 66
       }
      ]
     },
@@ -14973,7 +15073,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:966",
+      "engine/src/modules/ScriptModule.cpp:972",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -15026,7 +15126,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1062",
+      "engine/src/modules/ScriptModule.cpp:1068",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -15114,7 +15214,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:971"
+      "engine/src/modules/ScriptModule.cpp:977"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -15161,7 +15261,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1041",
+      "engine/src/modules/ScriptModule.cpp:1047",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -15276,7 +15376,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1066"
+      "engine/src/modules/ScriptModule.cpp:1072"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -15316,7 +15416,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1146"
+      "engine/src/modules/ScriptModule.cpp:1152"
      ],
      "stability": "stable",
      "errors": [
@@ -15357,7 +15457,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1135"
+      "engine/src/modules/ScriptModule.cpp:1141"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -15390,7 +15490,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1038",
+      "engine/src/modules/ScriptModule.cpp:1044",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -15455,7 +15555,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1046",
+      "engine/src/modules/ScriptModule.cpp:1052",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -15500,7 +15600,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1007",
+      "engine/src/modules/ScriptModule.cpp:1013",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -15552,7 +15652,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1150"
+      "engine/src/modules/ScriptModule.cpp:1156"
      ],
      "stability": "stable"
     },
@@ -15578,7 +15678,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1040",
+      "engine/src/modules/ScriptModule.cpp:1046",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -15636,7 +15736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1002"
+      "engine/src/modules/ScriptModule.cpp:1008"
      ],
      "stability": "stable",
      "examples": [
@@ -15762,7 +15862,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:967",
+      "engine/src/modules/ScriptModule.cpp:973",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -15821,7 +15921,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1039",
+      "engine/src/modules/ScriptModule.cpp:1045",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -17108,7 +17208,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 581
+       "line": 628
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -17432,7 +17532,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 580
+       "line": 627
       }
      ]
     }
@@ -17771,6 +17871,291 @@
    ]
   },
   {
+   "id": "lua-table:ragdoll",
+   "name": "ragdoll",
+   "module": "ScriptModule",
+   "tip": "Powered ragdolls - hits land on the struck part, the balance decides, limp bodies keep muscle tone, fallen ones get up.",
+   "doc": "A powered ragdoll for a person-shaped model (kke/PoweredRagdoll.h, docs/COMBAT.md \"Hit reactions\",\ntask 196). It is built on the first hit from the pose the body has then. A light hit moves only the\nstruck part (a thigh hit moves the thigh); a harder one makes the legs step toward the capture\npoint; one past what balance and bracing take drops the body loose, with muscle tone (knees and\nelbows a little bent, fingers curled, after \"Improving ragdolls forever\", youtu.be/yY6vck8SuCY);\na braced block leans in and slides back. A fallen body lies still a moment and gets up by itself,\nprocedurally, then hands back to its clip. Tuning comes from <game>/ragdoll/<name>.ragdoll.json or\nassets/ragdoll/<name>.ragdoll.json (the editor's Ragdolls view writes the game's). Bodies belong\nto the script that added them.\n",
+   "page": "docs/COMBAT.md",
+   "functions": [
+    {
+     "id": "lua:ragdoll.add",
+     "name": "add",
+     "qualified": "ragdoll.add",
+     "signature": "ragdoll.add(body, opts?) -> ok, why",
+     "tip": "Gives a model instance (a skinned person) a powered ragdoll for hits.",
+     "doc": "The body stays animated until it is hit. mass is the whole body in kg; tuning names the\n.ragdoll.json file (default \"humanoid\").\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "How",
+       "fields": [
+        {
+         "name": "mass",
+         "type": "number",
+         "optional": true,
+         "default": "75",
+         "doc": "kg, 5..1000"
+        },
+        {
+         "name": "tuning",
+         "type": "string",
+         "optional": true,
+         "default": "humanoid",
+         "doc": "The tuning file's name"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean|nil",
+       "doc": "true, or nil when the model has no humanoid skeleton"
+      },
+      {
+       "name": "why",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:454"
+     ],
+     "stability": "stable",
+     "example": "ragdoll.add(foe, {mass = 80})",
+     "errors": [
+      "not a model instance",
+      "mass must be 5 to 1000 kg"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 221
+      }
+     ]
+    },
+    {
+     "id": "lua:ragdoll.hit",
+     "name": "hit",
+     "qualified": "ragdoll.hit",
+     "signature": "ragdoll.hit(body, point, push, opts?) -> result",
+     "tip": "A hit on the body at a point with a push (m/s); returns what it did.",
+     "doc": "The push lands on the body part nearest point. brace 0..1 is how braced the guard is (blocking);\nfall = true knocks it down whatever the push (the combat says knocked down or killed); from is\nwhere the blow came from (the braced lean faces it).\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      },
+      {
+       "name": "point",
+       "type": "Vec",
+       "doc": "Where it hit (world)"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "doc": "Velocity change at the struck part, m/s"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "How",
+       "fields": [
+        {
+         "name": "brace",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "0..1"
+        },
+        {
+         "name": "fall",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Knocked down"
+        },
+        {
+         "name": "from",
+         "type": "Vec",
+         "optional": true,
+         "doc": "The attacker's position"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table",
+       "doc": "{reaction = \"flinch\"|\"stagger\"|\"fall\"|\"braced\", part = body name, push = m/s}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:509"
+     ],
+     "stability": "stable",
+     "example": "local r = ragdoll.hit(foe, Vec(0, 1, 0), Vec(0, 0, -2), {brace = 1})\nprint(r.reaction)\n",
+     "errors": [
+      "not a ragdoll body"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 393
+      }
+     ]
+    },
+    {
+     "id": "lua:ragdoll.info",
+     "name": "info",
+     "qualified": "ragdoll.info",
+     "signature": "ragdoll.info(body) -> info",
+     "tip": "What the body is doing - state, where its feet are, which way it faces.",
+     "doc": "state is animated, reacting, limp, rising or settling. While physical is true the body's root is\nthe ragdoll's: put the character (and its combat feet) at feet facing facing.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      }
+     ],
+     "returns": [
+      {
+       "name": "info",
+       "type": "table",
+       "doc": "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:583"
+     ],
+     "stability": "stable",
+     "example": "local s = ragdoll.info(foe)\nif s.physical then print(s.state, s.feet) end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 311
+      }
+     ]
+    },
+    {
+     "id": "lua:ragdoll.joints",
+     "name": "joints",
+     "qualified": "ragdoll.joints",
+     "signature": "ragdoll.joints(body) -> joints",
+     "tip": "Every joint's tuning as the next fall builds it.",
+     "doc": "Degrees; hinges have rest, min and max from straight, ball joints swing, side and twist.",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      }
+     ],
+     "returns": [
+      {
+       "name": "joints",
+       "type": "table[]",
+       "doc": "{name, hinge, rest, tone, stiffness, min, max, swing, side, twist}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:614"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:ragdoll.limp",
+     "name": "limp",
+     "qualified": "ragdoll.limp",
+     "signature": "ragdoll.limp(body)",
+     "tip": "Lets the whole body go limp now (a death, a fall from a height).",
+     "doc": "The body drops loose with muscle tone and later gets up by itself.",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:571"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:ragdoll.remove",
+     "name": "remove",
+     "qualified": "ragdoll.remove",
+     "signature": "ragdoll.remove(body)",
+     "tip": "Takes the ragdoll off (the body is animated again).",
+     "doc": "The physics bodies go and the model shows its clip again.",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:499"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:ragdoll.setJoint",
+     "name": "setJoint",
+     "qualified": "ragdoll.setJoint",
+     "signature": "ragdoll.setJoint(body, joint, values)",
+     "tip": "Tunes one joint - rest, tone, stiffness at once, limits from the next fall.",
+     "doc": "Values left out keep what the joint has.",
+     "params": [
+      {
+       "name": "body",
+       "type": "integer",
+       "doc": "The model instance"
+      },
+      {
+       "name": "joint",
+       "type": "string",
+       "doc": "Its name (knee_l, elbow_r, spine...)"
+      },
+      {
+       "name": "values",
+       "type": "table",
+       "doc": "{rest, tone, stiffness, min, max, swing, side, twist}"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptRagdoll.cpp:646"
+     ],
+     "stability": "stable",
+     "example": "ragdoll.setJoint(foe, \"knee_l\", {rest = 14, tone = 0.1})"
+    }
+   ]
+  },
+  {
    "id": "lua-table:rays",
    "name": "rays",
    "module": "ScriptModule",
@@ -17809,7 +18194,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 600
+       "line": 647
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17858,7 +18243,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 605
+       "line": 652
       }
      ]
     }
@@ -19426,7 +19811,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 413
+       "line": 432
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -19471,7 +19856,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 588
+       "line": 635
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20072,7 +20457,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 648
+       "line": 695
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20150,7 +20535,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 652
+       "line": 699
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -20249,7 +20634,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1036
+       "line": 1420
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -25123,6 +25508,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 639
+      },
+      {
        "path": "games/template/scripts/guide.lua",
        "line": 41
       }
@@ -25256,16 +25645,16 @@
        "line": 9
       },
       {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 595
+      },
+      {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 326
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 251
-      },
-      {
-       "path": "games/cookbook/scripts/guide.lua",
-       "line": 50
       }
      ]
     },
@@ -25329,6 +25718,12 @@
      "errors": [
       "isn't a valid property",
       "the document has no element with id"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 630
+      }
      ]
     },
     {
@@ -25420,6 +25815,10 @@
      ],
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 639
+      },
+      {
        "path": "games/cookbook/scripts/guide.lua",
        "line": 90
       },
@@ -25482,16 +25881,16 @@
        "line": 30
       },
       {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 659
+      },
+      {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 373
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 291
-      },
-      {
-       "path": "games/cookbook/scripts/guide.lua",
-       "line": 96
       }
      ]
     }
@@ -27887,7 +28286,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 199
+       "line": 217
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",

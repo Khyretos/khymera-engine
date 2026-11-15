@@ -46,6 +46,10 @@ WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const Mode
 // Turns `held` (the item, world) about its handle so that neither its tip nor its pommel is under
 // `floorY`, keeping the blade's heading; true when it had to. Nothing when the hand itself is there.
 bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, const glm::vec3& facing);
+// Task 196: a fighter that is down holds its weapon loosely on the floor: the blade turned about the
+// handle to lie flat (its tip `floorY` high), pointing `away` (from the body, so it lies beside it,
+// never across it or stood on its point). `amount` 0..1 eases it in. True when it turned.
+bool layHeldOnFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, const glm::vec3& away, float amount);
 // Turns `held` about its handle until its blade (handle to tip, `bladeRadius` thick) is out of every
 // one of `body`'s capsules (the wielder's own torso, head, legs, other arm: Kees saw the knife arm go
 // through the attacker when it settled); true when it had to. A few small turns, each just far
@@ -53,6 +57,14 @@ bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, con
 bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadius, const std::vector<Capsule>& body);
 // How far above the fighter's feet a held item's ends stay (m): a blade may touch the floor, not go in.
 constexpr float kHeldFloorClearance = 0.02f;
+// Task 196: the wide way of an item's cross-section between `from` and `to` of its length past the
+// handle (item space, square to grip.along): the way a blade's edges or a hammer head's faces point.
+// `flatness`: how much wider than thick that part is (1 = round, a stick: no edge to lead with).
+glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float from, float to, float* flatness = nullptr);
+// A cross-section less flat than this has no edge or face to aim (a stick, a club): any side strikes.
+constexpr float kRoundFlatness = 1.6f;
+// How deep a blade may sink into a body it hits before it is held out (m): a cut goes in a little.
+constexpr float kBladeSink = 0.03f;
 
 class ScriptCombat {
 public:
@@ -94,6 +106,22 @@ private:
         std::shared_ptr<const HitboxSet> hitboxes;
         std::vector<int> armChain; // the holding hand, forearm and upper arm: the blade may touch those
         int kept = 0;           // frames the blade was turned out of its own body
+        // Task 196, strike surfaces (Weapon::strike): the item's wide way across its striking part
+        // (item space, square to the blade; a blade's edges, a hammer head's faces), the roll and tilt
+        // the hand gives it now so that side leads, and how it met the last step's motion.
+        glm::vec3 wide{1.0f, 0.0f, 0.0f};
+        bool round = false;               // no edge to lead with (strikeWideAxis flatness under kRoundFlatness)
+        float roll = 0.0f, tilt = 0.0f;   // degrees
+        glm::vec3 tiltAxis{1.0f, 0.0f, 0.0f}; // item space
+        glm::mat4 adjust{1.0f};           // item space, about the handle: roll and tilt (and keep-out)
+        bool adjustShared = false;        // placed: the script passes it to the hand (combat.heldAdjust)
+        glm::vec3 lastCentre{0.0f};
+        bool haveLast = false;
+        float quality = 1.0f;
+        std::string surface;              // "edge", "face", "point", "flat" (a blade's side), "side" (a head's)
+        float down = 0.0f;                // 0..1: how far the weapon is laid on the floor (the fighter is down)
+        int laid = 0;                     // frames the weapon lay on the floor
+        int aimed = 0, wrong = 0, keptOff = 0; // frames: rolled to lead, landed wrong, held out of a body it hit
         int lifted = 0; // frames the floor guard lifted the item (combat.info's weaponLifted)
         bool started = false;
         MoveStart start;
@@ -101,6 +129,7 @@ private:
     };
     Fighter* fighter(lua_State* L, int index, const char* fn);
     void follow(Fighter& f, float dt);
+    void aim(Fighter& f, const glm::mat4& base, float dt);
     void placeHurtBoxes(Fighter& f);
 
     CombatWorld m_world;

@@ -1,0 +1,664 @@
+// ragdoll.*: powered ragdolls for Lua (task 196). kke/ScriptRagdoll.h says how it is used.
+#include "kke/ScriptRagdoll.h"
+
+#include "kke/AnimRig.h"
+#include "kke/Capabilities.h"
+#include "kke/DataFile.h"
+#include "kke/Log.h"
+#include "kke/ScriptVM.h"
+#include "kke/modules/ModelModule.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <lauxlib.h>
+#include <lua.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <system_error>
+
+namespace kke {
+
+namespace {
+
+const char* stateText(PoweredRagdoll::State s) {
+    switch (s) {
+    case PoweredRagdoll::State::Animated: return "animated";
+    case PoweredRagdoll::State::Reacting: return "reacting";
+    case PoweredRagdoll::State::Limp: return "limp";
+    case PoweredRagdoll::State::Rising: return "rising";
+    case PoweredRagdoll::State::Settling: return "settling";
+    }
+    return "animated";
+}
+
+bool finite3(const glm::vec3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+
+float num(const nlohmann::json& j, const char* k, float fallback) {
+    auto it = j.find(k);
+    return it != j.end() && it->is_number() ? it->get<float>() : fallback;
+}
+
+// The tuning for `name` ("knee_l"), else its pair's ("knee"), else nothing.
+const RagdollJointTuning* jointTuning(const RagdollTuning& t, const std::string& name) {
+    if (auto it = t.joints.find(name); it != t.joints.end()) return &it->second;
+    if (name.size() > 2 && (name.compare(name.size() - 2, 2, "_l") == 0 || name.compare(name.size() - 2, 2, "_r") == 0))
+        if (auto it = t.joints.find(name.substr(0, name.size() - 2)); it != t.joints.end()) return &it->second;
+    return nullptr;
+}
+
+// Distance from `p` to a body's box (its long axis, as a capsule of its thickness).
+float distanceToBody(const glm::mat4& body, const glm::vec3& half, const glm::vec3& p) {
+    const glm::vec3 c(body[3]), y = glm::normalize(glm::vec3(body[1]));
+    const float along = std::clamp(glm::dot(p - c, y), -half.y, half.y);
+    return std::max(0.0f, glm::length(p - (c + y * along)) - std::max(half.x, half.z));
+}
+
+float yawOf(const glm::vec3& v) { return std::atan2(v.x, v.z); }
+
+} // namespace
+
+// ------------------------------------------------------------------ tuning files
+
+bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string* error) {
+    if (!j.is_object()) {
+        if (error) *error = "a ragdoll tuning is an object {tone, fingerCurl, joints = {...}}";
+        return false;
+    }
+    PoweredRagdollSettings& s = out.settings;
+    s.tone = std::clamp(num(j, "tone", s.tone), 0.0f, 1.0f);
+    s.toneFrequency = std::clamp(num(j, "toneStiffness", s.toneFrequency), 0.05f, 4.0f);
+    s.fingerCurl = std::clamp(num(j, "fingerCurl", s.fingerCurl), 0.0f, 1.0f);
+    s.absorb = std::clamp(num(j, "absorb", s.absorb), 0.1f, 50.0f);
+    s.flinchShare = std::clamp(num(j, "flinchShare", s.flinchShare), 0.0f, 1.0f);
+    s.braceAbsorb = std::clamp(num(j, "braceAbsorb", s.braceAbsorb), 0.0f, 50.0f);
+    s.braceSlide = std::clamp(num(j, "braceSlide", s.braceSlide), 0.0f, 1.0f);
+    s.braceLean = std::clamp(num(j, "braceLean", s.braceLean), 0.0f, 30.0f);
+    s.maxStep = std::clamp(num(j, "maxStep", s.maxStep), 0.05f, 1.0f);
+    s.stepTime = std::clamp(num(j, "stepTime", s.stepTime), 0.08f, 1.0f);
+    s.riseDelay = std::clamp(num(j, "riseDelay", s.riseDelay), 0.0f, 10.0f);
+    s.riseSeconds = std::clamp(num(j, "riseSeconds", s.riseSeconds), 0.3f, 5.0f);
+    if (auto it = j.find("joints"); it != j.end()) {
+        if (!it->is_object()) {
+            if (error) *error = "joints must be an object of joint name -> {rest, tone, stiffness, min, max, swing, side, twist}";
+            return false;
+        }
+        for (auto& [name, v] : it->items()) {
+            if (!v.is_object()) continue;
+            RagdollJointTuning t;
+            t.rest = num(v, "rest", t.rest);
+            t.tone = num(v, "tone", t.tone);
+            t.stiffness = num(v, "stiffness", t.stiffness);
+            t.bendMin = num(v, "min", t.bendMin);
+            t.bendMax = num(v, "max", t.bendMax);
+            t.swing = num(v, "swing", t.swing);
+            t.side = num(v, "side", t.side);
+            t.twist = num(v, "twist", t.twist);
+            out.joints[name] = t;
+        }
+    }
+    return true;
+}
+
+void ragdollTuningToJson(const RagdollTuning& t, nlohmann::json& j) {
+    const PoweredRagdollSettings& s = t.settings;
+    j = nlohmann::json::object();
+    j["tone"] = s.tone;
+    j["toneStiffness"] = s.toneFrequency;
+    j["fingerCurl"] = s.fingerCurl;
+    j["absorb"] = s.absorb;
+    j["flinchShare"] = s.flinchShare;
+    j["braceAbsorb"] = s.braceAbsorb;
+    j["braceSlide"] = s.braceSlide;
+    j["braceLean"] = s.braceLean;
+    j["maxStep"] = s.maxStep;
+    j["stepTime"] = s.stepTime;
+    j["riseDelay"] = s.riseDelay;
+    j["riseSeconds"] = s.riseSeconds;
+    nlohmann::json joints = nlohmann::json::object();
+    for (const auto& [name, v] : t.joints) {
+        nlohmann::json o = nlohmann::json::object();
+        if (v.rest >= 0.0f) o["rest"] = v.rest;
+        if (v.tone >= 0.0f) o["tone"] = v.tone;
+        if (v.stiffness >= 0.0f) o["stiffness"] = v.stiffness;
+        if (v.bendMin > -900.0f) o["min"] = v.bendMin;
+        if (v.bendMax >= 0.0f) o["max"] = v.bendMax;
+        if (v.swing >= 0.0f) o["swing"] = v.swing;
+        if (v.side >= 0.0f) o["side"] = v.side;
+        if (v.twist >= 0.0f) o["twist"] = v.twist;
+        joints[name] = o;
+    }
+    j["joints"] = joints;
+}
+
+bool loadRagdollTuning(const std::filesystem::path& file, RagdollTuning& out, std::string* error) {
+    nlohmann::json j;
+    if (!datafile::loadFile(file, j, error)) return false;
+    return parseRagdollTuning(j, out, error);
+}
+
+bool saveRagdollTuning(const std::filesystem::path& file, const RagdollTuning& t, std::string* error) {
+    nlohmann::json j;
+    ragdollTuningToJson(t, j);
+    return datafile::saveFile(file, j, error);
+}
+
+void applyRagdollTuning(RagdollDesc& desc, const RagdollTuning& t) {
+    for (RagdollJoint& j : desc.joints) {
+        const RagdollJointTuning* v = jointTuning(t, j.name);
+        if (!v) continue;
+        if (v->tone >= 0.0f) j.tone = std::clamp(v->tone, 0.0f, 1.0f);
+        if (v->stiffness >= 0.0f) j.stiffness = std::clamp(v->stiffness, 0.05f, 10.0f);
+        if (j.hinge) {
+            if (v->rest >= 0.0f) j.restDegrees = std::clamp(v->rest, 0.0f, 170.0f);
+            // A person's range: never more than 15 degrees past straight, never more than 170 bent.
+            if (v->bendMin > -900.0f) j.hingeMinDegrees = j.straightDegrees + std::clamp(v->bendMin, -15.0f, 0.0f);
+            if (v->bendMax >= 0.0f) j.hingeMaxDegrees = j.straightDegrees + std::clamp(v->bendMax, 5.0f, 170.0f);
+            j.restDegrees = std::clamp(j.restDegrees, j.hingeMinDegrees - j.straightDegrees, j.hingeMaxDegrees - j.straightDegrees);
+        } else {
+            if (v->swing >= 0.0f) j.swingDegrees = std::clamp(v->swing, 1.0f, 170.0f);
+            if (v->side >= 0.0f) j.swingSideDegrees = std::clamp(v->side, 1.0f, 170.0f);
+            if (v->twist >= 0.0f) j.twistDegrees = std::clamp(v->twist, 1.0f, 170.0f);
+        }
+    }
+}
+
+RagdollTuning ragdollTuningOf(const RagdollDesc& desc, const PoweredRagdollSettings& settings) {
+    RagdollTuning t;
+    t.settings = settings;
+    for (const RagdollJoint& j : desc.joints) {
+        RagdollJointTuning v;
+        v.tone = j.tone >= 0.0f ? j.tone : settings.tone;
+        v.stiffness = j.stiffness;
+        if (j.hinge) {
+            v.rest = j.restDegrees;
+            v.bendMin = j.hingeMinDegrees - j.straightDegrees;
+            v.bendMax = j.hingeMaxDegrees - j.straightDegrees;
+        } else {
+            v.swing = j.swingDegrees;
+            v.side = j.swingSideDegrees < 0.0f ? j.swingDegrees : j.swingSideDegrees;
+            v.twist = j.twistDegrees;
+        }
+        t.joints[j.name] = v;
+    }
+    return t;
+}
+
+// ------------------------------------------------------------------ ScriptRagdoll
+
+ScriptRagdoll::ScriptRagdoll() = default;
+
+RagdollDesc ScriptRagdoll::descOf(Body& b) {
+    if (b.handle) return b.powered.desc();
+    ModelModule* mm = m_models ? m_models() : nullptr;
+    RagdollDesc desc;
+    if (mm) {
+        std::vector<glm::mat4> world = mm->boneWorld(b.instance);
+        if (world.size() == b.rig->bones.size()) {
+            desc = buildHumanoidRagdoll(*b.rig, world, b.mass);
+            applyRagdollTuning(desc, b.tuning);
+        }
+    }
+    return desc;
+}
+
+std::vector<uint32_t> ScriptRagdoll::instances() const {
+    std::vector<uint32_t> out;
+    for (const auto& [id, b] : m_bodies) out.push_back(id);
+    return out;
+}
+
+RagdollTuning* ScriptRagdoll::bodyTuning(uint32_t instance) {
+    auto it = m_bodies.find(instance);
+    return it == m_bodies.end() ? nullptr : &it->second.tuning;
+}
+
+std::string ScriptRagdoll::tuningName(uint32_t instance) const {
+    auto it = m_bodies.find(instance);
+    return it == m_bodies.end() ? std::string() : it->second.tuningName;
+}
+
+std::string ScriptRagdoll::stateName(uint32_t instance) const {
+    auto it = m_bodies.find(instance);
+    if (it == m_bodies.end()) return std::string();
+    return it->second.handle ? stateText(it->second.powered.state()) : "animated";
+}
+
+RagdollDesc ScriptRagdoll::joints(uint32_t instance) {
+    auto it = m_bodies.find(instance);
+    return it == m_bodies.end() ? RagdollDesc{} : descOf(it->second);
+}
+
+void ScriptRagdoll::retune(uint32_t instance) {
+    auto it = m_bodies.find(instance);
+    if (it == m_bodies.end()) return;
+    Body& b = it->second;
+    if (!b.handle) return; // the next ragdoll is built from b.tuning
+    // The muscles and the hit rules at once; the limits with the next ragdoll (Jolt builds them with the joint).
+    b.powered.settings() = b.tuning.settings;
+    RagdollTuning muscles;
+    for (auto [name, v] : b.tuning.joints) {
+        v.bendMin = -999.0f;
+        v.bendMax = -1.0f;
+        v.swing = v.side = v.twist = -1.0f;
+        muscles.joints[name] = v;
+    }
+    applyRagdollTuning(b.powered.desc(), muscles);
+}
+
+bool ScriptRagdoll::saveTuning(uint32_t instance, std::filesystem::path* written, std::string* error) {
+    auto it = m_bodies.find(instance);
+    if (it == m_bodies.end() || m_folders.empty()) {
+        if (error) *error = it == m_bodies.end() ? "no such body" : "no folder to save in";
+        return false;
+    }
+    const Body& b = it->second;
+    const std::filesystem::path p = m_folders.front() / (b.tuningName + ".ragdoll.json");
+    std::error_code ec;
+    std::filesystem::create_directories(p.parent_path(), ec);
+    if (!saveRagdollTuning(p, b.tuning, error)) return false;
+    m_tunings[b.tuningName] = b.tuning;
+    for (auto& [id, other] : m_bodies)
+        if (id != instance && other.tuningName == b.tuningName) {
+            other.tuning = b.tuning;
+            retune(id);
+        }
+    if (written) *written = p;
+    return true;
+}
+ScriptRagdoll::~ScriptRagdoll() = default;
+
+void ScriptRagdoll::setFolders(std::vector<std::filesystem::path> folders) {
+    m_folders = std::move(folders);
+    m_tunings.clear();
+}
+
+const RagdollTuning* ScriptRagdoll::tuning(const std::string& name, std::string* error) {
+    if (auto it = m_tunings.find(name); it != m_tunings.end()) return &it->second;
+    std::string why = "no ragdoll tuning " + name + ".ragdoll.json in";
+    for (const auto& dir : m_folders) {
+        for (const char* ext : { ".ragdoll.json", ".ragdoll.yml", ".ragdoll.yaml" }) {
+            const std::filesystem::path p = dir / (name + ext);
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(p, ec)) continue;
+            RagdollTuning t;
+            if (!loadRagdollTuning(p, t, error)) return nullptr;
+            return &m_tunings.emplace(name, std::move(t)).first->second;
+        }
+        why += " " + dir.string();
+    }
+    if (error) *error = why;
+    return nullptr;
+}
+
+ScriptRagdoll::Body* ScriptRagdoll::body(lua_State* L, int index, const char* fn) {
+    const auto id = static_cast<uint32_t>(luaL_checkinteger(L, index));
+    auto it = m_bodies.find(id);
+    if (it == m_bodies.end()) {
+        luaL_error(L, "%s: %d has no ragdoll (ragdoll.add it first)", fn, static_cast<int>(id));
+        return nullptr;
+    }
+    return &it->second;
+}
+
+void ScriptRagdoll::release(const std::string& source) {
+    ModelModule* models = m_models ? m_models() : nullptr;
+    IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+    for (auto it = m_bodies.begin(); it != m_bodies.end();) {
+        if (it->second.source == source) {
+            if (models) stop(it->second, *models, physics);
+            it = m_bodies.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+glm::mat4 ScriptRagdoll::rootMatrix(const Body& b) const {
+    const float yaw = yawOf(b.powered.facing()) - yawOf(b.modelFront);
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), b.powered.root());
+    m = glm::rotate(m, yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+    ModelModule* models = m_models ? m_models() : nullptr;
+    if (models) {
+        // Keep the instance's own scale (a model drawn smaller or larger).
+        const glm::mat4 t = models->transform(b.instance);
+        m = glm::scale(m, glm::vec3(glm::length(glm::vec3(t[0])), glm::length(glm::vec3(t[1])), glm::length(glm::vec3(t[2]))));
+    }
+    return m;
+}
+
+bool ScriptRagdoll::start(Body& b, ModelModule& models, IRagdollPhysics& physics) {
+    const glm::mat4 inst = models.transform(b.instance);
+    std::vector<glm::mat4> world = models.boneWorld(b.instance);
+    if (world.size() != b.rig->bones.size()) return false;
+    for (glm::mat4& w : world) w = inst * w;
+    std::string missing;
+    RagdollDesc desc = buildHumanoidRagdoll(*b.rig, world, b.mass, &missing);
+    if (desc.bodies.empty()) {
+        log::get("Scripts")->warn("ragdoll: no ragdoll for {} (it has no bone {})", b.instance, missing);
+        return false;
+    }
+    applyRagdollTuning(desc, b.tuning);
+    b.handle = physics.createRagdoll(desc, glm::vec3(0.0f));
+    if (!b.handle) return false;
+    b.binding = bindSkeletonToRagdoll(*b.rig, world, desc);
+    b.powered = PoweredRagdoll(desc, b.tuning.settings);
+    const glm::vec3 facing = glm::mat3(inst) * b.modelFront;
+    b.powered.setRoot(glm::vec3(inst[3]), facing);
+    glm::vec3 feet[2];
+    for (int l = 0; l < 2; ++l)
+        feet[l] = b.legEnd[l] >= 0 ? glm::vec3(world[static_cast<size_t>(b.legEnd[l])][3]) : glm::vec3(inst[3]);
+    b.powered.plantFeet(feet[0], feet[1]);
+    return true;
+}
+
+void ScriptRagdoll::stop(Body& b, ModelModule& models, IRagdollPhysics* physics) {
+    if (b.handle && physics) physics->destroyRagdoll(b.handle);
+    b.handle = 0;
+    if (models.model(models.instanceModel(b.instance))) models.setBoneWorldOverride(b.instance, {});
+}
+
+std::vector<glm::mat4> ScriptRagdoll::animTargets(Body& b, ModelModule& models, std::vector<glm::mat4>* animModel) {
+    std::vector<glm::mat4> am = models.animatedBoneWorld(b.instance);
+    if (am.size() != b.rig->bones.size()) return {};
+    const glm::mat4 root = rootMatrix(b), toModel = glm::inverse(root);
+    if (b.powered.state() == PoweredRagdoll::State::Reacting) {
+        // The feet where the stepping puts them (the stance foot planted, the other on its way).
+        Pose pose = poseFromModel(*b.rig, am);
+        for (int l = 0; l < 2; ++l) {
+            if (b.legUpper[l] < 0) continue;
+            const TwoBoneChain chain{ b.legUpper[l], b.legLower[l], b.legEnd[l] };
+            const glm::vec3 target(toModel * glm::vec4(b.powered.footTarget(l), 1.0f));
+            const glm::vec3 knee(am[static_cast<size_t>(b.legLower[l])][3]);
+            solveTwoBone(*b.rig, pose, chain, target, knee + b.modelFront * 0.5f, 1.0f, am);
+        }
+    }
+    if (animModel) *animModel = am;
+    std::vector<glm::mat4> world(am.size());
+    for (size_t i = 0; i < am.size(); ++i) world[i] = root * am[i];
+    return ragdollTargetsFromPose(b.binding, world, b.powered.desc().bodies.size());
+}
+
+void ScriptRagdoll::skin(Body& b, ModelModule& models, const std::vector<glm::mat4>& bodies, const std::vector<glm::mat4>& animModel) {
+    const glm::mat4 root = rootMatrix(b);
+    const std::vector<glm::mat4> rag = poseFromRagdoll(*b.rig, b.binding, bodies, glm::inverse(root));
+    Pose pose = poseFromModel(*b.rig, rag);
+    if (animModel.size() == rag.size()) {
+        const Pose anim = poseFromModel(*b.rig, animModel);
+        // Bones no body carries (fingers, toes, a ponytail) as the clip has them, not frozen.
+        for (size_t i = 0; i < pose.size() && i < b.binding.bodyOfBone.size(); ++i)
+            if (b.binding.bodyOfBone[i] < 0 && b.rig->bones[i].parent >= 0) pose[i] = anim[i];
+        const PoweredRagdoll::State st = b.powered.state();
+        if (st == PoweredRagdoll::State::Limp || st == PoweredRagdoll::State::Rising) {
+            // Muscle tone in the hands: limp fingers rest curled, never splayed straight.
+            const float curl = b.powered.settings().fingerCurl * (st == PoweredRagdoll::State::Rising ? 1.0f - b.powered.rise() : 1.0f);
+            for (const HandRig& h : b.hands) wrapFingers(*b.rig, pose, h, GripSurface{}, curl, 0.6f);
+        }
+        if (st == PoweredRagdoll::State::Settling) {
+            Pose blended;
+            blendPoses(pose, anim, b.powered.skinBlend(), blended);
+            pose = std::move(blended);
+        }
+    }
+    models.setTransform(b.instance, root);
+    models.setBoneWorldOverride(b.instance, poseToModel(*b.rig, pose));
+}
+
+void ScriptRagdoll::update(float dt) {
+    if (m_bodies.empty() || !(dt > 0.0f)) return;
+    ModelModule* models = m_models ? m_models() : nullptr;
+    IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+    if (!models || !physics) return;
+    dt = std::min(dt, 0.1f);
+    for (auto& [id, b] : m_bodies) {
+        if (!b.handle) continue;
+        if (!models->model(models->instanceModel(b.instance))) {
+            stop(b, *models, physics);
+            continue;
+        }
+        std::vector<glm::mat4> bodies;
+        if (!physics->ragdollBodyTransforms(b.handle, bodies)) {
+            b.handle = 0;
+            models->setBoneWorldOverride(b.instance, {});
+            continue;
+        }
+        const PoweredRagdoll::State before = b.powered.state();
+        std::vector<glm::mat4> animModel;
+        const std::vector<glm::mat4> targets = animTargets(b, *models, &animModel);
+        b.powered.update(dt, bodies, targets);
+        const PoweredRagdoll::State now = b.powered.state();
+        if (now != before) {
+            if (now == PoweredRagdoll::State::Limp) ++b.falls;
+            if (now == PoweredRagdoll::State::Rising) ++b.rises;
+            // The root moved under the body (it got up where it lies): aim from there.
+            if (now == PoweredRagdoll::State::Rising) b.powered.update(1e-4f, bodies, animTargets(b, *models, &animModel));
+        }
+        if (!b.powered.physical()) {
+            // Back to the clip: the body stands where the ragdoll left it.
+            models->setTransform(b.instance, rootMatrix(b));
+            stop(b, *models, physics);
+            continue;
+        }
+        physics->driveRagdoll(b.handle, b.powered.drive());
+        skin(b, *models, bodies, animModel);
+    }
+}
+
+void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std::function<IRagdollPhysics*()> physics) {
+    m_vm = &vm;
+    m_models = std::move(models);
+    m_physics = std::move(physics);
+
+    // ragdoll.add(body, {mass = 75, tuning = "humanoid"}) -> true, or nil and why
+    vm.registerFunction("ragdoll", "add", [this](lua_State* L) {
+        const auto id = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        ModelModule* mm = m_models ? m_models() : nullptr;
+        if (!mm) return luaL_error(L, "ragdoll.add: no model module in this game");
+        const ModelData* rig = mm->model(mm->instanceModel(id));
+        if (!rig) return luaL_error(L, "ragdoll.add: %d is not a model instance", static_cast<int>(id));
+        float mass = 75.0f;
+        std::string tname = "humanoid";
+        if (lua_istable(L, 2)) {
+            mass = ScriptVM::fieldNumber(L, 2, "mass", mass);
+            tname = ScriptVM::fieldString(L, 2, "tuning", tname);
+        }
+        if (!(mass >= 5.0f && mass <= 1000.0f)) return luaL_error(L, "ragdoll.add: mass must be 5 to 1000 kg");
+        if (rig->bones.empty() || findRagdollBone(*rig, "Pelvis") < 0) {
+            lua_pushnil(L);
+            lua_pushstring(L, "the model has no humanoid skeleton (Pelvis, spine, thighs...)");
+            return 2;
+        }
+        Body b;
+        b.instance = id;
+        b.source = m_vm ? m_vm->currentSourceCopy() : std::string();
+        b.rig = rig;
+        b.mass = mass;
+        std::string why;
+        b.tuningName = tname;
+        if (const RagdollTuning* t = tuning(tname, &why)) b.tuning = *t;
+        else if (lua_istable(L, 2) && !ScriptVM::fieldString(L, 2, "tuning", "").empty()) log::get("Scripts")->warn("ragdoll.add: {} (the defaults are used)", why);
+        b.hands[0] = makeHandRig(*rig, true);
+        b.hands[1] = makeHandRig(*rig, false);
+        const char* ends[2][3] = { { "Thigh_L", "calf_l", "Foot_L" }, { "Thigh_R", "calf_r", "Foot_R" } };
+        for (int l = 0; l < 2; ++l) {
+            b.legUpper[l] = findRagdollBone(*rig, ends[l][0]);
+            b.legLower[l] = findRagdollBone(*rig, ends[l][1]);
+            b.legEnd[l] = findRagdollBone(*rig, ends[l][2]);
+            if (b.legLower[l] < 0 || b.legEnd[l] < 0) b.legUpper[l] = -1;
+        }
+        const glm::vec3 f = modelForward(*rig);
+        b.modelFront = glm::length(glm::vec2(f.x, f.z)) > 1e-4f ? glm::normalize(glm::vec3(f.x, 0.0f, f.z)) : glm::vec3(0.0f, 0.0f, 1.0f);
+        if (auto it = m_bodies.find(id); it != m_bodies.end()) stop(it->second, *mm, m_physics ? m_physics() : nullptr);
+        m_bodies[id] = std::move(b);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+
+    // ragdoll.remove(body): back to its clip, no ragdoll any more
+    vm.registerFunction("ragdoll", "remove", [this](lua_State* L) {
+        const auto id = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        auto it = m_bodies.find(id);
+        if (it == m_bodies.end()) return 0;
+        if (ModelModule* mm = m_models ? m_models() : nullptr) stop(it->second, *mm, m_physics ? m_physics() : nullptr);
+        m_bodies.erase(it);
+        return 0;
+    });
+
+    // ragdoll.hit(body, point, push [, {brace = 0..1, fall = false, from = pos}]) -> {reaction, part, push}
+    vm.registerFunction("ragdoll", "hit", [this](lua_State* L) {
+        Body* b = body(L, 1, "ragdoll.hit");
+        const glm::vec3 point = ScriptVM::toVec3(L, 2);
+        const glm::vec3 push = ScriptVM::toVec3(L, 3);
+        float brace = 0.0f;
+        bool fall = false;
+        glm::vec3 from(0.0f);
+        bool haveFrom = false;
+        if (lua_istable(L, 4)) {
+            brace = std::clamp(ScriptVM::fieldNumber(L, 4, "brace", 0.0f), 0.0f, 1.0f);
+            fall = ScriptVM::fieldBool(L, 4, "fall", false);
+            lua_getfield(L, 4, "from");
+            haveFrom = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (haveFrom) from = ScriptVM::fieldVec3(L, 4, "from", from);
+        }
+        if (!finite3(point) || !finite3(push) || !finite3(from)) return luaL_error(L, "ragdoll.hit: point, push and from must be numbers");
+        const float speed = glm::length(push);
+        if (speed > 40.0f) return luaL_error(L, "ragdoll.hit: a push of %f m/s is more than 40", static_cast<double>(speed));
+        ModelModule* mm = m_models ? m_models() : nullptr;
+        IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+        lua_createtable(L, 0, 4);
+        if (!mm || !physics) {
+            lua_pushstring(L, "none");
+            lua_setfield(L, -2, "reaction");
+            lua_pushstring(L, "no ragdoll physics in this game (RigidBodyModule)");
+            lua_setfield(L, -2, "why");
+            return 1;
+        }
+        if (!b->handle && !start(*b, *mm, *physics)) {
+            lua_pushstring(L, "none");
+            lua_setfield(L, -2, "reaction");
+            return 1;
+        }
+        std::vector<glm::mat4> bodies;
+        physics->ragdollBodyTransforms(b->handle, bodies);
+        const RagdollDesc& desc = b->powered.desc();
+        int nearest = 0;
+        float best = 1e9f;
+        for (size_t i = 0; i < bodies.size() && i < desc.bodies.size(); ++i) {
+            const float d = distanceToBody(bodies[i], desc.bodies[i].halfExtents, point);
+            if (d < best) {
+                best = d;
+                nearest = static_cast<int>(i);
+            }
+        }
+        const glm::vec3 toward = haveFrom ? from - b->powered.root() : glm::vec3(0.0f);
+        const HitReaction r = b->powered.hit(nearest, push, brace, fall, toward);
+        const std::vector<glm::vec3>& pushes = b->powered.pushes();
+        for (size_t i = 0; i < pushes.size(); ++i)
+            if (glm::length(pushes[i]) > 1e-4f) physics->pushRagdollBody(b->handle, static_cast<int>(i), pushes[i]);
+        if (r == HitReaction::Fall) ++b->falls;
+        lua_pushstring(L, toString(r));
+        lua_setfield(L, -2, "reaction");
+        lua_pushstring(L, nearest < static_cast<int>(desc.bodies.size()) ? desc.bodies[static_cast<size_t>(nearest)].name.c_str() : "");
+        lua_setfield(L, -2, "part");
+        lua_pushnumber(L, static_cast<lua_Number>(speed));
+        lua_setfield(L, -2, "push");
+        return 1;
+    });
+
+    // ragdoll.limp(body): loose now (a death, a fall from a height); it gets up by itself after
+    vm.registerFunction("ragdoll", "limp", [this](lua_State* L) {
+        Body* b = body(L, 1, "ragdoll.limp");
+        ModelModule* mm = m_models ? m_models() : nullptr;
+        IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+        if (!mm || !physics) return 0;
+        if (!b->handle && !start(*b, *mm, *physics)) return 0;
+        b->powered.goLimp();
+        ++b->falls;
+        return 0;
+    });
+
+    // ragdoll.info(body) -> {state, physical, feet, facing, balance, rise, faceUp, falls, rises, steps, stepping}
+    vm.registerFunction("ragdoll", "info", [this](lua_State* L) {
+        Body* b = body(L, 1, "ragdoll.info");
+        const bool on = b->handle != 0 && b->powered.physical();
+        lua_createtable(L, 0, 12);
+        lua_pushstring(L, on ? stateText(b->powered.state()) : "animated");
+        lua_setfield(L, -2, "state");
+        lua_pushboolean(L, on);
+        lua_setfield(L, -2, "physical");
+        ScriptVM::pushVec3(L, b->powered.root());
+        lua_setfield(L, -2, "feet");
+        ScriptVM::pushVec3(L, b->powered.facing());
+        lua_setfield(L, -2, "facing");
+        lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.balance() : 1.0f));
+        lua_setfield(L, -2, "balance");
+        lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.rise() : 1.0f));
+        lua_setfield(L, -2, "rise");
+        lua_pushboolean(L, b->powered.faceUp());
+        lua_setfield(L, -2, "faceUp");
+        lua_pushinteger(L, b->falls);
+        lua_setfield(L, -2, "falls");
+        lua_pushinteger(L, b->rises);
+        lua_setfield(L, -2, "rises");
+        lua_pushinteger(L, on ? b->powered.stepsTaken() : 0);
+        lua_setfield(L, -2, "steps");
+        lua_pushboolean(L, on && b->powered.steppingLeg() >= 0);
+        lua_setfield(L, -2, "stepping");
+        return 1;
+    });
+
+    // ragdoll.joints(body) -> {{name, hinge, rest, tone, stiffness, min, max, swing, side, twist}}: what the
+    // next fall uses (the editor's Ragdoll panel shows the same from the file)
+    vm.registerFunction("ragdoll", "joints", [this](lua_State* L) {
+        Body* b = body(L, 1, "ragdoll.joints");
+        const RagdollDesc desc = descOf(*b);
+        const RagdollTuning t = ragdollTuningOf(desc, b->tuning.settings);
+        lua_createtable(L, static_cast<int>(desc.joints.size()), 0);
+        int i = 0;
+        for (const RagdollJoint& j : desc.joints) {
+            const RagdollJointTuning& v = t.joints.at(j.name);
+            lua_createtable(L, 0, 10);
+            lua_pushstring(L, j.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushboolean(L, j.hinge);
+            lua_setfield(L, -2, "hinge");
+            auto put = [&](const char* k, float x) { lua_pushnumber(L, static_cast<lua_Number>(x)); lua_setfield(L, -2, k); };
+            put("tone", v.tone);
+            put("stiffness", v.stiffness);
+            if (j.hinge) {
+                put("rest", v.rest);
+                put("min", v.bendMin);
+                put("max", v.bendMax);
+            } else {
+                put("swing", v.swing);
+                put("side", v.side);
+                put("twist", v.twist);
+            }
+            lua_rawseti(L, -2, ++i);
+        }
+        return 1;
+    });
+
+    // ragdoll.setJoint(body, name, {rest, tone, stiffness, min, max, swing, side, twist}): from the next fall on
+    // (tone, stiffness and rest at once)
+    vm.registerFunction("ragdoll", "setJoint", [this](lua_State* L) {
+        Body* b = body(L, 1, "ragdoll.setJoint");
+        const std::string name = luaL_checkstring(L, 2);
+        luaL_checktype(L, 3, LUA_TTABLE);
+        RagdollJointTuning& v = b->tuning.joints[name];
+        v.rest = ScriptVM::fieldNumber(L, 3, "rest", v.rest);
+        v.tone = ScriptVM::fieldNumber(L, 3, "tone", v.tone);
+        v.stiffness = ScriptVM::fieldNumber(L, 3, "stiffness", v.stiffness);
+        v.bendMin = ScriptVM::fieldNumber(L, 3, "min", v.bendMin);
+        v.bendMax = ScriptVM::fieldNumber(L, 3, "max", v.bendMax);
+        v.swing = ScriptVM::fieldNumber(L, 3, "swing", v.swing);
+        v.side = ScriptVM::fieldNumber(L, 3, "side", v.side);
+        v.twist = ScriptVM::fieldNumber(L, 3, "twist", v.twist);
+        retune(b->instance);
+        return 0;
+    });
+}
+
+} // namespace kke

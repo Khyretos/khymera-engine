@@ -480,6 +480,9 @@ void EditorModule::registerCommands() {
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });
+    add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
+        "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
+        [this] { showRagdolls(); });
     add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
         "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });

@@ -1,0 +1,183 @@
+#pragma once
+// A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a
+// balance controller decides what the whole body does, a limp body keeps some muscle tone,
+// and a fallen body gets up by itself. Pure CPU, physics-agnostic: it says what to drive
+// (kke::RagdollDrive, for IRagdollPhysics::driveRagdoll) and the game (ScriptRagdoll for
+// Lua's ragdoll.*) moves the bodies and skins from them. tests/test_powered_ragdoll.cpp.
+//
+// Kees 2026-11-15: "these are just rule sets in numbers". The rules:
+//
+//   push (m/s at the struck part, the hit's impulse over the target's mass) against
+//   what the body can take now: absorb x balance + braceAbsorb x brace.
+//     push < flinchShare x that   -> Flinch:  the struck part gives (a thigh hit moves the
+//                                    thigh), its joints weaken and come back; no step.
+//     push < that                 -> Stagger: the balance takes it; if the capture point
+//                                    leaves the feet, the legs step toward it (an upper-body
+//                                    hit makes the legs step), up to maxSteps steps.
+//     push >= that, or a fall     -> Fall:    the body goes limp (with tone) and drops loose;
+//                                    what the absorb couldn't take is the speed it flies at.
+//     braced (blocking) and taken -> Braced:  the guard leans into the hit and the feet slide
+//                                    back a little (slide), no step.
+//
+//   Animated --hit--> Reacting --steady--> Settling (skin back to the clip) --> Animated
+//                       |  off balance or Fall
+//                       v
+//                     Limp (tone) --still for riseDelay--> Rising (procedural get-up) --> Settling
+//
+// Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
+// every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
+// restDegrees: knees ~12, elbows ~15 degrees bent; ball joints the middle of their range),
+// and the fingers rest curled (fingerCurl). So a body never lies like a plank or a rag.
+//
+// Getting up is procedural, not a clip: from where the body lies, the target pose is the
+// clip's (a crouch, then the stance) at the pelvis's place on the floor, turned the way the
+// body lies (face up: toward the feet; face down: toward the head); the targets ease from the
+// lying bodies to it over riseSeconds while the muscles come back from tone to full and the
+// pelvis and chest are lifted (the balance assist). The bodies keep colliding with the floor,
+// so nothing goes through it.
+#include "kke/ProceduralAnim.h"
+#include "kke/Ragdoll.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <vector>
+
+namespace kke {
+
+struct PoweredRagdollSettings {
+    // ---- the hit rules (m/s of push at the struck part)
+    float absorb = 4.5f;          // what full balance takes without falling
+    float flinchShare = 0.4f;     // under this share of it: only the part moves
+    float braceAbsorb = 2.6f;     // extra a braced guard takes (x brace 0..1)
+    float braceSlide = 0.10f;     // s of the push a braced body slides back (m = push x this)
+    float braceLean = 8.0f;       // degrees the braced torso leans into the hit
+    float fallFling = 0.35f;       // share of the push past the absorb the falling body flies with
+    // ---- muscles
+    float hitWeakening = 0.14f;   // strength lost per m/s at the struck part (spread to neighbours, halving)
+    int hitSpread = 1;            // joints away from the struck one that weaken too
+    float minStrength = 0.25f;    // a reacting joint never goes below this
+    float recoverPerSecond = 1.4f;
+    float balanceLoss = 0.22f;    // balance lost per m/s of push
+    float balanceRecover = 1.0f;  // per second
+    float tone = 0.07f;           // share of muscle a limp joint keeps (RagdollJoint::tone overrides)
+    float toneFrequency = 0.45f;  // x the drive's frequency for limp joints: soft springs
+    float fingerCurl = 0.35f;     // 0 open .. 1 a fist: how curled the fingers rest when limp
+    // ---- stepping
+    float stepThreshold = 0.10f;  // m the capture point may leave the feet before a step
+    float stepTime = 0.26f;       // s per step
+    float maxStep = 0.45f;        // m one step reaches at most (a person's quick step)
+    int maxSteps = 3;
+    float stepHeight = 0.07f;     // m the swinging foot lifts
+    // ---- falling and getting up
+    float fallTilt = 50.0f;       // degrees the torso may lean from its target before it falls
+    float fallDrop = 0.35f;       // share of the pelvis's height it may sink before it falls
+    float calmSeconds = 0.35f;    // steady this long = back to the clip
+    float calmTilt = 18.0f;
+    float riseDelay = 1.1f;       // s lying still before getting up
+    float stillSpeed = 0.35f;     // m/s the pelvis may still move and count as still
+    float riseSeconds = 1.4f;     // s from lying to standing
+    float settleSeconds = 0.25f;  // s the skin blends back to the clip
+    float assist = 1.0f;          // the balance assist on pelvis and chest at full balance
+};
+
+enum class HitReaction : uint8_t { None, Flinch, Stagger, Fall, Braced };
+const char* toString(HitReaction r);
+
+// The rule above, alone: what a push of `speed` m/s does to a body at `balance` 0..1 with a
+// guard braced `brace` 0..1. `forceFall` (the combat says knocked down or killed) always falls.
+HitReaction hitReaction(float speed, float balance, float brace, bool forceFall, const PoweredRagdollSettings& s);
+
+// Where the body has to step to stop (the linear inverted pendulum's capture point): the
+// pelvis's ground point plus its horizontal velocity x sqrt(height / g).
+glm::vec3 capturePoint(const glm::vec3& pelvisGround, const glm::vec3& velocity, float pelvisHeight);
+
+class PoweredRagdoll {
+public:
+    enum class State : uint8_t { Animated, Reacting, Limp, Rising, Settling };
+    using Settings = PoweredRagdollSettings;
+
+    PoweredRagdoll() = default;
+    explicit PoweredRagdoll(const RagdollDesc& desc, const Settings& settings = Settings{});
+    bool valid() const { return !m_strength.empty(); }
+    const RagdollDesc& desc() const { return m_desc; }
+    RagdollDesc& desc() { return m_desc; }
+    Settings& settings() { return m_s; }
+    const Settings& settings() const { return m_s; }
+
+    // What a hit does (the rule above) and the muscles it weakens. `body`: the struck body
+    // (nearest to the hit point), `push` m/s. The caller gives the bodies the push itself:
+    // pushFor() says how much each gets. `attacker`: where the blow came from (the braced lean).
+    HitReaction hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker = glm::vec3(0.0f));
+    // The velocity change for each body from the last hit (empty if none): the struck body
+    // takes it all, a stagger moves the pelvis a little, a fall sends the whole body.
+    const std::vector<glm::vec3>& pushes() const { return m_pushes; }
+    // Everything limp now (no hit needed): a fall from a height, a death.
+    void goLimp();
+
+    // Every frame while physical(). `bodyWorld`: the bodies as the physics has them now;
+    // `animTargets`: the bodies as the clip has them at `root` (ragdollTargetsFromPose of the
+    // animated skeleton, world space; the caller recomputes them at root() every frame).
+    void update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets);
+    RagdollDrive drive() const;
+
+    State state() const { return m_state; }
+    bool physical() const { return m_state != State::Animated; }
+    // Settling: 0..1 from the ragdoll's pose back to the clip.
+    float skinBlend() const;
+    // Rising: 0..1 of the way up.
+    float rise() const;
+    float balance() const { return m_balance; }
+    float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
+    float stateTime() const { return m_time; }
+
+    // Where the body stands (feet on the floor) and faces, for the game to put the character's
+    // root (and its combat feet) there while the ragdoll is physical. Stepping moves it; a
+    // braced hit slides it; lying and rising it is under the pelvis.
+    const glm::vec3& root() const { return m_root; }
+    const glm::vec3& facing() const { return m_facing; }
+    void setRoot(const glm::vec3& root, const glm::vec3& facing);
+    // The body lies face up (rising sits up toward the feet) or down (pushes up toward the head).
+    bool faceUp() const { return m_faceUp; }
+
+    // Stepping: the feet's planned places (world, on the floor) and how far through the swing
+    // the moving foot is (0..1, -1 = both planted). Leg 0 left, 1 right.
+    const glm::vec3& footTarget(int leg) const { return m_foot[leg & 1]; }
+    int steppingLeg() const { return m_stepLeg; }
+    float stepPhase() const { return m_stepLeg >= 0 ? m_stepT : -1.0f; }
+    int stepsTaken() const { return m_steps; }
+    // Plants the feet where the clip has them now (on entering Reacting the caller passes them).
+    void plantFeet(const glm::vec3& left, const glm::vec3& right);
+    // How far a foot lifts on the way at phase t (0..1).
+    float footLift(float t) const;
+
+    // The lean the braced guard adds to the torso target (degrees, about this axis), easing out.
+    float braceLeanDegrees() const { return m_lean; }
+    const glm::vec3& braceLeanAxis() const { return m_leanAxis; }
+
+private:
+    void enter(State s);
+    void planStep(const glm::vec3& capture);
+    void weaken(int body, float speed);
+    RagdollDesc m_desc;
+    Settings m_s;
+    State m_state = State::Animated;
+    std::vector<float> m_strength;
+    std::vector<std::vector<int>> m_adjacent;
+    std::vector<int> m_bodyJoint;
+    std::vector<glm::mat4> m_targets, m_lying;
+    std::vector<glm::vec3> m_pushes;
+    int m_pelvis = 0, m_torso = -1;
+    float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f;
+    glm::vec3 m_leanAxis{1.0f, 0.0f, 0.0f};
+    glm::vec3 m_root{0.0f}, m_facing{0.0f, 0.0f, 1.0f}, m_lastPelvis{0.0f};
+    bool m_haveLast = false, m_faceUp = true;
+    // stepping
+    glm::vec3 m_foot[2]{ glm::vec3(0.0f), glm::vec3(0.0f) }, m_from{0.0f}, m_landed{0.0f}, m_rootFrom{0.0f}, m_rootTo{0.0f};
+    glm::vec3 m_slide{0.0f};
+    int m_stepLeg = -1, m_steps = 0;
+    float m_stepT = 0.0f;
+    float m_pelvisHeight = 0.95f;
+};
+
+} // namespace kke

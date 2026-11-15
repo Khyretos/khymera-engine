@@ -1,4 +1,5 @@
 #include "kke/modules/ScriptModule.h"
+#include "kke/Capabilities.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/LuaAux.h"
 
@@ -180,6 +181,7 @@ void ScriptModule::init(Application& app) {
         m_wfc.release(source);
         m_gen.release(source);
         m_combat.release(source);
+        m_ragdolls.release(source);
     };
     m_vm->onStopped = [this](const std::string& source) {
         for (ScriptFile& f : m_files)
@@ -311,6 +313,10 @@ void ScriptModule::init(Application& app) {
     // combat.*: melee fighters; weapons from the game's combat/ folder, then the engine's (assets/combat).
     m_combat.setFolders({ std::filesystem::path(gameFolder()) / "combat", std::filesystem::path("combat"), std::filesystem::path("assets") / "combat" });
     m_combat.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; });
+    // ragdoll.*: powered ragdolls (task 196) on whichever physics offers them (Jolt: RigidBodyModule).
+    m_ragdolls.setFolders({ std::filesystem::path(gameFolder()) / "ragdoll", std::filesystem::path("ragdoll"), std::filesystem::path("assets") / "ragdoll" });
+    m_ragdolls.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; },
+                    [this]() { return m_app ? bestRagdollPhysics(m_app->findCapability<IRagdollPhysics>()) : nullptr; });
     // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
 }
@@ -1298,6 +1304,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     updateButtons();
     m_vm->callHook("Think", ctx.dt);
+    m_ragdolls.update(ctx.dt); // after Think: the scripts' hits and clips this frame drive the bodies
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
     m_water->update(ctx.dt);

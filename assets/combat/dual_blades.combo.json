@@ -5,6 +5,7 @@
   "title": "Dual blades",
   "grip": "dual",
   "length": 0.6,
+  "strike": { "kind": "edge", "from": 0.2, "to": 1.0, "sides": 2, "wrongScale": 0.35 },
   "mass": 0.8,
   "radius": 0.04,
   "parryWindow": 0.2,

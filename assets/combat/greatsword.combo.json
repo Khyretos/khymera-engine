@@ -5,6 +5,7 @@
   "title": "Greatsword",
   "grip": "two_hands",
   "length": 1.4,
+  "strike": { "kind": "edge", "from": 0.2, "to": 1.0, "sides": 2, "wrongScale": 0.45 },
   "mass": 3.2,
   "radius": 0.06,
   "parryWindow": 0.16,

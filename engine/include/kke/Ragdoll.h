@@ -60,6 +60,23 @@ struct RagdollJoint {
     // How much the joint resists moving (muscle tone), N*m. < 0 = scaled
     // from the lighter body's mass, so a pug and a horse both look right.
     float frictionTorque = -1.0f;
+    // Task 196, muscle tone (Kees's video "Improving ragdolls forever"): a
+    // body never goes fully slack; each joint is a spring that still pulls a
+    // little toward its rest when the body is limp or dead.
+    //  - restDegrees: hinges only, how bent the joint rests (degrees from
+    //    straight, toward its bend): knees about 12, elbows about 15, so a
+    //    fallen body lies with soft knees, never locked straight. Ball
+    //    joints rest in the middle of their range (the cone's centre).
+    //  - straightDegrees: hinges, the hinge angle of the straight limb
+    //    relative to the pose the ragdoll was built in (the builder fills
+    //    it in; the limits are relative to that pose too).
+    //  - tone: 0..1, the share of full muscle the joint keeps when limp
+    //    (< 0 = PoweredRagdollSettings::tone).
+    //  - stiffness: x the drive's frequency for this joint (springier < 1).
+    float restDegrees = 0.0f;
+    float straightDegrees = 0.0f;
+    float tone = -1.0f;
+    float stiffness = 1.0f;
 };
 
 struct RagdollDesc {

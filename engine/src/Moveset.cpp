@@ -11,6 +11,15 @@
 
 namespace kke {
 
+const char* toString(StrikeKind k) {
+    switch (k) {
+    case StrikeKind::Edge: return "edge";
+    case StrikeKind::Face: return "face";
+    case StrikeKind::Point: return "point";
+    }
+    return "edge";
+}
+
 const char* toString(MoveInput in) { return in == MoveInput::Heavy ? "heavy" : "light"; }
 
 // ------------------------------------------------------------ Build
@@ -218,6 +227,23 @@ bool loadWeapon(const std::string& textIn, Weapon& out, std::string* error) {
     w.moveSpeed = num(j, "moveSpeed", w.moveSpeed);
     w.model = text(j, "model", "");
     w.shieldModel = text(j, "shieldModel", "");
+    if (w.blunt) w.strike.kind = StrikeKind::Face;
+    if (auto st = j.find("strike"); st != j.end()) {
+        if (!st->is_object()) return fail(w.name + ": strike is an object {kind = edge|face|point, from, to, sides}");
+        const std::string kind = text(*st, "kind", toString(w.strike.kind));
+        if (kind == "edge") w.strike.kind = StrikeKind::Edge;
+        else if (kind == "face") w.strike.kind = StrikeKind::Face;
+        else if (kind == "point") w.strike.kind = StrikeKind::Point;
+        else return fail(w.name + ": strike kind must be edge, face or point, not " + kind);
+        w.strike.from = std::clamp(num(*st, "from", w.strike.from), 0.0f, 1.0f);
+        w.strike.to = std::clamp(num(*st, "to", w.strike.to), w.strike.from, 1.0f);
+        w.strike.bothSides = num(*st, "sides", w.strike.bothSides ? 2.0f : 1.0f) >= 2.0f;
+        w.strike.flip = flag(*st, "flip", w.strike.flip);
+        w.strike.wrongScale = std::clamp(num(*st, "wrongScale", w.strike.wrongScale), 0.0f, 1.0f);
+        w.strike.aimDegrees = std::clamp(num(*st, "aimDegrees", w.strike.aimDegrees), 0.0f, 90.0f); // a forearm turns about 90 each way
+        w.strike.thrustTilt = std::clamp(num(*st, "thrustTilt", w.strike.thrustTilt), 0.0f, 35.0f);
+        w.strike.lead = std::clamp(num(*st, "lead", w.strike.lead), 0.0f, 1.0f);
+    }
     AttackDesc defaults;
     if (auto d = j.find("defaults"); d != j.end() && d->is_object()) readAttack(*d, defaults);
     auto moves = j.find("moves");

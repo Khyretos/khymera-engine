@@ -100,6 +100,7 @@ add_executable(kke_tests
     test_combat.cpp
     test_moveset.cpp
     test_weapon_grip.cpp
+    test_powered_ragdoll.cpp
     test_hitboxes.cpp
     test_hitbox_history.cpp
     test_sidekick.cpp

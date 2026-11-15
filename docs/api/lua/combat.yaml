@@ -126,6 +126,19 @@ functions:
   - {name: options, type: table, optional: true, doc: "{bone = \"hand_r\", length, radius, grip = 0.12, handle = 0.02, offset = Vec, turn = Vec, placed = false}"}
   returns: []
   errors: ["not a fighter", "body or item not a model instance", "no such bone"]
+- name: heldAdjust
+  tip: How combat turns a placed weapon (strike surface aimed, kept out of bodies).
+  doc: |
+    For a weapon wielded with placed = true (player.hold puts it in the hand), combat.step works out
+    how the item should turn about its handle: the strike surface (the weapon's "strike" in its combo
+    table: edge, face or point) rolled toward the target, a thrust tilted at the nearest hurt box, and
+    the blade held out of other fighters' bodies. This is that turn as a 4x4 matrix (16 numbers,
+    column-major) in the item's space; pass it to player.holdAdjust after combat.step.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  returns: [{name: matrix, type: "number[]", doc: "16 numbers, column-major; identity when nothing turns"}]
+  errors: ["not a fighter"]
+  example: player.holdAdjust(combat.heldAdjust(me))
 - name: info
   tip: A fighter's state, move, bars and guard.
   doc: phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).

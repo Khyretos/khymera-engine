@@ -1,8 +1,15 @@
 // camera.*: what the player sees, and cutscenes (kke/CameraDirector.h).
 #include "kke/LuaAux.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/Application.h"
+#include "kke/Renderer.h"
 
 #include <lua.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
 
 #include <cstdio>
 #include <string>
@@ -50,6 +57,23 @@ void ScriptModule::bindCamera() {
         return 1;
     });
     vm.registerFunction("camera", "fov", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(shownCamera().fovDegrees)); return 1; });
+    // camera.toScreen(pos) -> x, y (0..1 across and down the window), or nil when pos is behind the camera:
+    // where a world point shows, for labels and bars over characters (task 196's health bars).
+    vm.registerFunction("camera", "toScreen", [this](lua_State* L) {
+        const glm::vec3 p = ScriptVM::toVec3(L, 1);
+        const Camera& c = shownCamera();
+        const float aspect = m_app ? m_app->renderer().aspectRatio() : 16.0f / 9.0f;
+        const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
+        const glm::mat4 proj = glm::perspective(glm::radians(c.fovDegrees), aspect, std::max(0.01f, c.nearPlane), std::max(c.nearPlane + 0.1f, c.farPlane));
+        const glm::vec4 clip = proj * view * glm::vec4(p, 1.0f);
+        if (!(clip.w > 1e-4f) || !std::isfinite(clip.x) || !std::isfinite(clip.y)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushnumber(L, static_cast<lua_Number>(0.5f + 0.5f * clip.x / clip.w));
+        lua_pushnumber(L, static_cast<lua_Number>(0.5f - 0.5f * clip.y / clip.w));
+        return 2;
+    });
     // camera.range([metres]) -> metres: how far the camera draws (its far plane, 100 by default). Streamed
     // terrain and impostor forests need more; the depth buffer gets coarser the further it reaches.
     vm.registerFunction("camera", "range", [this](lua_State* L) {

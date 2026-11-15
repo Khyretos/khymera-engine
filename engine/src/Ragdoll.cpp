@@ -99,8 +99,8 @@ struct JointMaker {
     // that's along the limb). A clearly bent limb tells the axis itself
     // (an elbow turns with the upper arm's twist). Positive angles = more
     // bent; range `hyper` degrees past straight to `maxBend` bent.
-    void hinge(const char* name, int a, int b, glm::vec3 at, glm::vec3 upper, glm::vec3 lower, glm::vec3 bendsToward, glm::vec3 fallback,
-               float maxBend, float hyper) {
+    RagdollJoint& hinge(const char* name, int a, int b, glm::vec3 at, glm::vec3 upper, glm::vec3 lower, glm::vec3 bendsToward, glm::vec3 fallback,
+                        float maxBend, float hyper) {
         upper = unitOr(upper, glm::vec3(0, -1, 0));
         lower = unitOr(lower, upper);
         glm::vec3 axis = glm::cross(upper, bendsToward);
@@ -118,7 +118,9 @@ struct JointMaker {
         j.hingeAxis = axis;
         j.hingeMinDegrees = -bend - hyper;
         j.hingeMaxDegrees = maxBend - bend;
+        j.straightDegrees = -bend;
         d.joints.push_back(j);
+        return d.joints.back();
     }
 };
 
@@ -152,7 +154,7 @@ void RagdollDesc::scaleLimits(float factor) {
         if (j.swingSideDegrees >= 0.0f) j.swingSideDegrees = std::min(j.swingSideDegrees * factor, 179.0f);
         j.twistDegrees = std::min(j.twistDegrees * factor, 179.0f);
         // Hinges: keep where "straight" is, scale the travel from there.
-        const float straight = std::clamp(0.0f, j.hingeMinDegrees, j.hingeMaxDegrees);
+        const float straight = std::clamp(j.straightDegrees, j.hingeMinDegrees, j.hingeMaxDegrees);
         j.hingeMinDegrees = std::max(straight + (j.hingeMinDegrees - straight) * factor, -180.0f);
         j.hingeMaxDegrees = std::min(straight + (j.hingeMaxDegrees - straight) * factor, 180.0f);
     }
@@ -226,12 +228,14 @@ RagdollDesc buildHumanoidRagdoll(const ModelData& model, const std::vector<glm::
         j.ball(left ? "shoulder_l" : "shoulder_r", torso, left ? uaL : uaR, shoulder, lean(out, -up, 35.0f, forward, 20.0f), up, 80.0f, 85.0f,
                60.0f);
         // Elbow: 0..145 bent toward the front, a hair of hyperextension.
+        // At rest (limp) it keeps about 15 degrees of bend (task 196, muscle tone).
         j.hinge(left ? "elbow_l" : "elbow_r", left ? uaL : uaR, left ? laL : laR, elbow, elbow - shoulder, hand - elbow, forward, -lateral, 145.0f,
-                3.0f);
+                3.0f).restDegrees = 15.0f;
         // Hip: 120 forward / 20 back, 45 out / 25 in, turns 35.
         j.ball(left ? "hip_l" : "hip_r", pelvisB, left ? tL : tR, hip, lean(-up, forward, 50.0f, out, 10.0f), lateral, 70.0f, 35.0f, 35.0f);
         // Knee: 0..140 bent toward the back.
-        j.hinge(left ? "knee_l" : "knee_r", left ? tL : tR, left ? cL : cR, knee, knee - hip, foot - knee, -forward, lateral, 140.0f, 3.0f);
+        // At rest it stays a little bent, about 12 degrees, never locked straight (task 196).
+        j.hinge(left ? "knee_l" : "knee_r", left ? tL : tR, left ? cL : cR, knee, knee - hip, foot - knee, -forward, lateral, 140.0f, 3.0f).restDegrees = 12.0f;
     }
     return d;
 }

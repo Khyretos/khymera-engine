@@ -33,8 +33,17 @@
 -- the host keeps where the partner stood over the last second (hit history): a friend's swing is
 -- tested against the partner where their screen showed it, not where it has walked since.
 --
--- Not yet (later list items): bodies that react with an active ragdoll (176), blades that slow in
--- what they cut and limbs that come off (177), stick-direction targeting (184), real enemy AI (185).
+-- Task 196 (combat round 3): the partner's body is a powered ragdoll (ragdoll.*): a blow lands on the
+-- part it touches and the balance decides: a light hit moves only that part (a thigh hit moves the
+-- thigh), a harder one makes the legs step to catch the body, one stronger than balance and guard can
+-- take drops it loose (with muscle tone: soft knees, curled fingers), and it gets up by itself. A
+-- braced block leans into the blow and slides back. Every weapon strikes with its edge, face or point
+-- (assets/combat/*.combo.json "strike"): the hand rolls it so that side leads, a flat lands softer, and
+-- a blade stops at the skin of what it hits. Health bars (RmlUi) over both fighters and on the HUD.
+--   RAGDOLL=0       the 175b clip falls instead of the ragdoll (the before)
+--
+-- Not yet (later list items): blades that slow in what they cut and limbs that come off (177),
+-- stick-direction targeting (184), real enemy AI (185), your own body as a ragdoll.
 
 local rawOpt = kke.option or function() return nil end
 local WORLD_KEYS = { spar = true, foe = true, foe_build = true } -- online: the host's (dungeon.lua's opt)
@@ -56,6 +65,13 @@ local function fromV3(t) return type(t) == "table" and Vec(tonumber(t[1]) or 0, 
 local function hosting() return online and (online.state()) == "host" end
 local function send(name, data) if net and net.send then net.send(name, data) end end
 local blade = opt("blade") ~= "0"
+local useRagdoll = opt("ragdoll") ~= "0" and ragdoll ~= nil
+-- The blow at the struck part, x the push combat gives the whole body (a part is lighter than the
+-- body, so it moves more): tuned so a light swing makes a flinch, a combo's last swing or a heavy a
+-- stagger, a heavy finisher or a hammer on an open guard a fall (assets/ragdoll/humanoid.ragdoll.json
+-- holds the balance's numbers).
+local PART_PUSH = 1.5
+local BUILD_MASS = { light = 60, medium = 75, heavy = 95 }
 
 local SIDES = { "left", "right", "top", "thrust" }
 local mine = { weapon = opt("weapon") or "sword_shield", build = opt("build") or "medium", hand = opt("hand") == "left" and "left" or "right" }
@@ -130,6 +146,17 @@ local bodyLoop = nil
 -- plays while it is down; the moment combat has it up again (knockdownTime, about 2 s) it gets up
 -- with a clip (UAL 2's LayToIdle or KipUp; UAL 1 alone: a crouch) and only then walks again.
 local foeDown, upUntil = false, 0
+local foeLook = nil -- where the partner faces now (eases toward you; task 196)
+local foeRag = "animated" -- the ragdoll's state last frame
+-- Turns `from` toward `to` (flat unit vectors) at most 300 degrees a second: a person's quick turn.
+local function turnToward(from, to, dt)
+  local a, b = math.atan(from.x, from.z), math.atan(to.x, to.z)
+  local d = (b - a + math.pi) % (2 * math.pi) - math.pi
+  local maxStep = math.rad(300) * dt
+  if d > maxStep then d = maxStep elseif d < -maxStep then d = -maxStep end
+  local y = a + d
+  return Vec(math.sin(y), 0, math.cos(y))
+end
 local GET_UP = { "LayToIdle", "KipUp" }
 local log = {}
 local function say(text)
@@ -189,6 +216,11 @@ local function begin()
     -- FRONT above (Kees, 175 video: it had its back to you). Its hurt boxes ride its bones (combat.body).
     anim.play(body, "Idle_Loop", 0.2)
     combat.body(foe, body)
+    -- Task 196: a powered ragdoll under the clips (Jolt), from the first blow on.
+    if useRagdoll then
+      local ok, why = ragdoll.add(body, { mass = BUILD_MASS[theirs.build] or 75, tuning = "humanoid" })
+      if not ok then useRagdoll = false kke.log("spar: no ragdoll for the partner: " .. tostring(why)) end
+    end
     local fw = weaponInfo[theirs.weapon]
     local fid, fn = nil, nil
     if fw then fid, fn = firstModel(fw.model) end
@@ -266,7 +298,7 @@ local function partner(dt, now, pos, target)
   local to = Vec(pos.x - foePos.x, 0, pos.z - foePos.z)
   local dist = to:length()
   local dir = dist > 0.01 and to * (1 / dist) or Vec(0, 0, 1)
-  local free = f.state == "idle" and not f.blocking
+  local free = f.state == "idle" and not f.blocking and not foeDown and now >= upUntil
   local step = 0
   -- Its blade's reach, now that the blade itself hits (175b, spacing above). Never into you: it backs
   -- off when closer than that by a quarter metre.
@@ -274,11 +306,20 @@ local function partner(dt, now, pos, target)
   if free and dist > near + 0.1 then step = 1.4 * f.speed elseif dist < near - 0.25 then step = -1.0 end
   if f.state == "knockdown" or foeDown or now < upUntil then step = 0 end -- a body on the floor doesn't slide
   foeVel = foeVel * math.max(0, 1 - dt * 6)
-  foePos = foePos + (dir * step + foeVel) * dt
-  foeYaw = math.deg(math.atan(dir.x, dir.z)) + FRONT
-  foeDir, foeStep = dir, step
-  combat.place(foe, foePos, dir)
-  if body then
+  -- Task 196: while the ragdoll has the body (reeling, stepping, down, getting up) its feet are the
+  -- partner's place, and it turns back toward you at a person's speed, never in one frame.
+  local r = useRagdoll and body and ragdoll.info(body) or nil
+  if r and r.physical then
+    foePos, step, foeVel = r.feet, 0, Vec(0, 0, 0)
+    foeLook = r.facing
+  else
+    foePos = foePos + (dir * step + foeVel) * dt
+    foeLook = turnToward(foeLook or dir, dir, dt)
+  end
+  foeYaw = math.deg(math.atan(foeLook.x, foeLook.z)) + FRONT
+  foeDir, foeStep = foeLook, step
+  combat.place(foe, foePos, foeLook)
+  if body and not (r and r.physical) then
     models.move(body, foePos, foeYaw)
     -- On the ground or getting up, its own clip plays (not the walk or the stance).
     local want = step ~= 0 and "Walk_Loop" or "Idle_Loop"
@@ -299,7 +340,8 @@ local function partner(dt, now, pos, target)
   -- SPAR=auto: its part of the fixed fight, nothing else.
   if auto then
     local s = FOE_SCRIPT[foeAt]
-    while s and now - (t0 or now) >= s[1] do
+    -- (not from the floor: a fallen partner swings once it is up)
+    while s and now - (t0 or now) >= s[1] and not foeDown and now >= upUntil do
       if s[2] == "guard" then combat.block(foe, s[3] ~= nil, s[3]) else combat.press(foe, s[2], s[3]) end
       foeAt = foeAt + 1
       s = FOE_SCRIPT[foeAt]
@@ -343,13 +385,23 @@ local function feel(e)
   say(string.format("%s %s from %s: %s%s, %.0f damage%s%s", who, e.attack, e.from, e.outcome, (e.zone or "") ~= "" and (" on the " .. e.zone) or "", e.damage,
     e.wrongGuard and " (guard on the wrong side)" or "", e.outcome == "parried" and string.format(", %.0f kg m/s back", e.returned:length()) or ""))
   if e.target == foe then
-    -- The blow moves it (heavier bodies less: push already says how much).
-    foeVel = foeVel + Vec(e.push.x, 0, e.push.z)
-    if e.outcome == "killed" or e.outcome == "knockdown" then
-      playFoe({ "Hit_Knockback", "Death01" }, { layer = 0, fade = 0.1 })
-      foeDown, bodyLoop = true, nil
-    elseif e.outcome == "hit" then
-      playFoe({ "Hit_Chest", "Hit_Head" }, { fade = 0.04 })
+    if useRagdoll and body then
+      -- Task 196: the blow goes into the part it touched; the balance decides the rest.
+      local fall = e.outcome == "killed" or e.outcome == "knockdown"
+      local brace = (e.outcome == "blocked" or e.outcome == "guard broken") and 1 or 0
+      local away = Vec(e.push.x, e.push.y, e.push.z)
+      local r = ragdoll.hit(body, e.point, away * PART_PUSH, { brace = brace, fall = fall, from = player.position() })
+      if r.reaction ~= "none" then say(string.format("the partner's %s: %s", r.part or "body", r.reaction)) end
+      if fall then foeDown, bodyLoop = true, nil end
+    else
+      -- The blow moves it (heavier bodies less: push already says how much).
+      foeVel = foeVel + Vec(e.push.x, 0, e.push.z)
+      if e.outcome == "killed" or e.outcome == "knockdown" then
+        playFoe({ "Hit_Knockback", "Death01" }, { layer = 0, fade = 0.1 })
+        foeDown, bodyLoop = true, nil
+      elseif e.outcome == "hit" then
+        playFoe({ "Hit_Chest", "Hit_Head" }, { fade = 0.04 })
+      end
     end
   elseif e.target == me then
     player.endStrike()
@@ -536,6 +588,88 @@ local function press(input)
   if client then send("sp.press", { input = input, side = side, foe = v3(foePos), by = myId() }) end
 end
 
+-- ------------------------------------------------------------------ health bars (task 196, RmlUi)
+-- Over each fighter's head a small bar that follows it on screen; on the HUD your health and stamina
+-- (bottom left) and the partner's health (top). The bars glide (a hit shows as the bar running down),
+-- and the part just lost shows a moment longer in a lighter colour.
+local hud = ui and ui.open([[
+<rml>
+<head>
+  <style>
+    body { font-family: Noto Sans; color: #eef1f6; pointer-events: none; width: 100%; height: 100%; }
+    div { display: block; }
+    .over { position: absolute; width: 90dp; height: 9dp; margin-left: -45dp; background-color: #0b0e16c0; border: 1dp #00000090; border-radius: 3dp; }
+    .over .name { position: absolute; top: -17dp; left: -20dp; width: 130dp; text-align: center; font-size: 12dp; color: #dfe5f2; }
+    .fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2dp; }
+    .lost { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2dp; background-color: #f4e3a8; }
+    .hp { background-color: #d8443a; }
+    .mine { background-color: #4fbf6a; }
+    .stam { background-color: #e6b13b; }
+    #hudMe { position: absolute; left: 20dp; bottom: 20dp; width: 260dp; }
+    #hudFoe { position: absolute; left: 50%; margin-left: -170dp; top: 18dp; width: 340dp; }
+    .label { font-size: 13dp; color: #cfd6e6; margin-bottom: 3dp; }
+    .track { position: relative; height: 12dp; background-color: #0b0e16c8; border: 1dp #2f3a5c; border-radius: 4dp; margin-bottom: 5dp; }
+    .track.thin { height: 7dp; }
+  </style>
+</head>
+<body>
+  <div id="overFoe" class="over"><div class="name">Sparring partner</div><div id="overFoeLost" class="lost"></div><div id="overFoeFill" class="fill hp"></div></div>
+  <div id="overMe" class="over"><div class="name">You</div><div id="overMeLost" class="lost"></div><div id="overMeFill" class="fill mine"></div></div>
+  <div id="hudFoe"><div class="label" id="foeLabel">Sparring partner</div><div class="track"><div id="foeLost" class="lost"></div><div id="foeHp" class="fill hp"></div></div></div>
+  <div id="hudMe"><div class="label" id="meLabel">You</div>
+    <div class="track"><div id="meLost" class="lost"></div><div id="meHp" class="fill mine"></div></div>
+    <div class="track thin"><div id="meStam" class="fill stam"></div></div></div>
+</body>
+</rml>]]) or nil
+local shown = { me = 1, foe = 1, meLost = 1, foeLost = 1, meAt = 0, foeAt = 0 }
+local function share(v, max) return math.max(0, math.min(1, (v or 0) / math.max(1, max or 100))) end
+local function pct(x) return string.format("%.1f%%", x * 100) end
+local function over(id, pos, height)
+  local x, y = camera.toScreen(pos + Vec(0, height, 0))
+  if x and x > -0.1 and x < 1.1 and y > -0.1 and y < 1.1 then
+    ui.property(hud, id, "left", pct(x))
+    ui.property(hud, id, "top", pct(y))
+    ui.property(hud, id, "display", "block")
+  else
+    ui.property(hud, id, "display", "none")
+  end
+end
+local function bars(m, f)
+  if not hud then return end
+  if ui.menuOpen() then ui.show(hud, false) return end
+  ui.show(hud, true)
+  local now = kke.time()
+  local myHp = share(client and (myHealth or m.health) or m.health, m.maxHealth)
+  local foeHp = share(client and (foeHealth or f.health) or f.health, f.maxHealth)
+  -- Glide toward the value (a quick run down); the lost part waits 0.5 s, then follows slowly.
+  local k = 1 - math.exp(-12 * (now - (shown.t or now)))
+  shown.t = now
+  if myHp < shown.me - 0.001 then shown.meAt = now + 0.5 end
+  if foeHp < shown.foe - 0.001 then shown.foeAt = now + 0.5 end
+  shown.me = shown.me + (myHp - shown.me) * k
+  shown.foe = shown.foe + (foeHp - shown.foe) * k
+  if now > shown.meAt then shown.meLost = shown.meLost + (shown.me - shown.meLost) * k * 0.35 end
+  if now > shown.foeAt then shown.foeLost = shown.foeLost + (shown.foe - shown.foeLost) * k * 0.35 end
+  shown.meLost, shown.foeLost = math.max(shown.meLost, shown.me), math.max(shown.foeLost, shown.foe)
+  for _, b in ipairs({ { "meHp", shown.me }, { "meLost", shown.meLost }, { "overMeFill", shown.me }, { "overMeLost", shown.meLost },
+                       { "foeHp", shown.foe }, { "foeLost", shown.foeLost }, { "overFoeFill", shown.foe }, { "overFoeLost", shown.foeLost },
+                       { "meStam", share(m.stamina, m.maxStamina) } }) do
+    ui.property(hud, b[1], "width", pct(b[2]))
+  end
+  ui.text(hud, "meLabel", string.format("You  %.0f / %.0f%s", client and (myHealth or m.health) or m.health, m.maxHealth,
+    m.state ~= "idle" and ("  ·  " .. m.state) or ""))
+  ui.text(hud, "foeLabel", string.format("Sparring partner  %.0f / %.0f%s", client and (foeHealth or f.health) or f.health, f.maxHealth,
+    foeDown and "  ·  down" or ""))
+  -- Over the heads: the partner's head is where its body is (a fallen one: low), yours over you.
+  local headY = 2.05
+  if useRagdoll and body then
+    local r = ragdoll.info(body)
+    if r.physical and (r.state == "limp" or r.state == "rising") then headY = 0.6 + 1.45 * (r.rise or 0) end
+  end
+  over("overFoe", foePos, headY)
+  over("overMe", player.position(), 2.05)
+end
+
 -- ------------------------------------------------------------------ every frame
 local downFor, myDownFor = 0, 0
 local botAt = nil -- SPAR_BOT=1: the next swing
@@ -643,6 +777,9 @@ hook.Add("Think", "sparring.frame", function(dt)
     end
   end
 
+  -- Task 196: your weapon's striking side leads your swing too (and stops at the skin of what it hits).
+  if player.holdAdjust then player.holdAdjust(combat.heldAdjust(me)) end
+
   local s = combat.started(me)
   if s then
     local played = player.strike(s.clips, { rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 })
@@ -667,7 +804,7 @@ hook.Add("Think", "sparring.frame", function(dt)
   local f = stateOf(foe)
   if client then
     -- (the host gets it up; showHostsPartner follows)
-  elseif not f.alive then
+  elseif not f.alive and not useRagdoll then
     downFor = downFor + dt
     if downFor > 2.5 then
       downFor = 0
@@ -677,7 +814,32 @@ hook.Add("Think", "sparring.frame", function(dt)
   else
     downFor = 0
   end
-  if not client and foeDown and f.alive and f.state ~= "knockdown" then
+  if useRagdoll and body and not client then
+    -- Task 196: the ragdoll lies, then gets up by itself (procedural: from where it lies, through a
+    -- crouch, muscles coming back); the clip under it is what it rises into.
+    local r = ragdoll.info(body)
+    if r.state ~= foeRag then
+      if r.state == "limp" then
+        foeDown, bodyLoop = true, nil
+      elseif r.state == "rising" then
+        if hasClip("Crouch_Idle_Loop") then anim.play(body, "Crouch_Idle_Loop", 0.3) end
+        say("the partner gets up")
+      elseif r.state == "settling" or r.state == "animated" then
+        if foeRag == "rising" or foeRag == "limp" then
+          anim.play(body, "Idle_Loop", 0.3)
+          bodyLoop = "Idle_Loop"
+          upUntil = now + 0.3
+          -- Combat had it down; now the body stands, it fights again.
+          if not f.alive then combat.reset(foe) elseif f.state == "knockdown" then combat.getUp(foe) end
+          f = stateOf(foe)
+        end
+        foeDown = false
+      end
+      foeRag = r.state
+    end
+    if r.state == "rising" and r.rise > 0.6 and bodyLoop ~= "Idle_Loop" then anim.play(body, "Idle_Loop", 0.4) bodyLoop = "Idle_Loop" end
+    if foeDown and not r.physical then foeDown = false end
+  elseif not client and foeDown and f.alive and f.state ~= "knockdown" then
     foeDown, bodyLoop = false, nil
     if playFoe(GET_UP, { layer = 0, fade = 0.15 }) then
       upUntil = now + 1.4
@@ -702,11 +864,11 @@ hook.Add("Think", "sparring.frame", function(dt)
     myDownFor = 0
   end
 
-  -- The bar: your bars, the side, the last few things that happened.
+  -- The help bar (task 196, Kees: it took 90% of the screen): the buttons and the last thing that
+  -- happened; the health and stamina are bars of their own (below).
   local m = stateOf(me)
   controls.prompts({ { "fire", "light" }, { "use", "heavy" }, { "aim", "guard " .. guardSide }, { "interact", "feint" },
                      { "crouch", "dodge" }, { "item.next", "side: " .. side } })
-  controls.note(string.format("You %3.0f hp  %3.0f stamina  %s %s   ·   partner %3.0f hp  %s   ·   %s",
-    client and (myHealth or m.health) or m.health, m.stamina, m.state, m.move ~= "" and ("(" .. m.move .. ")") or "",
-    client and (foeHealth or f.health) or f.health, client and (foeDown and "down" or "up") or f.state, log[#log] or ""))
+  controls.note(log[#log] or "")
+  bars(m, f)
 end)

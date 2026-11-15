@@ -389,10 +389,12 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     }
 
     // A clean hit: the zone scales it, and a breakable part takes it too.
-    const float damage = a.damage * (box ? box->damageScale : 1.0f);
+    // ... and how the weapon met it (task 196: a blade's flat hits softer than its edge).
+    e.strikeScale = attacker.strikeScale();
+    const float damage = a.damage * (box ? box->damageScale : 1.0f) * e.strikeScale;
     e.damage = damage;
     m_health = std::max(0.0f, m_health - damage);
-    m_poise -= a.poiseDamage * (box ? box->poiseScale : 1.0f);
+    m_poise -= a.poiseDamage * (box ? box->poiseScale : 1.0f) * e.strikeScale;
     if (box && box->part >= 0 && static_cast<size_t>(box->part) < m_partHealth.size()) {
         float& part = m_partHealth[static_cast<size_t>(box->part)];
         if (m_partMax[static_cast<size_t>(box->part)] > 0.0f && part > 0.0f) {

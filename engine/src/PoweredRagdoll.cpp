@@ -1,0 +1,393 @@
+#include "kke/PoweredRagdoll.h"
+
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <deque>
+
+namespace kke {
+
+namespace {
+constexpr glm::vec3 kUp{0.0f, 1.0f, 0.0f};
+constexpr float kGravity = 9.81f;
+
+glm::vec3 posOf(const glm::mat4& m) { return glm::vec3(m[3]); }
+glm::vec3 flat(glm::vec3 v) { v.y = 0.0f; return v; }
+float smooth(float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+glm::quat rotOf(const glm::mat4& m) {
+    glm::mat3 r(m);
+    for (int k = 0; k < 3; ++k) {
+        const float len = glm::length(r[k]);
+        if (len > 1e-6f) r[k] /= len;
+    }
+    return glm::normalize(glm::quat_cast(r));
+}
+glm::mat4 compose(const glm::quat& q, const glm::vec3& p) {
+    glm::mat4 m = glm::mat4_cast(q);
+    m[3] = glm::vec4(p, 1.0f);
+    return m;
+}
+// Turns `m` about `axis` through `pivot` by `degrees`.
+glm::mat4 turnAbout(const glm::mat4& m, const glm::vec3& pivot, const glm::vec3& axis, float degrees) {
+    if (std::abs(degrees) < 1e-3f || glm::length(axis) < 1e-6f) return m;
+    const glm::quat q = glm::angleAxis(glm::radians(degrees), glm::normalize(axis));
+    return compose(q * rotOf(m), pivot + q * (posOf(m) - pivot));
+}
+} // namespace
+
+const char* toString(HitReaction r) {
+    switch (r) {
+    case HitReaction::None: return "none";
+    case HitReaction::Flinch: return "flinch";
+    case HitReaction::Stagger: return "stagger";
+    case HitReaction::Fall: return "fall";
+    case HitReaction::Braced: return "braced";
+    }
+    return "none";
+}
+
+HitReaction hitReaction(float speed, float balance, float brace, bool forceFall, const PoweredRagdollSettings& s) {
+    if (forceFall) return HitReaction::Fall;
+    if (!(speed > 1e-4f)) return HitReaction::None;
+    brace = std::clamp(brace, 0.0f, 1.0f);
+    const float takes = s.absorb * std::clamp(balance, 0.0f, 1.0f) + s.braceAbsorb * brace;
+    if (speed >= takes) return HitReaction::Fall;
+    if (brace > 0.0f) return HitReaction::Braced;
+    return speed < s.flinchShare * takes ? HitReaction::Flinch : HitReaction::Stagger;
+}
+
+glm::vec3 capturePoint(const glm::vec3& pelvisGround, const glm::vec3& velocity, float pelvisHeight) {
+    return pelvisGround + flat(velocity) * std::sqrt(std::max(0.2f, pelvisHeight) / kGravity);
+}
+
+PoweredRagdoll::PoweredRagdoll(const RagdollDesc& desc, const Settings& settings) : m_desc(desc), m_s(settings) {
+    const size_t nb = desc.bodies.size(), nj = desc.joints.size();
+    if (nb == 0) return;
+    m_bodyJoint.assign(nb, -1);
+    m_strength.assign(nj, 1.0f);
+    m_adjacent.assign(nj, {});
+    for (size_t j = 0; j < nj; ++j) {
+        const RagdollJoint& a = desc.joints[j];
+        if (a.bodyB >= 0 && static_cast<size_t>(a.bodyB) < nb) m_bodyJoint[static_cast<size_t>(a.bodyB)] = static_cast<int>(j);
+        for (size_t k = 0; k < nj; ++k) {
+            if (k == j) continue;
+            const RagdollJoint& b = desc.joints[k];
+            if (a.bodyA == b.bodyA || a.bodyA == b.bodyB || a.bodyB == b.bodyA || a.bodyB == b.bodyB) m_adjacent[j].push_back(static_cast<int>(k));
+        }
+    }
+    m_pelvis = std::max(0, desc.findBody("pelvis"));
+    m_torso = desc.findBody("torso");
+    if (m_torso < 0) m_torso = desc.findBody("chest");
+    m_targets.resize(nb);
+    for (size_t b = 0; b < nb; ++b) m_targets[b] = desc.bodies[b].transform;
+    m_pushes.assign(nb, glm::vec3(0.0f));
+}
+
+void PoweredRagdoll::setRoot(const glm::vec3& root, const glm::vec3& facing) {
+    m_root = root;
+    const glm::vec3 f = flat(facing);
+    if (glm::length(f) > 1e-4f) m_facing = glm::normalize(f);
+    if (valid()) m_pelvisHeight = std::max(0.3f, posOf(m_desc.bodies[static_cast<size_t>(m_pelvis)].transform).y - root.y);
+}
+
+void PoweredRagdoll::plantFeet(const glm::vec3& left, const glm::vec3& right) {
+    m_foot[0] = left;
+    m_foot[1] = right;
+    m_stepLeg = -1;
+}
+
+float PoweredRagdoll::footLift(float t) const { return t <= 0.0f || t >= 1.0f ? 0.0f : m_s.stepHeight * std::sin(t * glm::pi<float>()); }
+
+void PoweredRagdoll::enter(State s) {
+    m_state = s;
+    m_time = 0.0f;
+    m_calm = 0.0f;
+    m_still = 0.0f;
+    if (s == State::Limp) {
+        m_balance = 0.0f;
+        m_stepLeg = -1;
+        m_lean = 0.0f;
+        m_slide = glm::vec3(0.0f);
+    } else if (s == State::Animated || s == State::Settling) {
+        std::fill(m_strength.begin(), m_strength.end(), 1.0f);
+        m_balance = 1.0f;
+    } else if (s == State::Reacting) {
+        m_steps = 0;
+    }
+}
+
+void PoweredRagdoll::goLimp() {
+    if (valid()) enter(State::Limp);
+}
+
+void PoweredRagdoll::weaken(int body, float speed) {
+    std::vector<int> depth(m_strength.size(), -1);
+    std::deque<int> open;
+    for (size_t j = 0; j < m_desc.joints.size(); ++j)
+        if (m_desc.joints[j].bodyA == body || m_desc.joints[j].bodyB == body) {
+            depth[j] = 0;
+            open.push_back(static_cast<int>(j));
+        }
+    while (!open.empty()) {
+        const int j = open.front();
+        open.pop_front();
+        if (depth[static_cast<size_t>(j)] >= m_s.hitSpread) continue;
+        for (int k : m_adjacent[static_cast<size_t>(j)])
+            if (depth[static_cast<size_t>(k)] < 0) {
+                depth[static_cast<size_t>(k)] = depth[static_cast<size_t>(j)] + 1;
+                open.push_back(k);
+            }
+    }
+    const float drop = m_s.hitWeakening * speed;
+    for (size_t j = 0; j < m_strength.size(); ++j)
+        if (depth[j] >= 0) m_strength[j] = std::max(std::min(m_strength[j], m_s.minStrength), m_strength[j] - drop / float(1 << depth[j]));
+}
+
+HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bool forceFall, const glm::vec3& towardAttacker) {
+    std::fill(m_pushes.begin(), m_pushes.end(), glm::vec3(0.0f));
+    if (!valid() || body < 0 || static_cast<size_t>(body) >= m_desc.bodies.size()) return HitReaction::None;
+    const float speed = glm::length(push);
+    if (!std::isfinite(speed)) return HitReaction::None;
+    const size_t b = static_cast<size_t>(body), pelvis = static_cast<size_t>(m_pelvis);
+    // On the floor or getting up: any blow puts it (back) down, loose.
+    if (m_state == State::Limp || m_state == State::Rising) {
+        enter(State::Limp);
+        m_pushes[b] = push;
+        return HitReaction::Fall;
+    }
+    const HitReaction r = hitReaction(speed, m_state == State::Animated ? 1.0f : m_balance, brace, forceFall, m_s);
+    if (r == HitReaction::None) return r;
+    if (m_state == State::Animated || m_state == State::Settling) {
+        if (m_state == State::Animated) m_balance = 1.0f;
+        enter(State::Reacting);
+    }
+    const glm::vec3 dir = speed > 1e-4f ? push / speed : glm::vec3(0.0f);
+    switch (r) {
+    case HitReaction::Flinch:
+        weaken(body, speed);
+        m_balance = std::max(0.05f, m_balance - m_s.balanceLoss * speed * 0.5f);
+        m_pushes[b] = push;
+        break;
+    case HitReaction::Stagger:
+        weaken(body, speed);
+        m_balance = std::max(0.05f, m_balance - m_s.balanceLoss * speed);
+        m_pushes[b] = push;
+        if (b != pelvis) m_pushes[pelvis] += push * 0.35f;
+        break;
+    case HitReaction::Braced: {
+        // The guard takes it: the arms give a little, the body leans in and slides back.
+        weaken(body, speed * 0.3f);
+        m_balance = std::max(0.2f, m_balance - m_s.balanceLoss * speed * 0.3f);
+        m_pushes[b] = push * 0.3f;
+        m_slide += flat(push) * m_s.braceSlide;
+        glm::vec3 toward = flat(towardAttacker);
+        if (glm::length(toward) < 1e-4f) toward = -flat(dir);
+        if (glm::length(toward) > 1e-4f) {
+            m_leanAxis = glm::normalize(glm::cross(kUp, glm::normalize(toward)));
+            m_lean = m_s.braceLean;
+        }
+        break;
+    }
+    case HitReaction::Fall: {
+        enter(State::Limp);
+        // What the balance couldn't take sends the whole body; the struck part takes the blow.
+        const float takes = m_s.absorb * m_balance + m_s.braceAbsorb * std::clamp(brace, 0.0f, 1.0f);
+        // (Flat, mostly: a body knocked down is knocked over, not thrown up; the struck part takes
+        // the blow minus what the whole body got, so it isn't counted twice.)
+        glm::vec3 flatDir = flat(dir);
+        if (glm::length(flatDir) > 1e-4f) flatDir = glm::normalize(flatDir);
+        const glm::vec3 fling = flatDir * (m_s.fallFling * std::max(0.0f, speed - takes) + 0.3f);
+        for (glm::vec3& p : m_pushes) p = fling;
+        m_pushes[b] = push * 0.6f;
+        break;
+    }
+    case HitReaction::None: break;
+    }
+    m_calm = 0.0f;
+    return r;
+}
+
+void PoweredRagdoll::planStep(const glm::vec3& capture) {
+    const glm::vec3 centre = (m_foot[0] + m_foot[1]) * 0.5f;
+    // The foot further from where the body has to go steps; it keeps its place beside the other.
+    const float d0 = glm::length(flat(m_foot[0] - capture)), d1 = glm::length(flat(m_foot[1] - capture));
+    const int leg = d0 >= d1 ? 0 : 1;
+    glm::vec3 to = capture + (m_foot[leg] - centre);
+    glm::vec3 move = flat(to - m_foot[leg]);
+    const float len = glm::length(move);
+    if (len > m_s.maxStep) move *= m_s.maxStep / len;
+    if (glm::length(move) < 0.03f) return;
+    m_stepLeg = leg;
+    m_stepT = 0.0f;
+    m_from = m_foot[leg];
+    const glm::vec3 landed = m_from + move; // (move is flat: the foot lands at the height it left)
+    m_rootFrom = m_root;
+    m_rootTo = glm::vec3((landed.x + m_foot[1 - leg].x) * 0.5f, m_root.y, (landed.z + m_foot[1 - leg].z) * 0.5f);
+    m_landed = landed;
+}
+
+void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets) {
+    if (!valid() || !(dt > 0.0f)) return;
+    m_time += dt;
+    const size_t nb = m_desc.bodies.size();
+    const bool haveBodies = bodyWorld.size() == nb;
+    const glm::vec3 pelvis = haveBodies ? posOf(bodyWorld[static_cast<size_t>(m_pelvis)]) : m_root;
+    const glm::vec3 vel = m_haveLast ? (pelvis - m_lastPelvis) / dt : glm::vec3(0.0f);
+    m_lastPelvis = pelvis;
+    m_haveLast = haveBodies;
+    if (animTargets.size() == nb) m_targets = animTargets;
+
+    switch (m_state) {
+    case State::Animated: return;
+    case State::Reacting: {
+        for (float& s : m_strength) s = std::min(1.0f, s + m_s.recoverPerSecond * dt);
+        m_balance = std::min(1.0f, m_balance + m_s.balanceRecover * dt);
+        // A braced hit: the guard leans into it (easing out) and the feet slide back.
+        m_lean *= std::exp(-4.0f * dt);
+        if (glm::length(m_slide) > 1e-4f) {
+            const glm::vec3 d = m_slide * (1.0f - std::exp(-12.0f * dt));
+            m_slide -= d;
+            m_root += d;
+            m_rootFrom += d;
+            m_rootTo += d;
+            m_foot[0] += d;
+            m_foot[1] += d;
+            m_from += d;
+            m_landed += d;
+        }
+        // Stepping toward the capture point.
+        if (m_stepLeg >= 0) {
+            m_stepT = std::min(1.0f, m_stepT + dt / std::max(0.05f, m_s.stepTime));
+            const float e = smooth(m_stepT);
+            const glm::vec3 landed = m_landed + glm::vec3(0.0f, footLift(m_stepT), 0.0f);
+            m_foot[m_stepLeg] = m_from + (m_landed - m_from) * e + glm::vec3(0.0f, footLift(m_stepT), 0.0f);
+            m_root = m_rootFrom + (m_rootTo - m_rootFrom) * e;
+            if (m_stepT >= 1.0f) {
+                m_foot[m_stepLeg] = landed;
+                m_stepLeg = -1;
+                ++m_steps;
+            }
+        } else if (haveBodies && m_steps < m_s.maxSteps && m_lean < 1.0f) { // a braced guard slides, it doesn't step
+            const glm::vec3 ground(pelvis.x, m_root.y, pelvis.z);
+            const glm::vec3 cp = capturePoint(ground, vel, m_pelvisHeight);
+            const glm::vec3 centre = (m_foot[0] + m_foot[1]) * 0.5f;
+            if (glm::length(flat(cp - centre)) > m_s.stepThreshold) planStep(cp);
+        }
+        float tilt = 0.0f;
+        if (haveBodies && m_torso >= 0) {
+            const glm::vec3 now = posOf(bodyWorld[static_cast<size_t>(m_torso)]) - pelvis;
+            const glm::vec3 want = posOf(m_targets[static_cast<size_t>(m_torso)]) - posOf(m_targets[static_cast<size_t>(m_pelvis)]);
+            if (glm::length(now) > 1e-4f && glm::length(want) > 1e-4f)
+                tilt = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(now), glm::normalize(want)), -1.0f, 1.0f)));
+            const float drop = posOf(m_targets[static_cast<size_t>(m_pelvis)]).y - pelvis.y;
+            if (tilt > m_s.fallTilt || drop > m_s.fallDrop * m_pelvisHeight || m_balance <= 0.0f) {
+                enter(State::Limp);
+                return;
+            }
+        }
+        bool steady = m_balance >= 0.99f && tilt < m_s.calmTilt && m_stepLeg < 0 && glm::length(flat(vel)) < 0.3f && m_lean < 1.0f;
+        for (float s : m_strength) steady = steady && s >= 0.99f;
+        m_calm = steady ? m_calm + dt : 0.0f;
+        if (m_calm >= m_s.calmSeconds) enter(State::Settling);
+        return;
+    }
+    case State::Limp: {
+        m_still = glm::length(vel) < m_s.stillSpeed ? m_still + dt : 0.0f;
+        if (m_still >= m_s.riseDelay && haveBodies) {
+            // Up from where it lies: the root under the pelvis (on the floor it stood on), facing the
+            // way it will come up (face up: toward its feet; face down: toward its head).
+            m_lying = bodyWorld;
+            const glm::vec3 head = m_torso >= 0 ? posOf(bodyWorld[static_cast<size_t>(m_torso)]) : pelvis + m_facing;
+            glm::vec3 along = flat(head - pelvis);
+            m_faceUp = m_torso < 0 || glm::dot(glm::vec3(bodyWorld[static_cast<size_t>(m_torso)][2]), kUp) >= 0.0f;
+            if (glm::length(along) > 1e-3f) m_facing = glm::normalize(m_faceUp ? -along : along);
+            m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z);
+            m_foot[0] = m_foot[1] = m_root;
+            m_stepLeg = -1;
+            enter(State::Rising);
+        }
+        return;
+    }
+    case State::Rising: {
+        const float w = smooth(m_time / std::max(0.1f, m_s.riseSeconds));
+        if (m_lying.size() == nb && animTargets.size() == nb) {
+            for (size_t b = 0; b < nb; ++b) {
+                const glm::quat q = glm::slerp(rotOf(m_lying[b]), rotOf(animTargets[b]), w);
+                m_targets[b] = compose(q, glm::mix(posOf(m_lying[b]), posOf(animTargets[b]), w));
+            }
+        }
+        for (size_t j = 0; j < m_strength.size(); ++j) {
+            const float tone = m_desc.joints[j].tone >= 0.0f ? m_desc.joints[j].tone : m_s.tone;
+            m_strength[j] = tone + (1.0f - tone) * smooth(m_time / std::max(0.1f, m_s.riseSeconds * 0.6f));
+        }
+        m_balance = w;
+        if (m_time >= m_s.riseSeconds) enter(State::Settling);
+        return;
+    }
+    case State::Settling:
+        if (m_time >= m_s.settleSeconds) enter(State::Animated);
+        return;
+    }
+}
+
+RagdollDrive PoweredRagdoll::drive() const {
+    RagdollDrive d;
+    if (!physical()) return d;
+    const size_t nj = m_desc.joints.size();
+    d.targets = m_targets;
+    // The braced lean: the torso (and what rides it) turned about the pelvis toward the attacker.
+    if (m_state == State::Reacting && std::abs(m_lean) > 0.05f && m_torso >= 0 && d.targets.size() > static_cast<size_t>(m_torso)) {
+        const glm::vec3 pivot = posOf(d.targets[static_cast<size_t>(m_pelvis)]);
+        for (size_t b = 0; b < d.targets.size(); ++b) {
+            // Above the pelvis only: the torso, the head, the arms.
+            if (static_cast<int>(b) == m_pelvis || posOf(d.targets[b]).y < pivot.y + 0.05f) continue;
+            d.targets[b] = turnAbout(d.targets[b], pivot, m_leanAxis, m_lean);
+        }
+    }
+    d.jointStrength = m_strength;
+    d.jointFrequency.resize(nj);
+    for (size_t j = 0; j < nj; ++j) d.jointFrequency[j] = std::max(0.05f, m_desc.joints[j].stiffness);
+    d.assistBodies = { m_pelvis };
+    if (m_torso >= 0 && m_state == State::Rising) d.assistBodies.push_back(m_torso);
+    switch (m_state) {
+    case State::Reacting: d.assist = m_s.assist * m_balance; break;
+    case State::Rising: d.assist = m_s.assist * m_balance; break;
+    case State::Settling: d.assist = m_s.assist; break;
+    default: d.assist = 0.0f; break;
+    }
+    if (m_state == State::Limp) {
+        // Muscle tone: every joint springs softly toward its own rest, a little of its muscle left.
+        d.relaxed.assign(nj, 1);
+        d.restAngle.resize(nj);
+        for (size_t j = 0; j < nj; ++j) {
+            const RagdollJoint& jt = m_desc.joints[j];
+            d.jointStrength[j] = jt.tone >= 0.0f ? jt.tone : m_s.tone;
+            d.jointFrequency[j] *= m_s.toneFrequency;
+            d.restAngle[j] = jt.hinge ? jt.straightDegrees + jt.restDegrees : 0.0f;
+        }
+    }
+    return d;
+}
+
+float PoweredRagdoll::skinBlend() const {
+    switch (m_state) {
+    case State::Animated: return 1.0f;
+    case State::Settling: return smooth(m_time / std::max(0.05f, m_s.settleSeconds));
+    default: return 0.0f;
+    }
+}
+
+float PoweredRagdoll::rise() const {
+    switch (m_state) {
+    case State::Rising: return smooth(m_time / std::max(0.1f, m_s.riseSeconds));
+    case State::Settling:
+    case State::Animated: return 1.0f;
+    default: return 0.0f;
+    }
+}
+
+} // namespace kke

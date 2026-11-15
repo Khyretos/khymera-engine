@@ -6,6 +6,7 @@
   "title": "Bow",
   "grip": "bow",
   "length": 0.7,
+  "strike": { "kind": "face", "from": 0.3, "to": 1.0, "sides": 2, "wrongScale": 1.0 },
   "mass": 1.0,
   "radius": 0.04,
   "parryWindow": 0.0,
