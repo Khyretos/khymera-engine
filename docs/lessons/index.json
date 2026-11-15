@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 11
+   "count": 12
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 224,
+ "count": 225,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -574,6 +574,9 @@
   ],
   "190": [
    "testing/before-after-fps-name-the-cause"
+  ],
+  "192": [
+   "process/remove-a-demo"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -6473,6 +6476,31 @@
    "source": "Kees 2026-11-14 18:08",
    "path": "process/move-to-bottom-means-good-enough.md",
    "words": 19
+  },
+  {
+   "id": "process/remove-a-demo",
+   "title": "Removing a demo: every place its name lives",
+   "area": "process",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "192"
+   ],
+   "tags": [
+    "demos",
+    "cleanup",
+    "synty",
+    "ci",
+    "packaging"
+   ],
+   "what": "Removing synty_demo took 30 files, not one folder; its name sat in CI loops, packaging, the APK filter, benchmarks, engine pack lists and docs.",
+   "why": "A name left behind breaks a CI loop, a package check or a docs link long after the folder is gone.",
+   "how": "git grep the demo name (and \"<Name> demo\" in prose), delete each entry, keep only history (HISTORY, BUGS, old measurements), then rerun check_demo_coverage.py --write.",
+   "purpose": "Retiring a demo, game or tool cleanly once its job is done.",
+   "proof": [],
+   "path": "process/remove-a-demo.md",
+   "words": 216
   },
   {
    "id": "process/the-last-one-to-write-wins",
