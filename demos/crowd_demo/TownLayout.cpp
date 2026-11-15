@@ -24,6 +24,10 @@ namespace {
 constexpr int kBlockTiles = 6; // pavement ring + 4 x 4 inside
 constexpr int kRoadTiles = 2;
 constexpr float kPavementTop = 0.03f; // SM_Env_Sidewalk_01's top
+// POLYGON_City's offices (task 156h): the files are in centimetres (scale 100 is life size, a 30 m
+// tower); at 60 the four quarters make an 18 m tower that stays inside the planters (5.6 m in from
+// the kerb on a 30 m block).
+constexpr float kOfficeScale = 60.0f;
 constexpr float kRingInset = 2.7f;    // the pavement's walking line, from the kerb
 constexpr float kRingWidth = 2.6f;    // walkers spread over this much of it
 // Where the street lamp's bulb is in its pole's file (SM_Prop_LightPole_Base_01: 6.48 m high, its arm
@@ -782,7 +786,22 @@ TownLayout buildTown(const TownOptions& o) {
             case Block::Tower: {
                 glm::vec3 pos = mid;
                 pos.y = kPavementTop;
-                b.add(b.rng.chance(0.5f) ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01", pos, 90.0f * static_cast<float>(b.rng.below(4)), 100.0f);
+                // POLYGON_City's office files are a quarter of the tower each (task 156h, soucouyant's
+                // kke_model_info: SM_Bld_OfficeSquare_01 spans x 0..15, z -15..0 m at scale 100, two walls
+                // meeting at the corner, pivot at the tower's middle): four copies turned round the pivot
+                // make it, its roof quarters on top. One alone stood as two loose glass walls.
+                const bool square = b.rng.chance(0.5f);
+                const char* const wall = square ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01";
+                const char* const roof = square ? "SM_Bld_OfficeSquare_Roof_01" : "SM_Bld_OfficeOld_Large_Roof_01";
+                const float turn = 90.0f * static_cast<float>(b.rng.below(4));
+                for (int q = 0; q < 4; ++q) {
+                    const float yaw = turn + 90.0f * static_cast<float>(q);
+                    const int w = b.add(wall, pos, yaw, kOfficeScale);
+                    b.out.pieces[static_cast<size_t>(w)].keepPivot = true;
+                    const int r = b.add(roof, pos, yaw, kOfficeScale);
+                    b.out.pieces[static_cast<size_t>(r)].keepPivot = true;
+                    b.out.pieces[static_cast<size_t>(r)].stackOn = w;
+                }
                 b.place(kke::LifePlaceKind::Office, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 for (int s = 0; s < 4; ++s) {
                     const Side& sd = sides[static_cast<size_t>(s)];
