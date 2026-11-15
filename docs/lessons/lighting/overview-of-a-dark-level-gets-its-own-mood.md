@@ -1,0 +1,64 @@
+---
+id: lighting/overview-of-a-dark-level-gets-its-own-mood
+title: A dark level seen from above gets its own mood
+area: lighting
+kind: fix
+status: queued
+date: 2026-11-15
+tasks: [162]
+tags: [mood, ambient, dungeon, overview, camera, torches]
+what: The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind.
+why: Ambient light is the sky's colour times ambientStrength, so a black sky gives no ambient at any strength; torches 2 m up never reach wall tops 4 m up; and the entrance torch hung behind the player.
+how: A second mood (wfc_dungeon_above) with a dim blue sky and a cold high light while the camera is up, the dark torchlit mood (wfc_dungeon) once you walk in; the entrance torch on a side wall one cell ahead of the spawn.
+purpose: Any dark level that is also shown from above (a map view, a build mode, a level reveal, an editor fly-over).
+settings:
+  - name: wfc_dungeon_above sun
+    default: "elevation 72, colour #8a9cc8, intensity 1.6"
+    range: mood file
+    does: The cold light that shows the layout from above.
+  - name: wfc_dungeon_above ambientStrength
+    default: "0.6 (sky #0b0f18 / #121722)"
+    range: 0 to 1
+    does: Fill for the floors between the walls; useless with a black sky.
+  - name: wfc_dungeon sky
+    default: "zenith #080b12, horizon #0c1018, ambientStrength 0.3"
+    range: mood file
+    does: Just enough fill that walls far from a torch are a shape, not nothing.
+  - name: entrance torch
+    default: "one cell ahead of the spawn, on a side wall, intensity 12"
+    range: Lua (wfc_world.lua)
+    does: You start in its light, facing the way in.
+proof: [demos/wfc_demo/moods/wfc_dungeon_above.yaml, demos/wfc_demo/moods/wfc_dungeon.yaml, demos/wfc_demo/scripts/wfc_world.lua]
+---
+
+## What happened
+
+Task 162's world builder fills a dungeon while the camera watches from
+above. Headless screenshots (lavapipe) showed a black frame for the whole
+fill and a red figure in the dark when the walk began; the town, under
+clear_day, looked fine.
+
+## The fix
+
+1. Raising `ambientStrength` from 0.12 to 1.0 changed nothing: the mood's sky
+   was `#000000`, and the ambient is the sky's colour times the strength.
+2. A mood for the view from above (`wfc_dungeon_above`): a dim blue sky and
+   a high cold light, so walls, rooms and corridors read. The script switches
+   to the dark `wfc_dungeon` when you walk in and back when you look from
+   above again.
+3. The dark mood got a sky that is almost black but not quite, so walls away
+   from a torch are a shape.
+4. The entrance torch moved from the dead end's back wall (behind you) to a
+   side wall one cell ahead, a bit brighter (12): you start in its light.
+
+## How to check it
+
+`KKE_OPTION_FILL=2 KKE_SHOTS=110:above.png,400:walk.png
+KKE_QUIT_AT_FRAME=405 ./wfc_demo`: from above the layout reads while it
+fills; walking, the corridor ahead is lit by the torch beside you.
+
+## Lesson
+
+A black sky means no ambient light, whatever the strength says. A level that
+is shown both from above and from inside needs two looks: one that shows the
+layout, one for the mood, switched with the camera.

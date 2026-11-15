@@ -14,4 +14,5 @@ inline constexpr const char* kMachine = "###StateMachine";
 inline constexpr const char* kClips = "###ClipViewer";
 inline constexpr const char* kLook = "###Lighting";
 inline constexpr const char* kDemo = "###DemoSettings";
+inline constexpr const char* kWfc = "###Wfc"; // EditorWfcUi.cpp
 } // namespace kke::editor_windows

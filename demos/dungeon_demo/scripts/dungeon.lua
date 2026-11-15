@@ -21,6 +21,8 @@
 --   CAM=<shot>       the camera follows one close shot all the time, with the tour too (task 133j):
 --                    feet, hand (the held torch), side (him from the side at 3.5 m: a run's flame),
 --                    gem, walltorch, walltorch_side, props
+--   LAYOUT=wfc       the layout made by Wave Function Collapse instead of the drawn map (task 162);
+--                    SEED=<n> for another one
 --   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
 --                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
 
@@ -52,6 +54,152 @@ local MAP = {
   "#####T#####",
   "###########",
 }
+
+-- LAYOUT=wfc (task 162): the same dungeon's letters, but the layout made by Wave Function
+-- Collapse (wfc.*, docs/WFC.md) from corridor and room pieces, as the world builder demo
+-- (demos/wfc_demo) does: every corridor and room reachable from the entrance at the bottom.
+-- SEED=<n> picks another one; the same seed gives the same dungeon. Solved here at load, a few
+-- milliseconds (a bigger one would go to wfc.start, on a worker).
+if opt("layout") == "wfc" then
+  local DUNGEON_TILES = {
+    { name = "rock", glyph = "#", weight = 3.0, sides = "w" },
+    { name = "hall", glyph = "-", weight = 2.0, symmetry = "I", sides = { "f", "w", "f", "w" } },
+    { name = "bend", glyph = "+", weight = 1.0, symmetry = "L", sides = { "f", "f", "w", "w" } },
+    { name = "fork", glyph = "T", weight = 0.6, symmetry = "T", sides = { "f", "f", "f", "w" } },
+    { name = "cross", glyph = "x", weight = 0.25, sides = "f" },
+    { name = "dead", glyph = "d", weight = 0.35, symmetry = "L", sides = { "f", "w", "w", "w" } },
+    { name = "room", glyph = "r", weight = 1.6, sides = "w" },
+    { name = "door", glyph = "D", weight = 0.5, symmetry = "L", sides = { "f", "w", "w", "w" } },
+  }
+  -- Which ways each piece lets you walk out (copy 0, before it is turned): the path constraint
+  -- follows these, so a corridor running past a room's wall doesn't count as a way in.
+  local EXITS = {
+    hall = { "+x", "-x" }, bend = { "+x", "+y" }, fork = { "+x", "+y", "-x" }, cross = { "+x", "-x", "+y", "-y" },
+    dead = { "+x" }, room = { "+x", "-x", "+y", "-y" }, door = { "+x", "-x", "+y", "-y" },
+  }
+  -- Each piece as 3 x 3 map cells (copy 0), rows from -y to +y: # rock, . floor.
+  local BLOCKS = {
+    rock = { "###", "###", "###" }, hall = { "###", "...", "###" }, bend = { "###", "#..", "#.#" },
+    fork = { "###", "...", "#.#" }, cross = { "#.#", "...", "#.#" }, dead = { "###", "#..", "###" },
+    room = { "...", "...", "..." }, door = { "...", "...", "..." },
+  }
+  -- A block turned `turns` quarter turns (+x towards +y, as the solver turns its copies).
+  local function turned(block, turns)
+    local out = { {}, {}, {} }
+    for y = 0, 2 do for x = 0, 2 do out[y + 1][x + 1] = block[y + 1]:sub(x + 1, x + 1) end end
+    for _ = 1, turns % 4 do
+      local nxt = { {}, {}, {} }
+      for y = -1, 1 do for x = -1, 1 do nxt[1 + 1 + x][1 + 1 - y] = out[1 + 1 + y][1 + 1 + x] end end
+      out = nxt
+    end
+    return out
+  end
+
+  local function dungeonSpec(w, h, s)
+    -- A ring of rock round the grid, so no corridor runs into the edge; the entrance at the bottom.
+    local W, H = w + 2, h + 2
+    local mid = math.floor(W / 2) + 1
+    return {
+      name = "dungeon", tiles = DUNGEON_TILES, size = { W, H }, seed = s, border = "rock",
+      fixed = { { x = mid, y = H - 1, tile = "dead@3" }, { x = mid, y = 2, tile = "room" } }, -- the entrance opens north; a room at the far end
+      path = { tiles = { "hall", "bend", "fork", "cross", "dead", "room", "door" }, ends = { { mid, H - 1 }, { mid, 2 } }, exits = EXITS },
+      counts = { { tiles = { "room", "door" }, min = 8 }, { tiles = { "cross" }, max = 2 } },
+    }
+  end
+
+  -- The solver's grid of blocks to a map of cells (3 per block), with S at the entrance, T on the
+  -- wall behind it, and where the props go.
+  local function dungeonMap(r)
+    local W, H = r.width, r.height
+    local grid = {}
+    for y = 1, H * 3 do grid[y] = {} for x = 1, W * 3 do grid[y][x] = "#" end end
+    local blockOf = {}
+    for by = 1, H do
+      for bx = 1, W do
+        local i = bx + (by - 1) * W
+        local piece = r.pieces[i] or "rock"
+        local b = turned(BLOCKS[piece] or BLOCKS.rock, (r.yaw[i] or 0) // 90)
+        for y = 1, 3 do for x = 1, 3 do
+          grid[(by - 1) * 3 + y][(bx - 1) * 3 + x] = b[y][x]
+          blockOf[((by - 1) * 3 + y) * 1000 + (bx - 1) * 3 + x] = i
+        end end
+      end
+    end
+    local function at(x, y) return (grid[y] and grid[y][x]) or "#" end
+    local function wallNear(x, y) return at(x + 1, y) == "#" or at(x - 1, y) == "#" or at(x, y + 1) == "#" or at(x, y - 1) == "#" end
+    -- The entrance: the middle of the bottom-most dead end the setup fixed.
+    local mid = math.floor(W / 2) + 1
+    local sx, sy = (mid - 1) * 3 + 2, (H - 2) * 3 + 2
+    grid[sy][sx] = "S"
+    grid[sy + 1][sx] = "T"
+    -- Props, spread out with a small generator of their own (the same seed, the same dungeon).
+    local s = r.seedUsed or 7
+    local function rnd() s = (s * 1103515245 + 12345) % 2147483648 return s / 2147483648 end
+    local placed = {}
+    local function free(x, y) return at(x, y) == "." and not placed[y * 1000 + x] end
+    local function mark(x, y, ch) grid[y][x] = ch placed[y * 1000 + x] = true end
+    local rooms, corridors, ends = {}, {}, {}
+    for by = 2, H - 1 do for bx = 2, W - 1 do
+      local i = bx + (by - 1) * W
+      local cx, cy = (bx - 1) * 3 + 2, (by - 1) * 3 + 2
+      local p = r.pieces[i]
+      if p == "room" or p == "door" then rooms[#rooms + 1] = { x = cx, y = cy, i = i, bx = bx, by = by }
+      elseif p == "dead" and not (cx == sx and cy == sy) then ends[#ends + 1] = { x = cx, y = cy }
+      elseif p and p ~= "rock" then corridors[#corridors + 1] = { x = cx, y = cy } end
+    end end
+    local function roomAt(bx, by) local p = r.pieces[bx + (by - 1) * W] return p == "room" or p == "door" end
+    -- The brazier in the room with the most room round it; pillars in rooms walled in by rooms.
+    local best, bestN = nil, -1
+    for _, rm in ipairs(rooms) do
+      local n = 0
+      for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do if roomAt(rm.bx + d[1], rm.by + d[2]) then n = n + 1 end end
+      rm.n = n
+      if n > bestN then best, bestN = rm, n end
+    end
+    if best then mark(best.x, best.y, "F") end
+    local pillars = 0
+    for _, rm in ipairs(rooms) do
+      if rm ~= best and rm.n == 4 and pillars < 6 and rnd() < 0.7 then mark(rm.x, rm.y, "P") pillars = pillars + 1 end
+    end
+    -- Wall torches along the corridors and on the rooms' walls, about one in three.
+    local lamps = 0
+    for _, c in ipairs(corridors) do
+      if lamps < 10 and rnd() < 0.4 and free(c.x, c.y) and wallNear(c.x, c.y) then mark(c.x, c.y, "L") lamps = lamps + 1 end
+    end
+    for _, rm in ipairs(rooms) do
+      for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local x, y = rm.x + d[1], rm.y + d[2]
+        if lamps < 16 and free(x, y) and wallNear(x, y) and rnd() < 0.3 then mark(x, y, "L") lamps = lamps + 1 end
+      end
+    end
+    -- The far room (fixed at the top) gets the chest; dead ends get crates and bones.
+    local far = (mid - 1) * 3 + 2
+    if free(far, 5) then mark(far, 5, "C") elseif free(far, 6) then mark(far, 6, "C") end
+    for k, e in ipairs(ends) do mark(e.x, e.y, k % 2 == 1 and "X" or "B") end
+    for _, rm in ipairs(rooms) do
+      local cx, cy = rm.x + (rnd() < 0.5 and -1 or 1), rm.y + (rnd() < 0.5 and -1 or 1)
+      if free(cx, cy) then
+        local u = rnd()
+        mark(cx, cy, u < 0.25 and "G" or (u < 0.55 and "R" or (u < 0.75 and "B" or ".")))
+      end
+    end
+    local rows = {}
+    for y = 1, H * 3 do rows[y] = table.concat(grid[y]) end
+    return rows, blockOf
+  end
+  local wseed = tonumber(opt("seed") or "") or 162
+  for _ = 1, 8 do
+    local r = wfc.solve(dungeonSpec(9, 6, wseed))
+    if r.ok then
+      r.seedUsed = wseed
+      MAP = dungeonMap(r)
+      kke.log(string.format("dungeon: layout by Wave Function Collapse, seed %d, %d x %d cells, %.2f ms, %d backtracks",
+        wseed, #MAP[1], #MAP, r.ms, r.backtracks))
+      break
+    end
+    wseed = wseed + 1
+  end
+end
 local ROWS, COLS = #MAP, #MAP[1]
 local function at(c, r)
   if r < 1 or r > ROWS or c < 1 or c > COLS then return "#" end

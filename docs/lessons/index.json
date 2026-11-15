@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 7
+   "count": 8
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 13
+   "count": 14
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 18
+   "count": 19
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 176,
+ "count": 179,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -411,6 +411,11 @@
   ],
   "159": [
    "testing/harness-work-matches-play"
+  ],
+  "162": [
+   "lighting/overview-of-a-dark-level-gets-its-own-mood",
+   "testing/wfc-prove-backtracking-with-a-trap",
+   "world/wfc-builds-from-kit-pieces"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -3643,6 +3648,62 @@
    "words": 99
   },
   {
+   "id": "lighting/overview-of-a-dark-level-gets-its-own-mood",
+   "title": "A dark level seen from above gets its own mood",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "162"
+   ],
+   "tags": [
+    "mood",
+    "ambient",
+    "dungeon",
+    "overview",
+    "camera",
+    "torches"
+   ],
+   "what": "The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind.",
+   "why": "Ambient light is the sky's colour times ambientStrength, so a black sky gives no ambient at any strength; torches 2 m up never reach wall tops 4 m up; and the entrance torch hung behind the player.",
+   "how": "A second mood (wfc_dungeon_above) with a dim blue sky and a cold high light while the camera is up, the dark torchlit mood (wfc_dungeon) once you walk in; the entrance torch on a side wall one cell ahead of the spawn.",
+   "purpose": "Any dark level that is also shown from above (a map view, a build mode, a level reveal, an editor fly-over).",
+   "settings": [
+    {
+     "name": "wfc_dungeon_above sun",
+     "default": "elevation 72, colour #8a9cc8, intensity 1.6",
+     "range": "mood file",
+     "does": "The cold light that shows the layout from above."
+    },
+    {
+     "name": "wfc_dungeon_above ambientStrength",
+     "default": "0.6 (sky #0b0f18 / #121722)",
+     "range": "0 to 1",
+     "does": "Fill for the floors between the walls; useless with a black sky."
+    },
+    {
+     "name": "wfc_dungeon sky",
+     "default": "zenith #080b12, horizon #0c1018, ambientStrength 0.3",
+     "range": "mood file",
+     "does": "Just enough fill that walls far from a torch are a shape, not nothing."
+    },
+    {
+     "name": "entrance torch",
+     "default": "one cell ahead of the spawn, on a side wall, intensity 12",
+     "range": "Lua (wfc_world.lua)",
+     "does": "You start in its light, facing the way in."
+    }
+   ],
+   "proof": [
+    "demos/wfc_demo/moods/wfc_dungeon_above.yaml",
+    "demos/wfc_demo/moods/wfc_dungeon.yaml",
+    "demos/wfc_demo/scripts/wfc_world.lua"
+   ],
+   "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
+   "words": 234
+  },
+  {
    "id": "lighting/shadow-rays-without-rt-hardware",
    "title": "Shadow rays without ray-tracing hardware",
    "area": "lighting",
@@ -5458,6 +5519,39 @@
    "words": 36
   },
   {
+   "id": "testing/wfc-prove-backtracking-with-a-trap",
+   "title": "Prove backtracking with a tile set that traps plain WFC",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "162"
+   ],
+   "tags": [
+    "wfc",
+    "testing",
+    "backtracking"
+   ],
+   "what": "A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm.",
+   "why": "On easy tile sets plain WFC never gets stuck, so a test there passes with backtracking broken.",
+   "how": "Search seeded random subsets of 3-colour edge (Wang) tiles for one where plain WFC fails most seeds; assert it fails there and backtracking solves every seed.",
+   "purpose": "Testing any search with an undo (WFC, a solver, a planner) on a case where the undo is needed.",
+   "settings": [
+    {
+     "name": "subset seed",
+     "default": "33",
+     "range": "any kke::Rng seed",
+     "does": "Which 18% of the 81 Wang tiles are kept; 33 traps plain WFC on 40 of 40 seeds on 12 x 12."
+    }
+   ],
+   "proof": [
+    "tests/test_wfc.cpp"
+   ],
+   "path": "testing/wfc-prove-backtracking-with-a-trap.md",
+   "words": 118
+  },
+  {
    "id": "ui/one-list-drives-the-settings-menu",
    "title": "One list drives the settings menu, the scripts and the tests",
    "area": "ui",
@@ -5950,6 +6044,62 @@
    "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
    "path": "world/terrain-holes-and-control-maps.md",
    "words": 360
+  },
+  {
+   "id": "world/wfc-builds-from-kit-pieces",
+   "title": "Wave Function Collapse builds worlds from kit pieces",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "162"
+   ],
+   "tags": [
+    "wfc",
+    "procedural",
+    "dungeon",
+    "town",
+    "kit",
+    "worker"
+   ],
+   "what": "Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them.",
+   "why": "Hand-made levels run out; a game needs many places that still fit together and are all reachable.",
+   "how": "Label each piece's sides, give weights and a symmetry, add a path constraint with the pieces' real exits, solve on a worker; see the body.",
+   "purpose": "Any grid of pieces that must fit their neighbours - corridors, roads, rooms, props on shelves, voxel terrain.",
+   "settings": [
+    {
+     "name": "weight",
+     "default": "1",
+     "range": "0 or more, per piece",
+     "does": "How often the piece is picked; shared by its turned copies."
+    },
+    {
+     "name": "symmetry",
+     "default": "X",
+     "range": "X, half, rotate, rotateflip",
+     "does": "Which turned and mirrored copies are made (1, 2, 4, 8 on a square grid)."
+    },
+    {
+     "name": "path.exits",
+     "default": "every side",
+     "range": "direction names per piece",
+     "does": "Which ways a piece really opens, so a corridor running past a room's wall is not a way in."
+    },
+    {
+     "name": "maxBacktracks",
+     "default": "5000",
+     "range": "0 or more",
+     "does": "How many choices may be undone before the try restarts with a new seed."
+    }
+   ],
+   "proof": [
+    "tests/test_wfc.cpp",
+    "tests/test_script_wfc.cpp",
+    "demos/wfc_demo/scripts/wfc_world.lua"
+   ],
+   "path": "world/wfc-builds-from-kit-pieces.md",
+   "words": 330
   },
   {
    "id": "world/wild-animals-that-read-as-alive",

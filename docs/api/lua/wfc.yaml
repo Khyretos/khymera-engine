@@ -1,0 +1,95 @@
+table: wfc
+module: ScriptWfc
+tip: Wave Function Collapse - fill a grid with pieces that fit their neighbours (dungeons, towns, rooms).
+doc: |
+  Wave Function Collapse (kke/Wfc.h, docs/WFC.md): give it pieces with named sides (the simple
+  tiled model) or a small example map drawn by hand (the overlapping model), a grid size and a seed;
+  it fills the grid so every neighbour fits, keeps the cells you fixed, the path connected and the
+  counts you asked for, and backtracks when it gets stuck. The same seed always gives the same
+  result. wfc.solve works here and now (small grids, at load); wfc.start runs it on a worker thread
+  so a frame never waits. Cells are numbered from 1 like Lua tables: cell = x + (y - 1) * width +
+  (z - 1) * width * height. Every problem a script solves shows in the editor's Wave Function
+  Collapse view.
+page: docs/WFC.md
+functions:
+- name: solve
+  tip: Fills a grid now and returns the result (small grids; big ones go to wfc.start).
+  doc: |
+    Every field but tiles (or sample) and size is optional. Sides go round the piece: square +x, +y,
+    -x, -y; hex the six neighbours from +q round; cube +x, +z, -x, -z, then top and bottom. One
+    label is every side. Two sides fit when one reads like the other backwards ("ab" fits "ba"; one
+    letter fits itself); a top fits the bottom above it when they are the same. symmetry says which
+    turned and mirrored copies to make: X (one), I/half (2), L/T/rotate (4, 6 on hex), F/rotateflip
+    (8, 12 on hex); the copies share the piece's weight. Tile names in rules can name one copy:
+    "corner@1" is turned once, "ramp@0f" mirrored.
+  params:
+  - name: spec
+    type: table
+    doc: "The problem"
+    fields:
+    - {name: tiles, type: table, optional: true, doc: "The pieces: {name =, sides = string or list, weight = 1, symmetry = 'X', glyph = 'a'}"}
+    - {name: size, type: table, doc: "{width, height} or {width, height, depth} (cube)"}
+    - {name: grid, type: string, optional: true, default: "square", doc: "square, hex or cube"}
+    - {name: wrap, type: boolean|table, optional: true, default: "false", doc: "true, or {x =, y =, z =}: the edges join round"}
+    - {name: seed, type: integer, optional: true, doc: "The same seed gives the same result (default: from the session seed)"}
+    - {name: map, type: "string[]", optional: true, doc: "Rows of glyphs that fix cells; '?' or ' ' leaves a cell free"}
+    - {name: fixed, type: table, optional: true, doc: "{{x =, y =, z =, tile = name}, ...}: cells fixed to a piece (any copy) or one copy"}
+    - {name: border, type: string|table, optional: true, doc: "Pieces the outer edge may hold"}
+    - {name: notBorder, type: string|table, optional: true, doc: "Pieces the outer edge may not hold"}
+    - {name: allow, type: table, optional: true, doc: "{{a, '+x', b}, ...}: b may sit in that direction from a (beyond the sides)"}
+    - {name: ban, type: table, optional: true, doc: "{{a, '+x', b}, ...}: b may not sit there"}
+    - {name: turned, type: table, optional: true, doc: "{{a, '+x', b}, ...}: allowed for every turn of both (Gumin's neighbour lists)"}
+    - {name: path, type: table, optional: true, doc: "{tiles = {...}, ends = {{x, y}, ...}, exits = {piece = {'+x', ...}}}: those pieces form one connected path through the ends"}
+    - {name: counts, type: table, optional: true, doc: "{{tiles = {...}, min =, max =}, ...}: how many cells hold them"}
+    - {name: sample, type: "string[]", optional: true, doc: "The overlapping model: rows of a hand-drawn example; the result looks like it"}
+    - {name: n, type: integer, optional: true, default: "3", doc: "Overlapping model: pattern size (2..6)"}
+    - {name: symmetry, type: integer, optional: true, default: "8", doc: "Overlapping model: 1 as drawn ... 8 every turn and mirror"}
+    - {name: periodic, type: boolean, optional: true, default: "true", doc: "Overlapping model: the sample wraps round"}
+    - {name: backtrack, type: boolean, optional: true, default: "true", doc: "Undo choices when stuck (else start again)"}
+    - {name: tries, type: integer, optional: true, default: "4", doc: "Fresh starts with a new seed before it gives up"}
+    - {name: maxBacktracks, type: integer, optional: true, default: "5000", doc: "Per try"}
+    - {name: pick, type: string, optional: true, default: "entropy", doc: "Which cell next: entropy, fewest or scanline"}
+    - {name: name, type: string, optional: true, doc: "Its name in the editor's view"}
+  returns:
+  - name: result
+    type: table
+    doc: "{ok, failure, width, height, depth, map = rows of glyphs, tiles = copy names per cell, pieces = piece names, yaw = degrees, flip = booleans, order = cells in the order they were decided, ms, backtracks, decisions, tries}"
+  errors: ["an unknown tile in a rule, fixed cell, border, path or count", "a direction the grid doesn't have", "a sample with rows of different lengths", "no tiles and no sample"]
+  example: |
+    local r = wfc.solve{
+      size = {20, 12}, seed = 7, border = "rock",
+      tiles = {
+        { name = "rock", glyph = "#", weight = 6, sides = "w" },
+        { name = "hall", glyph = "-", weight = 2, symmetry = "I", sides = {"f", "w", "f", "w"} },
+        { name = "bend", glyph = "+", symmetry = "L", sides = {"f", "f", "w", "w"} },
+      },
+    }
+    for _, row in ipairs(r.map) do print(row) end
+- name: start
+  tip: Fills a grid on a worker thread; done(result) runs on a later frame.
+  doc: Takes the same table as wfc.solve. Without a callback (or spec.done), read the result with wfc.poll.
+  params:
+  - {name: spec, type: table, doc: "As wfc.solve"}
+  - {name: done, type: function, optional: true, doc: "Called with the result once it is finished"}
+  returns: [{name: job, type: integer, doc: "For wfc.poll and wfc.cancel"}]
+  errors: ["as wfc.solve"]
+  example: |
+    wfc.start({ tiles = kit, size = {64, 64}, seed = 3 }, function(r)
+      if r.ok then build(r) end
+    end)
+- name: poll
+  tip: A started job's result once it is finished, nil while it runs.
+  doc: The job is forgotten once its result was given.
+  params: [{name: job, type: integer, doc: "From wfc.start"}]
+  returns: [{name: result, type: table|nil, doc: "As wfc.solve's, or nil while running"}]
+  errors: ["a job that is not running or waiting to be read"]
+- name: cancel
+  tip: Stops waiting for a started job.
+  doc: A job not yet started is skipped; a running one finishes on its thread and is thrown away.
+  params: [{name: job, type: integer, doc: "From wfc.start"}]
+  returns: []
+- name: dirs
+  tip: The direction names of a grid, in order.
+  doc: "square: +x -x +y -y; hex: +q -q +r -r +q-r -q+r; cube: +x -x +y -y +z -z (y is up)."
+  params: [{name: grid, type: string, optional: true, default: "square", doc: "square, hex or cube"}]
+  returns: [{name: names, type: "string[]", doc: "Direction names"}]

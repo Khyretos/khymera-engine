@@ -727,6 +727,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.machine"); machinePanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {
