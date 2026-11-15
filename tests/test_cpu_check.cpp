@@ -88,7 +88,11 @@ TEST(CpuCheck, AnOldCpuGetsTheMessageAndExitCode86) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     EXPECT_EXIT(
         {
+#ifdef _WIN32
+            _putenv_s("KKE_PRETEND_OLD_CPU", "1"); // setenv is POSIX
+#else
             setenv("KKE_PRETEND_OLD_CPU", "1", 1);
+#endif
             const uint32_t missing = missingFeatures(builtFeatures(), cpuFeatures());
             if (missing == 0) std::_Exit(0); // a build for baseline x86-64 needs nothing
             refuseToStart(missing, false);

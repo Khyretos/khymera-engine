@@ -7,6 +7,13 @@
 #include <filesystem>
 #include <fstream>
 
+#ifdef _WIN32
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes the variable).
+#include <cstdlib>
+[[maybe_unused]] static int setenv(const char* name, const char* value, int) { return _putenv_s(name, value); }
+[[maybe_unused]] static int unsetenv(const char* name) { return _putenv_s(name, ""); }
+#endif
+
 namespace fs = std::filesystem;
 namespace cooked = kke::cooked;
 

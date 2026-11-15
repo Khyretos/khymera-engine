@@ -19,6 +19,13 @@
 #include <unistd.h>
 #include <vector>
 
+#ifdef _WIN32
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes the variable).
+#include <cstdlib>
+[[maybe_unused]] static int setenv(const char* name, const char* value, int) { return _putenv_s(name, value); }
+[[maybe_unused]] static int unsetenv(const char* name) { return _putenv_s(name, ""); }
+#endif
+
 using namespace kke;
 
 namespace {
@@ -54,7 +61,7 @@ public:
   }
 })";
         if (const char* old = std::getenv("VK_ADD_LAYER_PATH")) m_old = old;
-        ::setenv("VK_ADD_LAYER_PATH", m_dir.c_str(), 1);
+        ::setenv("VK_ADD_LAYER_PATH", m_dir.string().c_str(), 1);
     }
     ~BrokenLayer() {
         if (m_old.empty()) ::unsetenv("VK_ADD_LAYER_PATH");
