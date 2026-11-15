@@ -1279,7 +1279,7 @@
    "title": "Layers on a clip must not pop the pose or push it through things",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122e"
@@ -1357,7 +1357,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/layers-must-not-pop-the-pose.md",
-   "words": 827
+   "words": 881
   },
   {
    "id": "animation/ledge-hang-hands-on-the-edge",
