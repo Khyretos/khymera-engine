@@ -3,7 +3,7 @@ id: world/generated-towns-dress-their-kit-in-cpp
 title: A generated town dresses its kit in C++, from one shared dresser
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [165b]
 tags: [city, kit, synty, generator, instancing, model limit, lua, crowd demo, worlds demo]
@@ -55,3 +55,7 @@ buildings in their Synty walls, windows, shop fronts and roofs; the log says
 
 A generator emits markers; dress them in one shared place in C++, and let the
 scripts that place a whole generated world say how many models they need.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings): worlds_demo at 716 fps with 0 Vulkan validation errors, the tour closes by itself; one first-build hitch of 238 ms remains. Pictures /media/development/Software/kk-engine/showcase/3d-gameplay/task165b/.

@@ -3,7 +3,7 @@ id: performance/free-gpu-things-after-the-frames-that-use-them
 title: Free GPU things after the frames that still use them
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [165b]
 tags: [vulkan, validation, buffers, pipelines, voxels, retire, scene switch]
@@ -42,3 +42,7 @@ dual) with validation on: the log's validation summary says 0 errors.
 
 Anything a recorded frame may still draw goes through `Application::retire`,
 never a plain reset or delete, whenever it can go while the game runs.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings): worlds_demo at 716 fps with 0 Vulkan validation errors, the tour closes by itself; one first-build hitch of 238 ms remains. Pictures /media/development/Software/kk-engine/showcase/3d-gameplay/task165b/.

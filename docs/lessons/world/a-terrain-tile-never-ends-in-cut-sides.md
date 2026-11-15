@@ -3,7 +3,7 @@ id: world/a-terrain-tile-never-ends-in-cut-sides
 title: A terrain tile never ends in cut sides
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [165b]
 tags: [terrain, heightfield, edge, horizon, ground, sea, overview, demo]
@@ -58,3 +58,7 @@ from the overview no tile edge shows; the hills ease down into flat grass.
 A heightfield tile has an end; if the camera can see it, give the land
 somewhere to go: ease its edge down to a level and lay ground (or sea) round
 it to the horizon.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings): worlds_demo at 716 fps with 0 Vulkan validation errors, the tour closes by itself; one first-build hitch of 238 ms remains. Pictures /media/development/Software/kk-engine/showcase/3d-gameplay/task165b/.
