@@ -155,6 +155,12 @@ public:
     // linearly to 0 at the radius. Wakes what it touches. Returns how many
     // bodies (FEMFX: pieces) it pushed.
     virtual size_t physicsBlast(const glm::vec3& center, float radius, float speed) = 0;
+    // A push at one spot: `impulse` (N s, world) on `body` (a Hit::body of
+    // this world) at `point`. A rigid body takes it whole at the point; a
+    // soft one (FEMFX) on its corners within `radius` m of it, shared by
+    // their mass, so a bullet dents and cracks it there rather than shoving
+    // it as one (task 188). False when nothing took it (static, unknown).
+    virtual bool physicsImpulse(uint64_t /*body*/, const glm::vec3& /*point*/, const glm::vec3& /*impulse*/, float /*radius*/) { return false; }
     // World bounds of every movable thing overlapping min..max, appended.
     virtual void physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const = 0;
 };

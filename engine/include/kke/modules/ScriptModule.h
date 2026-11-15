@@ -426,6 +426,8 @@ private:
     int m_buttonFocus = 0;                    // the button in reach this frame
     Rml::ElementDocument* m_buttonDoc = nullptr; // its prompt
     std::string m_buttonShown;                // the prompt's text shown now
+    std::string m_buttonPlain;                // the same as plain text ("E  Start target practice")
+    void drawButtonOverPanels();              // the prompt again over a developer panel that covers it (task 166b)
     void updateButtons();
     struct Portal { int id; std::string source; };
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)

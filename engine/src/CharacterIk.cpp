@@ -10,6 +10,8 @@ namespace kke {
 
 namespace {
 
+constexpr float kTeleportJump = 4.0f; // m in one apply(): a teleport, not a step (a sprint covers ~0.15 m a frame)
+
 glm::quat rotationOf(const glm::mat4& m) {
     glm::mat3 r(m);
     for (int i = 0; i < 3; ++i) {
@@ -272,6 +274,13 @@ void CharacterIk::reset() {
 }
 
 void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const GroundQuery& ground, const glm::vec3& velocity, float dt) {
+    // Teleported (a script's player.teleport, a map jump): the feet locked
+    // where it stood would pull the legs back across the gap and sit it on
+    // the ground. Further than anyone moves in a frame: start afresh.
+    const glm::vec3 root(toWorld[3]);
+    if (m_haveRoot && glm::length(root - m_lastRoot) > kTeleportJump) reset();
+    m_lastRoot = root;
+    m_haveRoot = true;
     const glm::mat4 toModel = glm::inverse(toWorld);
     for (int i = 0; i < 2; ++i) {
         if (m_hand[i].set) m_lastHand[i] = m_hand[i];

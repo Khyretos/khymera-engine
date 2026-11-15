@@ -154,6 +154,13 @@ size_t RigidBodyModule::physicsBlast(const glm::vec3& center, float radius, floa
     return pushed;
 }
 
+bool RigidBodyModule::physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float /*radius*/) {
+    const RigidWorld::BodyId id = static_cast<RigidWorld::BodyId>(body);
+    if (!m_world->exists(id) || m_world->mass(id) <= 0.0f) return false;
+    m_world->addImpulse(id, impulse, point);
+    return true;
+}
+
 void RigidBodyModule::physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const {
     std::vector<RigidWorld::BodyBox> found;
     m_world->bodiesInBox(min, max, found);

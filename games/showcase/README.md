@@ -217,14 +217,22 @@ right hand puts it straight in that hand. Down range, from left to right:
 | Breakables (FEMFX) | A glass pane, a plank on two blocks, a stone wall at 14 m and a bigger one at 23 m. Bullets break them for real; each piece is its own body |
 | Barrels and crates | 5 red barrels, a crate pyramid and two ragdoll dummies. A shot barrel burns for a moment and blows up, setting off the barrels near it |
 
-How a shot works: the crosshair point is a ray from the camera; the shot
-leaves the muzzle towards it with a little spread (0.25 degrees aimed,
-1.6 from the hip). Jolt (`kke::physicsRaycast`) and FEMFX each find their
-nearest hit and the nearer wins. A Jolt hit gets an impulse and an effect
-by material (sparks on steel, chips on wood and stone); a FEMFX hit gets a
-small fast iron slug spawned just short of it, so the break is FEMFX's own
-fracture, not a fake one. Magazines refill from the bag's rounds when
-empty (30 rifle, 12 pistol); no rounds left is a click and a toast.
+How a shot works (task 188): the crosshair point is a ray from the camera.
+Pulling the trigger from the hip first brings the gun up and turns the
+body to the aim; the shot leaves once the barrel is on the crosshair
+(`kke::ShotGate`, 0.22 s at most, kke/GunAim.h), so it always comes out
+along the gun. The bullet then flies (`kke::Projectiles`, 850 m/s rifle,
+380 m/s pistol, a little spread: 0.25 degrees aimed, 1.6 from the hip): it
+drops and slows, and each step a ray along its flight finds the nearer of
+Jolt and FEMFX. What it hits takes its momentum there (x "Bullet push" in
+the panel's Guns section, 3 by default; 1 is the round's own): a crate or
+a dummy's limb jumps, a FEMFX pane takes it on its corners within 6 cm and
+cracks (`IPhysicsWorld::physicsImpulse`). Glass and thin wood let it
+through, steel glances it off. Where it stops it stays (`kke::StuckRounds`:
+a copper stub that rides along with a crate it is in), and static things
+get a hole. Each bullet draws a streak along its real flight
+(`kke::ShotTrails`). Magazines refill from the bag's rounds when empty (30
+rifle, 12 pistol); no rounds left is a click and a toast.
 
 Grenades and barrels call `explode`: `kke::physicsBlast` pushes everything
 in both physics engines away (7 m), FEMFX walls crack, barrels and

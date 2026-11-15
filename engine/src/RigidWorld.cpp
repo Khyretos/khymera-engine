@@ -555,6 +555,7 @@ size_t RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector
 size_t RigidWorld::activeBodyCount() const { return m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody); }
 glm::vec3 RigidWorld::gravity() const { return m->settings.gravity; }
 bool RigidWorld::isActive(BodyId body) const { return m->bodies().IsActive(JPH::BodyID(body)); }
+bool RigidWorld::exists(BodyId body) const { return body != kNoBody && m->bodies().IsAdded(JPH::BodyID(body)); }
 
 glm::vec3 RigidWorld::position(BodyId body) const {
     JPH::RVec3 p = m->bodies().GetPosition(JPH::BodyID(body));
@@ -718,7 +719,10 @@ RigidWorld::RayHit RigidWorld::castRay(const glm::vec3& origin, const glm::vec3&
         out.normal = toG(lock.GetBody().GetWorldSpaceSurfaceNormal(r.mSubShapeID2, ray.GetPointOnRay(r.mFraction)));
         out.material = static_cast<uint32_t>(lock.GetBody().GetUserData());
     }
-    if (glm::dot(out.normal, dir) > 0.0f) out.normal = -out.normal; // a back face: the side the ray came from
+    if (glm::dot(out.normal, dir) > 0.0f) { // a back face: the side the ray came from
+        out.normal = -out.normal;
+        out.backFace = true;
+    }
     return out;
 }
 

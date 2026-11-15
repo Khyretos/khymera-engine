@@ -304,6 +304,63 @@ size_t PhysicsModule::physicsBlast(const glm::vec3& center, float radius, float 
     return pushed;
 }
 
+bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float radius) {
+    if (!m_scene || radius <= 0.0f) return false;
+    const auto it = m_objects.find(static_cast<ObjectHandle>(body));
+    if (it == m_objects.end()) return false;
+    const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
+    const glm::vec3 c = point / s;
+    const uint32_t n = AMD::FmGetNumTetMeshes(*it->second->tetMeshBuffer);
+    // A coarse mesh may have no corner that close (the range's glass has a
+    // corner every ~12 cm): then the nearest ones take it, out to a little
+    // past the nearest corner.
+    float nearest2 = FLT_MAX;
+    for (uint32_t m = 0; m < n; ++m) {
+        const AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*it->second->tetMeshBuffer, m);
+        if (!piece) continue;
+        const uint32_t verts = AMD::FmGetNumVerts(*piece);
+        for (uint32_t i = 0; i < verts; ++i) {
+            const glm::vec3 d = toG(AMD::FmGetVertPosition(*piece, i)) - c;
+            nearest2 = std::min(nearest2, glm::dot(d, d));
+        }
+    }
+    if (nearest2 == FLT_MAX) return false;
+    const float r = std::max(radius / s, std::sqrt(nearest2) * 1.3f);
+    const float r2 = r * r;
+    // The corners near the spot, on every piece of the object (it may have
+    // broken): their mass takes the momentum, more on the nearer ones.
+    struct Near { AMD::FmTetMesh* piece; uint32_t vert; float share; };
+    std::vector<Near> near;
+    float weighed = 0.0f;
+    for (uint32_t m = 0; m < n; ++m) {
+        AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*it->second->tetMeshBuffer, m);
+        if (!piece || !boundsOverlap(toG(AMD::FmGetMinPosition(*piece)), toG(AMD::FmGetMaxPosition(*piece)), c - glm::vec3(r), c + glm::vec3(r))) continue;
+        const uint32_t verts = AMD::FmGetNumVerts(*piece);
+        for (uint32_t i = 0; i < verts; ++i) {
+            const glm::vec3 d = toG(AMD::FmGetVertPosition(*piece, i)) - c;
+            const float d2 = glm::dot(d, d);
+            if (d2 > r2) continue;
+            const float fall = 1.0f - std::sqrt(d2) / r; // 1 at the spot, 0 at the radius
+            const float share = AMD::FmGetVertMass(*piece, i) * (0.25f + 0.75f * fall);
+            if (share <= 0.0f) continue;
+            near.push_back({ piece, i, share });
+            weighed += share;
+        }
+    }
+    if (near.empty() || weighed <= 0.0f) return false;
+    // Each corner its share of the momentum (nearer ones more) over its own
+    // mass: the shares add up to the whole impulse. Physics units.
+    const glm::vec3 j = impulse / s;
+    for (const Near& k : near) {
+        const float mi = AMD::FmGetVertMass(*k.piece, k.vert);
+        if (mi <= 0.0f) continue;
+        // This corner's part of the momentum, over its own mass.
+        const glm::vec3 dv = j * (k.share / weighed) / mi;
+        AMD::FmSetVertVelocity(m_scene, k.piece, k.vert, toF(toG(AMD::FmGetVertVelocity(*k.piece, k.vert)) + dv)); // wakes it
+    }
+    return true;
+}
+
 void PhysicsModule::physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const {
     const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
     for (const auto& [handle, obj] : m_objects) {

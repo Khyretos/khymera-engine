@@ -127,6 +127,7 @@ public:
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
         float distance = 0.0f;
         uint32_t material = 0;               // BodyDesc::material of the body hit (audio occlusion)
+        bool backFace = false;               // the ray met the surface from behind (normal is turned to face the ray anyway)
     };
 
     // A new contact between two bodies (or a body and a character's
@@ -200,6 +201,7 @@ public:
     size_t activeBodyCount() const;
     glm::vec3 gravity() const; // m/s^2, world axes (Settings::gravity)
     bool isActive(BodyId body) const;
+    bool exists(BodyId body) const; // still in the world (not removed; a stale id says false)
 
     glm::vec3 position(BodyId body) const;
     glm::quat rotation(BodyId body) const;

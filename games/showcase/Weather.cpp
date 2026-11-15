@@ -170,6 +170,7 @@ void ShowcaseModule::applyWeather() {
         });
         vm.registerFunction("player", "teleport", [this](lua_State* L) {
             m_loco->teleport(kke::ScriptVM::toVec3(L, 1, m_spawn));
+            m_ik.reset(); // as travelTo does: nothing held from where it stood
             return 0;
         });
     }

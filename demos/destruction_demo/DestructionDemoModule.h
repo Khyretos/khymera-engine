@@ -18,6 +18,8 @@
 #include "kke/Random.h"
 #include "kke/RigidWorld.h"
 #include "kke/ShotTrails.h"
+#include "kke/GunAim.h"
+#include "kke/StuckRounds.h"
 #include "kke/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
@@ -169,7 +171,7 @@ private:
     std::unique_ptr<kke::ParticleEffects> m_fx;
     std::unique_ptr<kke::ParticleLibrary> m_fxLib;
     // m_solid: the pieces still held (a street, standing walls); m_loose: the moving ones; m_rest: loose ones at rest (ScriptBreakables::meshLists).
-    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_loose, m_rest, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_loose, m_rest, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh, m_roundMesh;
     std::unique_ptr<kke::SphereImpostorRenderer> m_glowBalls; // bullets' heads, fuse and C4 lights, the throw's arc
     std::vector<uint32_t> m_objects;                          // every breakable in the scene
 
@@ -187,6 +189,12 @@ private:
     bool m_holding = false, m_holdingLeft = false;
     glm::vec3 m_palm[2]{ glm::vec3(0.0f), glm::vec3(0.0f) };
     float m_aimHold = 0.0f;        // s the gun stays up after a shot from the hip
+    // The gun pointed at the crosshair, the hands with it (kke/GunAim.h, task
+    // 188): weight 0..1 as the gun comes up; a shot waits for the barrel.
+    float m_gunPoint = 0.0f;
+    kke::ShotGate m_shotGate;
+    bool m_gateOpen = false;       // fire() from the gate: the barrel is on the line
+    kke::StuckRounds m_rounds;     // bullets left where they stopped
     float m_throwIn = -1.0f;       // s until the ball or grenade leaves the hand (< 0: none)
     int m_throwTool = kBall;
     float m_detonateIn = -1.0f;    // s until the armed charges go off

@@ -4,11 +4,11 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 7
+   "count": 8
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 18
+   "count": 19
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 6
+   "count": 7
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 209,
+ "count": 212,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -491,6 +491,10 @@
    "controls/start-stop-in-the-world",
    "feel/improve-every-demo"
   ],
+  "166b": [
+   "animation/a-teleport-lets-go-of-the-old-spot",
+   "physics/bullets-hit-push-and-stick"
+  ],
   "170": [
    "world/generators-emit-markers-not-meshes"
   ],
@@ -537,6 +541,10 @@
   ],
   "187": [
    "animation/weight-means-intention-not-slowness"
+  ],
+  "188": [
+   "feel/a-gun-shoots-along-its-barrel",
+   "physics/bullets-hit-push-and-stick"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -689,6 +697,56 @@
   ]
  },
  "lessons": [
+  {
+   "id": "animation/a-teleport-lets-go-of-the-old-spot",
+   "title": "A teleport lets the IK go of the old spot, and lands the feet on the ground",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166b"
+   ],
+   "tags": [
+    "teleport",
+    "ik",
+    "feet",
+    "foot lock",
+    "ground",
+    "sitting",
+    "script",
+    "lua",
+    "prompt"
+   ],
+   "what": "After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground.",
+   "why": "Kees's PC run of 166: the player sits on the ground after the teleport to the target stand.",
+   "how": "CharacterIk::apply resets itself when the root jumps more than 4 m in one frame (no one moves that far in a frame; a sprint is ~0.15 m), so every game is covered, not only the ones that call reset(). Locomotion::teleport casts a ray up from the feet: a surface met from behind is ground the feet are under, and they go onto it; one that starts inside a solid finds its top from above; a table or ceiling over the feet is left alone. kke_demo's Lua player.teleport also resets the IK, as the map's travel always did.",
+   "purpose": "Any teleport (scripts, respawns, map travel, net corrections) needs no extra call to look right.",
+   "kees": "the player sits on the ground after the teleport",
+   "source": "PC batch 16 result, 2026-11-15 04:50",
+   "settings": [
+    {
+     "name": "CharacterIk kTeleportJump",
+     "does": "4 m in one apply(): treated as a teleport"
+    },
+    {
+     "name": "Locomotion kTeleportLift",
+     "does": "3 m: feet this far under the ground come up onto it"
+    },
+    {
+     "name": "World-button prompt",
+     "does": "bottom 31% of the screen (was 22%, under the range's panel); drawn again over a developer panel that covers it"
+    }
+   ],
+   "proof": [
+    "tests/test_gun_aim.cpp"
+   ],
+   "related": [
+    "controls/start-stop-in-the-world"
+   ],
+   "path": "animation/a-teleport-lets-go-of-the-old-spot.md",
+   "words": 32
+  },
   {
    "id": "animation/carried-things-stay-out-of-the-body",
    "title": "A carried thing never passes through the body that carries it",
@@ -3561,6 +3619,57 @@
    "words": 305
   },
   {
+   "id": "feel/a-gun-shoots-along-its-barrel",
+   "title": "A gun shoots along its barrel: turn it onto the crosshair, let the shot wait",
+   "area": "feel",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "188"
+   ],
+   "tags": [
+    "guns",
+    "aim",
+    "barrel",
+    "hip fire",
+    "ik",
+    "hands",
+    "shot",
+    "crosshair",
+    "direction"
+   ],
+   "what": "Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned.",
+   "why": "Kees 2026-11-15: 'it shoots, but it goes into another direction'. A shot at an angle to its own barrel reads as a bug at once.",
+   "how": "kke/GunAim.h: pointGunAt turns the held gun about its grip until the bore (with its height over the grip) lies on the line to the aim point; the right hand is put on that grip by the arm IK (Equipment::handFor) and the left on the turned fore-end, so the hands follow the gun. ShotGate holds a shot until barrelOffTarget is within 3 degrees, 0.22 s at most (against a wall it still fires). kke_demo and the destruction demo both use it.",
+   "purpose": "Any held gun or bow: aim the weapon, then the hands, then let the shot go; never send a projectile off a line the weapon isn't on.",
+   "kees": "The gun, it looks very weird because it shoots, but it goes into another direction.",
+   "source": "Kees 2026-11-15 04:29 UTC",
+   "settings": [
+    {
+     "name": "kke::ShotGate::Settings",
+     "does": "onLineDegrees 3, maxWait 0.22 s (kke_demo panel Guns > Wait for the barrel)"
+    },
+    {
+     "name": "pointGunAt maxTurnDegrees",
+     "does": "35: the wrist does not twist the gun round to a target behind"
+    },
+    {
+     "name": "destruction demo gun point weight",
+     "does": "0 to 1 in 0.18 s as the gun comes up"
+    }
+   ],
+   "proof": [
+    "tests/test_gun_aim.cpp"
+   ],
+   "related": [
+    "physics/bullets-hit-push-and-stick",
+    "animation/hold-a-tool-by-its-grips"
+   ],
+   "path": "feel/a-gun-shoots-along-its-barrel.md",
+   "words": 16
+  },
+  {
    "id": "feel/every-effect-is-tunable",
    "title": "Every visual effect has a game knob and a player setting",
    "area": "feel",
@@ -5081,6 +5190,64 @@
    "source": "thread lesson file perf/pf2/lesson.md",
    "path": "physics/add-up-in-the-same-order.md",
    "words": 289
+  },
+  {
+   "id": "physics/bullets-hit-push-and-stick",
+   "title": "Bullets fly, hit both physics worlds, push with their momentum and stay stuck",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "188",
+    "166b"
+   ],
+   "tags": [
+    "bullets",
+    "guns",
+    "projectiles",
+    "momentum",
+    "impulse",
+    "femfx",
+    "jolt",
+    "decals",
+    "stuck",
+    "physics"
+   ],
+   "what": "kke_demo's bullets were a ray with a cosmetic spark beside it: they left the gun but never landed on the wall. FEMFX objects were hit by a 23 kg iron ball at 30 m/s (~90x a rifle round's momentum). One-sided surfaces (ground, open meshes) let every bullet through.",
+   "why": "Kees 2026-11-15: the bullets must be physical, touch what they hit, throw it toward where they were shot, and hurt or break it; stuck in a wall if it is cheap.",
+   "how": "kke_demo fires kke::Projectiles (the destruction demo's flying bullets: drop, drag, through thin wood and glass, glance off steel). Projectiles::otherCast / otherPush let a bullet also stop in FEMFX (whichever is nearer) and hand it its momentum there: IPhysicsWorld::physicsImpulse puts it on the FEMFX corners within 6 cm, shared by mass, so it dents and cracks at the spot. A far side counts only short of the entry face. kke::StuckRounds keeps each stopped round as a few numbers (body, local point, way in) and draws all of them as one small mesh that follows its body; static things also get a hole decal. kke::ShotTrails draws each bullet's real flight.",
+   "purpose": "A gun in any demo or game: fire Projectiles, set otherCast/otherPush when FEMFX is on, add StuckRounds on stopped hits. Never fake a bullet's effect with a bigger object or a separate ray.",
+   "kees": "a bullet also throws a physical object towards, you know, where it's shooting at ... as well as like having a bullet in a wall stuck ... the bullets need to be physical ... they also need to touch the object they're hitting",
+   "source": "Kees 2026-11-15 04:29 UTC",
+   "settings": [
+    {
+     "name": "kke_demo panel Guns > Bullet push",
+     "does": "x the round's own momentum handed to what it hits (a 7.62 round ~8 N s, a 9 mm ~3 N s). Default 3: games exaggerate; 1 is real."
+    },
+    {
+     "name": "IPhysicsWorld::physicsImpulse radius",
+     "does": "0.06 m: the FEMFX corners round the spot that share the bullet's momentum (nearer ones more)"
+    },
+    {
+     "name": "kke::StuckRounds::Settings",
+     "does": "max 128 (oldest goes), length 26 mm, radius 4.5 mm, out 0.45 of its length, copper colour; scale 1.1 rifle, 0.75 pistol, 1.8 .50"
+    },
+    {
+     "name": "kke_demo bullet holes",
+     "does": "96 decals on static things at most, 3.5 cm (glass: a 12 cm crack); panel Guns > Bullet holes / Bullets stay stuck"
+    }
+   ],
+   "proof": [
+    "tests/test_gun_aim.cpp",
+    "tests/test_projectiles.cpp"
+   ],
+   "related": [
+    "feel/a-gun-shoots-along-its-barrel",
+    "feel/improve-every-demo"
+   ],
+   "path": "physics/bullets-hit-push-and-stick.md",
+   "words": 111
   },
   {
    "id": "physics/count-what-the-player-notices",
