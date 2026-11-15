@@ -19,3 +19,7 @@ related: [animation/human-joint-limits, feel/no-clipping]
 ## Lesson
 
 A hit is a force between two bodies, not two clips playing at once.
+
+## Soucouyant result, 175 (2026-11-15)
+
+The parry return is in (PC batch 23, HEAD d9cf9cd4, 3072 pass): 39 kg m/s thrown back in the spar log. Body reactions come with 176.

@@ -3,7 +3,7 @@ id: animation/weight-means-intention-not-slowness
 title: "Weight in combat means intention, not slowness"
 area: animation
 kind: direction
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [175, 184, 185, 186, 187, 179]
 tags: [combat, weight, intention, directions, targeting, speed, builds]
@@ -57,3 +57,7 @@ Commit, consequence, freedom: heavy combat can still be fast.
 
 Motion still needs Kees's look on the PC video (dungeon demo, KKE_OPTION_SPAR=auto). Bodies don't react
 yet (176), blades don't slow in what they cut (177).
+
+## Soucouyant result (2026-11-15)
+
+The combat core merged with 175 (PC batch 23, HEAD d9cf9cd4, 3072 pass): the spar log shows combos, a feint, a parry (39 kg m/s thrown back) and a knockdown. Leftovers in 175b: the partner does not get up after a knockdown, the weapon rests through the floor, the left-handed clip still looks right-handed.
