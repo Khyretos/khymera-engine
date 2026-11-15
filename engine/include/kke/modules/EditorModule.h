@@ -144,6 +144,9 @@ public:
     bool pickAt(float x, float y);
     // Moves the free camera (turning it on) so the selection fills the view (F).
     bool frameSelection();
+    // Moves the free camera (turning it on) over what stands round where the game looks, straight down (Numpad 7,
+    // KKE_EDITOR_VIEW=top): a level's plan, to judge how its pieces are turned (task 162f).
+    bool topView();
     // The selection's box in the world (lights: a metre around them); false for things with no place.
     bool selectionBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
 
@@ -484,6 +487,7 @@ private:
     glm::vec2 m_hoverMouse{ -1.0f };       // where the mouse was when m_hovered was looked up
     int m_hoverAge = 0;                    // frames since
     bool m_wantFreeCam = false;            // KKE_EDITOR_FREECAM=1: turn it on once the game has a camera
+    int m_topViewAt = -1;                  // KKE_EDITOR_VIEW=top[:frame]: frames left before topView() (30 by default)
     int m_frames = 0;
     mutable std::shared_ptr<GraphViewState> m_graphView;
     mutable std::shared_ptr<AnimViewState> m_animView;

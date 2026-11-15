@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 14
+   "count": 15
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 221,
+ "count": 222,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -488,6 +488,9 @@
   ],
   "162e": [
    "performance/decode-sounds-off-the-frame"
+  ],
+  "162f": [
+   "performance/make-first-use-things-while-loading"
   ],
   "163": [
    "world/each-technique-in-its-place"
@@ -5270,6 +5273,52 @@
    "source": "thread lesson file perf/pf4/lesson.md",
    "path": "performance/find-out-what-runs-first.md",
    "words": 352
+  },
+  {
+   "id": "performance/make-first-use-things-while-loading",
+   "title": "Make what is made on first use while the game loads",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "162f"
+   ],
+   "tags": [
+    "hitch",
+    "first use",
+    "decals",
+    "particles",
+    "loading",
+    "gpu wait",
+    "frame budget",
+    "wfc"
+   ],
+   "what": "After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth.",
+   "why": "The first torch put a scorch mark on the wall. The first decal.place makes the decal texture array and the scorch layer, and each waits for the GPU (a one-shot submit and a queue wait) inside that frame. A frame that waits for the GPU is a hitch you feel, and it only happens once, so averages never show it.",
+   "how": "New decal.prepare(name, ...) and fx.prepare(name, ...): the decal textures (and each named layer) and the particle pool and library are made when called. The world builder calls them when its script loads. Cloud (lavapipe) first-fill 'wfc place': 125.7 ms before, 0.18 ms after (the decals were all of it; fx.prepare alone left 126.0 ms).",
+   "purpose": "Any game that places decals (bullet holes, scorches, footprints) or starts effects during play: prepare them while loading, so the first one costs no frame.",
+   "settings": [
+    {
+     "name": "decal.prepare(name, ...)",
+     "default": "not called (made on first use)",
+     "range": "built-in names or assets/decals/<name>.png names",
+     "does": "Makes the decal texture array and each named layer now. Returns how many are ready."
+    },
+    {
+     "name": "fx.prepare(name, ...)",
+     "default": "not called (made by the first fx.* call)",
+     "range": "effect names (fx.names())",
+     "does": "Makes the particle pool and library now. Returns how many of the names are effects."
+    }
+   ],
+   "proof": [
+    "demos/wfc_demo/scripts/wfc_world.lua",
+    "engine/src/modules/ScriptModule.cpp",
+    "tools/api_index/lua_index.py"
+   ],
+   "path": "performance/make-first-use-things-while-loading.md",
+   "words": 260
   },
   {
    "id": "performance/rank-against-the-budget",

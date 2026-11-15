@@ -294,13 +294,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 |---|---|---|---|
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (14)
+### performance (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
 | [A point light's shadow faces cull a short list gathered once per light](performance/cull-once-per-light-not-per-face.md) | fix | 148c | The living town's night street missed 60 fps (p95 19.4 ms) although its GPU took only 13.9 ms: recording the shadow passes took 10 ms of CPU. Each of the 24 point-shadow faces (4 lamps or shops x 6) walked all ~53,000 copies of the town and tested each box against its frustum. |
 | [Decode sounds off the frame, and name every part of a long frame](performance/decode-sounds-off-the-frame.md) | fix | 162e | After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms. |
+| [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |

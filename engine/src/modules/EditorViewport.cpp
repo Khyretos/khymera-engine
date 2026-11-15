@@ -26,6 +26,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -180,6 +181,7 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
         case SDLK_E: setTool(Tool::Rotate); return true;
         case SDLK_R: setTool(Tool::Scale); return true;
         case SDLK_T: m_local = !m_local; return true;
+        case SDLK_KP_7: topView(); return true; // as in Blender: the plan from above
         default: return false;
         }
     }
@@ -349,6 +351,45 @@ bool EditorModule::frameSelection() {
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.frame(lo, hi, m_app->gameCamera().fovDegrees, aspect);
+    return true;
+}
+
+bool EditorModule::topView() {
+    if (!m_app) return false;
+    // What stands round the place the game looks at (a level loaded far out, a generated dungeon
+    // seen from its overview), but not what is huge (a sky dome, a ground to the horizon) nor the
+    // rest of the world kilometres away: either would make the level a dot in the middle.
+    constexpr float kLargest = 2000.0f, kReach = 400.0f;
+    const glm::vec2 near(m_app->gameCamera().target.x, m_app->gameCamera().target.z);
+    glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+    auto take = [&](const glm::vec3& a, const glm::vec3& b) {
+        const glm::vec3 size = b - a;
+        if (!(size.x <= kLargest && size.z <= kLargest)) return;
+        if (glm::length(glm::vec2(a.x + b.x, a.z + b.z) * 0.5f - near) > kReach) return;
+        lo = glm::min(lo, a);
+        hi = glm::max(hi, b);
+    };
+    if (auto* models = m_app->getModule<ModelModule>())
+        for (const ModelModule::InstanceId id : models->instanceIds()) {
+            glm::vec3 a, b;
+            if (models->instanceVisible(id) && models->instanceBounds(id, a, b)) take(a, b);
+        }
+    // The physics bodies too: a level made of plain blocks (no art packs) has nothing else.
+    if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+        std::vector<RigidWorld::BodyBox> boxes;
+        rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes) {
+            glm::vec3 a, c;
+            transformAabb(-b.halfExtents, b.halfExtents, glm::translate(glm::mat4(1.0f), b.center) * glm::mat4_cast(b.rotation), a, c);
+            take(a, c);
+        }
+    }
+    if (!(lo.x <= hi.x)) return false;
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.lookDown(lo, hi, m_app->gameCamera().fovDegrees, aspect);
+    m_status = "Top view: north (-z) is up; the right mouse button flies on from here";
+    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
     return true;
 }
 

@@ -127,6 +127,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | Q / W / E / R | Select, move, rotate, scale tool (mouse over the scene) | `scene.select`, `scene.move`, `scene.rotate`, `scene.scale` |
 | T | Local or world axes | `scene.local` |
 | F | Frame the selection | `scene.frame` |
+| Numpad 7 | Top view: the free camera straight above everything shown, north at the top (a level's plan) | `scene.top` |
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
 Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `view.sceneTab`,
@@ -141,7 +142,8 @@ frames after the editor opens. An unknown id logs a warning.
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
 text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
-it. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
+it. `KKE_EDITOR_VIEW=top` (or `top:<frame>`, 30 by default) opens on the top view
+once the game has placed its level: pictures of a generated level's plan. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
 example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
 `KKE_EDITOR_MACHINE` show a player or state machine by name,
 `KKE_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and

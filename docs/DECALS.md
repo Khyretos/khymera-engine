@@ -13,6 +13,12 @@ decal.place("puddle", Vec(3, 0, 2), { size = 3, roughness = 0.05 })          -- 
 From C++: `app.placeDecal({ .texture = "crack", .position = p, .normal = n, .size = 1.5f })`,
 `removeDecal(id)`, `clearDecals()`.
 
+The textures are made the first time they are used, and each waits for the GPU inside
+that frame (the world builder's first fill took 53 ms with its first scorch mark). A game
+that places decals in play makes them while it loads: `decal.prepare("scorch", "hole")`
+in Lua, `app.prepareDecals()` in C++ (the array; the first decal of each name still makes
+its layer).
+
 ## Textures
 
 Built in, made in code (no assets needed): `scorch`, `splat` (white: its

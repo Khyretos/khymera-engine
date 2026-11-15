@@ -69,7 +69,9 @@ One **layout** for every generator (`kke::gen::Layout`, JSON format `kke.layout`
 
 `--scene FILE` turns it into a level file (`docs/SCENES.md`): the placements as objects, the spawn,
 a ground under the grid. The tool prints how to walk it:
-`KKE_SCENES_DIR=<folder> KKE_SCENE=<name> ./kke editor`.
+`KKE_SCENES_DIR=<folder> KKE_SCENE=<name> ./kke editor`. To judge the pieces from above (walls
+turned the wrong way, gaps between tiles), add `KKE_EDITOR_VIEW=top`: the editor opens looking
+straight down on the whole level, north at the top; Numpad 7 goes back to that view any time.
 
 Honest limits of the dungeon's pieces today: the floor tiles and walls assume a 4 m module and a
 wall whose length runs along its local x (as the WFC demo found for `SM_Env_Wall_01`). Task 171's

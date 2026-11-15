@@ -38,6 +38,11 @@ function fx.names() end
 ---@return string|nil reason When there is no such effect
 function fx.play(name, pos, opts) end
 
+--- The particle pool and the effect library are made by the first fx.* call; that frame pays for it. Call it at the start; the names you pass are checked.
+---@param ... string Effects the game will use (fx.names())
+---@return integer known How many of the names are effects
+function fx.prepare(...) end
+
 --- Starts an effect that keeps going (smoke, a fire, rain) until fx.stop.
 ---@param name string An effect (fx.names())
 ---@param pos Vec Where

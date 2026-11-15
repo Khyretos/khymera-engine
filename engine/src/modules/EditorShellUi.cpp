@@ -537,6 +537,9 @@ void EditorModule::registerCommands() {
         "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
     add("scene.frame", "Scene", "Frame Selection", "F", nf::CodTarget, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
         [this] { return m_hasSelection; });
+    add("scene.top", "Scene", "Top View", "Numpad 7", nf::CodTarget,
+        "The free camera straight above everything shown, looking down, north at the top: the level's plan, to see how its pieces are turned.",
+        [this] { topView(); });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
     add("run.play", "Run", "Play the Game", "F5", nf::CodPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",

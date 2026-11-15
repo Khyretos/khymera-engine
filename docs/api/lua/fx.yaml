@@ -55,6 +55,14 @@ functions:
   - {name: ok, type: boolean|nil, doc: "True when played"}
   - {name: reason, type: string|nil, doc: "When there is no such effect"}
   example: fx.play("sparks", hit.pos, {normal = hit.normal, scale = 1.5})
+- name: prepare
+  tip: Makes the effects now (while loading), not on the first fx call in play.
+  doc: "The particle pool and the effect library are made by the first fx.* call; that frame pays for it. Call it at the start; the names you pass are checked."
+  params:
+  - {name: "...", type: string, doc: "Effects the game will use (fx.names())"}
+  returns:
+  - {name: known, type: integer, doc: "How many of the names are effects"}
+  example: fx.prepare("torch", "campfire")
 - name: start
   tip: Starts a running effect at pos; returns its id, or nil and why.
   doc: Starts an effect that keeps going (smoke, a fire, rain) until fx.stop.

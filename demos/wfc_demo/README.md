@@ -23,7 +23,9 @@ fire and torch particles, soot decals, light probes that bounce the
 torches' light off the new walls (baked when you walk in; the ceilings only
 show then, so the view from above sees inside), a ground mist that parts round you,
 crates that break, 3D sound and music from the sound library, rumble as
-pieces land.
+pieces land. Missing for now: the town has no music (the sound library maps
+`music.dungeon` but no `music.town`; which track to use is Kees's pick, so
+the town plays only its ambience and the log says so).
 
 The rules are a few lines of Lua each (`DUNGEON_TILES` and `TOWN_TILES` in
 [scripts/wfc_world.lua](scripts/wfc_world.lua)): a name, a weight, a

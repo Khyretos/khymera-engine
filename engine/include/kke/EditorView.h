@@ -43,6 +43,9 @@ struct FlyCamera {
     void changeSpeed(float notches);
     // Moves back along the view until the box (its sphere) just fits in the view (F: frame the selection).
     void frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);
+    // Looks straight down (as near as the pitch goes; north, -z, at the top of the view) from above
+    // the box, high enough that its whole ground plan fits the view (a level's plan: task 162f).
+    void lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);
     // Writes position, target (focus ahead) and up; leaves field of view and planes as they are.
     void applyTo(Camera& c) const;
 };
