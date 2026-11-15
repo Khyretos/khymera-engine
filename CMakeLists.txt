@@ -1613,6 +1613,11 @@ endif()
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/voxel_demo)
 endif()
+# The world algorithms showcase: one scene per world-building algorithm, several small demos in each,
+# every scene a Lua file that doubles as its docs example (demos/worlds_demo/README.md, task 165).
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/worlds_demo)
+endif()
 add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)

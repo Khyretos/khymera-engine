@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 24
+   "count": 25
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 220,
+ "count": 221,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -497,7 +497,8 @@
    "world/voxels-only-where-the-heightfield-cannot"
   ],
   "165": [
-   "world/each-technique-in-its-place"
+   "world/each-technique-in-its-place",
+   "world/one-scene-per-algorithm-one-file"
   ],
   "166": [
    "controls/start-stop-in-the-world",
@@ -7964,6 +7965,61 @@
    ],
    "path": "world/one-command-makes-a-world.md",
    "words": 353
+  },
+  {
+   "id": "world/one-scene-per-algorithm-one-file",
+   "title": "One scene file per algorithm, built through a context that takes it all away again",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "165"
+   ],
+   "tags": [
+    "procedural",
+    "showcase",
+    "demo",
+    "docs",
+    "examples",
+    "terrain",
+    "voxels",
+    "wfc",
+    "dungeon",
+    "city",
+    "lua"
+   ],
+   "what": "Kees wanted one demo that holds every world-building algorithm, a scene per algorithm with several small demos in each, whose code later becomes the docs examples and the base for the engine's API.",
+   "why": "Eleven algorithms in one script turn into a tangle nobody can read or lift into the docs, and demos that leave things behind (bodies, lights, a terrain, a worker job) break the next one or run out of a per-script budget.",
+   "how": "One Lua file per scene (scene_NN_name.lua) that only puts a table in shared.worldScenes; a frame script builds one small demo at a time and hands it a ctx through which everything is made (ctx.voxel, ctx.terrain, ctx.put, ctx.box, ctx.wfc, ctx.gen ...), so leaving a demo removes exactly what it made; see the body.",
+   "purpose": "Every algorithm shown several ways, readable on its own, liftable into docs/ as an example, and safe to switch between in any order.",
+   "settings": [
+    {
+     "name": "TOUR",
+     "default": "off",
+     "range": "seconds per small demo",
+     "does": "Runs every small demo of every scene in turn with its action once halfway; the test run, the benchmark suite (TOUR=4) and the videos use it. It logs a done line at the end."
+    },
+    {
+     "name": "PER_FRAME",
+     "default": "48",
+     "range": "1 to a few hundred",
+     "does": "Queued pieces (ctx.later) placed per frame, so a dungeon's 700 pieces or a town's modules never cost one long frame."
+    },
+    {
+     "name": "camera.range",
+     "default": "400 (the engine's own default is 100)",
+     "range": "10 to 20000 metres",
+     "does": "The frame raises it to 2.5 times the overview's distance; at 100 m an overview from 200 m up shows only sky (the same cause as 162d's black dungeon)."
+    }
+   ],
+   "proof": [
+    "demos/worlds_demo/scripts/worlds.lua",
+    "demos/worlds_demo/README.md",
+    "tools/benchmarks/suite.yaml"
+   ],
+   "path": "world/one-scene-per-algorithm-one-file.md",
+   "words": 376
   },
   {
    "id": "world/place-by-the-part-that-matters",

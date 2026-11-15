@@ -77,6 +77,8 @@ Calling it again from the same script replaces the terrain.
   one beside the game. Everything sculpted and painted comes back; `rock`
   and `rockSlope` given to create still override what was saved.
 
+**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_01_land.lua (noise, erosion, a river, biomes) and scene_05_farland.lua (terrain.stream).
+
 ## Erosion, rivers and biomes (ENG-F77, ENG-F83)
 
 - `terrain.erode{droplets = 50000, seed = 1}` rains on the land: each drop

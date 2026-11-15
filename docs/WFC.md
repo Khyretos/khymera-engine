@@ -6,6 +6,8 @@ the rules for which side fits which, or a small map drawn by hand to copy
 the look of, and it makes as many different dungeons, town blocks, rooms or
 patterns as you have seeds. The same seed always makes the same one.
 
+**Worked examples:** the world algorithms showcase (`./kke demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_06_wfc_tiled.lua (pieces with sides, 2D, hex, 3D) and scene_07_wfc_sample.lua (the overlapping model).
+
 It is part of the engine (task 162): `kke/Wfc.h` and `kke/WfcModels.h` in
 C++, `wfc.*` in Lua ([the API](api/lua/wfc.yaml)), a view in the editor,
 and the world builder demo ([demos/wfc_demo](../demos/wfc_demo/README.md)).
