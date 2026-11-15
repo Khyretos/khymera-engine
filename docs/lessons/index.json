@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 22
+   "count": 23
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 209,
+ "count": 210,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -482,7 +482,8 @@
    "world/each-technique-in-its-place"
   ],
   "164": [
-   "world/each-technique-in-its-place"
+   "world/each-technique-in-its-place",
+   "world/voxels-only-where-the-heightfield-cannot"
   ],
   "165": [
    "world/each-technique-in-its-place"
@@ -7499,6 +7500,69 @@
    "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
    "path": "world/terrain-holes-and-control-maps.md",
    "words": 360
+  },
+  {
+   "id": "world/voxels-only-where-the-heightfield-cannot",
+   "title": "Voxels only where the heightfield can't, and chunks that meet bit for bit",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "164"
+   ],
+   "tags": [
+    "voxels",
+    "marching-cubes",
+    "dual-contouring",
+    "caves",
+    "terrain",
+    "procedural",
+    "worker"
+   ],
+   "what": "Kees wanted caves, overhangs and diggable ground as a first, simple voxel feature, with 0.5 m cells by default and a 0.25 m example to see the difference.",
+   "why": "A heightfield has one height per spot, so it can't make a cave, a ledge or a hole dug sideways; voxels everywhere would cost far too much memory and meshing.",
+   "how": "Keep the terrain as the land, put a voxel world only where it can't (a round hole cut in the terrain, the voxels following its heights), make it at the start on workers, and change it only inside deformable zones; see the body.",
+   "purpose": "Caves, cliffs with ledges, cut-stone ruins and plots the player digs and builds in, set into a normal heightfield land.",
+   "settings": [
+    {
+     "name": "cell",
+     "default": "0.5",
+     "range": "0.1 to 4 metres",
+     "does": "Metres between points. 0.25 m is about four times the triangles and time of 0.5 m (not eight, because empty and full chunks cost nothing)."
+    },
+    {
+     "name": "mesher",
+     "default": "smooth",
+     "range": "smooth, sharp, nets, blocks",
+     "does": "Marching cubes for soft ground, dual contouring for cut stone (keeps corners), surface nets (fewer triangles), greedy blocks."
+    },
+    {
+     "name": "sink",
+     "default": "0",
+     "range": "0 to 1 metres",
+     "does": "How far the voxel ground drops under the terrain at the world's edge, so the join hides under it. 0.05 is enough when the hole is a little smaller than the world."
+    },
+    {
+     "name": "deformable",
+     "default": "nowhere",
+     "range": "true, or a list of boxes",
+     "does": "Where digs and builds may change the world; elsewhere it stays as made."
+    },
+    {
+     "name": "uploadsPerFrame",
+     "default": "6",
+     "range": "1 to 64",
+     "does": "Finished chunks drawn and given collision each frame; more appears sooner, fewer keeps every frame short."
+    }
+   ],
+   "proof": [
+    "tests/test_voxels.cpp",
+    "tests/test_script_voxels.cpp",
+    "demos/voxel_demo/scripts/voxels.lua"
+   ],
+   "path": "world/voxels-only-where-the-heightfield-cannot.md",
+   "words": 472
   },
   {
    "id": "world/wfc-builds-from-kit-pieces",

@@ -27,6 +27,7 @@
 #include "kke/ScriptClock.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptTerrain.h"
+#include "kke/ScriptVoxels.h"
 #include "kke/Terrain.h"
 #include "kke/TerrainStream.h"
 #include "kke/ScriptWater.h"
@@ -162,6 +163,7 @@ void ScriptModule::init(Application& app) {
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
         if (m_terrain) m_terrain->release(source);
+        if (m_voxels) m_voxels->release(source);
         if (m_water) m_water->release(source);
         if (m_rigidBreakables) m_rigidBreakables->release(source);
         if (m_twod) m_twod->release(source);
@@ -194,6 +196,15 @@ void ScriptModule::init(Application& app) {
     bindAll();
     m_terrain->setModels(app.getModule<ModelModule>()); // terrain.scatter
     m_terrain->bind(*m_vm);
+    // voxel.*: caves, overhangs and diggable ground (docs/VOXELS.md); ground = "terrain" meets the heightfield.
+    m_voxels = std::make_unique<ScriptVoxels>(&app, world);
+    m_voxels->setGround([this](float x, float z, float& h) {
+        const Terrain* t = m_terrain ? m_terrain->terrain() : nullptr;
+        if (!t || !t->contains(x, z)) return false;
+        h = t->heightAt(x, z);
+        return true;
+    });
+    m_voxels->bind(*m_vm);
     m_water = std::make_unique<ScriptWater>(&app);
     // Rivers and lakes know the ground under them (shore foam, shallows), and mark it wet
     // (no trees in the water, dark wet banks).
@@ -1234,6 +1245,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (m_twod) m_twod->update(ctx.dt);
     m_water->update(ctx.dt);
     m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
+    m_voxels->update(ctx.dt);                          // voxel chunks made on the workers: drawn and collided
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);
     stepCrowd(ctx.dt);
@@ -1308,6 +1320,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
 void ScriptModule::render(const RenderContext& ctx) {
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     m_terrain->render(ctx);
+    m_voxels->render(ctx);
     m_water->render(ctx);
 }
 
@@ -1350,6 +1363,7 @@ void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
+    m_voxels->renderShadow(ctx);
 }
 
 void ScriptModule::renderUi() {
@@ -1488,6 +1502,7 @@ void ScriptModule::shutdown() {
     }
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
     m_mistOnTerrain = false;
+    m_voxels.reset();  // before the physics world goes (its jobs read the terrain: before that too)
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();

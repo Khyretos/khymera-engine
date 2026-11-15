@@ -46,6 +46,7 @@ namespace kke {
 class DynamicMeshRenderer;
 class ScriptClock;
 class ScriptTerrain;
+class ScriptVoxels;
 class ScriptWater;
 class ScriptBreakables;
 class ScriptTwoD;
@@ -244,6 +245,8 @@ public:
     ScriptStore* scriptStore() { return m_store.get(); }
     // terrain.*: the terrain a script made (kke/ScriptTerrain.h, docs/TERRAIN.md).
     ScriptTerrain* terrain() { return m_terrain.get(); }
+    // voxel.*: the voxel worlds scripts made (kke/ScriptVoxels.h, docs/VOXELS.md).
+    ScriptVoxels* voxels() { return m_voxels.get(); }
     // The navmesh nav.build made (null before it), for a game's own C++ (an AiWorld).
     ai::NavMesh* navMesh() { return m_nav.get(); }
     // ai.*'s creatures (docs/SCRIPTING.md "Creatures"): a game's C++ adds its
@@ -431,6 +434,7 @@ private:
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;
     std::unique_ptr<ScriptTerrain> m_terrain; // terrain.*
+    std::unique_ptr<ScriptVoxels> m_voxels;   // voxel.*
     bool m_mistOnTerrain = false;             // mist.ground(true): the ground mist lies on the terrain
     std::function<float(float, float)> mistGround(); // the terrain's height at (x, z), the mist's base height off it
     std::unique_ptr<ScriptWater> m_water;     // water.*

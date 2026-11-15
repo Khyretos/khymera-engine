@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 599,
-  "documented": 599,
+  "functions": 616,
+  "documented": 616,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:416",
+      "engine/src/modules/ScriptModule.cpp:427",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -272,7 +272,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:405",
+      "engine/src/modules/ScriptModule.cpp:416",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -327,7 +327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:387"
+      "engine/src/modules/ScriptModule.cpp:398"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:415",
+      "engine/src/modules/ScriptModule.cpp:426",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2561,6 +2561,10 @@
        "line": 567
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 211
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 235
       },
@@ -2599,7 +2603,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:833"
+      "engine/src/modules/ScriptModule.cpp:844"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2635,7 +2639,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:846"
+      "engine/src/modules/ScriptModule.cpp:857"
      ],
      "stability": "stable",
      "examples": [
@@ -2652,16 +2656,16 @@
        "line": 35
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 31
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 30
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 32
-      },
-      {
-       "path": "games/cookbook/scripts/level.lua",
-       "line": 5
       }
      ]
     },
@@ -3151,6 +3155,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 672
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 535
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4180,7 +4188,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:512"
+      "engine/src/modules/ScriptModule.cpp:523"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -4215,7 +4223,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:557"
+      "engine/src/modules/ScriptModule.cpp:568"
      ],
      "stability": "stable"
     },
@@ -4248,7 +4256,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:535"
+      "engine/src/modules/ScriptModule.cpp:546"
      ],
      "stability": "stable",
      "errors": [
@@ -4277,7 +4285,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:531"
+      "engine/src/modules/ScriptModule.cpp:542"
      ],
      "stability": "stable",
      "errors": [
@@ -4312,7 +4320,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:541"
+      "engine/src/modules/ScriptModule.cpp:552"
      ],
      "stability": "stable",
      "errors": [
@@ -4336,7 +4344,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:552"
+      "engine/src/modules/ScriptModule.cpp:563"
      ],
      "stability": "stable"
     },
@@ -4357,7 +4365,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:545"
+      "engine/src/modules/ScriptModule.cpp:556"
      ],
      "stability": "stable",
      "errors": [
@@ -4747,6 +4755,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 876
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 446
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5366,6 +5378,10 @@
        "line": 1021
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 543
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 450
       },
@@ -5403,6 +5419,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 910
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 379
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5860,7 +5880,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:589"
+      "engine/src/modules/ScriptModule.cpp:600"
      ],
      "stability": "stable"
     },
@@ -5881,7 +5901,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:593"
+      "engine/src/modules/ScriptModule.cpp:604"
      ],
      "stability": "stable"
     },
@@ -5989,7 +6009,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:563"
+      "engine/src/modules/ScriptModule.cpp:574"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -6035,7 +6055,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:585"
+      "engine/src/modules/ScriptModule.cpp:596"
      ],
      "stability": "stable"
     },
@@ -6056,7 +6076,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:597"
+      "engine/src/modules/ScriptModule.cpp:608"
      ],
      "stability": "stable",
      "examples": [
@@ -7545,7 +7565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:653"
+      "engine/src/modules/ScriptModule.cpp:664"
      ],
      "stability": "stable"
     },
@@ -7582,7 +7602,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:666"
+      "engine/src/modules/ScriptModule.cpp:677"
      ],
      "stability": "stable",
      "examples": [
@@ -7620,7 +7640,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:642"
+      "engine/src/modules/ScriptModule.cpp:653"
      ],
      "stability": "stable",
      "errors": [
@@ -7658,7 +7678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:657"
+      "engine/src/modules/ScriptModule.cpp:668"
      ],
      "stability": "stable"
     },
@@ -7731,7 +7751,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:623"
+      "engine/src/modules/ScriptModule.cpp:634"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -7743,6 +7763,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 656
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 319
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7789,7 +7813,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:629"
+      "engine/src/modules/ScriptModule.cpp:640"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -7801,6 +7825,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 635
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 210
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7829,7 +7857,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:647"
+      "engine/src/modules/ScriptModule.cpp:658"
      ],
      "stability": "stable",
      "errors": [
@@ -7859,7 +7887,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:680"
+      "engine/src/modules/ScriptModule.cpp:691"
      ],
      "stability": "stable",
      "examples": [
@@ -7918,7 +7946,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:687"
+      "engine/src/modules/ScriptModule.cpp:698"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -7975,7 +8003,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:752"
+      "engine/src/modules/ScriptModule.cpp:763"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -8000,7 +8028,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:760"
+      "engine/src/modules/ScriptModule.cpp:771"
      ],
      "stability": "stable"
     },
@@ -8038,7 +8066,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:798"
+      "engine/src/modules/ScriptModule.cpp:809"
      ],
      "stability": "stable",
      "errors": [
@@ -8080,7 +8108,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:775"
+      "engine/src/modules/ScriptModule.cpp:786"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -8116,7 +8144,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:779"
+      "engine/src/modules/ScriptModule.cpp:790"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -8147,7 +8175,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:713"
+      "engine/src/modules/ScriptModule.cpp:724"
      ],
      "stability": "stable",
      "examples": [
@@ -8168,12 +8196,12 @@
        "line": 63
       },
       {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 189
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 544
       },
       {
-       "path": "games/showcase/scripts/toys.lua",
-       "line": 72
+       "path": "games/first_lua_game/scripts/targets.lua",
+       "line": 189
       }
      ]
     },
@@ -8200,7 +8228,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:712"
+      "engine/src/modules/ScriptModule.cpp:723"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -8266,7 +8294,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:819"
+      "engine/src/modules/ScriptModule.cpp:830"
      ],
      "stability": "stable"
     },
@@ -8299,7 +8327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:825"
+      "engine/src/modules/ScriptModule.cpp:836"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -8345,13 +8373,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:723"
+      "engine/src/modules/ScriptModule.cpp:734"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 622
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 317
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8398,7 +8430,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:732"
+      "engine/src/modules/ScriptModule.cpp:743"
      ],
      "stability": "stable"
     },
@@ -8420,7 +8452,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:784"
+      "engine/src/modules/ScriptModule.cpp:795"
      ],
      "stability": "stable"
     },
@@ -8448,7 +8480,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:794"
+      "engine/src/modules/ScriptModule.cpp:805"
      ],
      "stability": "stable",
      "errors": [
@@ -8484,7 +8516,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:714"
+      "engine/src/modules/ScriptModule.cpp:725"
      ],
      "stability": "stable"
     },
@@ -8518,7 +8550,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:788"
+      "engine/src/modules/ScriptModule.cpp:799"
      ],
      "stability": "stable"
     }
@@ -8549,7 +8581,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:504"
+      "engine/src/modules/ScriptModule.cpp:515"
      ],
      "stability": "stable"
     },
@@ -8575,7 +8607,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:482"
+      "engine/src/modules/ScriptModule.cpp:493"
      ],
      "stability": "stable",
      "errors": [
@@ -8679,7 +8711,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:447"
+      "engine/src/modules/ScriptModule.cpp:458"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -8727,7 +8759,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:498"
+      "engine/src/modules/ScriptModule.cpp:509"
      ],
      "stability": "stable",
      "errors": [
@@ -8800,7 +8832,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:486"
+      "engine/src/modules/ScriptModule.cpp:497"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -9679,6 +9711,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 583
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 227
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -10861,7 +10897,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:435"
+      "engine/src/modules/ScriptModule.cpp:446"
      ],
      "stability": "stable",
      "examples": [
@@ -10888,7 +10924,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:436"
+      "engine/src/modules/ScriptModule.cpp:447"
      ],
      "stability": "stable",
      "examples": [
@@ -10926,7 +10962,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:425"
+      "engine/src/modules/ScriptModule.cpp:436"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -10944,16 +10980,16 @@
        "line": 31
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 61
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 224
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 506
-      },
-      {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 236
       }
      ]
     }
@@ -13091,7 +13127,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:907",
+      "engine/src/modules/ScriptModule.cpp:918",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -13144,7 +13180,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1003",
+      "engine/src/modules/ScriptModule.cpp:1014",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -13228,7 +13264,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:912"
+      "engine/src/modules/ScriptModule.cpp:923"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -13271,7 +13307,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:982",
+      "engine/src/modules/ScriptModule.cpp:993",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -13386,7 +13422,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1007"
+      "engine/src/modules/ScriptModule.cpp:1018"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -13426,7 +13462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1087"
+      "engine/src/modules/ScriptModule.cpp:1098"
      ],
      "stability": "stable",
      "errors": [
@@ -13467,7 +13503,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1076"
+      "engine/src/modules/ScriptModule.cpp:1087"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -13500,7 +13536,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:979",
+      "engine/src/modules/ScriptModule.cpp:990",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -13565,7 +13601,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:987",
+      "engine/src/modules/ScriptModule.cpp:998",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -13610,7 +13646,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:948",
+      "engine/src/modules/ScriptModule.cpp:959",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -13662,7 +13698,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1091"
+      "engine/src/modules/ScriptModule.cpp:1102"
      ],
      "stability": "stable"
     },
@@ -13688,7 +13724,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:981",
+      "engine/src/modules/ScriptModule.cpp:992",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -13746,7 +13782,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:943"
+      "engine/src/modules/ScriptModule.cpp:954"
      ],
      "stability": "stable",
      "examples": [
@@ -13872,7 +13908,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:908",
+      "engine/src/modules/ScriptModule.cpp:919",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -13931,7 +13967,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:980",
+      "engine/src/modules/ScriptModule.cpp:991",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -17501,6 +17537,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 64
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 227
       }
@@ -17545,6 +17585,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 160
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 63
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -17839,6 +17883,10 @@
        "line": 646
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 238
+      },
+      {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 36
       },
@@ -17928,6 +17976,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 1029
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 247
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -18684,6 +18736,10 @@
        "line": 100
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 75
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 200
       },
@@ -18735,6 +18791,12 @@
       "there is no terrain (make one with terrain.create)",
       "the terrain belongs to another script",
       "the radius must be above 0 (metres)"
+     ],
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 144
+      }
      ]
     },
     {
@@ -19024,6 +19086,10 @@
       {
        "path": "docs/cookbook/recipes/valley.lua",
        "line": 19
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 74
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -19320,6 +19386,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 58
+      },
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 198
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -22872,6 +22942,10 @@
        "line": 9
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 326
+      },
+      {
        "path": "games/cookbook/scripts/guide.lua",
        "line": 50
       },
@@ -22984,6 +23058,10 @@
        "line": 53
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 374
+      },
+      {
        "path": "games/cookbook/scripts/guide.lua",
        "line": 97
       },
@@ -23086,12 +23164,935 @@
        "line": 30
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 373
+      },
+      {
        "path": "games/cookbook/scripts/guide.lua",
        "line": 96
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 53
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:voxel",
+   "name": "voxel",
+   "module": "ScriptModule",
+   "tip": "Voxel worlds for caves, overhangs and ground you can dig into and build on.",
+   "doc": "Voxel worlds (kke/VoxelField.h, kke/Isosurface.h, docs/VOXELS.md). The heightfield terrain\nstays the land; a voxel world fills only the places it cannot: a hill with caves and ledges,\na cut-stone ruin, a diggable plot. A world is a box of points 0.5 m apart by default (0.25 m\nfor four times the detail at about four times the cost). It is made on worker threads at the\nstart and drawn and given collision chunk by chunk (32 x 32 x 32 points); the frame never\nwaits. After that it changes only where it is marked deformable. A dig or a build changes\nthe points on the main thread (a fraction of a millisecond) and meshes the touched chunks\nagain on the workers. Four meshers: smooth (marching cubes, soft ground), sharp (dual\ncontouring, cut stone keeps its corners), nets (surface nets) and blocks (greedy cubes).\nEvery setting is in the editor's Voxels view.\n",
+   "page": "docs/VOXELS.md",
+   "functions": [
+    {
+     "id": "lua:voxel.build",
+     "name": "build",
+     "qualified": "voxel.build",
+     "signature": "voxel.build(w, pos, radius, material, opts?) -> boolean, string",
+     "tip": "Adds ground of a material in a ball (or a cube).",
+     "doc": "Only inside the deformable zones.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The middle"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres"
+      },
+      {
+       "name": "material",
+       "type": "string",
+       "doc": "A material's name"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{shape = 'cube'}"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true if it changed"
+      },
+      {
+       "type": "string",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:691"
+     ],
+     "stability": "stable",
+     "example": "voxel.build(w, hit, 1, \"stone\", { shape = \"cube\" })",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 291
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.create",
+     "name": "create",
+     "qualified": "voxel.create",
+     "signature": "voxel.create(opts) -> integer",
+     "tip": "Makes a voxel world; it fills on the workers and appears a few chunks a frame.",
+     "doc": "The ground is the terrain's heights (ground = \"terrain\") or noise hills (groundY, hills),\nplus ledges (overhang) and tunnels (caves), plus solid or carved boxes (blocks). Without\nmaterials it uses grass on dirt on stone. Edits made before it is ready wait for it.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The world",
+       "fields": [
+        {
+         "name": "name",
+         "type": "string",
+         "optional": true,
+         "doc": "Shown in the editor"
+        },
+        {
+         "name": "pos",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0, 0, 0)",
+         "doc": "The box's lowest corner"
+        },
+        {
+         "name": "size",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(32, 16, 32)",
+         "doc": "Metres along each side"
+        },
+        {
+         "name": "cell",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "Metres between points (0.1..4); 0.25 is four times the detail"
+        },
+        {
+         "name": "seed",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "The same seed makes the same world on every machine"
+        },
+        {
+         "name": "mesher",
+         "type": "string",
+         "optional": true,
+         "default": "smooth",
+         "doc": "'smooth' (marching cubes), 'sharp' (dual contouring), 'nets' (surface nets) or 'blocks' (greedy cubes)"
+        },
+        {
+         "name": "ground",
+         "type": "string",
+         "optional": true,
+         "doc": "'terrain': the ground follows the terrain's heights; left out: noise hills"
+        },
+        {
+         "name": "hasGround",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "false: only the blocks (a ruin standing on the land)"
+        },
+        {
+         "name": "groundY",
+         "type": "number",
+         "optional": true,
+         "default": "half the height",
+         "doc": "Metres above pos.y (noise hills)"
+        },
+        {
+         "name": "hills",
+         "type": "number",
+         "optional": true,
+         "default": "3",
+         "doc": "Metres up and down (noise hills)"
+        },
+        {
+         "name": "hillScale",
+         "type": "number",
+         "optional": true,
+         "default": "24",
+         "doc": "Metres across a hill"
+        },
+        {
+         "name": "overhang",
+         "type": "number",
+         "optional": true,
+         "default": "0.35",
+         "doc": "0 smooth slopes .. 1 ledges, arches and overhangs (0..2)"
+        },
+        {
+         "name": "overhangScale",
+         "type": "number",
+         "optional": true,
+         "default": "7",
+         "doc": "Metres across a ledge"
+        },
+        {
+         "name": "caves",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "0 none .. 1 a maze of tunnels (0..2)"
+        },
+        {
+         "name": "caveScale",
+         "type": "number",
+         "optional": true,
+         "default": "14",
+         "doc": "Metres along a tunnel's turns"
+        },
+        {
+         "name": "caveRadius",
+         "type": "number",
+         "optional": true,
+         "default": "1.6",
+         "doc": "Metres: a tunnel's half-width"
+        },
+        {
+         "name": "caveDepth",
+         "type": "number",
+         "optional": true,
+         "default": "2.5",
+         "doc": "Metres of ground kept over a tunnel (0: they open to the sky)"
+        },
+        {
+         "name": "edge",
+         "type": "number",
+         "optional": true,
+         "default": "3",
+         "doc": "Metres at the box's sides over which ledges and caves fade out"
+        },
+        {
+         "name": "sink",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Metres the ground sinks at the edge, under the terrain around it"
+        },
+        {
+         "name": "round",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "A round world of this radius (fits a terrain.hole)"
+        },
+        {
+         "name": "topDepth",
+         "type": "number",
+         "optional": true,
+         "default": "0.4",
+         "doc": "Metres of the top material (at least one cell)"
+        },
+        {
+         "name": "soilDepth",
+         "type": "number",
+         "optional": true,
+         "default": "2.5",
+         "doc": "Soil down to this depth, stone below"
+        },
+        {
+         "name": "top",
+         "type": "string",
+         "optional": true,
+         "doc": "The top material's name (the first material)"
+        },
+        {
+         "name": "soil",
+         "type": "string",
+         "optional": true,
+         "doc": "The soil material's name (the second)"
+        },
+        {
+         "name": "stone",
+         "type": "string",
+         "optional": true,
+         "doc": "The stone material's name (the third)"
+        },
+        {
+         "name": "bias",
+         "type": "number",
+         "optional": true,
+         "default": "0.05",
+         "doc": "Sharp mesher: pull to the cell's middle (0 the planes only .. 1 surface nets)"
+        },
+        {
+         "name": "flatSharp",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "Sharp materials drawn with flat faces"
+        },
+        {
+         "name": "materials",
+         "type": "table",
+         "optional": true,
+         "doc": "List of {name, color = Vec, sharp, sound, physics, steep = name}; steep is drawn on steep faces"
+        },
+        {
+         "name": "blocks",
+         "type": "table",
+         "optional": true,
+         "doc": "List of {min = Vec, max = Vec, material = name, carve = true}: solid boxes, or carved rooms"
+        },
+        {
+         "name": "deformable",
+         "type": "any",
+         "optional": true,
+         "doc": "true: everywhere; a list of {min, max} boxes; left out: nowhere"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "type": "integer",
+       "doc": "The world"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:586"
+     ],
+     "stability": "stable",
+     "example": "local w = voxel.create{ pos = Vec(-16, 0, -16), size = Vec(32, 16, 32), caves = 0.6, deformable = true }",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 103
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.deformable",
+     "name": "deformable",
+     "qualified": "voxel.deformable",
+     "signature": "voxel.deformable(w, pos) -> boolean",
+     "tip": "Whether edits may change the world at a point.",
+     "doc": "Edits (dig, build, paint, smooth) only change the field inside the world's deformable zones; outside them they do nothing. Test here first to tell the player.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The point"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true inside a deformable zone"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:737"
+     ],
+     "stability": "stable",
+     "example": "if voxel.deformable(w, hit) then voxel.dig(w, hit, 1) end"
+    },
+    {
+     "id": "lua:voxel.dig",
+     "name": "dig",
+     "qualified": "voxel.dig",
+     "signature": "voxel.dig(w, pos, radius, opts?) -> boolean, string",
+     "tip": "Takes the ground away in a ball (or a cube).",
+     "doc": "Only inside the deformable zones; outside it returns false and why.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The middle"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres (half the side for a cube), 0.05..32"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{shape = 'cube'}"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true if it changed (or waits for the world to be ready)"
+      },
+      {
+       "type": "string",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:689"
+     ],
+     "stability": "stable",
+     "example": "voxel.dig(w, hit, 1.2)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 294
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.distance",
+     "name": "distance",
+     "qualified": "voxel.distance",
+     "signature": "voxel.distance(w, pos) -> number",
+     "tip": "Metres from a point to the ground's surface; negative inside it.",
+     "doc": "The signed distance stored in the field, read between the nearest points: positive in the air, negative in the ground. Useful for placing things on the surface or testing a spot before a dig.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The point"
+      }
+     ],
+     "returns": [
+      {
+       "type": "number",
+       "doc": "Metres"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:731"
+     ],
+     "stability": "stable",
+     "example": "local inside = voxel.distance(w, p) < 0"
+    },
+    {
+     "id": "lua:voxel.info",
+     "name": "info",
+     "qualified": "voxel.info",
+     "signature": "voxel.info(w) -> table",
+     "tip": "What the world costs and holds.",
+     "doc": "name, mesher, state ('filling', 'meshing', 'ready'), cell, chunks, surfaceChunks,\nmixedChunks, fieldBytes, meshBytes, triangles, edits, points, and the milliseconds fillMs\n(wall), meshMs (worker time), readyMs, editMs (the last edit on the main thread) and\nremeshMs (from that edit to its chunks drawn).\n",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      }
+     ],
+     "returns": [
+      {
+       "type": "table",
+       "doc": "The numbers"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:628"
+     ],
+     "stability": "stable",
+     "example": "print(voxel.info(w).triangles)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 355
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.list",
+     "name": "list",
+     "qualified": "voxel.list",
+     "signature": "voxel.list() -> table",
+     "tip": "Every voxel world there is.",
+     "doc": "The ids of every voxel world any script has made, in the order they were made.",
+     "params": [],
+     "returns": [
+      {
+       "type": "table",
+       "doc": "The worlds"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:778"
+     ],
+     "stability": "stable",
+     "example": "for _, w in ipairs(voxel.list()) do print(voxel.info(w).name) end"
+    },
+    {
+     "id": "lua:voxel.material",
+     "name": "material",
+     "qualified": "voxel.material",
+     "signature": "voxel.material(w, pos) -> string",
+     "tip": "The material at a point, nil in the air.",
+     "doc": "The name of the material at the point (from voxel.create's materials) when it is in the ground or within one cell of its surface; nil further out in the air.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The point"
+      }
+     ],
+     "returns": [
+      {
+       "type": "string",
+       "doc": "The material's name, or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:717"
+     ],
+     "stability": "stable",
+     "example": "local m = voxel.material(w, feet)"
+    },
+    {
+     "id": "lua:voxel.mesher",
+     "name": "mesher",
+     "qualified": "voxel.mesher",
+     "signature": "voxel.mesher(w, name?) -> string",
+     "tip": "The mesher, or swaps it (every chunk is meshed again on the workers).",
+     "doc": "Without a name, returns the world's mesher. With one, every chunk is meshed again on the worker threads with that mesher and swapped in when ready; the field and the edits stay.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "optional": true,
+       "doc": "'smooth', 'sharp', 'nets' or 'blocks'"
+      }
+     ],
+     "returns": [
+      {
+       "type": "string",
+       "doc": "The mesher now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:743"
+     ],
+     "stability": "stable",
+     "example": "voxel.mesher(w, \"blocks\")",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 421
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.paint",
+     "name": "paint",
+     "qualified": "voxel.paint",
+     "signature": "voxel.paint(w, pos, radius, material) -> boolean, string",
+     "tip": "Changes the material of the ground within a radius, keeping its shape.",
+     "doc": "Only inside the deformable zones.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The middle"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres"
+      },
+      {
+       "name": "material",
+       "type": "string",
+       "doc": "A material's name"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true if it changed"
+      },
+      {
+       "type": "string",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:693"
+     ],
+     "stability": "stable",
+     "example": "voxel.paint(w, hit, 2, \"dirt\")",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 293
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.ray",
+     "name": "ray",
+     "qualified": "voxel.ray",
+     "signature": "voxel.ray(w, from, dir, max?) -> Vec, Vec, string, number",
+     "tip": "Where a ray first meets the ground.",
+     "doc": "Marches the distance field; nil when it hits nothing.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "from",
+       "type": "Vec",
+       "doc": "The start"
+      },
+      {
+       "name": "dir",
+       "type": "Vec",
+       "doc": "The direction"
+      },
+      {
+       "name": "max",
+       "type": "number",
+       "optional": true,
+       "default": "100",
+       "doc": "Metres"
+      }
+     ],
+     "returns": [
+      {
+       "type": "Vec",
+       "doc": "Where"
+      },
+      {
+       "type": "Vec",
+       "doc": "The surface normal"
+      },
+      {
+       "type": "string",
+       "doc": "The material's name"
+      },
+      {
+       "type": "number",
+       "doc": "Metres from the start"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:697"
+     ],
+     "stability": "stable",
+     "example": "local p, n, m = voxel.ray(w, camera.position(), camera.forward(), 8)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 262
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.ready",
+     "name": "ready",
+     "qualified": "voxel.ready",
+     "signature": "voxel.ready(w) -> boolean, number",
+     "tip": "Whether every chunk is drawn, and how far it is.",
+     "doc": "Filling is the first half, meshing and drawing the second.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true when every chunk is drawn"
+      },
+      {
+       "type": "number",
+       "doc": "0..1"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:614"
+     ],
+     "stability": "stable",
+     "example": "local done, f = voxel.ready(w)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 357
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.regenerate",
+     "name": "regenerate",
+     "qualified": "voxel.regenerate",
+     "signature": "voxel.regenerate(w, opts?)",
+     "tip": "Makes the world again with another cell size, seed or cave amount; edits replay on top.",
+     "doc": "Fills the world again from its recipe with the new cell size, seed or cave amount, on the worker threads. The logged edits are in world units, so they replay at any cell size; keepEdits = false starts clean.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "What changes",
+       "fields": [
+        {
+         "name": "cell",
+         "type": "number",
+         "optional": true,
+         "doc": "Metres between points"
+        },
+        {
+         "name": "seed",
+         "type": "number",
+         "optional": true,
+         "doc": "Another world"
+        },
+        {
+         "name": "caves",
+         "type": "number",
+         "optional": true,
+         "doc": "0..2"
+        },
+        {
+         "name": "overhang",
+         "type": "number",
+         "optional": true,
+         "doc": "0..2"
+        },
+        {
+         "name": "hills",
+         "type": "number",
+         "optional": true,
+         "doc": "Metres"
+        },
+        {
+         "name": "keepEdits",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "false starts clean"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:760"
+     ],
+     "stability": "stable",
+     "example": "voxel.regenerate(w, { cell = 0.25 })",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 578
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.remove",
+     "name": "remove",
+     "qualified": "voxel.remove",
+     "signature": "voxel.remove(w) -> boolean",
+     "tip": "Takes a world away.",
+     "doc": "Worlds also go when the script that made them is unloaded.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "false if there was no such world"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:597"
+     ],
+     "stability": "stable",
+     "example": "voxel.remove(w)"
+    },
+    {
+     "id": "lua:voxel.show",
+     "name": "show",
+     "qualified": "voxel.show",
+     "signature": "voxel.show(w, visible?)",
+     "tip": "Shows or hides a world (it keeps colliding).",
+     "doc": "A hidden world is not drawn but keeps its static bodies, so things still stand on it and rays still hit it.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "visible",
+       "type": "boolean",
+       "optional": true,
+       "default": "true",
+       "doc": "false hides it"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:754"
+     ],
+     "stability": "stable",
+     "example": "voxel.show(w, false)"
+    },
+    {
+     "id": "lua:voxel.smooth",
+     "name": "smooth",
+     "qualified": "voxel.smooth",
+     "signature": "voxel.smooth(w, pos, radius, strength?) -> boolean, string",
+     "tip": "Rounds off the ground within a radius.",
+     "doc": "Only inside the deformable zones.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "The middle"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres"
+      },
+      {
+       "name": "strength",
+       "type": "number",
+       "optional": true,
+       "default": "1",
+       "doc": "0..1 of a pass"
+      }
+     ],
+     "returns": [
+      {
+       "type": "boolean",
+       "doc": "true if it changed"
+      },
+      {
+       "type": "string",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:695"
+     ],
+     "stability": "stable",
+     "example": "voxel.smooth(w, hit, 2)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 292
+      }
+     ]
+    },
+    {
+     "id": "lua:voxel.sound",
+     "name": "sound",
+     "qualified": "voxel.sound",
+     "signature": "voxel.sound(w, material) -> string",
+     "tip": "The sound event a material gave in voxel.create.",
+     "doc": "The sound event name the material was given in voxel.create (for dig and build sounds), or an empty string if it has none.",
+     "params": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "The world"
+      },
+      {
+       "name": "material",
+       "type": "string",
+       "doc": "A material's name"
+      }
+     ],
+     "returns": [
+      {
+       "type": "string",
+       "doc": "The sound event"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptVoxels.cpp:724"
+     ],
+     "stability": "stable",
+     "example": "audio.play(voxel.sound(w, m), p)",
+     "examples": [
+      {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 314
       }
      ]
     }
@@ -24024,16 +25025,16 @@
        "line": 159
       },
       {
+       "path": "demos/voxel_demo/scripts/voxels.lua",
+       "line": 65
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 228
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 508
-      },
-      {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 237
       }
      ]
     },

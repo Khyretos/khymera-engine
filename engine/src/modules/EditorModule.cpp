@@ -802,6 +802,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {

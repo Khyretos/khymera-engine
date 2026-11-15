@@ -21,6 +21,8 @@ add_executable(kke_tests
     test_ground.cpp
     test_wfc.cpp
     test_script_wfc.cpp
+    test_voxels.cpp
+    test_script_voxels.cpp
     test_terrain_stream.cpp
     test_impostor.cpp
     test_model_asset.cpp

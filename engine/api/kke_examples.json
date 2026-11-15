@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 599,
+  "functions": 616,
   "tables_shown": 52,
-  "tables": 55
+  "tables": 56
  },
  "chapters": [
   {
@@ -2639,6 +2639,7 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/net_scores/scores"
   ],
+  "voxel": [],
   "water": [
    "example:cookbook/recipes/pond"
   ],
@@ -3735,6 +3736,7 @@
  "tablesWithoutExamples": [
   "button",
   "controls",
+  "voxel",
   "wfc"
  ]
 }
