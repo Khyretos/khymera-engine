@@ -28,7 +28,14 @@
 --   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
 
 local opt = kke.option or function() return nil end
-local player = rawget(_G, "player") -- the walking character (the demo's own module; nil in a bare VM)
+-- The walking character. The engine sets the global after this file loads, so look it up on each use
+-- (a plain `local player = player` would keep the nil it had at load time).
+local player = setmetatable({}, {
+  __index = function(_, key)
+    local current = _G.player
+    return current and current[key]
+  end,
+})
 if player then pcall(player.steer, nil) end
 local M = audio and audio.materials() or {}
 
