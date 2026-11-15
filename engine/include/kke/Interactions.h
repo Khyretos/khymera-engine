@@ -1,0 +1,125 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+// Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is
+// for and where a body meets it. Per asset (a pack model, a game file or a
+// prefab, "prefab:<name>") in the game's interactions.json:
+//   - tags: what it is to the game (pickup, sittable, garbage, openable ...),
+//   - shapes in the model's own space: a grab point with a hand shape, a sit
+//     area (a box, or a plane with no height), a use zone (stand here to use it).
+// Any shape works on any object: a square torch can be held like a box.
+// The editor draws and moves them; scripts read them (interact.*); the
+// player's hold uses the first grab point when a script gives no grip. Plain
+// data, read once per change: no cost while nothing asks.
+
+namespace interact {
+
+enum class ShapeKind : uint8_t {
+    Grab, // where a hand holds it, with a hand shape
+    Sit,  // where a body sits: a box, or a plane when the height is 0
+    Use,  // where to stand (or reach into) to use it: a door's handle side, a lever's front
+    Count,
+};
+
+enum class Hand : uint8_t {
+    Power,    // the whole hand round a handle (a torch, a sword, a hammer)
+    Pinch,    // thumb and finger tips (a coin, a key, a card, a cup's ear)
+    TwoHands, // both palms on the sides, facing in (a box, a crate, a barrel)
+    ByLeg,    // round a leg or a rung, low (dragging a chair, a ladder)
+    ByHandle, // fingers hooked through a handle, thumb free (a bucket, a bag, a lantern's ring)
+    Count,
+};
+
+enum class Hands : uint8_t { Either, Right, Left, Both, Count };
+
+const char* kindName(ShapeKind kind);
+bool kindFromName(const std::string& name, ShapeKind& out);
+const char* handName(Hand hand);
+bool handFromName(const std::string& name, Hand& out);
+const char* handsName(Hands hands);
+bool handsFromName(const std::string& name, Hands& out);
+
+// What a hand shape looks like, for the editor's ghost hand and for the IK:
+// how far the fingers close (0 open .. 1 a fist round the handle), whether
+// the thumb wraps the other way, and which fingers take part.
+struct HandLook {
+    float curl = 0.75f;     // fraction of a full turn round the shape the fingers wrap (0..1 of 270 degrees)
+    bool thumbWraps = true; // the thumb closes from the other side
+    int fingers = 4;        // index .. pinky that take part (2: index and middle)
+    bool mirrored = false;  // a second hand on the other side (two hands)
+    const char* about = "";
+};
+HandLook handLook(Hand hand);
+
+// The tag names offered first in the editor; any other word works too.
+const std::vector<std::string>& suggestedTags();
+
+struct Shape {
+    std::string name; // unique in its entry ("grip", "seat", "front")
+    ShapeKind kind = ShapeKind::Grab;
+    glm::vec3 position{ 0.0f };        // metres, model space: a grab point's centre is on the handle's axis
+    glm::vec3 rotationDegrees{ 0.0f }; // pitch, yaw, roll as kke::prefab::Part (yaw, then pitch, then roll)
+    // Half extents (m) in the shape's own axes. Grab: x is the handle's
+    // radius (where the palm sits), y half its length along the handle.
+    // Sit: the seat's half width, half height (0 = a plane) and half depth.
+    glm::vec3 halfSize{ 0.02f, 0.06f, 0.02f };
+    Hand hand = Hand::Power; // Grab only
+    Hands hands = Hands::Either;
+
+    glm::mat4 local() const; // place and turn in the model's space (no size)
+    // Grab: y runs along the handle, the palm comes from +z (it faces -z, toward the object).
+    // Sit: y is up, the sitter faces +z. Use: the user stands in it facing +z.
+};
+
+struct Entry {
+    std::vector<std::string> tags;
+    std::vector<Shape> shapes;
+
+    bool hasTag(const std::string& tag) const;
+    int find(const std::string& shapeName) const; // -1: none
+    std::string uniqueName(const std::string& base) const;
+    const Shape* firstOf(ShapeKind kind) const;
+    bool empty() const { return tags.empty() && shapes.empty(); }
+};
+
+inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape) { return instance * shape.local(); }
+// True when a world point is inside the shape of a thing standing at `instance`
+// (a plane sit area: within 0.3 m above it).
+bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worldPoint);
+
+// The whole file: asset -> entry. Unknown keys are skipped, a bad shape is
+// refused with the reason (the file then loads nothing, so nothing half-works).
+bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error = nullptr);
+std::string toJson(const std::map<std::string, Entry>& entries);
+
+// <game>/interactions.json, read on first use and again when it changes.
+class Table {
+public:
+    void setFile(const std::filesystem::path& file);
+    const std::filesystem::path& file() const { return m_file; }
+    bool refresh(); // re-reads a changed file; true when anything changed
+    const Entry* get(const std::string& asset) const;
+    void put(const std::string& asset, const Entry& entry); // empty entry: removed
+    const std::map<std::string, Entry>& all() const { return m_entries; }
+    const std::string& problem() const { return m_problem; } // why the file did not load ("" = fine)
+    bool save(std::string* error = nullptr);
+
+private:
+    std::filesystem::path m_file;
+    std::map<std::string, Entry> m_entries;
+    std::filesystem::file_time_type m_time{};
+    bool m_read = false;
+    std::string m_problem;
+};
+
+} // namespace interact
+} // namespace kke

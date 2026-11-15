@@ -1,0 +1,254 @@
+#include "kke/Interactions.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <fstream>
+#include <sstream>
+#include <system_error>
+#include <utility>
+
+namespace kke::interact {
+
+namespace {
+constexpr const char* kKindNames[] = { "grab", "sit", "use" };
+constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle" };
+constexpr const char* kHandsNames[] = { "either", "right", "left", "both" };
+static_assert(std::size(kKindNames) == size_t(ShapeKind::Count));
+static_assert(std::size(kHandNames) == size_t(Hand::Count));
+static_assert(std::size(kHandsNames) == size_t(Hands::Count));
+
+template <size_t N, typename E>
+bool fromNames(const char* const (&names)[N], const std::string& name, E& out) {
+    for (size_t i = 0; i < N; ++i)
+        if (name == names[i]) {
+            out = E(i);
+            return true;
+        }
+    return false;
+}
+
+glm::vec3 vec3Of(const nlohmann::json& j, const char* key, glm::vec3 fallback) {
+    const auto it = j.find(key);
+    if (it == j.end() || !it->is_array() || it->size() != 3) return fallback;
+    for (const auto& v : *it)
+        if (!v.is_number()) return fallback;
+    return { (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+}
+float tidy(float v) { return std::round(v * 10000.0f) / 10000.0f; }
+nlohmann::ordered_json arrayOf(const glm::vec3& v) { return nlohmann::ordered_json::array({ tidy(v.x), tidy(v.y), tidy(v.z) }); }
+} // namespace
+
+const char* kindName(ShapeKind kind) { return kind < ShapeKind::Count ? kKindNames[size_t(kind)] : "?"; }
+bool kindFromName(const std::string& name, ShapeKind& out) { return fromNames(kKindNames, name, out); }
+const char* handName(Hand hand) { return hand < Hand::Count ? kHandNames[size_t(hand)] : "?"; }
+bool handFromName(const std::string& name, Hand& out) { return fromNames(kHandNames, name, out); }
+const char* handsName(Hands hands) { return hands < Hands::Count ? kHandsNames[size_t(hands)] : "?"; }
+bool handsFromName(const std::string& name, Hands& out) { return fromNames(kHandsNames, name, out); }
+
+HandLook handLook(Hand hand) {
+    switch (hand) {
+    case Hand::Pinch: return { 0.25f, true, 1, false, "Thumb and index tips meet on it: a coin, a key, a card, a cup's ear." };
+    case Hand::TwoHands: return { 0.3f, false, 4, true, "Both palms flat on the sides, fingers spread up: a crate, a box, a barrel." };
+    case Hand::ByLeg: return { 0.85f, true, 4, false, "A fist round a leg or a rung, low, to drag or tip it: a chair, a ladder." };
+    case Hand::ByHandle: return { 0.6f, false, 4, false, "Fingers hooked through a handle, the thumb free: a bucket, a bag, a lantern's ring." };
+    default: return { 0.75f, true, 4, false, "The whole hand round a handle, the thumb over the fingers: a torch, a sword, a hammer." };
+    }
+}
+
+const std::vector<std::string>& suggestedTags() {
+    static const std::vector<std::string> tags = { "interactable", "pickup", "inventory", "garbage", "sittable", "openable", "breakable", "climbable" };
+    return tags;
+}
+
+glm::mat4 Shape::local() const {
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
+    m = glm::rotate(m, glm::radians(rotationDegrees.y), glm::vec3(0.0f, 1.0f, 0.0f));
+    m = glm::rotate(m, glm::radians(rotationDegrees.x), glm::vec3(1.0f, 0.0f, 0.0f));
+    m = glm::rotate(m, glm::radians(rotationDegrees.z), glm::vec3(0.0f, 0.0f, 1.0f));
+    return m;
+}
+
+bool Entry::hasTag(const std::string& tag) const {
+    for (const std::string& t : tags)
+        if (t == tag) return true;
+    return false;
+}
+
+int Entry::find(const std::string& shapeName) const {
+    for (size_t i = 0; i < shapes.size(); ++i)
+        if (shapes[i].name == shapeName) return int(i);
+    return -1;
+}
+
+std::string Entry::uniqueName(const std::string& base) const {
+    if (find(base) < 0) return base;
+    for (int n = 2;; ++n)
+        if (const std::string s = base + std::to_string(n); find(s) < 0) return s;
+}
+
+const Shape* Entry::firstOf(ShapeKind kind) const {
+    for (const Shape& s : shapes)
+        if (s.kind == kind) return &s;
+    return nullptr;
+}
+
+bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worldPoint) {
+    const glm::mat4 world = shapeWorld(instance, shape);
+    // Into the shape's own axes, the instance's scale kept (a crate scaled 2x has a seat 2x as wide).
+    glm::vec3 p = worldPoint - glm::vec3(world[3]);
+    glm::vec3 q;
+    for (int a = 0; a < 3; ++a) {
+        const glm::vec3 axis(world[a]);
+        const float len2 = glm::dot(axis, axis);
+        q[a] = len2 > 1e-12f ? glm::dot(p, axis) / len2 : 0.0f;
+    }
+    glm::vec3 h = shape.halfSize;
+    if (shape.kind == ShapeKind::Sit && h.y <= 0.0f) { // a plane: from it up to 0.3 m above
+        if (q.y < -0.02f || q.y > 0.3f) return false;
+        return std::abs(q.x) <= h.x && std::abs(q.z) <= h.z;
+    }
+    return std::abs(q.x) <= h.x && std::abs(q.y) <= h.y && std::abs(q.z) <= h.z;
+}
+
+bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) return fail("not a JSON object (asset -> {tags, shapes})");
+    std::map<std::string, Entry> entries;
+    for (auto it = j.begin(); it != j.end(); ++it) {
+        if (it.key().empty() || it.key()[0] == '_') continue; // "_about" and the like: notes for people
+        const nlohmann::json& ej = it.value();
+        if (!ej.is_object()) return fail("\"" + it.key() + "\" is not an object");
+        Entry e;
+        if (const auto tags = ej.find("tags"); tags != ej.end()) {
+            if (!tags->is_array()) return fail("\"" + it.key() + "\": \"tags\" is not a list");
+            for (const auto& t : *tags)
+                if (t.is_string() && !t.get<std::string>().empty() && !e.hasTag(t.get<std::string>())) e.tags.push_back(t.get<std::string>());
+        }
+        if (const auto shapes = ej.find("shapes"); shapes != ej.end()) {
+            if (!shapes->is_array()) return fail("\"" + it.key() + "\": \"shapes\" is not a list");
+            for (const auto& sj : *shapes) {
+                if (!sj.is_object()) return fail("\"" + it.key() + "\": a shape is not an object");
+                Shape s;
+                const std::string kind = sj.value("kind", std::string());
+                s.name = sj.value("name", std::string());
+                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use)");
+                if (s.name.empty()) s.name = e.uniqueName(kind);
+                if (e.find(s.name) >= 0) return fail("\"" + it.key() + "\": two shapes are called \"" + s.name + "\"");
+                if (s.kind == ShapeKind::Sit) s.halfSize = { 0.22f, 0.0f, 0.22f };
+                if (s.kind == ShapeKind::Use) s.halfSize = { 0.4f, 0.9f, 0.3f };
+                s.position = vec3Of(sj, "pos", s.position);
+                s.rotationDegrees = vec3Of(sj, "rot", s.rotationDegrees);
+                s.halfSize = glm::max(vec3Of(sj, "half", s.halfSize), glm::vec3(0.0f));
+                if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
+                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle)");
+                if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
+                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
+                e.shapes.push_back(std::move(s));
+            }
+        }
+        entries[it.key()] = std::move(e);
+    }
+    out = std::move(entries);
+    return true;
+}
+
+std::string toJson(const std::map<std::string, Entry>& entries) {
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    for (const auto& [asset, e] : entries) {
+        if (e.empty()) continue;
+        nlohmann::ordered_json ej;
+        if (!e.tags.empty()) ej["tags"] = e.tags;
+        if (!e.shapes.empty()) {
+            nlohmann::ordered_json shapes = nlohmann::ordered_json::array();
+            for (const Shape& s : e.shapes) {
+                nlohmann::ordered_json sj;
+                sj["name"] = s.name;
+                sj["kind"] = kindName(s.kind);
+                sj["pos"] = arrayOf(s.position);
+                if (s.rotationDegrees != glm::vec3(0.0f)) sj["rot"] = arrayOf(s.rotationDegrees);
+                sj["half"] = arrayOf(s.halfSize);
+                if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
+                if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
+                shapes.push_back(std::move(sj));
+            }
+            ej["shapes"] = std::move(shapes);
+        }
+        j[asset] = std::move(ej);
+    }
+    return j.dump(2) + "\n";
+}
+
+void Table::setFile(const std::filesystem::path& file) {
+    if (file == m_file) return;
+    m_file = file;
+    m_entries.clear();
+    m_read = false;
+    m_problem.clear();
+}
+
+bool Table::refresh() {
+    std::error_code ec;
+    if (m_file.empty() || !std::filesystem::is_regular_file(m_file, ec)) {
+        m_read = true;
+        if (m_time == std::filesystem::file_time_type{}) return false; // never was a file: entries put by the editor stay
+        m_time = {};                                                   // the file was deleted: so are its entries
+        m_entries.clear();
+        m_problem.clear();
+        return true;
+    }
+    const auto time = std::filesystem::last_write_time(m_file, ec);
+    if (m_read && time == m_time) return false;
+    m_read = true;
+    m_time = time;
+    std::ifstream in(m_file, std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::map<std::string, Entry> entries;
+    std::string why;
+    if (!fromJson(ss.str(), entries, &why)) {
+        m_problem = why;
+        return true; // the old entries stay: a typo mid-edit does not empty the game
+    }
+    m_problem.clear();
+    m_entries = std::move(entries);
+    return true;
+}
+
+const Entry* Table::get(const std::string& asset) const {
+    const auto it = m_entries.find(asset);
+    return it == m_entries.end() ? nullptr : &it->second;
+}
+
+void Table::put(const std::string& asset, const Entry& entry) {
+    if (entry.empty()) m_entries.erase(asset);
+    else m_entries[asset] = entry;
+}
+
+bool Table::save(std::string* error) {
+    if (m_file.empty()) {
+        if (error) *error = "no game folder";
+        return false;
+    }
+    std::error_code ec;
+    if (m_file.has_parent_path()) std::filesystem::create_directories(m_file.parent_path(), ec);
+    {
+        std::ofstream out(m_file, std::ios::binary | std::ios::trunc);
+        out << toJson(m_entries);
+        if (!out) {
+            if (error) *error = "could not write " + m_file.string();
+            return false;
+        }
+    }
+    m_time = std::filesystem::last_write_time(m_file, ec);
+    m_read = true;
+    m_problem.clear();
+    return true;
+}
+
+} // namespace kke::interact

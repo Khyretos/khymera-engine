@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 654,
-  "documented": 654,
+  "functions": 661,
+  "documented": 661,
   "draft": 0,
   "missing": 0
  },
@@ -6933,6 +6933,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 17
+      },
+      {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
        "line": 19
       }
@@ -6961,7 +6965,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:284"
+      "engine/src/modules/EditorModule.cpp:294"
      ],
      "stability": "stable",
      "errors": [
@@ -6985,7 +6989,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:296"
+      "engine/src/modules/EditorModule.cpp:306"
      ],
      "stability": "stable",
      "examples": [
@@ -7018,7 +7022,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:289"
+      "engine/src/modules/EditorModule.cpp:299"
      ],
      "stability": "stable",
      "errors": [
@@ -7053,7 +7057,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:274"
+      "engine/src/modules/EditorModule.cpp:284"
      ],
      "stability": "stable",
      "errors": [
@@ -7246,7 +7250,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:252"
+      "engine/src/modules/EditorModule.cpp:262"
      ],
      "stability": "stable"
     },
@@ -7402,13 +7406,46 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:295"
+      "engine/src/modules/EditorModule.cpp:305"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "docs/cookbook/recipes/editing.lua",
        "line": 25
+      }
+     ]
+    },
+    {
+     "id": "lua:editor.run",
+     "name": "run",
+     "qualified": "editor.run",
+     "signature": "editor.run(command) -> ok",
+     "tip": "Runs a command of the command palette by its id, as its menu entry or shortcut does.",
+     "doc": "The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md \"Commands and shortcuts\"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.",
+     "params": [
+      {
+       "name": "command",
+       "type": "string",
+       "doc": "\"scene.frame\", \"view.assets\", \"ui.toggle\"..."
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "It ran"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:253"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 24
       }
      ]
     },
@@ -7434,7 +7471,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:298"
+      "engine/src/modules/EditorModule.cpp:308"
      ],
      "stability": "stable",
      "examples": [
@@ -7461,7 +7498,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:270"
+      "engine/src/modules/EditorModule.cpp:280"
      ],
      "stability": "stable",
      "errors": [
@@ -7469,8 +7506,45 @@
      ],
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 22
+      },
+      {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
        "line": 21
+      }
+     ]
+    },
+    {
+     "id": "lua:editor.shape",
+     "name": "shape",
+     "qualified": "editor.shape",
+     "signature": "editor.shape(name) -> ok",
+     "tip": "Picks one interaction shape of the selected model, as clicking it in the inspector does.",
+     "doc": "The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The shape's name (\"grip\", \"seat\")"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The selected model's asset has that shape"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:258"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 23
       }
      ]
     },
@@ -7491,7 +7565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:294"
+      "engine/src/modules/EditorModule.cpp:304"
      ],
      "stability": "stable",
      "examples": [
@@ -9742,6 +9816,215 @@
       "engine/src/modules/ScriptModule.cpp:847"
      ],
      "stability": "stable"
+    }
+   ]
+  },
+  {
+   "id": "lua-table:interact",
+   "name": "interact",
+   "module": "ScriptModule",
+   "tip": "What a thing is for and where a body meets it - tags, grab points, sit areas, use zones.",
+   "doc": "Interactions (kke/Interactions.h, docs/EDITOR.md \"Interactions\"): per asset in the game's\ninteractions.json, made in the editor's Interactions section. Tags say what a thing is to the game\n(pickup, sittable, garbage...); shapes say where a body meets it: grab points with a hand shape, sit\nareas, use zones, in the model's own space. Every copy of an asset shares them; a prefab copy uses\n\"prefab:<name>\", else its model's. player.hold uses the first grab point when no grip is given.\n",
+   "page": "docs/EDITOR.md",
+   "functions": [
+    {
+     "id": "lua:interact.has",
+     "name": "has",
+     "qualified": "interact.has",
+     "signature": "interact.has(inst, tag) -> has",
+     "tip": "True when a model's asset has that tag.",
+     "doc": "Reads the tags of the instance's asset in interactions.json.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "tag",
+       "type": "string",
+       "doc": "\"pickup\", \"sittable\", any word"
+      }
+     ],
+     "returns": [
+      {
+       "name": "has",
+       "type": "boolean",
+       "doc": "It has the tag"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:97"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 27
+      }
+     ]
+    },
+    {
+     "id": "lua:interact.inside",
+     "name": "inside",
+     "qualified": "interact.inside",
+     "signature": "interact.inside(inst, shape, pos) -> inside",
+     "tip": "True when a point is inside one of a model's shapes (a seat, a use zone).",
+     "doc": "The shape put where the model stands now (turned and scaled with it). A sit plane counts from it up to 0.3 m above.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "shape",
+       "type": "string",
+       "doc": "The shape's name (\"seat\", \"front\")"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "A world point (the player's feet, a hand)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "inside",
+       "type": "boolean",
+       "doc": "The point is in it"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:140"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model instance",
+      "no such shape"
+     ]
+    },
+    {
+     "id": "lua:interact.near",
+     "name": "near",
+     "qualified": "interact.near",
+     "signature": "interact.near(pos, radius, tag?) -> insts",
+     "tip": "Models with interactions near a point, nearest first (with a tag, only those with it).",
+     "doc": "Looks at every model instance within the radius (at most 64 come back). Nothing in interactions.json gives an empty list at once.",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where to look from"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres"
+      },
+      {
+       "name": "tag",
+       "type": "string",
+       "optional": true,
+       "doc": "Only things with this tag"
+      }
+     ],
+     "returns": [
+      {
+       "name": "insts",
+       "type": "table",
+       "doc": "Instance ids, nearest first"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:152"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 29
+      }
+     ]
+    },
+    {
+     "id": "lua:interact.points",
+     "name": "points",
+     "qualified": "interact.points",
+     "signature": "interact.points(inst, kind?) -> shapes",
+     "tip": "A model's shapes where they are now - name, kind, pos, forward, up, half size, hand.",
+     "doc": "A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit\nor use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);\nhalf its half size scaled with the model; hand (grabs only) is power, pinch, two_hands, by_leg or by_handle.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "optional": true,
+       "doc": "Only grab, sit or use"
+      }
+     ],
+     "returns": [
+      {
+       "name": "shapes",
+       "type": "table",
+       "doc": "The shapes (empty when it has none)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:103"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model instance",
+      "kind must be grab, sit or use"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/interact_show.lua",
+       "line": 25
+      }
+     ]
+    },
+    {
+     "id": "lua:interact.tags",
+     "name": "tags",
+     "qualified": "interact.tags",
+     "signature": "interact.tags(inst) -> tags",
+     "tip": "A model's tags (an empty list when it has none).",
+     "doc": "The tags of the instance's asset in interactions.json, in the file's order.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "tags",
+       "type": "table",
+       "doc": "Tag names"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptInteractions.cpp:86"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model instance"
+     ]
     }
    ]
   },

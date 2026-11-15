@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 226 of the engine's 654 Lua functions, from 52 of its 59 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+65 examples call 226 of the engine's 661 Lua functions, from 52 of its 60 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -208,6 +208,7 @@ so the gaps are plain to see.
 | `gen` | none yet: see its functions in the Lua API reference |
 | `hook` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [patrol.lua](cookbook/recipes/patrol.lua) ... |
 | `input` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [bounce.lua](cookbook/recipes/bounce.lua) ... |
+| `interact` | none yet: see its functions in the Lua API reference |
 | `kke` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |

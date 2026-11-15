@@ -1,0 +1,53 @@
+table: interact
+module: ScriptModule
+tip: What a thing is for and where a body meets it - tags, grab points, sit areas, use zones.
+doc: |
+  Interactions (kke/Interactions.h, docs/EDITOR.md "Interactions"): per asset in the game's
+  interactions.json, made in the editor's Interactions section. Tags say what a thing is to the game
+  (pickup, sittable, garbage...); shapes say where a body meets it: grab points with a hand shape, sit
+  areas, use zones, in the model's own space. Every copy of an asset shares them; a prefab copy uses
+  "prefab:<name>", else its model's. player.hold uses the first grab point when no grip is given.
+page: docs/EDITOR.md
+functions:
+- name: has
+  tip: True when a model's asset has that tag.
+  doc: Reads the tags of the instance's asset in interactions.json.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: tag, type: string, doc: "\"pickup\", \"sittable\", any word"}
+  returns: [{name: has, type: boolean, doc: "It has the tag"}]
+  errors: ["not a model instance"]
+- name: inside
+  tip: True when a point is inside one of a model's shapes (a seat, a use zone).
+  doc: The shape put where the model stands now (turned and scaled with it). A sit plane counts from it up to 0.3 m above.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: shape, type: string, doc: "The shape's name (\"seat\", \"front\")"}
+  - {name: pos, type: Vec, doc: "A world point (the player's feet, a hand)"}
+  returns: [{name: inside, type: boolean, doc: "The point is in it"}]
+  errors: ["not a model instance", "no such shape"]
+- name: near
+  tip: Models with interactions near a point, nearest first (with a tag, only those with it).
+  doc: Looks at every model instance within the radius (at most 64 come back). Nothing in interactions.json gives an empty list at once.
+  params:
+  - {name: pos, type: Vec, doc: "Where to look from"}
+  - {name: radius, type: number, doc: "Metres"}
+  - {name: tag, type: string, optional: true, doc: "Only things with this tag"}
+  returns: [{name: insts, type: table, doc: "Instance ids, nearest first"}]
+- name: points
+  tip: A model's shapes where they are now - name, kind, pos, forward, up, half size, hand.
+  doc: |
+    A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
+    or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
+    half its half size scaled with the model; hand (grabs only) is power, pinch, two_hands, by_leg or by_handle.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: kind, type: string, optional: true, doc: "Only grab, sit or use"}
+  returns: [{name: shapes, type: table, doc: "The shapes (empty when it has none)"}]
+  errors: ["not a model instance", "kind must be grab, sit or use"]
+- name: tags
+  tip: A model's tags (an empty list when it has none).
+  doc: The tags of the instance's asset in interactions.json, in the file's order.
+  params: [{name: inst, type: InstanceId, doc: "The model"}]
+  returns: [{name: tags, type: table, doc: "Tag names"}]
+  errors: ["not a model instance"]

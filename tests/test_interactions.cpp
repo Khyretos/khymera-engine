@@ -1,0 +1,126 @@
+// Interactions (task 158-6, kke/Interactions.h): the file read and written back, refused with a reason,
+// shapes placed on a turned copy, inside tests for boxes and planes, the table re-read when the file changes.
+#include "kke/Interactions.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+
+using namespace kke;
+
+namespace {
+const char* kFile = R"({
+  "_about": "notes for people are skipped",
+  "models/torch.obj": {
+    "tags": ["pickup", "interactable", "pickup"],
+    "shapes": [
+      { "name": "grip", "kind": "grab", "pos": [0, 0.2, 0], "half": [0.02, 0.07, 0], "hand": "power", "hands": "right" }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_Bench_01": {
+    "tags": ["sittable"],
+    "shapes": [
+      { "name": "seat", "kind": "sit", "pos": [0, 0.45, 0], "half": [0.6, 0, 0.2] },
+      { "kind": "use", "pos": [0, 0.9, 0.6], "rot": [0, 180, 0] }
+    ]
+  }
+})";
+} // namespace
+
+TEST(Interactions, AFileReadsWithTagsAndShapesAndWritesBackTheSame) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(kFile, all, &why)) << why;
+    ASSERT_EQ(all.size(), 2u);
+    const interact::Entry& torch = all["models/torch.obj"];
+    ASSERT_EQ(torch.tags.size(), 2u); // the second "pickup" is the same tag
+    EXPECT_TRUE(torch.hasTag("pickup"));
+    EXPECT_FALSE(torch.hasTag("garbage"));
+    ASSERT_EQ(torch.shapes.size(), 1u);
+    EXPECT_EQ(torch.shapes[0].hand, interact::Hand::Power);
+    EXPECT_EQ(torch.shapes[0].hands, interact::Hands::Right);
+    const interact::Entry& bench = all["POLYGON_Town/SM_Prop_Bench_01"];
+    ASSERT_EQ(bench.shapes.size(), 2u);
+    EXPECT_EQ(bench.shapes[1].name, "use"); // no name: its kind
+    EXPECT_FLOAT_EQ(bench.shapes[1].halfSize.y, 0.9f); // a use zone's own default size
+    ASSERT_NE(bench.firstOf(interact::ShapeKind::Sit), nullptr);
+    EXPECT_EQ(bench.firstOf(interact::ShapeKind::Grab), nullptr);
+
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_EQ(interact::toJson(again), interact::toJson(all));
+}
+
+TEST(Interactions, ABadFileIsRefusedWithTheReason) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    EXPECT_FALSE(interact::fromJson("[1, 2]", all, &why));
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"shapes": [{"kind": "kick"}]}})", all, &why));
+    EXPECT_NE(why.find("kick"), std::string::npos);
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"shapes": [{"kind": "grab", "hand": "claw"}]}})", all, &why));
+    EXPECT_NE(why.find("claw"), std::string::npos);
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"shapes": [{"name": "x", "kind": "sit"}, {"name": "x", "kind": "use"}]}})", all, &why));
+    EXPECT_NE(why.find("two shapes"), std::string::npos);
+}
+
+TEST(Interactions, ShapesFollowATurnedCopyAndKnowWhatIsInside) {
+    interact::Shape seat;
+    seat.kind = interact::ShapeKind::Sit;
+    seat.position = { 0.0f, 0.45f, 0.0f };
+    seat.halfSize = { 0.6f, 0.0f, 0.2f }; // a plane
+    glm::mat4 at = glm::translate(glm::mat4(1.0f), glm::vec3(5.0f, 0.0f, 2.0f));
+    at = glm::rotate(at, glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f)); // the bench's length now runs along z
+    const glm::vec3 centre(interact::shapeWorld(at, seat)[3]);
+    EXPECT_NEAR(centre.x, 5.0f, 1e-5f);
+    EXPECT_NEAR(centre.y, 0.45f, 1e-5f);
+    EXPECT_TRUE(interact::inside(at, seat, glm::vec3(5.0f, 0.55f, 2.5f)));  // along its length, on top
+    EXPECT_FALSE(interact::inside(at, seat, glm::vec3(5.5f, 0.55f, 2.0f))); // off its depth
+    EXPECT_FALSE(interact::inside(at, seat, glm::vec3(5.0f, 1.2f, 2.0f)));  // well above the plane
+
+    interact::Shape zone;
+    zone.kind = interact::ShapeKind::Use;
+    zone.position = { 0.0f, 0.9f, 0.6f };
+    zone.halfSize = { 0.4f, 0.9f, 0.3f };
+    EXPECT_TRUE(interact::inside(glm::mat4(1.0f), zone, glm::vec3(0.1f, 1.0f, 0.7f)));
+    EXPECT_FALSE(interact::inside(glm::mat4(1.0f), zone, glm::vec3(0.1f, 1.0f, 0.2f)));
+    // Scaled twice: the zone is twice as big.
+    EXPECT_TRUE(interact::inside(glm::scale(glm::mat4(1.0f), glm::vec3(2.0f)), zone, glm::vec3(0.7f, 1.8f, 1.2f)));
+}
+
+TEST(Interactions, TheTableReadsTheFileSeesChangesAndSaves) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_interactions_test";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    const std::filesystem::path file = dir / "interactions.json";
+    interact::Table table;
+    table.setFile(file);
+    EXPECT_FALSE(table.refresh()); // no file yet: nothing
+    interact::Entry crate;
+    crate.tags = { "garbage" };
+    table.put("models/crate.obj", crate); // the editor's change, not saved: a refresh keeps it
+    EXPECT_FALSE(table.refresh());
+    ASSERT_NE(table.get("models/crate.obj"), nullptr);
+    ASSERT_TRUE(table.save());
+    {
+        std::ofstream out(file, std::ios::trunc);
+        out << kFile;
+    }
+    std::filesystem::last_write_time(file, std::filesystem::last_write_time(file) + std::chrono::seconds(2));
+    EXPECT_TRUE(table.refresh());
+    EXPECT_EQ(table.get("models/crate.obj"), nullptr);
+    ASSERT_NE(table.get("models/torch.obj"), nullptr);
+    {
+        std::ofstream out(file, std::ios::trunc);
+        out << "{ broken";
+    }
+    std::filesystem::last_write_time(file, std::filesystem::last_write_time(file) + std::chrono::seconds(4));
+    EXPECT_TRUE(table.refresh());
+    EXPECT_FALSE(table.problem().empty());
+    EXPECT_NE(table.get("models/torch.obj"), nullptr); // a typo mid-edit does not empty the game
+    table.put("models/torch.obj", interact::Entry{}); // an empty entry goes
+    EXPECT_EQ(table.get("models/torch.obj"), nullptr);
+    std::filesystem::remove_all(dir);
+}

@@ -405,6 +405,39 @@ torch with its glow, flame, crackle, the `fire` origin and the `grip`
 socket. `KKE_OPTION_PREFAB=1` (scripts/prefab_show.lua) puts a copy in front of
 the camera and picks its glow light, for a quick look or a picture.
 
+## Interactions (task 158-6)
+
+What a thing is to the game and where a body meets it, per asset in the
+game's `interactions.json`: every copy of a model shares them (a prefab copy
+uses `"prefab:<name>"`, else its model's). Click any model: the inspector
+has an **Interactions** section.
+
+| Part | What it does |
+|---|---|
+| Tags | Click the usual ones on and off (interactable, pickup, inventory, garbage, sittable, openable, breakable, climbable) or type any word. The game's rules read them: `interact.has(inst, "pickup")`. |
+| Grab point | Where a hand holds it and how. Its centre is on the handle's axis (y along the handle), the palm comes from +z. **Hand**: power grip (a torch, a sword), pinch (a key, a cup's ear), two hands on the sides (a crate), by the leg (a chair), by the handle, hooked (a bucket, a lantern's ring). **Who**: either, right, left or both hands. The scene view shows a **ghost hand** closing round it as that shape does. |
+| Sit area | Where a body sits: a box, or a plane when its height is 0 (a seat's top). The arrow is the way the sitter faces. |
+| Use zone | Where a body stands to use it (a door's handle side, a lever's front), facing the arrow. |
+| Move a shape | Click it in the list: the gizmo moves and turns it. Its place, turn and half size are under the list. One undo step per drag. |
+| Add | **Grab point** (a third of the way up), **Sit area** (on top), **Use zone** (in front), placed for the model's size. |
+| Save | **Save interactions** or Ctrl+S writes `interactions.json`. A dev build reads the file again within half a second when it is edited by hand. |
+
+Any shape works on any object: a square torch can be held like a box.
+Scripts read them with `interact.points(inst [, kind])` (where each shape is
+now, its forward and up, half size and hand), `interact.has`,
+`interact.tags`, `interact.inside(inst, "seat", pos)` and
+`interact.near(pos, radius, tag)`. `player.hold(model)` without a `grip`
+takes the model's first grab point (its height on the model and the
+handle's radius). `editor.shape("grip")` picks a shape of the selected
+model from Lua.
+
+The dungeon demo's `interactions.json` gives the torches a power grip and
+the chest a use zone; `KKE_OPTION_INTERACT=1` (scripts/interact_show.lua)
+puts a torch in front of the camera with its grip picked, for a look or a
+picture. Not in yet: the reach and grab animation using the hand shape
+for the finger pose (the IK takes the grip height and radius today), and
+tags per copy (158-10).
+
 ## The UI tab (task 158-12)
 
 The game's on-screen pages (menus, HUD, a script's card) are RmlUi

@@ -72,6 +72,7 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 | `KKE_OPTION_TOUR=1` | takes the torch, lights the corridor's wall torches, the brazier and the hall's, strikes both crate piles; it walks the map's cells round anything solid, moves on after 1.5 s stuck (logs `dungeon: tour stuck`) and logs `dungeon: tour done at N s` at the end |
 | `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
 | `KKE_OPTION_PREFAB=1` | puts a copy of the `wall_torch` prefab (prefabs/wall_torch.prefab.json: glow light, flame, crackle, `fire` origin, `grip` socket) in front of the camera from the editor and picks its glow light; a second copy from `prefab.spawn` moves after two seconds and its grip follows (scripts/prefab_show.lua, docs/EDITOR.md "Prefabs") |
+| `KKE_OPTION_INTERACT=1` | puts a plain torch in front of the camera from the editor and picks its `grip` grab point: the Interactions section shows its tags and shapes from `interactions.json` and the scene a ghost hand round the handle; the log says what `interact.*` reads (scripts/interact_show.lua, docs/EDITOR.md "Interactions") |
 | `KKE_OPTION_WALL_TURN=180` | turns every wall piece round (if the pack's walls face the wrong way) |
 | `KKE_OPTION_SCONCE_TURN=180` | the same for the wall torches |
 | `KKE_OPTION_HELD_TORCH=<piece>` | carry another POLYGON_Dungeon piece as the torch, e.g. `SM_Prop_TorchStick_01` (default: the wall torches' own `SM_Prop_Torch_Ornate_01`) |

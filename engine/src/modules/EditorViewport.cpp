@@ -403,6 +403,7 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
         auto* models = m_app->getModule<ModelModule>();
         if (!models) return false;
         const uint32_t id = item.id;
+        if (gizmoInteractShape(id, out)) return true; // a picked grab point, sit area or use zone (EditorInteractUi.cpp)
         if (gizmoPrefabPart(id, out)) return true; // a prefab copy's picked part (EditorPrefabUi.cpp)
         out.matrix = models->transform(id);
         auto* scripts = m_app->getModule<ScriptModule>();
@@ -702,6 +703,7 @@ void EditorModule::sceneOverlay() {
     builderOverlay(dl, viewProj, rect);
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
+    interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
 
     // The handles.
     bool overHandle = false;

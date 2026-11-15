@@ -75,6 +75,11 @@ function editor.place(instance, edit) end
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
 
+--- The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md "Commands and shortcuts"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.
+---@param command string "scene.frame", "view.assets", "ui.toggle"...
+---@return boolean ok It ran
+function editor.run(command) end
+
 --- Writes the edits to the game's files, as the editor's Save does.
 ---@return boolean ok True when saved
 ---@return string message What happened
@@ -83,6 +88,11 @@ function editor.save() end
 --- The model becomes the selection (the scene tree, the inspector, the gizmo). Pictures and tests use it to show one thing.
 ---@param inst InstanceId The model
 function editor.select(inst) end
+
+--- The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.
+---@param name string The shape's name ("grip", "seat")
+---@return boolean ok The selected model's asset has that shape
+function editor.shape(name) end
 
 --- Undoes the last edit.
 ---@return boolean done False when there was nothing to undo

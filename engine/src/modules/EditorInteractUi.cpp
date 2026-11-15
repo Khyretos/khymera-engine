@@ -1,0 +1,555 @@
+// Interactions in the editor (task 158-6, docs/EDITOR.md "Interactions").
+//
+// Kees: "per asset: tags (interactable, pickup, inventory item, garbage,
+// sittable), a sit area, use zones, grab points with a hand shape and a ghost
+// hand to preview the wrap; any shape works on any object." The inspector's
+// Interactions section edits the picked model's asset entry in the game's
+// interactions.json (kke/Interactions.h): every copy of that asset shares it.
+// A shape picked there is what the gizmo moves; the scene view draws the
+// shapes of the picked model, a grab point as a ghost hand closing round it.
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/EditorView.h"
+#include "kke/Interactions.h"
+#include "kke/Log.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+
+#include <ImGuizmo.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using Kind = EditorModule::Item::Kind;
+
+namespace {
+// A field being dragged changes the entry every frame; one undo step for the whole drag.
+struct PendingEdit {
+    bool active = false;
+    std::string key;
+    interact::Entry before;
+};
+PendingEdit g_pending;
+
+constexpr float kPi = 3.14159265f;
+
+ui::Icon kindIcon(interact::ShapeKind k) {
+    switch (k) {
+    case interact::ShapeKind::Grab: return nf::CodGripper;
+    case interact::ShapeKind::Sit: return nf::CodPrimitiveSquare;
+    default: return nf::CodPerson;
+    }
+}
+
+ui::Colour kindColour(interact::ShapeKind k) {
+    switch (k) {
+    case interact::ShapeKind::Grab: return ui::Colour::Orange;
+    case interact::ShapeKind::Sit: return ui::Colour::Good;
+    default: return ui::Colour::Cyan;
+    }
+}
+
+const char* kindWhy(interact::ShapeKind k) {
+    switch (k) {
+    case interact::ShapeKind::Grab:
+        return "Where a hand holds it, and how (the hand shape). Its centre sits on the handle's axis; the palm comes from the +z side. "
+               "player.hold uses the first one; Lua: interact.points(inst, \"grab\").";
+    case interact::ShapeKind::Sit:
+        return "Where a body sits: a box, or a plane when its height is 0 (a seat, a bench, a crate's top). The sitter faces +z. "
+               "Lua: interact.inside(inst, \"seat\", pos).";
+    default:
+        return "Where to stand to use it: a door's handle side, a lever's front, a chest's lid side. The user faces +z. "
+               "Lua: interact.inside(inst, \"front\", pos).";
+    }
+}
+
+const char* handLabel(interact::Hand h) {
+    switch (h) {
+    case interact::Hand::Pinch: return "Pinch";
+    case interact::Hand::TwoHands: return "Two hands on the sides";
+    case interact::Hand::ByLeg: return "By the leg";
+    case interact::Hand::ByHandle: return "By the handle (hooked)";
+    default: return "Power grip";
+    }
+}
+
+const char* handsLabel(interact::Hands h) {
+    switch (h) {
+    case interact::Hands::Right: return "Right hand";
+    case interact::Hands::Left: return "Left hand";
+    case interact::Hands::Both: return "Both hands";
+    default: return "Either hand";
+    }
+}
+
+// The picked model's bounds in its own space (from its world box: right for models turned about up).
+bool localBounds(ModelModule& models, uint32_t inst, glm::vec3& lo, glm::vec3& hi) {
+    glm::vec3 wlo, whi;
+    if (!models.instanceBounds(inst, wlo, whi)) return false;
+    const glm::mat4 inv = glm::inverse(models.transform(inst));
+    lo = glm::vec3(1e9f);
+    hi = glm::vec3(-1e9f);
+    for (int c = 0; c < 8; ++c) {
+        const glm::vec3 p((c & 1) ? whi.x : wlo.x, (c & 2) ? whi.y : wlo.y, (c & 4) ? whi.z : wlo.z);
+        const glm::vec3 q(inv * glm::vec4(p, 1.0f));
+        lo = glm::min(lo, q);
+        hi = glm::max(hi, q);
+    }
+    return true;
+}
+
+// Lines in 3D, drawn projected; a segment with an end behind the camera is left out.
+struct Pen {
+    ImDrawList* dl;
+    const glm::mat4& viewProj;
+    const glm::vec4& rect;
+    void line(const glm::vec3& a, const glm::vec3& b, uint32_t col, float width) const {
+        glm::vec2 pa, pb;
+        if (editor::projectPoint(viewProj, rect, a, pa) && editor::projectPoint(viewProj, rect, b, pb))
+            dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), col, width);
+    }
+    void strip(const std::vector<glm::vec3>& pts, uint32_t col, float width) const {
+        for (size_t i = 1; i < pts.size(); ++i) line(pts[i - 1], pts[i], col, width);
+    }
+};
+
+// A box (or a plane when half.y is 0) in a shape's frame.
+void drawBox(const Pen& pen, const glm::mat4& frame, const glm::vec3& half, uint32_t col, float width) {
+    auto at = [&](float x, float y, float z) { return glm::vec3(frame * glm::vec4(x * half.x, y * half.y, z * half.z, 1.0f)); };
+    const float ys[2] = { -1.0f, 1.0f };
+    const int layers = half.y > 0.0f ? 2 : 1;
+    for (int l = 0; l < layers; ++l) {
+        const float y = layers == 1 ? 0.0f : ys[l];
+        pen.line(at(-1, y, -1), at(1, y, -1), col, width);
+        pen.line(at(1, y, -1), at(1, y, 1), col, width);
+        pen.line(at(1, y, 1), at(-1, y, 1), col, width);
+        pen.line(at(-1, y, 1), at(-1, y, -1), col, width);
+    }
+    if (layers == 2)
+        for (int c = 0; c < 4; ++c) pen.line(at((c & 1) ? 1 : -1, -1, (c & 2) ? 1 : -1), at((c & 1) ? 1 : -1, 1, (c & 2) ? 1 : -1), col, width);
+    // Which way it faces (+z): an arrow from the middle of the front edge.
+    const glm::vec3 front = at(0, 0, 1);
+    const glm::vec3 fwd = glm::vec3(frame[2]);
+    const float len = std::max(0.15f, half.z * 0.6f);
+    const glm::vec3 tip = front + (glm::dot(fwd, fwd) > 1e-12f ? glm::normalize(fwd) : glm::vec3(0, 0, 1)) * len;
+    pen.line(front, tip, col, width);
+}
+
+// The ghost hand: a palm and fingers closing round the grab point's axis
+// (y) from the +z side, as far as the hand shape curls them. Sizes are an
+// adult's hand: palm 9 cm long and 8 cm wide, fingers 8.5 cm.
+void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, uint32_t col, float width) {
+    const interact::HandLook look = interact::handLook(s.hand);
+    auto P = [&](const glm::vec3& v) { return glm::vec3(frame * glm::vec4(v, 1.0f)); };
+    const float skin = 0.012f; // the middle of a finger lies this far off the surface
+    if (look.mirrored) {
+        // Two hands flat on the sides (x = +-half.x), fingers up, palms facing in.
+        for (float side : { -1.0f, 1.0f }) {
+            const float x = side * (std::max(s.halfSize.x, 0.02f) + skin * 0.5f);
+            std::vector<glm::vec3> palm = { { x, -0.09f, -0.04f }, { x, -0.09f, 0.04f }, { x, 0.0f, 0.045f }, { x, 0.0f, -0.045f }, { x, -0.09f, -0.04f } };
+            for (glm::vec3& p : palm) p = P(p);
+            pen.strip(palm, col, width);
+            for (int f = 0; f < 4; ++f) {
+                const float z = -0.033f + 0.022f * float(f);
+                const float lean = side * -0.012f * look.curl; // the finger tips press a little in
+                pen.line(P({ x, 0.0f, z }), P({ x + lean, 0.08f - 0.006f * float(std::abs(f - 1)), z }), col, width);
+            }
+            pen.line(P({ x, -0.06f, 0.045f }), P({ x + side * -0.01f, -0.02f, 0.085f }), col, width); // the thumb, out to the front
+        }
+        return;
+    }
+    const float mirror = s.hands == interact::Hands::Left ? -1.0f : 1.0f; // a left hand wraps the other way
+    const float R = std::max(s.halfSize.x, 0.006f) + skin;
+    auto around = [&](float theta, float y, float r) { return P({ mirror * r * std::sin(theta), y, r * std::cos(theta) }); };
+    if (look.fingers <= 1) {
+        // Pinch: thumb and index meet on the +z side.
+        const glm::vec3 tip = P({ 0.0f, 0.0f, R });
+        pen.line(P({ mirror * -0.07f, 0.03f, R + 0.05f }), P({ mirror * -0.025f, 0.012f, R + 0.02f }), col, width);
+        pen.line(P({ mirror * -0.025f, 0.012f, R + 0.02f }), tip, col, width);
+        pen.line(P({ mirror * -0.07f, -0.03f, R + 0.05f }), P({ mirror * -0.025f, -0.012f, R + 0.015f }), col, width);
+        pen.line(P({ mirror * -0.025f, -0.012f, R + 0.015f }), tip, col, width);
+        pen.line(P({ mirror * -0.07f, 0.03f, R + 0.05f }), P({ mirror * -0.16f, 0.0f, R + 0.07f }), col, width); // to the wrist
+        pen.line(P({ mirror * -0.07f, -0.03f, R + 0.05f }), P({ mirror * -0.16f, 0.0f, R + 0.07f }), col, width);
+        return;
+    }
+    // The palm lies on the +z side, from the wrist (at -x) to the knuckles (at the axis' +z point).
+    const float span = 0.04f;
+    std::vector<glm::vec3> palm = { P({ mirror * -0.09f, -span, R }), P({ 0.0f, -span, R }), P({ 0.0f, span, R }), P({ mirror * -0.09f, span, R }),
+                                    P({ mirror * -0.09f, -span, R }) };
+    pen.strip(palm, col, width);
+    // Four fingers from the knuckles, wrapping round the axis as far as the curl (and their length) allows.
+    const float fingerLen = 0.085f;
+    const float wrap = std::min(look.curl * 1.5f * kPi, fingerLen / R);
+    for (int f = 0; f < look.fingers; ++f) {
+        const float y = span * (0.75f - 0.5f * float(f));
+        std::vector<glm::vec3> pts;
+        for (int k = 0; k <= 8; ++k) pts.push_back(around(wrap * float(k) / 8.0f, y, R));
+        pen.strip(pts, col, width);
+    }
+    // The thumb: from the palm's top edge near the wrist, round the other way when it wraps.
+    if (look.thumbWraps) {
+        const float thumbWrap = std::min(0.6f * kPi, 0.06f / R);
+        std::vector<glm::vec3> pts = { P({ mirror * -0.06f, span + 0.005f, R }) };
+        for (int k = 0; k <= 6; ++k) pts.push_back(around(-thumbWrap * float(k) / 6.0f + 0.0f, span + 0.012f, R));
+        pen.strip(pts, col, width);
+    } else {
+        pen.line(P({ mirror * -0.06f, span, R }), P({ mirror * -0.02f, span + 0.035f, R + 0.02f }), col, width); // free, beside the hand
+    }
+}
+} // namespace
+
+// ---------------------------------------------------------------- the gizmo on a shape
+
+bool EditorModule::pickInteractShape(const std::string& shape) {
+    m_interShape = shape;
+    m_interShapeOf = m_hasSelection ? m_selected.id : 0;
+    if (!shape.empty()) m_prefabPart.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const interact::Entry* e = scripts && m_hasSelection && m_selected.kind == Kind::Model ? scripts->interactionsOf(m_selected.id) : nullptr;
+    return e && e->find(shape) >= 0;
+}
+
+bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
+    if (m_interShape.empty() || m_interShapeOf != instance) return false;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!scripts || !models) return false;
+    std::string key;
+    const interact::Entry* e = scripts->interactionsOf(instance, &key);
+    const int index = e ? e->find(m_interShape) : -1;
+    if (index < 0) return false;
+    out.matrix = interact::shapeWorld(models->transform(instance), e->shapes[size_t(index)]);
+    out.allowed = ImGuizmo::TRANSLATE | ImGuizmo::ROTATE;
+    out.fallback = ImGuizmo::TRANSLATE;
+    out.label = key + ": move " + m_interShape;
+    const std::string shape = m_interShape;
+    out.set = [this, instance, key, shape](const glm::mat4& world) {
+        auto* s = m_app->getModule<ScriptModule>();
+        auto* m = m_app->getModule<ModelModule>();
+        const interact::Entry* cur = s ? s->interactions().get(key) : nullptr;
+        const int i = cur ? cur->find(shape) : -1;
+        if (!m || i < 0) return;
+        interact::Entry next = *cur;
+        glm::mat4 local = glm::inverse(m->transform(instance)) * world;
+        interact::Shape& sh = next.shapes[size_t(i)];
+        sh.position = glm::vec3(local[3]);
+        for (int c = 0; c < 3; ++c) {
+            const float len = glm::length(glm::vec3(local[c]));
+            if (len > 1e-6f) local[c] = glm::vec4(glm::vec3(local[c]) / len, 0.0f);
+        }
+        // Shape::local turns by yaw, then pitch, then roll (as a prefab part): read the three back.
+        const glm::vec3 fwd(local[2]);
+        sh.rotationDegrees = glm::degrees(glm::vec3(std::asin(std::clamp(-fwd.y, -1.0f, 1.0f)), std::atan2(fwd.x, fwd.z), std::atan2(local[0].y, local[1].y)));
+        s->interactions().put(key, next);
+        m_interactDirty = true;
+    };
+    return true;
+}
+
+// ---------------------------------------------------------------- the shapes in the scene view
+
+void EditorModule::interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    if (!m_hasSelection || m_selected.kind != Kind::Model) return;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    const interact::Entry* e = scripts && models ? scripts->interactionsOf(m_selected.id) : nullptr;
+    if (!e || e->shapes.empty()) return;
+    const glm::mat4 at = models->transform(m_selected.id);
+    const Pen pen{ dl, viewProj, rect };
+    const float fs = ImGui::GetFontSize();
+    for (const interact::Shape& s : e->shapes) {
+        const glm::mat4 frame = interact::shapeWorld(at, s);
+        const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
+        const uint32_t col = ui::colour(kindColour(s.kind), picked ? 1.0f : 0.7f);
+        const float w = picked ? 2.5f : 1.5f;
+        if (s.kind == interact::ShapeKind::Grab) {
+            drawHand(pen, frame, s, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 0.95f : 0.65f), w);
+            // The handle the hand holds: its axis, as long as the shape.
+            pen.line(glm::vec3(frame * glm::vec4(0, -s.halfSize.y, 0, 1)), glm::vec3(frame * glm::vec4(0, s.halfSize.y, 0, 1)), col, w);
+        } else {
+            drawBox(pen, frame, s.halfSize, col, w);
+        }
+        glm::vec2 c;
+        if (editor::projectPoint(viewProj, rect, glm::vec3(frame[3]), c)) {
+            dl->AddCircleFilled(ImVec2(c.x, c.y), fs * 0.22f, col);
+            dl->AddText(ImVec2(c.x + fs * 0.4f, c.y + fs * 0.1f), col, s.name.c_str());
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the inspector's Interactions section
+
+void EditorModule::interactInspector(const Item& item) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!scripts || !models || item.kind != Kind::Model) return;
+    if (m_interShapeOf != item.id) {
+        m_interShape.clear();
+        m_interShapeOf = item.id;
+    }
+    const float fs = ImGui::GetFontSize();
+    std::string key;
+    const interact::Entry* found = scripts->interactionsOf(item.id, &key);
+    interact::Table& table = scripts->interactions();
+    ImGui::Spacing();
+    ui::heading(nf::CodInspect, m_interactDirty ? "Interactions  (not saved)" : "Interactions");
+    ui::explain("Interactions", "What this thing is to the game (its tags) and where a body meets it: grab points with a hand shape, a sit area, "
+                                "use zones. Kept per asset in the game's interactions.json, so every copy of it shares them. Any shape works on any "
+                                "object: a square torch can be held like a box.");
+    if (key.empty()) {
+        ImGui::TextDisabled("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
+        return;
+    }
+    ImGui::TextDisabled("For every copy of");
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", key.c_str());
+    if (!table.problem().empty())
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "interactions.json: %s", table.problem().c_str());
+    const interact::Entry empty;
+    const interact::Entry& cur = found ? *found : empty;
+    // A prefab copy without its own entry shows its model's (found under the model's key): edits go there too.
+
+    // One change: kept with one undo step.
+    auto change = [this, scripts, key](const interact::Entry& before, const interact::Entry& after) {
+        scripts->interactions().put(key, after);
+        m_interactDirty = true;
+        m_undo.push({ key + ": interactions",
+                      [this, before, key] {
+                          if (auto* s = m_app->getModule<ScriptModule>()) {
+                              s->interactions().put(key, before);
+                              m_interactDirty = true;
+                          }
+                      },
+                      [this, after, key] {
+                          if (auto* s = m_app->getModule<ScriptModule>()) {
+                              s->interactions().put(key, after);
+                              m_interactDirty = true;
+                          }
+                      } });
+    };
+
+    // Tags: the usual ones to click on and off, then any others it has, then a box for a new word.
+    ImGui::Spacing();
+    ImGui::TextDisabled("Tags");
+    ui::explain("Tags", "Words the game's rules read: pickup (it can be taken), inventory (it goes in the bag), garbage (it goes in a bin), sittable, "
+                        "openable... Lua: interact.has(inst, \"pickup\"), interact.near(pos, 2, \"sittable\").");
+    std::vector<std::string> shown = interact::suggestedTags();
+    for (const std::string& t : cur.tags)
+        if (std::find(shown.begin(), shown.end(), t) == shown.end()) shown.push_back(t);
+    float x = 0.0f;
+    const float avail = ImGui::GetContentRegionAvail().x;
+    for (const std::string& t : shown) {
+        const bool on = cur.hasTag(t);
+        const float wdt = ImGui::CalcTextSize(t.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        if (x > 0.0f && x + wdt < avail) ImGui::SameLine();
+        else x = 0.0f;
+        x += wdt + ImGui::GetStyle().ItemSpacing.x;
+        // On: lit in the accent; off: the dim field colour, so the set ones read at a glance.
+        ImGui::PushStyleColor(ImGuiCol_Button, on ? ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Neon, 0.85f)) : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+        ImGui::PushStyleColor(ImGuiCol_Text, on ? ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Night)) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        const bool clicked = ImGui::Button(t.c_str());
+        ImGui::PopStyleColor(2);
+        if (clicked) {
+            interact::Entry next = cur;
+            if (on) next.tags.erase(std::remove(next.tags.begin(), next.tags.end(), t), next.tags.end());
+            else next.tags.push_back(t);
+            change(cur, next);
+        }
+        ui::tip(on ? "On: click to take this tag off (every copy)." : "Off: click to give it this tag (every copy).");
+    }
+    static char newTag[64] = "";
+    ImGui::SetNextItemWidth(fs * 10.0f);
+    if (ImGui::InputTextWithHint("##newtag", "another tag, Enter", newTag, sizeof newTag, ImGuiInputTextFlags_EnterReturnsTrue) && *newTag) {
+        if (!cur.hasTag(newTag)) {
+            interact::Entry next = cur;
+            next.tags.push_back(newTag);
+            change(cur, next);
+        }
+        newTag[0] = 0;
+    }
+    ui::explain("New tag", "Any word your game's rules read (\"fuel\", \"key\", \"food\"). Enter adds it.");
+
+    // The shapes: a row each (pick it: the gizmo moves it), the picked one's settings under the list.
+    ImGui::Spacing();
+    ImGui::TextDisabled("Shapes");
+    ui::explain("Shapes", "Click a shape to move and turn it with the gizmo (click it again for the whole model). Grab points show a ghost hand "
+                          "in the scene view, sit areas and use zones a box with an arrow for the way the body faces.");
+    if (cur.shapes.empty()) ImGui::TextDisabled("None yet: add one below.");
+    int remove = -1;
+    for (size_t i = 0; i < cur.shapes.size(); ++i) {
+        const interact::Shape& s = cur.shapes[i];
+        ImGui::PushID(int(1000 + i));
+        ui::icon(kindIcon(s.kind), ui::colour(kindColour(s.kind)));
+        ImGui::SameLine();
+        const bool picked = m_interShape == s.name;
+        char label[160];
+        std::snprintf(label, sizeof label, "%s  (%s%s%s)", s.name.c_str(), interact::kindName(s.kind), s.kind == interact::ShapeKind::Grab ? ": " : "",
+                      s.kind == interact::ShapeKind::Grab ? handLabel(s.hand) : "");
+        if (ImGui::Selectable(label, picked, 0, ImVec2(ImGui::GetContentRegionAvail().x - fs * 1.8f, 0.0f))) {
+            m_interShape = picked ? std::string() : s.name;
+            if (!m_interShape.empty()) m_prefabPart.clear(); // one thing on the gizmo
+        }
+        ui::explain(s.name.c_str(), kindWhy(s.kind));
+        ImGui::SameLine();
+        if (ui::iconButton(nf::CodTrash, "del", "Take this shape away (every copy).")) remove = int(i);
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        interact::Entry next = cur;
+        if (m_interShape == next.shapes[size_t(remove)].name) m_interShape.clear();
+        next.shapes.erase(next.shapes.begin() + remove);
+        change(cur, next);
+        return; // the entry moved: draw the rest next frame
+    }
+
+    if (const int index = cur.find(m_interShape); index >= 0) {
+        const interact::Shape& s = cur.shapes[size_t(index)];
+        ImGui::Spacing();
+        ImGui::SeparatorText(s.name.c_str());
+        interact::Shape edit = s;
+        bool changed = false;
+        ImGui::SetNextItemWidth(-1.0f);
+        changed |= ImGui::DragFloat3("##ipos", &edit.position.x, 0.005f, -100.0f, 100.0f, "%.3f m");
+        ui::explain("Place", "Its middle, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
+        ImGui::SetNextItemWidth(-1.0f);
+        changed |= ImGui::DragFloat3("##irot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
+        ui::explain("Turn", s.kind == interact::ShapeKind::Grab ? "Pitch, yaw and roll: the handle runs along the shape's y, the palm comes from its +z."
+                                                                 : "Pitch, yaw and roll: the body faces the shape's +z (the arrow).");
+        ImGui::SetNextItemWidth(-1.0f);
+        changed |= ImGui::DragFloat3("##ihalf", &edit.halfSize.x, 0.002f, 0.0f, 20.0f, "%.3f m");
+        ui::explain("Half size", s.kind == interact::ShapeKind::Grab ? "x: the handle's radius (where the palm sits), y: half the handle's length, z: unused."
+                                 : s.kind == interact::ShapeKind::Sit ? "Half the seat's width, height and depth. Height 0: a plane (the seat's top)."
+                                                                      : "Half the zone's width, height and depth: where a body stands to use it.");
+        if (s.kind == interact::ShapeKind::Grab) {
+            ImGui::SetNextItemWidth(-fs * 5.0f);
+            if (ImGui::BeginCombo("Hand", handLabel(s.hand))) {
+                for (int h = 0; h < int(interact::Hand::Count); ++h) {
+                    if (ImGui::Selectable(handLabel(interact::Hand(h)), int(s.hand) == h)) {
+                        edit.hand = interact::Hand(h);
+                        changed = true;
+                    }
+                    ui::tip(interact::handLook(interact::Hand(h)).about);
+                }
+                ImGui::EndCombo();
+            }
+            ui::explain("Hand", interact::handLook(s.hand).about);
+        }
+        ImGui::SetNextItemWidth(-fs * 5.0f);
+        if (ImGui::BeginCombo("Who", handsLabel(s.hands))) {
+            for (int h = 0; h < int(interact::Hands::Count); ++h)
+                if (ImGui::Selectable(handsLabel(interact::Hands(h)), int(s.hands) == h)) {
+                    edit.hands = interact::Hands(h);
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
+        ui::explain("Who", s.kind == interact::ShapeKind::Grab ? "Which hand holds it here: either, right, left, or both at once (a two-handed sword)."
+                                                                : "A note for the game's rules (which side a body uses). Either: no rule.");
+        char buf[128];
+        std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
+        ImGui::SetNextItemWidth(-fs * 5.0f);
+        if (ImGui::InputText("Name", buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue) && *buf && cur.find(buf) < 0) {
+            edit.name = buf;
+            m_interShape = edit.name;
+            changed = true;
+        }
+        ui::explain("Name", "What scripts call it (interact.inside(inst, name, pos)). Unique for this asset. Enter applies.");
+        if (changed) {
+            interact::Entry next = cur;
+            next.shapes[size_t(index)] = edit;
+            if (ImGui::IsAnyItemActive()) { // still dragging: live, one undo step when it ends
+                if (!g_pending.active) g_pending = { true, key, cur };
+                table.put(key, next);
+                m_interactDirty = true;
+            } else {
+                change(g_pending.active && g_pending.key == key ? g_pending.before : cur, next);
+                g_pending.active = false;
+            }
+        }
+    }
+    if (g_pending.active && !ImGui::IsAnyItemActive()) {
+        if (const interact::Entry* now = table.get(g_pending.key)) change(g_pending.before, *now);
+        g_pending.active = false;
+        return;
+    }
+
+    // Add a shape where it usually belongs on a thing this size.
+    ImGui::Spacing();
+    ImGui::TextDisabled("Add");
+    ui::explain("Add", "A new shape, placed where it usually goes on a thing this size (a grab point a third of the way up, a seat on top, "
+                       "a use zone in front), picked so the gizmo can put it right.");
+    static constexpr interact::ShapeKind kAdd[] = { interact::ShapeKind::Grab, interact::ShapeKind::Sit, interact::ShapeKind::Use };
+    static constexpr const char* kAddLabel[] = { "Grab point", "Sit area", "Use zone" };
+    for (size_t i = 0; i < std::size(kAdd); ++i) {
+        if (i) ImGui::SameLine();
+        if (!ui::button(kindIcon(kAdd[i]), kAddLabel[i], kindWhy(kAdd[i]))) continue;
+        interact::Entry next = cur;
+        interact::Shape s;
+        s.kind = kAdd[i];
+        s.name = next.uniqueName(kAdd[i] == interact::ShapeKind::Grab ? "grip" : kAdd[i] == interact::ShapeKind::Sit ? "seat" : "front");
+        glm::vec3 lo(-0.25f, 0.0f, -0.25f), hi(0.25f, 0.5f, 0.25f);
+        localBounds(*models, item.id, lo, hi);
+        const glm::vec3 mid = (lo + hi) * 0.5f, half = (hi - lo) * 0.5f;
+        switch (s.kind) {
+        case interact::ShapeKind::Grab:
+            s.position = { mid.x, lo.y + (hi.y - lo.y) * 0.3f, mid.z };
+            s.halfSize = { std::clamp(std::min(half.x, half.z), 0.008f, 0.05f), std::clamp(half.y * 0.25f, 0.03f, 0.08f), 0.0f };
+            break;
+        case interact::ShapeKind::Sit:
+            s.position = { mid.x, hi.y, mid.z };
+            s.halfSize = { std::max(half.x * 0.8f, 0.1f), 0.0f, std::max(half.z * 0.8f, 0.1f) };
+            break;
+        default:
+            s.position = { mid.x, lo.y + 0.9f, hi.z + 0.45f };
+            s.halfSize = { std::max(half.x, 0.35f), 0.9f, 0.3f };
+            s.rotationDegrees = { 0.0f, 180.0f, 0.0f }; // facing the thing
+            break;
+        }
+        next.shapes.push_back(s);
+        m_interShape = s.name;
+        m_prefabPart.clear();
+        change(cur, next);
+        break;
+    }
+    ImGui::Spacing();
+    ImGui::BeginDisabled(!m_interactDirty);
+    if (ui::button(nf::CodSave, "Save interactions", "Write interactions.json now (Ctrl+S saves it too, with the rest).")) {
+        std::string msg;
+        saveInteractions(&msg);
+        m_status = msg;
+        m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+    }
+    ImGui::EndDisabled();
+}
+
+bool EditorModule::saveInteractions(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    std::string error, msg;
+    bool ok = false;
+    if (!scripts) {
+        msg = "Interactions not saved: this game runs no scripts";
+    } else if (scripts->interactions().save(&error)) {
+        ok = true;
+        m_interactDirty = false;
+        msg = "Saved interactions (" + std::to_string(scripts->interactions().all().size()) + " asset(s)) to " + scripts->interactions().file().string();
+    } else {
+        msg = "Interactions not saved: " + error;
+    }
+    log::get(name())->info("{}", msg);
+    if (message) *message = msg;
+    return ok;
+}
+
+} // namespace kke

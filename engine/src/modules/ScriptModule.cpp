@@ -1158,6 +1158,7 @@ void ScriptModule::bindAll() {
 #endif
     bindModels();
     bindPrefabs();
+    bindInteractions();
     bindAnim();
     bindBreakables();
     bindUi();
@@ -1215,6 +1216,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         if (!added.empty()) log::get(name())->info("{} model(s) placed in the editor", added.size());
     }
     updatePrefabs(ctx.dt); // prefab copies' parts follow them (ScriptPrefabs.cpp)
+    updateInteractions(ctx.dt); // interactions.json changed on disk: read again (dev builds)
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.
     bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;

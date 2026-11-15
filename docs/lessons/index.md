@@ -272,7 +272,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (16)
+### editor (17)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -285,6 +285,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
 | [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |
 | [Editor handles over a running game without the game noticing](editor/handles-over-a-running-game.md) | technique | earlier | Pick, drag handles and fly a free camera while gameplay never sees the editor's input. |
+| [Interactions - tags, grab points with a hand shape, sit areas and use zones per asset](editor/interactions-per-asset.md) | technique | 158 | Scripts guessed where a hand holds a thing (player.hold's grip fraction), where to sit and where to stand to use it, and had no way to ask what a thing is (a pickup, garbage, sittable). |
 | [Building a level - drag in, land on surfaces, see it from above](editor/level-builder-places-and-keeps.md) | technique | 158 | The editor could move what a game placed but not add anything; there was no list of models to pick from and no way to see a level from above or the sides. |
 | [Name colours by their job; a theme is a table](editor/name-colours-by-their-job.md) | technique | themes | Four editor themes needed no change in any of the 12 panel files. |
 | [A node graph editor in Dear ImGui without a node library](editor/node-graph-without-a-library.md) | technique | earlier | Graphs on a canvas with pan, zoom, undo and the checker's findings. |
