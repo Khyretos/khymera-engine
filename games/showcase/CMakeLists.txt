@@ -11,7 +11,9 @@ engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/items.json da
 # KKE_SCRIPTS_DIR=<repo>/games/showcase/scripts to edit the originals live.
 if(ENGINE_ENABLE_LUA)
     engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/toys.lua scripts/toys.lua)
-    # "Your first game in Lua" (games/first_lua_game): break-the-targets, T to play.
+    # The firing range's middle lane on Jolt (builds without FEMFX): glass, a plank, stone walls.
+    engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/range_breakables.lua scripts/range_breakables.lua)
+    # "Your first game in Lua" (games/first_lua_game): break-the-targets, started at its stand at the range.
     foreach(f targets.lua targets_hud.rml)
         engine_copy_runtime_file(kke_demo ${CMAKE_SOURCE_DIR}/games/first_lua_game/scripts/${f} scripts/${f})
     endforeach()

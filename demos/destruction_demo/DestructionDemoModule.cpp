@@ -137,6 +137,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_rigid = app.getModule<kke::RigidBodyModule>();
     m_input = app.getModule<kke::InputModule>();
     m_player = app.getModule<starter::PlayerModule>();
+    for (kke::Magazine& mag : m_mags) mag.fill(mag.capacity); // the guns start loaded
     kke::RigidWorld& world = m_rigid->world();
     m_breakables = std::make_unique<kke::ScriptBreakables>(world);
     m_wear = std::make_unique<Wear>(*m_breakables);
@@ -187,7 +188,7 @@ void DestructionDemoModule::defineInput() {
     if (!m_controls) return;
     kke::DemoControlsModule& c = *m_controls;
     c.relabel("fire", "Use the tool (throw, shoot, hammer, place)");
-    c.relabel(kke::demo_controls::kUse, "Set the charges off");
+    c.relabel(kke::demo_controls::kUse, "Set the charges off / reload");
     c.relabel("interact", "Get in / out of the crane");
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
@@ -201,6 +202,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "throw the impact grenade (it goes off where it hits)", tool(kImpact));
     c.prompt("fire", "stick a charge on (close) or throw it: it sticks where it lands", [this] { return m_tool == kC4 && m_c4.size() + m_flyingC4.size() < 4 && m_scene != kCar && !m_inCrane; });
     c.prompt(kke::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
+    c.prompt(kke::demo_controls::kUse, "reload", [this] { return gunTool() && m_c4.empty() && m_scene != kImplode && m_scene != kCar && !m_inCrane; });
     c.prompt("aim", "aim", [this] { return (gunTool() || m_tool == kBall) && m_scene != kCar && !m_inCrane; });
     c.prompt("aim", "aim: see where it lands", [this] { return (grenadeTool() || m_tool == kC4) && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
@@ -216,6 +218,13 @@ void DestructionDemoModule::defineInput() {
         return std::to_string(m_c4.size()) + " of 4 charges on. Press the detonator button to set them all off.";
     }, tool(kC4));
     c.note("The breaker stands in front of you: walk onto what you want to break.", tool(kJackhammer));
+    // The rounds in the gun, and when it's reloading (Kees 2026-11-15: "I don't know how to reload or shoot").
+    c.note([this] {
+        const kke::Magazine* mag = gunMag();
+        if (!mag) return std::string();
+        if (mag->reloading()) return std::string("Reloading...");
+        return "Rounds " + std::to_string(mag->loaded) + " / " + std::to_string(mag->capacity) + (mag->empty() ? "  (empty: reloading)" : "");
+    }, [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
     c.note("Slow motion (settings panel) shows the bullets themselves.", [this] { return gunTool() && m_scene == kRange; });
 }
 
@@ -1302,7 +1311,12 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             if (m_player) m_player->setControlsTaken(false);
         }
         if (m_scene == kImplode && pressed(kke::demo_controls::kUse)) detonate();
-        if (pressed(kke::demo_controls::kUse)) armCharges(); // a beep from the detonator, then they go
+        // The second action: the detonator when charges are on (or the
+        // implosion), else, with a gun in hand, a reload.
+        if (pressed(kke::demo_controls::kUse)) {
+            if (gunTool() && m_c4.empty() && m_scene != kImplode) reloadGun();
+            else armCharges(); // a beep from the detonator, then they go
+        }
         if (pressed(kke::demo_controls::kReset)) loadScene(m_scene);
         m_cooldown -= dt;
         if (m_inCrane) {

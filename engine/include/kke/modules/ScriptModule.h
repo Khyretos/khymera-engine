@@ -12,6 +12,7 @@
 #include "kke/CameraDirector.h"
 #include "kke/ScriptFx.h"
 #include "kke/ScriptLights.h"
+#include "kke/WorldButtons.h"
 #include "kke/ScriptMusic.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
@@ -242,6 +243,18 @@ public:
     // test or comparison run can steer a game's scripts (docs/TEST_HARNESS.md).
     static void bindOptions(ScriptVM& vm);
 
+    // button.*: buttons in the world (kke/WorldButtons.h). Where the
+    // player's feet are, for "in reach" (the game sets it; without one, the
+    // camera's target: the character a third-person camera follows).
+    void setPlayerFeet(std::function<glm::vec3()> feet) { m_playerFeet = std::move(feet); }
+    // The button in reach now (0: none). A game that also reads interact
+    // for its own use (a push) leaves the press to the button then.
+    int buttonInReach() const { return m_buttonFocus; }
+    const WorldButtons& worldButtons() const { return m_worldButtons; }
+    // breakable.*'s rigid breakables (Jolt), null until a script made one
+    // or without Jolt: a game's guns break them (kke/BulletDamage.h).
+    ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
+
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);
     // A drag-and-drop finished on `target` (ui.onDrop, ENG-F43).
@@ -389,6 +402,12 @@ private:
     bool m_cameraShown = false, m_cameraDone = false;
     const Camera& shownCamera() const;
     ScriptLights m_lights; // light.*: lamps scripts placed (kke/ScriptLights.h)
+    WorldButtons m_worldButtons;              // button.*
+    std::function<glm::vec3()> m_playerFeet;  // setPlayerFeet
+    int m_buttonFocus = 0;                    // the button in reach this frame
+    Rml::ElementDocument* m_buttonDoc = nullptr; // its prompt
+    std::string m_buttonShown;                // the prompt's text shown now
+    void updateButtons();
     struct Portal { int id; std::string source; };
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;

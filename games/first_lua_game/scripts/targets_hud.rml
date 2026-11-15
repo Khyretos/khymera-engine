@@ -19,6 +19,8 @@
         button { display: inline-block; margin-top: 14dp; padding: 8dp 22dp; background-color: #2f6fdb; border-radius: 6dp;
                  font-size: 18dp; color: #ffffff; }
         button:hover { background-color: #4a88f0; }
+        #close { background-color: #3a4152; margin-right: 10dp; }
+        #close:hover { background-color: #4c5569; }
     </style>
 </head>
 <body>
@@ -27,14 +29,17 @@
         <span>Time <span id="time" class="big">-</span></span>
         <span>Targets <span id="left" class="big">-</span></span>
         <!-- <prompt> shows the button on whatever the player holds: a key, a pad button, a tap -->
-        <span id="hint"><prompt action="targets.start" label="start"/> <prompt action="fire" label="shoot the blocks"/></span>
+        <!-- Filled by targets.lua: what to press now, e.g. <prompt action="interact"/> at the stand -->
+        <span id="hint"></span>
     </div>
     <div id="results">
         <h1 id="result-title">Time!</h1>
         <p id="result-score"></p>
         <p id="result-shots"></p>
         <p id="result-best"></p>
-        <button id="again"><prompt action="targets.start" label="Play again"/></button>
+        <!-- Always a way out: Close (or wait, it closes by itself), or play again -->
+        <button id="close">Close</button>
+        <button id="again">Play again</button>
     </div>
 </body>
 </rml>

@@ -370,9 +370,15 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
-    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {} });
+    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, look.name });
     offer(m_items.back());
     return id;
+}
+
+std::string ScriptBreakables::materialOf(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return i.material;
+    return {};
 }
 
 uint32_t ScriptBreakables::makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options,
@@ -548,12 +554,14 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     glm::vec3 color(0.55f);
     bool glass = false;
     std::string source = "crumbs";
+    std::string material;
     for (const Item& i : m_items)
         if (i.id == id) {
             uint32_t from = chunk;
             while (from >= i.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
             color = from < i.chunkColors.size() ? i.chunkColors[from] : i.color;
             glass = i.glass;
+            material = i.material;
             source = i.source; // released with what they came from
         }
     std::vector<glm::vec3> centres;
@@ -577,6 +585,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     item.source = source;
     item.color = color;
     item.glass = glass;
+    item.material = material; // crumbs are what they came off
     item.chunkColors.assign(count, color);
     item.crumbs = true;
     item.broken = true;

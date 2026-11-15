@@ -139,6 +139,15 @@ void ShowcaseModule::buildWeatherRows() {
     m_shell->pauseRows().toggle("Mist light shafts", &m_mistShafts, [this] { m_app->setGroundMistFogGrid(m_mistShafts); });
 }
 
+bool ShowcaseModule::buttonInReach() const {
+#if KKE_ENABLE_LUA
+    const auto* scripts = m_app->getModule<kke::ScriptModule>();
+    return scripts && scripts->buttonInReach() != 0;
+#else
+    return false;
+#endif
+}
+
 // The chosen weather, once the scripts' weather is there to carry it (ScriptModule comes after this one).
 void ShowcaseModule::applyWeather() {
 #if KKE_ENABLE_LUA
@@ -149,6 +158,8 @@ void ShowcaseModule::applyWeather() {
         // recipes (docs/cookbook/recipes/mist.lua pushes the mist where the player is).
         m_luaPlayer = true;
         kke::ScriptVM& vm = scripts->vm();
+        // Buttons in the world (button.*) are in reach of the character's feet.
+        scripts->setPlayerFeet([this] { return m_rigid->world().characterPosition(m_player); });
         vm.registerFunction("player", "position", [this](lua_State* L) {
             kke::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
             return 1;

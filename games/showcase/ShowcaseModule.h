@@ -14,6 +14,8 @@
 #include "kke/ResourceGovernor.h"
 #include "kke/Buoyancy.h"
 #include "kke/Locomotion.h"
+#include "kke/BulletDamage.h"
+#include "kke/Magazine.h"
 #include "Flight.h" // demos/flying_demo: the plane's flight model
 #include "Geometry.h"
 #include "LavaStation.h"
@@ -373,6 +375,7 @@ private:
     void clearWorldItems();
     void dropItem(const std::string& id, int count, const glm::vec3& at);
     int itemInReach() const;        // index into m_worldItems, -1 = none
+    bool buttonInReach() const;     // a script's button in the world (button.add) is in reach: interact is its
     void takeItem(int index);
     void syncEquipment();           // m_inv's equipped things -> m_equipment
     void drawEquipped(kke::Pose& pose, const glm::mat4& toWorld);
@@ -422,9 +425,13 @@ private:
     // Guns, grenades and explosions (Guns.cpp). A rifle or pistol in the
     // right hand fires (RT, click) where the crosshair is; aim (LT, right
     // click) brings it up to the eye and the camera over the shoulder.
-    // Rounds come from the bag (it reloads by itself). A grenade in the
-    // right hand is thrown instead. Bullets knock Jolt bodies and break
-    // FEMFX ones; red barrels and grenades blow up (kke::physicsBlast).
+    // Rounds come from the bag: it reloads by itself when empty, and the
+    // pickup button (F, X on a controller) reloads it with nothing to pick
+    // up in reach (kke::Magazine, the same as every demo's guns). A grenade
+    // in the right hand is thrown instead. Bullets knock Jolt bodies, wear
+    // and break the scripts' breakables the way the destruction demo's do
+    // (kke/BulletDamage.h) and FEMFX ones; red barrels and grenades blow up
+    // (kke::physicsBlast).
     struct GunDef {
         const char* id;
         const char* ammo;  // item id of its rounds
@@ -434,6 +441,8 @@ private:
         float reload;      // s
         float push;        // N s on what it hits
         glm::vec3 muzzle;  // item space
+        float bulletMass;  // kg (kke::Projectiles' rounds)
+        float bulletSpeed; // m/s
     };
     struct Grenade { kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody; float fuse = 0.0f; };
     struct Slug { uint32_t handle = 0; float age = 0.0f; }; // a FEMFX bullet, gone after a moment
@@ -443,6 +452,8 @@ private:
     bool armed() const { return gunInHand() || grenadeInHand(); }
     void updateGuns(float dt, bool fireHeld, bool firePressed, bool aimHeld);
     void fireGun(const GunDef& gun);
+    kke::Magazine& magazine(const GunDef& gun);
+    bool reloadGun(); // the reload button: false when there's nothing to do (full, no rounds in the bag)
     void bulletHit(const glm::vec3& from, const glm::vec3& dir, const GunDef& gun);
     void throwGrenade();
     void explode(const glm::vec3& at, float power);
@@ -454,8 +465,14 @@ private:
     void renderTranslucent(const kke::RenderContext& ctx) override;
     std::unique_ptr<kke::ParticleEffects> m_fx;
     std::unique_ptr<kke::ParticleLibrary> m_fxLib;
-    std::map<std::string, int> m_loaded;   // rounds in each gun's magazine
-    float m_gunCooldown = 0.0f, m_reloadLeft = 0.0f;
+    std::map<std::string, kke::Magazine> m_mags; // each gun's magazine
+    float m_gunCooldown = 0.0f;
+    bool m_reloading = false;              // the gun in hand is reloading (the HUD)
+    // Bullets into the scripts' breakables (kke/BulletDamage.h): the wear
+    // on their pieces, made once the scripts have breakables.
+    std::unique_ptr<kke::PieceWear> m_wear;
+    kke::ScriptBreakables* m_wearOn = nullptr;
+    kke::ScriptBreakables* scriptBreakables();
     float m_sinceShot = 10.0f;             // s since the last shot (the gun stays up a moment)
     float m_aimBlend = 0.0f;               // 0 = relaxed, 1 = aiming
     float m_armBase = 3.5f, m_fovBase = 60.0f;

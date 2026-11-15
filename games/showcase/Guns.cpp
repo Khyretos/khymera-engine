@@ -4,10 +4,17 @@
 // hand empty) and the trigger (RT, left click) fires it where the
 // crosshair is; aim (LT, right click) brings it up to the eye and the
 // camera in over the shoulder. Rounds come out of the bag as the gun
-// reloads by itself. A grenade in the right hand is thrown instead.
+// reloads: by itself when it runs dry, or with the pickup button (F, X on a
+// controller) when nothing to pick up is in reach; the HUD shows the
+// buttons (Kees 2026-11-15: "I don't know how to reload or shoot"). The
+// magazine is kke::Magazine, the same as the destruction demo's guns.
+// A grenade in the right hand is thrown instead.
 //
 // A bullet is a ray (Jolt and FEMFX: whichever is hit first). Jolt bodies
-// get a push where it lands; a FEMFX object gets a small fast iron slug
+// get a push where it lands; a piece of a script's breakable (break-the-
+// targets' blocks, Lua breakable.box) wears and breaks the way the
+// destruction demo's walls do (kke/BulletDamage.h: the joints round the
+// spot take the bullet's momentum, the piece its energy); a FEMFX object gets a small fast iron slug
 // at that spot, so it breaks the way the yard's glass does when the iron
 // ball hits it. Red barrels (Range.cpp) and grenades explode:
 // kke::physicsBlast pushes everything in both physics engines, FEMFX
@@ -24,6 +31,9 @@
 #include "kke/Log.h"
 #include "kke/PhysicsWorld.h"
 #include "kke/WeaponSounds.h"
+#include "kke/Projectiles.h"
+#include "kke/ScriptBreakables.h"
+#include "kke/modules/ScriptModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #if KKE_ENABLE_FEMFX
@@ -72,8 +82,8 @@ void ShowcaseModule::buildGuns() {
 const ShowcaseModule::GunDef* ShowcaseModule::gunInHand() const {
     // Muzzles where Items.cpp builds the barrels (item space, X along the barrel).
     static const GunDef kGuns[] = {
-        { "rifle", "ammo_rifle", 30, 0.11f, true, 1.6f, 28.0f, { 0.68f, 0.085f, 0.0f } },
-        { "pistol", "ammo_pistol", 12, 0.16f, false, 1.1f, 18.0f, { 0.145f, 0.062f, 0.0f } },
+        { "rifle", "ammo_rifle", 30, 0.11f, true, 1.6f, 28.0f, { 0.68f, 0.085f, 0.0f }, kke::Projectiles::rifle().mass, 850.0f },
+        { "pistol", "ammo_pistol", 12, 0.16f, false, 1.1f, 18.0f, { 0.145f, 0.062f, 0.0f }, kke::Projectiles::pistol().mass, 380.0f },
     };
     const kke::InventoryItem* it = m_inv.equipped(kke::EquipSlot::RightHand);
     if (!it || m_held.body != kke::RigidWorld::kNoBody) return nullptr;
@@ -91,6 +101,49 @@ bool ShowcaseModule::grenadeInHand() const {
 // silent, with one log line, when this machine's library has no file for it.
 void ShowcaseModule::playSound(std::string_view event, const glm::vec3& at, float gain, float range) {
     if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>()) audio->playEvent(event, at, gain, 0.5f, range);
+}
+
+// Each gun keeps its own magazine (swap guns and back: the rounds are still in it).
+kke::Magazine& ShowcaseModule::magazine(const GunDef& gun) {
+    auto it = m_mags.find(gun.id);
+    if (it == m_mags.end()) it = m_mags.emplace(gun.id, kke::Magazine(gun.magazine, gun.reload)).first;
+    return it->second;
+}
+
+// The reload button (pickup with nothing to pick up in reach): tops the
+// magazine up from the bag.
+bool ShowcaseModule::reloadGun() {
+    const GunDef* gun = gunInHand();
+    if (!gun) return false;
+    kke::Magazine& mag = magazine(*gun);
+    if (mag.reloading()) return true;
+    if (mag.full()) {
+        toast("The magazine is full");
+        return true;
+    }
+    if (!mag.startReload(m_inv.count(gun->ammo))) {
+        const kke::ItemDef* ammo = m_items.find(gun->ammo);
+        toast(std::string("No ") + (ammo ? ammo->name : gun->ammo) + " in your bag");
+        return true;
+    }
+    playSound("gun.reload", m_rigid->world().characterPosition(m_player) + glm::vec3(0, 1.2f, 0), 0.5f, 20.0f);
+    return true;
+}
+
+// The scripts' rigid breakables (Lua breakable.box on Jolt), and the wear
+// on their pieces that bullets add (kke/BulletDamage.h).
+kke::ScriptBreakables* ShowcaseModule::scriptBreakables() {
+#if KKE_ENABLE_LUA
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    kke::ScriptBreakables* b = scripts ? scripts->rigidBreakables() : nullptr;
+    if (b != m_wearOn) {
+        m_wear = b ? std::make_unique<kke::PieceWear>(*b) : nullptr;
+        m_wearOn = b;
+    }
+    return b;
+#else
+    return nullptr;
+#endif
 }
 
 // From readActions: the trigger and aim, while a gun or a grenade is in hand.
@@ -122,24 +175,23 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
         m_aimPoint = h.hit ? h.point : cam.position + dir * kAimRange;
     }
 
-    // Reloading: the rounds come out of the bag when it's done.
-    if (m_reloadLeft > 0.0f) {
-        m_reloadLeft -= dt;
-        if (m_reloadLeft <= 0.0f && gun) {
-            int& loaded = m_loaded[gun->id];
-            loaded += m_inv.removeById(gun->ammo, gun->magazine - loaded);
-            m_invDirty = true;
-            kke::log::get(name())->info("guns: {} reloaded, {} in it, {} left in the bag", gun->id, loaded, m_inv.count(gun->ammo));
-        }
-        return;
-    }
+    // Reloading: the rounds come out of the bag when it's done
+    // (kke::Magazine; empty with rounds in the bag, it starts by itself).
+    m_reloading = false;
     if (gun) {
-        int& loaded = m_loaded[gun->id];
+        kke::Magazine& mag = magazine(*gun);
+        if (const int taken = mag.update(dt, m_inv.count(gun->ammo)); taken > 0) {
+            m_inv.removeById(gun->ammo, taken);
+            m_invDirty = true;
+            kke::log::get(name())->info("guns: {} reloaded, {} in it, {} left in the bag", gun->id, mag.loaded, m_inv.count(gun->ammo));
+        }
+        if (mag.reloadStarted()) playSound("gun.reload", m_rigid->world().characterPosition(m_player) + glm::vec3(0, 1.2f, 0), 0.5f, 20.0f);
+        m_reloading = mag.reloading();
+        if (m_reloading) return;
         const bool pull = gun->automatic ? fireHeld : firePressed;
         if (pull && m_gunCooldown <= 0.0f) {
-            if (loaded > 0) {
+            if (mag.fire() == kke::Magazine::Shot::Fired) {
                 fireGun(*gun);
-                --loaded;
                 m_gunCooldown = gun->interval;
             } else if (firePressed) {
                 playSound("gun.dry_fire", m_muzzleValid ? m_muzzle : m_aimPoint, 0.5f, 20.0f);
@@ -149,11 +201,6 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
                 }
                 m_gunCooldown = 0.3f;
             }
-        }
-        // Empty with rounds in the bag: reload.
-        if (loaded == 0 && m_inv.count(gun->ammo) > 0 && m_gunCooldown <= 0.0f) {
-            m_reloadLeft = gun->reload;
-            playSound("gun.reload", m_rigid->world().characterPosition(m_player) + glm::vec3(0, 1.2f, 0), 0.5f, 20.0f);
         }
     } else if (grenadeInHand() && firePressed && m_gunCooldown <= 0.0f) {
         throwGrenade();
@@ -227,6 +274,26 @@ void ShowcaseModule::bulletHit(const glm::vec3& from, const glm::vec3& dir, cons
     }
     if (!jolt.hit) return;
     const glm::vec3 p = jolt.point;
+    // A piece of a script's breakable: it wears and breaks as the destruction demo's walls do.
+    if (kke::ScriptBreakables* sb = scriptBreakables(); sb && m_wear) {
+        const kke::BulletHit bh = kke::bulletIntoBreakable(*sb, *m_wear, jolt.body, p, dir, jolt.normal, gun.bulletMass, gun.bulletSpeed);
+        if (bh.piece) {
+            const bool glass = bh.material == "glass" || bh.material == "ice";
+            const bool wood = bh.material == "wood";
+            const bool metal = bh.material == "iron" || bh.material == "steel";
+            const float floor = groundHeight(p.x, p.z);
+            m_fxLib->play(metal ? "sparks" : glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { p, jolt.normal, glm::vec3(0.0f), 0.5f, floor });
+            for (const kke::PieceWear::Broke& b : bh.broke)
+                m_fxLib->play(glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { b.centre, jolt.normal, glm::vec3(0.0f), 0.8f, floor });
+            if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>())
+                audio->playImpact(p, metal ? kMetal : wood ? kWood : kStone, 0.7f, nextRandom(m_shotSeed), 1.0f);
+            if (m_demoGuns >= 0.0f)
+                kke::log::get(name())->info("guns: hit a script breakable ({}) at {:.2f} {:.2f} {:.2f}, {} joint(s) cut, {} piece(s) broke", bh.material, p.x, p.y, p.z,
+                                            bh.jointsCut, bh.broke.size());
+            w.addImpulse(jolt.body, dir * gun.push, p);
+            return;
+        }
+    }
     if (m_demoGuns >= 0.0f) kke::log::get(name())->info("guns: hit body {} (material {}) at {:.2f} {:.2f} {:.2f}", jolt.body, jolt.material, p.x, p.y, p.z);
     // What it hit: a barrel lights, a plate rings, anything else moves.
     for (RangeThing& r : m_range)
@@ -282,6 +349,9 @@ void ShowcaseModule::throwGrenade() {
 void ShowcaseModule::explode(const glm::vec3& at, float power) {
     const float radius = 7.0f * power, speed = 16.0f * power;
     const size_t pushed = kke::physicsBlast(m_app->findCapability<kke::IPhysicsWorld>(), at, radius, speed);
+    // The scripts' breakables crack round it, as a charge cracks the destruction demo's walls
+    // (physicsBlast above throws what came loose).
+    if (kke::ScriptBreakables* sb = scriptBreakables()) sb->rigid().blast(at, 900.0f * power, radius * 0.6f);
     kke::RigidWorld& w = m_rigid->world();
     for (RangeThing& r : m_range) {
         if (r.kind != RangeKind::Barrel || r.fuse >= 0.0f || r.body == kke::RigidWorld::kNoBody) continue;

@@ -17,6 +17,7 @@
 #include "kke/Timers.h"
 #include "kke/net/ScriptSpawns.h"
 #include "kke/SphereImpostors.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/UiModule.h"
@@ -37,6 +38,8 @@
 #include "kke/modules/PhysicsModule.h"
 #endif
 
+#include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
 #include <imgui.h>
 #include <lua.h>
@@ -497,6 +500,59 @@ void ScriptModule::bindAll() {
     });
     vm.registerFunction("light", "count", [this](lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(m_lights.count(m_vm->currentSource())));
+        return 1;
+    });
+
+    // button.*: buttons in the world (kke/WorldButtons.h). Walk up to one
+    // and press interact (E, Y on a controller): its `press` runs. The
+    // prompt ("E Start target practice") shows while one is in reach.
+    vm.registerFunction("button", "add", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const glm::vec3 pos = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
+        const float reach = ScriptVM::fieldNumber(L, 1, "reach", 2.2f);
+        const std::string label = ScriptVM::fieldString(L, 1, "label", "Use");
+        const std::string action = ScriptVM::fieldString(L, 1, "action", "interact");
+        if (m_worldButtons.count(m_vm->currentSource()) >= 32) return luaL_error(L, "button.add: this script already has 32 buttons");
+        lua_getfield(L, 1, "press");
+        const int ref = lua_isfunction(L, -1) ? m_vm->ref(L, -1) : 0;
+        lua_pop(L, 1);
+        lua_pushinteger(L, m_worldButtons.add(m_vm->currentSource(), pos, reach, label, action, ref));
+        return 1;
+    });
+    auto ownButton = [this](lua_State* L, const char* what) -> WorldButtons::Button& {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        WorldButtons::Button* b = m_worldButtons.find(id);
+        if (!b || b->owner != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a button this script placed", what, id);
+        return *b;
+    };
+    vm.registerFunction("button", "label", [ownButton](lua_State* L) {
+        ownButton(L, "button.label").label = luaL_checkstring(L, 2);
+        return 0;
+    });
+    vm.registerFunction("button", "enabled", [ownButton](lua_State* L) {
+        WorldButtons::Button& b = ownButton(L, "button.enabled");
+        if (!lua_isnoneornil(L, 2)) b.enabled = lua_toboolean(L, 2) != 0;
+        lua_pushboolean(L, b.enabled);
+        return 1;
+    });
+    vm.registerFunction("button", "move", [ownButton](lua_State* L) {
+        ownButton(L, "button.move").position = ScriptVM::toVec3(L, 2);
+        return 0;
+    });
+    vm.registerFunction("button", "remove", [this, ownButton](lua_State* L) {
+        WorldButtons::Button& b = ownButton(L, "button.remove");
+        if (b.callback) m_vm->unref(b.callback);
+        m_worldButtons.remove(b.id);
+        return 0;
+    });
+    // The button in reach now (any script's), or nil.
+    vm.registerFunction("button", "near", [this](lua_State* L) {
+        if (m_buttonFocus) lua_pushinteger(L, m_buttonFocus);
+        else lua_pushnil(L);
+        return 1;
+    });
+    vm.registerFunction("button", "count", [this](lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(m_worldButtons.count(m_vm->currentSource())));
         return 1;
     });
 
@@ -1102,6 +1158,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_cameraDone = false;
         m_vm->callHook("CameraDone");
     }
+    updateButtons();
     m_vm->callHook("Think", ctx.dt);
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
@@ -1301,6 +1358,48 @@ std::function<float(float, float)> ScriptModule::mistGround() {
     };
 }
 
+// button.*: which button is in reach, its prompt, and a press of its action.
+void ScriptModule::updateButtons() {
+    m_buttonFocus = 0;
+    if (m_worldButtons.size() > 0) {
+        const glm::vec3 feet = m_playerFeet ? m_playerFeet() : m_app->camera().target;
+        m_buttonFocus = m_worldButtons.focus(feet);
+    }
+    const WorldButtons::Button* b = m_buttonFocus ? m_worldButtons.find(m_buttonFocus) : nullptr;
+    // A menu open (the pause menu, a settings screen): no prompt, no press.
+    auto* ui = m_app->getModule<UiModule>();
+    const auto* shell = m_app->getModule<GameShellModule>();
+    const bool menu = shell && shell->menuOpen();
+    std::string want;
+    if (b && !menu) want = "<prompt action=\"" + b->action + "\" label=\"\"/> " + b->label;
+    if (want != m_buttonShown && ui && ui->context()) {
+        if (!m_buttonDoc) {
+            // Low in the middle, above the controls bar: the same place every game.
+            static const char* kRml = R"(<rml><head><style>
+body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
+#p { position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; }
+#t { display: inline; padding: 7dp 16dp; background-color: #10131ee0; border-radius: 8dp; font-size: 19dp; color: #ffffff; }
+</style></head><body><div id="p"><span id="t"></span></div></body></rml>)";
+            m_buttonDoc = ui->context()->LoadDocumentFromMemory(kRml, (std::filesystem::path(m_dir) / "world_buttons.rml").generic_string());
+        }
+        if (m_buttonDoc) {
+            if (Rml::Element* t = m_buttonDoc->GetElementById("t")) t->SetInnerRML(want);
+            if (want.empty()) m_buttonDoc->Hide();
+            else m_buttonDoc->Show();
+        }
+        m_buttonShown = want;
+    }
+    if (!b || menu || !b->callback) return;
+    auto* in = m_app->getModule<InputModule>();
+    if (!in || !in->map(0).pressed(b->action)) return;
+    const int id = b->id, ref = b->callback;
+    const std::string owner = b->owner;
+    m_vm->callRef(ref, owner, [id](lua_State* L) {
+        lua_pushinteger(L, id);
+        return 1;
+    });
+}
+
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
@@ -1313,6 +1412,10 @@ void ScriptModule::shutdown() {
     m_water.reset();
     unbindRigidReplication();
     m_rigidBreakables.reset(); // before the physics world goes
+    if (m_buttonDoc) {
+        m_buttonDoc->Close();
+        m_buttonDoc = nullptr;
+    }
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
     m_mistOnTerrain = false;
     m_terrain.reset(); // before the physics world goes

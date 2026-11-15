@@ -991,9 +991,13 @@ void ShowcaseModule::readActions(float dt) {
         shoot(m_app->camera());
         m_fireCooldown = 0.25f;
     }
-    if (in.pressed("interact")) forcePush(m_app->camera());
+    // Interact pushes, unless a button in the world (a script's button.add:
+    // break-the-targets' stand) is in reach: then the press is the button's.
+    if (in.pressed("interact") && !buttonInReach()) forcePush(m_app->camera());
     if (in.pressed("pickup") && !useVehicle()) { // a car or the plane next to you: get in
-        if (const int flower = m_held.body == kke::RigidWorld::kNoBody && itemInReach() < 0 ? flowerInReach() : -1; flower >= 0) pickFlower(flower);
+        const bool handFree = m_held.body == kke::RigidWorld::kNoBody && itemInReach() < 0;
+        if (const int flower = handFree ? flowerInReach() : -1; flower >= 0) pickFlower(flower);
+        else if (handFree && gunInHand()) reloadGun(); // a gun in hand, nothing to pick up: reload
         else togglePickUp();
     }
     if (in.pressed("reset")) resetWorld();

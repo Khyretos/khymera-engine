@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 585,
+  "functions": 592,
   "tables_shown": 52,
-  "tables": 54
+  "tables": 55
  },
  "chapters": [
   {
@@ -2306,6 +2306,7 @@
   "bt": [
    "example:cookbook/recipes/sentry"
   ],
+  "button": [],
   "camera": [
    "example:cookbook/recipes/throw",
    "example:cookbook/recipes/roll_ball",
@@ -3732,6 +3733,7 @@
   ]
  },
  "tablesWithoutExamples": [
+  "button",
   "controls",
   "wfc"
  ]
