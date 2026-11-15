@@ -62,7 +62,17 @@ const char* kitRoleName(KitRole role) {
     case KitRole::InnerWall: return "inside wall";
     case KitRole::InnerDoor: return "inside door";
     case KitRole::Stair: return "stair";
+    case KitRole::ElevatorDoor: return "lift door";
+    case KitRole::ElevatorCar: return "lift car";
     default: return "?";
+    }
+}
+
+const char* facadeKitName(FacadeKit kit) {
+    switch (kit) {
+    case FacadeKit::Mall: return "mall";
+    case FacadeKit::Office: return "office";
+    default: return "shops";
     }
 }
 
@@ -180,7 +190,10 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
         p.unit = unit < 0 ? -1 : unit + firstUnit;
         p.storey = storey;
         p.variant = variant;
-        if (unit >= 0) p.style = plan.units[static_cast<size_t>(unit)].style;
+        if (unit >= 0) {
+            p.style = plan.units[static_cast<size_t>(unit)].style;
+            p.kit = static_cast<uint8_t>(plan.units[static_cast<size_t>(unit)].kit);
+        }
         out.pieces.push_back(p);
     };
     auto isStreet = [&](int i, int j, glm::ivec2 n) {
@@ -207,10 +220,18 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                 const bool top = ownerAt(i, j, s + 1) != u;
                 const glm::vec2 corner(static_cast<float>(i) * M, static_cast<float>(j) * M);
                 // A stair's cell: its flight from each storey to the next, no floor over a flight, no ceiling under one.
-                const bool stair = k.stairCell == glm::ivec2(i, j);
+                // Task 156i: a lift's shaft likewise: its floor at the foot (the car stands there), its ceiling at the top.
+                const bool lift = k.elevatorCell == glm::ivec2(i, j);
+                const bool stair = k.stairCell == glm::ivec2(i, j) || lift;
                 if (!stair || s == 0) add(KitRole::Floor, corner, y + kFloorLift, 0.0f, u, s);
                 if (!stair || top) add(KitRole::Ceiling, corner, y + H - kCeilingDrop, 0.0f, u, s);
-                if (stair && !top) {
+                if (lift && s == 0) {
+                    int open = 0;
+                    for (size_t d = 0; d < kDirs.size(); ++d)
+                        if (kDirs[d] == k.elevatorOpen) open = static_cast<int>(d);
+                    add(KitRole::ElevatorCar, corner, y + kFloorLift, 0.0f, u, s, static_cast<uint8_t>(open));
+                }
+                if (stair && !lift && !top) {
                     int open = 0;
                     for (size_t d = 0; d < kDirs.size(); ++d)
                         if (kDirs[d] == k.stairOpen) open = static_cast<int>(d);
@@ -231,14 +252,16 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                     const bool street = isStreet(i, j, n);
                     const int bay = n.y != 0 ? i : j; // the module's place along its run: windows line up floor over floor
                     KitRole role = KitRole::WallWindow;
-                    if (s == 0 && k.use == KitUse::Shop) {
-                        if (street && k.entryCell == glm::ivec2(i, j)) {
+                    const bool shopFront = k.use == KitUse::Shop || k.use == KitUse::Office; // a lobby's glass like a shop's
+                    if (s == 0 && shopFront) {
+                        // Task 156i: on a corner cell only its edge to the street the stair opens to (addStairCores).
+                        if (street && k.entryCell == glm::ivec2(i, j) && n == k.stairOpen) {
                             role = KitRole::WallDoor; // the flats' door (task 156c), not one of the shop's
                         } else if (street) {
                             const int at = streetSeen[static_cast<size_t>(u)]++;
                             if (unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
                             role = at == std::max(0, k.doorCell) ? KitRole::ShopGlassDoor : KitRole::ShopGlass;
-                            add(KitRole::Awning, pivot, y, yaw, u, s, static_cast<uint8_t>(k.look % 5));
+                            if (k.use == KitUse::Shop) add(KitRole::Awning, pivot, y, yaw, u, s, static_cast<uint8_t>(k.look % 5));
                         } else {
                             role = KitRole::Wall; // the shop's back room side
                         }
@@ -260,7 +283,7 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                     // A stair's cell: plain walls round it (no window behind or beside a flight), but its street door.
                     if (stair && role != KitRole::WallDoor && role != KitRole::ShopGlassDoor) role = KitRole::Wall;
                     add(role, pivot, y, yaw, u, s);
-                    if (s == 1 && street && k.use == KitUse::Shop) add(KitRole::Cornice, pivot, y - kCorniceAt, yaw, u, s);
+                    if (s == 1 && street && shopFront) add(KitRole::Cornice, pivot, y - kCorniceAt, yaw, u, s);
                     if (top && !pitched(u)) add(KitRole::RoofEdge, pivot, y + H + kRoofThickness, yaw, u, s);
                 }
                 if (top && !pitched(u)) add(KitRole::Roof, corner, y + H, 0.0f, u, s);

@@ -253,7 +253,8 @@ the defaults written out in demos/crowd_demo/rules/town_rules.json.
 |---|---|
 | City | the built-up middle's radius, a tree in each block's courtyard, the lights' budget |
 | Shops | corner widths, storeys at the edge and in the middle, a storey either way, corners taller, the least and most storeys, setbacks from which storey and lot depth |
-| Apartments | a stair core from which frontage and storeys, at the frontage's far or near end |
+| Apartments | a stair core from which frontage and storeys, at the frontage's far or near end, on corners too; lifts and from how many storeys (task 156i) |
+| Shopping and office districts | as Shops, their own storeys (task 156i) |
 | Houses | how often wide, how often two storeys (narrow and wide), the stair behind the door or in the back corner |
 | Interiors | each room kind's furniture list (model, size, tall, room in front, how far it may shrink), the small room's list, a rug; the gaps to walls and pieces, a doorway's clear zone, the shrink step; the pack the rooms' and gardens' things come from first (`pack`: POLYGON_Town, task 156g) and per-model fits (`models`: turn and scale for a model bigger than the real thing or facing sideways) |
 
@@ -315,6 +316,53 @@ whole number of repeats fits 2.5 m along and 3 m up: pieces placed edge to
 edge on the grid continue each other's pattern. Window frames, doors and
 trims (on the atlas) keep their UVs. `KKE_TOWN_SEAMLESS=0` shows the old
 mapping for a before and after.
+
+## Hallways, stairs and lifts; districts (task 156i)
+
+Kees (2026-11-15): "if you want to reach the last floor, you should be able
+to reach that, whether it's by stairs or by elevator." Every building is
+now walked through, and the town's checker rejects one that can't be:
+
+- **What spans the floors first** (Hahn, Bhatt and Bidarra 2006, as Lopes
+  et al. 2010 tell it): every lot of two storeys or more gets a stair core,
+  corners and 2-cell fronts too. Offices (2 x 3 or 3 x 2 cells and more)
+  and flats of 4 storeys or more (4 x 3 cells and more) get a lift against
+  the back wall beside the stair, its door onto a lobby cell that joins the
+  landing. The lift is a fixed room on every storey: its door
+  (POLYGON Office's lift wall) on each, the car at its foot, no floor over
+  the shaft.
+- **Corridors** (Marson and Musse 2010, section 3.4): after the rooms grow
+  round the core, a room that touches no hall, landing, corridor or living
+  room gets a corridor carved to it from the circulation, out of rooms that
+  stay in one piece. Two rooms of one size swap what they are when that gives
+  both a way in (the bedroom by the landing, its bathroom off it as an
+  en-suite). A floor is grown up to 32 times; then up to 32 more where a spare
+  bedroom or office may become the corridor.
+- **Doors from the circulation first** (Merrell et al. 2010's door tree,
+  two phases): every room that touches a hall or landing gets its door from
+  it; only then any door.
+- **The check** (TownValidate.h `validateCirculation`): a building of 2+
+  storeys with no stair or lift; a storey missing its stair or lift; a room
+  not reached from the street through doorways, up the stairs and in the
+  lift; a bedroom, bathroom, kitchen or office that opens only onto another
+  such room (an en-suite bathroom, an office's own toilet are fine). A
+  building it rejects is drawn again, like the other checks.
+
+**Districts** (Parish and Müller 2001's density map, one rule a district):
+the shops blocks next to the plaza are the **shopping district** (2 to 3
+storeys, POLYGON Shopping Plaza's glass fronts); the north row and the
+blocks by the towers are the **office district** (4 to 7 storeys, POLYGON
+Office's walls, glass, lift doors, desks and a reception in the lobby;
+office floors of desks off corridors); the rest is the **centre** (POLYGON
+Shops), with the **suburb** of Town houses on the south edge. Each district
+has its own rules in town_rules.json (`shopping_district`,
+`office_district`; `city.districts`: false for one district).
+
+`KKE_CROWD_VIEW=inside` walks in at an office's door, across its lobby, into
+the lift and up to the top floor. `KKE_CROWD_FREE_EYE` and
+`KKE_CROWD_FREE_LOOK` put the free camera anywhere for close-ups.
+tests/test_town_circulation.cpp checks 24 towns: 0 problems, a stair in
+each of the 2634 buildings of 2+ storeys, 534 lifts.
 
 ## Lights at night
 

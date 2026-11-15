@@ -51,7 +51,9 @@ struct Interior {
 Interior cottageInterior();
 // A town shop of kind Cafe, Bakery, Shop or CornerShop (a kit shop, 4.74 m square inside, glass at the
 // front): the counter at the back, staff behind it, tables or shelves for the customers. Empty for other kinds.
-Interior shopInterior(kke::LifePlaceKind kind);
+// Task 156i: laid out from the room's inside half size (KitRoom::half, x across, y front to back), its
+// counter and staff against the back wall whatever its depth; 4.74 m square by default (133i's shop).
+Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half = glm::vec2(2.37f));
 // A flat over a shop (4.74 m square): a couch, a rug, a table and chairs, a shelf; `look` picks which.
 // Nobody is seen in the flats (kke::LifeSim keeps people at home out of sight), so it has no spots.
 Interior flatInterior(uint32_t look);

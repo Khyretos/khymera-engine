@@ -26,6 +26,7 @@
 #include <SDL3/SDL.h>
 #include <lua.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/constants.hpp>
 
 #include <algorithm>
 #include <array>
@@ -415,6 +416,7 @@ void CrowdDemoModule::buildTown() {
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_officeWalls = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_officeFlip = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_districtKits = std::atoi(v) != 0;
     // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
     // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
     if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
@@ -432,6 +434,8 @@ void CrowdDemoModule::buildTown() {
         const kke_crowd::TownCheck& c = m_layout.check;
         kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
                                     c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
+        kke::log::get(name())->info("town circulation: {} problems; {} buildings of 2+ storeys, {} stairs, {} lifts, {} halls and landings, {} corridors",
+                                    c.circulationProblems, c.multiStorey, c.stairs, c.lifts, c.halls, c.corridors);
         kke::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
                                     c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems, c.clutterFailed);
         for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
@@ -1010,7 +1014,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1081,12 +1085,13 @@ void CrowdDemoModule::init(kke::Application& app) {
     });
     setScene(m_scene);
     if (m_view == View::Free && m_orbit) m_orbit->setControls(kke::OrbitCameraModule::Controls::Editor); // KKE_CROWD_VIEW=free
+    if (m_view == View::Free && m_orbit) placeFreeCamera();
     buildPanel();
     // The controls every demo shares (kke/DemoControls.h): LB/RB or Tab
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
@@ -1187,6 +1192,106 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
 
 // ---------------------------------------------------------------- the camera
 
+// Task 156i: KKE_CROWD_FREE_EYE=<x,y,z> and KKE_CROWD_FREE_LOOK=<x,y,z> (metres, the town's frame) put
+// the free camera there, looking at that point, for close-ups (a wall's joints, a lift's door). The
+// eye may also be "lift" or "stair": 2.2 m in front of the first lift door or stair in the town, at eye
+// height, looking at it.
+void CrowdDemoModule::placeFreeCamera() {
+    auto vec3 = [](const char* text, glm::vec3& out) {
+        if (!text || !*text) return false;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        if (std::sscanf(text, "%f,%f,%f", &x, &y, &z) != 3) return false;
+        out = { x, y, z };
+        return true;
+    };
+    glm::vec3 eye(0.0f), look(0.0f);
+    const char* eyeText = std::getenv("KKE_CROWD_FREE_EYE");
+    bool haveEye = vec3(eyeText, eye), haveLook = vec3(std::getenv("KKE_CROWD_FREE_LOOK"), look);
+    if (eyeText && (std::string(eyeText) == "lift" || std::string(eyeText) == "stair")) {
+        const KitRole want = std::string(eyeText) == "lift" ? KitRole::ElevatorDoor : KitRole::Stair;
+        for (const KitPiece& p : m_layout.kit) {
+            if (p.role != want) continue;
+            const float a = glm::radians(p.yaw);
+            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a)), out(std::sin(a), 0.0f, std::cos(a));
+            // A wall piece's pivot is the start of its run; a stair's the cell's corner (its middle 1.25 m in).
+            const glm::vec3 mid = want == KitRole::Stair ? p.pos + glm::vec3(0.5f * kKitModule, 0.0f, 0.5f * kKitModule) : p.pos + along * (0.5f * kKitModule);
+            look = mid + glm::vec3(0.0f, 1.2f, 0.0f);
+            eye = mid + out * 2.2f + glm::vec3(0.0f, 1.6f, 0.0f);
+            haveEye = haveLook = true;
+            break;
+        }
+    }
+    if (!haveEye) return;
+    if (!haveLook) look = eye + glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 d = look - eye;
+    const float dist = std::max(0.5f, glm::length(d));
+    const glm::vec3 f = d / dist;
+    m_orbit->setView(look, dist, std::asin(std::clamp(f.y, -1.0f, 1.0f)), std::atan2(f.x, f.z));
+    kke::log::get(name())->info("free camera at ({:.1f}, {:.1f}, {:.1f}) looking at ({:.1f}, {:.1f}, {:.1f})", eye.x, eye.y, eye.z, look.x, look.y, look.z);
+}
+
+// Task 156i: KKE_CROWD_VIEW=inside, the interior walk (TEST-156i.md): from the street in at the first
+// office building's glass door that has a lift, across its lobby to the lift, up the shaft to the top
+// storey and out onto its landing, then a slow look round; again from the start. At eye height, a walk
+// at 1.3 m/s and the lift at 1.5 m/s. No office with a lift (KKE_TOWN_RULES without them): the street.
+bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
+    if (!m_insideTried) {
+        m_insideTried = true;
+        auto mid = [](const KitPiece& p) {
+            const float a = glm::radians(p.yaw);
+            return p.pos + glm::vec3(std::cos(a), 0.0f, -std::sin(a)) * (0.5f * kKitModule);
+        };
+        auto out = [](const KitPiece& p) {
+            const float a = glm::radians(p.yaw);
+            return glm::vec3(std::sin(a), 0.0f, std::cos(a));
+        };
+        const glm::vec3 eyeUp(0.0f, 1.6f, 0.0f);
+        for (const KitPiece& lift : m_layout.kit) {
+            if (lift.role != KitRole::ElevatorDoor || lift.storey != 0 || lift.kit != static_cast<uint8_t>(FacadeKit::Office)) continue;
+            const KitPiece* door = nullptr;
+            const KitPiece* top = &lift;
+            for (const KitPiece& p : m_layout.kit) {
+                if (p.unit != lift.unit) continue;
+                if (p.role == KitRole::ShopGlassDoor && p.storey == 0) door = &p;
+                if (p.role == KitRole::ElevatorDoor && p.storey > top->storey) top = &p;
+            }
+            if (!door || top->storey == 0) continue;
+            const glm::vec3 e = mid(*door), eo = out(*door), l0 = mid(lift), lo = out(lift), lt = mid(*top);
+            const float storey = kKitStorey;
+            m_insidePath = { { e + eo * 5.0f + eyeUp, e + eyeUp, 0.0f },
+                             { e - eo * 1.2f + eyeUp, l0 + eyeUp, 1.3f },
+                             { l0 + lo * 1.4f + eyeUp, l0 + eyeUp, 1.3f },
+                             { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f }, // in the car, turned to its door
+                             { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f }, // up the shaft
+                             { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f } };
+            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m)", lift.unit, top->storey, storey * static_cast<float>(top->storey));
+            break;
+        }
+    }
+    if (m_insidePath.size() < 2) return false;
+    // Where along the path, then 12 s looking round at the top, then again.
+    std::vector<float> at{ 0.0f };
+    for (size_t i = 1; i < m_insidePath.size(); ++i)
+        at.push_back(at.back() + glm::length(m_insidePath[i].eye - m_insidePath[i - 1].eye) / m_insidePath[i].speed);
+    constexpr float kLookRound = 12.0f;
+    const float t = std::fmod(m_viewTime, at.back() + kLookRound);
+    if (t >= at.back()) {
+        const InsideStop& end = m_insidePath.back();
+        const glm::vec3 f = end.look - end.eye;
+        const float a = (t - at.back()) / kLookRound * glm::two_pi<float>();
+        camera.position = end.eye;
+        camera.target = end.eye + glm::vec3(f.x * std::cos(a) + f.z * std::sin(a), f.y, -f.x * std::sin(a) + f.z * std::cos(a));
+        return true;
+    }
+    size_t i = 1;
+    while (i + 1 < at.size() && t > at[i]) ++i;
+    const float k = glm::clamp((t - at[i - 1]) / std::max(1e-3f, at[i] - at[i - 1]), 0.0f, 1.0f);
+    const InsideStop &a = m_insidePath[i - 1], &b = m_insidePath[i];
+    camera.position = glm::mix(a.eye, b.eye, k);
+    camera.target = glm::mix(a.look, b.look, glm::smoothstep(0.0f, 0.35f, k));
+    return true;
+}
+
 void CrowdDemoModule::setView(View view) {
     if (view == View::Free && m_orbit) {
         // The free camera starts where the flight was.
@@ -1250,6 +1355,7 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
     if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
     if (m_view == View::Follow && m_scene == Scene::Town) return followCamera(camera, dt);
     if (m_view == View::Shops && m_scene == Scene::Town && tourCamera(camera)) return true;
+    if (m_view == View::Inside && m_scene == Scene::Town && insideCamera(camera)) return true;
     const float t = m_viewTime;
     if (m_scene == Scene::Town) {
         if (m_view == View::Plaza) {
@@ -1944,7 +2050,7 @@ void CrowdDemoModule::buildPanel() {
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
     top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)",
-                                                 "Into the shops (town)", "The suburb (town)", "Floor plans (town)" },
+                                                 "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });

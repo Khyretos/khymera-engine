@@ -87,7 +87,8 @@ TownLife makeTownLife(const TownLayout& layout, const kke::CrowdTown& town, uint
             add(kke::LifeJob::Shopkeeper, at, h(6, 45), h(15), kEveryDay, 1);
             add(kke::LifeJob::Shopkeeper, at, h(15), h(23, 15), kEveryDay, 1);
             break;
-        case kke::LifePlaceKind::Office: add(kke::LifeJob::OfficeWorker, at, h(9), h(17), kWeekdays, 250); break;
+        // Task 156i: an office building of the office district has its own desks (TownPlace::desks); a tower 250.
+        case kke::LifePlaceKind::Office: add(kke::LifeJob::OfficeWorker, at, h(9), h(17), kWeekdays, tp.desks > 0 ? tp.desks : 250); break;
         case kke::LifePlaceKind::CityHall: add(kke::LifeJob::Clerk, at, h(8, 30), h(16, 30), kWeekdays, 80); break;
         case kke::LifePlaceKind::Plaza:
             p.outdoor = true;

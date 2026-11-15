@@ -523,7 +523,9 @@ TEST(LifeSim, TheCrowdDemosTownComesToLife) {
         }
     int homesRoom = 0;
     for (const kke::LifePlace& p : d.life.places()) homesRoom += p.homes;
-    EXPECT_GT(homesRoom, 1000); // households: most of 3000 people live in town
+    // Households: most of 3000 people live in town (task 156i: the office district between the towers
+    // has no flats, 942 households for 1262 with one district).
+    EXPECT_GT(homesRoom, 900);
     // Mid-morning the offices are full; after noon the busker and the hot dog vendor are at their posts.
     kke::TaskPool pool(4);
     while (d.life.hour() < 11.0f) d.tick(&pool);

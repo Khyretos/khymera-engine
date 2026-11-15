@@ -26,8 +26,13 @@
 
 namespace kke_crowd {
 
-enum class RoomKind : uint8_t { Hall, Living, Kitchen, Bedroom, Bath, Landing, Stair, Shop };
+enum class RoomKind : uint8_t { Hall, Living, Kitchen, Bedroom, Bath, Landing, Stair, Shop, Corridor, Elevator, Office };
 const char* roomKindName(RoomKind kind);
+// Task 156i: the rooms people walk through to reach the others (the hall, a landing, a corridor and,
+// in a home, the living room), and the rooms that must open onto one of them (a bedroom, a bathroom,
+// a kitchen, an office): never reached only through another bedroom or a kitchen.
+bool isCirculation(RoomKind kind);
+bool needsCirculation(RoomKind kind);
 
 // A room of a storey: its cells (the plan's grid) and which flat it belongs to (-1: the house's own,
 // the stair core's or the shop's).
@@ -46,6 +51,8 @@ struct PlanWall {
     // Task 156e: no wall at all, the edge open from floor to ceiling (a stair's open side: the whole
     // flight is reached from the room it opens to, not through a doorway half in front of it).
     bool open = false;
+    // Task 156i: the doorway is an elevator's (its landing door: KitRole::ElevatorDoor, not an inside door).
+    bool lift = false;
 };
 
 // One storey's plan.
@@ -81,7 +88,8 @@ struct StoreyBrief {
 // The rooms a storey of `cells` free cells is given (Merrell et al.'s program, cut to the kit's
 // 6.25 m² cells): a house's ground floor (hall, living room, kitchen; and a bedroom and bathroom when
 // it has no upper floor), a house's upper floor (bedrooms and a bathroom), or a flat.
-enum class Program : uint8_t { HouseGround, HouseOnly, HouseUpper, Flat };
+// Task 156i: an office floor (a reception by the stair and lift, offices, the toilets).
+enum class Program : uint8_t { HouseGround, HouseOnly, HouseUpper, Flat, Office };
 struct RoomWant {
     RoomKind kind;
     int target; // cells
@@ -92,6 +100,15 @@ std::vector<RoomWant> roomProgram(Program program, int cells);
 // puts the inside walls on every edge between two rooms and a doorway on one edge of each pair that
 // joins the rooms into one tree from the entrance (public rooms first). Every cell ends in a room and
 // every room can be reached.
+//
+// Task 156i (Kees 2026-11-15: "just rooms are generated, not a hallway"): a room that must open onto
+// a hall, landing, corridor or living room (needsCirculation) but touches none gets a corridor, cut
+// from the rooms between it and the nearest one (Marson and Musse 2010, "Automatic Real-Time
+// Generation of Floor Plans Based on Squarified Treemaps Algorithm", section 3.4: the shortest path
+// over the inside walls from the living room to every room without a way in, then widened into a
+// corridor; here on the kit's cells, the shortest run of cells, taken from rooms that keep at least
+// one cell and stay in one piece). The doors then come from the circulation first: a room reached
+// through a hall, landing or corridor is never given its door from a bedroom or a kitchen.
 StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng);
 
 // A piece of furniture placed in a plan room (the plan's frame, metres, cell (0, 0)'s corner at the
@@ -121,5 +138,10 @@ bool footprintInRoom(const PlanRoom& room, glm::vec2 at, glm::vec2 facing, glm::
 
 // Every room can be reached from the entrance through the plan's doorways (the stair's included).
 bool planConnected(const StoreyPlan& plan);
+
+// Task 156i: the rooms of `plan` that need circulation (needsCirculation) and have no doorway onto a
+// circulation room (isCirculation) of the storey: reached only through another bedroom, a kitchen or
+// a bathroom. A bathroom whose doorway is a bedroom's is that bedroom's en-suite (an office's: its own toilet), not one of them.
+std::vector<int> roomsWithoutWayIn(const StoreyPlan& plan);
 
 } // namespace kke_crowd

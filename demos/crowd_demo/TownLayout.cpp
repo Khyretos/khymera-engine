@@ -77,17 +77,34 @@ struct Builder {
         for (int t = 0; t < kTries; ++t) {
             plans = planUnit(plan, u, lot, planRng);
             const std::vector<TownProblem> bad = validatePlan(plan, u, plans);
-            if (bad.empty()) {
+            // Task 156i: and every room and floor reached (stairs, lift, hallways).
+            const std::vector<TownProblem> way = validateCirculation(plan, u, plans);
+            if (bad.empty() && way.empty()) {
                 if (t > 0) ++out.check.plansRetried;
+                countCirculation(plan.units[u], plans);
                 return plans;
             }
             if (t + 1 == kTries) {
                 out.check.planProblems += static_cast<int>(bad.size());
-                for (const TownProblem& p : bad)
-                    if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("plans of town unit " + std::to_string(townUnit) + ": " + describe(p));
+                out.check.circulationProblems += static_cast<int>(way.size());
+                for (const std::vector<TownProblem>* list : { &bad, &way })
+                    for (const TownProblem& p : *list)
+                        if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("plans of town unit " + std::to_string(townUnit) + ": " + describe(p));
+                countCirculation(plan.units[u], plans);
             }
         }
         return plans;
+    }
+    // Task 156i: what the town's buildings have to get round them (TownCheck).
+    void countCirculation(const KitUnit& k, const std::vector<StoreyPlan>& plans) {
+        if (k.storeys >= 2) ++out.check.multiStorey;
+        if (k.stairCell.x >= 0) ++out.check.stairs;
+        if (k.elevatorCell.x >= 0) ++out.check.lifts;
+        for (const StoreyPlan& sp : plans)
+            for (const PlanRoom& r : sp.rooms) {
+                if (r.kind == RoomKind::Corridor) ++out.check.corridors;
+                if (r.kind == RoomKind::Hall || r.kind == RoomKind::Landing) ++out.check.halls;
+            }
     }
     bool lampRoom() const { return out.lamps.size() < lampBudget; }
 
@@ -167,13 +184,14 @@ struct Builder {
             for (const PlanWall& w : sp.walls) {
                 if (w.open) continue; // a stair's open side
                 KitPiece p;
-                p.role = w.door ? KitRole::InnerDoor : KitRole::InnerWall;
+                p.role = w.lift ? KitRole::ElevatorDoor : w.door ? KitRole::InnerDoor : KitRole::InnerWall;
                 const glm::vec2 pivot = kitWallPivot(w.cell, w.dir);
                 p.pos = kitToWorld(plan, { pivot.x, y, pivot.y });
                 p.yaw = plan.yaw + kitFacing(glm::vec2(w.dir));
                 p.unit = unit;
                 p.storey = static_cast<int>(s);
-                p.variant = static_cast<uint8_t>(look % 3);
+                p.variant = w.lift ? 0 : static_cast<uint8_t>(look % 3);
+                p.kit = static_cast<uint8_t>(plan.units[local].kit);
                 out.kit.push_back(p);
             }
             if (s > 0 && !upper) continue;
@@ -530,7 +548,30 @@ TownLayout buildTown(const TownOptions& o) {
                 // KKE_TOWN_VARIED=0: task 133's ring of twelve 2 x 2 shops, one roofline a block.
                 const int floors = b.rng.range(1, 4);
                 const float density = blockDensity(glm::vec2(static_cast<float>(bx), static_cast<float>(bz)), densityCentre, densityRadius);
-                std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors, o.rules.shops);
+                // Task 156i, the districts (Kees 2026-11-15: "a suburban area, a city area, a shopping district"):
+                // the blocks beside the plaza are the shopping streets, low, their shop fronts from POLYGON
+                // Shopping Plaza; the north row, between the towers, the office district, tall, in
+                // POLYGON Office with a lobby and a lift; the rest the centre's shops with flats over them.
+                FacadeKit district = FacadeKit::Shops;
+                if (o.rules.city.districts && o.varied && blocks >= 3) {
+                    auto beside = [&](Block want) {
+                        for (const glm::ivec2 d : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
+                            const int nx = bx + d.x, nz = bz + d.y;
+                            if (nx >= 0 && nz >= 0 && nx < blocks && nz < blocks && kindAt(nx, nz) == want) return true;
+                        }
+                        return false;
+                    };
+                    if (beside(Block::Plaza)) district = FacadeKit::Mall;
+                    else if (bz == blocks - 1) district = FacadeKit::Office;
+                }
+                const bool offices = district == FacadeKit::Office;
+                const ShopRules& lotRules = district == FacadeKit::Mall ? o.rules.shopping : offices ? o.rules.offices : o.rules.shops;
+                std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors, lotRules);
+                for (ShopLot& lot : lots) {
+                    lot.unit.kit = district;
+                    if (offices) lot.unit.use = KitUse::Office;
+                }
+                ++b.out.check.districtBlocks[static_cast<size_t>(district)];
                 if (o.plans && o.varied) { // stair cores (task 156c), from their own generator
                     kke::Rng cores(o.seed * 6364136223846793005ull + static_cast<uint64_t>(bz * blocks + bx) * 1442695040888963407ull + 1u);
                     addStairCores(lots, cores, o.rules.flats);
@@ -568,13 +609,14 @@ TownLayout buildTown(const TownOptions& o) {
                         wall = { lo.x, mid.y };
                     }
                     const uint32_t roll = trade.below(100);
-                    const kke::LifePlaceKind sells = lot.corner ? kke::LifePlaceKind::CornerShop
+                    const kke::LifePlaceKind sells = offices      ? kke::LifePlaceKind::Office
+                                                     : lot.corner ? kke::LifePlaceKind::CornerShop
                                                      : roll < 55 ? kke::LifePlaceKind::Shop
                                                      : roll < 72 ? kke::LifePlaceKind::Bakery
                                                                  : kke::LifePlaceKind::Cafe;
                     units.push_back({ sells, at(bx, bz, mid.x, mid.y), outDir });
                     // People stop to look in the window.
-                    if (!lot.corner && b.rng.chance(0.6f)) {
+                    if (!lot.corner && b.rng.chance(0.6f) && !offices) {
                         const glm::vec3 stand = at(bx, bz, mid.x - outDir.x * 1.0f, mid.y - outDir.y * 1.0f);
                         const glm::vec3 window = at(bx, bz, wall.x - outDir.x * 0.3f, wall.y - outDir.y * 0.3f) + glm::vec3(0, 1.4f, 0);
                         b.spot(stand, kke::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, window);
@@ -610,18 +652,37 @@ TownLayout buildTown(const TownOptions& o) {
                         if (lots[u].coreLo.x >= 0) {
                             glm::ivec2 c0 = ku.cell, c1 = ku.cell + ku.size;
                             const bool alongX = (lots[u].streetSides & (kSideMinusZ | kSidePlusZ)) != 0;
-                            if (alongX && lots[u].coreLo.x == c0.x) ++c0.x;
-                            else if (alongX) --c1.x;
-                            else if (lots[u].coreLo.y == c0.y) ++c0.y;
-                            else --c1.y;
+                            // Task 156i: and the lift's column beside it (the shop's box is the part that is
+                            // a whole rectangle; the cells round the lift stay its floor).
+                            const int frontage = alongX ? ku.size.x : ku.size.y;
+                            const bool lift = ku.elevatorCell.x >= 0;
+                            // A 2-cell front with a lift (an office): the core's column, and the lift's row at
+                            // the back of the other.
+                            const bool liftRow = lift && frontage < 3;
+                            const int take = lift && !liftRow ? 2 : 1;
+                            if (alongX && lots[u].coreLo.x == c0.x) c0.x += take;
+                            else if (alongX) c1.x -= take;
+                            else if (lots[u].coreLo.y == c0.y) c0.y += take;
+                            else c1.y -= take;
+                            if (liftRow) {
+                                const glm::ivec2 toStreet = lotStreetDir(lots[u].streetSides);
+                                if (toStreet.y > 0) c0.y += 1;
+                                else if (toStreet.y < 0) c1.y -= 1;
+                                else if (toStreet.x > 0) c0.x += 1;
+                                else c1.x -= 1;
+                            }
                             KitRoom& shop = b.out.rooms[static_cast<size_t>(shopRoom)];
-                            shop = kitRoomOver(plan, c0, c1, 0, shop.unit, shop.front);
+                            // Facing the street the core is cut along (lotStreetDir): a corner shop's other
+                            // street would have been a front only one or two cells deep.
+                            shop = kitRoomOver(plan, c0, c1, 0, shop.unit, glm::vec2(lotStreetDir(lots[u].streetSides)));
                         }
                     }
                     const uint32_t placeIndex = static_cast<uint32_t>(b.out.places.size());
                     {
                         TownPlace& sold = b.place(units[u].sells, door, bz * blocks + bx);
-                        b.furnish(&sold, shopInterior(units[u].sells), shopRoom);
+                        // An office's lobby: its reception desk (shopInterior), and the plan's hall furniture.
+                        b.furnish(&sold, shopInterior(units[u].sells, b.out.rooms[static_cast<size_t>(shopRoom)].half), shopRoom);
+                        if (offices) sold.desks = std::max(4, (ku.storeys - 1) * ku.size.x * ku.size.y / 3); // TownLife's office workers
                     }
                     TownLamp shopLight;
                     shopLight.kind = TownLamp::Kind::Shop;
@@ -650,6 +711,7 @@ TownLayout buildTown(const TownOptions& o) {
                         flat.off = std::fmod(b.rng.range(21.5f, 25.5f), 24.0f);
                         b.out.lamps.push_back(flat);
                     }
+                    if (offices) home.homes = 0; // offices over the lobby, nobody lives there (their lights are the offices')
                     if (!plans.empty()) {
                         b.placePlans(plan, u, firstUnit + static_cast<int>(u), shopRoom, plans, static_cast<uint32_t>(ku.look) * 31u + static_cast<uint32_t>(u), b.furnishFlats);
                         // The flats' own street door, when they have a core: their household comes and goes by it.
@@ -792,13 +854,17 @@ TownLayout buildTown(const TownOptions& o) {
                 // make it, its roof quarters on top. One alone stood as two loose glass walls.
                 const bool square = b.rng.chance(0.5f);
                 const char* const wall = square ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01";
-                const char* const roof = square ? "SM_Bld_OfficeSquare_Roof_01" : "SM_Bld_OfficeOld_Large_Roof_01";
+                // Task 156i: the old office's own roof file draws a pyramid in each quarter (four peaks, a
+                // pinwheel: PC batch 17); both towers take the square office's flat roof quarter, the old
+                // one's a little larger (its walls reach 0.16 of the file's units, the roof 0.15).
+                const char* const roof = "SM_Bld_OfficeSquare_Roof_01";
+                const float roofScale = square ? kOfficeScale : kOfficeScale * (0.16f / 0.15f);
                 const float turn = 90.0f * static_cast<float>(b.rng.below(4));
                 for (int q = 0; q < 4; ++q) {
                     const float yaw = turn + 90.0f * static_cast<float>(q);
                     const int w = b.add(wall, pos, yaw, kOfficeScale);
                     b.out.pieces[static_cast<size_t>(w)].keepPivot = true;
-                    const int r = b.add(roof, pos, yaw, kOfficeScale);
+                    const int r = b.add(roof, pos, yaw, roofScale);
                     b.out.pieces[static_cast<size_t>(r)].keepPivot = true;
                     b.out.pieces[static_cast<size_t>(r)].stackOn = w;
                 }

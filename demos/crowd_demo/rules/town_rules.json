@@ -1,12 +1,16 @@
 {
   "apartments": {
     "core_at_end_chance": 0.5,
-    "core_min_frontage": 3,
-    "core_min_storeys": 2
+    "core_min_frontage": 2,
+    "core_min_storeys": 2,
+    "core_on_corners": true,
+    "elevator_from_storeys": 4,
+    "elevators": true
   },
   "city": {
     "courtyard_tree": true,
     "density_radius": 0.64,
+    "districts": true,
     "lamp_budget": 1000
   },
   "gardens": {
@@ -124,6 +128,21 @@
         "model": "SM_Prop_PetBowl_01",
         "scale": 0.66,
         "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_Rug_01",
+        "scale": 0.68,
+        "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_Rug_02",
+        "scale": 0.76,
+        "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_Drawers_01",
+        "scale": 1.0,
+        "turn": 90.0
       }
     ],
     "pack": "POLYGON_Town",
@@ -344,6 +363,56 @@
             "on": "SM_Prop_Dresser_01"
           }
         ],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Art_01",
+            "SM_Prop_Art_02",
+            "SM_Prop_Art_03",
+            "SM_Prop_Art_04",
+            "SM_Prop_Art_05",
+            "SM_Prop_Art_06"
+          ]
+        }
+      },
+      "corridor": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_Plant_02",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_PetBowl_01",
+            "size": [
+              0.35,
+              0.35
+            ],
+            "spot": "wall",
+            "weight": 0.3
+          }
+        ],
+        "empty_weight": 10.0,
+        "items": [
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_PotPlant_03",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false,
+        "tops": [],
         "wall_art": {
           "count": 1,
           "models": [
@@ -716,10 +785,135 @@
             "SM_Prop_Art_06"
           ]
         }
+      },
+      "office": {
+        "clutter": [],
+        "empty_weight": 10.0,
+        "items": [
+          {
+            "front": 0.9,
+            "min_scale": 0.85,
+            "model": "POLYGON_Office/SM_Prop_Desk_01",
+            "size": [
+              1.4,
+              0.7
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.9,
+            "min_scale": 0.85,
+            "model": "POLYGON_Office/SM_Prop_Desk_02",
+            "size": [
+              1.4,
+              0.7
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.6,
+            "min_scale": 1.0,
+            "model": "POLYGON_Office/SM_Prop_Cabinets_01",
+            "size": [
+              0.9,
+              0.5
+            ],
+            "tall": true
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "POLYGON_Office/SM_Prop_Plant_01",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.5,
+            "min_scale": 1.0,
+            "model": "POLYGON_Office/SM_Prop_WaterCooler_01",
+            "size": [
+              0.4,
+              0.4
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false,
+        "small_room_items": [
+          {
+            "front": 0.9,
+            "min_scale": 0.85,
+            "model": "POLYGON_Office/SM_Prop_Desk_01",
+            "size": [
+              1.4,
+              0.7
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "POLYGON_Office/SM_Prop_Plant_01",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          }
+        ],
+        "tops": [
+          {
+            "count": 2,
+            "items": [
+              "POLYGON_Office/SM_Prop_Computer_Monitor_01",
+              "POLYGON_Office/SM_Prop_Desklamp_01"
+            ],
+            "on": "POLYGON_Office/SM_Prop_Desk_01"
+          },
+          {
+            "count": 2,
+            "items": [
+              "POLYGON_Office/SM_Prop_Computer_Monitor_02",
+              "POLYGON_Office/SM_Prop_Computer_Keyboard_01"
+            ],
+            "on": "POLYGON_Office/SM_Prop_Desk_02"
+          }
+        ],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "POLYGON_Office/SM_Prop_Whiteboard_01"
+          ]
+        }
       }
     },
     "shrink_step": 0.05,
     "wall_gap": 0.03
+  },
+  "office_district": {
+    "base_storeys": 4.5,
+    "corner_extra": 1,
+    "corner_three_chance": 0.45,
+    "density_storeys": 1.5,
+    "max_storeys": 7,
+    "min_storeys": 4,
+    "setback_from": 6,
+    "setback_min_depth": 3,
+    "storey_jitter": 1.0
+  },
+  "shopping_district": {
+    "base_storeys": 2.5,
+    "corner_extra": 0,
+    "corner_three_chance": 0.45,
+    "density_storeys": 1.5,
+    "max_storeys": 4,
+    "min_storeys": 2,
+    "setback_from": 5,
+    "setback_min_depth": 3,
+    "storey_jitter": 0.6
   },
   "shops": {
     "base_storeys": 2.0,

@@ -78,8 +78,11 @@ TEST(TownRules, RulesChangeTheTown) {
     TownOptions a;
     a.seed = 5;
     TownOptions b = a;
-    b.rules.shops.maxStoreys = 2;
-    b.rules.shops.minStoreys = 2;
+    // Task 156i: the shopping and office districts have their own storeys.
+    for (ShopRules* r : { &b.rules.shops, &b.rules.shopping, &b.rules.offices }) {
+        r->maxStoreys = 2;
+        r->minStoreys = 2;
+    }
     const TownLayout ta = buildTown(a), tb = buildTown(b);
     int tallA = 0, tallB = 0;
     for (const KitPiece& p : ta.kit) tallA = std::max(tallA, p.storey);
@@ -97,6 +100,7 @@ TEST(TownValidate, ManySeedsPassEveryCheck) {
         const TownLayout t = buildTown(o);
         EXPECT_EQ(t.check.shellProblems, 0) << "seed " << seed << firstNotes(t.check);
         EXPECT_EQ(t.check.planProblems, 0) << "seed " << seed << firstNotes(t.check);
+        EXPECT_EQ(t.check.circulationProblems, 0) << "seed " << seed << firstNotes(t.check); // task 156i
         buildings += t.check.buildings;
         dropped += t.check.furnitureDropped;
         retried += t.check.plansRetried;
@@ -119,6 +123,7 @@ TEST(TownValidate, HousesAndShopBlocksOnTheirOwn) {
             kke::Rng planRng(seed * 31u);
             const std::vector<StoreyPlan> plans = planUnit(plan, 0, nullptr, planRng);
             for (const TownProblem& p : validatePlan(plan, 0, plans)) ADD_FAILURE() << "house plan, seed " << seed << ": " << describe(p);
+            for (const TownProblem& p : validateCirculation(plan, 0, plans)) ADD_FAILURE() << "house circulation, seed " << seed << ": " << describe(p);
             for (size_t s = 0; s < plans.size(); ++s) {
                 std::vector<PlanFurniture> all;
                 for (size_t r = 0; r < plans[s].rooms.size(); ++r)
