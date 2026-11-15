@@ -594,7 +594,7 @@
    "title": "Fingers on the ledge lip: knuckles on the corner, fingers solved against the block",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "121c"
@@ -658,7 +658,7 @@
     "animation/human-joint-limits"
    ],
    "path": "animation/fingers-on-the-ledge-lip.md",
-   "words": 544
+   "words": 630
   },
   {
    "id": "animation/foot-locking-and-ik-dead-zones",
@@ -1220,7 +1220,7 @@
    "title": "A Synty material that names no image must not fall back to the shared atlas",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "156b",
@@ -1255,7 +1255,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/synty-material-names-pick-their-texture.md",
-   "words": 36
+   "words": 59
   },
   {
    "id": "assets/test-with-the-target-asset-set",
@@ -3736,7 +3736,7 @@
    "title": "A point light's shadow faces cull a short list gathered once per light",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "148c"
@@ -3785,7 +3785,7 @@
     "performance/a-setter-with-the-same-value-costs-nothing"
    ],
    "path": "performance/cull-once-per-light-not-per-face.md",
-   "words": 105
+   "words": 133
   },
   {
    "id": "performance/find-a-frame-gap-with-the-profiler",
@@ -5689,7 +5689,7 @@
    "title": "Split houses and flats into rooms by growing them on the kit's grid, doors as a tree",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "156c"
@@ -5747,7 +5747,7 @@
     "feel/no-clipping"
    ],
    "path": "world/floor-plans-grown-on-the-kit-grid.md",
-   "words": 190
+   "words": 222
   },
   {
    "id": "world/interiors-inside-their-rooms",
