@@ -470,4 +470,96 @@ void RetargetPins::apply(const ModelData& source, const std::vector<glm::mat4>& 
     }
 }
 
+// ---------------------------------------------------------------- GaitMeter (task 122c)
+
+GaitMeter::GaitMeter(const ModelData& rig, float idlePelvisY) : m_idle(idlePelvisY) {
+    auto find = [&rig](const char* name) {
+        for (size_t i = 0; i < rig.bones.size(); ++i)
+            if (canonicalBoneName(rig.bones[i].name) == name) return static_cast<int>(i);
+        return -1;
+    };
+    m_pelvis = find("pelvis");
+    const char* names[2][4] = { { "thigh_l", "calf_l", "foot_l", "ball_l" }, { "thigh_r", "calf_r", "foot_r", "ball_r" } };
+    const std::vector<glm::mat4> rest = computeRestPose(rig);
+    for (int i = 0; i < 2; ++i) {
+        m_hip[i] = find(names[i][0]);
+        m_knee[i] = find(names[i][1]);
+        m_ankle[i] = find(names[i][2]);
+        m_ball[i] = find(names[i][3]);
+        if (m_hip[i] < 0 || m_knee[i] < 0 || m_ankle[i] < 0) m_pelvis = -1;
+        if (m_pelvis < 0) return;
+        const float ankle = rest[static_cast<size_t>(m_ankle[i])][3].y;
+        const float ball = m_ball[i] >= 0 ? rest[static_cast<size_t>(m_ball[i])][3].y : ankle;
+        const float floor = std::min(0.0f, std::min(ankle, ball));
+        m_ankleRest[i] = ankle - floor;
+        m_ballRest[i] = ball - floor;
+    }
+}
+
+void GaitMeter::feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking,
+                     const Ground& ground) {
+    if (m_pelvis < 0 || !walking || pose.size() != rig.bones.size()) return;
+    const std::vector<glm::mat4> model = poseToModel(rig, pose);
+    auto at = [&](int b) { return glm::vec3(toWorld * model[static_cast<size_t>(b)][3]); };
+    const glm::vec3 pelvis = at(m_pelvis);
+    glm::vec3 fwd(forward.x, 0.0f, forward.z);
+    if (glm::length(fwd) < 1e-4f) return;
+    fwd = glm::normalize(fwd);
+    float lowestSole = 1e9f;
+    bool any = false;
+    for (int i = 0; i < 2; ++i) {
+        if (!planted[i]) continue;
+        const glm::vec3 ankle = at(m_ankle[i]), ball = m_ball[i] >= 0 ? at(m_ball[i]) : ankle;
+        const float sole = std::min(ankle.y - m_ankleRest[i], ball.y - m_ballRest[i]);
+        lowestSole = std::min(lowestSole, sole);
+        any = true;
+        glm::vec3 hit;
+        const glm::vec3 mid = (ankle + ball) * 0.5f;
+        if (ground && ground(glm::vec3(mid.x, mid.y + 0.5f, mid.z), hit)) {
+            const float gap = (sole - hit.y) * 1000.0f;
+            m_gaps.push_back(gap);
+            m_insideWorst = std::max(m_insideWorst, double(-gap));
+        }
+        if (std::abs(glm::dot(ankle - pelvis, fwd)) < 0.05f) {
+            const glm::vec3 a = glm::normalize(at(m_hip[i]) - at(m_knee[i])), b = glm::normalize(ankle - at(m_knee[i]));
+            const double deg = glm::degrees(std::acos(glm::clamp(glm::dot(a, b), -1.0f, 1.0f)));
+            m_kneeSum += deg;
+            m_kneeMin = std::min(m_kneeMin, deg);
+            ++m_mid;
+        }
+    }
+    if (!any) return;
+    const double low = (m_idle - (pelvis.y - lowestSole)) * 100.0;
+    m_lowSum += low;
+    m_lowWorst = std::max(m_lowWorst, low);
+    ++m_frames;
+}
+
+GaitMeter::Result GaitMeter::result() const {
+    Result r;
+    r.frames = m_frames;
+    r.pelvisLowCm = m_frames ? m_lowSum / double(m_frames) : 0.0;
+    r.pelvisLowWorstCm = m_lowWorst;
+    r.midStances = m_mid;
+    r.stanceKneeDeg = m_mid ? m_kneeSum / m_mid : 0.0;
+    r.stanceKneeMinDeg = m_mid ? m_kneeMin : 0.0;
+    r.soleFrames = m_gaps.size();
+    if (!m_gaps.empty()) {
+        double sum = 0.0;
+        for (float g : m_gaps) sum += g;
+        r.soleGapMm = sum / double(m_gaps.size());
+        r.soleGapP95Mm = percentile(m_gaps, 0.95f);
+    }
+    r.soleInsideWorstMm = m_insideWorst;
+    return r;
+}
+
+void GaitMeter::clear() {
+    m_frames = 0;
+    m_lowSum = m_lowWorst = m_kneeSum = m_insideWorst = 0.0;
+    m_kneeMin = 180.0;
+    m_mid = 0;
+    m_gaps.clear();
+}
+
 } // namespace kke

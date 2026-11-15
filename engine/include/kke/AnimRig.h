@@ -188,6 +188,25 @@ public:
         // leg's length (folded flat, the knee's side is a guess and flipped
         // 50-100 degrees from one frame to the next). 0 = off.
         float minReach = 0.5f;
+        // A foot the clip has nearly down (its sole within this of the
+        // floor, m) is put flush on the floor; from half of it up the pull
+        // fades out, so a foot lifting off leaves smoothly. Task 122c (Kees:
+        // "it feels like the character is floating"): UAL's walk keeps the
+        // standing sole 1-2 cm up, which the old "never into the ground"
+        // rule left as it was. 0 = off.
+        float soleSnap = 0.0f;
+        // Task 122c: on a slope the floor under a foot is the plane under its
+        // ball (heel and toe only count as a step above it). Off: the
+        // highest of heel, ball and toe, which stood a foot 5-7 cm over a
+        // 14 degree slope going up.
+        bool slopePlane = true;
+        // Task 122c: the look-ahead's step is wanted only while the foot
+        // rises (until the clip brings it down). Off: to the end of the swing.
+        bool lookAheadUntilDown = true;
+        // Task 122c: a foot within this of its floor (m) whose toe alone is
+        // over a higher step moves back off the edge rather than up onto
+        // it (the ball's tread is its floor). 0 = off (up onto it).
+        float toeBackOff = 0.12f;
     };
 
     FootPlacer() = default;
@@ -212,6 +231,7 @@ private:
     float m_ballRest[2] = { 0.0f, 0.0f };
     Settings m_s;
     float m_footOffset[2] = { 0.0f, 0.0f };
+    glm::vec3 m_backOff[2]{};
     glm::vec3 m_lastFoot[2]{};      // last frame's animated ankles (model space), for lookAhead
     bool m_haveLastFoot = false;
     float m_aheadFloor[2] = { -1e9f, -1e9f }; // the highest step the look-ahead saw this swing

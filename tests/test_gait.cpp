@@ -1,0 +1,235 @@
+#include "kke/AnimPlayer.h"
+#include "kke/AnimRig.h"
+#include "kke/CharacterIk.h"
+#include "kke/MotionLimits.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+
+namespace {
+
+const kke::ModelData& ual() {
+    static const kke::ModelData m = [] {
+        namespace fs = std::filesystem;
+        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+    }();
+    return m;
+}
+
+int bone(const char* name) {
+    for (size_t b = 0; b < ual().bones.size(); ++b)
+        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+    return -1;
+}
+
+float kneeDeg(const std::vector<glm::mat4>& w, int hip, int knee, int ankle) {
+    const glm::vec3 a = glm::normalize(glm::vec3(w[size_t(hip)][3]) - glm::vec3(w[size_t(knee)][3]));
+    const glm::vec3 b = glm::normalize(glm::vec3(w[size_t(ankle)][3]) - glm::vec3(w[size_t(knee)][3]));
+    return glm::degrees(std::acos(glm::clamp(glm::dot(a, b), -1.0f, 1.0f)));
+}
+
+} // namespace
+
+TEST(GaitProbe, ClipHeights) {
+    if (ual().bones.empty() || !std::getenv("KKE_GAIT_PROBE")) GTEST_SKIP();
+    kke::AnimationSet set(ual());
+    const int pelvis = bone("pelvis"), th[2] = { bone("thigh_l"), bone("thigh_r") }, ca[2] = { bone("calf_l"), bone("calf_r") },
+              ft[2] = { bone("foot_l"), bone("foot_r") };
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const int ba[2] = { bone("ball_l"), bone("ball_r") };
+    float ankleRest[2], ballRest[2];
+    {
+        const auto r = kke::computeRestPose(ual());
+        for (int s = 0; s < 2; ++s) {
+            ankleRest[s] = r[size_t(ft[s])][3].y;
+            ballRest[s] = r[size_t(ba[s])][3].y;
+        }
+        std::printf("[ gait ] rest: pelvis %.3f, ankle %.3f, ball %.3f, bounds y %.3f..%.3f\n", double(r[size_t(pelvis)][3].y), double(ankleRest[0]),
+                    double(ballRest[0]), double(ual().boundsMin.y), double(ual().boundsMax.y));
+    }
+    kke::AnimPlayer player(set);
+    for (const char* name : { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" }) {
+        const int c = player.findClip(name);
+        if (c < 0) continue;
+        const float d = set.duration(c);
+        double sum = 0, mn = 1e9, mx = -1e9, kneeSum = 0, soleMin[2] = { 1e9, 1e9 };
+        int n = 0, kn = 0;
+        kke::Pose p;
+        for (float t = 0; t < d; t += 1.0f / 120.0f) {
+            set.sample(c, t, true, p);
+            const auto w = kke::poseToModel(ual(), p);
+            const float y = w[size_t(pelvis)][3].y;
+            sum += y; mn = std::min(mn, double(y)); mx = std::max(mx, double(y)); ++n;
+            for (int s = 0; s < 2; ++s) {
+                const glm::vec3 a(w[size_t(ft[s])][3]), pv(w[size_t(pelvis)][3]);
+                const glm::vec3 bl(w[size_t(ba[s])][3]);
+                soleMin[s] = std::min(soleMin[s], double(std::min(a.y - ankleRest[s], bl.y - ballRest[s])));
+                if (a.y < 0.15f && std::abs(glm::dot(a - pv, fwd)) < 0.05f) {
+                    kneeSum += kneeDeg(w, th[s], ca[s], ft[s]);
+                    ++kn;
+                }
+            }
+        }
+        std::printf("[ gait ] %s: %.2f s, pelvis %.3f mean %.3f..%.3f, mid-stance knee %.1f deg (%d samples), lowest sole %.3f %.3f\n", name, double(d), sum / n, mn, mx,
+                    kn ? kneeSum / kn : 0.0, kn, soleMin[0], soleMin[1]);
+    }
+}
+
+// ------------------------------------------------------------------ the walk's shape (task 122c)
+
+namespace {
+
+enum class Ground { Flat, Slope, Stairs };
+
+// The ground under (x, z): flat, a 14 degree slope rising along +Z, or
+// stairs of 0.2 m risers and 0.4 m treads rising along +Z from z = 2.
+float groundY(Ground g, float z) {
+    switch (g) {
+    case Ground::Flat: return 0.0f;
+    case Ground::Slope: return std::max(0.0f, z - 2.0f) * 0.25f;
+    case Ground::Stairs: return z < 2.0f ? 0.0f : 0.2f * std::min(9.0f, std::floor((z - 2.0f) / 0.4f) + 1.0f);
+    }
+    return 0.0f;
+}
+glm::vec3 slopeNormal(Ground g, float z) {
+    if (g == Ground::Slope && z > 2.0f) return glm::normalize(glm::vec3(0.0f, 1.0f, -0.25f));
+    return glm::vec3(0, 1, 0);
+}
+
+struct Gait {
+    kke::GaitMeter::Result r;
+    double slideCm = 0.0;
+    uint64_t twitchOver = 0;
+    int steps[16] = {}; // stairs: plants per tread, by tread index (0 = the floor)
+    int sameTread = 0;  // stairs: a foot landing on the tread the other foot stands on
+};
+
+// The starter player's walk (the mixer at the walk, played at the rate its
+// stride covers the ground, foot lock by the ball with weight transfer)
+// for 6 s at 1.6 m/s along +Z over `ground`, the body drawn where a capsule
+// would be (on stairs it follows each step up over a few frames).
+Gait walkOver(Ground ground, bool tall) {
+    kke::AnimationSet set(ual());
+    kke::AnimPlayer player(set);
+    const float walkAt = 1.6f, strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
+    kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", walkAt }, { "Jog_Fwd_Loop", 3.6f } });
+    kke::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*move, now);
+    kke::CharacterIk ik(ual(), &ual());
+    ik.settings().measure = true;
+    ik.settings().tall.on = tall;
+    ik.settings().feet.soleSnap = tall ? 0.03f : 0.0f;
+    if (!tall) { // the walk before task 122c
+        ik.settings().footLock.followDown = false;
+        ik.settings().feet.slopePlane = false;
+        ik.settings().feet.lookAheadUntilDown = false;
+        ik.settings().feet.toeBackOff = 0.0f;
+    }
+    float idleY = 0.0f;
+    {
+        const std::vector<glm::vec3> t = set.boneTrack(ual(), bone("pelvis"), player.findClip("Idle_Loop"), 31);
+        for (const glm::vec3& v : t) idleY += v.y / float(t.size());
+    }
+    ik.settings().tall.height = kke::computeRestPose(ual())[size_t(bone("pelvis"))][3].y; // straight legs, as the starter player
+    kke::GaitMeter meter(ual(), idleY);
+    kke::TwitchMeter twitch(ual());
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
+    const float dt = 1.0f / 60.0f;
+    auto query = [ground](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+        hit = glm::vec3(from.x, groundY(ground, from.z), from.z);
+        normal = slopeNormal(ground, from.z);
+        return hit.y <= from.y;
+    };
+    auto meterGround = [ground](const glm::vec3& from, glm::vec3& hit) {
+        hit = glm::vec3(from.x, groundY(ground, from.z), from.z);
+        return true;
+    };
+    Gait g;
+    glm::vec3 pos(0.0f);
+    float speed = 0.0f, drawnY = 0.0f;
+    bool wasPlanted[2] = { false, false };
+    const int ankle[2] = { bone("foot_l"), bone("foot_r") }, ball[2] = { bone("ball_l"), bone("ball_r") };
+    for (int f = 0; f < 60 * 6; ++f) {
+        speed = std::min(walkAt, speed + 16.0f * dt);
+        pos.z += speed * dt;
+        // The capsule stands on the ground under it (the slope's height at its middle); the body follows a step up.
+        const float capsuleY = groundY(ground, pos.z);
+        drawnY += (capsuleY - drawnY) * (1.0f - std::exp(-14.0f * dt));
+        drawnY = std::clamp(drawnY, capsuleY - 0.3f, capsuleY + 0.3f);
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
+        move->setParameter(speed);
+        move->speed = strideWalk > 0.3f ? std::clamp(1.0f + (walkAt / strideWalk - 1.0f) * std::min(1.0f, speed / walkAt), 0.5f, 2.0f) : 1.0f;
+        player.update(dt);
+        kke::Pose p = player.pose();
+        const kke::Pose clip = p;
+        ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, speed), dt);
+        twitch.feed(ual(), clip, p, dt, toWorld);
+        const bool planted[2] = { ik.clipPlanted(kke::CharacterIk::Left), ik.clipPlanted(kke::CharacterIk::Right) };
+        meter.feed(ual(), p, toWorld, planted, glm::vec3(0, 0, 1), f > 60 && speed > 1.5f, meterGround);
+        if (ground == Ground::Stairs) {
+            const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+            int tread[2];
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 mid = glm::vec3(toWorld * ((m[size_t(ankle[i])][3] + m[size_t(ball[i])][3]) * 0.5f));
+                tread[i] = mid.z < 2.0f ? 0 : std::min(15, int(std::floor((mid.z - 2.0f) / 0.4f)) + 1);
+            }
+            for (int i = 0; i < 2; ++i) {
+                if (planted[i] && !wasPlanted[i]) {
+                    ++g.steps[tread[i]];
+                    if (planted[1 - i] && tread[i] == tread[1 - i] && tread[i] > 0) ++g.sameTread;
+                }
+                wasPlanted[i] = planted[i];
+            }
+        }
+    }
+    g.r = meter.result();
+    g.slideCm = ik.footSlide().meanCm;
+    g.twitchOver = twitch.framesOver();
+    return g;
+}
+
+void print(const char* name, const Gait& g) {
+    std::printf("[ gait ] %s: pelvis %.1f cm lower than idle (worst %.1f), stance knee %.1f deg (most bent %.1f, %d frames), sole gap %.1f mm mean, %.1f mm p95, "
+                "%.1f mm in at worst (%llu frames); slide %.2f cm; %llu frames past the twitch limits",
+                name, g.r.pelvisLowCm, g.r.pelvisLowWorstCm, g.r.stanceKneeDeg, g.r.stanceKneeMinDeg, g.r.midStances, g.r.soleGapMm, g.r.soleGapP95Mm,
+                g.r.soleInsideWorstMm, static_cast<unsigned long long>(g.r.soleFrames), g.slideCm, static_cast<unsigned long long>(g.twitchOver));
+    if (g.steps[1] || g.steps[2]) {
+        std::printf("; plants per tread:");
+        for (int i = 0; i < 12; ++i) std::printf(" %d", g.steps[i]);
+        std::printf("; %d on the other foot's tread", g.sameTread);
+    }
+    std::printf("\n");
+}
+
+} // namespace
+
+TEST(Gait, TheWalkStandsTallOnAStraightStanceKneeWithTheSolesOnTheGround) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    for (Ground ground : { Ground::Flat, Ground::Slope, Ground::Stairs }) {
+        const char* name = ground == Ground::Flat ? "flat" : ground == Ground::Slope ? "slope" : "stairs";
+        const Gait before = walkOver(ground, false), after = walkOver(ground, true);
+        std::printf("[ gait ] == %s\n", name);
+        print("before", before);
+        print("after ", after);
+        // Task 122c: the body as tall as standing (within a few cm), the
+        // stance knee nearly straight and the soles on the ground, clearly
+        // better than before on every ground.
+        EXPECT_LT(after.r.pelvisLowCm, 3.0) << name;
+        EXPECT_GT(after.r.stanceKneeDeg, 140.0) << name;
+        EXPECT_GT(after.r.stanceKneeDeg, before.r.stanceKneeDeg + 15.0) << name;
+        EXPECT_LT(after.r.soleGapMm, ground == Ground::Stairs ? 25.0 : 10.0) << name;
+        EXPECT_LT(after.r.soleGapMm, before.r.soleGapMm * 0.5) << name;
+        // ... without twitching much more than the clip (stairs: each step up is a fast foot move either way).
+        EXPECT_LT(after.twitchOver, before.twitchOver + (ground == Ground::Stairs ? 20u : 10u)) << name;
+    }
+}

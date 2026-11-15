@@ -4,7 +4,8 @@
 -- (drop past the edge, catch, hang, shimmy both ways), with the camera
 -- close to the hands, above and in front of the wall, so the fingers on
 -- the lip fill the frame. KKE_OPTION_FINGERS_CAM=side looks along the edge
--- from the end instead.
+-- from the end instead; KKE_OPTION_FINGERS_CAM=wall shows the whole
+-- hanging body against the wall from the side (task 122c's hang stills).
 
 local t = 0
 local done = false
@@ -13,6 +14,8 @@ local steps = { { 0.0, Vec(0, 0, -1) }, { 0.35, nil }, { 2.5, Vec(1, 0, 0) }, { 
 local cams = {
   front = { cam = Vec(12.45, 3.6, -7.25), look = Vec(12.1, 3.0, -8.0) },
   side = { cam = Vec(13.1, 3.15, -7.55), look = Vec(12.15, 2.98, -8.0) },
+  -- task 122c: the whole hanging body against the wall, from the side
+  wall = { cam = Vec(15.2, 2.2, -6.9), look = Vec(12.1, 2.1, -7.9) },
 }
 local which = (kke.option and kke.option("fingers_cam")) or "front"
 local view = cams[which] or cams.front

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -216,6 +217,53 @@ private:
     glm::vec3 m_from{0.0f}, m_last{0.0f};
     double m_path = 0.0, m_time = 0.0;
     std::vector<double> m_cm, m_speed;
+};
+
+// The walk's shape (task 122c, Kees: "One does not walk with bent knees
+// ... when they start walking they kind of lower themselves", "it feels like
+// the character is floating"). Fed each frame with the drawn pose and which
+// feet the clip has down; measures, while walking:
+//  - how much lower the pelvis is over the standing sole than the idle's
+//    pelvis over the floor (cm, + = lower);
+//  - the standing knee's angle at mid-stance (the standing ankle within
+//    5 cm of under the pelvis, along the way it walks): 180 = straight;
+//  - the gap between a standing sole and the ground under it (mm, + =
+//    floating, - = in it). The sole is the lowest of the ankle and the ball
+//    less their rest heights (the mesh's sole at rest).
+class GaitMeter {
+public:
+    struct Result {
+        uint64_t frames = 0;           // walking frames measured
+        double pelvisLowCm = 0.0;      // mean, + = lower than the idle
+        double pelvisLowWorstCm = 0.0;
+        int midStances = 0;            // frames at mid-stance
+        double stanceKneeDeg = 0.0;    // mean knee angle there
+        double stanceKneeMinDeg = 0.0; // the most bent
+        uint64_t soleFrames = 0;       // standing-foot frames
+        double soleGapMm = 0.0;        // mean
+        double soleGapP95Mm = 0.0;     // 95 % of standing frames float less than this
+        double soleInsideWorstMm = 0.0; // the deepest a sole went in (positive)
+    };
+    // Ground under a world point (a ray down from `from`): the hit. False = none.
+    using Ground = std::function<bool(const glm::vec3& from, glm::vec3& hit)>;
+    GaitMeter() = default;
+    // `idlePelvisY`: the idle's pelvis height over the floor (model space).
+    GaitMeter(const ModelData& rig, float idlePelvisY);
+    bool valid() const { return m_pelvis >= 0; }
+    // `forward`: the way it walks (world, flat); `walking` false skips the frame.
+    void feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking,
+              const Ground& ground);
+    Result result() const;
+    void clear();
+
+private:
+    int m_pelvis = -1, m_hip[2] = { -1, -1 }, m_knee[2] = { -1, -1 }, m_ankle[2] = { -1, -1 }, m_ball[2] = { -1, -1 };
+    float m_ankleRest[2] = { 0.0f, 0.0f }, m_ballRest[2] = { 0.0f, 0.0f };
+    float m_idle = 0.0f;
+    uint64_t m_frames = 0;
+    double m_lowSum = 0.0, m_lowWorst = 0.0, m_kneeSum = 0.0, m_kneeMin = 180.0, m_insideWorst = 0.0;
+    int m_mid = 0;
+    std::vector<float> m_gaps;
 };
 
 // How fast a walk cycle's standing foot goes back under the body (m/s): the
