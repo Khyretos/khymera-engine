@@ -10,6 +10,7 @@
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
+#include "PlayerCrawl.h"
 #include "PlayerGestures.h"
 
 #include <memory>
@@ -189,6 +190,15 @@ public:
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
     kke::PoseRateLimiter& limits() { return m_limiter; }
     const Gestures& gestures() const { return m_gestures; }
+    // Task 122d: how low the body goes this frame, from the space it is in
+    // (PlayerModule decides, from the ceiling): crouch 0..1 plays the crouch
+    // walk, crawl 0..1 puts it on its hands and knees (PlayerCrawl.h).
+    void setPosture(float crouch, float crawl) {
+        m_wantCrouch = crouch;
+        m_wantCrawl = crawl;
+    }
+    Crawl& crawl() { return m_crawl; }
+    const Crawl& crawl() const { return m_crawl; }
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
     const kke::ModelData& rig() const { return m_rig; }
@@ -256,6 +266,10 @@ private:
     std::shared_ptr<const kke::MantleSet> m_mantles;
     kke::CharacterIk m_ik;
     Gestures m_gestures; // task 122
+    Crawl m_crawl;       // task 122d
+    kke::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)
+    float m_crouchStride = 0.0f, m_crouchAt = 1.4f; // the crouch walk's own stride speed, and the controller's
+    float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f;
     float m_modelYaw = 0.0f; // turns the model to face -Z, like Locomotion's yaw 0
     // States (null = the clip isn't there).
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;

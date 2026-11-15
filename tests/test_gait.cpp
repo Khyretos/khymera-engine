@@ -110,6 +110,7 @@ struct Gait {
     uint64_t twitchOver = 0;
     int steps[16] = {}; // stairs: plants per tread, by tread index (0 = the floor)
     int sameTread = 0;  // stairs: a foot landing on the tread the other foot stands on
+    int straddle = 0;   // stairs: frames a foot the clip has down stands flat across an edge (heel and ball over different treads)
 };
 
 // The starter player's walk (the mixer at the walk, played at the rate its
@@ -134,6 +135,7 @@ Gait walkOver(Ground ground, bool tall) {
         ik.settings().feet.lookAheadUntilDown = false;
         ik.settings().feet.toeBackOff = 0.0f;
     }
+    if (!tall) { ik.settings().feet.heelOnTread = 0.0f; ik.settings().feet.pelvisRiseAccel = 0.0f;}
     float idleY = 0.0f;
     {
         const std::vector<glm::vec3> t = set.boneTrack(ual(), bone("pelvis"), player.findClip("Idle_Loop"), 31);
@@ -176,12 +178,36 @@ Gait walkOver(Ground ground, bool tall) {
         twitch.feed(ual(), clip, p, dt, toWorld);
         const bool planted[2] = { ik.clipPlanted(kke::CharacterIk::Left), ik.clipPlanted(kke::CharacterIk::Right) };
         meter.feed(ual(), p, toWorld, planted, glm::vec3(0, 0, 1), f > 60 && speed > 1.5f, meterGround);
+        if (ground == Ground::Stairs && tall && std::getenv("KKE_GAIT_DUMP") && f > 60) {
+            const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+            const int th[2] = { bone("thigh_l"), bone("thigh_r") };
+            const std::vector<glm::mat4> mc = kke::poseToModel(ual(), clip);
+            std::printf("f%d z %.2f drawnY %.3f pel %+.3f tall %+.3f feet %+.3f:", f, pos.z, drawnY, m[size_t(bone("pelvis"))][3].y - mc[size_t(bone("pelvis"))][3].y, ik.tallRaise(), ik.feetPelvisOffset());
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 a(toWorld * m[size_t(ankle[i])][3]), bl(toWorld * m[size_t(ball[i])][3]), h(toWorld * m[size_t(th[i])][3]);
+                std::printf("  %c%s ankle z %.2f gap %+.0f ball z %.2f gap %+.0f stretch %.2f", i ? 'R' : 'L', ik.clipPlanted(kke::CharacterIk::Side(i)) ? "*" : " ",
+                            a.z, (a.y - 0.082f - groundY(ground, a.z)) * 1000.0f, bl.z, (bl.y - 0.02f - groundY(ground, bl.z)) * 1000.0f, glm::length(h - a) / 0.84f);
+            }
+            std::printf(" %s\n", twitch.lastOver().c_str());
+        }
         if (ground == Ground::Stairs) {
             const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
             int tread[2];
             for (int i = 0; i < 2; ++i) {
                 const glm::vec3 mid = glm::vec3(toWorld * ((m[size_t(ankle[i])][3] + m[size_t(ball[i])][3]) * 0.5f));
                 tread[i] = mid.z < 2.0f ? 0 : std::min(15, int(std::floor((mid.z - 2.0f) / 0.4f)) + 1);
+            }
+            // Task 122d (Kees: "on the stairs I can clearly see it floating"):
+            // the heel over one tread and the ball on the other, the foot hangs over the edge.
+            auto treadAt = [](float z) { return z < 2.0f ? 0 : std::min(9, int(std::floor((z - 2.0f) / 0.4f)) + 1); };
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 a(toWorld * m[size_t(ankle[i])][3]), b(toWorld * m[size_t(ball[i])][3]);
+                const glm::vec3 heel = a - (b - a) * 0.25f; // FootPlacer::Settings::heelLength
+                const bool heelUp = (a.y - b.y) - (0.082f - 0.02f) > 0.03f; // pushing off: the heel is meant to be up
+                if (planted[i] && !heelUp && treadAt(heel.z) != treadAt(b.z)) {
+                    ++g.straddle;
+                    if (std::getenv("KKE_GAIT_DUMP")) std::printf("straddle%s f%d foot %d heel z %.3f y %.3f ball z %.3f y %.3f\n", tall ? "" : "(before)", f, i, heel.z, heel.y, b.z, b.y);
+                }
             }
             for (int i = 0; i < 2; ++i) {
                 if (planted[i] && !wasPlanted[i]) {
@@ -206,7 +232,7 @@ void print(const char* name, const Gait& g) {
     if (g.steps[1] || g.steps[2]) {
         std::printf("; plants per tread:");
         for (int i = 0; i < 12; ++i) std::printf(" %d", g.steps[i]);
-        std::printf("; %d on the other foot's tread", g.sameTread);
+        std::printf("; %d on the other foot's tread; %d frames across an edge", g.sameTread, g.straddle);
     }
     std::printf("\n");
 }
@@ -229,6 +255,10 @@ TEST(Gait, TheWalkStandsTallOnAStraightStanceKneeWithTheSolesOnTheGround) {
         EXPECT_GT(after.r.stanceKneeDeg, before.r.stanceKneeDeg + 15.0) << name;
         EXPECT_LT(after.r.soleGapMm, ground == Ground::Stairs ? 25.0 : 10.0) << name;
         EXPECT_LT(after.r.soleGapMm, before.r.soleGapMm * 0.5) << name;
+        // Task 122d: a standing foot no longer hangs across a stair's edge.
+        if (ground == Ground::Stairs) {
+            EXPECT_LT(after.straddle, before.straddle / 2 + 1) << name;
+        }
         // ... without twitching much more than the clip (stairs: each step up is a fast foot move either way).
         EXPECT_LT(after.twitchOver, before.twitchOver + (ground == Ground::Stairs ? 20u : 10u)) << name;
     }

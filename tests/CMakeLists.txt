@@ -368,6 +368,8 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_dem
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
 # The starter player's procedural actions (task 122): built from games/template.
 target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp)
+# The starter player's crawl on hands and knees (task 122d).
+target_sources(kke_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 # The Unity import demo's pack library (test_unity_store.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo)

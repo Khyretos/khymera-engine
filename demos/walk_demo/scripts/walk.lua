@@ -1,13 +1,15 @@
 -- walk.lua: the walking tour (demos/walk_demo/README.md, task 122).
 --
 -- A character from the Synty packs (or the engine's mannequin) on a walk that makes the body react
--- to the world: over sand dunes (it leans into the hill), up stone stairs (each foot on its own
--- step), past a ruin wall (a hand brushes the stone), reaching up to ring a hanging bell, sideways
--- through a hallway too tight for the shoulders (they turn, the arms tuck in), along the top of a
--- narrow wall with a drop on both sides (arms out for balance), down the far stairs, and bending
--- down to pick up a lantern, carried to the campfire as the sun goes down. None of it is a clip: the
--- player's procedural layer (games/template/PlayerGestures.h, player.reach / pickUp / gestures)
--- puts it on top of the walk.
+-- to the world, a walking simulator for procedural animation (task 122d, Kees's route): up and down
+-- the sand dunes (it leans into the hill), up stone stairs (each foot on its own step), past a ruin
+-- wall (a hand brushes the stone), reaching up to ring a hanging bell, along the top of a narrow wall
+-- like a beam with a drop on both sides (arms out for balance), down the far stairs, into a cave lit
+-- by torches, sideways through a gap too tight for the shoulders (they turn, the arms tuck in), on
+-- hands and knees through a cave too low to crouch in (PlayerCrawl.h), a run and a jump over a
+-- ditch, bending down to pick up a lantern, and holding it up to the brazier to light the main light
+-- as night falls. None of it is a clip: the player's procedural layers (games/template/
+-- PlayerGestures.h and PlayerCrawl.h, player.reach / pickUp / gestures) put it on top of the walk.
 --
 -- The level is plain stone boxes where the feet need exact ground (stairs, the wall top, the
 -- hallway), dressed with Synty pieces (POLYGON_Dungeon ruins, NatureBiomes_AridDesert rocks and
@@ -90,6 +92,9 @@ local P = {
   lantern = load(DUNGEON, { "SM_Prop_Lantern_01", "SM_Prop_Lantern_02" }),
   bell = load(DUNGEON, { "SM_Prop_Lantern_02", "SM_Prop_Lantern_01" }),
   tent = load(DESERT, "SM_Prop_Tent_01"),
+  sconce = load(DUNGEON, { "SM_Prop_Torch_Ornate_01", "SM_Prop_Torch_Ornate_02", "SM_Prop_Torch_02" }),
+  brazier = load(DUNGEON, "SM_Prop_Brazier_01"),
+  candles = load(DUNGEON, { "SM_Prop_Candles_01", "SM_Prop_Candles_02" }),
   rocks = {}, plants = {}, cacti = {},
 }
 for _, n in ipairs({ "SM_Env_Rock_02", "SM_Env_Rock_06", "SM_Env_Rock_10", "SM_Env_Rocks_Spikey_01" }) do
@@ -121,7 +126,7 @@ end
 for _, d in ipairs(DUNES) do terrain.smooth(Vec(d[1], 0, d[2]), d[3] * 1.2, 0.5) end
 -- Level under the ruins (z -12 .. -62) and the camp at the end.
 terrain.flatten(Vec(0, 0, -38), 30, 0)
-terrain.flatten(Vec(0, 0, -68), 9, 0)
+terrain.flatten(Vec(0, 0, -84), 26, 0) -- task 122d: the cave, the ditch and the brazier
 terrain.paint(Vec(0, 0, -38), 26, "hardpan", 0.7)
 
 -- ------------------------------------------------------------------ stone (boxes the feet stand on)
@@ -157,15 +162,8 @@ local bellBody = physics.box { pos = bellHook - Vec(0, 1.1, 0), size = Vec(0.26,
 local bellJoint, why = physics.joint { type = "ball", a = bellBody, pos = bellHook }
 if not bellJoint then kke.log("walk: the bell's rope: " .. tostring(why)) end
 local bellInst = P.bell and place(P.bell, bellHook - Vec(0, 1.27, 0), 0, 1) or nil
--- The tight hallway: z -34 .. -41, 0.76 m between the walls.
-local HALL_Z0, HALL_Z1, HALL_W = -34, -41, 0.76
-for _, s in ipairs({ -1, 1 }) do
-  local x = s * (HALL_W * 0.5 + 0.2)
-  solid(Vec(x, TOP + WALL_H * 0.5, (HALL_Z0 + HALL_Z1) * 0.5), Vec(0.4, WALL_H, HALL_Z0 - HALL_Z1), P.wall == nil)
-  if P.wall then
-    for k = 0, 1 do fit(P.wall, Vec(x, TOP + WALL_H * 0.5, HALL_Z0 - 1.75 - k * 3.5), Vec(0.4, WALL_H, 3.5), 90) end
-  end
-end
+-- (Task 122d: the tight hallway that stood here is the gap in the cave now, after the beam, the
+-- order Kees asked for: hill, beam, cave, gap, crawl, run and jump, lantern, light.)
 -- The narrow wall: a ramp up from the terrace (z -42 .. -45) to its top at TOP + 1, then
 -- 0.34 m wide to z = -56, with a drop on both sides; stairs down to the sand from there.
 local WALL_TOP, NARROW = TOP + 1.0, 0.34
@@ -178,6 +176,91 @@ local DOWN = 14
 for i = 1, DOWN do -- 0.2 m steps down to the sand, z -56 .. -61.6
   local h = WALL_TOP - (WALL_TOP / DOWN) * i
   if h > 0.01 then solid(Vec(0, h * 0.5, -56 - STEP_D * (i - 0.5)), Vec(1.6, h, STEP_D)) end
+end
+
+-- ------------------------------------------------------------------ task 122d: the cave, the gap, the crawl
+-- One rock along the path, hollowed three ways: a cave you walk through (2.2 m wide, 2.7 m high),
+-- then a gap too tight for the shoulders (0.74 m), then a cave so low you go on hands and knees
+-- (0.85 m high, 1.1 m wide). Plain stone boxes the body feels, rocks from the desert pack over them.
+local CAVE = { { z0 = -64.0, z1 = -71.0, w = 2.2, h = 2.7, name = "cave" },
+               { z0 = -71.0, z1 = -75.5, w = 0.74, h = 2.4, name = "gap" },
+               { z0 = -75.5, z1 = -81.5, w = 1.1, h = 0.85, name = "crawl" } }
+local CAVE_WALL, CAVE_ROOF, CAVE_TOP = 0.9, 0.6, 3.3
+local ROCK = Vec(0.46, 0.38, 0.30)
+for _, c in ipairs(CAVE) do
+  local len, mid = c.z0 - c.z1, (c.z0 + c.z1) * 0.5
+  for _, sd in ipairs({ -1, 1 }) do
+    solid(Vec(sd * (c.w * 0.5 + CAVE_WALL * 0.5), CAVE_TOP * 0.5, mid), Vec(CAVE_WALL, CAVE_TOP, len), true)
+  end
+  -- The roof: from the space's top up to the rock's top (a thick one over the crawl).
+  local roof = CAVE_TOP - c.h
+  solid(Vec(0, c.h + roof * 0.5, mid), Vec(c.w + 0.02, roof, len), true)
+end
+-- Where one part meets the next, the rock fills what the narrower one leaves (no open seams).
+solid(Vec(0, 2.4 + 0.15, -71.0), Vec(2.4, 0.3, 0.02), true)
+-- Rocks heaped over it so it reads as one rock, not boxes: beside the walls and on the roof, never
+-- inside (they are only drawn, the boxes are what the body feels).
+local function caveAt(z) return z > -71 and CAVE[1] or (z > -75.5 and CAVE[2] or CAVE[3]) end
+if #P.rocks > 0 then
+  local heap = { { -1, -65.5, 3.0 }, { 1, -67.5, 3.2 }, { -1, -70.0, 2.8 }, { 1, -73.0, 3.0 }, { -1, -76.5, 2.6 },
+                 { 1, -79.0, 2.8 }, { -1, -80.6, 2.2 }, { 0, -67.5, 2.4 }, { 0, -73.0, 2.0 }, { 0, -78.5, 2.2 } }
+  for i, r in ipairs(heap) do
+    local c, size = caveAt(r[2]), r[3]
+    local x = r[1] * (c.w * 0.5 + CAVE_WALL + size * 0.5 - 0.35)
+    local bottom = r[1] == 0 and CAVE_TOP - 0.3 or -0.15
+    fit(P.rocks[(i - 1) % #P.rocks + 1], Vec(x, bottom + size * 0.4, r[2]), Vec(size, size * 0.8, size), i * 47)
+  end
+end
+-- The torches on the cave walls, their light in the flame: the flame burns in the middle of the
+-- torch head's vertices (models.centreAt, the way dungeon_demo puts it there), not at the model's
+-- box, so the light sits on the torch head, not beside it (task 122d; the old lights were off them).
+local torches = {}
+local function flameOn(id, _, pos, yaw)
+  if not id then return pos + Vec(0, 0.35, 0) end
+  local lo, hi = models.bounds(id)
+  local head = models.centreAt and models.centreAt(id, 0.9, 1.0) or Vec((lo.x + hi.x) * 0.5, hi.y, (lo.z + hi.z) * 0.5)
+  local r = math.rad(yaw or 0)
+  local function turn(px, pz) return px * math.cos(r) + pz * math.sin(r), -px * math.sin(r) + pz * math.cos(r) end
+  local ox, oz = turn((lo.x + hi.x) * 0.5, (lo.z + hi.z) * 0.5)
+  local qx, qz = turn(head.x, head.z)
+  return Vec(pos.x - ox + qx, pos.y - lo.y + head.y + 0.03, pos.z - oz + qz)
+end
+-- Torches on the walls of the cave and the gap; candles on the floor of the crawl (a torch would
+-- not fit under its roof).
+for _, t in ipairs({ { -1, -65.6, 1.7 }, { 1, -69.2, 1.7 }, { -1, -73.2, 1.6 }, { 1, -78.6, 0 } }) do
+  local c = caveAt(t[2])
+  local small = t[3] < 0.5
+  local id = small and P.candles or P.sconce
+  local x = t[1] * (c.w * 0.5 - (small and 0.12 or 0.06))
+  local yaw = t[1] < 0 and 90 or -90 -- facing into the cave
+  local pos = Vec(x, t[3], t[2])
+  if id then place(id, pos, yaw, 1) end
+  local flame = flameOn(id, nil, pos, yaw)
+  -- Inverse-square fade, the dungeon's numbers (lesson lighting/lamps-fade-with-distance).
+  local base = small and 3 or 8
+  torches[#torches + 1] = { flame = flame, base = base,
+    light = light.point { pos = flame + Vec(0, 0.05, 0), color = Vec(1.0, 0.6, 0.28), intensity = base, range = small and 4 or 7, shadows = true, inverseSquare = true },
+    fx = fx.start("torch", flame, { scale = small and 0.25 or 0.35 }),
+    sound = audio.event("fire.torch", { pos = flame, loop = true, volume = 0.35, near = 0.5, range = 6 }) }
+end
+-- Out of the rock: a run and a jump over a ditch. Two stone banks 0.4 m high with 1.2 m between
+-- them (a missed jump steps out again: 0.4 m is what the controller climbs).
+local BANK_H = 0.4
+solid(Vec(0, BANK_H * 0.25, -86.6), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step up
+solid(Vec(0, BANK_H * 0.5, -88.6), Vec(1.8, BANK_H, 3.6))
+solid(Vec(0, BANK_H * 0.5, -93.0), Vec(1.8, BANK_H, 3.2))
+solid(Vec(0, BANK_H * 0.25, -94.8), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step down
+-- The main light at the end: a brazier on a stone plinth, lit from the lantern.
+local PLINTH_H = 0.85
+local brazierAt = Vec(0, 0, -104.0)
+solid(brazierAt + Vec(0, PLINTH_H * 0.5, 0), Vec(0.8, PLINTH_H, 0.8))
+local bowlTop
+if P.brazier then
+  fit(P.brazier, brazierAt + Vec(0, PLINTH_H + 0.25, 0), Vec(0.7, 0.5, 0.7), 0)
+  bowlTop = brazierAt + Vec(0, PLINTH_H + 0.5, 0)
+else
+  solid(brazierAt + Vec(0, PLINTH_H + 0.15, 0), Vec(0.6, 0.3, 0.6), true, Vec(0.25, 0.22, 0.2))
+  bowlTop = brazierAt + Vec(0, PLINTH_H + 0.3, 0)
 end
 
 -- Ruins round about: pillars, broken walls, rubble, vases (they break when a stone hits them).
@@ -198,11 +281,10 @@ for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
 end
 -- The camp at the start and the fire at the end.
 place(P.tent, Vec(5, terrain.height(5, 17) or 0, 17), -30, 1)
-local campfire = Vec(0, 0, -68)
-place(P.stoneLantern, Vec(-2.5, 0, -66), 0, 1)
+place(P.stoneLantern, Vec(-2.5, 0, -102), 0, 1)
 -- Rocks, cacti and plants on the sand (they sway in the wind), clear of the path.
 local path = { { pos = Vec(0, 0, 8), radius = 3 }, { pos = Vec(0, 0, -2), radius = 3 }, { pos = Vec(0, 0, -38), radius = 28 },
-               { pos = Vec(0, 0, -66), radius = 6 }, { pos = Vec(5, 0, 17), radius = 4 } }
+               { pos = Vec(0, 0, -84), radius = 26 }, { pos = Vec(5, 0, 17), radius = 4 } }
 local function scatterAll(list, rule)
   for i, id in ipairs(list) do
     local r = { model = id, density = rule.density / #list, seed = rule.seed * 10 + i, clear = path, maxSlope = rule.maxSlope or 25,
@@ -230,14 +312,13 @@ fx.wind(Vec(2.5, 0, -1.0))
 mist.set { thickness = 0.4, density = 0.12, coverage = 0.35, drift = 0.4, base = 0 } -- dust lying in the hollows
 mist.ground(true)
 probes.bake { min = Vec(-7, 0.2, -47), max = Vec(7, 6, -14), spacing = 2.5, live = true }
-local fireLight = light.point { pos = campfire + Vec(0, 0.6, 0), color = Vec(1.0, 0.62, 0.3), intensity = 6, range = 9, shadows = true }
-local fireFx = fx.start("campfire", campfire)
-local fireSound = audio.event("fire.torch", { pos = campfire, loop = true, volume = 0.7, near = 1, range = 14 })
+-- The main light (the brazier) stays dark until the lantern lights it (lightBrazier below).
+local fireLight, fireFx, fireSound = nil, nil, nil
 local music = audio.event("music.desert", { loop = true, volume = 0.3, category = "music", fade = 4 })
 if not music then kke.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
 local wind = audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
--- The hallway rings like a stone room.
-audio.reverbZone { pos = Vec(0, TOP + 1.2, (HALL_Z0 + HALL_Z1) * 0.5), size = Vec(1.6, 3, HALL_Z0 - HALL_Z1 + 1), preset = "hall", rt60 = 1.1, fade = 1 }
+-- The cave rings like a stone room.
+audio.reverbZone { pos = Vec(0, 1.4, -72.75), size = Vec(2.4, 2.8, 17.5), preset = "hall", rt60 = 1.1, fade = 1 }
 
 -- ------------------------------------------------------------------ settings (the pause menu)
 settings.add { key = "walk.gestures", kind = "toggle", default = opt("gestures") ~= "0", label = "Body reacts to the world",
@@ -276,7 +357,7 @@ end
 
 -- ------------------------------------------------------------------ things to do
 local lanternModel = P.lantern or ownLantern
-local lantern = { pos = Vec(0.55, 0, -64.5), held = false, inst = nil, light = nil }
+local lantern = { pos = Vec(0.55, 0, -99.0), held = false, inst = nil, light = nil }
 lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
 local function lanternGround() return lantern.pos + Vec(0, 0.12, 0) end
 
@@ -305,6 +386,45 @@ local function takeLantern()
   end
 end
 
+-- The main light: the brazier catches from the lantern's flame (task 122d: the end of the route).
+local fireLit = 0
+local function lightBrazier()
+  if fireLight then return end
+  fireLit = kke.time()
+  fireLight = light.point { pos = bowlTop + Vec(0, 0.35, 0), color = Vec(1.0, 0.62, 0.3), intensity = 0.1, range = 18, shadows = true, inverseSquare = true }
+  fireFx = fx.start("campfire", bowlTop - Vec(0, 0.05, 0), { scale = 0.7 })
+  fireSound = audio.event("fire.torch", { pos = bowlTop, loop = true, volume = 0.8, near = 1, range = 16 })
+  input.rumble(0.2, 0.3, 0.3)
+  kke.log(string.format("walk: the main light is lit at %.1f s", kke.time() - (tour and tour.started or 0)))
+end
+-- The lantern goes up in front, toward the brazier (PlayerBody eases it up from the side).
+local function raiseLantern()
+  if not lantern.held then takeLantern() end
+  player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = false })
+  lantern.raising = kke.time()
+end
+-- The lantern's flame sits in the middle of its glass, under the handle it hangs by: from the top
+-- the body reports, down by most of the lantern's height (it is carried upright). Moved right after
+-- the body has placed the lantern (player.onHeld), so it is never a frame behind (task 133k's rule).
+local lanternDrop = 0.12
+if lanternModel then
+  local lo, hi = models.bounds(lanternModel)
+  lanternDrop = (hi.y - lo.y) * 0.55
+end
+if player.onHeld then
+  player.onHeld(function(top, head)
+    if not lantern.held then return end
+    local flame = Vec(head.x, top.y - lanternDrop, head.z)
+    lantern.flame = flame
+    if not lantern.light then
+      lantern.light = light.point { pos = flame, color = Vec(1.0, 0.7, 0.38), intensity = 3, range = 7, shadows = true }
+      lantern.fx = fx.start("torch", flame, { scale = 0.3 })
+    end
+    light.move(lantern.light, flame + Vec(0, 0.04, 0))
+    fx.move(lantern.fx, flame)
+  end)
+end
+
 -- "fire": throw a pebble where you look (the arm reaches out with the throw).
 local function throwStone(pos, facing)
   local from = pos + Vec(0, 1.5, 0) + facing * 0.4
@@ -315,24 +435,31 @@ end
 
 -- ------------------------------------------------------------------ the tour (TOUR=1)
 local tour = nil
--- The tour walks (a walk shows the feet best); RUN=1 jogs it.
+-- The tour walks (a walk shows the feet best); RUN=1 jogs it. run() always runs (the jump).
 local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1" } end
+local function run(x, z) return { walk = Vec(x, 0, z), slow = false } end
 local function stand(s) return { wait = s } end
 -- Stations (START=<name> begins the tour there, for checks): where the feet go first.
 local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
-                   hallway = Vec(0, TOP, -32.2), narrow = Vec(0, TOP, -41.6), lantern = Vec(0, 0, -62.0), fire = Vec(0, 0, -65.0) }
+                   narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
+                   run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8) }
 if opt("tour") == "1" then
   tour = { i = 1, t = 0, started = kke.time(), steps = {
     { station = "dunes" }, stand(1.5),
-    walk(0, 12), walk(0, 4), walk(0, -4), walk(0, -10.6),     -- the dunes
+    walk(0, 12), walk(0, 4), walk(0, -4), walk(0, -10.6),     -- up and down the dunes
     { station = "stairs" }, walk(0, -15.8),                   -- up the stairs
     { station = "wall" }, walk(-0.5, -18.5), walk(-0.55, -25.5), -- along the ruin wall, a hand on it
     { station = "bell" }, walk(0.1, -29.2), { face = bellHook }, { act = "reach" }, stand(1.4),
     { act = "fire", face = Vec(1.9, TOP + 0.4, -25.2) }, stand(1.4), -- a stone at the vases
-    { station = "hallway" }, walk(0, -33.2), walk(0, -41.4),  -- the hallway
-    { station = "narrow" }, walk(0, -45.2), walk(0, -55.6),   -- the narrow wall
-    walk(0, -61.8), { station = "lantern" }, walk(0.3, -63.6), { act = "pick" }, stand(4.2),
-    { station = "fire" }, walk(0, -66.2), { face = campfire }, stand(4),
+    walk(0, -41.4),
+    { station = "narrow" }, walk(0, -45.2), walk(0, -55.6),   -- the narrow wall: the beam
+    walk(0, -61.8),
+    { station = "cave" }, walk(0, -64.6), walk(0, -70.6),     -- into the cave, past the torches
+    { station = "gap" }, walk(0, -75.0),                      -- sideways through the gap
+    { station = "crawl" }, walk(0, -81.9), walk(0, -83.6),    -- on hands and knees, and up again
+    { station = "run" }, run(0, -89.7), { act = "jump" }, run(0, -93.6), walk(0, -96.2), -- a run and a jump over the ditch
+    { station = "lantern" }, walk(0.3, -98.1), { act = "pick" }, stand(4.2),
+    { station = "light" }, walk(0, -103.25), { face = Vec(0, 0, -104) }, { act = "light" }, stand(5),
   } }
   -- START: skip to that station.
   local start = opt("start")
@@ -345,10 +472,12 @@ if opt("tour") == "1" then
 end
 
 -- The tour's camera: a shot per station that shows what the body does there (a side view for the
--- lean and the steps, behind for the hand on the ruin wall, above the hallway walls, beside the wall top). CAMERA=follow keeps the
--- gameplay camera. Offsets from the feet: x across, y up, z along the path (+ behind).
+-- lean and the steps, behind for the hand on the ruin wall, beside the wall top, inside the rock
+-- behind the body for the cave, the gap and the crawl). CAMERA=follow keeps the gameplay camera.
+-- Offsets from the feet: x across, y up, z along the path (+ behind).
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
-                hallway = Vec(0, 3.7, 2.4), narrow = Vec(2.6, 0.9, -3.4), lantern = Vec(1.8, 0.9, -2.0), fire = Vec(3.0, 1.4, -3.2) }
+                narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
+                run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2) }
 local cam = { shot = nil, pos = nil }
 -- Task 122b: the dunes beside the path are higher than the shot's offset,
 -- so the tour began (and was still at frame 240) with the camera inside a
@@ -374,7 +503,8 @@ local function directCamera(pos, dt)
   end
   local off = SHOTS[tour.station or "dunes"]
   if not off then return end
-  local look = pos + Vec(0, 1.0, 0)
+  -- In the crawl the body is low and so is the roof: look at it from under the roof.
+  local look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
   local want = clearShot(look, pos + off)
   if not cam.pos or cam.shot ~= tour.station then
     cam.pos = cam.pos or want
@@ -480,6 +610,8 @@ hook.Add("Think", "walk.frame", function(dt)
       takeLantern()
     end
   end
+  if act == "jump" then player.jump() end
+  if act == "light" or (controls.pressed("interact") and lantern.held and not fireLight and (bowlTop - pos):length() < 2.2) then raiseLantern() end
   if controls.pressed("fire") or act == "fire" then
     local dir = facing
     if actStep and actStep.face then dir = (actStep.face - (pos + Vec(0, 1.5, 0))):normalized() end
@@ -489,20 +621,24 @@ hook.Add("Think", "walk.frame", function(dt)
     player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
   end
 
-  -- The lantern's flame: lit once it is in the hand.
-  if lantern.held then
-    local top = player.held()
-    if top then
-      if not lantern.light then
-        lantern.light = light.point { pos = top, color = Vec(1.0, 0.7, 0.38), intensity = 3, range = 7, shadows = true }
-        lantern.fx = fx.start("torch", top, { scale = 0.35 })
-      end
-      local flicker = 0.9 + 0.1 * math.sin(now * 13.0) * math.sin(now * 7.3)
-      if lantern.light then light.move(lantern.light, top - Vec(0, 0.12, 0)) light.set(lantern.light, { intensity = 3 * flicker }) end
-      if lantern.fx then fx.move(lantern.fx, top - Vec(0, 0.1, 0)) end
-    end
+  -- The lantern's flame flickers (player.onHeld below keeps it in the lantern).
+  if lantern.light then light.set(lantern.light, { intensity = 3 * (0.9 + 0.1 * math.sin(now * 13.0) * math.sin(now * 7.3)) }) end
+  for _, t in ipairs(torches) do
+    light.set(t.light, { intensity = (t.base or 3) * (0.86 + 0.14 * math.sin(now * 8.3 + t.flame.z) * math.sin(now * 5.1 + t.flame.x)) })
   end
-  if fireLight then light.set(fireLight, { intensity = 6 * (0.85 + 0.15 * math.sin(now * 9.1) * math.sin(now * 5.7)) }) end
+  -- Holding the lantern up to the brazier lights it (the main light).
+  if lantern.raising and not fireLight then
+    local flame = lantern.flame
+    if (flame and (flame - bowlTop):length() < 0.75) or now - lantern.raising > 2.5 then lightBrazier() end
+  end
+  if lantern.raising and fireLight and now - lantern.raising > 3.2 then
+    lantern.raising = nil
+    player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = true }) -- back down at the side
+  end
+  if fireLight then
+    local k = math.min(1, (now - fireLit) / 1.5) -- it catches and grows
+    light.set(fireLight, { intensity = 16 * k * (0.85 + 0.15 * math.sin(now * 9.1) * math.sin(now * 5.7)) })
+  end
 
   -- Footprints and a puff of dust where the feet go in the sand (not on the stone).
   local onSand = terrain.exists() and math.abs(pos.y - (terrain.height(pos.x, pos.z) or -100)) < 0.15
@@ -531,6 +667,7 @@ hook.Add("Think", "walk.frame", function(dt)
   local g = player.gesture()
   if g then
     local doing = {}
+    if g.posture == 2 then table.insert(doing, "crawling") elseif g.posture == 1 then table.insert(doing, "crouching") end
     if g.picking then table.insert(doing, "picking up") end
     if g.reach > 0.05 then table.insert(doing, "reaching") end
     if g.squeeze > 0.1 then table.insert(doing, string.format("squeezing %.0f%%", g.squeeze * 100)) end
@@ -540,13 +677,15 @@ hook.Add("Think", "walk.frame", function(dt)
     note = #doing > 0 and table.concat(doing, "  ·  ") or "walking"
     if tour and now >= nextLog then
       nextLog = now + 1
-      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f",
-        pos.z, pos.y, g.squeeze, g.balance, g.slope, g.lean, g.touchLeft, g.touchRight, g.reach, g.crouch))
+      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f posture %d crawl %.2f ceiling %.2f clearance %.3f",
+        pos.z, pos.y, g.squeeze, g.balance, g.slope, g.lean, g.touchLeft, g.touchRight, g.reach, g.crouch, g.posture or 0, g.crawl or 0,
+        math.min(g.ceiling or 99, 99), g.clearance or 1))
     end
   end
   local list = {}
   if nearBell then table.insert(list, { "interact", "ring the bell" }) end
   if nearLantern then table.insert(list, { "interact", "pick up the lantern" }) end
+  if lantern.held and not fireLight and (bowlTop - pos):length() < 2.2 then table.insert(list, { "interact", "light the brazier" }) end
   table.insert(list, { "fire", "throw a stone" })
   table.insert(list, { "reset", "start again" })
   controls.prompts(list)

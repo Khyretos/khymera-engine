@@ -202,6 +202,16 @@ void PlayerModule::registerLua() {
         steer(dir, slow);
         return 0;
     });
+    // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
+    vm.registerFunction("player", "jump", [this](lua_State*) {
+        m_jumpQueued = true;
+        return 0;
+    });
+    // player.crouch(on): crouch (true) or stand where there is room (false), as the crouch button toggles it.
+    vm.registerFunction("player", "crouch", [this](lua_State* L) {
+        m_crouchToggle = lua_toboolean(L, 1);
+        return 0;
+    });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
         kke::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
@@ -360,8 +370,13 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
-    // Crouch (C, pad B) lets go of a ledge; on the ground the game has no crouch yet.
-    li.crouch = m_loco->state() == kke::Locomotion::State::Hang && in.pressed("crouch");
+    // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
+    // something low the body crouches or crawls by itself (updatePosture).
+    if (m_loco->state() == kke::Locomotion::State::Hang) li.crouch = in.pressed("crouch");
+    else {
+        if (in.pressed("crouch")) m_crouchToggle = !m_crouchToggle;
+        updatePosture(li, dt);
+    }
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
     m_loco->update(li, dt);
 
@@ -394,6 +409,45 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             });
         }
     }
+}
+
+// Task 122d: low spaces. The ceiling over the feet and a little ahead (where it is going, so it
+// ducks before its head gets there) picks standing, a crouch (the crouch walk, a shorter capsule)
+// or a crawl on hands and knees (PlayerCrawl.h, a capsule about as tall as the crawling body). It
+// stands up again only where the taller capsule fits (RigidWorld::setCharacterHeight says).
+void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
+    kke::RigidWorld& world = m_rigid->world();
+    constexpr float kStand = 1.8f, kCrouch = 1.2f, kCrawl = 0.75f;   // capsule heights (m)
+    constexpr float kStandRoom = 1.85f, kCrouchRoom = 1.3f;          // ceilings these need over the floor
+    const glm::vec3 feet = world.characterPosition(m_player);
+    glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
+    ahead.y = 0.0f;
+    float ceiling = 99.0f;
+    for (const float d : { 0.0f, 0.45f, 0.85f }) {
+        const glm::vec3 from = feet + ahead * d + glm::vec3(0.0f, 0.3f, 0.0f);
+        // Only where the body could go: a point ahead inside a wall or a block (a plinth's inside,
+        // whose top a ray from within reads as a roof) is not a ceiling over the way.
+        if (d > 0.0f && world.raycast(feet + glm::vec3(0.0f, 0.3f, 0.0f), ahead, d + 0.3f).hit) continue;
+        const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, 1, 0), 2.0f);
+        if (h.hit && h.normal.y < -0.3f) ceiling = std::min(ceiling, h.distance + 0.3f);
+    }
+    m_ceiling = ceiling;
+    const bool onGround = m_loco->state() == kke::Locomotion::State::Ground;
+    int want = 0;
+    if (onGround) {
+        if (ceiling < kCrouchRoom) want = 2;
+        else if (ceiling < kStandRoom || m_crouchToggle) want = 1;
+    }
+    // Lower at once; up only where the taller capsule fits.
+    const float heights[3] = { kStand, kCrouch, kCrawl };
+    if (want != m_posture && world.setCharacterHeight(m_player, heights[want])) m_posture = want;
+    li.crouch = li.crouch || m_posture > 0;
+    m_loco->settings().crouchSpeed = m_posture == 2 ? 0.6f : 1.4f;
+    if (m_posture > 0) li.fast = false;
+    const float k = 1.0f - std::exp(-8.0f * std::max(0.0f, dt));
+    m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
+    m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;
+    if (m_mannequin) m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
@@ -633,6 +687,11 @@ void PlayerModule::registerGesturesLua() {
         set("crouch", g.crouch);
         set("touchLeft", g.wallTouch[0]);
         set("touchRight", g.wallTouch[1]);
+        // Task 122d: 0 standing, 1 crouching, 2 crawling; how much the crawl owns the body; the ceiling over the feet.
+        set("posture", m_posture);
+        set("crawl", m_mannequin->crawl().state().weight);
+        set("ceiling", m_ceiling);
+        set("clearance", m_mannequin->crawl().state().clearance);
         lua_pushboolean(L, g.picking);
         lua_setfield(L, -2, "picking");
         return 1;

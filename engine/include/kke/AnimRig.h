@@ -207,6 +207,19 @@ public:
         // over a higher step moves back off the edge rather than up onto
         // it (the ball's tread is its floor). 0 = off (up onto it).
         float toeBackOff = 0.12f;
+        // Task 122d (Kees: "on the stairs I can clearly see it floating"):
+        // a foot near the floor across a stair's edge, its ball on
+        // one tread and its heel over the other, moves forward up to this
+        // (m) so the whole foot stands on the ball's tread; the heel no
+        // longer hangs over the step below (or stands on the one above,
+        // the ball in the air). Only near the floor, as toeBackOff. 0 = off.
+        float heelOnTread = 0.22f;
+        // m/s^2: the pelvis coming back up (the foot that held it down on a
+        // lower stair lifting off) speeds up at most this fast. Task 122d:
+        // it came up 4 cm a frame, every joint of the body at 140-200 m/s^2
+        // in one frame, the stairs' twitches. Lower is always safe (a leg
+        // reaches less far, never too far). 0 = off.
+        float pelvisRiseAccel = 20.0f;
     };
 
     FootPlacer() = default;
@@ -236,6 +249,7 @@ private:
     bool m_haveLastFoot = false;
     float m_aheadFloor[2] = { -1e9f, -1e9f }; // the highest step the look-ahead saw this swing
     float m_pelvisOffset = 0.0f;
+    float m_pelvisSpeed = 0.0f;     // m/s of m_pelvisOffset last frame (pelvisRiseAccel)
     glm::vec3 m_footNormal[2] = { glm::vec3(0, 1, 0), glm::vec3(0, 1, 0) };
 };
 

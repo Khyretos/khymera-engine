@@ -112,6 +112,12 @@ private:
     bool m_steerSlow = false;
     bool m_captured = false;
     bool m_jumpQueued = false;
+    // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
+    // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.
+    void updatePosture(kke::Locomotion::Input& li, float dt);
+    int m_posture = 0;
+    bool m_crouchToggle = false;
+    float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f;
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };

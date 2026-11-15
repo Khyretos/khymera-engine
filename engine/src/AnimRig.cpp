@@ -562,12 +562,38 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
             auto onPlane = [&](const glm::vec3& p) { return ballHit.y - (ballNormal.x * (p.x - ballHit.x) + ballNormal.z * (p.z - ballHit.z)) / ballNormal.y; };
             floorOf[i] = onPlane(feet[i]);
             normal = ballNormal;
+            // A heel over another tread than the ball's (a stair's edge
+            // under the arch): forward, until the heel is on the ball's
+            // tread too, if that is near (task 122d).
+            bool heelMoved = false;
+            if (probeOk[0] && m_s.heelOnTread > 0.0f && soleAbove[i] < m_s.toeBackOff &&
+                std::abs(probeHit[0].y - onPlane(points[0])) > 0.04f) {
+                float a = 0.0f, b = 1.0f; // heel .. ball: the edge
+                for (int it = 0; it < 6; ++it) {
+                    const float m = (a + b) * 0.5f;
+                    glm::vec3 h2, n2;
+                    const glm::vec3 q = glm::mix(points[0], points[1], m);
+                    const bool other = !ground(q + glm::vec3(0.0f, m_s.probeUp, 0.0f), h2, n2) || std::abs(h2.y - onPlane(q)) > 0.04f;
+                    (other ? a : b) = m;
+                }
+                glm::vec3 fwd = points[1] - points[0];
+                fwd.y = 0.0f;
+                const float len = glm::length(fwd);
+                const float shift = len * (a + b) * 0.5f + 0.015f;
+                if (len > 1e-4f && shift <= m_s.heelOnTread) {
+                    // Faded in as it comes down (all of it 3 cm over the floor, where the lock takes hold).
+                    const float t = glm::clamp((m_s.toeBackOff - soleAbove[i]) / std::max(1e-3f, m_s.toeBackOff - 0.03f), 0.0f, 1.0f);
+                    backOff[i] = fwd / len * shift * (t * t * (3.0f - 2.0f * t));
+                    heelMoved = true;
+                }
+            }
             for (int k : { 0, 2 })
-                if (probeOk[k] && probeHit[k].y > onPlane(points[k]) + 0.04f && probeHit[k].y > floorOf[i]) {
+                if (!(k == 0 && heelMoved) && probeOk[k] && probeHit[k].y > onPlane(points[k]) + 0.04f && probeHit[k].y > floorOf[i]) {
                     // Only the toe over a higher step, the ball not (a foot
                     // coming down just short of the next stair): back off the
                     // edge instead of up onto it, where the rest of the foot
                     // would stand on air (task 122c).
+                    if (k == 2 && heelMoved) continue; // both ends off the tread: the heel's move stands
                     if (k == 2 && m_s.toeBackOff > 0.0f && soleAbove[i] < m_s.toeBackOff) {
                         float a = 0.0f, b = 1.0f; // ball .. toe: the edge
                         for (int it = 0; it < 6; ++it) {
@@ -636,7 +662,13 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         m_footNormal[i] = glm::normalize(m_footNormal[i] + (wantNormal[i] - m_footNormal[i]) * k);
     }
     m_haveLastFoot = true;
-    m_pelvisOffset += (wantPelvis - m_pelvisOffset) * k;
+    {
+        float next = m_pelvisOffset + (wantPelvis - m_pelvisOffset) * k;
+        if (dt > 0.0f && m_s.pelvisRiseAccel > 0.0f && next > m_pelvisOffset)
+            next = std::min(next, m_pelvisOffset + (m_pelvisSpeed + m_s.pelvisRiseAccel * dt) * dt);
+        m_pelvisSpeed = dt > 0.0f ? (next - m_pelvisOffset) / dt : 0.0f;
+        m_pelvisOffset = next;
+    }
     const bool level = m_footNormal[0].y > 0.99999f && m_footNormal[1].y > 0.99999f;
     if (level && std::abs(m_pelvisOffset) < 1e-5f && std::abs(m_footOffset[0]) < 1e-5f && std::abs(m_footOffset[1]) < 1e-5f &&
         glm::length(m_backOff[0]) < 1e-5f && glm::length(m_backOff[1]) < 1e-5f)
