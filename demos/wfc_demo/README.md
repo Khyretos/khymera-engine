@@ -20,7 +20,8 @@ front of you, a soft knock every few pieces. Then you walk in it.
 Around it the rest of the engine: the player with its animations, a mood
 for each place (lit from above while it fills, torchlight when you walk),
 fire and torch particles, soot decals, light probes that bounce the
-torches' light off the new walls, a ground mist that parts round you,
+torches' light off the new walls (baked when you walk in; the ceilings only
+show then, so the view from above sees inside), a ground mist that parts round you,
 crates that break, 3D sound and music from the sound library, rumble as
 pieces land.
 
@@ -56,6 +57,9 @@ Options (developer builds): `SCENE=dungeon|town`, `SEED=<n>`, `WATCH=0`
 both scenes first and log how long they take), `AUTO=<seconds>` (a new seed
 by itself that long after each one stands, the other scene every second
 time; the benchmark suite uses it), `MIST=0` (no mist in the dungeon).
+`HITCHES=1` logs every frame over 33 ms with the engine parts that took
+longest (run it without `KKE_FIXED_DT`, which bakes the bounce light in one
+go for screenshots).
 The last seed you looked at is kept and the demo opens on it again.
 
 The dungeon demo can use the same generator: `KKE_OPTION_LAYOUT=wfc ./kke
