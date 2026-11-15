@@ -11,6 +11,7 @@
 namespace kke {
 
 struct MaterialList;
+struct MaterialListSlot;
 struct MeshTexture;
 enum class FoliagePart : uint8_t;
 
@@ -54,12 +55,15 @@ struct CatalogPack {
     // measuring grids), sorted.
     std::vector<std::string> overlayTextures;
     size_t assetCount = 0;
-    // Synty's MaterialList_*.txt at the pack root (kke/MaterialList.h),
+    // Synty's MaterialList_*.txt at the pack root or one folder down (kke/MaterialList.h),
     // merged; null when the pack has none. With `images` (lower-case file
     // name -> path, every image in the pack) it gives each mesh part the
     // texture the pack's Unity project draws it with (meshTexture).
     std::shared_ptr<const MaterialList> materialList;
     std::map<std::string, std::string> images;
+    // The same by lower-case name without extension (the building packs'
+    // lists name images that way); the first in sorted order on a clash.
+    std::map<std::string, std::string> imageStems;
     // A game's own models folder (addOwnModels): no atlas guessing, and
     // its models load with their animations.
     bool own = false;
@@ -149,6 +153,12 @@ struct AssetCatalog {
     // and branch cards, cut-out images). Fits ModelLoadOptions::textureForMesh.
     MeshTexture meshTexture(const CatalogAsset& asset, const std::string& mesh, FoliagePart part) const;
 };
+
+// The image (path on this machine) a MaterialList slot of `pack` draws a
+// part with: the file it names, by file name or by name without the
+// extension; for a "Uses custom shader" slot, an image named like the
+// slot. "" when the list names none or the pack doesn't have it.
+std::string materialListImage(const CatalogPack& pack, const MaterialListSlot& slot, FoliagePart part);
 
 // Where the asset folder is on this machine. Checked in order:
 //   1. each environment variable in `envVars` that is set (first wins)

@@ -54,6 +54,11 @@ struct TownPiece {
     // Inside a floor plan's room (furniture, its small things, what stands on it, pictures): left out
     // past the demo's interior distance (KKE_TOWN_INTERIOR_FAR).
     bool interior = false;
+    // Task 156g: the pack its model is looked for in first (a room's or garden's things: POLYGON_Town),
+    // and what its rule's ModelFit did (TownRules.h): turned this many degrees more, scaled this much.
+    std::string preferPack;
+    float fitTurn = 0.0f;
+    float fitScale = 1.0f;
 };
 
 // What the checks of TownValidate.h found while the town was made (task 156e): the buildings checked,

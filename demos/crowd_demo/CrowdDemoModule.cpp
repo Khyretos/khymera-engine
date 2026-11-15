@@ -463,7 +463,14 @@ void CrowdDemoModule::buildTown() {
             TownPiece p = m_layout.pieces[k];
             // On a piece that isn't there (its pack missing): nothing to stand on (task 156d's tops).
             if (p.stackOn >= 0 && !m_pieceSpawned[static_cast<size_t>(p.stackOn)]) continue;
-            kke::ModelModule::ModelId id = modelFor(p.model, !p.fallback.empty());
+            // A room's or garden's things from their own pack when it has them (task 156g: by bare name the
+            // rugs and the stool came from POLYGON Dungeon, the drawers from Heist).
+            kke::ModelModule::ModelId id = 0;
+            if (!p.preferPack.empty() && p.model.find('/') == std::string::npos) {
+                const std::string qualified = p.preferPack + "/" + p.model;
+                if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
+            }
+            if (!id) id = modelFor(p.model, !p.fallback.empty());
             if (!id && !p.fallback.empty()) {
                 id = modelFor(p.fallback);
                 p.scale = p.fallbackScale;
@@ -480,14 +487,17 @@ void CrowdDemoModule::buildTown() {
             // (TownRules.h), once a model; one that is bigger reaches past the wall it was set against,
             // one turned (its width along z) faces sideways.
             if (p.planSize.x > 0.0f && sizeChecked.insert(p.model).second) {
-                const glm::vec2 own(size.x, size.z);
+                // As placed: its rule's ModelFit turned and scaled it (task 156g).
+                const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
+                const glm::vec2 own = (across ? glm::vec2(size.z, size.x) : glm::vec2(size.x, size.z)) * p.fitScale;
                 const glm::vec2 plan = p.planSize;
                 const float straight = std::max(std::fabs(own.x - plan.x), std::fabs(own.y - plan.y));
                 const float turned = std::max(std::fabs(own.x - plan.y), std::fabs(own.y - plan.x));
                 if (straight > 0.12f) {
                     ++sizeOff;
-                    kke::log::get(name())->warn("furniture size: {} is {:.2f} x {:.2f} m (width x depth), its rule says {:.2f} x {:.2f}{}", p.model, own.x, own.y, plan.x,
-                                                plan.y, turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
+                    kke::log::get(name())->warn("furniture size: {} ({}) is {:.2f} x {:.2f} m (width x depth, {:.2f} high), its rule says {:.2f} x {:.2f}{}", p.model,
+                                                d->sourcePath, own.x, own.y, size.y * p.fitScale, plan.x, plan.y,
+                                                turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
                 }
             }
             glm::vec3 scale(p.scale);

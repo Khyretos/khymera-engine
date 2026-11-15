@@ -274,6 +274,26 @@ def load_all(root=LESSONS):
 
 # ---------- checking ----------
 
+CONFLICT = re.compile(r"^(<{7}|>{7})( |$)|^={7}$")
+
+
+def conflict_markers(root=LESSONS):
+    """Merge conflict lines ('<<<<<<< ', '=======', '>>>>>>> ') left in any file under root (task 156g:
+    a merge once committed a lesson with them), as 'path:line: text' strings."""
+    out = []
+    for folder, _dirs, files in sorted(os.walk(root)) if os.path.isdir(root) else []:
+        for fn in sorted(files):
+            if not fn.endswith((".md", ".json")):
+                continue
+            path = os.path.join(folder, fn)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for n, line in enumerate(fh, 1):
+                    if CONFLICT.match(line.rstrip("\r\n")):
+                        out.append(f"{rel}:{n}: merge conflict marker '{line.strip()[:20]}': resolve the merge, then run lessons.py index")
+    return out
+
+
 def problems_of(entries, root=LESSONS):
     """Every rule an entry breaks, as 'path: message' lines."""
     out, ids = [], {}
@@ -587,6 +607,12 @@ def main(argv=None):
         print(f"wrote {os.path.relpath(path, ROOT)}: fill in every TODO, then run `lessons.py index`")
         return 0
 
+    if a.cmd in ("check", "index"):
+        markers = conflict_markers()
+        if markers:
+            for m in markers:
+                print(f"lessons: {m}", file=sys.stderr)
+            return 1
     try:
         entries = load_all()
     except LessonError as e:

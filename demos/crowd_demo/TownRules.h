@@ -93,6 +93,15 @@ struct RoomRule {
     std::vector<std::string> art;           // pictures for a blank wall (an inside one, nothing in front)
     int artCount = 0;                       // at most this many in the room
 };
+// Task 156g: a model whose own size or facing differs from the real thing it stands for (measured on
+// soucouyant: the demo's "furniture size:" lines). Placed `turn` degrees more about its up axis (its
+// front not +z: 90 or -90) and `scale` times its own size, so it fills its rule's footprint at a real
+// size (Synty's laundry bin is a metre wide, its rug_02 almost six).
+struct ModelFit {
+    std::string model;
+    float turn = 0.0f;  // degrees, added to its yaw
+    float scale = 1.0f; // times the model's own size, all axes
+};
 struct InteriorRules {
     float wallGap = 0.03f;       // between a piece's back and its wall
     float pieceGap = 0.03f;      // between two pieces
@@ -100,7 +109,12 @@ struct InteriorRules {
     float doorDepth = 1.0f;      // and how far into each room
     float shrinkStep = 0.05f;    // a piece that fits nowhere tries again this much smaller
     std::vector<RoomRule> rooms;
+    // The pack the rooms' and gardens' models are looked for in first (TownPiece::preferPack): names like
+    // SM_Prop_Rug_01 are in six packs, and the first found was POLYGON Dungeon's (task 156g).
+    std::string pack = "POLYGON_Town";
+    std::vector<ModelFit> models; // by model name (TownPiece::model); every room kind's and the gardens'
     const RoomRule* ruleFor(RoomKind kind) const;
+    const ModelFit* fitFor(const std::string& model) const; // null: the model as it is
 };
 
 // Task 156d: a house's back garden, scattered like a room's clutter (on a 1 m grid between the house

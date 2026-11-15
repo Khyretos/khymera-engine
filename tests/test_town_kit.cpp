@@ -141,7 +141,10 @@ TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
     for (const kke_crowd::TownPiece& p : t.pieces) {
         if (p.room < 0) continue;
         ++furniture;
-        EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(p.room)], p.pos, 0.2f)) << p.model << " at " << p.pos.x << ", " << p.pos.z;
+        // Its middle at least half its own depth in (a 0.30 m pot plant stands nearer the corner than a
+        // bed: task 156g gave the small things their real sizes), and 0.2 m for one with no planned size.
+        const float margin = p.planSize.x > 0.0f ? std::min(0.2f, 0.5f * std::min(p.planSize.x, p.planSize.y)) : 0.2f;
+        EXPECT_TRUE(kke_crowd::insideRoom(t.rooms[static_cast<size_t>(p.room)], p.pos, margin)) << p.model << " at " << p.pos.x << ", " << p.pos.z;
     }
     EXPECT_GT(furniture, 1000);
     int shops = 0, inside = 0;

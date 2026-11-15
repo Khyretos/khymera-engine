@@ -260,7 +260,13 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
                 return true;
             }
             std::string ext = lower(p.extension().string());
-            if (ext == ".txt" && p.parent_path() == dir && lower(p.filename().string()).rfind("materiallist", 0) == 0) materialLists.push_back(p);
+            // The pack's MaterialList_*.txt: at its root, or one folder down
+            // (POLYGON Shops keeps Shops/MaterialList_PolygonShops.txt and
+            // Generic/MaterialList_PolygonGeneric.txt; read only at the root,
+            // the shops' walls found no brick image, task 156g).
+            if (ext == ".txt" && (p.parent_path() == dir || p.parent_path().parent_path() == dir) &&
+                lower(p.filename().string()).find("materiallist") != std::string::npos)
+                materialLists.push_back(p);
             if (ext == ".png" || ext == ".tga" || ext == ".jpg") images.push_back(p);
             if (!isModelFile(p)) return true;
             std::string key = lower(p.stem().string());
@@ -277,7 +283,10 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
             auto list = std::make_shared<MaterialList>();
             for (const fs::path& file : materialLists) readMaterialList(file.string(), *list);
             pack.materialList = std::move(list);
-            for (const fs::path& img : images) pack.images.try_emplace(lower(img.filename().string()), img.string());
+            for (const fs::path& img : images) {
+                pack.images.try_emplace(lower(img.filename().string()), img.string());
+                pack.imageStems.try_emplace(lower(img.stem().string()), img.string());
+            }
         }
         for (const fs::path& img : images) {
             std::string n = lower(img.stem().string());
@@ -624,6 +633,23 @@ std::vector<std::string> nameWords(const std::string& name) {
 }
 } // namespace
 
+std::string materialListImage(const CatalogPack& pack, const MaterialListSlot& slot, FoliagePart part) {
+    const std::string file = lower(materialListTexture(slot, part));
+    if (!file.empty()) {
+        if (auto it = pack.images.find(file); it != pack.images.end()) return it->second;
+        // The building packs name the image without its extension
+        // ("PolygonShops_Building_Brick_White_01"), and a list may name a
+        // .psd the pack also ships as .png: the same name, any readable kind.
+        if (auto it = pack.imageStems.find(lower(fs::path(file).stem().string())); it != pack.imageStems.end()) return it->second;
+        return {};
+    }
+    // "Uses custom shader": the slot's own name is the image's
+    // (Generic_Brick -> Generic/Textures/Generic_Brick.png).
+    if (slot.customShader)
+        if (auto it = pack.imageStems.find(lower(slot.name)); it != pack.imageStems.end()) return it->second;
+    return {};
+}
+
 MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::string& mesh, FoliagePart part) const {
     const CatalogPack* p = pack(asset.pack);
     if (!p || !p->materialList) return {};
@@ -634,14 +660,12 @@ MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::stri
     // the one brick image, task 156e; drawn from the atlas it came out dark
     // with colour bands, its UVs being the brick's).
     if (!slots || slots->empty()) return {};
-    const std::string file = materialListTexture(slots->front(), part);
+    const std::string image = materialListImage(*p, slots->front(), part);
+    if (image.empty()) return {};
     for (const MaterialListSlot& s : *slots)
-        if (lower(materialListTexture(s, part)) != lower(file)) return {};
-    if (file.empty()) return {};
-    auto it = p->images.find(lower(file));
-    if (it == p->images.end()) return {};
+        if (materialListImage(*p, s, part) != image) return {};
     MeshTexture out;
-    out.image = it->second;
+    out.image = image;
     out.twoSided = out.image != p->defaultTexture &&
                    std::find(p->textureVariants.begin(), p->textureVariants.end(), out.image) == p->textureVariants.end();
     return out;

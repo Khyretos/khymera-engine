@@ -254,6 +254,83 @@ TEST(AssetCatalog, MaterialListGivesEachMeshPartItsImage) {
     fs::remove_all(root);
 }
 
+// Task 156g: the building packs' one-line slots ("Name (Image)", the image without its extension), two
+// lists one folder down (POLYGON Shops' Shops/ and Generic/), and "Uses custom shader" slots named
+// like their image. The shops' walls found no brick before (the lists were read at the root only).
+const char* kShopsList =
+    "Prefab Name: SM_Bld_Base_Wall_01\r\n"
+    "    Mesh Name: SM_Bld_Base_Wall_01\r\n"
+    "        Slot: PolygonShops_Mat_Base_Brick_White_01 (PolygonShops_Building_Brick_White_01)\r\n"
+    "        Slot: PolygonShops_Mat_Base_Brick_White_01 (PolygonShops_Building_Brick_White_01)\r\n"
+    "\r\n"
+    "Prefab Name: SM_Bld_Base_Wall_Window_01\r\n"
+    "    Mesh Name: SM_Bld_Base_Wall_Window_01\r\n"
+    "        Slot: PolygonShops_Mat_01_A (PolygonShops_Texture_01_A)\r\n"
+    "        Slot: PolygonShops_Mat_Base_Brick_White_01 (PolygonShops_Building_Brick_White_01)\r\n"
+    "    Mesh Name: SM_Bld_Base_Wall_Window_01_Glass\r\n"
+    "        Slot: PolygonShops_Glass_01 (No Albedo Texture)\r\n";
+const char* kGenericList =
+    "Prefab Name: SM_Bld_Base_Wall_01\r\n"
+    "    Mesh Name: SM_Bld_Base_Wall_01\r\n"
+    "        Slot: Generic_Brick (Uses custom shader)\r\n"
+    "        Slot: Generic_Plaster (Uses custom shader)\r\n"
+    "\r\n"
+    "Prefab Name: SM_Bld_Base_45_Wall_Half_01\r\n"
+    "    Mesh Name: SM_Bld_Base_45_Wall_Half_01\r\n"
+    "        Slot: Generic_Brick (Uses custom shader)\r\n";
+
+TEST(MaterialList, ReadsTheBuildingPacksOneLineSlots) {
+    kke::MaterialList list;
+    std::istringstream shops(kShopsList), generic(kGenericList);
+    kke::parseMaterialList(generic, list); // the Generic list first: the Shops one still wins the wall
+    kke::parseMaterialList(shops, list);
+    const auto* wall = kke::findMaterialListMesh(list, "SM_Bld_Base_Wall_01");
+    ASSERT_NE(wall, nullptr);
+    ASSERT_EQ(wall->size(), 2u);
+    EXPECT_EQ(wall->front().name, "PolygonShops_Mat_Base_Brick_White_01");
+    EXPECT_EQ(kke::materialListTexture(wall->front(), kke::FoliagePart::Unknown), "PolygonShops_Building_Brick_White_01");
+    const auto* glass = kke::findMaterialListMesh(list, "SM_Bld_Base_Wall_Window_01_Glass");
+    ASSERT_NE(glass, nullptr);
+    EXPECT_EQ(kke::materialListTexture(glass->front(), kke::FoliagePart::Unknown), ""); // "No Albedo Texture"
+    EXPECT_FALSE(glass->front().customShader);
+    const auto* half = kke::findMaterialListMesh(list, "SM_Bld_Base_45_Wall_Half_01");
+    ASSERT_NE(half, nullptr);
+    EXPECT_EQ(half->front().name, "Generic_Brick");
+    EXPECT_TRUE(half->front().customShader);
+    EXPECT_TRUE(half->front().textures.empty());
+}
+
+TEST(AssetCatalog, ShopsWallsFindTheirBrickImages) {
+    const fs::path root = tempDir("kke_catalog_shops_bricks");
+    const fs::path pack = root / "POLYGON_Shops";
+    fs::create_directories(pack / "FBX");
+    fs::create_directories(pack / "Shops" / "Textures");
+    fs::create_directories(pack / "Generic" / "Textures");
+    std::ofstream(pack / "Shops" / "MaterialList_PolygonShops.txt", std::ios::binary) << kShopsList;
+    std::ofstream(pack / "Generic" / "MaterialList_PolygonGeneric.txt", std::ios::binary) << kGenericList;
+    for (const char* f : { "Shops/Textures/PolygonShops_Building_Brick_White_01.png", "Shops/Textures/PolygonShops_Texture_01_A.png", "Generic/Textures/Generic_Brick.png" })
+        std::ofstream(pack / f) << "x";
+    writeTreeObj(pack / "FBX");
+    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    const kke::CatalogAsset* any = c.find("SM_Env_Tree_01");
+    ASSERT_NE(any, nullptr);
+    const kke::CatalogPack* p = c.pack(any->pack);
+    ASSERT_NE(p, nullptr);
+    ASSERT_NE(p->materialList, nullptr) << "the lists one folder down are read";
+    auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
+    // The plain wall: both slots the white brick (named without ".png").
+    const kke::MeshTexture wall = c.meshTexture(*any, "SM_Bld_Base_Wall_01", kke::FoliagePart::Unknown);
+    EXPECT_EQ(name(wall.image), "PolygonShops_Building_Brick_White_01.png");
+    // A window wall: atlas and brick differ, so the part is left to the atlas; its brick slot still names the image.
+    EXPECT_EQ(c.meshTexture(*any, "SM_Bld_Base_Wall_Window_01", kke::FoliagePart::Unknown).image, "");
+    const auto* window = kke::findMaterialListMesh(*p->materialList, "SM_Bld_Base_Wall_Window_01");
+    ASSERT_NE(window, nullptr);
+    EXPECT_EQ(name(kke::materialListImage(*p, (*window)[1], kke::FoliagePart::Unknown)), "PolygonShops_Building_Brick_White_01.png");
+    // A Generic-only part: "Generic_Brick (Uses custom shader)" is Generic/Textures/Generic_Brick.png.
+    EXPECT_EQ(name(c.meshTexture(*any, "SM_Bld_Base_45_Wall_Half_01", kke::FoliagePart::Unknown).image), "Generic_Brick.png");
+    fs::remove_all(root);
+}
+
 // 15f: the party kept a person's options and loaded them later, the first
 // time someone picked that person; the catalog the callbacks read had gone
 // by then (SIGSEGV in AssetCatalog::pack). Options from the shared_ptr

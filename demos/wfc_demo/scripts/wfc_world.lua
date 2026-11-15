@@ -71,7 +71,10 @@ local T = {
   road = load(CITY, "SM_Env_Road_01"),
   crossing = load(CITY, "SM_Env_Road_Crossing_01"),
   pavement = load(CITY, "SM_Env_Sidewalk_01"),
+  -- Each office file is a quarter of its tower (two walls meeting at a corner, the pivot at the tower's
+  -- middle): four turned copies and their roof quarters make it (task 156h).
   offices = { load(CITY, "SM_Bld_OfficeSquare_01"), load(CITY, "SM_Bld_OfficeOld_Large_01") },
+  officeRoofs = { load(CITY, "SM_Bld_OfficeSquare_Roof_01"), load(CITY, "SM_Bld_OfficeOld_Large_Roof_01") },
   tree = load(CITY, "SM_Env_Tree_01"),
   bench = load(CITY, "SM_Prop_ParkBench_01"),
   lamp = load(CITY, "SM_Prop_LightPole_Base_01"),
@@ -412,14 +415,27 @@ local function buildTown(r)
         else
           ground(T.pavement, Vec(0.55, 0.54, 0.5), 0.15)
           if piece == "office" then
-            local id = T.offices[1 + hash % 2] or T.offices[1]
+            local which = T.offices[1 + hash % 2] and 1 + hash % 2 or 1
+            local id = T.offices[which]
             if id then
-              local s = size(id)
-              -- Scaled to fill the lot (80%), up or down: some POLYGON_City buildings come in
-              -- centimetres (the crowd demo spawns them at scale 100), which left them 1/100 size.
-              local k = (B * 0.8) / math.max(0.01, s.x, s.z)
-              model(id, p.x, 0.15, p.z, (hash % 4) * 90, Vec(k, k, k))
-              body { pos = p + Vec(0, s.y * k / 2, 0), size = Vec(s.x * k * 0.9, s.y * k, s.z * k * 0.9), static = true, visible = false }
+              local s, lo, hi = size(id)
+              -- The tower is twice the quarter's reach from its pivot each way; scaled to fill the lot
+              -- (80%): the files are in centimetres (1/100 size as they load).
+              local reach = math.max(0.005, math.abs(lo.x), math.abs(hi.x), math.abs(lo.z), math.abs(hi.z))
+              local k = (B * 0.8) / (2 * reach)
+              local sc = Vec(k, k, k)
+              local roof = T.officeRoofs[which]
+              for q = 0, 3 do
+                local turn = (hash % 4) * 90 + q * 90
+                -- By its pivot (not its bounds): the four turn round the tower's middle.
+                keep(made.models, models.spawn(id, { pos = Vec(p.x, 0.15 - lo.y * k, p.z), yaw = turn, scale = sc }))
+                if roof then
+                  local _, rlo = size(roof)
+                  keep(made.models, models.spawn(roof, { pos = Vec(p.x, 0.15 + (hi.y - lo.y) * k - rlo.y * k, p.z), yaw = turn, scale = sc }))
+                end
+              end
+              local side = 2 * reach * k
+              body { pos = p + Vec(0, s.y * k / 2, 0), size = Vec(side * 0.9, s.y * k, side * 0.9), static = true, visible = false }
             else
               local hgt = 8 + hash % 20
               body { pos = p + Vec(0, hgt / 2, 0), size = Vec(B * 0.75, hgt, B * 0.75), static = true, color = Vec(0.5 + (hash % 5) * 0.06, 0.45, 0.42) }

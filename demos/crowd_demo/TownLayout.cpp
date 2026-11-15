@@ -24,6 +24,10 @@ namespace {
 constexpr int kBlockTiles = 6; // pavement ring + 4 x 4 inside
 constexpr int kRoadTiles = 2;
 constexpr float kPavementTop = 0.03f; // SM_Env_Sidewalk_01's top
+// POLYGON_City's offices (task 156h): the files are in centimetres (scale 100 is life size, a 30 m
+// tower); at 60 the four quarters make an 18 m tower that stays inside the planters (5.6 m in from
+// the kerb on a 30 m block).
+constexpr float kOfficeScale = 60.0f;
 constexpr float kRingInset = 2.7f;    // the pavement's walking line, from the kerb
 constexpr float kRingWidth = 2.6f;    // walkers spread over this much of it
 // Where the street lamp's bulb is in its pole's file (SM_Prop_LightPole_Base_01: 6.48 m high, its arm
@@ -188,10 +192,17 @@ struct Builder {
                 at.y = kr.mid.y + f.lift;
                 // Only in the storey's lit room (a core's hall beside a shop is not the shop's).
                 if (!insideRoom(kr, at, 0.15f)) return -1;
-                const int k = add(f.model, at, plan.yaw + kitFacing(f.facing), f.scale);
-                out.pieces[static_cast<size_t>(k)].room = room;
-                out.pieces[static_cast<size_t>(k)].planSize = f.size / std::max(f.scale, 0.01f);
-                out.pieces[static_cast<size_t>(k)].interior = true;
+                // A model bigger than the real thing, or turned, is put right by its rule (ModelFit, task 156g).
+                const ModelFit* fit = interiors->fitFor(f.model);
+                const float turn = fit ? fit->turn : 0.0f, fitScale = fit ? fit->scale : 1.0f;
+                const int k = add(f.model, at, plan.yaw + kitFacing(f.facing) + turn, f.scale * fitScale);
+                TownPiece& piece = out.pieces[static_cast<size_t>(k)];
+                piece.room = room;
+                piece.planSize = f.size / std::max(f.scale, 0.01f);
+                piece.interior = true;
+                piece.preferPack = interiors->pack;
+                piece.fitTurn = turn;
+                piece.fitScale = fitScale;
                 return k;
             };
             const uint32_t storeyLook = look + static_cast<uint32_t>(s) * 13u;
@@ -266,7 +277,8 @@ struct Builder {
         std::string failure;
         for (const Scattered& s : wfcScatter(g, rules.items, rules.emptyWeight, rules.maxItems, seed, &failure)) {
             const ClutterRule& c = rules.items[static_cast<size_t>(s.item)];
-            add(c.model, origin + glm::vec3(s.at.x, kPavementTop, s.at.y), facing(s.facing));
+            const int k = add(c.model, origin + glm::vec3(s.at.x, kPavementTop, s.at.y), facing(s.facing));
+            out.pieces[static_cast<size_t>(k)].preferPack = interiors ? interiors->pack : std::string();
             ++out.check.gardenItems;
         }
         if (!failure.empty()) ++out.check.clutterFailed;
@@ -291,6 +303,7 @@ struct Builder {
                 p.nudge = a3 * (u * f.size.x) - b3 * (0.08f * f.size.y);
                 p.room = out.pieces[static_cast<size_t>(piece)].room;
                 p.interior = true;
+                p.preferPack = out.pieces[static_cast<size_t>(piece)].preferPack;
                 ++out.check.topsPlaced;
             }
         }
@@ -331,6 +344,7 @@ struct Builder {
             const int k = add(model, at, plan.yaw + kitFacing(inward));
             out.pieces[static_cast<size_t>(k)].room = room;
             out.pieces[static_cast<size_t>(k)].interior = true;
+            out.pieces[static_cast<size_t>(k)].preferPack = interiors ? interiors->pack : std::string();
             ++hung;
             ++out.check.artHung;
         }
@@ -772,7 +786,22 @@ TownLayout buildTown(const TownOptions& o) {
             case Block::Tower: {
                 glm::vec3 pos = mid;
                 pos.y = kPavementTop;
-                b.add(b.rng.chance(0.5f) ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01", pos, 90.0f * static_cast<float>(b.rng.below(4)), 100.0f);
+                // POLYGON_City's office files are a quarter of the tower each (task 156h, soucouyant's
+                // kke_model_info: SM_Bld_OfficeSquare_01 spans x 0..15, z -15..0 m at scale 100, two walls
+                // meeting at the corner, pivot at the tower's middle): four copies turned round the pivot
+                // make it, its roof quarters on top. One alone stood as two loose glass walls.
+                const bool square = b.rng.chance(0.5f);
+                const char* const wall = square ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01";
+                const char* const roof = square ? "SM_Bld_OfficeSquare_Roof_01" : "SM_Bld_OfficeOld_Large_Roof_01";
+                const float turn = 90.0f * static_cast<float>(b.rng.below(4));
+                for (int q = 0; q < 4; ++q) {
+                    const float yaw = turn + 90.0f * static_cast<float>(q);
+                    const int w = b.add(wall, pos, yaw, kOfficeScale);
+                    b.out.pieces[static_cast<size_t>(w)].keepPivot = true;
+                    const int r = b.add(roof, pos, yaw, kOfficeScale);
+                    b.out.pieces[static_cast<size_t>(r)].keepPivot = true;
+                    b.out.pieces[static_cast<size_t>(r)].stackOn = w;
+                }
                 b.place(kke::LifePlaceKind::Office, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 for (int s = 0; s < 4; ++s) {
                     const Side& sd = sides[static_cast<size_t>(s)];

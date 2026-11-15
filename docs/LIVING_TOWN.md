@@ -255,7 +255,7 @@ the defaults written out in demos/crowd_demo/rules/town_rules.json.
 | Shops | corner widths, storeys at the edge and in the middle, a storey either way, corners taller, the least and most storeys, setbacks from which storey and lot depth |
 | Apartments | a stair core from which frontage and storeys, at the frontage's far or near end |
 | Houses | how often wide, how often two storeys (narrow and wide), the stair behind the door or in the back corner |
-| Interiors | each room kind's furniture list (model, size, tall, room in front, how far it may shrink), the small room's list, a rug; the gaps to walls and pieces, a doorway's clear zone, the shrink step |
+| Interiors | each room kind's furniture list (model, size, tall, room in front, how far it may shrink), the small room's list, a rug; the gaps to walls and pieces, a doorway's clear zone, the shrink step; the pack the rooms' and gardens' things come from first (`pack`: POLYGON_Town, task 156g) and per-model fits (`models`: turn and scale for a model bigger than the real thing or facing sideways) |
 
 `KKE_TOWN_RULES=<file>` loads another set (a missing key keeps the default,
 a misspelt one is an error and the defaults stay).

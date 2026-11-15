@@ -50,7 +50,7 @@ void dress(RoomRule& room) {
     const std::vector<std::string> art{ "SM_Prop_Art_01", "SM_Prop_Art_02", "SM_Prop_Art_03", "SM_Prop_Art_04", "SM_Prop_Art_05", "SM_Prop_Art_06" };
     switch (room.kind) {
     case RoomKind::Bedroom:
-        room.clutter = { bit("SM_Prop_LaundryBin_01", { 0.45f, 0.45f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_PotPlant_04", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1),
+        room.clutter = { bit("SM_Prop_LaundryBin_01", { 0.45f, 0.30f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_PotPlant_04", { 0.30f, 0.33f }, ClutterSpot::Corner, 1.0f, 1),
                          bit("SM_Prop_CardboardBox_01", { 0.45f, 0.4f }, ClutterSpot::Wall, 0.4f, 1), bit("SM_Prop_Laundry_Pile_01", { 0.45f, 0.45f }, ClutterSpot::Floor, 0.2f, 1) };
         room.tops = { { "SM_Prop_BedsideTable_01", { "SM_Prop_Lamp_01", "SM_Prop_Lamp_02", "SM_Prop_Book_01" }, 1 },
                       { "SM_Prop_Dresser_01", { "SM_Prop_Candles_01", "SM_Prop_Jar_01", "SM_Prop_Book_Group_01", "SM_Prop_Clock_02" }, 2 } };
@@ -60,7 +60,7 @@ void dress(RoomRule& room) {
     case RoomKind::Living:
         room.centre = item("SM_Prop_CoffeeTable_01", { 1.1f, 0.6f }, false, 0.0f);
         room.clutter = { bit("SM_Prop_PotPlant_05", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1), bit("SM_Prop_Plant_01", { 0.45f, 0.45f }, ClutterSpot::Corner, 0.7f, 1),
-                         bit("SM_Prop_Stereo_Speaker_Tall_01", { 0.35f, 0.35f }, ClutterSpot::Wall, 0.5f, 2), bit("SM_Prop_Heater_01", { 0.45f, 0.3f }, ClutterSpot::Wall, 0.3f, 1) };
+                         bit("SM_Prop_Stereo_Speaker_Tall_01", { 0.20f, 0.15f }, ClutterSpot::Wall, 0.5f, 2), bit("SM_Prop_Heater_01", { 0.45f, 0.3f }, ClutterSpot::Wall, 0.3f, 1) };
         room.tops = { { "SM_Prop_CoffeeTable_01", { "SM_Prop_FruitBowl_01", "SM_Prop_Book_Group_02", "SM_Prop_Television_Remote_01", "SM_Prop_Candles_02" }, 2 },
                       { "SM_Prop_Drawers_01", { "SM_Prop_Television_Flat_01", "SM_Prop_Stereo_01", "SM_Prop_DVDStack_01" }, 1 },
                       { "SM_Prop_Bookshelf_01", { "SM_Prop_PotPlant_Hanging_01", "SM_Prop_Globe_01" }, 1 } };
@@ -102,10 +102,10 @@ TownRules makeDefaults() {
         bed.kind = RoomKind::Bedroom;
         bed.rug = true;
         bed.items = { item("POLYGON_Town/SM_Prop_Bed_Double_01", { 2.10f, 2.60f }, false, 0.6f, 0.8f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
-                      item("SM_Prop_Wardrobe_01", { 1.1f, 0.8f }, true, 0.7f), item("SM_Prop_Dresser_01", { 1.0f, 0.5f }, false, 0.6f),
+                      item("SM_Prop_Wardrobe_01", { 1.24f, 0.57f }, true, 0.7f), item("SM_Prop_Dresser_01", { 0.87f, 0.58f }, false, 0.6f),
                       item("SM_Prop_PotPlant_01", { 0.5f, 0.5f }, false, 0.0f) };
         bed.smallItems = { item("POLYGON_Town/SM_Prop_Bed_Single_01", { 1.70f, 2.70f }, false, 0.5f, 0.8f), item("SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f),
-                           item("SM_Prop_Dresser_01", { 1.0f, 0.5f }, false, 0.6f) };
+                           item("SM_Prop_Dresser_01", { 0.87f, 0.58f }, false, 0.6f) };
         rooms.push_back(bed);
     }
     {
@@ -139,6 +139,18 @@ TownRules makeDefaults() {
         rooms.push_back(hall);
     }
     for (RoomRule& room : rooms) dress(room);
+    // Task 156g, from soucouyant's "furniture size:" lines (PC batch 14, 2026-11-15; own size w x d, m).
+    // Six of the fourteen were another pack's model of the same name (the rugs and the stool from
+    // POLYGON Dungeon, the drawers from Heist, the counter from Shops, the pot plant from City): the
+    // houses' and flats' things now come from POLYGON Town first (InteriorRules::pack). Of POLYGON Town's
+    // own, the wardrobe, dresser, speaker and small pot plant carry their measured size above; those
+    // bigger than the real thing are scaled to their footprint here.
+    r.interiors.models = {
+        { "SM_Prop_BathroomRug_01", 0.0f, 0.6f },  // 1.66 x 0.93 -> 1.00 x 0.56, a bath mat
+        { "SM_Prop_Heater_01", 0.0f, 0.72f },      // 0.63 x 0.39 -> 0.45 x 0.28 (clutter fits a 0.5 m cell)
+        { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
+        { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
+    };
     r.gardens.items = { bit("SM_Prop_Flowers_01", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2), bit("SM_Prop_Flowers_02", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2),
                         bit("SM_Prop_BirdBath_01", { 0.6f, 0.6f }, ClutterSpot::Floor, 0.5f, 1), bit("SM_Prop_Barbeque_01", { 0.8f, 0.6f }, ClutterSpot::Wall, 0.5f, 1),
                         bit("SM_Prop_Deckchair_01", { 0.7f, 0.9f }, ClutterSpot::Floor, 0.5f, 2), bit("SM_Prop_Flamingo_01", { 0.4f, 0.4f }, ClutterSpot::Floor, 0.2f, 1),
@@ -242,6 +254,12 @@ const RoomRule* InteriorRules::ruleFor(RoomKind kind) const {
     return nullptr;
 }
 
+const ModelFit* InteriorRules::fitFor(const std::string& model) const {
+    for (const ModelFit& f : models)
+        if (f.model == model) return &f;
+    return nullptr;
+}
+
 const TownRules& defaultTownRules() {
     static const TownRules rules = makeDefaults();
     return rules;
@@ -275,8 +293,11 @@ std::string townRulesJson(const TownRules& r) {
         o["wall_art"] = { { "models", room.art }, { "count", room.artCount } };
         rooms[kindKey(room.kind)] = o;
     }
+    json models = json::array();
+    for (const ModelFit& f : r.interiors.models) models.push_back({ { "model", f.model }, { "turn", f.turn }, { "scale", f.scale } });
     j["interiors"] = { { "wall_gap", r.interiors.wallGap },    { "piece_gap", r.interiors.pieceGap },     { "door_along", r.interiors.doorAlong },
-                       { "door_depth", r.interiors.doorDepth }, { "shrink_step", r.interiors.shrinkStep }, { "rooms", rooms } };
+                       { "door_depth", r.interiors.doorDepth }, { "shrink_step", r.interiors.shrinkStep }, { "rooms", rooms },
+                       { "pack", r.interiors.pack },            { "models", models } };
     json garden = json::array();
     for (const ClutterRule& c : r.gardens.items) garden.push_back(bitJson(c));
     j["gardens"] = { { "items", garden }, { "empty_weight", r.gardens.emptyWeight }, { "max_items", r.gardens.maxItems } };
@@ -335,7 +356,20 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         }
         if (j.contains("interiors")) {
             const json& c = j["interiors"];
-            if (!rd.known(c, { "wall_gap", "piece_gap", "door_along", "door_depth", "shrink_step", "rooms" }, "interiors")) throw std::runtime_error(rd.error);
+            if (!rd.known(c, { "wall_gap", "piece_gap", "door_along", "door_depth", "shrink_step", "rooms", "pack", "models" }, "interiors")) throw std::runtime_error(rd.error);
+            rd.get(c, "pack", r.interiors.pack);
+            if (c.contains("models")) {
+                r.interiors.models.clear();
+                for (const json& m : c["models"]) {
+                    if (!rd.known(m, { "model", "turn", "scale" }, "interiors.models")) throw std::runtime_error(rd.error);
+                    ModelFit f;
+                    rd.get(m, "model", f.model);
+                    rd.get(m, "turn", f.turn);
+                    rd.get(m, "scale", f.scale);
+                    if (f.model.empty() || !(f.scale > 0.0f)) throw std::runtime_error("interiors.models: each needs a model and a scale above 0");
+                    r.interiors.models.push_back(f);
+                }
+            }
             rd.get(c, "wall_gap", r.interiors.wallGap);
             rd.get(c, "piece_gap", r.interiors.pieceGap);
             rd.get(c, "door_along", r.interiors.doorAlong);

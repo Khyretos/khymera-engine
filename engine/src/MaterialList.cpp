@@ -29,22 +29,55 @@ bool field(const std::string& line, const char* key, std::string& value) {
     return true;
 }
 
+size_t namedImages(const std::vector<MaterialListSlot>& slots) {
+    size_t n = 0;
+    for (const MaterialListSlot& s : slots) n += s.textures.size();
+    return n;
+}
+
 } // namespace
 
 void parseMaterialList(std::istream& in, MaterialList& into) {
-    std::vector<MaterialListSlot>* mesh = nullptr; // the mesh being read; null = skipping a repeat
+    std::vector<MaterialListSlot>* mesh = nullptr; // the mesh being read
+    // A mesh listed before is read here, and replaces the earlier entry
+    // when it names more images (MaterialList::meshes).
+    std::vector<MaterialListSlot> repeat;
+    std::vector<MaterialListSlot>* earlier = nullptr;
+    auto endMesh = [&] {
+        if (earlier && namedImages(repeat) > namedImages(*earlier)) *earlier = std::move(repeat);
+        earlier = nullptr;
+        repeat.clear();
+        mesh = nullptr;
+    };
     std::string raw, value;
     while (std::getline(in, raw)) {
         const std::string line = trim(raw); // also drops the '\r' of Windows line ends
         if (line.empty()) continue;
         if (field(line, "Prefab Name", value)) {
             ++into.prefabs;
-            mesh = nullptr;
+            endMesh();
         } else if (field(line, "Mesh Name", value)) {
+            endMesh();
             auto [it, inserted] = into.meshes.try_emplace(lower(value));
-            mesh = inserted ? &it->second : nullptr;
+            if (inserted) {
+                mesh = &it->second;
+            } else {
+                earlier = &it->second;
+                mesh = &repeat;
+            }
         } else if (field(line, "Slot", value)) {
-            if (mesh) mesh->push_back(MaterialListSlot{ value, {} });
+            if (!mesh) continue;
+            MaterialListSlot slot{ value, {} };
+            // "Name (Image)": the building packs' one-line slot.
+            const size_t open = value.rfind(" (");
+            if (open != std::string::npos && value.back() == ')') {
+                slot.name = trim(value.substr(0, open));
+                const std::string inside = trim(value.substr(open + 2, value.size() - open - 3));
+                const std::string l = lower(inside);
+                if (l == "uses custom shader") slot.customShader = true;
+                else if (!inside.empty() && l.rfind("no ", 0) != 0) slot.textures.emplace_back("Albedo", inside);
+            }
+            mesh->push_back(std::move(slot));
         } else if (mesh && !mesh->empty()) {
             // "_Leaf_Texture: leafPatch_04.tga (_Leaf_Texture)" or "No textures assigned"
             const size_t colon = line.find(':');
@@ -55,6 +88,7 @@ void parseMaterialList(std::istream& in, MaterialList& into) {
             if (!file.empty()) mesh->back().textures.emplace_back(trim(line.substr(0, colon)), file);
         }
     }
+    endMesh();
 }
 
 bool readMaterialList(const std::string& path, MaterialList& into) {
