@@ -33,6 +33,62 @@ const char* kindKey(RoomKind k) {
 }
 
 FurnitureRule item(const char* model, glm::vec2 size, bool tall, float front, float minScale = 1.0f) { return { model, size, tall, front, minScale }; }
+ClutterRule bit(const char* model, glm::vec2 size, ClutterSpot spot, float weight, int max) { return { model, size, spot, weight, max }; }
+
+const char* spotKey(ClutterSpot s) { return s == ClutterSpot::Corner ? "corner" : s == ClutterSpot::Floor ? "floor" : "wall"; }
+bool spotFrom(const std::string& k, ClutterSpot& s) {
+    if (k == "wall") s = ClutterSpot::Wall;
+    else if (k == "corner") s = ClutterSpot::Corner;
+    else if (k == "floor") s = ClutterSpot::Floor;
+    else return false;
+    return true;
+}
+
+// Task 156d's dressing of each room kind. The small things' footprints are estimates (the demo logs a
+// model whose own size is off by more than 12 cm: "furniture size:").
+void dress(RoomRule& room) {
+    const std::vector<std::string> art{ "SM_Prop_Art_01", "SM_Prop_Art_02", "SM_Prop_Art_03", "SM_Prop_Art_04", "SM_Prop_Art_05", "SM_Prop_Art_06" };
+    switch (room.kind) {
+    case RoomKind::Bedroom:
+        room.clutter = { bit("SM_Prop_LaundryBin_01", { 0.45f, 0.45f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_PotPlant_04", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1),
+                         bit("SM_Prop_CardboardBox_01", { 0.45f, 0.4f }, ClutterSpot::Wall, 0.4f, 1), bit("SM_Prop_Laundry_Pile_01", { 0.45f, 0.45f }, ClutterSpot::Floor, 0.2f, 1) };
+        room.tops = { { "SM_Prop_BedsideTable_01", { "SM_Prop_Lamp_01", "SM_Prop_Lamp_02", "SM_Prop_Book_01" }, 1 },
+                      { "SM_Prop_Dresser_01", { "SM_Prop_Candles_01", "SM_Prop_Jar_01", "SM_Prop_Book_Group_01", "SM_Prop_Clock_02" }, 2 } };
+        room.art = art;
+        room.artCount = 1;
+        break;
+    case RoomKind::Living:
+        room.centre = item("SM_Prop_CoffeeTable_01", { 1.1f, 0.6f }, false, 0.0f);
+        room.clutter = { bit("SM_Prop_PotPlant_05", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1), bit("SM_Prop_Plant_01", { 0.45f, 0.45f }, ClutterSpot::Corner, 0.7f, 1),
+                         bit("SM_Prop_Stereo_Speaker_Tall_01", { 0.35f, 0.35f }, ClutterSpot::Wall, 0.5f, 2), bit("SM_Prop_Heater_01", { 0.45f, 0.3f }, ClutterSpot::Wall, 0.3f, 1) };
+        room.tops = { { "SM_Prop_CoffeeTable_01", { "SM_Prop_FruitBowl_01", "SM_Prop_Book_Group_02", "SM_Prop_Television_Remote_01", "SM_Prop_Candles_02" }, 2 },
+                      { "SM_Prop_Drawers_01", { "SM_Prop_Television_Flat_01", "SM_Prop_Stereo_01", "SM_Prop_DVDStack_01" }, 1 },
+                      { "SM_Prop_Bookshelf_01", { "SM_Prop_PotPlant_Hanging_01", "SM_Prop_Globe_01" }, 1 } };
+        room.art = art;
+        room.artCount = 2;
+        break;
+    case RoomKind::Kitchen:
+        room.clutter = { bit("SM_Prop_RubbishBin_Small_01", { 0.4f, 0.4f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_Stool_01", { 0.4f, 0.4f }, ClutterSpot::Floor, 0.3f, 2) };
+        room.tops = { { "SM_Prop_Kitchen_Counter_01", { "SM_Prop_Microwave_01", "SM_Prop_Toaster_01", "SM_Prop_CuttingBoard_01" }, 2 },
+                      { "SM_Prop_Kitchen_Counter_02", { "SM_Prop_CoffeeMachine_01", "SM_Prop_BreadBin_01", "SM_Prop_Jar_02", "SM_Prop_FruitBowl_01" }, 2 },
+                      { "POLYGON_Town/SM_Prop_Oven_01", { "SM_Prop_CookingPot_01", "SM_Prop_Pan_01" }, 1 } };
+        room.art = { "SM_Prop_Clock_01" };
+        room.artCount = 1;
+        break;
+    case RoomKind::Bath:
+        room.clutter = { bit("SM_Prop_TowelRack_01", { 0.5f, 0.3f }, ClutterSpot::Wall, 1.0f, 1), bit("SM_Prop_LaundryBin_02", { 0.45f, 0.45f }, ClutterSpot::Wall, 0.6f, 1) };
+        room.art = { "SM_Prop_Mirror_01" };
+        room.artCount = 1;
+        break;
+    case RoomKind::Hall:
+    case RoomKind::Landing:
+        room.clutter = { bit("SM_Prop_Plant_02", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1), bit("SM_Prop_PetBowl_01", { 0.35f, 0.35f }, ClutterSpot::Wall, 0.3f, 1) };
+        room.art = art;
+        room.artCount = 1;
+        break;
+    default: break;
+    }
+}
 
 TownRules makeDefaults() {
     TownRules r;
@@ -82,6 +138,11 @@ TownRules makeDefaults() {
         hall.items = { item("SM_Prop_PotPlant_03", { 0.5f, 0.5f }, false, 0.0f) };
         rooms.push_back(hall);
     }
+    for (RoomRule& room : rooms) dress(room);
+    r.gardens.items = { bit("SM_Prop_Flowers_01", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2), bit("SM_Prop_Flowers_02", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2),
+                        bit("SM_Prop_BirdBath_01", { 0.6f, 0.6f }, ClutterSpot::Floor, 0.5f, 1), bit("SM_Prop_Barbeque_01", { 0.8f, 0.6f }, ClutterSpot::Wall, 0.5f, 1),
+                        bit("SM_Prop_Deckchair_01", { 0.7f, 0.9f }, ClutterSpot::Floor, 0.5f, 2), bit("SM_Prop_Flamingo_01", { 0.4f, 0.4f }, ClutterSpot::Floor, 0.2f, 1),
+                        bit("SM_Prop_HoseReel_01", { 0.5f, 0.4f }, ClutterSpot::Wall, 0.4f, 1), bit("SM_Prop_Wheelbarrow_01", { 0.7f, 0.9f }, ClutterSpot::Corner, 0.3f, 1) };
     return r;
 }
 
@@ -98,6 +159,9 @@ void tidyNumbers(json& j) {
 
 json itemJson(const FurnitureRule& f) {
     return json{ { "model", f.model }, { "size", { f.size.x, f.size.y } }, { "tall", f.tall }, { "front", f.front }, { "min_scale", f.minScale } };
+}
+json bitJson(const ClutterRule& c) {
+    return json{ { "model", c.model }, { "size", { c.size.x, c.size.y } }, { "spot", spotKey(c.spot) }, { "weight", c.weight }, { "max", c.max } };
 }
 
 // Reads `j` into `out`, failing on a key it doesn't know (a typo must not pass silently).
@@ -137,11 +201,42 @@ struct Reader {
         get(j, "min_scale", f.minScale);
         return true;
     }
+    bool size(const json& j, glm::vec2& out, const std::string& where) {
+        if (!j.contains("size")) return true;
+        const json& s = j.at("size");
+        if (!s.is_array() || s.size() != 2) {
+            error = where + ": size is [width, depth]";
+            return false;
+        }
+        out = { s[0].get<float>(), s[1].get<float>() };
+        return true;
+    }
+    bool bit(const json& j, ClutterRule& c, const std::string& where) {
+        if (!known(j, { "model", "size", "spot", "weight", "max" }, where)) return false;
+        get(j, "model", c.model);
+        if (!size(j, c.size, where)) return false;
+        if (j.contains("spot") && !spotFrom(j.at("spot").get<std::string>(), c.spot)) {
+            error = where + ": spot is \"wall\", \"corner\" or \"floor\"";
+            return false;
+        }
+        get(j, "weight", c.weight);
+        get(j, "max", c.max);
+        return true;
+    }
+    bool bits(const json& j, std::vector<ClutterRule>& out, const std::string& where) {
+        out.clear();
+        for (const json& b : j) {
+            ClutterRule c;
+            if (!bit(b, c, where)) return false;
+            out.push_back(c);
+        }
+        return true;
+    }
 };
 
 } // namespace
 
-const RoomRule* InteriorRules::room(RoomKind kind) const {
+const RoomRule* InteriorRules::ruleFor(RoomKind kind) const {
     for (const RoomRule& r : rooms)
         if (r.kind == kind) return &r;
     return nullptr;
@@ -170,10 +265,21 @@ std::string townRulesJson(const TownRules& r) {
         for (const FurnitureRule& f : room.smallItems) small.push_back(itemJson(f));
         json o{ { "items", items }, { "rug", room.rug } };
         if (!small.empty()) o["small_room_items"] = small;
+        if (!room.centre.model.empty()) o["centre"] = itemJson(room.centre);
+        json clutter = json::array(), tops = json::array();
+        for (const ClutterRule& c : room.clutter) clutter.push_back(bitJson(c));
+        for (const TopRule& t : room.tops) tops.push_back({ { "on", t.on }, { "items", t.items }, { "count", t.count } });
+        o["clutter"] = clutter;
+        o["empty_weight"] = room.emptyWeight;
+        o["tops"] = tops;
+        o["wall_art"] = { { "models", room.art }, { "count", room.artCount } };
         rooms[kindKey(room.kind)] = o;
     }
     j["interiors"] = { { "wall_gap", r.interiors.wallGap },    { "piece_gap", r.interiors.pieceGap },     { "door_along", r.interiors.doorAlong },
                        { "door_depth", r.interiors.doorDepth }, { "shrink_step", r.interiors.shrinkStep }, { "rooms", rooms } };
+    json garden = json::array();
+    for (const ClutterRule& c : r.gardens.items) garden.push_back(bitJson(c));
+    j["gardens"] = { { "items", garden }, { "empty_weight", r.gardens.emptyWeight }, { "max_items", r.gardens.maxItems } };
     tidyNumbers(j);
     return j.dump(2) + "\n";
 }
@@ -183,7 +289,14 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
     TownRules r = defaultTownRules();
     try {
         const json j = json::parse(text);
-        if (!rd.known(j, { "city", "shops", "apartments", "houses", "interiors" }, "rules")) throw std::runtime_error(rd.error);
+        if (!rd.known(j, { "city", "shops", "apartments", "houses", "interiors", "gardens" }, "rules")) throw std::runtime_error(rd.error);
+        if (j.contains("gardens")) {
+            const json& c = j["gardens"];
+            if (!rd.known(c, { "items", "empty_weight", "max_items" }, "gardens")) throw std::runtime_error(rd.error);
+            if (c.contains("items") && !rd.bits(c["items"], r.gardens.items, "gardens.items")) throw std::runtime_error(rd.error);
+            rd.get(c, "empty_weight", r.gardens.emptyWeight);
+            rd.get(c, "max_items", r.gardens.maxItems);
+        }
         if (j.contains("city")) {
             const json& c = j["city"];
             if (!rd.known(c, { "density_radius", "courtyard_tree", "lamp_budget" }, "city")) throw std::runtime_error(rd.error);
@@ -242,8 +355,28 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
                         }
                     if (!found) throw std::runtime_error("interiors.rooms: unknown room kind \"" + it.key() + "\"");
                     const std::string where = "interiors.rooms." + it.key();
-                    if (!rd.known(it.value(), { "items", "small_room_items", "rug" }, where)) throw std::runtime_error(rd.error);
-                    rd.get(it.value(), "rug", room.rug);
+                    const json& v = it.value();
+                    if (!rd.known(v, { "items", "small_room_items", "rug", "centre", "clutter", "empty_weight", "tops", "wall_art" }, where)) throw std::runtime_error(rd.error);
+                    rd.get(v, "rug", room.rug);
+                    if (v.contains("centre") && !rd.item(v["centre"], room.centre, where + ".centre")) throw std::runtime_error(rd.error);
+                    if (v.contains("clutter") && !rd.bits(v["clutter"], room.clutter, where + ".clutter")) throw std::runtime_error(rd.error);
+                    rd.get(v, "empty_weight", room.emptyWeight);
+                    if (v.contains("tops")) {
+                        for (const json& t : v["tops"]) {
+                            if (!rd.known(t, { "on", "items", "count" }, where + ".tops")) throw std::runtime_error(rd.error);
+                            TopRule tr;
+                            rd.get(t, "on", tr.on);
+                            rd.get(t, "items", tr.items);
+                            rd.get(t, "count", tr.count);
+                            room.tops.push_back(tr);
+                        }
+                    }
+                    if (v.contains("wall_art")) {
+                        const json& a = v["wall_art"];
+                        if (!rd.known(a, { "models", "count" }, where + ".wall_art")) throw std::runtime_error(rd.error);
+                        rd.get(a, "models", room.art);
+                        rd.get(a, "count", room.artCount);
+                    }
                     for (const char* list : { "items", "small_room_items" }) {
                         if (!it.value().contains(list)) continue;
                         for (const json& f : it.value()[list]) {

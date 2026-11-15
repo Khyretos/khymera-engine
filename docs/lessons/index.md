@@ -212,7 +212,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (17)
+### world (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -227,6 +227,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
 | [Vary buildings with a grammar on the modular kit's grid, from one seed](world/buildings-from-a-grammar-on-the-kit-grid.md) | technique | 156b | Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges. |
 | [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
+| [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |
 | [Split houses and flats into rooms by growing them on the kit's grid, doors as a tree](world/floor-plans-grown-on-the-kit-grid.md) | technique | 156c, 156e | Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind. |
 | [Creatures over nav links, and your own node-graph blocks](world/nav-links-and-own-blocks.md) | technique | earlier | Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks. |
 | [Own rules per kind of generation as data, hard checks that reject bad results](world/rules-per-kind-and-checks-that-reject.md) | technique | 156e | The procedural town set a stair in front of a wall, showed stores without a roof (the plans camera left the walls off) and furniture half through walls. Every number of the city, shops, flats, houses and interiors was a literal inside the generators, and nothing checked the result. |

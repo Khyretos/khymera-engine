@@ -409,6 +409,7 @@ void CrowdDemoModule::buildTown() {
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(std::atof(v));
     if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_kitSeamless = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
@@ -431,6 +432,8 @@ void CrowdDemoModule::buildTown() {
         const kke_crowd::TownCheck& c = m_layout.check;
         kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
                                     c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
+        kke::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
+                                    c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems, c.clutterFailed);
         for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
     }
     m_planSpots.clear();
@@ -458,6 +461,8 @@ void CrowdDemoModule::buildTown() {
         int sizeOff = 0;
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
             TownPiece p = m_layout.pieces[k];
+            // On a piece that isn't there (its pack missing): nothing to stand on (task 156d's tops).
+            if (p.stackOn >= 0 && !m_pieceSpawned[static_cast<size_t>(p.stackOn)]) continue;
             kke::ModelModule::ModelId id = modelFor(p.model, !p.fallback.empty());
             if (!id && !p.fallback.empty()) {
                 id = modelFor(p.fallback);
@@ -506,7 +511,7 @@ void CrowdDemoModule::buildTown() {
                 hidesWithWalls = r.storey > 0 || p.model.find("Ceiling") != std::string::npos;
                 if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
             }
-            if (p.planSize.x > 0.0f) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
+            if (p.interior) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
         }
         if (!sizeChecked.empty())
             kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", sizeChecked.size(), sizeOff);

@@ -277,6 +277,33 @@ The floor plans' inside walls, stairs and furniture are left out past 70 m
 from the camera (`KKE_TOWN_INTERIOR_FAR=<m>`, 0: never), where they are a few
 pixels behind a window.
 
+## Rooms and gardens that look lived in (task 156d)
+
+After the furniture, each room is dressed by its kind's rules (TownRules.h):
+
+- **Small things by Wave Function Collapse** (demos/crowd_demo/RoomClutter.h,
+  on the engine's `kke/Wfc.h`): a 0.5 m grid over the floor that is still
+  free (not furniture, the room in front of it, a doorway's way through or
+  the stair). Each cell knows whether it is along a wall or in a corner.
+  A plant goes in a corner, a laundry basket or a bin along a wall, a stool
+  anywhere free; never two side by side, at most so many of each, and an
+  empty cell's weight sets how full a room gets.
+- **On the furniture**: a lamp or a book on the bedside table, a microwave,
+  toaster or coffee machine on the counters, a pot on the oven, a TV on the
+  drawers, a fruit bowl on the coffee table; they stand on the piece's own
+  top, spread along its width.
+- **A coffee table** in front of the couch, on the rug.
+- **Pictures** on blank inside walls with nothing in front (a clock in the
+  kitchen, a mirror in the bathroom), at eye height.
+- **Back gardens**: flowers along the fences, a barbecue, deckchairs, a bird
+  bath, a hose reel, by the same WFC scatter on a 1 m grid, never on the
+  front path, the house or the tree.
+
+Everything placed still passes the furniture checks (TownValidate.h) or is
+left out. The log says how much: "town dressing: N small things in rooms
+(WFC), N on furniture, N pictures, N garden things". `KKE_TOWN_DRESS=0`
+gives the furniture only.
+
 ## Walls without seams (task 156f)
 
 Each kit wall maps its tiling brick or plaster on its own, so the pattern

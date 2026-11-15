@@ -9,6 +9,92 @@
     "density_radius": 0.64,
     "lamp_budget": 1000
   },
+  "gardens": {
+    "empty_weight": 10.0,
+    "items": [
+      {
+        "max": 2,
+        "model": "SM_Prop_Flowers_01",
+        "size": [
+          0.6,
+          0.6
+        ],
+        "spot": "wall",
+        "weight": 1.0
+      },
+      {
+        "max": 2,
+        "model": "SM_Prop_Flowers_02",
+        "size": [
+          0.6,
+          0.6
+        ],
+        "spot": "wall",
+        "weight": 1.0
+      },
+      {
+        "max": 1,
+        "model": "SM_Prop_BirdBath_01",
+        "size": [
+          0.6,
+          0.6
+        ],
+        "spot": "floor",
+        "weight": 0.5
+      },
+      {
+        "max": 1,
+        "model": "SM_Prop_Barbeque_01",
+        "size": [
+          0.8,
+          0.6
+        ],
+        "spot": "wall",
+        "weight": 0.5
+      },
+      {
+        "max": 2,
+        "model": "SM_Prop_Deckchair_01",
+        "size": [
+          0.7,
+          0.9
+        ],
+        "spot": "floor",
+        "weight": 0.5
+      },
+      {
+        "max": 1,
+        "model": "SM_Prop_Flamingo_01",
+        "size": [
+          0.4,
+          0.4
+        ],
+        "spot": "floor",
+        "weight": 0.2
+      },
+      {
+        "max": 1,
+        "model": "SM_Prop_HoseReel_01",
+        "size": [
+          0.5,
+          0.4
+        ],
+        "spot": "wall",
+        "weight": 0.4
+      },
+      {
+        "max": 1,
+        "model": "SM_Prop_Wheelbarrow_01",
+        "size": [
+          0.7,
+          0.9
+        ],
+        "spot": "corner",
+        "weight": 0.3
+      }
+    ],
+    "max_items": 4
+  },
   "houses": {
     "stair_behind_door": true,
     "two_storeys_narrow": 0.75,
@@ -21,6 +107,29 @@
     "piece_gap": 0.03,
     "rooms": {
       "bath": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_TowelRack_01",
+            "size": [
+              0.5,
+              0.3
+            ],
+            "spot": "wall",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_LaundryBin_02",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "wall",
+            "weight": 0.6
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 0.5,
@@ -53,9 +162,59 @@
             "tall": false
           }
         ],
-        "rug": false
+        "rug": false,
+        "tops": [],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Mirror_01"
+          ]
+        }
       },
       "bedroom": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_LaundryBin_01",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "wall",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_PotPlant_04",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_CardboardBox_01",
+            "size": [
+              0.45,
+              0.4
+            ],
+            "spot": "wall",
+            "weight": 0.4
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_Laundry_Pile_01",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "floor",
+            "weight": 0.2
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 0.6,
@@ -140,9 +299,64 @@
             ],
             "tall": false
           }
-        ]
+        ],
+        "tops": [
+          {
+            "count": 1,
+            "items": [
+              "SM_Prop_Lamp_01",
+              "SM_Prop_Lamp_02",
+              "SM_Prop_Book_01"
+            ],
+            "on": "SM_Prop_BedsideTable_01"
+          },
+          {
+            "count": 2,
+            "items": [
+              "SM_Prop_Candles_01",
+              "SM_Prop_Jar_01",
+              "SM_Prop_Book_Group_01",
+              "SM_Prop_Clock_02"
+            ],
+            "on": "SM_Prop_Dresser_01"
+          }
+        ],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Art_01",
+            "SM_Prop_Art_02",
+            "SM_Prop_Art_03",
+            "SM_Prop_Art_04",
+            "SM_Prop_Art_05",
+            "SM_Prop_Art_06"
+          ]
+        }
       },
       "hall": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_Plant_02",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_PetBowl_01",
+            "size": [
+              0.35,
+              0.35
+            ],
+            "spot": "wall",
+            "weight": 0.3
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 0.0,
@@ -155,9 +369,44 @@
             "tall": false
           }
         ],
-        "rug": false
+        "rug": false,
+        "tops": [],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Art_01",
+            "SM_Prop_Art_02",
+            "SM_Prop_Art_03",
+            "SM_Prop_Art_04",
+            "SM_Prop_Art_05",
+            "SM_Prop_Art_06"
+          ]
+        }
       },
       "kitchen": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_RubbishBin_Small_01",
+            "size": [
+              0.4,
+              0.4
+            ],
+            "spot": "wall",
+            "weight": 1.0
+          },
+          {
+            "max": 2,
+            "model": "SM_Prop_Stool_01",
+            "size": [
+              0.4,
+              0.4
+            ],
+            "spot": "floor",
+            "weight": 0.3
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 0.8,
@@ -210,9 +459,67 @@
             "tall": false
           }
         ],
-        "rug": false
+        "rug": false,
+        "tops": [
+          {
+            "count": 2,
+            "items": [
+              "SM_Prop_Microwave_01",
+              "SM_Prop_Toaster_01",
+              "SM_Prop_CuttingBoard_01"
+            ],
+            "on": "SM_Prop_Kitchen_Counter_01"
+          },
+          {
+            "count": 2,
+            "items": [
+              "SM_Prop_CoffeeMachine_01",
+              "SM_Prop_BreadBin_01",
+              "SM_Prop_Jar_02",
+              "SM_Prop_FruitBowl_01"
+            ],
+            "on": "SM_Prop_Kitchen_Counter_02"
+          },
+          {
+            "count": 1,
+            "items": [
+              "SM_Prop_CookingPot_01",
+              "SM_Prop_Pan_01"
+            ],
+            "on": "POLYGON_Town/SM_Prop_Oven_01"
+          }
+        ],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Clock_01"
+          ]
+        }
       },
       "landing": {
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_Plant_02",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_PetBowl_01",
+            "size": [
+              0.35,
+              0.35
+            ],
+            "spot": "wall",
+            "weight": 0.3
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 0.0,
@@ -225,9 +532,74 @@
             "tall": false
           }
         ],
-        "rug": false
+        "rug": false,
+        "tops": [],
+        "wall_art": {
+          "count": 1,
+          "models": [
+            "SM_Prop_Art_01",
+            "SM_Prop_Art_02",
+            "SM_Prop_Art_03",
+            "SM_Prop_Art_04",
+            "SM_Prop_Art_05",
+            "SM_Prop_Art_06"
+          ]
+        }
       },
       "living": {
+        "centre": {
+          "front": 0.0,
+          "min_scale": 1.0,
+          "model": "SM_Prop_CoffeeTable_01",
+          "size": [
+            1.1,
+            0.6
+          ],
+          "tall": false
+        },
+        "clutter": [
+          {
+            "max": 1,
+            "model": "SM_Prop_PotPlant_05",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 1.0
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_Plant_01",
+            "size": [
+              0.45,
+              0.45
+            ],
+            "spot": "corner",
+            "weight": 0.7
+          },
+          {
+            "max": 2,
+            "model": "SM_Prop_Stereo_Speaker_Tall_01",
+            "size": [
+              0.35,
+              0.35
+            ],
+            "spot": "wall",
+            "weight": 0.5
+          },
+          {
+            "max": 1,
+            "model": "SM_Prop_Heater_01",
+            "size": [
+              0.45,
+              0.3
+            ],
+            "spot": "wall",
+            "weight": 0.3
+          }
+        ],
+        "empty_weight": 10.0,
         "items": [
           {
             "front": 1.0,
@@ -280,7 +652,47 @@
             "tall": false
           }
         ],
-        "rug": true
+        "rug": true,
+        "tops": [
+          {
+            "count": 2,
+            "items": [
+              "SM_Prop_FruitBowl_01",
+              "SM_Prop_Book_Group_02",
+              "SM_Prop_Television_Remote_01",
+              "SM_Prop_Candles_02"
+            ],
+            "on": "SM_Prop_CoffeeTable_01"
+          },
+          {
+            "count": 1,
+            "items": [
+              "SM_Prop_Television_Flat_01",
+              "SM_Prop_Stereo_01",
+              "SM_Prop_DVDStack_01"
+            ],
+            "on": "SM_Prop_Drawers_01"
+          },
+          {
+            "count": 1,
+            "items": [
+              "SM_Prop_PotPlant_Hanging_01",
+              "SM_Prop_Globe_01"
+            ],
+            "on": "SM_Prop_Bookshelf_01"
+          }
+        ],
+        "wall_art": {
+          "count": 2,
+          "models": [
+            "SM_Prop_Art_01",
+            "SM_Prop_Art_02",
+            "SM_Prop_Art_03",
+            "SM_Prop_Art_04",
+            "SM_Prop_Art_05",
+            "SM_Prop_Art_06"
+          ]
+        }
       }
     },
     "shrink_step": 0.05,
