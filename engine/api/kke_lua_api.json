@@ -1872,7 +1872,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 161
+       "line": 189
       }
      ]
     },
@@ -2056,7 +2056,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 128
+       "line": 153
       }
      ]
     },
@@ -2286,7 +2286,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 125
+       "line": 150
       }
      ]
     },
@@ -2647,11 +2647,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 573
+       "line": 620
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 308
+       "line": 337
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -2750,7 +2750,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 41
+       "line": 58
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -2797,7 +2797,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 944
+       "line": 1213
       }
      ]
     },
@@ -3147,7 +3147,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 571
+       "line": 618
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3257,7 +3257,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 678
+       "line": 726
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -3440,7 +3440,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 663
+       "line": 710
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3567,7 +3567,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 539
+       "line": 558
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3618,6 +3618,10 @@
       "not a breakable made by a script"
      ],
      "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1105
+      },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 824
@@ -4683,7 +4687,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 887
+       "line": 935
       }
      ]
     },
@@ -4897,7 +4901,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 882
+       "line": 930
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -4952,11 +4956,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 667
+       "line": 714
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 312
+       "line": 342
       }
      ]
     },
@@ -5496,7 +5500,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 136
+       "line": 161
       }
      ]
     },
@@ -5539,7 +5543,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 268
+       "line": 297
       }
      ]
     },
@@ -5581,7 +5585,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 151
+       "line": 179
       }
      ]
     },
@@ -5617,7 +5621,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 372
+       "line": 510
       }
      ]
     },
@@ -5653,7 +5657,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 369
+       "line": 511
       }
      ]
     },
@@ -5683,7 +5687,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 449
+       "line": 702
       }
      ]
     },
@@ -5719,7 +5723,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 115
+       "line": 140
       }
      ]
     },
@@ -5760,7 +5764,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 254
+       "line": 283
       }
      ]
     },
@@ -5803,7 +5807,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 277
+       "line": 306
       }
      ]
     },
@@ -5829,6 +5833,12 @@
      "stability": "stable",
      "errors": [
       "not a fighter"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 401
+      }
      ]
     },
     {
@@ -5857,7 +5867,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 426
+       "line": 677
       }
      ]
     },
@@ -5893,7 +5903,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 409
+       "line": 657
       }
      ]
     },
@@ -5930,7 +5940,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 402
+       "line": 421
       }
      ]
     },
@@ -5967,7 +5977,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 400
+       "line": 638
       }
      ]
     },
@@ -5995,7 +6005,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 42
+       "line": 66
       }
      ]
     },
@@ -6051,7 +6061,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 154
+       "line": 182
       }
      ]
     }
@@ -6088,11 +6098,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 921
+       "line": 1297
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 459
+       "line": 712
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -6133,11 +6143,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1028
+       "line": 1410
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 344
+       "line": 554
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -6184,11 +6194,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 916
+       "line": 1285
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 457
+       "line": 710
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -6794,7 +6804,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 472
+       "line": 491
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8763,7 +8773,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 942
+       "line": 1212
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8872,11 +8882,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 662
+       "line": 709
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 311
+       "line": 340
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -8976,7 +8986,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 641
+       "line": 688
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -9022,7 +9032,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 677
+       "line": 725
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9682,7 +9692,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 394
+       "line": 619
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
@@ -9868,11 +9878,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 628
+       "line": 675
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 313
+       "line": 343
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -10486,11 +10496,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 893
+       "line": 941
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 194
+       "line": 222
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -10731,7 +10741,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 408
+       "line": 427
       }
      ]
     }
@@ -11349,7 +11359,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 591
+       "line": 638
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11398,7 +11408,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1109
+       "line": 1220
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11582,7 +11592,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 589
+       "line": 636
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -11763,7 +11773,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 233
+       "line": 251
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11823,7 +11833,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 304
+       "line": 323
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11883,7 +11893,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 67
+       "line": 91
       }
      ]
     },
@@ -11961,7 +11971,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 63
+       "line": 87
       }
      ]
     },
@@ -12016,7 +12026,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 513
+       "line": 532
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12327,7 +12337,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 80
+       "line": 104
       }
      ]
     },
@@ -12381,12 +12391,16 @@
        "line": 42
       },
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1247
+      },
+      {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
        "line": 31
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 256
+       "line": 285
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12485,6 +12499,10 @@
       {
        "path": "docs/cookbook/recipes/villagers.lua",
        "line": 55
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 579
       }
      ]
     },
@@ -12514,7 +12532,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 624
+       "line": 671
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12611,7 +12629,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 72
+       "line": 96
       }
      ]
     },
@@ -12911,7 +12929,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 343
+       "line": 362
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -13026,7 +13044,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 36
+       "line": 53
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -14291,6 +14309,10 @@
       {
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 10
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 57
       }
      ]
     },
@@ -17311,7 +17333,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 581
+       "line": 628
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -17635,7 +17657,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 580
+       "line": 627
       }
      ]
     }
@@ -18012,7 +18034,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 600
+       "line": 647
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -18061,7 +18083,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 605
+       "line": 652
       }
      ]
     }
@@ -19629,7 +19651,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 413
+       "line": 432
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -19674,7 +19696,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 588
+       "line": 635
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20275,7 +20297,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 648
+       "line": 695
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20353,7 +20375,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 652
+       "line": 699
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -20452,7 +20474,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1036
+       "line": 1420
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -28090,7 +28112,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 199
+       "line": 217
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
