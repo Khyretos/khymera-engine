@@ -181,7 +181,7 @@ bool dragAxes(const char* id, glm::vec3& v, float speed, float lo, float hi, con
         changed |= ImGui::DragFloat("##c", &v[k], speed, lo, hi, format);
         if (activated) *activated |= ImGui::IsItemActivated();
         if (released) *released |= ImGui::IsItemDeactivatedAfterEdit();
-        ImGui::SetItemTooltip("%s (Ctrl+click to type)", kNames[k]);
+        ui::itemTip("%s (Ctrl+click to type)", kNames[k]);
         ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kAxis[k]), 2.0f);
         ImGui::PopID();
     }
@@ -645,6 +645,7 @@ void EditorModule::clipList() {
             const bool sel = i == c.clip;
             const ImVec2 at = ImGui::GetCursorScreenPos();
             if (ImGui::Selectable("##row", sel, ImGuiSelectableFlags_AllowOverlap, ImVec2(0, ImGui::GetFrameHeight()))) pickClip(i);
+            ui::hasTip(); // its name, length, where the game names it (below)
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
                 ImGui::TextUnformatted(name.c_str());
                 ImGui::TextColored(colourVec(ui::Colour::Muted), "%d frames, %.2f s at %.0f a second", lastFrame(set, i) + 1, double(set.fullDuration(i)),
@@ -713,7 +714,7 @@ void EditorModule::clipList() {
         c.scanWanted = true;
     std::string where;
     for (const auto& f : c.folders) where += (where.empty() ? "" : ", ") + f.string();
-    ImGui::SetItemTooltip("Looked in: %s", where.empty() ? "nothing (no scripts folder)" : where.c_str());
+    ui::itemTip("Looked in: %s", where.empty() ? "nothing (no scripts folder)" : where.c_str());
     ImGui::EndChild();
 }
 
@@ -1097,7 +1098,7 @@ void EditorModule::clipSide() {
         const std::string label = std::string(ui::utf8(icon).s) + (narrow ? std::string("##") : std::string("  ")) + name;
         const bool want = c.wantTab == i;
         const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, want ? ImGuiTabItemFlags_SetSelected : 0);
-        ImGui::SetItemTooltip("%s: %s", name, tip);
+        ui::itemTip("%s: %s", name, tip);
         if (want) c.wantTab = -1;
         if (open) c.sideTab = i;
         return open;
@@ -1105,6 +1106,7 @@ void EditorModule::clipSide() {
     if (tab(0, nf::CodTypeHierarchy, "Bones", "The skeleton as a tree: pick a bone to see its angles and limit, and to fix it.")) {
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##bonefilter", "Filter bones", c.boneFilter, sizeof c.boneFilter);
+        ui::tip("Only the bones whose name has this in it (spine, hand, l_...); empty shows the whole tree.");
         ImGui::BeginChild("##bones");
         const std::string want = lower(c.boneFilter);
         const ClipEdit* edit = c.clip >= 0 ? c.edits.clip(c.clipName) : nullptr;
@@ -1120,6 +1122,7 @@ void EditorModule::clipSide() {
             const ImVec2 at = ImGui::GetCursorScreenPos();
             const float indent = want.empty() ? float(std::min(depth[b], 14)) * fs * 0.65f : 0.0f;
             if (ImGui::Selectable("##bone", c.bone == int(b), 0, ImVec2(0, ImGui::GetTextLineHeightWithSpacing()))) pickBone(int(b));
+            ui::hasTip(); // its angles and limit (below)
             const bool fixed = edit && std::any_of(edit->fixes.begin(), edit->fixes.end(), [&](const BoneFix& f) { return f.bone == name; });
             const bool over = b < c.over.size() && c.over[b] > 0.0f;
             const JointLimit lim = c.edits.limit(name);
@@ -1127,6 +1130,8 @@ void EditorModule::clipSide() {
                 if (b < c.angles.size())
                     ImGui::SetTooltip("%s\nNow %.0f deg off its rest direction, %.0f twisted; its limit %.0f and %.0f%s", name.c_str(), double(c.angles[b].swing),
                                       double(c.angles[b].twist), double(lim.swing), double(lim.twist), over ? "\nPast its limit on this frame." : "");
+                else
+                    ImGui::SetTooltip("%s\nPick a clip to see its angles; click to pick the bone.", name.c_str());
             }
             ImDrawList* dl = ImGui::GetWindowDrawList();
             const float y = at.y + 1.0f;
@@ -1156,7 +1161,7 @@ void EditorModule::clipSide() {
         const bool enter = ImGui::InputTextWithHint("##marktext", "What you see (left elbow cracks)", c.markText, sizeof c.markText,
                                                     ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::Checkbox("Looks wrong here", &c.markProblem);
-        ImGui::SetItemTooltip("A red note: something to fix. Off: a plain note (a footstep, a cue).");
+        ui::itemTip("A red note: something to fix. Off: a plain note (a footstep, a cue).");
         ImGui::SameLine();
         if (ui::button(nf::CodAdd, "Note it", "Adds the note on this frame (Enter in the text does the same).") || enter) {
             const AnimEdits before = c.edits;
@@ -1331,7 +1336,7 @@ bool EditorModule::clipInspector() {
         ImGui::TableSetColumnIndex(0);
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(name);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ui::itemTip("%s", tip);
         ImGui::TableSetColumnIndex(1);
         ImGui::SetNextItemWidth(-FLT_MIN);
     };
@@ -1478,7 +1483,7 @@ bool EditorModule::clipInspector() {
                         f.from = float(std::min(here, int(f.to)));
                         changed = activated = released = true;
                     }
-                    ImGui::SetItemTooltip("The frame shown now.");
+                    ui::itemTip("The frame shown now.");
                     rowName("To frame", "The last frame with the whole fix.");
                     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - hereW - ImGui::GetStyle().ItemSpacing.x);
                     if (ImGui::DragInt("##to", &to, 0.2f, 0, last)) {
@@ -1491,7 +1496,7 @@ bool EditorModule::clipInspector() {
                         f.to = float(std::max(here, int(f.from)));
                         changed = activated = released = true;
                     }
-                    ImGui::SetItemTooltip("The frame shown now.");
+                    ui::itemTip("The frame shown now.");
                     rowName("Ease in", "Frames it fades in over before From (0: at once).");
                     if (ImGui::SliderFloat("##easein", &f.easeIn, 0.0f, 30.0f, "%.0f frames")) changed = true;
                     note();

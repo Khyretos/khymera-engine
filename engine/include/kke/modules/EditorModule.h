@@ -84,6 +84,10 @@ public:
     // Lighting panel's cards) still says the right one; other rows keep the
     // label they were picked with.
     static std::string rowTitle(const Item& item, const Mood& mood);
+    // The LOD panel's words and counts (EditorLodUi.cpp, task 125): a level's name ("full", "L1".., "card" at or past
+    // cardLevel = ModelModule::impostorLevel()), and how many of `levels` sit at each, [0] full .. [cardLevel] card.
+    static std::string lodLevelName(int level, int cardLevel);
+    static std::vector<size_t> lodHistogram(const std::vector<int>& levels, int cardLevel);
     // The inspector's properties for an item (kke/EditorProps.h): every value
     // with what it means, its unit and range, and how to change it.
     std::vector<editor::Prop> props(const Item& item) const;
@@ -213,6 +217,9 @@ public:
     // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
+    bool showEvents(); // the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
+    void lodDropSooner(); // bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
+    bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -302,6 +309,9 @@ private:
     void weatherPanel();
     void wfcPanel(); // EditorWfcUi.cpp
     void voxelsPanel(); // EditorVoxelUi.cpp
+    void eventsPanel(); // EditorEventsUi.cpp
+    void lodPanel(); // EditorLodUi.cpp
+    void lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
@@ -471,7 +481,7 @@ private:
     // generator placed (generator, seed, stage, rule, WFC tile, room), its cell
     // and room outlined in the scene view, the command to make the world again.
     void generatedInspector(const Item& item);
-    bool frameGenerated(); // look down on the selected generated piece's room (or its cell and neighbours)
+    bool frameGenerated(bool wholeWorld = false); // look down on the picked generated piece's room (or its cell and neighbours), or its whole world
     void generatedOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void blueprintPanes();
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
@@ -516,6 +526,12 @@ private:
     char m_search[96] = {};
     std::string m_fileSelected;
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran
+    std::string m_tipAuditPath;           // KKE_EDITOR_TIP_AUDIT: where the tooltip audit's report goes (158-11)
+    int m_tipAuditStep = -1, m_tipAuditFrames = 0;
+    void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
+    bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
+    int m_workLightSlot = -1;             // its many-lights slot, while on
+    void updateWorkLight();
     // The scene view.
     Tool m_tool = Tool::Move;
     bool m_local = false;                 // handles along the selection's own axes (T), else the world's
@@ -548,6 +564,8 @@ private:
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
     bool m_showVoxels = false, m_voxelsSeen = false;
+    bool m_showEvents = false;
+    bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::shared_ptr<UiTabState> m_uiTab;

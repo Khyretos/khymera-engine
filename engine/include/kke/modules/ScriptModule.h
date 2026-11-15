@@ -189,6 +189,8 @@ public:
         glm::vec3 cellCentre{ 0.0f };
         float cellSize = 1.0f;
         glm::vec3 nodeLo{ 0.0f }, nodeHi{ 0.0f };
+        bool hasWorld = false;                    // the whole layout's corners on the ground (gen.place)
+        glm::vec3 worldLo{ 0.0f }, worldHi{ 0.0f };
     };
     void markGenerated(ModelModule::InstanceId instance, GenOrigin origin);
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it

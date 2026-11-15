@@ -94,6 +94,11 @@ kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
   `Camera::farPlane` in C++, 100 m by default) or nothing gets far enough to need one.
 - `models.lod(instance)` says `ModelModule::impostorLevel()` (4) for an instance shown as a card; `models.lodStats()` counts cards too.
 
+## In the editor
+
+View > Levels of Detail in the editor ([EDITOR.md](EDITOR.md#levels-of-detail-task-125)): the switches live, what
+they saved last frame, copies per level, and each copy's level written over it in the scene view.
+
 ## Not done
 
 - No blending between the two or three nearest impostor views (the nearest is shown; at 8 x 8 views a far object turning shows a small

@@ -233,7 +233,7 @@ bool colourRow(const char* id, glm::vec3& v, float most, EditTrack& t) {
         const ImVec2 at = ImGui::GetCursorScreenPos();
         changed |= ImGui::DragFloat("##c", &v[k], 0.005f, 0.0f, most, "%.3f");
         t.note();
-        ImGui::SetItemTooltip("%s, linear light (Ctrl+click to type)", kNames[k]);
+        ui::itemTip("%s, linear light (Ctrl+click to type)", kNames[k]);
         ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kBar[k]), 2.0f);
         ImGui::PopID();
     }
@@ -242,7 +242,7 @@ bool colourRow(const char* id, glm::vec3& v, float most, EditTrack& t) {
     const glm::vec3 unit = v / peak;
     ImVec4 shown(linearToSrgb(unit.r), linearToSrgb(unit.g), linearToSrgb(unit.b), 1.0f);
     if (ImGui::ColorButton("##swatch", shown, ImGuiColorEditFlags_NoTooltip, ImVec2(swatch, swatch))) ImGui::OpenPopup("##pick");
-    ImGui::SetItemTooltip("Pick the colour (the wheel, hex, HSV)%s", peak > 1.0f ? "; it stays as bright as it is" : "");
+    ui::itemTip("Pick the colour (the wheel, hex, HSV)%s", peak > 1.0f ? "; it stays as bright as it is" : "");
     if (ImGui::BeginPopup("##pick")) {
         float rgb[3] = { shown.x, shown.y, shown.z };
         if (ImGui::ColorPicker3("##picker", rgb, ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_DisplayHex)) {
@@ -418,7 +418,7 @@ void EditorModule::lookPanel() {
             ImGui::SetNextItemWidth(ImGui::CalcTextSize(label.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f + 2.0f);
             const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, c.viewWant == i ? ImGuiTabItemFlags_SetSelected : 0);
             ImGui::PopFont();
-            ImGui::SetItemTooltip("%s: %s", name, tip);
+            ui::itemTip("%s: %s", name, tip);
             if (c.viewWant == i) c.viewWant = -1;
             if (open) c.view = i;
             return open;
@@ -635,7 +635,9 @@ void EditorModule::lookGallery() {
         ImGui::PushID(card.name.c_str());
         const bool current = card.name == m_app->mood().name;
         const ImVec2 at = ImGui::GetCursorScreenPos();
-        if (ImGui::Selectable("##card", current, 0, ImVec2(0, rowH)) && !current) {
+        const bool pickCard = ImGui::Selectable("##card", current, 0, ImVec2(0, rowH));
+        ui::hasTip(); // the mood's title, description, sun and exposure (below)
+        if (pickCard && !current) {
             if (m_moodEdited)
                 c.switchTo = card.name;
             else
@@ -689,6 +691,7 @@ void EditorModule::lookDome() {
     const float R = side * 0.5f / kDomeOver - fs * 0.7f; // room for N E S W outside
     const ImVec2 centre(at.x + avail.x * 0.5f, at.y + side * 0.5f);
     ImGui::InvisibleButton("##dome", ImVec2(std::max(avail.x, 1.0f), side));
+    ui::hasTip(); // what the dome shows, the angles under the mouse (below)
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList* dl = ImGui::GetWindowDrawList();
 
@@ -973,6 +976,7 @@ void EditorModule::lookDay() {
     const ImVec2 at = ImGui::GetCursorScreenPos();
     const float w = ImGui::GetContentRegionAvail().x, hh = std::max(fs * 2.2f, ImGui::GetContentRegionAvail().y - fs * 1.5f);
     ImGui::InvisibleButton("##daystrip", ImVec2(std::max(w, 1.0f), hh + fs * 1.3f));
+    ui::hasTip(); // the hour under the mouse and the sun's height then (below)
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float x0 = at.x, x1 = at.x + w, y0 = at.y, y1 = at.y + hh, mid = (y0 + y1) * 0.5f;
@@ -1048,7 +1052,7 @@ void EditorModule::lookSide() {
         const std::string label = std::string(ui::utf8(icon).s) + (narrow ? std::string("##") : std::string("  ")) + name;
         const bool want = c.wantTab == i;
         const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, want ? ImGuiTabItemFlags_SetSelected : 0);
-        ImGui::SetItemTooltip("%s: %s", name, tip);
+        ui::itemTip("%s: %s", name, tip);
         if (want) c.wantTab = -1;
         if (open) c.sideTab = i;
         return open;
@@ -1082,12 +1086,16 @@ void EditorModule::lookSide() {
                 rowName("Sky", "What is behind everything", "A photo: an HDR picture of a real sky (Poly Haven, CC0). Colours: a gradient from the ground "
                                                             "through the horizon to straight up, with a sun disc.");
                 int kind = m.sky.kind == Sky::Kind::Image ? 1 : 0;
-                if (ImGui::RadioButton("Colours", kind == 0)) {
+                const bool toColours = ImGui::RadioButton("Colours", kind == 0);
+                ui::tip("A gradient from the ground through the horizon to straight up, with a sun disc.");
+                if (toColours) {
                     kind = 0;
                     t.changed = true;
                 }
                 ImGui::SameLine();
-                if (ImGui::RadioButton("Photo", kind == 1)) {
+                const bool toPhoto = ImGui::RadioButton("Photo", kind == 1);
+                ui::tip("An HDR picture of a real sky (assets/skies, Poly Haven CC0).");
+                if (toPhoto) {
                     kind = 1;
                     t.changed = true;
                 }
@@ -1138,6 +1146,7 @@ void EditorModule::lookSide() {
                 rowName("Lights the scene", "The sky fills the shadows", "On: the shade takes the sky's colours from every direction (blue from "
                                                                          "above, warm or dark from below). Off: a flat grey fill instead.");
                 if (ImGui::Checkbox("##lights", &m.sky.lightsScene)) t.changed = true;
+                rowTip();
                 t.note();
                 ImGui::BeginDisabled(!m.sky.lightsScene);
                 rowName("Sky fill", "How strong the sky's fill light is", "1 as the sky is; less for deeper shadows.");
@@ -1348,7 +1357,7 @@ void EditorModule::lookSide() {
                         const ImVec2 at = ImGui::GetCursorScreenPos();
                         t.changed |= ImGui::DragFloat("##c", &v[k], 0.002f, lo, hi, "%.3f");
                         t.note();
-                        ImGui::SetItemTooltip("%s (Ctrl+click to type)", k == 0 ? "red" : k == 1 ? "green" : "blue");
+                        ui::itemTip("%s (Ctrl+click to type)", k == 0 ? "red" : k == 1 ? "green" : "blue");
                         dl->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kBar[k]), 2.0f);
                         ImGui::PopID();
                     }

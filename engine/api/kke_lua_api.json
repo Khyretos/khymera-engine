@@ -51,7 +51,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:187"
+      "engine/src/ScriptVM.cpp:192"
      ],
      "stability": "stable",
      "example": "local up = Vec(0, 1, 0)\nlocal p = Vec(2, 0, -3) + up * 1.5\nprint(p, p:length())\n"
@@ -208,7 +208,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:86"
+      "engine/src/ScriptVM.cpp:87"
      ],
      "stability": "stable",
      "example": "-- one script asks, another answers\nhook.Add(\"CanOpen\", \"keys\", function(door) if not hasKey then return false end end)\nif hook.Run(\"CanOpen\", door) ~= false then play.open(door) end\n",
@@ -458,7 +458,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:101"
+      "engine/src/ScriptVM.cpp:106"
      ],
      "stability": "stable",
      "example": "timer.Create(\"spawner\", 2, 0, function() play.spawn(\"crate\", Vec(0, 5, 0)) end)",
@@ -515,7 +515,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:107"
+      "engine/src/ScriptVM.cpp:112"
      ],
      "stability": "stable"
     },
@@ -536,7 +536,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:106"
+      "engine/src/ScriptVM.cpp:111"
      ],
      "stability": "stable",
      "examples": [
@@ -576,7 +576,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:98"
+      "engine/src/ScriptVM.cpp:103"
      ],
      "stability": "stable",
      "example": "timer.Simple(3, function() play.say(\"Go!\") end)",
@@ -6932,7 +6932,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:230"
+      "engine/src/modules/EditorModule.cpp:233"
      ],
      "stability": "stable",
      "examples": [
@@ -6973,7 +6973,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:308"
+      "engine/src/modules/EditorModule.cpp:311"
      ],
      "stability": "stable",
      "errors": [
@@ -6997,7 +6997,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:320"
+      "engine/src/modules/EditorModule.cpp:323"
      ],
      "stability": "stable",
      "examples": [
@@ -7030,7 +7030,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:313"
+      "engine/src/modules/EditorModule.cpp:316"
      ],
      "stability": "stable",
      "errors": [
@@ -7065,7 +7065,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:298"
+      "engine/src/modules/EditorModule.cpp:301"
      ],
      "stability": "stable",
      "errors": [
@@ -7089,7 +7089,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:267"
+      "engine/src/modules/EditorModule.cpp:270"
      ],
      "stability": "stable",
      "examples": [
@@ -7121,7 +7121,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:221"
+      "engine/src/modules/EditorModule.cpp:224"
      ],
      "stability": "stable",
      "errors": [
@@ -7182,7 +7182,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:203"
+      "engine/src/modules/EditorModule.cpp:206"
      ],
      "stability": "stable",
      "errors": [
@@ -7250,7 +7250,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:183"
+      "engine/src/modules/EditorModule.cpp:186"
      ],
      "stability": "stable",
      "errors": [
@@ -7285,7 +7285,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:276"
+      "engine/src/modules/EditorModule.cpp:279"
      ],
      "stability": "stable"
     },
@@ -7313,7 +7313,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:153"
+      "engine/src/modules/EditorModule.cpp:156"
      ],
      "stability": "stable"
     },
@@ -7340,7 +7340,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:243"
+      "engine/src/modules/EditorModule.cpp:246"
      ],
      "stability": "stable",
      "examples": [
@@ -7410,7 +7410,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:159"
+      "engine/src/modules/EditorModule.cpp:162"
      ],
      "stability": "stable",
      "errors": [
@@ -7441,7 +7441,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:319"
+      "engine/src/modules/EditorModule.cpp:322"
      ],
      "stability": "stable",
      "examples": [
@@ -7474,7 +7474,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:253"
+      "engine/src/modules/EditorModule.cpp:256"
      ],
      "stability": "stable",
      "examples": [
@@ -7485,6 +7485,10 @@
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
        "line": 24
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 23
       },
       {
        "path": "demos/dungeon_demo/scripts/surface_show.lua",
@@ -7514,7 +7518,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:322"
+      "engine/src/modules/EditorModule.cpp:325"
      ],
      "stability": "stable",
      "examples": [
@@ -7541,7 +7545,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:294"
+      "engine/src/modules/EditorModule.cpp:297"
      ],
      "stability": "stable",
      "errors": [
@@ -7589,7 +7593,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:272"
+      "engine/src/modules/EditorModule.cpp:275"
      ],
      "stability": "stable",
      "examples": [
@@ -7634,13 +7638,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:258"
+      "engine/src/modules/EditorModule.cpp:261"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/surface_show.lua",
-       "line": 27
+       "line": 28
       }
      ]
     },
@@ -7661,7 +7665,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:318"
+      "engine/src/modules/EditorModule.cpp:321"
      ],
      "stability": "stable",
      "examples": [
@@ -9126,7 +9130,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:218"
+      "engine/src/modules/ScriptGenPlace.cpp:223"
      ],
      "stability": "stable",
      "example": "local o = gen.origin(pieces[1])\nif o then print(o.generator .. \" seed \" .. o.seed .. \": \" .. o.rule) end\n",
@@ -10051,7 +10055,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
-       "line": 27
+       "line": 28
       }
      ]
     },
@@ -10136,7 +10140,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
-       "line": 29
+       "line": 30
       }
      ]
     },
@@ -10179,7 +10183,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
-       "line": 25
+       "line": 26
       }
      ]
     },
@@ -12179,7 +12183,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
-       "line": 30
+       "line": 31
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -16906,7 +16910,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
-       "line": 29
+       "line": 30
       }
      ]
     },
@@ -16973,7 +16977,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
-       "line": 27
+       "line": 28
       }
      ]
     }

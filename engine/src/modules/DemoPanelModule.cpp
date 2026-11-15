@@ -189,6 +189,11 @@ DemoPanelModule::Section& DemoPanelModule::Section::showIf(std::function<bool()>
     return *this;
 }
 
+DemoPanelModule::Section& DemoPanelModule::Section::tip(std::string text) {
+    if (!m_rows.empty()) m_owner.m_rows[m_rows.back()].tip = std::move(text);
+    return *this;
+}
+
 DemoPanelModule::Section& DemoPanelModule::Section::labelLive(std::function<std::string()> label) {
     if (!m_rows.empty()) {
         Row& r = m_owner.m_rows[m_rows.back()];
@@ -319,6 +324,7 @@ std::vector<DemoPanelModule::ViewSection> DemoPanelModule::view() const {
             row.kind = ViewRow::Kind(int(r.kind));
             row.index = index;
             row.label = r.liveLabel ? r.liveLabel() : r.label;
+            row.tip = r.tip;
             if ((r.kind == Row::Kind::Text || r.kind == Row::Kind::Note) && r.live) row.label = r.live();
             row.f = r.f ? r.f() : nullptr;
             row.i = r.i ? r.i() : nullptr;

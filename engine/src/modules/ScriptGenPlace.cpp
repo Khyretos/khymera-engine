@@ -197,6 +197,11 @@ void ScriptModule::bindGenPlace() {
                     o.nodeHi = cellPos(float(n.x - 1 + n.w) - 0.5f, float(n.y - 1 + n.h) - 0.5f);
                 }
             }
+            if (width > 0 && height > 0) {
+                o.hasWorld = true;
+                o.worldLo = cellPos(-0.5f, -0.5f);
+                o.worldHi = cellPos(float(width) - 0.5f, float(height) - 0.5f);
+            }
             o.index = i;
             markGenerated(inst, std::move(o));
             lua_pushinteger(L, lua_Integer(inst));

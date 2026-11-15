@@ -146,6 +146,16 @@ void tip(const char* text);
 // A longer tooltip for the last item: what it is (one line, white) and an
 // explanation under it (dimmed, wrapped), plus an optional shortcut.
 void explain(const char* what, const char* explanation, const char* shortcut = nullptr);
+// ImGui::SetItemTooltip with a format, counted by the tooltip audit.
+#if defined(__GNUC__) || defined(__clang__)
+void itemTip(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+#else
+void itemTip(const char* fmt, ...);
+#endif
+// The last item shows a tooltip the caller draws itself (ImGui::BeginTooltip
+// when hovered, a canvas that names what is under the mouse): tells the
+// tooltip audit (kke/TooltipAudit.h) it has one.
+void hasTip();
 
 // Widgets: an icon (in orange), an optional label (white) and a tooltip
 // (required: nullptr or "" is an assert in debug builds). The label may

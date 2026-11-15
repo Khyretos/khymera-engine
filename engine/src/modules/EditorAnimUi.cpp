@@ -332,7 +332,7 @@ void EditorModule::animationPanel() {
                 a.picked = s.key;
                 a.state = -1;
             }
-            ImGui::SetItemTooltip("%s", s.key[0] == 'w' ? "Named by the game (kke/LiveWatch.h)." : "A model a script placed and animates (anim.*).");
+            ui::itemTip("%s", s.key[0] == 'w' ? "Named by the game (kke/LiveWatch.h)." : "A model a script placed and animates (anim.*).");
         }
         if (a.sources.empty()) ImGui::TextDisabled("Nothing is animated now.");
         ImGui::EndCombo();
@@ -618,12 +618,14 @@ void EditorModule::animSide() {
     if (!mixRow && p.layerCount() > 0)
         if (AnimState* cur = p.layer(0).current(); cur && cur->isMixer()) mixRow = findRow(rows, cur->id());
     if (!ImGui::BeginTabBar("##animside")) return;
-    auto tab = [&](int i, const char* label) {
+    auto tab = [&](int i, const char* label, const char* tip) {
         const ImGuiTabItemFlags f = a.sideTabWanted && a.sideTab == i ? ImGuiTabItemFlags_SetSelected : 0;
-        return ImGui::BeginTabItem(label, nullptr, f);
+        const bool open = ImGui::BeginTabItem(label, nullptr, f);
+        ui::tip(tip);
+        return open;
     };
     const std::string mixLabel = std::string(ui::utf8(nf::CodSymbolRuler).s) + " Mixer###mixer";
-    if (tab(0, mixLabel.c_str())) {
+    if (tab(0, mixLabel.c_str(), "The picked blend state: how much of each clip plays for its parameter's value.")) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         AnimState* m = mixRow ? p.get(mixRow->state) : nullptr;
         if (!m || !m->isMixer()) {
@@ -728,7 +730,7 @@ void EditorModule::animSide() {
         ImGui::EndTabItem();
     }
     const std::string parLabel = std::string(ui::utf8(nf::CodSymbolParameter).s) + " Parameters###params";
-    if (tab(1, parLabel.c_str())) {
+    if (tab(1, parLabel.c_str(), "The machine's parameters (speed, grounded, aim...): see them change live, or set them by hand.")) {
         const auto& params = p.parameters();
         if (params.empty()) {
             ImGui::PushTextWrapPos(0.0f);
@@ -762,7 +764,7 @@ void EditorModule::animSide() {
     }
     char evLabel[64];
     std::snprintf(evLabel, sizeof evLabel, "%s Events (%zu)###events", ui::utf8(nf::CodSymbolEvent).s, a.log.entries().size());
-    if (tab(2, evLabel)) {
+    if (tab(2, evLabel, "The clip events fired so far (footsteps, hits, sounds), newest first.")) {
         if (ui::button(nf::CodClearAll, "Clear##events", "Forget the events listed so far.")) a.log.clear();
         ImGui::SameLine();
         ImGui::TextColored(colourVec(ui::Colour::Muted), "newest first, seconds ago");
@@ -787,7 +789,7 @@ void EditorModule::animSide() {
         ImGui::EndTabItem();
     }
     const std::string clipLabel = std::string(ui::utf8(nf::CodPlayCircle).s) + " Clips###clips";
-    if (tab(3, clipLabel.c_str())) {
+    if (tab(3, clipLabel.c_str(), "Every clip the model has: length, loop, and which states play it.")) {
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##clipfilter", "Filter clips (words, any case)", a.clipFilter, sizeof a.clipFilter);
         ui::explain("Filter", "Show the clips whose names have every word in them.");
@@ -858,7 +860,7 @@ bool EditorModule::animInspector() {
         ImGui::TableSetColumnIndex(0);
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(name);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ui::itemTip("%s", tip);
         ImGui::TableSetColumnIndex(1);
     };
     if (ImGui::BeginTable("##animstate", 2, ImGuiTableFlags_SizingStretchProp)) {

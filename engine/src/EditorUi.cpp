@@ -1,12 +1,14 @@
 #include "kke/EditorUi.h"
 
 #include "kke/Log.h"
+#include "kke/TooltipAudit.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
 
 #include <algorithm>
 #include <array>
+#include <cstdarg>
 #include <vector>
 #include <cfloat>
 #include <cmath>
@@ -490,12 +492,25 @@ int g_quietTips = 0; // > 0: the widget's own tip is left out (an explain() foll
 
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
+    if (text && *text) tipaudit::noteTip();
     if (g_quietTips > 0) return;
     if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
 }
 
+void itemTip(const char* fmt, ...) {
+    tipaudit::noteTip();
+    if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    va_list args;
+    va_start(args, fmt);
+    ImGui::SetTooltipV(fmt, args);
+    va_end(args);
+}
+
+void hasTip() { tipaudit::noteTip(); }
+
 void explain(const char* what, const char* explanation, const char* shortcut) {
     IM_ASSERT(what && *what && "every editor control says what it does");
+    if (what && *what) tipaudit::noteTip();
     if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
     ImGui::TextUnformatted(what);

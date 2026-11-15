@@ -23,6 +23,7 @@ hook.Add("Think", "surface_show", function()
   editor.select(wall)
   editor.faces(true)
   editor.run("scene.frame")
+  editor.run("scene.workLight") -- the dungeon is dark: a lamp at the camera (task 158-11)
   local tex = opt("surface_texture")
   if tex then print("surface_show: texture " .. tex .. ": " .. tostring(editor.texture(tex))) end
 end)

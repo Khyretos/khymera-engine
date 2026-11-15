@@ -83,8 +83,13 @@ end
 -- Like GMod: the first hook that returns something stops the rest and
 -- that value is the result.
 local fired = {}  -- event -> how many times hook.Run ran it (the editor's Events view)
+local firedBy = {} -- event -> { script that ran it ("" for the engine) -> times } (the editor's events graph)
 function hook.Run(event, ...)
   fired[event] = (fired[event] or 0) + 1
+  local who = getCurrent() or ""
+  local by = firedBy[event]
+  if not by then by = {} firedBy[event] = by end
+  by[who] = (by[who] or 0) + 1
   local list = hooks[event]
   if not list then return nil end
   for i = 1, #list do
@@ -207,7 +212,7 @@ getmetatable("").__metatable = "string"
 
 -- The editor's Scripts and Events views (ScriptVM::listing): every hook and
 -- timer with its script, and how often each event ran.
-local function listing() return hooks, timers, fired, now end
+local function listing() return hooks, timers, fired, now, firedBy end
 
 return hook.Run, tick, unload, V, count, envFor, listing
 )LUA";
@@ -694,12 +699,12 @@ ScriptVM::Listing ScriptVM::listing() {
     lua_State* L = m_L;
     const int top = lua_gettop(L);
     lua_getfield(L, LUA_REGISTRYINDEX, "kke.listing");
-    if (!lua_isfunction(L, -1) || lua_pcall(L, 0, 4, 0) != LUA_OK) {
+    if (!lua_isfunction(L, -1) || lua_pcall(L, 0, 5, 0) != LUA_OK) {
         lua_settop(L, top);
         return out;
     }
-    // Stack: hooks, timers, fired, now
-    const int hooks = top + 1, timers = top + 2, fired = top + 3;
+    // Stack: hooks, timers, fired, now, firedBy
+    const int hooks = top + 1, timers = top + 2, fired = top + 3, firedBy = top + 5;
     out.now = lua_tonumber(L, top + 4);
     lua_pushnil(L);
     while (lua_next(L, hooks) != 0) { // event -> { {name, fn, source}, ... }
@@ -760,6 +765,18 @@ ScriptVM::Listing ScriptVM::listing() {
     lua_pushnil(L);
     while (lua_next(L, fired) != 0) {
         if (lua_type(L, -2) == LUA_TSTRING) out.fired[lua_tostring(L, -2)] = uint64_t(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+    }
+    lua_pushnil(L);
+    while (lua_next(L, firedBy) != 0) { // event -> { who -> times }
+        if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
+            auto& by = out.firedBy[lua_tostring(L, -2)];
+            lua_pushnil(L);
+            while (lua_next(L, -2) != 0) {
+                if (lua_type(L, -2) == LUA_TSTRING) by[lua_tostring(L, -2)] = uint64_t(lua_tointeger(L, -1));
+                lua_pop(L, 1);
+            }
+        }
         lua_pop(L, 1);
     }
     lua_settop(L, top);

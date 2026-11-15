@@ -162,6 +162,7 @@ struct Grab {
     void note(int k = -1, const char* name = nullptr) {
         activated |= ImGui::IsItemActivated();
         released |= ImGui::IsItemDeactivatedAfterEdit();
+        if (k >= 0) ui::hasTip(); // the channel's name and value, drawn once per row (grab.hovered)
         if (k >= 0 && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
             hovered = k;
             channel = name;
@@ -748,6 +749,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
         ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Panel));
         const bool open = ImGui::CollapsingHeader(("      " + section + "###section").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
         ImGui::PopStyleColor();
+        ui::tip(open ? "Click to fold this section away." : "Click to open this section.");
         {
             const ui::Utf8 g = ui::utf8(sectionIcon(section));
             ImFont* f = ui::fontFor(sectionIcon(section).set);

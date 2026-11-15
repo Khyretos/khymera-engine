@@ -569,6 +569,10 @@ void EditorModule::sceneToolbar() {
                    "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
                    "are fading; a sound's ring grows with how loud it reaches you."))
         editor::savePrefs(m_prefs);
+    ImGui::SameLine();
+    ui::toggle(nf::CodLightbulb, "##worklight", &m_workLight, "Work light",
+               "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
+               "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
     ui::popIconTint();
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -706,6 +710,7 @@ void EditorModule::sceneOverlay() {
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
+    lodOverlay(dl, viewProj, rect); // each model's level of detail, while the LOD panel shows them (EditorLodUi.cpp)
 
     // The handles.
     bool overHandle = false;
@@ -781,6 +786,37 @@ void EditorModule::sceneOverlay() {
     }
     ImGui::End();
     ImGui::PopStyleVar(2);
+}
+
+// The work light (158-11): one of the many lights (no shadows), at the camera
+// every frame while on, freed when off. KKE_EDITOR_WORKLIGHT=1 starts with it (EditorModule.cpp).
+void EditorModule::updateWorkLight() {
+    if (!m_app) return;
+    Lighting& lighting = m_app->lighting();
+    const bool want = m_workLight && m_open;
+    if (!want) {
+        if (m_workLightSlot >= 0 && size_t(m_workLightSlot) < lighting.manyLights.size()) lighting.manyLights[size_t(m_workLightSlot)].enabled = false;
+        m_workLightSlot = -1;
+        return;
+    }
+    if (m_workLightSlot < 0 || size_t(m_workLightSlot) >= lighting.manyLights.size()) {
+        size_t free = 0;
+        while (free < lighting.manyLights.size() && lighting.manyLights[free].enabled) ++free;
+        if (free == lighting.manyLights.size()) {
+            if (free >= Lighting::kMaxManyLights) return; // every lamp in use: no work light
+            lighting.manyLights.emplace_back();
+        }
+        m_workLightSlot = int(free);
+    }
+    Light& l = lighting.manyLights[size_t(m_workLightSlot)];
+    l = Light{};
+    l.enabled = true;
+    l.isDirectional = false;
+    l.position = m_app->camera().position;
+    l.color = glm::vec3(1.0f, 0.95f, 0.88f); // a warm white, like a halogen work lamp
+    l.intensity = 6.0f;
+    l.range = std::max(60.0f, m_fly.focus * 2.5f); // past what the camera looks at: a whole level seen from above too
+    l.inverseSquare = false;   // even over the whole view, not a hot spot near the lens
 }
 
 } // namespace kke

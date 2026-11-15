@@ -527,6 +527,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         }
         ImGui::SetCursorScreenPos(lo);
         ImGui::InvisibleButton("##uiframe", ImVec2(view.z, view.w), ImGuiButtonFlags_MouseButtonLeft);
+        ui::hasTip(); // the element under the mouse and its page (below)
         const bool hovered = ImGui::IsItemHovered();
         // Every visible element's box, smallest under the mouse found on the way.
         Rml::Element* under = nullptr;

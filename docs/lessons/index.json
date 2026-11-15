@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 19
+   "count": 22
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 247,
+ "count": 250,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -237,6 +237,9 @@
   ],
   "124b": [
    "physics/nan-slips-through-range-checks"
+  ],
+  "125": [
+   "editor/lod-panel-shows-levels-live"
   ],
   "128": [
    "editor/rebuild-what-can-change-behind-a-copy"
@@ -462,11 +465,14 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "editor/events-graph-who-runs-who-listens",
+   "editor/every-control-has-a-tooltip",
    "editor/every-demo-opens-in-the-editor",
    "editor/generated-pieces-tell-their-story",
    "editor/inspector-shows-what-drives-it",
    "editor/interactions-per-asset",
    "editor/level-builder-places-and-keeps",
+   "editor/lod-panel-shows-levels-live",
    "editor/play-means-the-editor-steps-aside",
    "editor/prefabs-carry-their-parts",
    "editor/surfaces-faces-and-textures",
@@ -3304,6 +3310,95 @@
    "words": 312
   },
   {
+   "id": "editor/events-graph-who-runs-who-listens",
+   "title": "Events graph - who runs each hook event and who listens, as wires",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "events",
+    "hooks",
+    "hook.Run",
+    "hook.Add",
+    "graph",
+    "scripts",
+    "debugging"
+   ],
+   "what": "The editor listed events and their listeners one at a time in the inspector, but not who runs them, so a script's own event chain (Think runs Door, Door runs Alarm) could not be followed.",
+   "why": "Editor backlog (158-3): an events graph between rounds; Kees: every setting and connection visible in the editor.",
+   "how": "hook.Run in the Lua bootstrap counts who ran each event (the running script's path, or empty for the engine's C++) into firedBy; ScriptVM::Listing::firedBy carries it. EditorEventsUi.cpp lays out three columns (runs it, event, listens) as invisible buttons with boxes and bezier wires, wire width by log(count), hovered ends lit, click picks the scene row, double-click opens the listener's file. Rebuilt from the listing twice a second, with a name filter.",
+   "purpose": "Follow which script or engine event triggers which code, without reading every script.",
+   "settings": [
+    {
+     "name": "refresh",
+     "default": "0.5 s",
+     "range": "EditorEventsUi.cpp",
+     "does": "how often the graph reads the listing again"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-events/"
+   ],
+   "path": "editor/events-graph-who-runs-who-listens.md",
+   "words": 159
+  },
+  {
+   "id": "editor/every-control-has-a-tooltip",
+   "title": "Tooltips everywhere - ImGui's item hooks list every control drawn without one",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "tooltips",
+    "imgui",
+    "audit",
+    "ci",
+    "test engine hooks",
+    "item hooks",
+    "work light",
+    "dark level"
+   ],
+   "what": "Nothing checked that every editor control had a tooltip; a grep for SetTooltip cannot tell which widget a tip belongs to, and new panels kept adding bare sliders, fields and tabs.",
+   "why": "Kees (editor vision, 158-11): an audit tool lists every control without a tooltip; zero left. Runs in CI like the warnings check.",
+   "how": "IMGUI_ENABLE_TEST_ENGINE turns on ImGui's item hooks (one branch per item while off). kke/TooltipAudit.h implements ImGuiTestEngineHook_ItemInfo inside the imgui library: every button, box, slider, field, tab, tree row and menu entry drawn is recorded by id; ui::tip, ui::explain, ui::itemTip and ui::hasTip mark the item they follow whether hovered or not. KKE_EDITOR_TIP_AUDIT=file walks every view (palette commands, 12 frames each) and writes the unmarked ones; tools/editor/tip_audit.sh runs it per program and pick and fails on any gap (CI step). Dock tabs, open combo entries and table headers are skipped.",
+   "purpose": "Keep every editor control self-explaining as panels grow, without reading every file.",
+   "settings": [
+    {
+     "name": "frames per view",
+     "default": "12",
+     "range": "kFramesPerView",
+     "does": "how long the audit shows each view before the next (EditorModule::tipAuditStep)"
+    },
+    {
+     "name": "KKE_TIP_PICKS",
+     "default": "torch;light;sound",
+     "range": "names separated by ;",
+     "does": "what tip_audit.sh picks in turn so the inspector's sections are drawn too"
+    },
+    {
+     "name": "work light range",
+     "default": "max(60 m, 2.5 x camera focus)",
+     "range": "EditorViewport.cpp",
+     "does": "how far the editor's work light reaches (a whole level seen from above stays lit)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-11/"
+   ],
+   "path": "editor/every-control-has-a-tooltip.md",
+   "words": 311
+  },
+  {
    "id": "editor/every-demo-opens-in-the-editor",
    "title": "Every demo and game opens in the editor, with its effects, sounds, scripts and events",
    "area": "editor",
@@ -3602,6 +3697,56 @@
    ],
    "path": "editor/level-builder-places-and-keeps.md",
    "words": 218
+  },
+  {
+   "id": "editor/lod-panel-shows-levels-live",
+   "title": "LOD panel - the levels of detail live, with each copy's level written over it",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "125",
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "lod",
+    "levels of detail",
+    "impostors",
+    "bias",
+    "cross-fade",
+    "performance"
+   ],
+   "what": "The automatic levels of detail could only be tuned in the settings file and checked with KKE_LOD_DUMP, so nobody could see which copy dropped to which level or what a bias change did.",
+   "why": "Kees: every effect tunable, every setting visible in the editor; performance is key, so what LOD saves must be plain to see.",
+   "how": "EditorLodUi.cpp reads only ModelModule's public LOD calls: setAutoLod, setLodBias, setLodFade, setImpostors (live switches), lodInstancesLastFrame, lodTrianglesSavedLastFrame, lodFadingNow, impostorsLastFrame (last frame), lodOf per instance (a histogram twice a second, and a label over each copy below full detail in the scene view, at most 1500). Palette Drop Detail Sooner sets bias 0.25 and turns the labels on.",
+   "purpose": "See and tune what levels of detail do to a scene while it runs, without touching the LOD code.",
+   "settings": [
+    {
+     "name": "bias",
+     "default": "1.0",
+     "range": "0.25 .. 4 (graphics.lodBias)",
+     "does": "above 1 keeps detail further away, below 1 drops it sooner"
+    },
+    {
+     "name": "cross-fade",
+     "default": "0.25 s",
+     "range": "0 .. 1 s (graphics.lodFade)",
+     "does": "how long a copy is drawn at both levels when it switches"
+    },
+    {
+     "name": "labels",
+     "default": "1500",
+     "range": "EditorLodUi.cpp kMostLabels",
+     "does": "most level labels written in the scene view at once"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-lod/"
+   ],
+   "path": "editor/lod-panel-shows-levels-live.md",
+   "words": 160
   },
   {
    "id": "editor/name-colours-by-their-job",

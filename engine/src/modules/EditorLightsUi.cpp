@@ -282,7 +282,7 @@ void EditorModule::lightsPanel() {
             set(on);
             m_undo.push({ std::string(on ? "Lights: on " : "Lights: off ") + r.name, [set, on] { set(!on); }, [set, on] { set(on); } });
         }
-        ImGui::SetItemTooltip("%s", on ? "On: click to switch it off" : "Off: click to switch it on");
+        ui::itemTip("%s", on ? "On: click to switch it off" : "Off: click to switch it on");
         // Light: the pick
         ImGui::TableSetColumnIndex(1);
         const ui::Icon icon = r.sun ? nf::OctSun : r.fill ? nf::CodColorMode : li->isDirectional ? nf::CodArrowDown : nf::CodLightbulb;
@@ -296,7 +296,7 @@ void EditorModule::lightsPanel() {
         // From
         ImGui::TableSetColumnIndex(2);
         ImGui::TextColored(colourVec(r.script ? ui::Colour::Teal : ui::Colour::Muted), "%s", r.from.c_str());
-        ImGui::SetItemTooltip("%s", r.fromWhy.c_str());
+        ui::itemTip("%s", r.fromWhy.c_str());
         // Colour, as shown
         ImGui::TableSetColumnIndex(3);
         {
@@ -305,7 +305,7 @@ void EditorModule::lightsPanel() {
             const float w = ImGui::GetContentRegionAvail().x, hgt = ImGui::GetTextLineHeight();
             ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + w, at.y + hgt), ui::srgb(shown.r, shown.g, shown.b), 3.0f);
             ImGui::Dummy(ImVec2(w, hgt));
-            ImGui::SetItemTooltip("Linear %.2f, %.2f, %.2f: half its light on a grey card, as the screen shows it", double(li->color.r), double(li->color.g),
+            ui::itemTip("Linear %.2f, %.2f, %.2f: half its light on a grey card, as the screen shows it", double(li->color.r), double(li->color.g),
                                   double(li->color.b));
         }
         ImGui::TableSetColumnIndex(4);
@@ -329,10 +329,10 @@ void EditorModule::lightsPanel() {
                 set(sh);
                 m_undo.push({ "Lights: shadows " + r.name, [set, sh] { set(!sh); }, [set, sh] { set(sh); } });
             }
-            ImGui::SetItemTooltip("%s", sh ? "Casts shadows (six extra passes)" : "No shadows (cheap)");
+            ui::itemTip("%s", sh ? "Casts shadows (six extra passes)" : "No shadows (cheap)");
         } else {
             ImGui::TextDisabled("none");
-            ImGui::SetItemTooltip("The many lights cast no shadows.");
+            ui::itemTip("The many lights cast no shadows.");
         }
         // Here
         ImGui::TableSetColumnIndex(7);
@@ -345,8 +345,8 @@ void EditorModule::lightsPanel() {
             if (share > 0.0f)
                 dl->AddRectFilled(ImVec2(at.x, at.y + hgt * 0.3f), ImVec2(at.x + w * share, at.y + hgt * 0.7f), ui::colour(ui::Colour::Orange), 2.0f);
             ImGui::Dummy(ImVec2(w, hgt));
-            if (li->isDirectional) ImGui::SetItemTooltip("%.0f%% of the brightest here (it reaches everywhere)", double(share * 100.0f));
-            else ImGui::SetItemTooltip("%.0f%% of the brightest here; %.1f m from the camera", double(share * 100.0f), double(glm::length(li->position - eye)));
+            if (li->isDirectional) ui::itemTip("%.0f%% of the brightest here (it reaches everywhere)", double(share * 100.0f));
+            else ui::itemTip("%.0f%% of the brightest here; %.1f m from the camera", double(share * 100.0f), double(glm::length(li->position - eye)));
         }
         // Alone
         ImGui::TableSetColumnIndex(8);
@@ -463,7 +463,7 @@ void EditorModule::giPanel() {
         } else if (!grid.empty()) {
             const glm::ivec3 d = grid.dims();
             ImGui::Text("%d x %d x %d probes, %.1f m apart", d.x, d.y, d.z, double(grid.cell().x));
-            ImGui::SetItemTooltip("From %.1f, %.1f, %.1f to %.1f, %.1f, %.1f; %d inside walls (they take their neighbours' light)", double(grid.min().x),
+            ui::itemTip("From %.1f, %.1f, %.1f to %.1f, %.1f, %.1f; %d inside walls (they take their neighbours' light)", double(grid.min().x),
                                   double(grid.min().y), double(grid.min().z), double(grid.max().x), double(grid.max().y), double(grid.max().z),
                                   grid.invalidProbes());
             if (!c.bakeSet) {
@@ -641,7 +641,7 @@ void EditorModule::giPanel() {
                 pickInScene(int(Item::Kind::Portal), uint32_t(i));
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) frameSelection();
             }
-            ImGui::SetItemTooltip("At %.1f, %.1f, %.1f; strength %.2f%s. Click: pick it (the inspector shows its tint and strength, the handles move it with "
+            ui::itemTip("At %.1f, %.1f, %.1f; strength %.2f%s. Click: pick it (the inspector shows its tint and strength, the handles move it with "
                                   "its room).",
                                   double(p.center.x), double(p.center.y), double(p.center.z), double(p.intensity),
                                   int(i) < LightPortals::kMax ? "" : "; past the 8 the engine uses, so it does nothing");
