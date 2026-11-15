@@ -260,7 +260,8 @@ void ScriptModule::bindModels() {
             opts.textureSearchPaths = ref.textureDirs;
             if (!ref.textureByMaterial.empty())
                 opts.textureOverride = [byMaterial = ref.textureByMaterial](const std::string& material) {
-                    const auto it = byMaterial.find(material);
+                    auto it = byMaterial.find(material);
+                    if (it == byMaterial.end()) it = byMaterial.find("*"); // the whole model's look (a prefab's, or task 202b's ID-mask bake)
                     return it != byMaterial.end() ? it->second : std::string();
                 };
             // Unity's import scale (the .meta's globalScale), for a model without bones; one that would
@@ -281,6 +282,9 @@ void ScriptModule::bindModels() {
                 lua_pushfstring(L, "'%s' did not load (%s)", name.c_str(), ref.file.string().c_str());
                 return 2;
             }
+            // Its key in interactions.json (task 202b): "unity:<pack as named>/<the file found>", one per variant
+            // ("unity:Low Poly Medieval Weapons/PT_Sword_01_a"), so its grab point is the editor's to place.
+            m_assetKeys.try_emplace(uint32_t(id), "unity:" + name.substr(6, name.find('/') - 6) + "/" + ref.file.stem().string());
             lua_pushinteger(L, lua_Integer(id));
             return 1;
         }

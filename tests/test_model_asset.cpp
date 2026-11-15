@@ -121,6 +121,34 @@ TEST(ModelAsset, TextureFoundInExtraSearchPath) {
     fs::remove_all(elsewhere);
 }
 
+// Task 202b: Polytope's swords name "PT_Medieval_Weapons_Texture_01_mask.png" in the author's old
+// folder; the pack ships "PT_Weapons_Texture_01_mask.png" in another. The renamed image is found by
+// its words (all in the wanted name, the same last word); a different last word or too few shared
+// words is not taken.
+TEST(ModelAsset, ARenamedTextureIsFoundByItsWords) {
+    fs::path dir = tempDir("kke_model_renamed");
+    fs::path obj = writeCubeObj(dir, false);
+    std::ofstream(dir / "cube.mtl") << "newmtl Red\nKd 1 0 0\nmap_Kd D:/Work/Lowpoly Medieval Weapons/Sources/Textures/PT_Medieval_Weapons_Texture_01_mask.png\n"
+                                    << "newmtl Blue\nKd 0 0 1\nmap_Kd D:/Work/Other/Atlas_Wood.png\n";
+    fs::path tex = tempDir("kke_model_renamed_tex");
+    std::ofstream(tex / "PT_Weapons_Texture_01_base.png") << "x";
+    std::ofstream(tex / "PT_Weapons_Texture_01_mask.png") << "x";
+    std::ofstream(tex / "PT_Coat_of_Arms_09.png") << "x";
+    std::ofstream(tex / "Atlas_Stone.png") << "x"; // two words and another last word: not the wood
+    kke::ModelLoadOptions opts;
+    opts.textureSearchPaths = { tex.string() };
+    const kke::ModelData m = kke::loadModel(obj.string(), opts);
+    std::string red = "?", blue = "?";
+    for (const auto& mat : m.materials) {
+        if (mat.name == "Red") red = fs::path(mat.albedoTexture).filename().string();
+        if (mat.name == "Blue") blue = fs::path(mat.albedoTexture).filename().string();
+    }
+    EXPECT_EQ(red, "PT_Weapons_Texture_01_mask.png");
+    EXPECT_EQ(blue, "");
+    fs::remove_all(dir);
+    fs::remove_all(tex);
+}
+
 // ENG-G03: a PBR material's normal, roughness and metallic maps resolve
 // like the albedo (by file name from the artist's path), and its Pr/Pm
 // numbers are read; a texture sets its factor to 1 (the map holds it).

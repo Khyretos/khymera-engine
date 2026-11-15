@@ -97,8 +97,13 @@ function combat.step(dt) end
 function combat.weapons() end
 
 --- The item follows the body's hand every combat.step. Without offset and turn the palm holds its
---- handle, grip of the way up its long side and handle metres thick, the blade out past the thumb as
---- a hand holds a sword (a model lying in its file is turned up first); with them the item's origin
+--- handle: at the item's first grab point in interactions.json when its asset has one (the editor's
+--- Interactions; grab = false skips it), else grip of the way up its long side from the handle's end
+--- and handle metres thick. The handle's end is the cross guard's side or the end away from a head
+--- (a sword standing on its point in its file is held by the hilt), the palm on the blade's flat, the
+--- blade out past the thumb as a hand holds a sword (a model lying in its file is turned up first).
+--- Standing idle, the blade eases into a low guard at the hand's side (forward, down and a little
+--- out) instead of lying across the body; a swing takes the hand's own line back. With them the item's origin
 --- goes on the bone, offset in metres and turn in degrees in the bone's frame, its +Y the blade.
 --- Either way neither end of the item ever goes under the fighter's feet: it turns up about the
 --- handle (info.weaponLifted counts the frames it had to). The blade runs from the handle for
@@ -109,6 +114,7 @@ function combat.weapons() end
 ---@param id integer The fighter
 ---@param body? integer The fighter's model instance
 ---@param item? integer The weapon's model instance
----@param options? table {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset = Vec, turn = Vec, placed = false}
+---@param options? table {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset = Vec, turn = Vec, placed = false, grab = true}
+---@return string how How the hand found the handle: "grab point", "shape" or "placed" (offset/turn given); nothing when letting go
 function combat.wield(id, body, item, options) end
 

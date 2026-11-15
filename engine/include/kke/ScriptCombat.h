@@ -43,6 +43,12 @@ struct WeaponGrip {
 };
 WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const ModelData& item, float gripAt = 0.12f,
                       float handleRadius = 0.02f);
+// The same from a grip someone placed (a grab point from the editor's Interactions, task 158-6 /
+// 202b): `gripFrame` in item space, its origin on the handle's axis where the palm's middle goes, +Y
+// toward the blade (the working end), +Z the way the palm faces through the handle.
+WeaponGrip weaponGripAt(const ModelData& body, int handBone, bool left, const ModelData& item, const glm::mat4& gripFrame,
+                        float handleRadius = 0.02f);
+
 // Turns `held` (the item, world) about its handle so that neither its tip nor its pommel is under
 // `floorY`, keeping the blade's heading; true when it had to. Nothing when the hand itself is there.
 bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, const glm::vec3& facing);
@@ -51,6 +57,14 @@ bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, con
 // through the attacker when it settled); true when it had to. A few small turns, each just far
 // enough for the deepest capsule.
 bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadius, const std::vector<Capsule>& body);
+// Task 202b: turns `held` about its handle `weight` (0..1) of the way to the rest guard: the blade
+// forward, kHeldRestDown below level and kHeldRestOut to the holding hand's side, clear of the
+// body at its side (the partner's resting blade lay across its own body). True when it turned.
+bool restHeld(glm::mat4& held, const WeaponGrip& grip, const glm::vec3& facing, bool left, float weight);
+constexpr float kHeldRestDown = 0.6f;  // radians below level (~35 degrees): the tip clears the floor from the hip
+constexpr float kHeldRestOut = 0.35f;  // the share of the blade's line to the side, away from the legs
+constexpr float kHeldRestRate = 3.0f;   // per second: the blade eases into the rest guard over ~0.3 s
+constexpr float kHeldRestLeave = 12.0f; // per second: and out of it over ~0.08 s when a swing starts (no one-frame snap)
 // How far above the fighter's feet a held item's ends stay (m): a blade may touch the floor, not go in.
 constexpr float kHeldFloorClearance = 0.02f;
 
@@ -63,6 +77,11 @@ public:
 
     // `models` gives the model module (weapons follow hand bones), or null.
     void bind(ScriptVM& vm, std::function<ModelModule*()> models);
+    // Where an item's own grab point is (task 202b): the first grab shape of its asset in the game's
+    // interactions.json (kke/Interactions.h), item space, with its handle radius; false: none. The
+    // script module sets it; combat.wield then holds the item there unless the script places it.
+    using GrabLookup = std::function<bool(uint32_t item, glm::mat4& frame, float& handleRadius)>;
+    void setGrabLookup(GrabLookup lookup) { m_grab = std::move(lookup); }
     // Folders weapons are read from, first match wins (the game's combat/, then assets/combat).
     void setFolders(std::vector<std::filesystem::path> folders);
     // `source` was unloaded: its fighters go.
@@ -87,6 +106,8 @@ private:
         // Task 175b: the handle in item space and how far the item reaches past it each way: the
         // floor guard keeps both ends above the fighter's feet, the blade starts at the handle.
         WeaponGrip held;
+        bool left = false;      // held in the left hand (the rest guard's side)
+        float rest = 0.0f;      // 0..1: how far the blade has eased into the rest guard (task 202b)
         bool placed = false;    // combat.wield {placed = true}: something else puts the item (the player's hand); its blade is read
         // combat.body (task 175b): the body's hurt boxes ride its bones (the duel's per-part capsules,
         // kke::hitboxesFromBodyShape), so a blade hits what it touches, not a sphere in front.
@@ -109,6 +130,7 @@ private:
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once
     std::vector<std::filesystem::path> m_folders;
     std::function<ModelModule*()> m_models;
+    GrabLookup m_grab;
     ScriptVM* m_vm = nullptr;
 };
 

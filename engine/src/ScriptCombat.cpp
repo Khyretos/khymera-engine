@@ -10,6 +10,7 @@
 
 #include <lua.h>
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -219,16 +220,39 @@ bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadiu
     return turned;
 }
 
-WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const ModelData& item, float gripAt, float handleRadius) {
+bool restHeld(glm::mat4& held, const WeaponGrip& grip, const glm::vec3& facing, bool left, float weight) {
+    glm::vec3 fwd(facing.x, 0.0f, facing.z);
+    if (glm::dot(fwd, fwd) < 1e-8f || !(weight > 0.0f)) return false;
+    fwd = glm::normalize(fwd);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 out = glm::cross(fwd, up) * (left ? -1.0f : 1.0f); // the holding hand's side
+    const glm::vec3 want = glm::normalize(fwd * std::cos(kHeldRestDown) - up * std::sin(kHeldRestDown) + out * kHeldRestOut);
+    const glm::vec3 p(held * glm::vec4(grip.handle, 1.0f));
+    const glm::vec3 d0 = glm::mat3(held) * grip.along;
+    if (glm::dot(d0, d0) < 1e-10f) return false;
+    const glm::vec3 d = glm::normalize(d0);
+    const glm::vec3 axis = glm::cross(d, want);
+    const float s = glm::length(axis);
+    const float angle = std::atan2(s, glm::dot(d, want)) * std::clamp(weight, 0.0f, 1.0f);
+    if (!(angle > 1e-4f)) return false;
+    // Pointing straight away from it: any axis across the blade.
+    const glm::vec3 about = s > 1e-6f ? axis / s : glm::normalize(glm::cross(d, std::fabs(d.y) < 0.9f ? up : fwd));
+    held = glm::translate(glm::mat4(1.0f), p) * glm::mat4_cast(glm::angleAxis(angle, about)) * glm::translate(glm::mat4(1.0f), -p) * held;
+    return true;
+}
+
+namespace {
+
+// The palm round `frame` (item space: origin on the handle's axis, +Y toward the working end, +Z the
+// way the palm faces through it), and how far the item reaches past it each way.
+WeaponGrip gripFromFrame(const ModelData& body, int handBone, bool left, const ModelData& item, const glm::mat4& frame, float handleRadius) {
     WeaponGrip g;
-    const float at = std::clamp(gripAt, 0.0f, 1.0f);
-    const HeldShape shape = modelHeldShape(item, at);
     const Equipment hands(body);
     const int side = left ? 0 : 1;
     if (hands.hand(side).valid() && hands.hand(side).hand == handBone) {
         ItemGrip ig;
         ig.name = "main";
-        ig.frame = shape.grip;
+        ig.frame = frame;
         ig.radius = std::clamp(handleRadius, 0.005f, 0.06f);
         ig.halfLength = 0.05f;
         Equippable e;
@@ -237,11 +261,37 @@ WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const Mode
         g.inBone = hands.inHand(side, e, 0);
         g.palm = true;
     }
-    g.handle = glm::vec3(shape.grip[3]);
-    g.along = glm::normalize(glm::vec3(shape.grip[1]));
+    g.handle = glm::vec3(frame[3]);
+    const glm::vec3 y(frame[1]);
+    g.along = glm::dot(y, y) > 1e-12f ? glm::normalize(y) : glm::vec3(0.0f, 1.0f, 0.0f);
+    float tip = 0.0f, end = 0.0f;
+    for (const ModelMesh& m : item.meshes) {
+        if (m.skinned) continue;
+        for (const ModelVertex& v : m.vertices) {
+            const float t = glm::dot(v.position - g.handle, g.along);
+            tip = std::max(tip, t);
+            end = std::max(end, -t);
+        }
+    }
+    g.toTip = tip;
+    g.toEnd = end;
+    return g;
+}
+
+} // namespace
+
+WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const ModelData& item, float gripAt, float handleRadius) {
+    const float at = std::clamp(gripAt, 0.0f, 1.0f);
+    const HeldShape shape = modelHeldShape(item, at);
+    // Task 202b: the palm faces the blade's flat side, so the edge leads the swing.
+    WeaponGrip g = gripFromFrame(body, handBone, left, item, bladeFacedGrip(item, shape.grip), handleRadius);
     g.toTip = shape.length * (1.0f - at);
     g.toEnd = shape.length * at;
     return g;
+}
+
+WeaponGrip weaponGripAt(const ModelData& body, int handBone, bool left, const ModelData& item, const glm::mat4& gripFrame, float handleRadius) {
+    return gripFromFrame(body, handBone, left, item, gripFrame, handleRadius);
 }
 
 void ScriptCombat::placeHurtBoxes(Fighter& f) {
@@ -253,7 +303,7 @@ void ScriptCombat::placeHurtBoxes(Fighter& f) {
     m_world.get(f.id).setHurtBoxes(hurt);
 }
 
-void ScriptCombat::follow(Fighter& f, float) {
+void ScriptCombat::follow(Fighter& f, float dt) {
     if (!f.item || !f.body || f.bone < 0 || !m_models) return;
     ModelModule* models = m_models();
     if (!models || !models->model(models->instanceModel(f.body)) || !models->model(models->instanceModel(f.item))) return;
@@ -266,6 +316,12 @@ void ScriptCombat::follow(Fighter& f, float) {
         held = models->transform(f.item);
     } else {
         held = models->transform(f.body) * bones[static_cast<size_t>(f.bone)] * f.grip;
+        // Task 202b: standing idle, the blade eases into a low guard at the hand's side (forward, down and a
+        // little out), whatever the idle clip does with the wrist: at rest the partner's blade lay across its
+        // own body. A swing, a block or a stagger takes the hand's own line back within a few frames (no snap).
+        const bool resting = c.state() == Combatant::State::Idle && !c.blocking();
+        f.rest = resting ? std::min(1.0f, f.rest + dt * kHeldRestRate) : std::max(0.0f, f.rest - dt * kHeldRestLeave);
+        if (f.rest > 0.0f) restHeld(held, f.held, c.facing(), f.left, f.rest);
         // Out of its own body first (the hurt boxes of combat.body, but the arm that holds it), then
         // off the floor (the floor wins: a blade in the floor shows more than one by the thigh).
         if (f.hurtBody == f.body && !c.hurtBoxes().empty()) {
@@ -501,10 +557,13 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 1;
     });
 
-    // combat.wield(id, body, item, {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset, turn}) : the
-    // item follows the hand bone, and while a swing is active its blade is what hits. Without offset/turn
-    // the palm holds its handle (`grip` of the way up its long side, `handle` m thick) and the blade
-    // points out past the thumb (task 175b); neither end ever goes under the fighter's feet.
+    // combat.wield(id, body, item, {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset, turn, grab = true})
+    // -> "grab point" | "shape" | "placed": the item follows the hand bone, and while a swing is active its blade
+    // is what hits. Without offset/turn the palm holds its handle and the blade points out past the thumb (task
+    // 175b): at the item's first grab point in interactions.json (task 202b, the editor's Interactions; grab =
+    // false skips it), else `grip` of the way up its long side from the handle's end (kke::modelHandleEnd: the
+    // cross guard's side, not the point's), `handle` m thick, the palm on the blade's flat. Neither end ever goes
+    // under the fighter's feet.
     // combat.wield(id, nil) lets go.
     vm.registerFunction("combat", "wield", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.wield");
@@ -525,7 +584,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         std::string boneName = "hand_r";
         float length = w.length, radius = w.radius;
         glm::vec3 offset(0.0f), turn(0.0f);
-        bool manual = false, placed = false;
+        bool manual = false, placed = false, useGrab = true, grabbed = false;
         float gripAt = 0.12f, handleRadius = 0.02f;
         if (lua_istable(L, 4)) {
             // An offset or a turn: the script places it on the bone itself; else the palm holds the handle.
@@ -534,6 +593,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             manual = !lua_isnil(L, -1) || !lua_isnil(L, -2);
             lua_pop(L, 2);
             placed = ScriptVM::fieldBool(L, 4, "placed", false);
+            useGrab = ScriptVM::fieldBool(L, 4, "grab", true);
             gripAt = ScriptVM::fieldNumber(L, 4, "grip", gripAt);
             handleRadius = ScriptVM::fieldNumber(L, 4, "handle", handleRadius);
             boneName = ScriptVM::fieldString(L, 4, "bone", boneName);
@@ -560,9 +620,19 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             f->held.toTip = std::max(0.0f, itemData->boundsMax.y);
             f->held.toEnd = std::max(0.0f, -itemData->boundsMin.y);
         } else {
-            // Task 175b: held like a sword in the palm (weaponGrip), not hung from the bone.
+            // Task 175b: held like a sword in the palm (weaponGrip), not hung from the bone. Task 202b:
+            // at the item's own grab point when its asset has one (the editor's Interactions), else
+            // the handle found from its shape.
             const bool left = boneName.size() >= 2 && boneName.compare(boneName.size() - 2, 2, "_l") == 0;
-            f->held = weaponGrip(*rig, bone, left, *itemData, gripAt, handleRadius);
+            f->left = left;
+            glm::mat4 frame(1.0f);
+            float grabRadius = handleRadius;
+            if (useGrab && m_grab && m_grab(item, frame, grabRadius)) {
+                f->held = weaponGripAt(*rig, bone, left, *itemData, frame, grabRadius);
+                grabbed = true;
+            } else {
+                f->held = weaponGrip(*rig, bone, left, *itemData, gripAt, handleRadius);
+            }
             g = f->held.inBone;
         }
         f->body = body;
@@ -574,9 +644,11 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->armChain.clear();
         for (int b = bone, k = 0; b >= 0 && k < 3; b = rig->bones[static_cast<size_t>(b)].parent, ++k) f->armChain.push_back(b);
         f->lifted = 0;
+        f->rest = 0.0f;
         f->length = std::max(0.0f, length);
         f->radius = std::clamp(radius, 0.005f, 0.5f);
-        return 0;
+        lua_pushstring(L, manual ? "placed" : (grabbed ? "grab point" : "shape")); // how the hand found the handle
+        return 1;
     });
 
     // combat.info(id) -> {state, phase, move, step, from, health, stamina, poise, ..., blocking, guard}

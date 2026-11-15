@@ -62,6 +62,87 @@ float modelWalkTop(const ModelData& d) {
     return faces.back().first;
 }
 
+namespace {
+// Points along every triangle edge, `step` m apart: a low-poly grip has vertices only at its two
+// ends, and a slice between them would look empty.
+std::vector<glm::vec3> edgePoints(const ModelData& d, float step) {
+    std::vector<glm::vec3> out;
+    for (const ModelMesh& m : d.meshes) {
+        if (m.skinned) continue;
+        for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
+            for (int e = 0; e < 3; ++e) {
+                const uint32_t ia = m.indices[i + static_cast<size_t>(e)], ib = m.indices[i + static_cast<size_t>((e + 1) % 3)];
+                if (ia >= m.vertices.size() || ib >= m.vertices.size()) continue;
+                const glm::vec3 pa = m.vertices[ia].position, pb = m.vertices[ib].position;
+                const int n = std::clamp(static_cast<int>(glm::length(pb - pa) / step), 1, 256);
+                for (int k = 0; k < n; ++k) out.push_back(pa + (pb - pa) * (static_cast<float>(k) / static_cast<float>(n)));
+            }
+    }
+    return out;
+}
+} // namespace
+
+int modelHandleEnd(const ModelData& d, int axis) {
+    if (axis < 0 || axis > 2) return 0;
+    const float len = d.boundsMax[axis] - d.boundsMin[axis];
+    if (!(len > 1e-5f)) return 0;
+    const std::vector<glm::vec3> points = edgePoints(d, len / 96.0f);
+    return modelHandleEnd(points, axis);
+}
+
+int modelHandleEnd(const std::vector<glm::vec3>& points, int axis) {
+    if (points.size() < 8 || axis < 0 || axis > 2) return 0;
+    glm::vec3 mn(points.front()), mx(points.front());
+    for (const glm::vec3& p : points) {
+        mn = glm::min(mn, p);
+        mx = glm::max(mx, p);
+    }
+    const float len = mx[axis] - mn[axis];
+    if (!(len > 1e-5f)) return 0;
+    // How far each slice along the length reaches out from the length's middle line.
+    constexpr int kBins = 32;
+    float reach[kBins];
+    bool any[kBins] = {};
+    std::fill(reach, reach + kBins, 0.0f);
+    const glm::vec3 centre = (mn + mx) * 0.5f;
+    for (const glm::vec3& p : points) {
+        const int b = std::clamp(static_cast<int>((p[axis] - mn[axis]) / len * kBins), 0, kBins - 1);
+        glm::vec3 off = p - centre;
+        off[axis] = 0.0f;
+        reach[b] = std::max(reach[b], glm::length(off));
+        any[b] = true;
+    }
+    int widest = -1;
+    std::vector<float> filled;
+    for (int b = 0; b < kBins; ++b) {
+        if (!any[b]) continue;
+        filled.push_back(reach[b]);
+        if (widest < 0 || reach[b] > reach[widest]) widest = b;
+    }
+    if (widest < 0 || filled.size() < 6) return 0;
+    std::nth_element(filled.begin(), filled.begin() + static_cast<std::ptrdiff_t>(filled.size() / 2), filled.end());
+    const float median = filled[filled.size() / 2];
+    const float w = reach[widest];
+    if (!(w >= 1.6f * median)) return 0; // no part clearly wider than the rest: can't tell
+    // The wide part: every slice within 10% of the widest (a hammer's head is several slices).
+    int first = widest, last = widest;
+    for (int b = 0; b < kBins; ++b)
+        if (any[b] && reach[b] >= 0.9f * w) {
+            first = std::min(first, b);
+            last = std::max(last, b);
+        }
+    const float u = (static_cast<float>(first + last) * 0.5f + 0.5f) / kBins;
+    // A cross guard: a thin plate across the length, narrow slices on both sides of it (the grip on
+    // one, the blade on the other). The hand holds the end it is nearer.
+    constexpr int kSide = 3; // ~9% of the length
+    const auto narrow = [&](int b) { return b >= 0 && b < kBins && any[b] && reach[b] < 0.5f * w; };
+    if (last - first <= kSide && narrow(first - kSide) && narrow(last + kSide) && u > 0.06f && u < 0.94f) return u < 0.5f ? -1 : 1;
+    // A head (a hammer's, an axe's, a torch's basket) at one end: the hand holds the other end.
+    if (u <= 0.15f) return 1;
+    if (u >= 0.85f) return -1;
+    return 0;
+}
+
 HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
     HeldShape out;
     std::vector<glm::vec3> points;
@@ -73,7 +154,16 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
     const float g = std::clamp(grip, 0.0f, 1.0f);
     const LongAxis la = points.empty() ? LongAxis{} : findLongAxis(points);
     const bool lying = !points.empty() && std::fabs(la.axis.y) < 0.5f && la.length > lyingRatio * std::max(size.y, 1e-4f);
-    if (!lying) { // as it stands: height is length (task 133h)
+    // Which end the hand holds (task 202b): a sword's cross guard, or a head at one end, says it. A
+    // Polytope sword stands point down in its file, and the hand held it by the blade.
+    glm::vec3 up = lying ? la.axis : glm::vec3(0.0f, 1.0f, 0.0f);
+    int a = 1;
+    if (lying) a = std::fabs(up.x) > 0.5f ? 0 : 2;
+    if (const int end = modelHandleEnd(d, a); end != 0) {
+        up = glm::vec3(0.0f);
+        up[a] = end < 0 ? 1.0f : -1.0f; // from the handle's end toward the other
+    }
+    if (up.y > 0.5f) { // as it stands: height is length (task 133h)
         const glm::vec3 handle = modelCentreAt(d, std::max(0.0f, g - 0.05f), std::min(1.0f, g + 0.05f));
         const glm::vec3 head = modelCentreAt(d, 0.9f, 1.0f);
         out.grip = glm::translate(glm::mat4(1.0f), glm::vec3(handle.x, d.boundsMin.y + g * size.y, handle.z));
@@ -82,10 +172,11 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
         out.length = size.y;
         return out;
     }
-    // A turn that takes the long axis (handle -> head) to +y: a quarter turn about up x axis.
-    const glm::vec3 up = la.axis, y(0.0f, 1.0f, 0.0f);
-    const glm::vec3 about = glm::normalize(glm::cross(up, y));
-    const glm::mat4 toUp = glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), about); // model -> upright
+    // A turn that takes the long axis (handle -> head) to +y: a quarter turn about a level axis, or
+    // half a turn about x for a piece standing on its head.
+    const glm::vec3 y(0.0f, 1.0f, 0.0f);
+    const glm::mat4 toUp = up.y < -0.5f ? glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(1.0f, 0.0f, 0.0f))
+                                        : glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::normalize(glm::cross(up, y))); // model -> upright
     const glm::mat4 fromUp = glm::transpose(toUp);                                     // upright -> model
     // Measured upright, as for a standing piece.
     glm::vec3 qlo(1e30f), qhi(-1e30f);
@@ -117,6 +208,54 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
     out.up = up;
     out.length = h;
     out.turned = true;
+    return out;
+}
+
+glm::mat4 bladeFacedGrip(const ModelData& item, const glm::mat4& grip, float flatRatio) {
+    const glm::vec3 handle(grip[3]);
+    const glm::vec3 y = glm::normalize(glm::vec3(grip[1]));
+    // The blade: the part well past the hand.
+    std::vector<glm::vec3> blade;
+    float reach = 0.0f;
+    for (const ModelMesh& m : item.meshes)
+        if (!m.skinned)
+            for (const ModelVertex& v : m.vertices) reach = std::max(reach, glm::dot(v.position - handle, y));
+    if (!(reach > 1e-4f)) return grip;
+    for (const ModelMesh& m : item.meshes)
+        if (!m.skinned)
+            for (const ModelVertex& v : m.vertices)
+                if (glm::dot(v.position - handle, y) > 0.3f * reach) blade.push_back(v.position - handle);
+    if (blade.size() < 4) return grip;
+    // Two directions across the length; try a few turns between them for the thinnest spread.
+    glm::vec3 a = glm::cross(y, glm::vec3(1.0f, 0.0f, 0.0f));
+    if (glm::dot(a, a) < 1e-6f) a = glm::cross(y, glm::vec3(0.0f, 0.0f, 1.0f));
+    a = glm::normalize(a);
+    const glm::vec3 b = glm::cross(y, a);
+    float thinnest = 1e30f, widest = 0.0f;
+    glm::vec3 thin = glm::vec3(grip[2]);
+    for (int k = 0; k < 36; ++k) {
+        const float t = glm::pi<float>() * static_cast<float>(k) / 36.0f;
+        const glm::vec3 dir = a * std::cos(t) + b * std::sin(t);
+        float lo = 1e30f, hi = -1e30f;
+        for (const glm::vec3& p : blade) {
+            const float q = glm::dot(p, dir);
+            lo = std::min(lo, q);
+            hi = std::max(hi, q);
+        }
+        const float spread = hi - lo;
+        widest = std::max(widest, spread);
+        if (spread < thinnest) {
+            thinnest = spread;
+            thin = dir;
+        }
+    }
+    if (!(widest >= flatRatio * std::max(thinnest, 1e-5f))) return grip; // round (a hammer's shaft, a staff): as it was
+    if (glm::dot(thin, glm::vec3(grip[2])) < 0.0f) thin = -thin; // the nearer of the two faces: the smallest turn
+    glm::mat4 out(1.0f);
+    out[0] = glm::vec4(glm::cross(y, thin), 0.0f);
+    out[1] = glm::vec4(y, 0.0f);
+    out[2] = glm::vec4(thin, 0.0f);
+    out[3] = glm::vec4(handle, 1.0f);
     return out;
 }
 

@@ -17,7 +17,8 @@ Our image loader reads no TIFF, so every .tif/.tiff also gets a .png copy
 beside it (same name; never overwrites; needs Pillow). The engine prefers
 that copy when a model or material names the .tif.
 Materials with no texture get one baked into <pack>/kke-baked/: a palette
-shader's 16 colours as a 4x4 grid (MalberS' Color4x4), or a plain _Color.
+shader's 16 colours as a 4x4 grid (MalberS' Color4x4), an ID-mask shader's
+slot colours times its base texture (Polytope, task 202b), or a plain _Color.
 "parts" is per prefab renderer (a tusk's colour beside the skin's texture).
 "matFiles" lets the engine find a material the way Unity's importer does
 (a .mat named like the FBX's material in a Materials folder next to the model,
@@ -96,6 +97,114 @@ def bake_palette(pack_dir, name, cells):
     img.save(out)
     return os.path.relpath(out, pack_dir)
 
+# Task 202b: Polytope Studio's weapon/character shaders colour by an ID mask: each region of the
+# mask texture is one flat key colour (channels 0, 127 or 255), the material gives that slot's colour,
+# and albedo = base texture x slot colour. Later slots win where keys overlap, so they are tried
+# first here. (key sRGB 8-bit, slot colour property, tolerance as a 0..1 RGB distance.) Facts read
+# from the pack's shader on the PC, written down as data; no shader code is used.
+ID_MASK_SLOTS = [
+    ((127, 0, 255), '_GEMS1COLOR', 0.1), ((127, 255, 127), '_GEMS2COLOR', 0.1), ((127, 255, 255), '_GEMS3COLOR', 0.1),
+    ((127, 0, 127), '_METAL1COLOR', 0.1), ((0, 0, 127), '_METAL2COLOR', 0.1), ((0, 127, 127), '_METAL3COLOR', 0.1),
+    ((127, 127, 255), '_METAL4COLOR', 0.1),
+    ((255, 255, 127), '_LEATHER1COLOR', 0.1), ((255, 0, 255), '_LEATHER2COLOR', 0.0), ((255, 127, 255), '_LEATHER3COLOR', 0.1),
+    ((0, 255, 0), '_WOOD1COLOR', 0.0), ((0, 255, 255), '_WOOD2COLOR', 0.0), ((0, 0, 255), '_WOOD3COLOR', 0.0),
+    ((255, 0, 0), '_FEATHERS1COLOR', 0.0), ((255, 127, 0), '_FEATHERS2COLOR', 0.1), ((127, 0, 0), '_FEATHERS3COLOR', 0.1),
+    ((255, 255, 0), '_FEATHERS4COLOR', 0.0), ((0, 0, 0), '_FEATHERS5COLOR', 0.0), ((0, 127, 0), '_FEATHERS6COLOR', 0.1),
+    ((127, 127, 0), '_PAINT1COLOR', 0.1), ((127, 127, 127), '_PAINT2COLOR', 0.1), ((255, 127, 127), '_PAINT3COLOR', 0.1),
+]
+
+def _to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+def _to_srgb(c):
+    c = min(1.0, max(0.0, c))
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+def id_mask_slot(rgb):
+    """The ID_MASK_SLOTS entry a mask pixel (8-bit RGB) picks, or None."""
+    for key, prop, tol in ID_MASK_SLOTS:
+        d = sum(((a - b) / 255.0) ** 2 for a, b in zip(rgb, key)) ** 0.5
+        if d <= tol + 1e-6:
+            return prop
+    return None
+
+def bake_id_mask(pack_dir, name, mask_path, base_path, cols):
+    """<pack>/kke-baked/<name>.png: an ID-mask material (Polytope) baked to one albedo: each mask
+    pixel's slot colour from the .mat times the base texture (in linear light). Pixels that match no
+    key (the mask's unused white) take their nearest coloured neighbour, so filtering at a region's
+    edge doesn't bleed black. Returns its path relative to the pack, or '' (no Pillow, unreadable)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return ''
+    try:
+        with Image.open(mask_path) as im:
+            mask = im.convert('RGB')
+        base = None
+        if base_path:
+            with Image.open(base_path) as im:
+                base = im.convert('RGB')
+            if base.size != mask.size:
+                base = base.resize(mask.size)
+    except Exception:  # Pillow raises many kinds on files it can't read
+        return ''
+    w, h = mask.size
+    mp = mask.load()
+    bp = base.load() if base else None
+    out = [None] * (w * h)
+    lin = {p: tuple(_to_linear(v) for v in c) for p, c in cols.items()}
+    for y in range(h):
+        for x in range(w):
+            prop = id_mask_slot(mp[x, y])
+            if prop is None or prop not in lin:
+                continue
+            c = lin[prop]
+            b = tuple(_to_linear(v / 255.0) for v in bp[x, y]) if bp else (1.0, 1.0, 1.0)
+            out[y * w + x] = tuple(int(round(_to_srgb(ci * bi) * 255)) for ci, bi in zip(c, b))
+    if not any(out):
+        return ''
+    # Grow the coloured regions into the unused space, a ring at a time (a few rings are enough for mips).
+    for _ in range(8):
+        grown = list(out)
+        changed = False
+        for y in range(h):
+            for x in range(w):
+                if out[y * w + x] is not None:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and out[ny * w + nx] is not None:
+                        grown[y * w + x] = out[ny * w + nx]
+                        changed = True
+                        break
+        out = grown
+        if not changed:
+            break
+    img = Image.new('RGB', (w, h))
+    img.putdata([p if p is not None else (128, 128, 128) for p in out])
+    safe = re.sub(r'[^A-Za-z0-9 _.-]', '_', name).strip(' .') or 'unnamed'
+    dst = os.path.join(pack_dir, 'kke-baked', safe + '.png')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    img.save(dst)
+    return os.path.relpath(dst, pack_dir)
+
+def id_mask_textures(txt, guid_path):
+    """(mask, base) image paths of an ID-mask material (a mask texture and slot colours such as
+    _METAL1COLOR), else (None, None). Told by the image file names: '...mask' and '...base'."""
+    if '_METAL1COLOR' not in txt and '_WOOD1COLOR' not in txt:
+        return None, None
+    mask = base = None
+    for g in re.findall(r'm_Texture: \{fileID: -?\d+, guid: ([0-9a-f]{32})', txt):
+        p = guid_path.get(g)
+        if not p or not os.path.exists(p):
+            continue
+        stem = os.path.splitext(os.path.basename(p))[0].lower()
+        if stem.endswith('mask') and 'coat' not in stem:
+            mask = p
+        elif stem.endswith('base'):
+            base = p
+    return mask, base
+
 ALPHA_KEYWORDS = {'_ALPHATEST_ON': 'cutout', '_ALPHABLEND_ON': 'blend', '_ALPHAPREMULTIPLY_ON': 'blend',
                   '_SURFACE_TYPE_TRANSPARENT': 'blend'}
 
@@ -163,6 +272,7 @@ def pack_materials(pack_dir):
             elif low.endswith('.fbx.meta'):
                 fbx_metas.append(os.path.join(dp, f))
     mats, tex_of_guid, mat_files_tex, alpha = {}, {}, {}, {}
+    id_masked = []  # (.mat path, baked texture) of the ID-mask materials
     for p, g in mat_files:
         txt = read(p)
         name = re.search(r'm_Name: (.*)', txt)
@@ -173,6 +283,13 @@ def pack_materials(pack_dir):
         # fall on a 4x4 grid: its own texture (_MainTex) is only a mask.
         if '_Color1' in cols and '_Color16' in cols:
             tex = bake_palette(pack_dir, name, [cols['_Color%d' % i] for i in range(1, 17)])
+        # An ID mask (Polytope, task 202b): its mask texture alone showed grey; bake the colours in.
+        if not tex:
+            mask, base = id_mask_textures(txt, guid_path)
+            if mask:
+                tex = bake_id_mask(pack_dir, name, mask, base, cols)
+                if tex:
+                    id_masked.append((os.path.relpath(p, pack_dir), tex))
         if not tex:
             for key in TEX_KEYS:
                 m = re.search(r'- ' + re.escape(key) + r':\s*\n\s*m_Texture: \{fileID: -?\d+, guid: ([0-9a-f]{32})', txt)
@@ -303,6 +420,17 @@ def pack_materials(pack_dir):
         remap = {n.strip(): tex_of_guid[g] for n, g in REMAP.findall(read(mp)) if g in tex_of_guid}
         if remap:
             by_model.setdefault(os.path.relpath(mp[:-5], pack_dir), {}).update(remap)
+    # An ID-mask material is a whole product line's one material (Polytope's weapons: every model
+    # in Lowpoly_Weapons wears PT_Weapons_Material). A model nothing else dresses gets the one such
+    # material under the same three top folders, when there is exactly one (task 202b).
+    for mp in fbx_metas:
+        rel = os.path.relpath(mp[:-5], pack_dir)
+        if rel in by_model:
+            continue
+        top = rel.replace(os.sep, '/').split('/')[:3]
+        line = [t for m, t in id_masked if m.replace(os.sep, '/').split('/')[:3] == top]
+        if len(set(line)) == 1:
+            by_model[rel] = {'*': line[0]}
     # Every prefab's dress of a model: the skins a viewer can pick from.
     looks = {rel: by_prefab for rel, by_prefab in dressed_parts.items() if by_prefab}
     alpha = {t: m for t, m in alpha.items() if m}  # can't tell: the engine's usual rule

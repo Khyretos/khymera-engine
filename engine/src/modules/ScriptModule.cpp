@@ -311,6 +311,15 @@ void ScriptModule::init(Application& app) {
     // combat.*: melee fighters; weapons from the game's combat/ folder, then the engine's (assets/combat).
     m_combat.setFolders({ std::filesystem::path(gameFolder()) / "combat", std::filesystem::path("combat"), std::filesystem::path("assets") / "combat" });
     m_combat.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; });
+    // Task 202b: a wielded item's own grab point (the editor's Interactions) says where the hand holds it.
+    m_combat.setGrabLookup([this](uint32_t item, glm::mat4& frame, float& radius) {
+        const interact::Entry* e = interactionsOf(static_cast<ModelModule::InstanceId>(item));
+        const interact::Shape* grab = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
+        if (!grab) return false;
+        frame = grab->local();
+        if (grab->halfSize.x > 0.0f) radius = grab->halfSize.x;
+        return true;
+    });
     // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
 }

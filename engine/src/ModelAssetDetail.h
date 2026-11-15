@@ -18,7 +18,10 @@ std::vector<std::filesystem::path> textureSearchDirs(const std::string& modelPat
 
 // `fileName` (any slash style; only its last part counts) in one of
 // `dirs`, case-insensitively, else the same name as .png/.tga/.jpg/
-// .jpeg/.bmp. Empty when none is found.
+// .jpeg/.bmp, else (task 202b) an image renamed since: its words all in
+// the wanted name or the other way round, the same last word ("mask"),
+// three or more shared (PT_Medieval_Weapons_Texture_01_mask finds
+// PT_Weapons_Texture_01_mask). Empty when none is found.
 std::string findTextureFile(const std::string& fileName, const std::vector<std::filesystem::path>& dirs);
 
 // The options' texture rules for a material whose own albedo map is
