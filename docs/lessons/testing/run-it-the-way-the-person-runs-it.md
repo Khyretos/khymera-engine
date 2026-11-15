@@ -3,7 +3,7 @@ id: testing/run-it-the-way-the-person-runs-it
 title: "Test a run the way the person starts it: an automatic mode skips the title menu"
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [201]
 tags: [startup, title menu, intro, harness, autopilot, sparring]
@@ -44,3 +44,7 @@ came until someone clicked Play.
 
 Run the exact command you hand a person, with none of the test harness's switches, before you hand
 it over. A mode that plays by itself should skip the logo and the title menu.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 5c6c2ef4 (3096 pass): Kees's exact command (KKE_OPTION_SPAR=auto ./kke demo dungeon) takes 1.4 s from mood cave to the first swing, down from 2-3 minutes; the intro is 4.5 s, the logo length. Logs /media/development/Software/kk-engine/showcase/3d-gameplay/task202/start-plain.log and start-intro.log.

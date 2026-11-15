@@ -3,7 +3,7 @@ id: assets/find-pack-models-by-name-with-their-variant-letters
 title: Find a pack's model by its name, numbers and variant letters included
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [202]
 tags: [unity, packs, model names, polytope, weapons]
@@ -49,3 +49,7 @@ On the PC, the sparring log says `your sword_shield: unity:Low Poly Medieval Wea
 Look up a store model by its short name and let the finder accept the pack's own numbering and
 variant letters. When it falls back to a stand-in, log which name it tried, so a mismatch shows up in
 the first run, not in a video.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 5c6c2ef4: the Polytope swords load (PT_Sword_01_a). Video /media/development/Software/kk-engine/showcase/3d-gameplay/task202/spar-polytope.mp4. Open: they render plain grey because the material texture path points at the pack's original folder (task 202b).
