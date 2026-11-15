@@ -724,8 +724,15 @@ void EditorModule::renderUi() {
     }
     const std::vector<Item>& items = frameItems();
     // Screenshots and tests: KKE_EDITOR_SELECT=Sun picks the first row whose name has that in it.
-    if (!m_hasSelection)
-        if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want) select(want);
+    if (!m_hasSelection && !m_selectGaveUp)
+        if (const char* want = dev::env("KKE_EDITOR_SELECT"); want && *want && !select(want) && ++m_selectTries == 240) {
+            // Say so once, with names that do exist, instead of a picture with nothing picked.
+            m_selectGaveUp = true;
+            std::string some;
+            for (size_t i = 0; i < items.size() && i < 400; i += std::max<size_t>(1, items.size() / 8))
+                some += (some.empty() ? "" : ", ") + items[i].label;
+            log::get(name())->warn("KKE_EDITOR_SELECT='{}' found no row in 240 frames (some rows: {})", want, some);
+        }
     // Panels newer than a saved layout (imgui.ini next to the game) would
     // float over the scene: note which have no saved place before they are
     // first drawn, and tab them in with Problems once the layout is there.

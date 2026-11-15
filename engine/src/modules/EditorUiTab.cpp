@@ -662,6 +662,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             ImGui::TextUnformatted(label(e).c_str());
             ImGui::PopFont();
             if (doc) ImGui::TextDisabled("in %s", docLabel(doc).c_str());
+            // Text, style and Add scroll in the upper part; Source keeps the lower part, always
+            // in view (it fell below the fold on a 1080p window, 158-12 PC picture).
+            ImGui::BeginChild("##uiedit", ImVec2(0.0f, std::floor(ImGui::GetContentRegionAvail().y * 0.58f)), ImGuiChildFlags_None);
             if (!e->GetClassNames().empty()) {
                 ImGui::TextDisabled("Classes");
                 ImGui::SameLine(fs * 5.5f);
@@ -794,8 +797,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "%s", s.note.c_str());
                 ImGui::PopTextWrapPos();
             }
+            ImGui::EndChild();
             // Source: the file (or the script that opened the page) with the element's line lit.
-            ImGui::Spacing();
+            ImGui::Separator();
             ui::heading(nf::CodFileCode, "Source");
             std::string src = file;
             if (src.empty() && doc) src = scriptOf(doc);
