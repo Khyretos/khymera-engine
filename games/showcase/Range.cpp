@@ -5,7 +5,7 @@
 //
 //   z -167 to -157  steel plates on plinths at 15, 28 and 45 m: they ring
 //                   and fall over when hit (the HUD counts them)
-//   z -156 to -146  things that break (FEMFX): a glass pane, a plank
+//   z -156 to -146  things that break (FEMFX, or Jolt from scripts/range_breakables.lua): a glass pane, a plank
 //                   across two blocks, two stone walls
 //   z -145 to -134  red barrels that explode (one sets off the next), a
 //                   pile of crates beside them, two dummies
@@ -291,7 +291,7 @@ void ShowcaseModule::updateGunsDemo(float dt, bool& fire, bool& aim) {
             m_aimPoint = s.target;
             fire = true;
             const GunDef* gun = gunInHand();
-            log->info("guns demo: {} at {:.1f} s, {} rounds in the gun", s.what, t, gun ? m_loaded[gun->id] : 0);
+            log->info("guns demo: {} at {:.1f} s, {} rounds in the gun", s.what, t, gun ? magazine(*gun).loaded : 0);
         }
     if (at(7.6f)) {
 #if KKE_ENABLE_FEMFX

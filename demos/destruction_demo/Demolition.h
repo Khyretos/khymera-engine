@@ -8,6 +8,7 @@
 //   std::vector<kke_destruct::Charge> charges = kke_destruct::implosionCharges(b, origin, 2, 0.15f);
 //   // each step after the button: kke_destruct::fireDue(charges, sinceDetonate, breakables, { id }, power, &dust);
 
+#include "kke/BulletDamage.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
 #include "kke/ScriptBreakables.h"
@@ -84,49 +85,14 @@ constexpr size_t kStreetDebris = 200;
 constexpr float kStreetRestAfter = 1.0f;
 Street street();
 
-// J per m^3 a piece of `material` takes before it crumbles (0: never:
-// steel, the yard's ground).
-float toughness(const std::string& material);
-
-// The piece of a breakable that `body` is, nearest `point`: false for a
-// body no breakable owns (the yard, a plate, a crate).
-bool pieceAt(const kke::RigidBreakables& rb, kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk);
-
-// Wear on pieces: each hit adds its energy to the piece it landed on;
-// past the piece's toughness x its volume (x scale) it crumbles into
-// pieces a third its size, cut from its own shape and thrown off the face
-// it was hit on (ScriptBreakables::crumble); too small to cut again, it
-// goes to dust. What is left over wears the pieces round it (a .50, a
-// hammer driven on through).
-class Wear {
-public:
-    explicit Wear(kke::ScriptBreakables& breakables) : m_b(breakables) {}
-    float scale = 1.0f; // x how much a piece takes (the panel's "How much a piece takes")
-    // The material of breakables made of one (glass panes, planks) and their crumbs.
-    std::unordered_map<uint32_t, std::string> objectStuff;
-    std::string materialOf(uint32_t object, uint32_t chunk) const;
-
-    struct Broke {
-        uint32_t object = 0;
-        glm::vec3 centre{ 0.0f }; // world, where it was
-        float left = 0.0f;        // J past what it took
-        std::string material;
-        bool dust = false;        // too small to cut: gone
-    };
-    // `energy` J into piece `chunk` of `object`, hit at `point` going `dir`
-    // on a face facing `normal`. Appends every piece that broke to `broke`.
-    void add(uint32_t object, uint32_t chunk, float energy, const glm::vec3& point, const glm::vec3& dir, const glm::vec3& normal,
-             std::vector<Broke>* broke = nullptr);
-    // Crumbles a piece now (a grenade's or a charge's blast): pieces a
-    // third its size thrown `push`. The new object's id, 0 if it can't.
-    uint32_t crumble(uint32_t object, uint32_t chunk, float spread, const glm::vec3& push);
-    float worn(uint32_t object, uint32_t chunk) const;
-    void clear() { m_worn.clear(); }
-
-private:
-    kke::ScriptBreakables& m_b;
-    std::unordered_map<uint64_t, float> m_worn; // (object << 32 | chunk) -> J taken so far
-};
+// The wear that crumbles pieces and the piece a ray landed on moved to the
+// engine (kke/BulletDamage.h) so every game's guns break things the same
+// way (Kees 2026-11-15); these names stay for the demo and its tests.
+inline float toughness(const std::string& material) { return kke::pieceToughness(material); }
+inline bool pieceAt(const kke::RigidBreakables& rb, kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk) {
+    return kke::breakablePieceAt(rb, body, point, object, chunk);
+}
+using Wear = kke::PieceWear;
 
 // One blow of a breaker's chisel: from `from` along `dir` (down, for a
 // road), reaching `reach` m. The chisel sees loose pieces too

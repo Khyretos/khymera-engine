@@ -174,7 +174,7 @@ void ShowcaseModule::updateHud() {
         station = kZones[zone].name;
         text = kZones[zone].text;
         if (zone == 2) { // the firing range
-            text = armed() ? "Fire {fire}, aim {aim}. Hit the plates, break the glass and the walls, shoot a red barrel."
+            text = armed() ? "Fire {fire}, aim {aim}, reload {pickup}. Hit the plates, break the glass and the walls, shoot a red barrel."
                            : "Pick up a gun from the bench {pickup}: it goes straight into your hand.";
             live = "Plates down: " + std::to_string(platesDown()) + " of " + std::to_string(plateCount());
         }
@@ -228,13 +228,20 @@ void ShowcaseModule::updateHud() {
             else if (planeInReach()) prompt = "{pickup} Fly the plane";
             else if (const int f = flowerInReach(); f >= 0) prompt = "{pickup} Pick the " + flowerName(f);
         }
+        // A gun or a grenade in hand: its buttons, always on screen (Kees
+        // 2026-11-15: "I don't know how to reload or shoot"). Not while a
+        // button in the world is in reach: its own prompt shows then.
+        if (prompt.empty() && m_ride == Ride::None && !buttonInReach()) {
+            if (gunInHand()) prompt = "{fire} shoot   {aim} aim   {pickup} reload";
+            else if (grenadeInHand()) prompt = "{fire} throw   {aim} aim";
+        }
     }
     set(m_hud.prompt, prompt.empty() || !input ? prompt : input->promptText(prompt), "prompt");
     // The gun: rounds in it and in the bag, or reloading; the crosshair.
     std::string ammo;
     if (const GunDef* gun = gunInHand()) {
-        const auto loaded = m_loaded.find(gun->id);
-        ammo = std::to_string(loaded == m_loaded.end() ? 0 : loaded->second) + " / " + std::to_string(m_inv.count(gun->ammo));
+        const auto mag = m_mags.find(gun->id);
+        ammo = std::to_string(mag == m_mags.end() ? 0 : mag->second.loaded) + " / " + std::to_string(m_inv.count(gun->ammo));
     } else if (grenadeInHand()) {
         ammo = "Grenades " + std::to_string(m_inv.count("grenade"));
     }
@@ -244,7 +251,7 @@ void ShowcaseModule::updateHud() {
         m_hud.crosshair = crosshair;
         m_hudModel.DirtyVariable("crosshair");
     }
-    if (const bool reloading = m_reloadLeft > 0.0f; m_hud.reloading != reloading) {
+    if (const bool reloading = m_reloading && gunInHand(); m_hud.reloading != reloading) {
         m_hud.reloading = reloading;
         m_hudModel.DirtyVariable("reloading");
     }

@@ -104,12 +104,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 <!-- LESSONS-INDEX-START -->
 <!-- Written by tools/lessons/lessons.py index. -->
 
-### feel (6)
+### feel (7)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Every visual effect has a game knob and a player setting](feel/every-effect-is-tunable.md) | direction | rule | Nothing visual is set in stone: each effect has a float the game can set (a Lua call) and a player setting (settings.json graphics.* plus a row in the Settings menu) that turns it down or off. |
 | [What the games are: cozy survival crafting with an anime cel look](feel/game-vision.md) | direction | rule, M2, M3 | The long goal is a cozy survival crafting game (Terraria/Valheim spirit, everything discovered, no visible voxels) with an anime cel-shaded look of Guilty Gear quality. The first game after the gaps is tennis. A city sim with an overview, walking around to interact, and live citizen profiles is planned. |
+| [A demo improvement goes into every demo, as shared engine code](feel/improve-every-demo.md) | direction | 166 | kke_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature. |
 | [A new technique is added as a mode, the old one stays](feel/new-technique-is-a-mode.md) | direction | rule, PF10 | Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance. |
 | [Nothing passes through anything: Kees hates clipping](feel/no-clipping.md) | direction | rule, 122b, 133h, 134, 137 | Bodies, hands, feet, cloth and props never visibly pass through each other. A tiny gap is fine; a visible overlap is a bug. |
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
@@ -155,11 +156,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
 | [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
 
-### controls (3)
+### controls (4)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Every demo uses the same third-person controls, shown on screen](controls/one-shared-layout.md) | direction | 131 | All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed. |
+| [Mini-games start and stop at a button in the world, never with a hidden key](controls/start-stop-in-the-world.md) | direction | 166 | Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing. |
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 

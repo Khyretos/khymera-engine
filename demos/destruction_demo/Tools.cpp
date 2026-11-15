@@ -567,6 +567,16 @@ void DestructionDemoModule::fire() {
         m_cooldown = m_tool == kBall ? 0.45f : 0.8f;
         return;
     }
+    // A gun: a round out of its magazine (empty: a click, and it reloads by
+    // itself; headless autofire runs never run dry).
+    if (kke::Magazine* mag = gunMag(); mag && !autofireRun()) {
+        const kke::Magazine::Shot shot = mag->fire();
+        if (shot != kke::Magazine::Shot::Fired) {
+            if (shot == kke::Magazine::Shot::Empty) playEvent("gun.dry_fire", m_sndClick, handPoint(1), 0.5f, 20.0f);
+            m_cooldown = 0.3f;
+            return;
+        }
+    }
     // A gun: from its muzzle to what the crosshair is on.
     const kke::Camera& cam = m_app->camera();
     glm::vec3 target = aimPoint();
@@ -910,8 +920,32 @@ void DestructionDemoModule::streetWalk(float dt) {
     if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] breaker: spot %d done, on to the next\n", spot + 1);
 }
 
+kke::Magazine* DestructionDemoModule::gunMag() {
+    switch (m_tool) {
+    case kPistol: return &m_mags[0];
+    case kRifle: return &m_mags[1];
+    case kFifty: return &m_mags[2];
+    default: return nullptr;
+    }
+}
+
+// The reload button (the second action with a gun in hand).
+void DestructionDemoModule::reloadGun() {
+    kke::Magazine* mag = gunMag();
+    if (mag && mag->startReload(kke::Magazine::kEndless)) playEvent("gun.reload", m_sndClick, handPoint(1), 0.5f, 20.0f);
+}
+
+// The gun in hand's magazine: a reload under way finishes, an empty one starts by itself.
+void DestructionDemoModule::updateMags(float dt) {
+    kke::Magazine* mag = gunMag();
+    if (!mag) return;
+    mag->update(dt, kke::Magazine::kEndless);
+    if (mag->reloadStarted()) playEvent("gun.reload", m_sndClick, handPoint(1), 0.5f, 20.0f);
+}
+
 void DestructionDemoModule::updateTools(float dt) {
     updateBreakerBody(dt);
+    updateMags(dt);
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     const bool aiming = held("aim");
     m_aimHold = std::max(0.0f, m_aimHold - dt);

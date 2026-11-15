@@ -137,7 +137,18 @@ The Lua scripts add their own actions:
 | Script | Action | Keyboard | Controller |
 |---|---|---|---|
 | `toys.lua` | Build a crate tower / throw a ball / clear | H / B / N (or hold B) | none: the spawn menu (RB) has towers and balls |
-| `targets.lua` (from `games/first_lua_game`) | Start break-the-targets | T | D-pad right |
+| `targets.lua` (from `games/first_lua_game`) | Start or stop break-the-targets: walk up to the green stand at the firing range (behind the bench's south end) | E at the stand | Y at the stand |
+| `range_breakables.lua` | Put the range's glass and walls back (builds without FEMFX) | E at the orange post (bench's north end) | Y there |
+
+A button in the world (Lua `button.add`, [SCRIPTING.md](../../docs/SCRIPTING.md))
+shows its prompt low in the middle of the screen while you are next to it;
+interact then presses the button instead of pushing.
+
+Guns: the HUD shows their buttons while one is in your hand: fire (left
+click, RT), aim (right click, LT) and reload (F, X on a controller, when
+nothing to pick up is in reach; it also reloads by itself when empty). The
+magazine is `kke::Magazine` and bullets break the scripts' breakables with
+`kke/BulletDamage.h`, the same as the destruction demo's guns.
 
 ## How it plays
 
@@ -941,6 +952,9 @@ it changes. CMake copies two sets there:
   (`physics.box`), throws a rubber ball (`physics.sphere`) or removes what
   it made. A `Contact` hook counts hits faster than 6 m/s. Save the file
   while the game runs and the old toys are replaced, not duplicated.
+- [scripts/range_breakables.lua](scripts/range_breakables.lua): in builds
+  without FEMFX, the firing range's middle lane (glass, a plank, two stone
+  walls) as Jolt breakables, and a button at the bench that puts them back.
 - `targets.lua` and `targets_hud.rml` from `games/first_lua_game/scripts/`:
   break-the-targets, a whole small game in one Lua file (see that game's
   README).

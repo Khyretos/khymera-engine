@@ -100,7 +100,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell |
 | dungeon_demo | 22 of 40 | 0 | 0 | 18 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
-| first_lua_game (runs inside showcase) | 28 of 40 | 0 | 0 | 12 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
+| first_lua_game (runs inside showcase) | 29 of 40 | 0 | 0 | 11 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
 | flying_demo | 10 of 40 | 0 | 0 | 30 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
@@ -117,7 +117,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | rollback_fight | 7 of 40 | 1 | 0 | 32 | Settings, Input, Models, UI, GameShell, Audio, RollbackFight, Stats |
 | sandbox | 17 of 40 | 0 | 0 | 23 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI |
 | sea_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
-| showcase | 27 of 40 | 0 | 0 | 13 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
+| showcase | 28 of 40 | 0 | 0 | 12 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Voice |
 | synty_demo | 10 of 40 | 0 | 0 | 30 | Models, OrbitCamera, UI, Audio, DebugControl, DemoPanel, GameShell, Input, Physics, PhysicsBridge, RigidBodies, Stats, SyntyScene, DemoControls |
 | template | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
 | tennis | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Tennis, Stats, GameShell, Voice, VoiceHud |
@@ -158,7 +158,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Bounce light (`gi`) | 3 of 37 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
 | Decals and dents (`decals`) | 4 of 37 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 37 | cars with tyres, engines and gears (kke::Vehicle) |
-| Combat (`combat`) | 3 of 37 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
+| Combat (`combat`) | 5 of 37 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
 | Items in hand (`items`) | 13 of 37 | things a character holds or carries (Equipment, Inventory) |
 | Rooms, steps and engines (`acoustics`) | 15 of 37 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
 | Voice chat (`voice`) | 4 of 37 | players talking to each other (the Voice module) |
@@ -403,7 +403,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | duel | yes | no | yes | no |
 | dungeon_demo | no | no | no | yes |
 | farm_demo | yes | no | no | no |
-| first_lua_game | no | no | no | yes |
+| first_lua_game | no | no | yes | yes |
 | flying_demo | no | no | no | no |
 | goblin_horde | yes | no | yes | no |
 | imgui_demo | no | no | no | no |
@@ -420,7 +420,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | rollback_fight | no | no | no | no |
 | sandbox | yes | no | no | yes |
 | sea_demo | no | no | no | no |
-| showcase | no | no | no | yes |
+| showcase | no | no | yes | yes |
 | synty_demo | no | no | no | no |
 | template | no | no | no | yes |
 | tennis | no | no | no | yes |
@@ -526,7 +526,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### first_lua_game
 
-- Missing: Music, Day and night, Cloth, Hair, NPCs and AI, Crowds, People and faces, Terrain, Bounce light, Decals and dents, Combat, Rumble.
+- Missing: Music, Day and night, Cloth, Hair, NPCs and AI, Crowds, People and faces, Terrain, Bounce light, Decals and dents, Rumble.
 
 ### flying_demo
 
@@ -596,7 +596,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### showcase
 
-- Missing: Music, Day and night, Cloth, Hair, NPCs and AI, Crowds, People and faces, Terrain, Bounce light, Decals and dents, Combat, Rumble, Save game.
+- Missing: Music, Day and night, Cloth, Hair, NPCs and AI, Crowds, People and faces, Terrain, Bounce light, Decals and dents, Rumble, Save game.
 
 ### synty_demo
 

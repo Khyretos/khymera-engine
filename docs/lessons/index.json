@@ -4,7 +4,7 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 6
+   "count": 7
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 3
+   "count": 4
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 195,
+ "count": 197,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -465,6 +465,10 @@
   ],
   "165": [
    "world/each-technique-in-its-place"
+  ],
+  "166": [
+   "controls/start-stop-in-the-world",
+   "feel/improve-every-demo"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1864,6 +1868,55 @@
    "words": 28
   },
   {
+   "id": "controls/start-stop-in-the-world",
+   "title": "Mini-games start and stop at a button in the world, never with a hidden key",
+   "area": "controls",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166"
+   ],
+   "tags": [
+    "minigame",
+    "button",
+    "interact",
+    "prompt",
+    "overlay",
+    "quit",
+    "way-out"
+   ],
+   "what": "Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing.",
+   "why": "A key that starts a game from anywhere is hidden and easy to hit by accident, and a screen without a way out traps the player.",
+   "how": "A stand in the world (a post with a green cap) and Lua button.add: next to it the prompt 'E Start target practice' shows; E starts, the cap turns red and E stops. Walking 40 m off ends the round, the results close by themselves after 8 s or with Close.",
+   "purpose": "Every mini-game or activity in a demo or game starts and stops at a button in the world, says what the button does now, and always has a way out on the same button.",
+   "kees": "id like to remove or make it an action in the world where you start and stop it by pressing a button in the game, not triggering it with a keypress because that screen cannot be removed and it does not have a quit or cancel button",
+   "source": "Kees 2026-11-15 02:37",
+   "settings": [
+    {
+     "name": "button.add reach",
+     "does": "m from the player's feet; 2.2 by default"
+    },
+    {
+     "name": "LEAVE_METRES (targets.lua)",
+     "does": "40: walking further off ends the round"
+    },
+    {
+     "name": "RESULTS_SECONDS (targets.lua)",
+     "does": "8: the results close by themselves"
+    }
+   ],
+   "proof": [
+    "tests/test_world_buttons.cpp"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "feel/improve-every-demo"
+   ],
+   "path": "controls/start-stop-in-the-world.md",
+   "words": 54
+  },
+  {
    "id": "controls/touch-buttons-from-prompts",
    "title": "Touch buttons come from the prompts and say what they do",
    "area": "controls",
@@ -3198,6 +3251,57 @@
    ],
    "path": "feel/game-vision.md",
    "words": 87
+  },
+  {
+   "id": "feel/improve-every-demo",
+   "title": "A demo improvement goes into every demo, as shared engine code",
+   "area": "feel",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166"
+   ],
+   "tags": [
+    "demos",
+    "shared",
+    "guns",
+    "reload",
+    "destruction",
+    "buttons",
+    "minigame",
+    "consistency"
+   ],
+   "what": "kke_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature.",
+   "why": "Kees plays the demos as one product: a fix that lives in one demo looks like a missing feature in every other one.",
+   "how": "The destruction demo's bullet wear moved to the engine (kke/BulletDamage.h: bulletIntoBreakable, PieceWear, pieceToughness), magazines became kke::Magazine (both demos' guns use it, reload on the second action F / X), and starting things in the world became Lua button.* (kke/WorldButtons.h) for every game with scripts.",
+   "purpose": "Before adding a feature to one demo, look for the same feature in another demo and lift it into engine/ or a shared module first; then every demo calls it.",
+   "kees": "general improvements to demos should go into other demos as well. these are improvements for all not just 1 demo",
+   "source": "Kees 2026-11-15 02:37",
+   "settings": [
+    {
+     "name": "kke::BulletDamage",
+     "does": "jointShare 0.35 (x momentum on the joints), strikeRadius 0.2 m, damage 1"
+    },
+    {
+     "name": "kke::pieceToughness",
+     "does": "J per m^3 before a piece crumbles: stone 9e5, concrete 8e5, brick 5.5e5, wood 3e5, glass 1.5e5, ice 1.2e5, iron/steel never"
+    },
+    {
+     "name": "kke::Magazine",
+     "does": "capacity, reloadSeconds, autoReload (empty with rounds to spare reloads by itself); kEndless reserve for demos"
+    }
+   ],
+   "proof": [
+    "tests/test_bullet_damage.cpp",
+    "tests/test_world_buttons.cpp"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "controls/start-stop-in-the-world"
+   ],
+   "path": "feel/improve-every-demo.md",
+   "words": 91
   },
   {
    "id": "feel/new-technique-is-a-mode",

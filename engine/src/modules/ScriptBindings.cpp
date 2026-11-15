@@ -2802,6 +2802,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         }
     m_sceneLoads.erase(std::remove_if(m_sceneLoads.begin(), m_sceneLoads.end(), [&](const SceneLoad& l) { return mine(l.source); }), m_sceneLoads.end());
     m_lights.releaseAll(m_app->lighting(), source);
+    for (int ref : m_worldButtons.releaseAll(source)) m_vm->unref(ref);
     {
         auto& placed = m_app->lighting().portals.portals;
         for (const Portal& p : m_portals)
@@ -2860,6 +2861,7 @@ void ScriptModule::releaseAll() {
     if (!m_navSource.empty()) add(m_navSource);
     for (const std::string& s : sources) releaseScript(s);
     m_lights.clear(m_app->lighting());
+    for (int ref : m_worldButtons.clear()) m_vm->unref(ref);
     m_placedLights.clear();
     m_lightCount.clear();
     m_spawnCount.clear();

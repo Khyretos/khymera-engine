@@ -1,13 +1,13 @@
 # Your first game in Lua: break the targets
 
 A complete little game, written only in Lua, that runs inside kke_demo:
-eight breakable targets on iron pedestals, 45 seconds, a score, a HUD and
+eight breakable targets on posts, started and stopped at a stand in the world, 45 seconds, a score, a HUD and
 a results screen with a "Play again" button. No C++ and no rebuild.
 
 It is the starting point for **small arcade games made only of scripts**:
 shooting galleries, time attacks, score chasers, any "start a round, beat
 the clock, see your score" game. It shows the whole loop of a game in one
-148-line file: settings, an action to start, a HUD, spawning, a clock,
+230-line file: settings, a button in the world to start and stop it, a HUD, spawning, a clock,
 scoring from an engine event, a results screen and a saved best score.
 
 ![Break the targets in kke_demo: the HUD at the top, targets on pedestals](screenshot.png)
@@ -20,12 +20,13 @@ into kke_demo's `bin/runtime/scripts/` folder by
 `ENGINE_ENABLE_LUA` is on), and kke_demo's `ScriptModule` runs every
 script there.
 
-The targets are FEMFX breakables and the demo's shot is a FEMFX ball, so
-this game needs the FEMFX build: the `everything` preset
-(`KKE_ENABLE_FEMFX=ON`, see [docs/BUILDING.md](../../docs/BUILDING.md)).
-In the default build kke_demo has no `breakable` table; pressing T then
-says so on the HUD (`start()` checks `if not breakable`) instead of
-starting a round.
+The targets are breakables: FEMFX ones in the FEMFX build, rigid pieces
+on Jolt otherwise (docs/BREAKABLES.md "Without FEMFX"), so it runs in the
+default build too. Bullets from the firing range's guns wear and break the
+Jolt ones the way they break the destruction demo's walls
+(`kke/BulletDamage.h`). A build with neither has no `breakable` table;
+the stand then says so on the HUD (`start()` checks `if not breakable`)
+instead of starting a round.
 
 ```sh
 cmake --workflow --preset everything
@@ -48,17 +49,25 @@ Click the view to take control of the mouse.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
-| Start a round (or start again) | T | d-pad right |
-| Shoot | left mouse button (hold: 4 shots a second) | RT |
-| Play again (results screen) | click the button, or T | d-pad right |
+| Start a round: walk up to the green stand at the firing range | E | Y |
+| Stop the round (the stand is red while it runs) | E at the stand, or walk 40 m away | Y |
+| Shoot | left mouse button (a gun from the bench, or the demo's own shot) | RT |
+| Close the results | they close by themselves after 8 s, or click Close | - |
+| Reload a gun | F (nothing to pick up in reach) | X |
+
+There is no key that starts it from anywhere (Kees 2026-11-15: start and
+stop "by pressing a button in the game, not triggering it with a
+keypress", and always have a way out).
 
 Moving and looking are kke_demo's own controls (WASD and the mouse, or
 the sticks); see [games/showcase/README.md](../showcase/README.md).
 
 ## How it plays
 
-1. Press T. Eight targets appear in an arc in front of where you look,
-   7 to 13 m away, each on an iron pedestal (iron never breaks).
+1. Go to the firing range (the map, M) and walk up to the green stand
+   behind the bench's south end; press E when the prompt shows. Eight
+   targets appear in two rows down the range, 8 to 14 m out, each on a
+   post. The stand turns red: E there stops the round.
 2. Shoot them. Each broken target scores its points plus 5 for every
    whole second left, and adds 2 seconds to the clock.
 3. The round ends when the clock reaches 0 ("Time!") or every target is
@@ -77,7 +86,7 @@ The four kinds repeat in that order across the eight targets.
 ## How it works
 
 Read [scripts/targets.lua](scripts/targets.lua) from top to bottom; it
-is 148 lines. Here is what each part does and which engine table it uses
+is about 230 lines. Here is what each part does and which engine table it uses
 (the full API is in [docs/SCRIPTING.md](../../docs/SCRIPTING.md)).
 
 ### The frame
@@ -92,19 +101,27 @@ decides what those hooks do.
 ### Settings first
 
 `ROUND_SECONDS`, `TARGETS`, `BONUS_SECONDS` and the `KINDS` table
-(material, sound, size, points) are at the top. Change a number, save,
-press T again.
+(material, sound, size, points) are at the top, then where the stand is
+(`STAND`) and which way the targets go from it (`AHEAD`). Change a number,
+save, press E at the stand again.
 
-### A key
+### A button in the world
 
 ```lua
-input.define("targets.start", "Start break-the-targets", "T", "dpad_right")
+standButton = button.add { pos = STAND, reach = 2.2, label = "Start target practice", press = pressStand }
 ```
 
-This makes an action with a keyboard key and a controller button. It
-shows up in the rebinding screen like any other action. The `Think` hook
-reads it with `input.pressed("targets.start")`, and counts a shot on
-every press of kke_demo's own `fire` action.
+`button.add` puts a button at a spot in the world (`kke/WorldButtons.h`):
+within 2.2 m of it the engine shows "E Start target practice" low in the
+middle of the screen, and a press of interact (E, Y on a controller) runs
+`pressStand`. That starts a round, or stops the one running:
+`button.label` changes the words to "Stop target practice" and
+`buildStand()` turns the cap red. What the stand looks like is two
+`physics.box` boxes (`static = true`): the engine only does the "in reach,
+show the prompt, run it" part. The `Think` hook ends a round when you walk
+more than 40 m off, closes the results after 8 s, shows the board only
+near the stand, and counts a shot on every press of kke_demo's own `fire`
+action.
 
 ### The HUD
 
@@ -125,21 +142,20 @@ runs, without a HUD, in a build with no UI.
 
 ### Targets
 
-`start()` places them in an arc: it takes `camera.forward()` flattened
-onto the ground, a side vector at right angles to it, and
-`camera.target()` as the origin, then puts target `i` at
-`(i - 4.5) * 1.6` m to the side and `7 + ((i * 7) % 5) * 1.5` m out. Each
-is two FEMFX breakables:
+`start()` places them from the stand: `AHEAD` (down the range), a side
+vector at right angles to it, then target `i` at `(i - 4.5) * 1.15` m to
+the side and `8 + ((i * 7) % 5) * 1.5` m out. Each is a post and a
+breakable:
 
 ```lua
-local pedestal = breakable.box { pos = at + Vec(0, 0.45, 0), size = Vec(0.3, 0.9, 0.3), material = "iron", cells = Vec(1, 3, 1) }
+local post = physics.box { pos = at + Vec(0, 0.45, 0), size = Vec(0.2, 0.9, 0.2), static = true, color = Vec(0.32, 0.33, 0.36) }
 local id, why = breakable.box { pos = top, size = kind.size, material = kind.material }
 ```
 
 `breakable.box` returns an id, or nil and a reason (the script prints it
 and carries on). The ids go in the `targets` table (id to kind and
-position) and the `pedestals` list, so `clear()` can remove everything
-the last round made with `breakable.remove`.
+position) and the posts in `posts`, so `clear()` can remove everything
+the last round made with `breakable.remove` and `physics.remove`.
 
 ### Scoring
 
@@ -171,8 +187,10 @@ SQLite file, [docs/STORAGE.md](../../docs/STORAGE.md)).
 
 Each script's globals are private. The best score and the target
 positions go into `shared`, the one table every script can read.
-`hook.Add("TargetsStart", ...)` lets another script (or the console)
-start a round with `hook.Run("TargetsStart")`.
+`hook.Add("TargetsStart", ...)` and `"TargetsStop"` let another script
+(or the console) start or stop a round with `hook.Run("TargetsStart")`.
+`shared.targetsStand` and `shared.targetsAhead`, set by a script that
+loads first, move the stand.
 
 ## Design decisions
 
@@ -201,26 +219,29 @@ start a round with `hook.Run("TargetsStart")`.
 | `BONUS_SECONDS` (2) | targets.lua | time added per target |
 | `KINDS` | targets.lua | material, sound, size and points of each kind |
 | `math.floor(timeLeft) * 5` | `Break` hook | the speed bonus per target |
-| `7 + ((i * 7) % 5) * 1.5`, `1.6` | `start()` | how far out and how far apart targets stand |
+| `8 + ((i * 7) % 5) * 1.5`, `1.15` | `start()` | how far out and how far apart targets stand |
+| `STAND`, `AHEAD` | targets.lua | where the stand is, which way the targets go |
+| `LEAVE_METRES` (40), `RESULTS_SECONDS` (8), `SHOW_HUD_METRES` (12) | targets.lua | walking off ends a round; the results close; the board shows near the stand |
 | `timeLeft < 10` | `refresh()` | when the clock turns red |
 
 ## Engine features it uses
 
 | Feature | Lua table | Doc |
 |---|---|---|
-| Actions with keys and pad buttons | `input.define`, `input.pressed` | [SCRIPTING.md](../../docs/SCRIPTING.md), [INPUT.md](../../docs/INPUT.md) |
+| Buttons in the world | `button.add`, `button.label` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| The demo's actions | `input.pressed`, `input.held` | [SCRIPTING.md](../../docs/SCRIPTING.md), [INPUT.md](../../docs/INPUT.md) |
 | RmlUi documents and button prompts | `ui.load`, `ui.text`, `ui.class`, `ui.rml`, `ui.onClick` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
-| FEMFX breakables and the `Break` hook | `breakable.box`, `breakable.remove` | [SCRIPTING.md](../../docs/SCRIPTING.md), [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| Breakables (FEMFX or Jolt) and the `Break` hook | `breakable.box`, `breakable.remove` | [SCRIPTING.md](../../docs/SCRIPTING.md), [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
 | Timers and hooks | `timer.Create`, `timer.Remove`, `hook.Add`, `hook.Run` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Impact sounds | `audio.impact` | [AUDIO.md](../../docs/AUDIO.md) |
-| The camera | `camera.forward`, `camera.target` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
+| Where the player is | `player.position` (kke_demo), else `camera.target` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Saving | `store.load`, `store.save` | [SCRIPTING.md](../../docs/SCRIPTING.md) "Saving", [STORAGE.md](../../docs/STORAGE.md) |
 | Sharing between scripts | `shared` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 
 ## Assets
 
-None of its own: the targets and pedestals are FEMFX boxes made from
-material presets, the sounds are synthesised impacts, and the HUD uses
+None of its own: the targets are breakable boxes made from material
+presets, the stand and posts plain boxes, the sounds are synthesised impacts, and the HUD uses
 kke_demo's fonts. No Synty packs.
 
 ## Make a game like this
@@ -233,9 +254,9 @@ kke_demo's fonts. No Synty packs.
    nothing shoots when you press it: add a shot from a recipe in
    [docs/cookbook/recipes](../../docs/cookbook/recipes/) such as
    `shooter.lua` (which uses `fire`) or `throw.lua`.
-3. Without the FEMFX build, swap `breakable.box` for `physics.box`
-   bodies and score from your own rule (a body knocked off its pedestal,
-   a zone entered).
+3. Move the stand: set `STAND` and `AHEAD` (or `shared.targetsStand`)
+   to a clear spot in your level. Without `player.position` in your game,
+   the button measures from the camera's target.
 4. Keep the shape: settings at the top, `start()`, `finish()`, a
    `refresh()` that writes the HUD, a state variable, and hooks that only
    act in the right state.
