@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 13
+   "count": 16
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 174,
+ "count": 177,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -207,7 +207,10 @@
    "feel/no-clipping"
   ],
   "122c": [
+   "animation/carried-things-stay-out-of-the-body",
    "animation/feet-touch-the-ground",
+   "animation/hang-rest-pose-stays-out-of-the-wall",
+   "animation/run-stride-matches-the-ground",
    "animation/stairs-one-foot-over-the-other",
    "animation/walk-tall-with-a-straight-stance-knee"
   ],
@@ -556,12 +559,54 @@
  },
  "lessons": [
   {
+   "id": "animation/carried-things-stay-out-of-the-body",
+   "title": "A carried thing never passes through the body that carries it",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122c"
+   ],
+   "tags": [
+    "carry",
+    "held item",
+    "lantern",
+    "clipping",
+    "hand ik"
+   ],
+   "what": "Lifting the lantern, it passed through the character's own chest.",
+   "why": "Bodies and objects cannot pass through each other (Kees's body-limits rule); the hand-avoid shapes kept the hand out of the body but not the thing in it.",
+   "how": "When something is held, build a capsule for it in the hand's space from the model's bounds (radius times 0.9) and hand it to the body avoidance as the held shape, on the holding side only; the hand IK then keeps the whole capsule outside the trunk capsules, not just the hand. Nothing held: no held shape.",
+   "purpose": "Every held prop: tools, weapons, lanterns, crates.",
+   "kees": "bodies cannot pass through objects ... the hand inside the lantern.",
+   "source": "Kees 2026-11-14 17:31 UTC (body limits rule); PC run of 122b (lantern through the chest during the lift)",
+   "settings": [
+    {
+     "name": "KKE_CARRY_CLEAR",
+     "default": "KKE_ANIM_WEIGHT (1)",
+     "range": "0 or 1",
+     "does": "keeps the held thing's capsule out of the body"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122c/"
+   ],
+   "related": [
+    "animation/hands-stop-at-surfaces",
+    "animation/hold-a-tool-by-its-grips",
+    "feel/no-clipping"
+   ],
+   "path": "animation/carried-things-stay-out-of-the-body.md",
+   "words": 36
+  },
+  {
    "id": "animation/feet-touch-the-ground",
    "title": "Feet touch the ground, never float above it",
    "area": "animation",
-   "kind": "direction",
-   "status": "open",
-   "date": "2026-11-14",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
    "tasks": [
     "122c",
     "133h"
@@ -575,7 +620,7 @@
    ],
    "what": "The walking character looked like it floated above the surface instead of standing on it.",
    "why": "A character that hovers has no weight; Kees has raised floating feet before.",
-   "how": "Plant the soles on the ground surface, flush or a hair into it, never above; check what is drawn (the sole mesh), not only the foot bone.",
+   "how": "Four causes, four fixes: (1) the foot lock held the ball at heel-strike height for the whole stance: the lock now follows the clip foot down (followDown); (2) on slopes the foot stood on the ground under its toe: the floor is the plane under the ball, the heel or toe only count as a step (slopePlane); (3) a look-ahead step kept for the whole swing landed the foot on air: it only counts while the foot still rises (lookAheadUntilDown); (4) the sole snaps the last 3 cm down onto the ground (soleSnap). Measure the drawn sole, not the ankle bone.",
    "purpose": "Before showing any character on the ground, check the gap between the drawn sole and the surface close up.",
    "kees": "it feels like the character is floating. He is not flat on the surface ... instead of actually touching the ground, or a little bit inside of it to make it seem like they're actually on the ground.",
    "source": "Kees 2026-11-14 21:50 UTC; earlier the dungeon floor (133h)",
@@ -584,7 +629,7 @@
     "world/place-by-the-part-that-matters"
    ],
    "path": "animation/feet-touch-the-ground.md",
-   "words": 28
+   "words": 93
   },
   {
    "id": "animation/fingers-on-the-ledge-lip",
@@ -731,6 +776,50 @@
    ],
    "path": "animation/hands-stop-at-surfaces.md",
    "words": 183
+  },
+  {
+   "id": "animation/hang-rest-pose-stays-out-of-the-wall",
+   "title": "Hanging: the body stays out of the wall and the arms within reach",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122c"
+   ],
+   "tags": [
+    "hang",
+    "ledge",
+    "wall",
+    "clipping",
+    "shoulders",
+    "reach",
+    "mixamo"
+   ],
+   "what": "In the hanging rest pose the body went through the wall and the shoulders looked dislocated: the hands were on the edge, but the arms were stretched past their length to reach it.",
+   "why": "Kees hates clipping, and a stretched arm reads as a broken shoulder at once. The hang clip was made for another wall and another grip height, so it never fits the edge as it is.",
+   "how": "Each hanging frame, fit the whole body before the IK: (1) push it out along the wall's normal until the trunk, thigh and knee capsules are in front of the wall face under the edge (5 mm squeeze allowed; the feet stay on the face); (2) move it toward the grip until each shoulder is within 97 % of its arm's length of where the hand holds (the edge, 3.5 cm up, 2 cm out), twice so the second pass sees the first, never back into the wall. Ease the shift in at 14/s and out at 8/s so hanging starts and ends without a pop. Then the hand IK only bends the arm, it never has to stretch it.",
+   "purpose": "Any pose that holds on to something (hanging, climbing, pulling): fit the body to the holds and the wall first, then let the IK bend the limbs.",
+   "kees": "the rested position of when the player is hanging is completely clipping through the wall and the shoulders are dislocated.",
+   "source": "Kees 2026-11-15 00:26 UTC, on the starter game's ledge after 121c",
+   "settings": [
+    {
+     "name": "KKE_HANG_FIT",
+     "default": "KKE_ANIM_WEIGHT (1)",
+     "range": "0 or 1",
+     "does": "fits the hanging body out of the wall and the shoulders within the arms' reach"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122c/"
+   ],
+   "related": [
+    "animation/ledge-hang-hands-on-the-edge",
+    "animation/fingers-on-the-ledge-lip",
+    "feel/no-clipping"
+   ],
+   "path": "animation/hang-rest-pose-stays-out-of-the-wall.md",
+   "words": 90
   },
   {
    "id": "animation/hold-a-tool-by-its-grips",
@@ -995,12 +1084,52 @@
    "words": 128
   },
   {
+   "id": "animation/run-stride-matches-the-ground",
+   "title": "The run's stride matches the ground: slow the clip a little, shorten the steps",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122c"
+   ],
+   "tags": [
+    "run",
+    "jog",
+    "stride",
+    "playback rate",
+    "stride warping",
+    "foot slide"
+   ],
+   "what": "The UAL jog covers 5.9 m/s of ground but the player runs at 3.6 m/s, so the feet slid forward on every run step.",
+   "why": "Playing the jog at 61 % speed would fix the slide but makes the run look like slow motion; leaving it at full speed makes the feet skate.",
+   "how": "Split the difference: play the clip no slower than 80 % (rate = max(0.8, ground / stride)) and shorten each step for the rest (stride warp = ground / (stride x rate), clamped to 0.6..1): scale each foot's offset along the direction of travel about the pelvis, before the foot IK. 3.6 / 5.9 = 0.61 gives rate 0.8 and steps 76 % as long. (The stride warping idea from Epic's Paragon locomotion talks, GDC 2016; reimplemented, no code copied.)",
+   "purpose": "Any locomotion clip whose stride doesn't match the speed the controller moves at.",
+   "source": "PC run of 122b (run stride does not match)",
+   "settings": [
+    {
+     "name": "KKE_STRIDE_WARP",
+     "default": "KKE_ANIM_WEIGHT (1)",
+     "range": "0 or 1",
+     "does": "shortens the run's steps instead of slowing the clip below 80 %"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122c/"
+   ],
+   "related": [
+    "animation/stance-leg-carries-the-weight"
+   ],
+   "path": "animation/run-stride-matches-the-ground.md",
+   "words": 149
+  },
+  {
    "id": "animation/stairs-one-foot-over-the-other",
    "title": "Stairs: one foot over the other, the trailing leg lifts to clear the step",
    "area": "animation",
-   "kind": "direction",
-   "status": "open",
-   "date": "2026-11-14",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
    "tasks": [
     "122c"
    ],
@@ -1013,7 +1142,7 @@
    ],
    "what": "On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step.",
    "why": "Adults climb stairs alternating feet, one step per stride, lifting each foot just high enough to clear the next step; anything else looks wrong at once.",
-   "how": "Plan footholds one step apart, alternating feet; lift the swing foot by the step height plus a small clearance; the knee bends only as much as needed (not over-flexible); arms help only for very high steps (about waist height).",
+   "how": "Most of the child-like look came from the foot landing on air and the body sinking: the look-ahead step is only kept while the foot rises, and when only the toe tip would rest on the next riser the foot backs off from that edge (bisect between ball and toe, toeBackOff 0.12 m) instead of rising onto it. With stand tall on, the stance knee stays straight. A per-tread foothold fit was tried and removed: it made the gaps worse (198 mm p95) and saw slopes as edges.",
    "purpose": "Any stairs, kerbs or ledges a character walks up or down.",
    "kees": "They put one step forward and then a step forward with their main leg and then a little step forward with the other leg ... it does not try to go over the stairs with the hind leg ... these knees are too flexible.",
    "source": "Kees 2026-11-14 21:50 UTC, on walk_demo after 122b",
@@ -1022,7 +1151,7 @@
     "animation/human-joint-limits"
    ],
    "path": "animation/stairs-one-foot-over-the-other.md",
-   "words": 21
+   "words": 74
   },
   {
    "id": "animation/stance-leg-carries-the-weight",
@@ -1099,9 +1228,9 @@
    "id": "animation/walk-tall-with-a-straight-stance-knee",
    "title": "Walk tall: the stance knee is almost straight and the hips lead",
    "area": "animation",
-   "kind": "direction",
-   "status": "open",
-   "date": "2026-11-14",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
    "tasks": [
     "122c"
    ],
@@ -1115,7 +1244,7 @@
    ],
    "what": "The procedural walk bent the knees and lowered the body compared with the idle pose.",
    "why": "People push themselves forward on an almost straight leg; a bent-knee walk looks like a crouch and breaks the feeling of weight.",
-   "how": "Keep the pelvis at idle height while walking (only a small bob); the stance knee stays near full extension, the swing starts at the hip (thigh first, then the lower leg), and the knee works as the spring. Stand tall on any surface unless the space is low (a cave or a crawl).",
+   "how": "A stand-tall pass after the foot IK raises the pelvis toward its rest height until either leg would pass 97 % of its length (an inverted pendulum: the cap per foot is ankle height + sqrt(R^2 - h^2)), with a soft minimum between the wanted height and both caps so it never snaps; then both legs are solved again to the same feet. It eases up fast (0.05 s half-life) and down faster (0.03 s), and it is turned down by crouch and under a low ceiling.",
    "purpose": "Any walking character: compare pelvis height and stance-knee angle with the idle pose before showing a walk.",
    "kees": "One does not walk with bent knees ... the movement comes from the hips first ... when they start walking they kind of lower themselves, which is obviously not the idea.",
    "source": "Kees 2026-11-14 21:50 UTC, on walk_demo after 122b",
@@ -1124,7 +1253,7 @@
     "animation/human-joint-limits"
    ],
    "path": "animation/walk-tall-with-a-straight-stance-knee.md",
-   "words": 79
+   "words": 272
   },
   {
    "id": "assets/follow-the-source-engines-rules",

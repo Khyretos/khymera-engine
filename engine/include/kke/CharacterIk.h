@@ -53,6 +53,7 @@ public:
         float leanSmoothing = 7.0f;  // 1/s
         float footContactTilt = 70.0f; // degrees a planted foot may turn to lie on what it stands on (a wall: the ball of the foot on it)
         BodyAvoid avoid;             // arms (and what the hands hold) out of the body
+        int avoidHeldSide = -1;      // the hand holding avoid.held (Left, Right); -1 = both (task 122c: the other hand holds nothing)
         ArmLimits arm;
         FootPlacer::Settings feet;
         // Planted feet stay where they landed (on the ground only).
@@ -94,6 +95,10 @@ public:
             // Faster than this (m/s) the gait runs: both feet leave the
             // ground between steps, so a foot lets go when the clip lifts it.
             float transferMaxSpeed = 2.4f;
+            // Task 122c: a held foot goes down with the clip as well as up
+            // (the toes coming down after a heel strike). Off: only up, the
+            // look before (the standing sole floated by the toes' height).
+            bool followDown = true;
         } footLock;
         // Head first, hips last (turnTo).
         struct TurnOrder {
@@ -112,6 +117,44 @@ public:
             float frequency = 2.6f;         // Hz the pelvis springs back at
             float damping = 0.6f;           // 1 = no bounce, lower = a little give
         } settle;
+        // Stand tall (task 122c, Kees: "One does not walk with bent knees
+        // ... when they start walking they kind of lower themselves"): after
+        // the feet are placed and locked, the pelvis goes as high as the
+        // standing legs allow, up to `height` (standing on straight legs),
+        // never lower than the clip has it. A standing leg straightens to
+        // `reach` of its length (0.98: the knee at about 160 degrees; 0.99
+        // straightens it 3 degrees more on slopes but the near-straight
+        // knee then turns fast for a small change of the hip's height,
+        // which the twitch meter counts)
+        // and no further, so the pelvis rides on the stance leg like an
+        // inverted pendulum: highest over the standing foot, lowest when both
+        // feet are down (the bob comes from the legs, not from the clip).
+        // A foot the lock holds too far for its leg pulls the pelvis down
+        // instead of lifting off the ground (at most `maxDrop`). The swing
+        // leg is solved to where it was: it only bends less or more.
+        struct StandTall {
+            bool on = false;
+            float height = 0.0f;    // model-space pelvis height at most (the rest pose's, straight legs; 0 = the clip's own)
+            float weight = 1.0f;    // 0..1: how much (a crouch to pick something up sets 0)
+            float reach = 0.97f;    // share of the leg's length a standing leg may stretch to (the knee at about 155 degrees; 0.98+ adds twitches)
+            float maxRaise = 0.12f; // m above the clip's pelvis at most
+            float maxDrop = 0.08f;  // m below where the other layers put it at most
+            float riseHalfLife = 0.05f; // s: going up eases
+            float dropHalfLife = 0.03f; // s: going down eases far less (the standing leg may stretch a few mm meanwhile)
+            float soften = 0.02f;       // m: the legs' limits blend over this (a soft minimum), so the pelvis has no kinks
+            float standIn = 10.0f;  // 1/s: a foot counting as standing fades in and out this fast
+            float slack = 0.05f;    // m: a foot in the air leaves the pelvis this free
+        } tall;
+        // Stride warping (task 122c; the idea of Unreal's "stride warping",
+        // Paragon's GDC 2016 talk by Laurent Delayen): each foot's place
+        // along the way the body goes is scaled about the pelvis by this
+        // before anything else, the clip's timing kept. Below 1 the steps
+        // are shorter: a jog whose own stride covers 5.9 m/s, played at
+        // 3.6, keeps its cadence nearly and takes shorter steps instead of
+        // sliding its feet or slowing to a float. 1 = off. `strideAxis`: the
+        // model-space way the body walks (unit, flat; zero = the model's forward).
+        float strideScale = 1.0f;
+        glm::vec3 strideAxis{0.0f};
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
     };
@@ -200,6 +243,7 @@ public:
     float footLockWeight(Side side) const { return m_lock[side].weight; }
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
+    float tallRaise() const { return m_tall; }       // m the pelvis was raised (+) or lowered (-) by StandTall this frame
     const SlideStats& footSlide() const { return m_slide; }
     void clearFootSlide() { m_slide = SlideStats{}; }
 
@@ -217,6 +261,8 @@ private:
     void placeHands(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
     void twistUp(const ModelData& rig, Pose& pose);
     void settleDown(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
+    void standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt);
+    void warpStride(const ModelData& rig, Pose& pose);
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
                   const glm::vec3& velocity, float dt);
     void measureSlide(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2]);
@@ -282,6 +328,11 @@ private:
     float m_hipsYaw = 0.0f, m_hipsYawVel = 0.0f, m_twist = 0.0f;
     // Settle: the pelvis dip on a spring.
     float m_dip = 0.0f, m_dipVel = 0.0f;
+    // Stand tall: the raise drawn last frame, how much each foot stands, the legs' lengths.
+    float m_tall = 0.0f;
+    bool m_haveTall = false;
+    float m_tallDown[2] = { 1.0f, 1.0f };
+    float m_legLength[2] = { 0.0f, 0.0f };
     // Foot slide measuring.
     SlideStats m_slide;
     glm::vec3 m_slideFrom[2]{}, m_slideLast[2]{};
