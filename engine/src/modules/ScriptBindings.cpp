@@ -2883,7 +2883,7 @@ std::string ScriptModule::assetOf(ModelModule::InstanceId instance) {
     for (const std::string& root : { gameFolder(), baseDir() }) {
         if (root.empty()) continue;
         const std::filesystem::path rel = std::filesystem::relative(file, std::filesystem::weakly_canonical(root, ec), ec);
-        if (!ec && !rel.empty() && rel.native().rfind("..", 0) != 0) return rel.generic_string();
+        if (!ec && !rel.empty() && rel.generic_string().rfind("..", 0) != 0) return rel.generic_string(); // generic_string: native() is a wstring on Windows
     }
     return {};
 }

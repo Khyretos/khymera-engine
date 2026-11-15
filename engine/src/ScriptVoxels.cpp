@@ -525,7 +525,7 @@ void ScriptVoxels::readRecipe(lua_State* L, int t, World& w) {
     }
     const glm::dvec3 pts = glm::dvec3(r.size) / double(r.cell) + 1.0;
     if (pts.x * pts.y * pts.z > double(settings.maxPoints))
-        luaError(L, "voxel.create: %.0f x %.0f x %.0f points is more than %zu: a bigger cell or a smaller world", pts.x, pts.y, pts.z, settings.maxPoints);
+        luaError(L, "voxel.create: %.0f x %.0f x %.0f points is more than %llu: a bigger cell or a smaller world", pts.x, pts.y, pts.z, static_cast<unsigned long long>(settings.maxPoints));
 }
 
 std::string ScriptVoxels::toLua(const World& w) {
