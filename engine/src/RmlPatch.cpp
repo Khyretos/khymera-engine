@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <vector>
+#include <utility>
 
 namespace kke::rmlpatch {
 namespace {

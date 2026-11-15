@@ -43,6 +43,7 @@
 #include <string>
 #include <system_error>
 #include <vector>
+#include <cctype>
 
 namespace kke {
 
