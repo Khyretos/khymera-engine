@@ -56,6 +56,7 @@ void SettingsModule::apply() {
     }
     m_app->weatherQuality() = WeatherQuality{ g.weatherParticles, g.weatherSurfaces, g.weatherClouds };
     m_app->setGroundMistAmount(g.groundMist);
+    m_app->setHeatHaze(g.heatHaze); // task 203: the shimmer over flames
     m_app->lighting().water = { g.waterFoam, g.waterShore, g.waterFlow, g.waterSpray }; // ENG-F87: the water's edge, how fast rivers run; task 140: spray
     m_app->setGlowLight(m_app->glowLightGame(), g.glowLight);   // glowing materials lighting the probes
     m_app->setInstantBounce(g.instantBounce);                   // ENG-F01: live probes relit in full every frame

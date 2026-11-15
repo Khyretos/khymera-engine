@@ -147,6 +147,9 @@ public:
         float trail = 0.0f;
         float trailWidth = 1.0f;
         bool ribbon = false;
+        // Task 203: glow layers drawn as tongues of flame this many times as tall as wide (1..8; 0: round
+        // glows). The look (core, edges, noise, haze) is kke::ParticleEffects::FlameLook. CPU layers only.
+        float flame = 0.0f;
         uint16_t curve = 0; // set by add(): the sim's OverLife for the curves above
         uint16_t death = 0; // set by add(): onDeath's index in m_deathNames + 1
     };

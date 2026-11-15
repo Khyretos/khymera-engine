@@ -57,6 +57,19 @@ void ParticlesDemoModule::init(kke::Application& app) {
             else kke::log::get(name())->warn("{}", error);
         }
     m_names = m_library->names();
+    // Task 203: what each effect's layers' flame is, to put back after drawing them round.
+    for (const std::string& n : m_names)
+        if (const kke::ParticleLibrary::Effect* e = m_library->effect(n)) {
+            std::vector<float> flames;
+            for (const kke::ParticleLibrary::Layer& l : e->layers) flames.push_back(l.flame);
+            m_flameOf.emplace_back(n, std::move(flames));
+        }
+    m_flameLook = m_fx->flameLook();
+    // KKE_PARTICLES_HAZE=0..1: the heat haze's strength at start (the Flames panel's slider).
+    if (const char* h = std::getenv("KKE_PARTICLES_HAZE")) m_flameLook.haze = std::clamp(std::strtof(h, nullptr), 0.0f, 1.0f);
+    // KKE_PARTICLES_FLAMES=round: the same flame layers drawn as round glows, to compare the shape (not the
+    // old look: its colours were brighter; the real before is a build from before task 203).
+    if (const char* f = std::getenv("KKE_PARTICLES_FLAMES")) m_roundFlames = std::string(f) == "round";
     if (const char* pick = std::getenv("KKE_PARTICLES_EFFECT")) {
         auto it = std::find(m_names.begin(), m_names.end(), pick);
         if (it != m_names.end()) m_current = static_cast<int>(it - m_names.begin());
@@ -79,7 +92,21 @@ void ParticlesDemoModule::init(kke::Application& app) {
     m_ground->upload(v, idx);
     defineInput();
     buildPanel();
+    setRoundFlames(m_roundFlames);
     restart();
+}
+
+void ParticlesDemoModule::setRoundFlames(bool round) {
+    m_roundFlames = round;
+    for (const auto& [effectName, flames] : m_flameOf) {
+        kke::ParticleLibrary::Effect* e = m_library->editEffect(effectName);
+        if (!e) continue;
+        for (size_t i = 0; i < e->layers.size() && i < flames.size(); ++i) e->layers[i].flame = round ? 0.0f : flames[i];
+    }
+    // The old look had no haze either.
+    kke::ParticleEffects::FlameLook look = m_flameLook;
+    if (round) look.haze = 0.0f;
+    m_fx->setFlameLook(look);
 }
 
 void ParticlesDemoModule::shutdown() {
@@ -190,6 +217,24 @@ void ParticlesDemoModule::buildPanel() {
     s.text([this] { return "Your own effects from assets/effects: " + m_loaded; }).showIf([this] { return !m_loaded.empty(); });
     s.note("Every effect is a few lines of YAML (docs/PARTICLE_EFFECTS.md): copy one into assets/effects/my_effects.yaml beside the "
            "game, change it, and restart to see it here.");
+    // Task 203: every part of the flames' look (kke::ParticleEffects::FlameLook; Lua fx.flames{...}).
+    auto& f = panel->section("Flames");
+    auto apply = [this] { setRoundFlames(m_roundFlames); };
+    f.toggle("Round glows instead (shape only)", &m_roundFlames, [this] {
+        setRoundFlames(m_roundFlames);
+        restart();
+    });
+    f.slider("Torn outline", &m_flameLook.noise, 0.0f, 1.0f, "%.2f", apply, 0.05f);
+    f.slider("White-hot core", &m_flameLook.core, 0.0f, 1.0f, "%.2f", apply, 0.05f);
+    f.slider("Red edges", &m_flameLook.edge, 0.0f, 1.0f, "%.2f", apply, 0.05f);
+    f.slider("Flicker speed", &m_flameLook.flicker, 0.0f, 3.0f, "x%.2f", apply, 0.1f);
+    f.slider("Heat haze", &m_flameLook.haze, 0.0f, 1.0f, "%.2f", apply, 0.05f);
+    f.slider("Haze size", &m_flameLook.hazeSize, 1.0f, 3.0f, "x%.2f", apply, 0.1f);
+    f.text([this] {
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), "%zu flames on screen", m_fx->flamesDrawn());
+        return std::string(buf);
+    });
 }
 
 } // namespace kke_particles

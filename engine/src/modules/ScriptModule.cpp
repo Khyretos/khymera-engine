@@ -54,6 +54,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <utility>
 #include <cctype>
 #include <cstdlib>
 #include <regex>
@@ -739,6 +740,30 @@ void ScriptModule::bindAll() {
     vm.registerFunction("fx", "wind", [this](lua_State* L) {
         m_fxWind = ScriptVM::toVec3(L, 1);
         return 0;
+    });
+    // fx.flames{ noise, core, edge, flicker, haze, hazeSize } -> the look now (task 203,
+    // kke::ParticleEffects::FlameLook): every flame's look; fields left out keep their value.
+    vm.registerFunction("fx", "flames", [this](lua_State* L) {
+        fxLibrary();
+        ParticleEffects::FlameLook look = m_fxEffects->flameLook();
+        if (lua_istable(L, 1)) {
+            look.noise = ScriptVM::fieldNumber(L, 1, "noise", look.noise);
+            look.core = ScriptVM::fieldNumber(L, 1, "core", look.core);
+            look.edge = ScriptVM::fieldNumber(L, 1, "edge", look.edge);
+            look.flicker = ScriptVM::fieldNumber(L, 1, "flicker", look.flicker);
+            look.haze = ScriptVM::fieldNumber(L, 1, "haze", look.haze);
+            look.hazeSize = ScriptVM::fieldNumber(L, 1, "hazeSize", look.hazeSize);
+            m_fxEffects->setFlameLook(look);
+        }
+        const ParticleEffects::FlameLook& now = m_fxEffects->flameLook();
+        lua_createtable(L, 0, 6);
+        const std::pair<const char*, float> fields[] = { { "noise", now.noise }, { "core", now.core }, { "edge", now.edge },
+                                                         { "flicker", now.flicker }, { "haze", now.haze }, { "hazeSize", now.hazeSize } };
+        for (const auto& [key, value] : fields) {
+            lua_pushnumber(L, static_cast<lua_Number>(value));
+            lua_setfield(L, -2, key);
+        }
+        return 1;
     });
 
     // input.*

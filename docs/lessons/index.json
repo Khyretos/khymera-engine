@@ -28,7 +28,7 @@
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 13
+   "count": 14
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 239,
+ "count": 240,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -614,6 +614,9 @@
   ],
   "202": [
    "assets/find-pack-models-by-name-with-their-variant-letters"
+  ],
+  "203": [
+   "effects/fire-is-tongues-not-dots"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -3968,6 +3971,106 @@
    ],
    "path": "effects/carried-flames-follow-their-torch.md",
    "words": 340
+  },
+  {
+   "id": "effects/fire-is-tongues-not-dots",
+   "title": "Fire is a few soft tongues with a hot core, not many dots",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "203"
+   ],
+   "tags": [
+    "fire",
+    "flame",
+    "torch",
+    "campfire",
+    "particles",
+    "glow",
+    "noise",
+    "heat haze",
+    "refraction",
+    "additive",
+    "look"
+   ],
+   "what": "Kees: the fire looks like dots. The built-in fire, campfire and torch were 30 to 40 small round glows a second, each fading yellow to red on its own, so up close every one read as a separate dot.",
+   "why": "Fire is in every torch, brazier, campfire and burning wreck; if it reads as dots the whole scene reads as a placeholder.",
+   "how": "Glow layers got flame (1 to 8: height / width). Such a glow is drawn as a tongue: a card standing up toward the camera, its base under the particle, shaded by effect_flame.glsl: two octaves of value noise rising through it tear the outline more toward the tip; what is left is a temperature, white-yellow at the core, orange to deep red at the rim, soft to nothing at the edge, added as light. Fires are now 16 to 22 large tongues a second plus 10 short round ones at the base (the steady body). Over each tongue a heat-haze card (effect_haze.frag) shows the scene behind a few pixels off along the same noise; the scene copy is kke::BehindPass, which Application now makes for the haze alone (wantSceneBehind) without turning refraction on.",
+   "purpose": "Any fire, torch, candle, burner or magic flame: a few large soft additive shapes with a hot core and cooler edges, moving inside themselves, read as fire; many small uniform sprites read as dots, however many there are.",
+   "source": "Kees in the project chat, 2026-11-15 (task 203)",
+   "settings": [
+    {
+     "name": "flame (particle layer)",
+     "default": "0",
+     "range": "0, or 1 to 8",
+     "does": "glows only; above 0 each is a tongue of flame that many times as tall as wide (CPU layers only)"
+    },
+    {
+     "name": "FlameLook noise (fx.flames)",
+     "default": "0.65",
+     "range": "0 to 1",
+     "does": "how torn and flickery the outline is (0 smooth teardrops)"
+    },
+    {
+     "name": "FlameLook core",
+     "default": "0.75",
+     "range": "0 to 1",
+     "does": "how white-hot the core is"
+    },
+    {
+     "name": "FlameLook edge",
+     "default": "0.7",
+     "range": "0 to 1",
+     "does": "how deep red the edges go"
+    },
+    {
+     "name": "FlameLook flicker",
+     "default": "1",
+     "range": "0 to 8",
+     "does": "x how fast the noise rises through the flame"
+    },
+    {
+     "name": "FlameLook haze",
+     "default": "0.6",
+     "range": "0 to 1",
+     "does": "heat-haze strength; 0 draws none (one card less per flame)"
+    },
+    {
+     "name": "FlameLook hazeSize",
+     "default": "1.6",
+     "range": "1 to 4",
+     "does": "x the flame, how far the haze reaches"
+    },
+    {
+     "name": "graphics.heatHaze (player setting \"Heat haze\")",
+     "default": "1",
+     "range": "0 to 1",
+     "does": "scales every flame's haze (0 = none)"
+    },
+    {
+     "name": "KKE_PARTICLES_FLAMES",
+     "range": "round",
+     "does": "the particles demo draws the same flame layers as round glows (shape only; the old effects were also brighter)"
+    },
+    {
+     "name": "KKE_PARTICLES_CLOSE",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "the particles demo starts 1.5 m from the stone (a close look at one flame)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task203/"
+   ],
+   "related": [
+    "effects/carried-flames-follow-their-torch",
+    "effects/held-flames-burn-in-the-basket",
+    "effects/see-through-surfaces-and-screen-passes"
+   ],
+   "path": "effects/fire-is-tongues-not-dots.md",
+   "words": 644
   },
   {
    "id": "effects/gpu-sorted-particles-and-trails",

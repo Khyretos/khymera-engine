@@ -207,6 +207,7 @@ Since ENG-G18 a layer can also have:
 | `trailWidth: 0.8` | the trail's or ribbon's width, times the radius (1 if not given) |
 | `ribbon: true` | joins a stream's particles (`rate`, not `count`), newest to oldest, into one ribbon: a magic swirl, a sword swing, exhaust. One ribbon per emitter and layer; CPU layers only |
 | `turbulence: 1.2` | m/s of swirling air carrying it (ENG-F11), with `turbulenceSize: 3` the size of its eddies in m (2 if not given) |
+| `flame: 2` | glows only (task 203): each one is a tongue of flame this many times as tall as it is wide (1 to 8; 0 or left out: a round glow), see Flames below. CPU layers only |
 | `gpu: true` | the GPU moves this layer's particles (part 4, below): hundreds of thousands cost what a few hundred did; not with `onDeath`, the curves or `ribbon`. With `collide`, `attract` or `turbulence` the GPU steps them each frame (ENG-F11) |
 
 `dust_devil` and `firework_rocket` use them, and the impact effects
@@ -274,6 +275,41 @@ meshes (shards, chips, coins) and textures can't be shipped in the
 public repo anyway (docs/ASSETS.md), and flakes draw those shapes
 themselves.
 
+### Flames
+
+Fire used to be many small round glows, and close up it read as dots. Since task 203 the built-in
+`fire`, `campfire` and `torch` use `flame` layers: a few large, soft tongues, each a card standing up
+toward the camera (engine/shaders/effect_flame.glsl). Inside each, two octaves of value noise rise
+through the card and tear its outline more toward the tip, so the tongues flicker, lick upward and
+break apart; from what is left comes a temperature: the hottest part goes white-yellow, the rim
+orange to deep red, and the edge fades softly to nothing. Tongues are mostly added light (overlaps bloom),
+but each hides a little of what is behind its body, so a bright sky does not wash it to grey; they cool
+from the particle's `colors` to its `colorEnd` as they rise, and fade out softly where they meet a surface
+(their base in the logs). Keep flame colours low (about 1 or under): a dozen tongues overlap, and the tone
+map turns much brighter light into grey-white; the `core` setting makes the middle hot and yellow-white. Each fire has a second, short-lived
+layer of low, round tongues at its base, the steady body of the flame. Over the tongues a light heat
+haze bends what is behind (engine/shaders/effect_haze.frag: the scene before the see-through surfaces,
+a few pixels off along the same rising noise, never pulling in something nearer than the flame).
+
+How every flame looks is `kke::ParticleEffects::FlameLook` (C++ `setFlameLook`, Lua `fx.flames{...}`):
+
+| Field | Default | What |
+|---|---|---|
+| `noise` | 0.65 | 0..1, how torn and flickery the outline is (0: smooth teardrops) |
+| `core` | 0.75 | 0..1, how white-hot the core is (0: the layer's own colour) |
+| `edge` | 0.7 | 0..1, how deep red the edges go (0: the layer's own colour) |
+| `flicker` | 1 | x how fast the noise rises (0: frozen shapes) |
+| `haze` | 0.6 | 0..1, the heat haze's strength; 0 draws none (one card less per flame) |
+| `hazeSize` | 1.6 | x the flame, how far the haze reaches round and above it |
+
+The player's "Heat haze" setting (`graphics.heatHaze`, 0..1) scales the haze. The haze and the soft
+base need the scene copy refraction uses (kke::BehindPass, one full-screen compute copy, each pixel's
+distance in its alpha): while flames are on screen (and 10 s after) it is made even with reflections off
+(`Application::wantSceneBehind`), one view only (no haze and a harder base in split screen), never on
+the GL tier. The particles demo's "Flames" panel has every number and
+"Round glows instead (shape only)" (or `KKE_PARTICLES_FLAMES=round`): the same layers drawn round, to
+compare the shape (the old effects were also brighter).
+
 ## Cost
 
 The simulation (`kke::ParticleSim`, the CPU half, tested without a GPU)
@@ -286,7 +322,9 @@ cost the same as smoke and sparks; each kind's pipeline is made only the
 first time that kind is drawn. The racing demo allows 8000 alive; a
 16-car oval race stays well under that (it logs the count with
 `KKE_RACE_QUIT`). The particles demo with every effect at once runs
-about 1000 to 2500.
+about 1000 to 2500. Flames are fewer than the old glows (a torch has about 12 alive, a campfire
+about 18) but larger, and the shader reads two octaves of noise per pixel; with the haze, each flame
+adds one more card and the frame one full-screen copy (about 0.1 ms at 1440p on a desktop GPU).
 
 ## Where it's used
 

@@ -199,6 +199,8 @@
     "How many weather clouds are drawn.": "Hoeveel weerwolken er getekend worden.",
     "Ground mist": "Grondmist",
     "How thick the low mist that parts round you is drawn (0 = none).": "Hoe dik de lage mist die voor je opzij gaat getekend wordt (0 = geen).",
+    "Heat haze": "Hittetrilling",
+    "How much the hot air over fire and torches shimmers (0 = none).": "Hoeveel de hete lucht boven vuur en fakkels trilt (0 = geen).",
     "WATER": "WATER",
     "Shore foam": "Schuim aan de kust",
     "Foam where water meets the land.": "Schuim waar het water het land raakt.",

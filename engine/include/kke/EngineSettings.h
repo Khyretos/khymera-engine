@@ -105,6 +105,8 @@ struct EngineSettings {
         float weatherSurfaces = 1.0f;
         float weatherClouds = 1.0f;
         float groundMist = 1.0f; // 0..1: how thick ground mist is drawn (kke/GroundMist.h); 0 = none
+        // Task 203: 0..1, the shimmer of hot air over flames (kke::ParticleEffects::FlameLook::haze); 0 = none.
+        float heatHaze = 1.0f;
         // Water's edge (ENG-F87), each 0 (off) .. 1 (all): foam along shores and in river bends,
         // and wet banks and shallows by rivers and lakes (kke::Lighting::water).
         float waterFoam = 1.0f;

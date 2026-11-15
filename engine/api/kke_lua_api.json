@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 669,
-  "documented": 669,
+  "functions": 670,
+  "documented": 670,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:436",
+      "engine/src/modules/ScriptModule.cpp:437",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -278,7 +278,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:425",
+      "engine/src/modules/ScriptModule.cpp:426",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -333,7 +333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:407"
+      "engine/src/modules/ScriptModule.cpp:408"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:442"
+      "engine/src/modules/ScriptModule.cpp:443"
      ],
      "stability": "stable",
      "example": "if kke.option(\"tour\") then kke.quit() end",
@@ -386,7 +386,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:435",
+      "engine/src/modules/ScriptModule.cpp:436",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2700,7 +2700,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:892"
+      "engine/src/modules/ScriptModule.cpp:917"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2736,7 +2736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:905"
+      "engine/src/modules/ScriptModule.cpp:930"
      ],
      "stability": "stable",
      "examples": [
@@ -4309,7 +4309,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:541"
+      "engine/src/modules/ScriptModule.cpp:542"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -4344,7 +4344,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:586"
+      "engine/src/modules/ScriptModule.cpp:587"
      ],
      "stability": "stable"
     },
@@ -4377,7 +4377,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:564"
+      "engine/src/modules/ScriptModule.cpp:565"
      ],
      "stability": "stable",
      "errors": [
@@ -4406,7 +4406,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:560"
+      "engine/src/modules/ScriptModule.cpp:561"
      ],
      "stability": "stable",
      "errors": [
@@ -4441,7 +4441,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:570"
+      "engine/src/modules/ScriptModule.cpp:571"
      ],
      "stability": "stable",
      "errors": [
@@ -4465,7 +4465,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:581"
+      "engine/src/modules/ScriptModule.cpp:582"
      ],
      "stability": "stable"
     },
@@ -4486,7 +4486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:574"
+      "engine/src/modules/ScriptModule.cpp:575"
      ],
      "stability": "stable",
      "errors": [
@@ -6638,7 +6638,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:639"
+      "engine/src/modules/ScriptModule.cpp:640"
      ],
      "stability": "stable"
     },
@@ -6659,7 +6659,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:643"
+      "engine/src/modules/ScriptModule.cpp:644"
      ],
      "stability": "stable"
     },
@@ -6767,7 +6767,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:592"
+      "engine/src/modules/ScriptModule.cpp:593"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -6817,7 +6817,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:618"
+      "engine/src/modules/ScriptModule.cpp:619"
      ],
      "stability": "stable",
      "example": "decal.prepare(\"scorch\", \"crack\")",
@@ -6851,7 +6851,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:635"
+      "engine/src/modules/ScriptModule.cpp:636"
      ],
      "stability": "stable"
     },
@@ -6872,7 +6872,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:647"
+      "engine/src/modules/ScriptModule.cpp:648"
      ],
      "stability": "stable",
      "examples": [
@@ -8628,7 +8628,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:703"
+      "engine/src/modules/ScriptModule.cpp:704"
      ],
      "stability": "stable"
     },
@@ -8665,7 +8665,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:725"
+      "engine/src/modules/ScriptModule.cpp:726"
      ],
      "stability": "stable",
      "examples": [
@@ -8674,6 +8674,33 @@
        "line": 15
       }
      ]
+    },
+    {
+     "id": "lua:fx.flames",
+     "name": "flames",
+     "qualified": "fx.flames",
+     "signature": "fx.flames(look) -> now",
+     "tip": "How every flame looks (core, edges, noise, flicker, heat haze); returns the look now.",
+     "doc": "Sets how every flame looks (glow layers with `flame`, such as the built-in fire, campfire and\ntorch; docs/PARTICLE_EFFECTS.md \"Flames\"). Fields left out keep their value; with no table it\nonly returns the look. noise 0..1 (how torn and flickery the outline is, 0.65), core 0..1 (how\nwhite-hot the core is, 0.75), edge 0..1 (how deep red the edges go, 0.7), flicker (x how fast the\nnoise rises, 1), haze 0..1 (the heat haze, 0.6; the player's Heat haze setting scales it),\nhazeSize (x the flame, how far the haze reaches, 1.6).\n",
+     "params": [
+      {
+       "name": "look",
+       "type": "table|nil",
+       "doc": "Any of noise, core, edge, flicker, haze, hazeSize"
+      }
+     ],
+     "returns": [
+      {
+       "name": "now",
+       "type": "table",
+       "doc": "The look now, every field"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:746"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:fx.move",
@@ -8703,7 +8730,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:692"
+      "engine/src/modules/ScriptModule.cpp:693"
      ],
      "stability": "stable",
      "errors": [
@@ -8741,7 +8768,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:716"
+      "engine/src/modules/ScriptModule.cpp:717"
      ],
      "stability": "stable"
     },
@@ -8814,7 +8841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:673"
+      "engine/src/modules/ScriptModule.cpp:674"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -8868,7 +8895,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:709"
+      "engine/src/modules/ScriptModule.cpp:710"
      ],
      "stability": "stable",
      "example": "fx.prepare(\"torch\", \"campfire\")",
@@ -8918,7 +8945,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:679"
+      "engine/src/modules/ScriptModule.cpp:680"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -8966,7 +8993,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:697"
+      "engine/src/modules/ScriptModule.cpp:698"
      ],
      "stability": "stable",
      "errors": [
@@ -8996,7 +9023,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:739"
+      "engine/src/modules/ScriptModule.cpp:740"
      ],
      "stability": "stable",
      "examples": [
@@ -9384,7 +9411,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:746"
+      "engine/src/modules/ScriptModule.cpp:771"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -9441,7 +9468,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:811"
+      "engine/src/modules/ScriptModule.cpp:836"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -9466,7 +9493,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:819"
+      "engine/src/modules/ScriptModule.cpp:844"
      ],
      "stability": "stable"
     },
@@ -9504,7 +9531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:857"
+      "engine/src/modules/ScriptModule.cpp:882"
      ],
      "stability": "stable",
      "errors": [
@@ -9546,7 +9573,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:834"
+      "engine/src/modules/ScriptModule.cpp:859"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -9582,7 +9609,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:838"
+      "engine/src/modules/ScriptModule.cpp:863"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -9613,7 +9640,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:772"
+      "engine/src/modules/ScriptModule.cpp:797"
      ],
      "stability": "stable",
      "examples": [
@@ -9666,7 +9693,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:771"
+      "engine/src/modules/ScriptModule.cpp:796"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -9732,7 +9759,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:878"
+      "engine/src/modules/ScriptModule.cpp:903"
      ],
      "stability": "stable"
     },
@@ -9765,7 +9792,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:884"
+      "engine/src/modules/ScriptModule.cpp:909"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -9811,7 +9838,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:782"
+      "engine/src/modules/ScriptModule.cpp:807"
      ],
      "stability": "stable",
      "examples": [
@@ -9876,7 +9903,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:791"
+      "engine/src/modules/ScriptModule.cpp:816"
      ],
      "stability": "stable"
     },
@@ -9898,7 +9925,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:843"
+      "engine/src/modules/ScriptModule.cpp:868"
      ],
      "stability": "stable"
     },
@@ -9926,7 +9953,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:853"
+      "engine/src/modules/ScriptModule.cpp:878"
      ],
      "stability": "stable",
      "errors": [
@@ -9962,7 +9989,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:773"
+      "engine/src/modules/ScriptModule.cpp:798"
      ],
      "stability": "stable"
     },
@@ -9996,7 +10023,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:847"
+      "engine/src/modules/ScriptModule.cpp:872"
      ],
      "stability": "stable"
     }
@@ -10236,7 +10263,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:533"
+      "engine/src/modules/ScriptModule.cpp:534"
      ],
      "stability": "stable"
     },
@@ -10262,7 +10289,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:511"
+      "engine/src/modules/ScriptModule.cpp:512"
      ],
      "stability": "stable",
      "errors": [
@@ -10370,7 +10397,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:476"
+      "engine/src/modules/ScriptModule.cpp:477"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -10418,7 +10445,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:527"
+      "engine/src/modules/ScriptModule.cpp:528"
      ],
      "stability": "stable",
      "errors": [
@@ -10491,7 +10518,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:515"
+      "engine/src/modules/ScriptModule.cpp:516"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -12733,7 +12760,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:464"
+      "engine/src/modules/ScriptModule.cpp:465"
      ],
      "stability": "stable",
      "examples": [
@@ -12760,7 +12787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:465"
+      "engine/src/modules/ScriptModule.cpp:466"
      ],
      "stability": "stable",
      "examples": [
@@ -12798,7 +12825,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:454"
+      "engine/src/modules/ScriptModule.cpp:455"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -14963,7 +14990,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:966",
+      "engine/src/modules/ScriptModule.cpp:991",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -15016,7 +15043,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1062",
+      "engine/src/modules/ScriptModule.cpp:1087",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -15104,7 +15131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:971"
+      "engine/src/modules/ScriptModule.cpp:996"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -15151,7 +15178,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1041",
+      "engine/src/modules/ScriptModule.cpp:1066",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -15266,7 +15293,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1066"
+      "engine/src/modules/ScriptModule.cpp:1091"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -15306,7 +15333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1146"
+      "engine/src/modules/ScriptModule.cpp:1171"
      ],
      "stability": "stable",
      "errors": [
@@ -15347,7 +15374,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1135"
+      "engine/src/modules/ScriptModule.cpp:1160"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -15380,7 +15407,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1038",
+      "engine/src/modules/ScriptModule.cpp:1063",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -15445,7 +15472,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1046",
+      "engine/src/modules/ScriptModule.cpp:1071",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -15490,7 +15517,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1007",
+      "engine/src/modules/ScriptModule.cpp:1032",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -15542,7 +15569,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1150"
+      "engine/src/modules/ScriptModule.cpp:1175"
      ],
      "stability": "stable"
     },
@@ -15568,7 +15595,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1040",
+      "engine/src/modules/ScriptModule.cpp:1065",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -15626,7 +15653,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1002"
+      "engine/src/modules/ScriptModule.cpp:1027"
      ],
      "stability": "stable",
      "examples": [
@@ -15752,7 +15779,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:967",
+      "engine/src/modules/ScriptModule.cpp:992",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -15811,7 +15838,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1039",
+      "engine/src/modules/ScriptModule.cpp:1064",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",

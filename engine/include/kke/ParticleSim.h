@@ -73,6 +73,11 @@ public:
         // takes (carry(); kke::ParticleLibrary's Layer::follow).
         uint32_t carrier = 0;
         float follow = 0.0f;
+        // Task 203: glows only. Above 0 the glow is drawn as a tongue of flame this many times as tall as
+        // it is wide (effect_glow.frag): a hot yellow-white core grading to orange-red edges, its outline
+        // torn by rising noise, with a light heat haze over it (kke::ParticleEffects::FlameLook). 0: a
+        // soft round glow. The CPU's particles only (emitGpu draws it round).
+        float flame = 0.0f;
         static constexpr int kTrailPoints = 8;     // where it was, newest first, one every trail / kTrailPoints s
         std::array<glm::vec3, kTrailPoints> trailPoints{};
         uint8_t trailCount = 0;
