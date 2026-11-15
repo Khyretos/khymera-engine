@@ -57,6 +57,34 @@ of the wall torches nearest you cast shadows. The engine's own ones
 (ray-traced shadows, bounced light, light in the air) are on the Graphics
 and Effects tabs.
 
+## Two players (split screen)
+
+Task 179. Play it with a friend on one screen: start the dungeon as usual
+(keyboard and mouse, or a controller), then the friend presses **A** on a
+second controller (the toast says "Controller connected: press A to join").
+They walk in beside you with a torch of their own and the window splits in
+two, side by side, each half following its player. If you play on a
+controller, the friend can join on the keyboard with **Enter**.
+
+- Each player reads only their own devices (`kke::LobbyModule::applyInput`
+  gives every InputModule player its own controller or the keyboard), so
+  one player's buttons never move the other.
+- Each has their own body (the starter player's procedural mannequin) and
+  camera; both light the lamps (interact) and break the crates (strike).
+  "Start again" (player 1) brings both back to the start.
+- On a split screen the engine leaves out what only works for one view:
+  shadow rays (the torches cast shadow-map shadows), the volumetric mist,
+  screen-space reflections and bounced light, TAA and FSR. That keeps two
+  views at about the cost of one.
+- `KKE_OPTION_COOP=2` brings player 2 in at the start (on the first free
+  controller; without one they stand still, for pictures), and
+  `KKE_OPTION_SPLIT=stacked` puts the views one above the other.
+- Code: [Coop.h](Coop.h) / [Coop.cpp](Coop.cpp) (the joins, the views, the
+  `coop.*` Lua table) and the end of scripts/dungeon.lua (the partner's
+  torch). The second player is the same `starter::PlayerModule` as the
+  first, a second instance on input player 2 (`inputPlayer`,
+  `deferStart`, `start()`).
+
 ## Run it
 
 ```bash
@@ -71,6 +99,8 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 |---|---|
 | `KKE_OPTION_TOUR=1` | takes the torch, lights the corridor's wall torches, the brazier and the hall's, strikes both crate piles; it walks the map's cells round anything solid, moves on after 1.5 s stuck (logs `dungeon: tour stuck`) and logs `dungeon: tour done at N s` at the end |
 | `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
+| `KKE_OPTION_COOP=2` | a second player from the start, on half the window (task 179; see "Two players") |
+| `KKE_OPTION_SPLIT=stacked` | the two players' views one above the other instead of side by side |
 | `KKE_OPTION_PREFAB=1` | puts a copy of the `wall_torch` prefab (prefabs/wall_torch.prefab.json: glow light, flame, crackle, `fire` origin, `grip` socket) in front of the camera from the editor and picks its glow light; a second copy from `prefab.spawn` moves after two seconds and its grip follows (scripts/prefab_show.lua, docs/EDITOR.md "Prefabs") |
 | `KKE_OPTION_INTERACT=1` | puts a plain torch in front of the camera from the editor and picks its `grip` grab point: the Interactions section shows its tags and shapes from `interactions.json` and the scene a ghost hand round the handle; the log says what `interact.*` reads (scripts/interact_show.lua, docs/EDITOR.md "Interactions") |
 | `KKE_OPTION_SURFACE=1` | puts a wall piece (the plain torch without the pack) in front of the camera from the editor, picks it, frames it and turns on Show faces: the Surfaces section lists its materials and textures, the scene marks its faces' fronts green and backs red; `KKE_OPTION_SURFACE_TEXTURE=<file>` also paints it with that texture (scripts/surface_show.lua, docs/EDITOR.md "Surfaces") |

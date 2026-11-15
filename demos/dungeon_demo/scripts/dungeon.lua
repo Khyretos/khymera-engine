@@ -28,6 +28,8 @@
 --                    starts in the hall with every light lit and leaves the torch on the wall
 --   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
 --                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
+--   COOP=2           a second player from the start (task 179; else a second controller pressing A
+--                    joins during the game), SPLIT=stacked one view above the other (Coop.h)
 
 local opt = kke.option or function() return nil end
 local spar = opt("spar") ~= nil and opt("spar") ~= "0" -- scripts/sparring.lua runs the fight (task 175)
@@ -35,6 +37,7 @@ mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
 -- Saved while it runs, the script loads again: let go of what the last copy left on the C++ side
 -- (the tour's walk, the torch in the hand; the bar is set again every frame).
 if player then pcall(player.steer, nil) pcall(player.hold, nil) end
+if coop then pcall(coop.onHeld, nil) pcall(coop.hold, nil) end -- task 179: the partner's torch
 local M = audio and audio.materials() or {}
 local PACK = "POLYGON_Dungeon"
 
@@ -1117,4 +1120,63 @@ hook.Add("Think", "dungeon.frame", function(dt)
 
   closeShot(pos, facing)
   if not spar then prompts() end -- sparring.lua shows the fight's controls
+end)
+
+-- ------------------------------------------------------------------ the second player (task 179)
+-- A friend's controller pressing A brings a second player in beside you, on half the window
+-- (Coop.h). They carry a torch of their own from the start (two people, one torch, in the dark:
+-- the one without it sees nothing), light the lamps and break the crates as you do, with their
+-- own buttons. Their torch casts shadow-map shadows: a split screen has no shadow rays.
+local partner = { light = nil, fx = nil, sound = nil, pos = nil, said = false }
+if coop then
+  coop.onHeld(function(top, head)
+    partner.pos = heldFlame(top, head)
+    if partner.fx then fx.move(partner.fx, partner.pos) end
+    if partner.light then light.move(partner.light, partner.pos + Vec(0, 0.12, 0)) end
+    if partner.sound then audio.move(partner.sound, partner.pos) end
+  end)
+end
+
+hook.Add("Think", "dungeon.partner", function()
+  if not coop or coop.players() < 2 then return end
+  local now = kke.time()
+  local pos, facing = coop.position(), coop.facing()
+  if not partner.light then
+    if ownTorch then coop.hold(ownTorch, { grip = 0.3 }) end
+    partner.pos = pos + Vec(0, 1.7, 0) + facing * 0.3
+    partner.light = lamp(partner.pos, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true)
+    partner.fx = fx.start("torch", partner.pos)
+    partner.sound = audio.event("fire.torch", { pos = partner.pos, loop = true, volume = 0.5, near = 1, range = 12 })
+    kke.log("dungeon: player 2 is in, with a torch of their own")
+  end
+  if not coop.held() then partner.pos = pos + Vec(0, 1.7, 0) + facing * 0.3 end -- no animated body to hold it
+  if partner.light then
+    local reach, bright = settings.get("dungeon.reach"), settings.get("dungeon.torch")
+    light.set(partner.light, { intensity = TORCH_BRIGHT * bright * flicker(now, 1.3), range = reach, shadows = mode ~= "off", rays = false })
+    light.move(partner.light, partner.pos + Vec(0, 0.12, 0))
+  end
+  if partner.fx then fx.move(partner.fx, partner.pos) end
+
+  -- Their own buttons: interact lights the lamp nearest them, fire strikes in front of them.
+  if coop.pressed("interact") then
+    local near, bestD = nil, 2.5
+    for _, t in ipairs(things) do
+      local d = (Vec(t.pos.x, 0, t.pos.z) - Vec(pos.x, 0, pos.z)):length()
+      if d < bestD and not t.lit and t.kind ~= "torch" then bestD, near = d, t end
+    end
+    if near then
+      lightUp(near)
+      local n, all = litCount()
+      if n == all then
+        local took = now - started
+        if best == 0 or took < best then best = took store.save("dungeon.best", took) end
+      end
+    end
+  end
+  if coop.pressed("fire") and not spar then
+    kke.log("dungeon: player 2 strikes")
+    strike(pos, facing)
+  end
+  if controls.pressed("reset") and not spar then coop.teleport(spots.S[1].pos + Vec(0, 0.1, 1.2)) end
+  if settings.get("dungeon.mist") and not mistOff then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
 end)

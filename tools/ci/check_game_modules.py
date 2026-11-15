@@ -35,7 +35,9 @@ def game_names():
     """Every folder name in games/ and demos/, sorted."""
     return sorted(n for top in GAME_FOLDERS if os.path.isdir(top) for n in os.listdir(top))
 CLASS = re.compile(
-    r"class\s+(\w+)\s*(?:final\s*)?:\s*public\s+(?:kke::)?Module\b(.*?)\n\};", re.S
+    # A module, or a module derived from another (task 179: dungeon::PartnerModule is a second
+    # starter::PlayerModule).
+    r"class\s+(\w+)\s*(?:final\s*)?:\s*public\s+(?:[\w]+::)*\w*Module\b(.*?)\n\};", re.S
 )
 NAME = re.compile(r'name\(\) const override \{ return "([^"]+)"')
 ADD = re.compile(r"addModule<(?:[\w:]*::)?(\w+)>")

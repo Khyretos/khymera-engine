@@ -6,6 +6,7 @@
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -47,6 +48,24 @@ public:
     void onEvent(const SDL_Event& event) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
+
+    // Task 179 (local co-op): a second player is another PlayerModule (a subclass, so the two are
+    // different modules) on its own InputModule player, with its own camera for its half of a
+    // split screen (Application::views()). Player 1 (inputPlayer 0) is the usual one: the window's
+    // camera, the mouse, the `player` Lua table. Any other: no Lua table (the game gives it its
+    // own), the mouse only while the window has it captured.
+    int inputPlayer = 0;
+    // True: init() makes nothing; start() makes the character and its body later (a player who
+    // joins during the game).
+    bool deferStart = false;
+    void start(const glm::vec3& at, float yaw = 0.0f);
+    bool started() const { return m_loco != nullptr; }
+    // Where this player's camera looks: the window's for player 1, its own for the others.
+    const kke::Camera& camera() const;
+    void teleport(const glm::vec3& at);
+    // Called after the body has placed the held item this frame (as player.onHeld), for C++
+    // (the second player's torch flame, task 179).
+    std::function<void(const glm::vec3& top, const glm::vec3& head, float raise)> onHeldCpp;
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
@@ -90,6 +109,7 @@ private:
     kke::RigidWorld::CharacterId m_player = 0;
     std::unique_ptr<kke::Locomotion> m_loco;
     kke::CameraRig m_rig;
+    kke::Camera m_ownCamera; // a player other than player 1 (task 179)
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
     glm::vec3 m_heldTop{0.0f};  // the held model's top, model space (hold())
