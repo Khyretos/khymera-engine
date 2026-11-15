@@ -799,13 +799,26 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // A foot in the air rises onto a step at a limited speed (a knee
         // that snaps up in one frame is a pop); a planted one at once.
         const bool inAir = soleAbove[i] > 0.02f;
-        const float maxUp = inAir && dt > 0.0f && m_s.swingRiseSpeed > 0.0f ? m_s.swingRiseSpeed * dt : 1e9f;
-        m_footOffset[i] = std::min(m_footOffset[i], std::max(before, 0.0f) + maxUp);
+        // Task 122h (Kees: "you see the character shaking a lot" on the stairs): a foot whose floor
+        // comes up by more than a kerb at once is not standing on that floor yet: it is a foot
+        // starting its swing with the toes still down (the clip's sole under 2 cm), slid over the
+        // next tread's edge. It was put up the whole riser in one frame (16 cm, the knee 61 degrees
+        // in a frame, once a step), and from a foot held below the model's origin the old limit
+        // (from max(before, 0)) let it jump to the origin's height at once too. Both rise at the
+        // swing's speed now, from where the foot is.
+        // The rise eases in (swingRiseAccel): a near-straight knee turns fast for a little rise of
+        // the foot, and 5 cm in the first frame still bent a straight standing knee 35 degrees.
+        const bool stepUp = m_haveLastFoot && want[i] - before > m_s.stepUpAtOnce; // (the first frame: where it is put, at once)
+        const bool limited = (inAir || stepUp) && dt > 0.0f && m_s.swingRiseSpeed > 0.0f;
+        if (!limited || want[i] <= before) m_riseSpeed[i] = 0.0f;
+        else m_riseSpeed[i] = m_s.swingRiseAccel > 0.0f ? std::min(m_s.swingRiseSpeed, m_riseSpeed[i] + m_s.swingRiseAccel * dt) : m_s.swingRiseSpeed;
+        const float maxUp = limited ? std::max(m_riseSpeed[i], 0.05f) * dt : 1e9f;
+        m_footOffset[i] = std::min(m_footOffset[i], before + maxUp);
         // Never into the ground: a sole lower than the floor under it comes
         // up at once (a planted foot); one still in the air may ease in.
         if (found[i] && weight > 0.0f) {
             const float least = std::min(want[i], floorOf[i] - soleAbove[i]) * weight;
-            m_footOffset[i] = std::max(m_footOffset[i], inAir ? std::min(least, before + maxUp) : least);
+            m_footOffset[i] = std::max(m_footOffset[i], limited ? std::min(least, before + maxUp) : least);
         }
         m_lastFoot[i] = clipFeet[i];
         m_footNormal[i] = glm::normalize(m_footNormal[i] + (wantNormal[i] - m_footNormal[i]) * k);

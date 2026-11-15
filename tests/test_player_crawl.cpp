@@ -257,6 +257,37 @@ TEST(PlayerCrawl, NoPosePopsDownCrawlingAndUp) {
     std::printf("crawl down, along and up: hands and knees at most %.2f m/s, %.1f m/s^2\n", fastest, sharpest);
 }
 
+// Task 122h (the 122g PC route: the pelvis, thighs and arms 31-49 degrees in one frame as the body
+// stood up out of the crawl into a walk, and the crawl meter's 10.3 m/s): fading out, the weight
+// passed under baseUntil again and the crawl's still frame was swapped for the live clip at once,
+// half blended in. Here the live clip under the fade out is another pose (the rig at rest: up and
+// walking on) than the one the crawl began over: no pops on the way up.
+TEST(PlayerCrawl, StandingUpIntoAnotherClipDoesNotPop) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    Crawl c(b.rig);
+    const Crawl::RayQuery ray = cave(0.85f, 1.1f);
+    kke::PosePopDetector pops;
+    const kke::Pose upright = kke::AnimationSet(b.rig).restPose();
+    const float dt = 1.0f / 60.0f, speed = 0.42f;
+    float z = 0.0f;
+    for (int i = 0; i < 60 * 8; ++i) {
+        const bool crawling = i < 60 * 5;
+        b.anim->update(dt);
+        kke::Pose pose = crawling ? b.anim->pose() : upright;
+        z -= speed * dt;
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)), glm::radians(b.yaw), glm::vec3(0, 1, 0));
+        c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, crawling ? 1.0f : 0.0f, b.shape, ray, dt);
+        // From the first frame of the fade out (the switch of clips under a full crawl is the
+        // crawl's to hide; the test's clip change is instant, a mixer's would blend).
+        if (i >= 60 * 5) pops.feed(pose, dt);
+    }
+    EXPECT_EQ(c.state().weight, 0.0f); // all the way up
+    std::string first;
+    if (!pops.pops().empty()) first = b.rig.bones[static_cast<size_t>(pops.pops().front().bone)].name + " at frame " + std::to_string(pops.pops().front().frame);
+    EXPECT_EQ(pops.popCount(), 0u) << "first: " << first;
+}
+
 // Task 122e (the PC's 14 cm a step): a knee's capsule a little under a solid floor sees the
 // floor's underside right over it. Taken for the cave's roof, the fit pressed the body down to
 // its lowest and the knees rode along with it. A roof is above the floor: the same crawl.

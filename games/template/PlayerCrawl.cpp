@@ -139,6 +139,7 @@ Crawl::Crawl(const kke::ModelData& rig) {
 void Crawl::reset() {
     m_state = State{};
     m_haveBase = false;
+    m_baseHeld = false;
     m_haveRel = false;
     m_lowered = 0.0f;
     m_shift = glm::vec3(0.0f);
@@ -346,6 +347,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     if (target <= 0.0f && m_state.weight < 0.002f) m_state.weight = 0.0f;
     if (m_state.weight <= 0.0f || !m_ok || pose.size() != rig.bones.size()) {
         m_haveBase = false; // the next crawl takes its still frame afresh
+        m_baseHeld = false;
         m_haveRel = false;
         m_state.lowered = m_state.shifted = 0.0f;
         m_state.clearance = 1.0f;
@@ -373,7 +375,12 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     // Taken afresh until the crawl is half in: entered from walking, the first frame is still the
     // upright walk (the crouch blends in with the crawl), and over it the crawl stood 7.7 cm into
     // the cave's roof at its lowest, the knees riding along with the body 9.6 cm a step.
-    if (!m_haveBase || m_base.size() != pose.size() || m_state.weight < m_s.baseUntil) {
+    // Task 122h (the 122g PC route: pelvis, thighs and arms 31-49 degrees in one frame as the body
+    // stood up out of the crawl, the crawl meter's 10.3 m/s): only on the way in. Fading out, the
+    // weight passed under baseUntil again and the still frame was swapped for the live walk at once,
+    // half blended in. Once half in, the still frame stays until the crawl is all gone.
+    if (m_state.weight >= m_s.baseUntil) m_baseHeld = true;
+    if (!m_haveBase || m_base.size() != pose.size() || (m_state.weight < m_s.baseUntil && !m_baseHeld)) {
         m_base = pose;
         m_haveBase = true;
     }

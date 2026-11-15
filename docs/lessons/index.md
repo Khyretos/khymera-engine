@@ -117,16 +117,19 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
 
-### animation (26)
+### animation (29)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back](animation/hits-push-bodies-and-parries-push-back.md) | direction | 175, 176, 177, 179, 182 | Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
 | [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
+| [A held (locked) foot settles onto the ground under it, not at the height it was taken at](animation/a-held-foot-settles-onto-the-ground.md) | fix | 122h | On the dunes, the beam and stepping off a bank the standing soles floated 1.5-12 cm over the ground for whole stances, with the standing knee bent by as much (122g route: soles 8.9 mm off on average, p95 61 mm; standing knee 149 degrees). |
+| [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |
+| [Getting up from a crawl: the still frame stays until the crawl has faded out](animation/crawl-keeps-its-still-frame-until-up.md) | fix | 122h | Standing up out of the crawl the pelvis, thighs and arms turned 31-49 degrees in one frame, and the crawl meter showed a limb at 10.3 m/s (limit 6). |
 | [Too low to crouch: crawl on hands and knees, fitted under the roof](animation/crawl-through-low-spaces.md) | fix | 122d, 122e | Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only). |
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h, 122d | The walking character looked like it floated above the surface instead of standing on it. |
 | [Fingers on the ledge lip: knuckles on the corner, fingers solved against the block](animation/fingers-on-the-ledge-lip.md) | fix | 121c | In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang. |
@@ -148,11 +151,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 
-### camera (2)
+### camera (3)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
+| [A tour's throw: turn to the target, film it over the shoulder, arm the targets](camera/frame-a-throw-over-the-shoulder.md) | fix | 122h | The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
 
 ### cloth (8)
