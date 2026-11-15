@@ -393,10 +393,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (3)
+### network (4)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A friend online is your own player, driven by the network](network/friends-body-is-your-player-driven-by-the-wire.md) | technique | 181 | The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real. |
 | [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |

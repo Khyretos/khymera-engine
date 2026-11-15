@@ -85,6 +85,45 @@ controller, the friend can join on the keyboard with **Enter**.
   first, a second instance on input player 2 (`inputPlayer`,
   `deferStart`, `start()`).
 
+## Online (with a friend on another PC)
+
+Task 181. On the title menu, **Play > Host online**; on the friend's PC (same
+network or the same VPN) their title menu shows **Join Kees** under Play: one
+press and they walk in at the start with a torch of their own. Or from the
+command line: `KKE_NET=host` on one, `KKE_NET=join:ADDRESS` on the other (the
+pause menu also has Host online and Leave the online game). Up to four players,
+each PC with its split-screen partner too.
+
+- **The host's dungeon.** A joiner builds the host's layout, seed and fight
+  (`KKE_OPTION_LAYOUT`, `SEED`, `SPAR`, `FOE`, `FOE_BUILD` are the host's): if
+  theirs differs, the log says `building the host's dungeon` and the scripts load
+  again with the host's.
+- **The host's world.** The lamps and the brazier, the barred door across the
+  corridor (interact opens it: it slides up), the two small gems (one on the
+  chest, one among the bones: walk over one to take it; the bar counts them),
+  the torch on the wall and the crates are the host's. A joiner asks the host
+  and it happens when the host says so, on every screen; whoever got there first
+  gets the gem. The crates break along the host's cuts (the engine's replicated
+  breakables). A joiner arriving late is sent everything that happened so far.
+  Nothing needs two players.
+- **Your friends' bodies** are your own player (the starter game's), driven by
+  what the network says: they walk, run, jump and carry their torch like you
+  (Online.h). Their torches light the dungeon on your screen too.
+- **The sparring partner** (`KKE_OPTION_SPAR=1` on the host) is the host's: its
+  mind, its health and every hit are decided there. A friend's swing is pressed on
+  the host and tested against where the partner stood when the friend's screen
+  showed it (a hit history of the last second, so 100 ms of lag doesn't make you
+  miss); every hit, swing and fall goes to everyone, and the partner reels or
+  falls on your screen only when the host says it was hit.
+- **Checking it.** Both screens log the same `dungeon: online world vN checksum
+  XXXXXXXX` for every change of the world (and every 5 s with
+  `KKE_OPTION_NETLOG=1`, which also logs each friend's body against the
+  network). Feel a bad connection with `KKE_NET_LAG=100 KKE_NET_LOSS=5`.
+- Code: [Online.h](Online.h) / [Online.cpp](Online.cpp) (players, bodies, the
+  `online.*` Lua table), scripts/dungeon.lua "online" (the world),
+  scripts/sparring.lua "online" (the fight). Lesson:
+  docs/lessons/network/friends-body-is-your-player-driven-by-the-wire.md.
+
 ## Run it
 
 ```bash
@@ -101,6 +140,9 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 | `KKE_OPTION_SHADOWS=rays\|maps\|off` | the torch's shadows to start with |
 | `KKE_OPTION_COOP=2` | a second player from the start, on half the window (task 179; see "Two players") |
 | `KKE_OPTION_SPLIT=stacked` | the two players' views one above the other instead of side by side |
+| `KKE_NET=host`, `KKE_NET=join:ADDRESS` | online at once (task 181; see "Online") |
+| `KKE_OPTION_NETLOG=1` | online: each friend's body against where the network has them once a second, the world checksum every 5 s |
+| `KKE_OPTION_SPAR_BOT=1` | joined in a sparring host's game: you close in on the partner and swing by yourself (tests, videos) |
 | `KKE_OPTION_PREFAB=1` | puts a copy of the `wall_torch` prefab (prefabs/wall_torch.prefab.json: glow light, flame, crackle, `fire` origin, `grip` socket) in front of the camera from the editor and picks its glow light; a second copy from `prefab.spawn` moves after two seconds and its grip follows (scripts/prefab_show.lua, docs/EDITOR.md "Prefabs") |
 | `KKE_OPTION_INTERACT=1` | puts a plain torch in front of the camera from the editor and picks its `grip` grab point: the Interactions section shows its tags and shapes from `interactions.json` and the scene a ghost hand round the handle; the log says what `interact.*` reads (scripts/interact_show.lua, docs/EDITOR.md "Interactions") |
 | `KKE_OPTION_SURFACE=1` | puts a wall piece (the plain torch without the pack) in front of the camera from the editor, picks it, frames it and turns on Show faces: the Surfaces section lists its materials and textures, the scene marks its faces' fronts green and backs red; `KKE_OPTION_SURFACE_TEXTURE=<file>` also paints it with that texture (scripts/surface_show.lua, docs/EDITOR.md "Surfaces") |

@@ -30,8 +30,25 @@
 --                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
 --   COOP=2           a second player from the start (task 179; else a second controller pressing A
 --                    joins during the game), SPLIT=stacked one view above the other (Coop.h)
+--   NETLOG=1         online (task 181): each friend's body against where the network has them, once a
+--                    second; the world's checksum every 5 s either way ("dungeon: online world ...")
+--
+-- Online (task 181, Online.h): Play > Host online on the title menu, or KKE_NET=host; a friend joins
+-- from their title menu ("Join <name>") or with KKE_NET=join:ADDRESS. The host's world is the truth:
+-- a joiner builds the host's layout and seed, sees the host's lamps, door, gems and torch, and asks
+-- the host before lighting, opening, picking up or striking; the host's answer goes to everyone.
 
-local opt = kke.option or function() return nil end
+local rawOpt = kke.option or function() return nil end
+-- Task 181: joined online, the host's world options win (WORLD_KEYS), so this screen builds the
+-- host's dungeon: the same layout, seed and fight. Every other option stays this screen's own.
+local WORLD_KEYS = { layout = true, seed = true, spar = true, foe = true, foe_build = true }
+local function opt(k)
+  if WORLD_KEYS[k] and online then
+    local has, v = online.option(k)
+    if has then return v end
+  end
+  return rawOpt(k)
+end
 local spar = opt("spar") ~= nil and opt("spar") ~= "0" -- scripts/sparring.lua runs the fight (task 175)
 mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
 -- Saved while it runs, the script loads again: let go of what the last copy left on the C++ side
@@ -44,7 +61,8 @@ local PACK = "POLYGON_Dungeon"
 -- The map, north (-z) at the top. # rock, . floor, S start, T the torch on the wall,
 -- L a wall torch to light, F the brazier, P a pillar, R rocks (stalagmites, a stalactite over them),
 -- G a glowing gem, O a second, smaller gem, K a skeleton against the wall, B bones, C a chest,
--- X crates that break, W a puddle.
+-- X crates that break, W a puddle, D a barred door across the corridor (task 181: opened by whoever
+-- gets there first; online the host says who).
 local MAP = {
   "###########",
   "#RR.L.L.RR#",
@@ -53,7 +71,7 @@ local MAP = {
   "#R.P...P.B#",
   "##RX...WR##",
   "#####L#####",
-  "#####.#####",
+  "#####D#####",
   "#####L#####",
   "###XC.#####",
   "#####L#####",
@@ -246,6 +264,7 @@ local P = {
   skeleton = load("SM_Prop_Skeleton_Slave_Wall_Sitting_01"),
   bones = load("SM_Env_BonePile_01"),
   chest = load("SM_Prop_Chest_01"),
+  door = load("SM_Env_Door_Bars_01"), -- task 181
   stalagmites = {},
   stalactite = load("SM_Env_Stalactite_01"),
   chain = load("SM_Prop_Chain_01"),
@@ -545,6 +564,34 @@ each("W", function(s)
   decal.place("puddle", s.pos + Vec(0, 0.02, 0), { normal = Vec(0, 1, 0), size = C * 0.6, roughness = 0.05 })
 end)
 
+-- Task 181: something for friends to share. A barred door across the corridor (interact opens it;
+-- it slides up into the ceiling) and two small gems to find, one on the chest, one among the bones
+-- (walk over one to pick it up). Online the host decides who got there first; nothing here needs two.
+local doors, shards = {}, {}
+each("D", function(s)
+  local acrossX = open(s.c - 1, s.r) and open(s.c + 1, s.r) -- the corridor runs along x: the door spans z
+  local yaw = acrossX and 90 or 0
+  local d = { key = "door" .. (#doors + 1), pos = s.pos, opened = false, rise = 0 }
+  if P.door then
+    local sz = size(P.door)
+    local k = C / math.max(0.5, math.max(sz.x, sz.z))
+    d.inst = put(P.door, s.pos.x, 0, s.pos.z, yaw, Vec(k, H / math.max(0.5, sz.y), k))
+    if d.inst then d.base, d.yaw, d.scale = models.position(d.inst), yaw, Vec(k, H / math.max(0.5, sz.y), k) end
+  end
+  d.body = solid(Vec(s.pos.x, H / 2, s.pos.z), acrossX and Vec(0.4, H, C) or Vec(C, H, 0.4), P.door == nil, Vec(0.22, 0.2, 0.18))
+  table.insert(doors, d)
+end)
+local SHARD_GLOW = Vec(0.35, 0.75, 0.9)
+local function shard(pos)
+  local g = { key = "gem" .. (#shards + 1), pos = pos, by = nil }
+  g.inst = put(P.gem, pos.x, pos.y, pos.z, 20 + #shards * 70, Vec(0.16, 0.16, 0.16))
+  if g.inst then models.glow(g.inst, "", SHARD_GLOW, true) end
+  g.light = lamp(pos + Vec(0, 0.35, 0), Vec(0.3, 0.8, 1.0), 0.6, 2.5, false, true)
+  table.insert(shards, g)
+end
+each("C", function(s) shard(Vec(s.pos.x, (P.chest and size(P.chest).y or 0.6) + 0.02, s.pos.z)) end)
+each("B", function(s) shard(Vec(s.pos.x - C * 0.3, 0.02, s.pos.z + C * 0.25)) end)
+
 if #missing > 0 then
   kke.log(string.format("dungeon: %d %s pieces missing (%s), plain blocks stand in: %s", #missing, PACK,
     plain and "pack not installed?" or "some", table.concat(missing, ", ")))
@@ -668,6 +715,7 @@ local function strike(pos, facing)
   else
     audio.event("impact.stone", { pos = hit, volume = 0.5 })
   end
+  return broken
 end
 
 local function reset()
@@ -896,14 +944,335 @@ local function closeShot(pos, facing)
   end
 end
 
+-- ------------------------------------------------------------------ online (task 181)
+-- Online.h carries the players; this is the world. The host's word is the truth: a joiner builds
+-- the host's dungeon (online.adopt: layout, seed, the fight), is sent what has happened so far
+-- (dg.world), asks the host before lighting a lamp, opening the door, picking up a gem or striking
+-- (dg.ask), and does it when the host says so (dg.ev, to everyone, in order). The crates break
+-- along the host's cuts (online.replicateCrates). Every 5 s, and when the world changes, both
+-- screens log the same checksum of it.
+for i, t in ipairs(things) do t.key = t.kind .. i end -- stable names, before anything is taken
+local byKey = {}
+for _, t in ipairs(things) do byKey[t.key] = t end
+for _, d in ipairs(doors) do byKey[d.key] = d end
+for _, g in ipairs(shards) do byKey[g.key] = g end
+local net_ = net -- nil in a build without networking
+local NW = { v = 0, torchBy = nil, joined = false, helloAt = -10, logAt = 0, lastSum = nil, wallFlame = nil }
+local function role()
+  if not online then return "offline", false end
+  return online.state()
+end
+local function isClient() return (role()) == "client" end
+local function isHost() return (role()) == "host" end
+local function myId(slot) return online and online.playerId(slot or 0) or 0 end
+local function v3(p) return { p.x, p.y, p.z } end
+local function fromV3(t) return type(t) == "table" and Vec(tonumber(t[1]) or 0, tonumber(t[2]) or 0, tonumber(t[3]) or 0) or nil end
+local function send(name, data) if net_ and net_.send then net_.send(name, data) end end
+if online then
+  online.setWorld { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "" }
+  if #crates > 0 then online.replicateCrates(crates) end
+end
+
+local function openDoor(d)
+  if d.opened then return end
+  d.opened = true
+  if d.body then pcall(physics.remove, { d.body }) d.body = nil end
+  if not audio.event("door.open", { pos = d.pos, volume = 0.9 }) then audio.event("impact.metal", { pos = d.pos + Vec(0, 1, 0), volume = 0.7 }) end
+  input.rumble(0.3, 0.2, 0.2)
+end
+local function takeShard(g, by)
+  if g.by then return end
+  g.by = by
+  if g.inst then models.remove(g.inst) g.inst = nil end
+  if g.light then light.set(g.light, { on = false }) end
+  audio.event("item.pickup", { pos = g.pos, volume = 0.8 })
+end
+local function shardsFound()
+  local n = 0
+  for _, g in ipairs(shards) do if g.by then n = n + 1 end end
+  return n
+end
+-- The wall's torch is gone (someone took it): the model, and on a joiner's screen the flame that
+-- stood in for the host's.
+local function wallTorchGone()
+  if torch.wallInst then models.remove(torch.wallInst) torch.wallInst = nil end
+  for i, t in ipairs(things) do if t.kind == "torch" then table.remove(things, i) break end end
+  if NW.wallFlame then
+    if NW.wallFlame.light then light.set(NW.wallFlame.light, { on = false }) end
+    if NW.wallFlame.fx then fx.stop(NW.wallFlame.fx) end
+    NW.wallFlame = nil
+  end
+end
+
+-- What a world event does, the same on every screen. `by` is the player who did it.
+local function apply(what, key, by, data)
+  local t = key and byKey[key]
+  if what == "light" and t and not t.lit then lightUp(t)
+  elseif what == "door" and t and not t.opened then openDoor(t)
+  elseif what == "gem" and t and not t.by then takeShard(t, by)
+  elseif what == "torch" then
+    NW.torchBy = by
+    if by == myId() and not torch.held then takeTorch() else wallTorchGone() end
+  elseif what == "smash" and data then
+    local spot = fromV3(data.at)
+    if spot then
+      audio.event("break.wood", { pos = spot, intensity = 0.7 })
+      fx.play("sparks", spot, { normal = Vec(0, 1, 0) })
+    end
+  elseif what == "reset" then
+    for _, x in ipairs(things) do
+      if x.lit then
+        x.lit = false
+        if x.fx then fx.stop(x.fx) x.fx = nil end
+        if x.sound then audio.stop(x.sound, 0.5) x.sound = nil end
+        if x.light then light.set(x.light, { on = false }) end
+      end
+    end
+    started = kke.time()
+  else
+    return false
+  end
+  return true
+end
+
+-- Where a player is (this screen's, or a friend's as drawn here), for the host's reach checks.
+local function wherePlayer(id)
+  if id == myId() then return player.position() end
+  if coop and coop.players() > 1 and id == myId(1) then return coop.position() end
+  for _, r in ipairs(online and online.remotes() or {}) do if r.id == id then return r.pos end end
+  return nil
+end
+local REACH = { light = 3.2, door = C * 1.4, gem = 2.2, torch = 3.2 }
+local function allowed(what, key, by)
+  if what == "strike" then return true end
+  local t = key and byKey[key]
+  if what ~= "torch" and not t then return false end
+  if what == "light" and t.lit then return false end
+  if what == "door" and t.opened then return false end
+  if what == "gem" and t.by then return false end
+  if what == "torch" and NW.torchBy then return false end
+  local where = wherePlayer(by)
+  local thing = what == "torch" and spots.T[1].pos or t.pos
+  if not where then return false end
+  return (Vec(where.x, 0, where.z) - Vec(thing.x, 0, thing.z)):length() <= (REACH[what] or 3)
+end
+
+-- This screen wants something done (a player here, slot 0 or 1). Alone or hosting: done now (and
+-- told to everyone). Joined: asked of the host.
+local function want(what, key, slot, data)
+  local by = myId(slot)
+  if isClient() then
+    local d = data or {}
+    d.what, d.key, d.by = what, key, by
+    send("dg.ask", d)
+    -- Sparks at once on your own screen; what breaks is the host's answer.
+    if what == "strike" then fx.play("sparks", fromV3(d.pos) + fromV3(d.facing) * 0.9 + Vec(0, 0.9, 0), { normal = fromV3(d.facing) * -1 }) end
+    return false
+  end
+  if what == "strike" then
+    local hit = strike(fromV3(data.pos), fromV3(data.facing))
+    data.hitAt = data.hitAt or v3(fromV3(data.pos) + fromV3(data.facing) * 0.9 + Vec(0, 0.9, 0))
+    if hit > 0 and isHost() then NW.v = NW.v + 1 send("dg.ev", { what = "smash", by = by, v = NW.v, at = data.hitAt }) end
+    return true
+  end
+  if not allowed(what, key, by) then return false end
+  apply(what, key, by, data)
+  if isHost() then
+    NW.v = NW.v + 1
+    send("dg.ev", { what = what, key = key, by = by, v = NW.v })
+  end
+  return true
+end
+
+-- The world so far, for a joiner (and the options to build it from).
+local function worldNow()
+  local lit, open_, gems = {}, {}, {}
+  for _, t in ipairs(things) do if t.lit then lit[#lit + 1] = t.key end end
+  for _, d in ipairs(doors) do if d.opened then open_[#open_ + 1] = d.key end end
+  for _, g in ipairs(shards) do if g.by then gems[g.key] = g.by end end
+  return { opts = { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "" },
+           lit = lit, doors = open_, gems = gems, torch = NW.torchBy or -1, v = NW.v }
+end
+
+-- The checksum both screens log: the layout, which lamps burn, the door, who has which gem, who
+-- took the wall's torch, which crates are broken.
+local function worldSum()
+  local parts = { tostring(opt("layout") or "drawn"), tostring(opt("seed") or "") }
+  for _, t in ipairs(things) do if t.kind ~= "torch" then parts[#parts + 1] = t.key .. (t.lit and "+" or "-") end end
+  for _, d in ipairs(doors) do parts[#parts + 1] = d.key .. (d.opened and "+" or "-") end
+  for _, g in ipairs(shards) do parts[#parts + 1] = g.key .. ":" .. tostring(g.by or "-") end
+  parts[#parts + 1] = "torch:" .. tostring(NW.torchBy or "-")
+  for i, id in ipairs(crates) do parts[#parts + 1] = "crate" .. i .. (breakable.broken(id) and "+" or "-") end
+  local text = table.concat(parts, " ")
+  local h = 2166136261
+  for i = 1, #text do h = ((h ~ text:byte(i)) * 16777619) & 0xffffffff end
+  return h, text
+end
+
+hook.Add("NetMessage", "dungeon.online", function(name, data, from)
+  if type(data) ~= "table" then return end
+  if name == "dg.hello" and isHost() then
+    send("dg.world", worldNow())
+  elseif name == "dg.world" and isClient() then
+    if online.adopt(data.opts or {}, spar or (data.opts and data.opts.spar or "") ~= "") then
+      kke.log("dungeon: online: the host's dungeon differs from this one: building theirs")
+      return -- the scripts load again; they say hello again then
+    end
+    local first = not NW.joined
+    NW.joined = true
+    -- Sparring: in the hall beside the host's fight (the host started there; you'd be behind the door).
+    if spar and first then
+      local mid = (hallMin + hallMax) * 0.5
+      player.teleport(Vec(mid.x + 1.6, 0.1, hallMax.z - C * 0.5))
+    end
+    for _, k in ipairs(data.lit or {}) do apply("light", k) end
+    for _, k in ipairs(data.doors or {}) do apply("door", k) end
+    for k, by in pairs(data.gems or {}) do apply("gem", k, by) end
+    if (data.torch or -1) >= 0 then apply("torch", nil, data.torch) end
+    NW.v = math.max(NW.v, tonumber(data.v) or 0)
+    if first then kke.log(string.format("dungeon: online: joined the host's world v%d (checksum %08x)", NW.v, (worldSum()))) end
+  elseif name == "dg.ask" and isHost() then
+    local by = tonumber(data.by) or from
+    if data.what == "strike" then
+      -- Their strike lands where their body is on the host's screen (no further than 2 m from it).
+      local body, pos = wherePlayer(by), fromV3(data.pos)
+      local f = fromV3(data.facing)
+      if body and pos and f and (pos - body):length() < 2 and f:length() > 0.5 then
+        data.pos = v3(body)
+        data.hitAt = v3(body + f * 0.9 + Vec(0, 0.9, 0))
+        want("strike", nil, nil, data)
+      end
+      return
+    end
+    -- Not the host's own slot numbers: the asker's id was checked against where they stand.
+    if allowed(data.what, data.key, by) then
+      apply(data.what, data.key, by, data)
+      NW.v = NW.v + 1
+      send("dg.ev", { what = data.what, key = data.key, by = by, v = NW.v })
+    end
+  elseif name == "dg.ev" and isClient() then
+    apply(data.what, data.key, data.by, data)
+    NW.v = math.max(NW.v, tonumber(data.v) or 0)
+  end
+end)
+
+-- Every frame online: say hello until the host's world came, tell Online.h what you hold, draw the
+-- friends' torches, log the checksum.
+local remoteFlames = {} -- id -> {light, fx, sound}
+local function onlineFrame(dt, now)
+  local r, on = role()
+  if not on then
+    if NW.joined then NW.joined = false end
+    for id, f in pairs(remoteFlames) do
+      if f.light then light.set(f.light, { on = false }) end
+      if f.fx then fx.stop(f.fx) end
+      if f.sound then audio.stop(f.sound, 0.3) end
+      remoteFlames[id] = nil
+    end
+    return
+  end
+  if r == "client" and not NW.joined and now - NW.helloAt > 2 and myId() ~= 0 then
+    NW.helloAt = now
+    send("dg.hello", {})
+  end
+  -- A joiner's own torch, from the start (the wall's is the host's to take), and a flame on the
+  -- wall's torch for as long as the host hasn't taken it.
+  if r == "client" and NW.joined and not torch.held and not spar and ownTorch then
+    local wallAt = torch.pos
+    player.hold(ownTorch, { grip = 0.3 }) -- the wall's model stays until the host takes it (dg.ev "torch")
+    torch.held, torch.out = true, true
+    for i, t in ipairs(things) do if t.kind == "torch" then table.remove(things, i) break end end
+    kke.log("dungeon: online: a torch of your own (the wall's is the host's)")
+    if not NW.torchBy then
+      NW.wallFlame = { light = lamp(wallAt + Vec(0, 0.12, 0), TORCH_COLOUR, TORCH_BRIGHT, 12, false, true), fx = fx.start("torch", wallAt) }
+    end
+  end
+  if not spar then online.setHeld(torch.held and 1 or 0, (torch.held and torch.out) and 1 or 0) end
+  if coop and coop.players() > 1 then online.setHeld(1, 1, 1) end
+  -- Friends' torches: in their body's hand here, lit like yours (shadow maps: their rays would cost).
+  local seen = {}
+  for _, p in ipairs(online.remotes()) do
+    if p.character == "dungeon" then
+      seen[p.id] = true
+      local f = remoteFlames[p.id]
+      local burning = p.held == 1 and (p.flags & 1) == 1
+      if p.held == 1 and ownTorch then online.hold(p.id, burning and ownTorch or nil, { grip = 0.3 }) end
+      if burning then
+        local spot = (p.top and p.head) and heldFlame(p.top, p.head) or (p.pos + Vec(0, 1.7, 0) + p.facing * 0.3)
+        if not f then
+          f = { light = lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true), fx = fx.start("torch", spot),
+                sound = audio.event("fire.torch", { pos = spot, loop = true, volume = 0.5, near = 1, range = 12 }) }
+          remoteFlames[p.id] = f
+          kke.log("dungeon: online: " .. p.name .. " carries a torch")
+        end
+        if f.light then
+          light.set(f.light, { on = true, intensity = TORCH_BRIGHT * settings.get("dungeon.torch") * flicker(now, 2.1 + p.id), range = settings.get("dungeon.reach"), shadows = mode ~= "off", rays = false })
+          light.move(f.light, spot + Vec(0, 0.12, 0))
+        end
+        if f.fx then fx.move(f.fx, spot) end
+        if f.sound then audio.move(f.sound, spot) end
+      elseif f then
+        if f.light then light.set(f.light, { on = false }) end
+        if f.fx then fx.stop(f.fx) f.fx = nil end
+        if f.sound then audio.stop(f.sound, 0.3) f.sound = nil end
+        remoteFlames[p.id] = nil
+      end
+      if settings.get("dungeon.mist") and not mistOff then mist.push(p.pos + Vec(0, 0.4, 0), 0.5, p.facing * 1.2) end
+    end
+  end
+  for id, f in pairs(remoteFlames) do
+    if not seen[id] then
+      if f.light then light.set(f.light, { on = false }) end
+      if f.fx then fx.stop(f.fx) end
+      if f.sound then audio.stop(f.sound, 0.3) end
+      remoteFlames[id] = nil
+    end
+  end
+  if now >= NW.logAt then
+    NW.logAt = now + 5
+    local h, text = worldSum()
+    if h ~= NW.lastSum or opt("netlog") == "1" then
+      NW.lastSum = h
+      kke.log(string.format("dungeon: online world v%d checksum %08x (%s, %s): %s", NW.v, h, r, (r == "host" or NW.joined) and "in sync" or "joining", text))
+    end
+  end
+end
+
+-- The door rising and the gems underfoot: every screen, every frame (a gem goes to whoever the host
+-- says reached it first).
+local function doorsAndGems(dt, pos, slot)
+  for _, d in ipairs(doors) do
+    if d.opened and d.inst and d.base and d.rise < H then
+      d.rise = math.min(H - 0.3, d.rise + dt * 1.6)
+      models.move(d.inst, d.base + Vec(0, d.rise, 0), d.yaw, d.scale)
+      if d.rise >= H - 0.3 then d.rise = H end
+    end
+  end
+  for _, g in ipairs(shards) do
+    if not g.by and not g.asked and (Vec(pos.x, 0, pos.z) - Vec(g.pos.x, 0, g.pos.z)):length() < 1.0 then
+      if not want("gem", g.key, slot) then g.asked = kke.time() end
+    end
+    if g.asked and kke.time() - g.asked > 2 then g.asked = nil end -- the host didn't give it: ask again when back on it
+  end
+end
+-- The door nearest you, within reach and still shut.
+local function doorNear(pos)
+  for _, d in ipairs(doors) do
+    if not d.opened and (Vec(pos.x, 0, pos.z) - Vec(d.pos.x, 0, d.pos.z)):length() < C * 1.2 then return d end
+  end
+  return nil
+end
+
 -- ------------------------------------------------------------------ every frame
 local nearestThing = nil
 local nextShadowPick = 0
 local reported = false
 
-local function prompts()
+local function prompts(pos)
   local list = {}
-  if nearestThing then
+  local door = pos and doorNear(pos)
+  if door then table.insert(list, { "interact", "open the door" })
+  elseif nearestThing then
     local what = nearestThing.kind == "torch" and "take the torch" or (nearestThing.kind == "brazier" and "light the brazier" or "light the torch")
     if nearestThing.kind == "torch" or (torch.held and torch.out) then table.insert(list, { "interact", what }) end
   end
@@ -916,7 +1285,14 @@ local function prompts()
   controls.prompts(list)
   local n, all = litCount()
   local note = string.format("Lights lit: %d of %d", n, all)
+  if #shards > 0 then note = note .. string.format("  ·  gems: %d of %d", shardsFound(), #shards) end
   if best > 0 then note = note .. string.format("  ·  best: all in %.0f s", best) end
+  local r, on = role()
+  if on then
+    local others = 0
+    for _, p in ipairs(online.remotes()) do if p.character == "dungeon" then others = others + 1 end end
+    note = note .. string.format("  ·  online (%s): %d with you", r == "host" and "hosting" or "joined", others)
+  end
   if not torch.held then note = "Find the torch on the wall behind you.  ·  " .. note end
   controls.note(note)
 end
@@ -954,7 +1330,7 @@ hook.Add("Init", "dungeon.start", function()
     local mid = (hallMin + hallMax) * 0.5
     -- (Sparring too: the partner stands 1.7 m north of you, the brazier 6 m beyond it.)
     player.teleport(Vec(mid.x, 0.1, hallMax.z - C * 0.5))
-    if not spar then takeTorch() end -- sparring: the weapon goes in the hand instead
+    if not spar then takeTorch() NW.torchBy = myId() end -- sparring: the weapon goes in the hand instead
     for _, t in ipairs(things) do if t.kind ~= "torch" then lightUp(t) end end
   end
 end)
@@ -1025,11 +1401,19 @@ hook.Add("Think", "dungeon.frame", function(dt)
     end
   end
 
-  if controls.pressed("interact") or act == "interact" then
+  -- Task 181: the door, when it is nearer than the lamp you could light (or there is none); the
+  -- tour opens it on its way through.
+  local door = doorNear(pos)
+  if door and tour and act == nil then act = "interact" end
+  local doorFirst = door and (not nearestThing or (Vec(door.pos.x, 0, door.pos.z) - Vec(pos.x, 0, pos.z)):length() <
+    (Vec(nearestThing.pos.x, 0, nearestThing.pos.z) - Vec(pos.x, 0, pos.z)):length())
+  if (controls.pressed("interact") or act == "interact") and doorFirst then
+    want("door", door.key, 0)
+  elseif controls.pressed("interact") or act == "interact" then
     if nearestThing and nearestThing.kind == "torch" then
-      takeTorch()
+      want("torch", nil, 0)
     elseif nearestThing and torch.held and torch.out then
-      lightUp(nearestThing)
+      want("light", nearestThing.key, 0)
       local n, all = litCount()
       if n == all then
         local took = now - started
@@ -1038,7 +1422,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     end
   end
   if controls.pressed("use") and torch.held then stow(not torch.out) end
-  if (controls.pressed("fire") or act == "fire") and torch.held and torch.out and not spar then strike(pos, facing) end
+  if (controls.pressed("fire") or act == "fire") and torch.held and torch.out and not spar then want("strike", nil, 0, { pos = v3(pos), facing = v3(facing) }) end
   if controls.pressed("scene.next") or controls.pressed("scene.prev") then
     local i = 1
     for k, m in ipairs(MODES) do if m == mode then i = k end end
@@ -1050,7 +1434,16 @@ hook.Add("Think", "dungeon.frame", function(dt)
     applyShadows()
     nextShadowPick = 0
   end
-  if controls.pressed("reset") and not spar then reset() end
+  if controls.pressed("reset") and not spar then
+    -- Online only the host puts the lamps out (for everyone); a joiner goes back to the start.
+    if isClient() then player.teleport(spots.S[1].pos + Vec(0, 0.1, 0))
+    else
+      reset()
+      if isHost() then NW.v = NW.v + 1 send("dg.ev", { what = "reset", v = NW.v }) end
+    end
+  end
+  doorsAndGems(dt, pos, 0)
+  onlineFrame(dt, now)
 
   -- The torch: in the hand, on the wall, or put away.
   local reach, bright = settings.get("dungeon.reach"), settings.get("dungeon.torch")
@@ -1119,7 +1512,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
   end
 
   closeShot(pos, facing)
-  if not spar then prompts() end -- sparring.lua shows the fight's controls
+  if not spar then prompts(pos) end -- sparring.lua shows the fight's controls
 end)
 
 -- ------------------------------------------------------------------ the second player (task 179)
@@ -1164,8 +1557,10 @@ hook.Add("Think", "dungeon.partner", function()
       local d = (Vec(t.pos.x, 0, t.pos.z) - Vec(pos.x, 0, pos.z)):length()
       if d < bestD and not t.lit and t.kind ~= "torch" then bestD, near = d, t end
     end
-    if near then
-      lightUp(near)
+    local door = doorNear(pos)
+    if door and (not near or (door.pos - pos):length() < (near.pos - pos):length()) then
+      want("door", door.key, 1)
+    elseif near and want("light", near.key, 1) then
       local n, all = litCount()
       if n == all then
         local took = now - started
@@ -1175,8 +1570,9 @@ hook.Add("Think", "dungeon.partner", function()
   end
   if coop.pressed("fire") and not spar then
     kke.log("dungeon: player 2 strikes")
-    strike(pos, facing)
+    want("strike", nil, 1, { pos = v3(pos), facing = v3(facing) })
   end
+  doorsAndGems(0, pos, 1)
   if controls.pressed("reset") and not spar then coop.teleport(spots.S[1].pos + Vec(0, 0.1, 1.2)) end
   if settings.get("dungeon.mist") and not mistOff then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
 end)

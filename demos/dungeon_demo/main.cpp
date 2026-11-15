@@ -15,6 +15,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
@@ -22,6 +23,7 @@
 #include "kke/modules/UiModule.h"
 
 #include "Coop.h"         // task 179: a second player on the same screen
+#include "Online.h"       // task 181: friends on other PCs
 #include "PlayerModule.h" // games/template: the starter game's player
 
 #include <filesystem>
@@ -51,6 +53,12 @@ int main() {
         shell.setStartOnTitle(!autoFight);
         app.setIntroEnabled(!autoFight); // and no logo first: a fight that films itself starts on frame one
         app.addModule<kke::AudioModule>().setUiVisible(false);
+        // Task 181: online co-op. Play > Host online on the title menu (friends see "Join <name>"
+        // on theirs), or KKE_NET=host / KKE_NET=join:ADDRESS. Up to four players.
+        kke::net::NetConfig net;
+        net.gameId = "dungeon_demo";
+        net.maxPlayers = 12; // 4 PCs, each with a split-screen partner, and the host's sparring partner
+        app.addModule<kke::NetModule>(net);
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;
@@ -64,6 +72,10 @@ int main() {
         app.addModule<kke::LobbyModule>("dungeon_lobby.json");
         app.addModule<dungeon::PartnerModule>();
         app.addModule<dungeon::CoopModule>();
+        app.addModule<dungeon::RemoteBodySlot<0>>();
+        app.addModule<dungeon::RemoteBodySlot<1>>();
+        app.addModule<dungeon::RemoteBodySlot<2>>();
+        app.addModule<dungeon::OnlineModule>();
         app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
         app.addModule<kke::StatsModule>();
         app.run();
