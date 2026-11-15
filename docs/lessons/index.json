@@ -1390,7 +1390,7 @@
    "title": "A weapon is held by its hilt, found from its cross guard or its head, never by the point",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "202b"
@@ -1448,7 +1448,7 @@
     "tests/test_weapon_grip.cpp"
    ],
    "path": "animation/hold-a-weapon-by-its-hilt-found-from-the-guard.md",
-   "words": 398
+   "words": 444
   },
   {
    "id": "animation/human-joint-limits",
@@ -2083,7 +2083,7 @@
    "title": "Store weapons render grey: find renamed textures by their words, bake ID-mask colours",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "202b"
@@ -2120,7 +2120,7 @@
     "tests/test_model_asset.cpp"
    ],
    "path": "assets/bake-id-mask-materials-and-find-renamed-textures.md",
-   "words": 211
+   "words": 245
   },
   {
    "id": "assets/city-offices-are-quarter-pieces",

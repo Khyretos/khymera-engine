@@ -3,7 +3,7 @@ id: animation/hold-a-weapon-by-its-hilt-found-from-the-guard
 title: A weapon is held by its hilt, found from its cross guard or its head, never by the point
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [202b]
 tags: [combat, weapons, grip, handle, grab-points, interactions, polytope, rest-pose, clipping]
@@ -76,3 +76,7 @@ In the spar the log says "the partner holds its sword_shield by its shape" (or "
 Never assume which end of a store model is the handle: find the hilt from the cross guard or
 the head, and let a grab point from the editor override it per asset. Give a resting weapon a
 rest pose of its own instead of trusting the idle clip's wrist.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 6228f059 (0 warnings, 3122 pass). The Polytope swords sit in the hand by the hilt and the resting blade stays clear of the body. Proof: showcase/3d-gameplay/task202b/spar-polytope.mp4 and spar-rest.png. Open: during a knockdown the partner's sword stands upright on its point.

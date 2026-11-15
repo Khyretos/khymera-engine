@@ -3,7 +3,7 @@ id: assets/bake-id-mask-materials-and-find-renamed-textures
 title: "Store weapons render grey: find renamed textures by their words, bake ID-mask colours"
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [202b]
 tags: [unity-store, polytope, textures, materials, id-mask, import]
@@ -54,3 +54,7 @@ show steel blades, brown wooden grips and leather wraps.
 When a store model is grey, read its material before blaming the path: a mask texture is not an
 albedo. Bake the pack's own colours once at import, and look textures up by their words, not the
 author's folder.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 6228f059 (0 warnings, 3122 pass). No texture-not-found in the log, and the swords show their colours. Proof: showcase/3d-gameplay/task202b/spar-polytope.mp4. Open: the brown grip barely shows in dark dungeon light.
