@@ -2,6 +2,7 @@
 #include "kke/Localization.h"
 #include "kke/Timers.h"
 #include "kke/Concat.h"
+#include "kke/UiPages.h"
 #include "kke/modules/GameShellModule.h"
 
 #include "kke/Application.h"
@@ -54,214 +55,7 @@ constexpr float kCaptureCooldown = 0.3f;
 // picked as the look for every game's menus: a column of rows on the left
 // over the dimmed game. The document draws itself (no theme file) so it is
 // the same in every game.
-const char* kShellRml = R"(
-<rml>
-<head>
-    <title>Menu</title>
-    <style>
-        body { font-family: Noto Sans; color: #e8ecf4; width: 100%; height: 100%;
-               decorator: radial-gradient(circle farthest-corner at 30% 50%, #05070e55 20%, #05070ee6 100%); }
-        div { display: block; }
-        #menu { position: absolute; left: 8%; top: 9%; width: 440dp; max-width: 86%; max-height: 78%; overflow-y: auto; }
-        #brand { font-size: 13dp; letter-spacing: 6dp; color: #ffcf5c; }
-        #title { font-size: 44dp; font-weight: bold; line-height: 50dp; margin: 4dp 0 2dp 0; }
-        #subtitle { font-size: 15dp; color: #aab3cc; margin-bottom: 16dp; }
-        .item { display: flow-root; width: 380dp; max-width: 96%; padding: 9dp 20dp; margin: 4dp 0; font-size: 17dp; color: #d6dcef; cursor: pointer;
-                border-left: 3dp #00000000; border-radius: 0 6dp 6dp 0;
-                decorator: linear-gradient(90deg, #1b2440cc, #1b244000);
-                transition: padding-left border-color color 0.15s cubic-out; }
-        .item:hover, .item.focused { padding-left: 32dp; color: #ffffff; border-left-color: #ffcf5c;
-                                     decorator: linear-gradient(90deg, #3a4a86ee, #3a4a8600); }
-        .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; white-space: nowrap; }
-        #menu.wrap .item .value { white-space: normal; text-align: right; }
-        .item .value img { font-size: 14dp; }
-        .item .arrow { color: #ffcf5c; }
-        /* A choice (DemoPanelModule::stepperRml): two real buttons around the picked option and
-           where it is in the list ("2/4"); the focused row's buttons light up for Left/Right. */
-        .item .stepper, .item .step, .item .pick, .item .count { display: inline-block; vertical-align: middle; }
-        .item .step { width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer; background-color: #1b2440; border: 1dp #4a5888; }
-        .item .step:hover { background-color: #3a4a86; border-color: #ffcf5c; }
-        .item .step:active { background-color: #ffcf5c; }
-        .item.focused .step, .item:hover .step { background-color: #3a4a86; border-color: #ffcf5c; }
-        .item .tri { display: block; width: 0; height: 0; margin: 3dp 0 0 5dp; border-top: 6dp #00000000; border-bottom: 6dp #00000000; }
-        .item .tri.prev { border-right: 8dp #ffcf5c; }
-        .item .tri.next { border-left: 8dp #ffcf5c; }
-        .item .step:active .tri.prev { border-right-color: #1b2440; }
-        .item .step:active .tri.next { border-left-color: #1b2440; }
-        .item .pick { padding: 0 8dp; }
-        .item .count { margin-right: 8dp; font-size: 12dp; color: #8b93aa; }
-        .item.focused .count, .item:hover .count { color: #fff1c7; }
-        .item.locked, .item.locked:hover { padding-left: 20dp; color: #6b7390; cursor: arrow; border-left-color: #00000000;
-                                          decorator: linear-gradient(90deg, #1b244088, #1b244000); }
-        .item.locked .value { color: #6b7390; font-size: 13dp; }
-        .heading { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 14dp 0 2dp 0; }
-        .text { font-size: 14dp; color: #aab3cc; margin: 4dp 0; width: 380dp; max-width: 96%; }
-        .hidden { display: none; }
-        .bar { height: 5dp; margin: 6dp 0 1dp 0; border-radius: 3dp; background-color: #0b0f1c; border: 1dp #3a4670; }
-        .fill { height: 100%; border-radius: 3dp; background-color: #ffcf5c; }
-        .box { display: inline-block; width: 12dp; height: 12dp; border-radius: 3dp; border: 2dp #4a5888; background-color: #0b0f1c; }
-        .box.on { background-color: #ffcf5c; border-color: #fff1c7; }
-        #tabs { margin: 0 0 8dp 0; font-size: 15dp; }
-        #tabs .tab { display: inline-block; padding: 4dp 9dp; margin: 0 2dp 4dp 0; color: #aab3cc; cursor: pointer;
-                     border-bottom: 2dp #00000000; }
-        #tabs .tab:hover { color: #ffffff; }
-        #tabs .tab.on { color: #ffffff; border-bottom-color: #ffcf5c; }
-        #tabs .key { display: inline-block; margin: 0 6dp 0 2dp; }
-        #tabs .key img { font-size: 14dp; }
-        #about { position: absolute; left: 8%; bottom: 7%; width: 56%; font-size: 15dp; color: #e8ecf4; }
-        #hint { position: absolute; left: 8%; bottom: 3%; font-size: 14dp; color: #aab3cc; }
-        #hint img { font-size: 14dp; }
-        #capture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; background-color: #05070ecc; }
-        #capture div { position: absolute; left: 8%; top: 44%; font-size: 24dp; color: #ffffff; }
-        #capture span { font-size: 15dp; color: #aab3cc; }
-        #confirm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; background-color: #05070ecc; }
-        #confirm div { position: absolute; left: 8%; top: 40%; font-size: 24dp; color: #ffffff; }
-        #confirm span { font-size: 15dp; color: #aab3cc; }
-        #confirm .answer { display: inline-block; font-size: 17dp; color: #ffffff; padding: 8dp 18dp; margin: 14dp 10dp 0 0; cursor: pointer;
-                           border-left: 3dp #ffcf5c; decorator: linear-gradient(90deg, #3a4a86ee, #3a4a8600); }
-        /* Right to left (docs/LOCALIZATION.md): the column on the right, rows and highlight mirrored. */
-        .rtl #menu { left: auto; right: 8%; text-align: right; }
-        .rtl .item { margin-left: auto; border-left: 0dp #00000000; border-right: 3dp #00000000; border-radius: 6dp 0 0 6dp; text-align: right;
-                     decorator: linear-gradient(270deg, #1b2440cc, #1b244000); transition: padding-right border-color color 0.15s cubic-out; }
-        .rtl .item:hover, .rtl .item.focused { padding-left: 20dp; padding-right: 32dp; border-right-color: #ffcf5c;
-                                               decorator: linear-gradient(270deg, #3a4a86ee, #3a4a8600); }
-        .rtl .item .value { float: left; }
-        .rtl .item.locked, .rtl .item.locked:hover { padding-right: 20dp; border-right-color: #00000000; }
-        .rtl .text { margin-left: auto; text-align: right; }
-        .rtl #hint { left: auto; right: 8%; }
-        .rtl #about { left: auto; right: 8%; text-align: right; }
-        /* Full screen (GameShellModule::wideMenu): tabs on top, rows left, the pane on the right explains the focused row. */
-        #detail { display: none; }
-        body.wide { decorator: linear-gradient(90deg, #05070ef0, #05070ed0); }
-        body.wide #menu { left: 5%; top: 6%; max-height: 82%; }
-        body.wide #tabs { font-size: 18dp; margin-bottom: 12dp; }
-        body.wide #tabs .tab { padding: 6dp 11dp; }
-        /* Phones: the hint above the bottom bar, the rows clear of it. */
-        .kke-phone #menu { top: 6%; max-height: 70%; }
-        .kke-phone #about { bottom: 10%; width: 84%; }
-        body.wide #about { display: none; }
-        body.wide #hint { left: 5%; }
-        body.wide #detail { display: block; position: absolute; left: 57%; top: 15%; width: 37%; max-height: 74%; overflow-y: auto;
-                            padding: 22dp 26dp; border-radius: 8dp; background-color: #10162ad9; border-left: 3dp #ffcf5c; }
-        body.wide.rtl #menu { left: auto; right: 5%; }
-        body.wide.rtl #detail { left: 4%; text-align: right; border-left: 0dp #00000000; border-right: 3dp #ffcf5c; }
-        body.wide.rtl #hint { left: auto; right: 5%; }
-        #detail .dtitle { font-size: 26dp; font-weight: bold; color: #ffffff; margin-bottom: 10dp; }
-        #detail .dhint { font-size: 16dp; color: #d6dcef; line-height: 24dp; margin: 0 0 16dp 0; }
-        #detail .dvalue { font-size: 15dp; color: #aab3cc; margin: 2dp 0 14dp 0; }
-        #detail .dvalue img { font-size: 15dp; }
-        #detail .dkey { margin-right: 18dp; }
-        #detail .dbig { font-size: 34dp; color: #ffcf5c; font-weight: bold; }
-        #detail .opts { margin: 0 0 16dp 0; }
-        #detail .opt { padding: 7dp 14dp; margin: 3dp 0; font-size: 16dp; color: #aab3cc; cursor: pointer; border-radius: 4dp; border-left: 3dp #00000000; }
-        #detail .opt:hover { color: #ffffff; background-color: #3a4a8666; }
-        #detail .opt.on { color: #ffffff; background-color: #3a4a86cc; border-left-color: #ffcf5c; }
-        #detail .padhead { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 8dp 0 10dp 0; }
-        #detail .pad { position: relative; width: 360dp; height: 200dp; margin: 6dp 0 14dp 0; }
-        #detail .padbody { position: absolute; left: 6%; top: 12%; width: 88%; height: 60%; border-radius: 60dp; background-color: #1b2440; border: 2dp #3a4670; }
-        #detail .grip { position: absolute; top: 40%; width: 26%; height: 58%; border-radius: 50dp; background-color: #1b2440; border: 2dp #3a4670; }
-        #detail .grip.gl { left: 8%; }
-        #detail .grip.gr { left: 66%; }
-        #detail .spot { position: absolute; width: 30dp; height: 30dp; margin-left: -15dp; margin-top: -15dp; text-align: center; border-radius: 15dp; }
-        #detail .spot img { font-size: 15dp; }
-        #detail .spot.unused { opacity: 0.35; }
-        #detail .spot.hl { background-color: #ffcf5c88; }
-        #detail .pcol { display: inline-block; width: 48%; vertical-align: top; }
-        #detail .pline { font-size: 14dp; color: #d6dcef; margin: 3dp 0; padding: 2dp 4dp; border-radius: 4dp; }
-        #detail .pline img { font-size: 13dp; }
-        #detail .pline.hl { color: #ffffff; background-color: #3a4a86cc; }
-        #detail .kbd { margin: 6dp 0 14dp 0; white-space: nowrap; }
-        #detail .krow { height: 26dp; line-height: 23dp; }
-        #detail .key { display: inline-block; vertical-align: top; height: 23dp; line-height: 23dp; margin-right: 3dp; font-size: 9dp; color: #6b7390; text-align: center;
-                       border-radius: 3dp; background-color: #1b2440; border: 1dp #3a4670; }
-        #detail .key.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
-        #detail .key.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
-        #detail .gap { display: inline-block; vertical-align: top; height: 23dp; }
-        #detail .mouse { display: inline-block; position: relative; width: 62dp; height: 96dp; margin-left: 18dp; vertical-align: top;
-                         border-radius: 30dp; background-color: #1b2440; border: 1dp #3a4670; }
-        #detail .mb { position: absolute; font-size: 9dp; color: #6b7390; text-align: center; border-radius: 3dp; border: 1dp #3a4670; background-color: #1b2440; }
-        #detail .mb.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
-        #detail .mb.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
-        #detail .phone { position: relative; width: 480dp; height: 216dp; margin: 6dp 0 14dp 0; border: 6dp #05070e; border-radius: 22dp;
-                         decorator: linear-gradient(180deg, #4d6a8a, #2f4a38); }
-        #detail .lookarea { position: absolute; left: 55%; top: 40%; font-size: 12dp; color: #ffffffaa; }
-        #detail .tc { position: absolute; font-size: 9dp; color: #ffffff; text-align: center; background-color: #10162acc; border: 2dp #ffffffcc; }
-        #detail .tc.stick { background-color: #10162a88; }
-        #detail .tc.pause { font-weight: bold; }
-        .item .cell { display: inline-block; width: 150dp; text-align: center; padding: 1dp 0; border-radius: 4dp; border: 1dp #00000000; }
-        .item .cell img { font-size: 18dp; }
-        /* The bindings table (Controls page, full screen): the map on top, the table under it. */
-        #bhead, #mapbar { display: none; }
-        body.bindings #detail { display: none; }
-        body.bindings #brand, body.bindings #title, body.bindings #subtitle { display: none; }
-        body.bindings #menu { left: 5%; top: 28%; max-height: 60%; }
-        .item.brow { padding-top: 4dp; padding-bottom: 4dp; margin: 2dp 0; font-size: 16dp; line-height: 32dp; }
-        .item.brow .value { margin-top: 0dp; }
-        body.bindings #bhead { display: block; position: absolute; left: 5%; top: 5%; width: 33%; }
-        body.bindings #mapbar { display: block; position: absolute; left: 41%; top: 3%; width: 55%; }
-        body.bindings #about { display: block; left: 5%; bottom: 6.5%; }
-        body.bindings #hint { bottom: 2.5%; }
-        #bhead .btitle { font-size: 40dp; font-weight: bold; line-height: 46dp; margin: 4dp 0 12dp 0; }
-        #bhead .dev { display: inline-block; font-size: 17dp; padding: 5dp 12dp; margin: 0 4dp 10dp 0; color: #aab3cc; cursor: pointer; border-bottom: 2dp #00000000; }
-        #bhead .dev.on { color: #ffffff; border-bottom-color: #ffcf5c; }
-        #bhead .dev img { font-size: 14dp; }
-        #bhead .search { font-size: 16dp; color: #ffffff; padding: 8dp 14dp; border-radius: 6dp; background-color: #10162acc; border: 1dp #3a4670; }
-        #bhead .search.empty { color: #6b7390; }
-        #bhead .search .caret { color: #ffcf5c; }
-        #mapbar .padhead { font-size: 12dp; letter-spacing: 3dp; color: #ffcf5c; margin: 0 0 8dp 0; }
-        #mapbar .kbd { white-space: nowrap; }
-        #mapbar .krow { height: 26dp; line-height: 23dp; }
-        #mapbar .key { display: inline-block; vertical-align: top; height: 23dp; line-height: 23dp; margin-right: 3dp; font-size: 9dp; color: #6b7390; text-align: center;
-                       border-radius: 3dp; background-color: #1b2440; border: 1dp #3a4670; }
-        #mapbar .key.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
-        #mapbar .key.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
-        #mapbar .gap { display: inline-block; vertical-align: top; height: 23dp; }
-        #mapbar .mouse { display: inline-block; position: relative; width: 62dp; height: 96dp; margin-left: 18dp; vertical-align: top;
-                         border-radius: 30dp; background-color: #1b2440; border: 1dp #3a4670; }
-        #mapbar .mb { position: absolute; font-size: 9dp; color: #6b7390; text-align: center; border-radius: 3dp; border: 1dp #3a4670; background-color: #1b2440; }
-        #mapbar .mb.used { color: #ffffff; background-color: #34457a; border-color: #8a9cd8; }
-        #mapbar .mb.hl { color: #10162a; background-color: #ffcf5c; border-color: #fff1c7; }
-        #mapbar .pad { position: relative; width: 360dp; height: 200dp; }
-        #mapbar .padbody { position: absolute; left: 6%; top: 12%; width: 88%; height: 60%; border-radius: 60dp; background-color: #1b2440; border: 2dp #3a4670; }
-        #mapbar .grip { position: absolute; top: 40%; width: 26%; height: 58%; border-radius: 50dp; background-color: #1b2440; border: 2dp #3a4670; }
-        #mapbar .grip.gl { left: 8%; }
-        #mapbar .grip.gr { left: 66%; }
-        #mapbar .spot { position: absolute; width: 30dp; height: 30dp; margin-left: -15dp; margin-top: -15dp; text-align: center; border-radius: 15dp; }
-        #mapbar .spot img { font-size: 15dp; }
-        #mapbar .spot.unused { opacity: 0.35; }
-        #mapbar .spot.hl { background-color: #ffcf5c88; }
-        .item.brow .cell { width: 190dp; }
-        .item.brow .cell.trig { width: 160dp; }
-        .item .cell .unset { color: #6b7390; }
-        body.bindings .colhead span { width: 190dp; }
-        body.bindings .colhead span.cact { float: left; text-align: left; width: auto; }
-        .item .cell.on { border-color: #ffcf5c; background-color: #ffcf5c22; }
-        .colhead { width: 100%; font-size: 12dp; letter-spacing: 2dp; color: #ffcf5c; margin: 10dp 0 2dp 0; text-align: right; }
-        .colhead span { display: inline-block; width: 150dp; text-align: center; }
-        scrollbarvertical { width: 8dp; }
-        scrollbarvertical slidertrack { background-color: #00000000; }
-        scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 4dp; min-height: 24dp; }
-        scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { height: 0; }
-    </style>
-</head>
-<body>
-    <div id="menu">
-        <div id="brand"></div>
-        <div id="title"></div>
-        <div id="subtitle"></div>
-        <div id="tabs"></div>
-        <div id="rows"></div>
-    </div>
-    <div id="detail"></div>
-    <div id="bhead"></div>
-    <div id="mapbar"></div>
-    <div id="about"></div>
-    <div id="hint"></div>
-    <div id="capture"><div id="capturetext"></div></div>
-    <div id="confirm"><div id="confirmtext"></div></div>
-</body>
-</rml>
-)";
+// The document itself: engine/ui/game_shell.rml (kke/UiPages.h, task 158-12).
 
 // The player's word for an English UI word (kke::Localization); the word itself when there is none.
 std::string tr(const std::string& word) { return Localization::get().tr(word); }
@@ -1038,7 +832,7 @@ void GameShellModule::init(Application& app) {
 
     auto* ui = app.getModule<UiModule>();
     if (ui && ui->context()) {
-        m_doc = ui->context()->LoadDocumentFromMemory(kShellRml, "game_shell");
+        m_doc = ui->context()->LoadDocumentFromMemory(uipages::text("game_shell"), uipages::url("game_shell"));
         if (!m_doc) log::get(name())->error("could not build the menu document");
     }
     if (m_doc) {
@@ -1092,7 +886,7 @@ void GameShellModule::showClosed(Rml::ElementDocument* doc) {
     showDocument(doc, false);
 }
 
-const char* GameShellModule::menuRml() { return kShellRml; }
+const char* GameShellModule::menuRml() { return uipages::embedded("game_shell"); }
 
 namespace {
 

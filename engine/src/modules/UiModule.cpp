@@ -603,6 +603,10 @@ void UiModule::renderUi() {
     // system bars and the profile's standard margin (kke/UiProfile.h).
     const ScreenRect safe = m_app->uiSafeRect();
     m_frameSize = Rml::Vector2f(static_cast<float>(extent.x), static_cast<float>(extent.y));
+    // The screen the UI is laid out for: the game's own area when it has one (the
+    // editor's scene view, the UI tab's phone or monitor frame), else the window.
+    const std::optional<ScreenRect>& area = m_app->gameArea();
+    const glm::vec2 screen = area && area->w >= 1.0f && area->h >= 1.0f ? glm::vec2(area->w, area->h) : glm::vec2(extent);
     m_origin = Rml::Vector2f(std::round(safe.x), std::round(safe.y));
     const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                                std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
@@ -613,7 +617,7 @@ void UiModule::renderUi() {
     // and per orientation instead of phone and PC layouts fighting.
     {
         const UiProfile profile = m_app->uiProfile();
-        const bool portrait = extent.y > extent.x;
+        const bool portrait = screen.y > screen.x;
         const bool rtl = Localization::get().rtl();
         const bool highContrast = Accessibility::get().highContrast();
         // On-screen touch controls showing (docs/TOUCH.md): a HUD can move
@@ -636,8 +640,10 @@ void UiModule::renderUi() {
         }
     }
     m_pixelsPerPoint = m_app->window().pixelsPerPoint();
-    const float shortSide = static_cast<float>(std::min(extent.x, extent.y));
-    float ratio = std::max(0.6f, shortSide / kReferenceHeight) * m_uiScale;
+    const float shortSide = std::min(screen.x, screen.y);
+    // A floor keeps text readable in a tiny window; the editor's UI tab shows a
+    // screen scaled down, exactly (setExactScale), so a phone looks like a phone.
+    const float ratio = std::max(m_exactScale ? 0.05f : 0.6f, shortSide / kReferenceHeight) * m_uiScale;
     if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
         m_dpRatio = ratio;
         m_context->SetDensityIndependentPixelRatio(ratio);
@@ -797,6 +803,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     // Only what renderUi() laid out this frame: hidden, it didn't run.
     if (!m_context || !m_laidOut) return;
     m_laidOut = false;
+    if (m_hidden) return;
 
     if (m_glRenderInterface) {
         // The GL tier: the context's size at the safe area's corner, in GL's
@@ -821,7 +828,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
 }
 
 void UiModule::onEvent(const SDL_Event& event) {
-    if (!m_context) return;
+    if (!m_context || m_hidden) return;
 
     int modifiers = currentRmlModifiers();
     // Window coordinates -> framebuffer pixels (see Window::pixelsPerPoint()),

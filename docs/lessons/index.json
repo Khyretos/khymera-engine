@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 14
+   "count": 15
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 219,
+ "count": 220,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -452,6 +452,7 @@
    "editor/play-means-the-editor-steps-aside",
    "editor/systems-list-themselves",
    "editor/tree-shows-where-it-is",
+   "editor/ui-tab-shows-how-a-page-is-built",
    "editor/zoom-follows-what-you-look-at"
   ],
   "159": [
@@ -3281,6 +3282,65 @@
    ],
    "path": "editor/tree-shows-where-it-is.md",
    "words": 235
+  },
+  {
+   "id": "editor/ui-tab-shows-how-a-page-is-built",
+   "title": "The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "ui",
+    "rmlui",
+    "rml",
+    "rcss",
+    "hud",
+    "menus",
+    "live edit",
+    "phone",
+    "screen presets",
+    "save"
+   ],
+   "what": "Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code.",
+   "why": "Kees: a tab that is specifically UI, where you see the outline of the viewport and you can just add elements to it, and in the 3D scene turn it on or off ... if I ask you to make a game, I can see you live editing stuff with live reloading.",
+   "how": "Move the C++-built pages into engine/ui/*.rml (a dev build reads the file, a shipped one a copy embedded at build time). A UI tab draws the running game in a frame shaped like a real screen, lists every document and element, outlines their boxes, picks the smallest element under the mouse, moves and sizes it in dp with one undo step, edits text and styles live, adds elements from a palette with ids, and shows the file line behind the pick. Save writes small edits into the .rml (only the style attribute, text or new child it changed). A toggle hides the game UI in Scene and UI.",
+   "purpose": "See and change a game's UI where it runs, on the screen sizes it ships to, and keep the files readable.",
+   "settings": [
+    {
+     "name": "Screen",
+     "default": "1920 x 1080",
+     "range": "fill, 1920x1080, 1280x720, 2400x1080, 1080x2400, 2048x1536, 3440x1440",
+     "does": "the frame's shape; the UI lays itself out again for it"
+    },
+    {
+     "name": "Show game UI",
+     "default": "on",
+     "range": "on / off (UiModule::setHidden)",
+     "does": "draws or hides every RmlUi page (no layout or input while hidden)"
+    },
+    {
+     "name": "drag snap",
+     "default": "4 dp",
+     "range": "toolbar magnet (Ctrl flips)",
+     "does": "moved and sized values round to 4 dp, else 1 dp"
+    },
+    {
+     "name": "KKE_EDITOR_UI_PICK",
+     "default": "none",
+     "range": "element id",
+     "does": "picks that element at start (pictures, tests)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-12/"
+   ],
+   "path": "editor/ui-tab-shows-how-a-page-is-built.md",
+   "words": 238
   },
   {
    "id": "editor/zoom-follows-what-you-look-at",
