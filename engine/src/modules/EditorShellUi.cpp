@@ -800,11 +800,11 @@ void EditorModule::playGame() {
     if (!m_app) return;
     m_app->setPaused(false);
     setOpen(false);
-    m_playHintUntil = SDL_GetTicks() + 5000;
+    m_playHintUntil = SDL_GetTicks() + 5000; // determinism: ok (how long the editor's on-screen hint stays; nothing in the game reads it)
 }
 
 void EditorModule::playHint() {
-    const uint64_t now = SDL_GetTicks();
+    const uint64_t now = SDL_GetTicks(); // determinism: ok (the editor hint's timer, UI only)
     if (m_open || now >= m_playHintUntil) return;
     const float left = float(m_playHintUntil - now) / 1000.0f;
     const float a = std::clamp(left, 0.0f, 1.0f); // fades out over its last second
