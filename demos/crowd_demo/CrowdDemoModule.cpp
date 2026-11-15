@@ -1067,7 +1067,7 @@ void CrowdDemoModule::init(kke::Application& app) {
         // KKE_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
         if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && std::atoi(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
         if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
-            std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows,missed_refreshes,shown_p95_ms\n", f);
+            std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows,missed_refreshes,shown_p95_ms,model_copies,model_full_tris_m,model_coarsest_tris_m,models_with_levels,models_kept_full,models_small,lod_bias_now\n", f);
             std::fclose(f);
         }
     }
@@ -1458,7 +1458,7 @@ void CrowdDemoModule::benchStep(float dt) {
     const kke::BigCrowdModule::Stats& st = m_crowd->stats();
     const float avg = mean(m_benchFrames), p95 = percentile(m_benchFrames, 0.95f);
     const float mx = m_benchFrames.empty() ? 0.0f : *std::max_element(m_benchFrames.begin(), m_benchFrames.end());
-    char row[512];
+    char row[768];
     // p99: the 1% low (1000 / p99_ms frames a second); lights on and shadowed lamps say what the night drew.
     const float p99 = percentile(m_benchFrames, 0.99f);
     // Task 148d: under vsync the CPU's intervals swing early/late while the screen still gets a picture every
@@ -1471,10 +1471,16 @@ void CrowdDemoModule::benchStep(float dt) {
         if (display >= 0 && static_cast<size_t>(display) < displays.size()) refreshHz = displays[static_cast<size_t>(display)].refreshRate;
     }
     const kke::FramePacing pacing = kke::framePacing(m_benchFrames, refreshHz);
-    std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f,%.2f,%d,%zu,%d,%.2f\n", r.scene == Scene::Town ? "town" : "plane", r.people,
+    const kke::ModelModule::LodReport lod = m_models ? m_models->lodReport() : kke::ModelModule::LodReport{};
+    std::snprintf(row, sizeof(row), "%s,%u,%d,%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%u,%u,%u,%u,%.2f,%u,%.2f,%.2f,%d,%zu,%d,%.2f,%zu,%.3f,%.3f,%zu,%zu,%zu,%.2f\n", r.scene == Scene::Town ? "town" : "plane", r.people,
                   r.collide ? 1 : 0, r.scenario, m_benchFrames.size(), static_cast<double>(avg), static_cast<double>(p95), static_cast<double>(mx), static_cast<double>(avg / kBudgetMs), static_cast<double>(mean(m_benchGpu)), st.drawn[0], st.drawn[1], st.drawn[2],
                   st.drawn[3], static_cast<double>(st.triangles) / 1e6, st.drawCalls, r.scene == Scene::Town ? static_cast<double>(m_tickMs) : static_cast<double>(0.0f), static_cast<double>(p99), m_lampsLit, m_shadowSlots.size(), pacing.missed,
-                  static_cast<double>(pacing.shownP95Ms));
+                  static_cast<double>(pacing.shownP95Ms), lod.copies, static_cast<double>(lod.fullTriangles) / 1e6,
+                  static_cast<double>(lod.coarsestTriangles) / 1e6, lod.modelsWithLevels, lod.modelsKeptFull, lod.modelsSmall, static_cast<double>(lod.biasNow));
+    // Task 194b round 2: the town's own models (the people's columns above are BigCrowdModule's).
+    kke::log::get(name())->info("bench models: {} copies ({} with levels), {:.2f} M triangles at full detail, {:.2f} M at their coarsest level; {} models with levels, {} kept whole, {} too small for levels; detail distance now {:.2f}",
+                                lod.copies, lod.copiesWithLevels, static_cast<double>(lod.fullTriangles) / 1e6, static_cast<double>(lod.coarsestTriangles) / 1e6, lod.modelsWithLevels,
+                                lod.modelsKeptFull, lod.modelsSmall, static_cast<double>(lod.biasNow));
     if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) {
         std::fputs(row, f);
         std::fclose(f);

@@ -26,12 +26,13 @@ parts no levels (task 194's state).
   colour) therefore keeps its full mesh, which is what it should do: the old shape-only collapse handed far faces their neighbours' normals and
   colours (a faceted "triangle look", wrong shading, and shadows of the wrong shape, since the shadow passes draw the same level).
   Lesson: docs/lessons/performance/lod-never-collapses-across-hard-edges.md.
-- **Faceted levels for flat-shaded art** (task 194b). Keeping every seam left Synty pieces at their full mesh in every level, and the crowd
-  town (51k copies) fell from 134 to 33-39 fps. When the seam-keeping level is not at least 25% cheaper, `kke::simplifyIndicesFaceted` tries
-  again: corners at one position with one palette colour (UV within 1/256) are one vertex, so collapses stay inside an area of one colour and
+- **Faceted levels for flat-shaded and auto-smoothed art** (task 194b). Keeping every seam left Synty pieces at their full mesh in every level,
+  and the crowd town (51k copies) fell from 134 to 33-39 fps. When the seam-keeping level falls well short of its target (more than 1.5x the
+  triangles asked for), `kke::simplifyIndicesFaceted` tries again and is used when it is at least 20% cheaper: corners at one position with one palette colour (UV within 1/256) are one vertex, so collapses stay inside an area of one colour and
   never cross a colour border, and every corner of a remaining triangle is then, of the original corners at that point, the one whose normal is
-  closest to the triangle's own. A merged flat face is lit as a flat face, never with a neighbour's light or colour. A level with more than 3% of
-  its area lit more than 20, 30 or 40 degrees off its faces (levels 1, 2, 3; curved art simplified too far) is not used. Close up nothing changes: level 1 starts only below
+  closest to the triangle's own. A merged flat face is lit as a flat face, never with a neighbour's light or colour. A level with more than 3%, 10% or 20% of
+  its area lit more than 20, 30 or 40 degrees off its faces (levels 1, 2, 3), on top of the art's own smoothing, is not used (round 2: the
+  first round counted auto-smoothing itself as error, so most Synty props, which are auto-smoothed, never got a level). Close up nothing changes: level 1 starts only below
   18% of the view's height (x the detail distance). Lesson: docs/lessons/performance/flat-shaded-lods-pick-the-closest-normal.md.
 - **How many levels, how coarse** (`kke::LodSettings`, `kke/LodChain.h`): up to three below the full mesh, keeping about 50%, 25% and 12% of the
   triangles, each allowed to deviate from the original by 0.5%, 1.2% and 3% of the part's size. A part under 400 triangles gets none. A level that is not

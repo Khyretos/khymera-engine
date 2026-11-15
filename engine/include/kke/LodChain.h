@@ -26,10 +26,10 @@ struct LodSettings {
     float pixelTolerance = 1.0f;                        // how far a level's outline may be off on screen
     float referenceHeight = 1080.0f;                    // pixels: the screen height the thresholds are worked out for
     // Task 194b: flat-shaded parts that keep-the-seams simplification leaves whole get faceted levels
-    // (kke::simplifyIndicesFaceted), unless more than maxBadShare of a level's area would be lit more than that level's
-    // facetedDegrees off its faces (finer levels, seen bigger, are held to less).
+    // (kke::simplifyIndicesFaceted), unless more than the level's maxBadShare of its area would be lit more than its
+    // facetedDegrees off its faces beyond the art's own smoothing (finer levels, seen bigger, are held to less).
     bool faceted = true;
-    float maxBadShare = 0.03f;
+    std::vector<float> maxBadShare{ 0.03f, 0.10f, 0.20f };
     std::vector<float> facetedDegrees{ 20.0f, 30.0f, 40.0f };
 };
 

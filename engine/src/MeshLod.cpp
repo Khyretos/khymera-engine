@@ -1,5 +1,6 @@
 #include "kke/MeshLod.h"
 
+#include <glm/gtc/constants.hpp>
 #include <meshoptimizer.h>
 
 #include <algorithm>
@@ -195,7 +196,25 @@ std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& m, float ratio, fl
     std::vector<uint32_t> result;
     result.reserve(out.size());
     double area = 0.0, badArea = 0.0;
-    const float kBadDot = std::cos(glm::radians(badDegrees));
+    // How far each corner's normal already is from the faces it shades in the full mesh (0 for flat shading, the
+    // smoothing for smooth or auto-smoothed art): a level only counts as off by what it adds on top (task 194b r2,
+    // smooth-shaded Synty pieces were refused every faceted level by a flat-only measure).
+    const auto angle = [](const glm::vec3& face, const glm::vec3& n) {
+        const float l = glm::length(n);
+        return l > 0.0f ? std::acos(std::clamp(glm::dot(face, n) / l, -1.0f, 1.0f)) : glm::pi<float>();
+    };
+    std::vector<float> own(m.vertices.size(), 0.0f);
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+        const glm::vec3& a = m.vertices[m.indices[t]].position;
+        const glm::vec3 cross = glm::cross(m.vertices[m.indices[t + 1]].position - a, m.vertices[m.indices[t + 2]].position - a);
+        const float len = glm::length(cross);
+        if (!(len > 0.0f)) continue;
+        for (size_t k = 0; k < 3; ++k) {
+            const uint32_t v = m.indices[t + k];
+            own[v] = std::max(own[v], angle(cross / len, m.vertices[v].normal));
+        }
+    }
+    const float badExtra = glm::radians(badDegrees);
     for (size_t t = 0; t + 2 < out.size(); t += 3) {
         const glm::vec3 a(positions[out[t] * 3], positions[out[t] * 3 + 1], positions[out[t] * 3 + 2]);
         const glm::vec3 b(positions[out[t + 1] * 3], positions[out[t + 1] * 3 + 1], positions[out[t + 1] * 3 + 2]);
@@ -204,7 +223,7 @@ std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& m, float ratio, fl
         const float len = glm::length(cross);
         if (!(len > 0.0f)) continue; // a sliver with no area: nothing to draw
         const glm::vec3 face = cross / len;
-        float worst = 1.0f;
+        bool bad = false;
         for (int k = 0; k < 3; ++k) {
             const uint32_t u = out[t + static_cast<size_t>(k)];
             uint32_t best = corners[start[u]];
@@ -217,11 +236,11 @@ std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& m, float ratio, fl
                     best = corners[j];
                 }
             }
-            worst = std::min(worst, bestDot);
+            if (angle(face, m.vertices[best].normal) > own[best] + badExtra) bad = true;
             result.push_back(best);
         }
         area += 0.5 * static_cast<double>(len);
-        if (worst < kBadDot) badArea += 0.5 * static_cast<double>(len);
+        if (bad) badArea += 0.5 * static_cast<double>(len);
     }
     if (badShare && area > 0.0) *badShare = static_cast<float>(badArea / area);
     return result;

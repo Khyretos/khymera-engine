@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <random>
 #include <vector>
@@ -342,10 +343,13 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
     EXPECT_LT(chain.back().ratio, 0.5f);
     for (const kke::LodLevel& level : chain) {
         ASSERT_EQ(level.indices.size() % 3, 0u);
-        // The level's own limit: finer levels (seen bigger) are held to fewer degrees off.
-        float degrees = settings.facetedDegrees.back();
-        for (size_t i = 0; i < settings.errors.size() && i < settings.facetedDegrees.size(); ++i)
-            if (std::fabs(settings.errors[i] - level.error) < 1e-6f) degrees = settings.facetedDegrees[i];
+        // The level's own limits: finer levels (seen bigger) are held to fewer degrees off and a smaller share.
+        float degrees = settings.facetedDegrees.back(), share = settings.maxBadShare.back();
+        for (size_t i = 0; i < settings.errors.size() && i < settings.facetedDegrees.size() && i < settings.maxBadShare.size(); ++i)
+            if (std::fabs(settings.errors[i] - level.error) < 1e-6f) {
+                degrees = settings.facetedDegrees[i];
+                share = settings.maxBadShare[i];
+            }
         double area = 0.0, badArea = 0.0;
         for (size_t t = 0; t < level.indices.size(); t += 3) {
             const kke::ModelVertex& a = m.vertices[level.indices[t]];
@@ -365,7 +369,7 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
             area += len;
             if (worst < std::cos(glm::radians(degrees))) badArea += len;
         }
-        EXPECT_LE(badArea, static_cast<double>(settings.maxBadShare) * area) << "level " << level.ratio << ": too much of it lit off its own faces";
+        EXPECT_LE(badArea, static_cast<double>(share) * area) << "level " << level.ratio << ": too much of it lit off its own faces";
     }
 }
 
@@ -386,4 +390,81 @@ TEST(LodChain, BusySceneShrinksTheDetailDistanceToOneAtMost) {
     EXPECT_FLOAT_EQ(kke::busySceneLodBias(0.5f, 51000, 10000), 0.5f);  // never raises a low setting
     EXPECT_FLOAT_EQ(kke::busySceneLodBias(3.0f, 51000, 0), 3.0f);      // off
     EXPECT_FLOAT_EQ(kke::busySceneLodBias(4.0f, 40000, 10000), 2.0f);
+}
+
+namespace {
+
+// A rough rock auto-smoothed at `degrees` (as Synty exports most props and rocks): each corner's normal averages the
+// faces round its point that lie within `degrees` of its own face, so it has hard edges at the sharp folds only.
+// Painted in four bands by height.
+ModelMesh autoSmoothedRock(int seg, float degrees) {
+    std::vector<glm::vec3> p;
+    std::vector<std::array<uint32_t, 3>> faces;
+    const int w = 2 * seg + 1;
+    std::vector<uint32_t> id;
+    for (int i = 0; i <= seg; ++i)
+        for (int j = 0; j <= 2 * seg; ++j) {
+            const float th = 3.14159265f * static_cast<float>(i) / static_cast<float>(seg), ph = 3.14159265f * static_cast<float>(j) / static_cast<float>(seg);
+            const float r = 1.0f + 0.12f * std::sin(7.0f * th + 2.0f * ph) * std::cos(5.0f * ph) + 0.05f * std::sin(19.0f * th) * std::sin(13.0f * ph);
+            const glm::vec3 q{ r * std::sin(th) * std::cos(ph), r * std::cos(th), r * std::sin(th) * std::sin(ph) };
+            // One point per position (the poles and the seam meet themselves).
+            uint32_t same = static_cast<uint32_t>(p.size());
+            for (uint32_t k = 0; k < p.size(); ++k)
+                if (glm::length(p[k] - q) < 1e-4f) {
+                    same = k;
+                    break;
+                }
+            if (same == p.size()) p.push_back(q);
+            id.push_back(same);
+        }
+    std::vector<glm::vec3> fn;
+    for (int i = 0; i < seg; ++i)
+        for (int j = 0; j < 2 * seg; ++j) {
+            const uint32_t a = id[static_cast<size_t>(i * w + j)], b = id[static_cast<size_t>(i * w + j + 1)], c = id[static_cast<size_t>((i + 1) * w + j)],
+                           d = id[static_cast<size_t>((i + 1) * w + j + 1)];
+            for (const std::array<uint32_t, 3>& f : { std::array<uint32_t, 3>{ a, b, c }, std::array<uint32_t, 3>{ b, d, c } }) {
+                const glm::vec3 cr = glm::cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]);
+                if (glm::length(cr) < 1e-9f) continue;
+                faces.push_back(f);
+                fn.push_back(glm::normalize(cr));
+            }
+        }
+    std::vector<std::vector<size_t>> round(p.size());
+    for (size_t f = 0; f < faces.size(); ++f)
+        for (uint32_t v : faces[f]) round[v].push_back(f);
+    const float limit = std::cos(glm::radians(degrees));
+    ModelMesh m;
+    for (size_t f = 0; f < faces.size(); ++f) {
+        const float y = (p[faces[f][0]].y + p[faces[f][1]].y + p[faces[f][2]].y) / 3.0f;
+        const glm::vec2 palette{ (std::floor((y + 1.0f) * 2.0f) + 0.5f) / 8.0f, 0.5f };
+        for (uint32_t v : faces[f]) {
+            glm::vec3 n(0.0f);
+            for (size_t g : round[v])
+                if (glm::dot(fn[g], fn[f]) >= limit) n += fn[g];
+            kke::ModelVertex mv;
+            mv.position = p[v];
+            mv.normal = glm::normalize(n);
+            mv.uv = palette;
+            m.indices.push_back(static_cast<uint32_t>(m.vertices.size()));
+            m.vertices.push_back(mv);
+        }
+    }
+    return m;
+}
+
+} // namespace
+
+// Task 194b round 2: auto-smoothed art (hard edges at the folds only, most Synty props) got no levels from 194b's
+// first round, whose "lit off its faces" measure took the smoothing itself for an error. Now it gets real levels,
+// and no triangle crosses a colour border.
+TEST(LodChain, AutoSmoothedPartGetsLevels) {
+    const ModelMesh m = autoSmoothedRock(30, 30.0f); // 3600 triangles
+    const auto chain = kke::buildLodChain(m);
+    ASSERT_GE(chain.size(), 2u);
+    EXPECT_LT(chain.back().ratio, 0.5f);
+    for (const kke::LodLevel& level : chain)
+        for (size_t t = 0; t < level.indices.size(); t += 3) {
+            EXPECT_EQ(m.vertices[level.indices[t + 1]].uv, m.vertices[level.indices[t]].uv);
+            EXPECT_EQ(m.vertices[level.indices[t + 2]].uv, m.vertices[level.indices[t]].uv);
+        }
 }
