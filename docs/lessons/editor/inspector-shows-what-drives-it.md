@@ -3,7 +3,7 @@ id: editor/inspector-shows-what-drives-it
 title: The inspector shows what drives a thing
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [158]
 tags: [editor, inspector, animation, state machine, scripts, console, output]
@@ -42,3 +42,7 @@ and its values; Open in Animation shows the same player. The editor audit
 
 An inspector should answer "what makes this do that?": list the systems that act on
 the picked thing, with a button to each, instead of making the user know where to look.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-3 on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).

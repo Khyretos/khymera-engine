@@ -3,7 +3,7 @@ id: world/dress-rooms-with-wfc-on-the-free-floor
 title: Dress rooms and gardens with WFC on the floor the furniture left free
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156d]
 tags: [city, interiors, clutter, decoration, wfc, wave function collapse, gardens, procedural, synty]
@@ -34,3 +34,7 @@ RoomRule::centre/art, GardenRules). Tests: tests/test_town_rules.cpp `RoomClutte
 no two touching, counts, same seed same result; a dressed town: 86 small things, 1267 on tops, 149
 pictures, 80 garden things, none left out, the solver never gave up; dressing off leaves the
 buildings and furniture the same).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156d on soucouyant (PC batch 14, at a3ef56c7). Kees's look is still to come.

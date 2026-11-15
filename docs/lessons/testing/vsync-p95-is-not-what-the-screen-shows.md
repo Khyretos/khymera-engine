@@ -3,7 +3,7 @@ id: testing/vsync-p95-is-not-what-the-screen-shows
 title: Under vsync, the p95 of frame intervals is not what the screen shows
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [148d, 148c]
 tags: [vsync, fifo, frame pacing, p95, benchmark, missed refresh, night, town]
@@ -30,3 +30,6 @@ vsync run.
 GPU headroom: adaptive VRS is now on by default (Kees OK'd the look, 2026-11-15), which took 2.7-3.4 ms off
 the night street's 14.2 ms GPU frame ([[performance/variable-rate-shading]]).
 
+## Soucouyant result (2026-11-15)
+
+The frame pacing columns merged with 148d on soucouyant (PC batch 14, at a3ef56c7); 148d v2 (adaptive VRS on by default) merged in batch 16.
