@@ -4,6 +4,7 @@
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/EditorEdits.h"
+#include "kke/Prefab.h"
 #include "kke/Module.h"
 #include "kke/SceneLoader.h"
 #include "kke/ScriptBehavior.h"
@@ -167,6 +168,22 @@ public:
     void removeEditorModel(const std::string& key); // the instance and everything saved for it
     std::string newEditorKey() const;                // "editor#N", unused so far
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }
+    // Prefabs (task 158-5, kke/Prefab.h): <game folder>/prefabs/*.prefab.json,
+    // a model with named parts (lights, effects, sounds, models, sockets,
+    // origins). A copy is an ordinary model instance (models.move, the editor's
+    // gizmo, Save all work on it); its parts follow it every frame and go with it.
+    prefab::Library& prefabs();
+    // A copy standing at `at`, owned by `source` (a script, or "editor"). 0 (and why) when it can't be made.
+    ModelModule::InstanceId spawnPrefab(const std::string& name, const glm::mat4& at, const std::string& source, std::string* why = nullptr);
+    const std::string* prefabOf(ModelModule::InstanceId instance) const; // its prefab's name; null: not a prefab copy
+    // The prefab changed in memory (the editor): every copy makes its parts again.
+    void prefabChanged(const std::string& name);
+    // Only its parts' places changed (the editor's gizmo): the copies put them again, nothing made anew.
+    void prefabPlacesChanged(const std::string& name);
+    // Where a copy's part is now (false: no such copy or part).
+    bool prefabPartWorld(ModelModule::InstanceId instance, const std::string& part, glm::mat4& out) const;
+    // How many copies of each prefab stand now.
+    size_t prefabCopies(const std::string& name) const;
     // What models.load would take to load this instance's model again: its
     // pack asset, or its path inside the game's folder; "" when neither.
     std::string assetOf(ModelModule::InstanceId instance); // scans the catalog on first use
@@ -364,6 +381,21 @@ private:
     std::map<std::string, int> m_lightCount;        // and light.point calls
     struct PlacedLight { int slot; std::string source, key; };
     std::vector<PlacedLight> m_placedLights;
+    // Prefab copies and the lights, emitters, sounds and models their parts made (ScriptPrefabs.cpp).
+    struct LivePart { int light = -1; uint64_t fx = 0; uint32_t voice = 0; ModelModule::InstanceId model = 0; };
+    struct LivePrefab {
+        std::string name, source;
+        ModelModule::InstanceId instance = 0;
+        std::vector<LivePart> parts;
+        glm::mat4 placedAt{ 0.0f }; // where the parts were last put (they move only when it moves)
+    };
+    std::vector<LivePrefab> m_livePrefabs;
+    prefab::Library m_prefabLib;
+    double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
+    void makePrefabParts(LivePrefab& live);
+    void dropPrefabParts(LivePrefab& live);
+    void updatePrefabs(float dt);
+    void bindPrefabs(); // prefab.* (ScriptPrefabs.cpp)
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

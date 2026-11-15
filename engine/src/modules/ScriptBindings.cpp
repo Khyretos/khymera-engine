@@ -2767,8 +2767,12 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         return 0;
     }
     if (safeRelativePath(name)) {
-        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
+        // A path in the game's own folder ("models/torch.obj", what assetOf gives back), then the runtime folder.
         std::error_code ec;
+        if (const std::string game = gameFolder(); !game.empty())
+            if (const std::filesystem::path own = std::filesystem::path(game) / name; std::filesystem::is_regular_file(own, ec))
+                if (const ModelModule::ModelId id = models->load(own.string())) return id;
+        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
         if (std::filesystem::is_regular_file(file, ec))
             if (const ModelModule::ModelId id = models->load(file.string())) return id;
     }
@@ -2778,12 +2782,19 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
 
 ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    const ModelModule::ModelId model = loadAsset(asset, why);
-    if (!models || !model) return 0;
-    const ModelModule::InstanceId inst = models->spawn(model, composePlacement(at));
-    if (!inst) {
-        if (why) *why = "the model module refused the instance";
-        return 0;
+    if (!models) return 0;
+    ModelModule::InstanceId inst = 0;
+    if (asset.rfind("prefab:", 0) == 0) { // a prefab from Assets (task 158-5): the model and its parts
+        inst = spawnPrefab(asset.substr(7), composePlacement(at), "editor", why);
+        if (!inst) return 0;
+    } else {
+        const ModelModule::ModelId model = loadAsset(asset, why);
+        if (!model) return 0;
+        inst = models->spawn(model, composePlacement(at));
+        if (!inst) {
+            if (why) *why = "the model module refused the instance";
+            return 0;
+        }
     }
     models->setTint(inst, at.tint);
     models->setVisible(inst, at.visible);
@@ -2814,6 +2825,7 @@ std::string ScriptModule::newEditorKey() const {
 }
 
 std::string ScriptModule::assetOf(ModelModule::InstanceId instance) {
+    if (const std::string* p = prefabOf(instance)) return "prefab:" + *p; // a copy is copied as a copy (Ctrl+D)
     const std::string key = placedKey(instance);
     if (auto a = m_placed.added.find(key); a != m_placed.added.end()) return a->second;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;

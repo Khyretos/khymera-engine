@@ -362,6 +362,7 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
         auto* models = m_app->getModule<ModelModule>();
         if (!models) return false;
         const uint32_t id = item.id;
+        if (gizmoPrefabPart(id, out)) return true; // a prefab copy's picked part (EditorPrefabUi.cpp)
         out.matrix = models->transform(id);
         auto* scripts = m_app->getModule<ScriptModule>();
         const std::string key = scripts ? scripts->placedKey(id) : std::string();
@@ -658,6 +659,8 @@ void EditorModule::sceneOverlay() {
     watchOverlay(dl, viewProj, rect);
     // An asset dragged in from the asset browser: where it would land (EditorBuilderUi.cpp).
     builderOverlay(dl, viewProj, rect);
+    // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
+    prefabOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

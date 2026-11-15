@@ -420,6 +420,21 @@ public:
 private:
     void assetsView();
     void builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    // Prefabs (task 158-5, EditorPrefabUi.cpp): the Prefab section of a copy's
+    // inspector (its parts, each picked to move with the gizmo), markers on
+    // the parts in the scene view, Make prefab from a model, the prefabs in Assets.
+    void prefabInspector(const Item& item);
+    void prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void prefabAssets();
+    bool gizmoPrefabPart(uint32_t instance, GizmoTarget& out); // the picked part, when one is
+public:
+    bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
+    bool savePrefab(const std::string& name, std::string* message = nullptr);
+    void pickPrefabPart(const std::string& part) { m_prefabPart = part; }
+private:
+    std::string m_prefabPart;      // the part the gizmo moves ("" : the whole copy)
+    uint32_t m_prefabPartOf = 0;   // ... on this copy (a new pick lets go of the part)
+    std::set<std::string> m_prefabsDirty; // changed here, not saved yet
     void blueprintPanes();
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};

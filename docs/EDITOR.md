@@ -357,6 +357,52 @@ Placed models are kept by Save in `editor_placed.json` under `added`
 same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
 `editor.delete(inst)` and `editor.drop(inst)`.
 
+## Prefabs (task 158-5)
+
+A prefab is a model with the things that belong to it: the light in a
+lantern, where a torch's fire starts, the hand socket on a sword's grip,
+its crackle sound, a candle that stands on a table. One file per prefab,
+`<game>/prefabs/<name>.prefab.json`; every copy follows the file.
+
+| Part kind | What it becomes | Fields |
+|---|---|---|
+| Light | a point light (`light.point`) | colour, intensity, range, shadows |
+| Effect | a particle effect by name (`fx.names()`), started with the copy | name, size |
+| Sound | a looping 3D sound event (`audio.play` names) | event, volume |
+| Model | another model that moves with this one | asset, scale |
+| Socket | a named place and turn to hold or attach things | - |
+| Origin | a named point where something starts (fire, a muzzle flash, a spell) | - |
+
+Every part has a name, a place and a turn in the model's own space.
+
+| Do | How |
+|---|---|
+| Place one | **Assets** view, **Prefabs** at the top: drag a row into the scene, or pick it and press Place. Ctrl+D copies a copy. |
+| See its parts | Click the copy: its parts show as rings with their names (sockets and origins with a line for their forward), and the inspector gets a **Prefab** section: which file, how many copies, the parts. |
+| Move a part | Click a part in the list: the gizmo moves and turns that part, not the model. One undo step per drag. Its fields (place, turn, colour, range, asset, volume, name) are under the list. |
+| Add or remove | The **Light**, **Origin**, **Socket**, **Effect**, **Sound** and **Model** buttons add a part at the middle of the model (lights and origins at the top); the bin removes one. |
+| Save | **Save prefab** (or Ctrl+S, which saves every changed prefab): writes the file. Every copy in the level follows the change at once, before and after saving. |
+| Make one | Pick a plain placed model and press **Make prefab**: a new prefab named after the model's file, with the lights inside its box (plus half a metre) as light parts. The model becomes its first copy. |
+
+Scripts: `prefab.spawn("wall_torch", {pos = p, yaw = 90})` places a copy
+(a model like `models.spawn`'s: move it with `models.move`, the parts
+follow), `prefab.point(inst, "fire")` gives where a part is in the world
+now and its forward, `prefab.parts(name)`, `prefab.list()`,
+`prefab.of(inst)`. From Lua the editor takes `editor.add("prefab:wall_torch",
+pos)`, `editor.part("glow")` (pick a part of the selected copy) and
+`editor.makePrefab(inst)`; `editor.select(inst)` picks any model as a click does. A dev build reads a changed file again within
+half a second, so a prefab edited by hand updates in the running game.
+
+A copy costs what its parts cost: a file is plain data, at spawn each
+part becomes the one light, emitter, sound or model it names. Not in yet:
+changes to one copy only (overrides) and a prefab's own tab to edit it
+apart from the level; the inspector edits the file for every copy.
+
+The dungeon demo's `prefabs/wall_torch.prefab.json` is the example: a
+torch with its glow, flame, crackle, the `fire` origin and the `grip`
+socket. `KKE_OPTION_PREFAB=1` (scripts/prefab_show.lua) puts a copy in front of
+the camera and picks its glow light, for a quick look or a picture.
+
 ## The UI tab (task 158-12)
 
 The game's on-screen pages (menus, HUD, a script's card) are RmlUi

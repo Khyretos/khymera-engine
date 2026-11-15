@@ -156,6 +156,7 @@ add_executable(kke_tests
     test_editor_watch.cpp
     test_editor_anim.cpp
     test_rml_patch.cpp
+    test_prefab.cpp
     test_anim_edits.cpp
     test_editor_clip.cpp
     test_editor_look.cpp

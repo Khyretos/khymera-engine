@@ -1,0 +1,319 @@
+// Prefabs at run time (task 158-5, kke/Prefab.h, docs/SCRIPTING.md "prefab.*").
+//
+// A copy is an ordinary model instance in m_models, so everything that moves,
+// hides, saves or removes a model works on it. Its parts are the lights,
+// emitters, sounds and models they name, made when the copy is made and put
+// where the copy is each frame it moved. A copy that is gone (models.remove,
+// its script unloaded) takes its parts with it on the next frame.
+#include "kke/modules/ScriptModule.h"
+
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/LuaAux.h"
+#include "kke/Log.h"
+#include "kke/ParticleLibrary.h"
+#include "kke/ScriptVM.h"
+#include "kke/modules/AudioModule.h"
+#include "kke/modules/ModelModule.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace {
+constexpr size_t kMaxPrefabsPerScript = 4096;
+
+glm::mat4 placeAt(const glm::vec3& pos, float yawDegrees, float scale) {
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), pos);
+    m = glm::rotate(m, glm::radians(yawDegrees), glm::vec3(0.0f, 1.0f, 0.0f));
+    return glm::scale(m, glm::vec3(scale));
+}
+
+ParticleLibrary::Spot spotOf(const glm::mat4& world, float scale) {
+    ParticleLibrary::Spot s;
+    s.position = glm::vec3(world[3]);
+    const glm::vec3 up = glm::vec3(world[1]);
+    if (glm::dot(up, up) > 1e-8f) s.normal = glm::normalize(up);
+    s.scale = scale;
+    return s;
+}
+} // namespace
+
+prefab::Library& ScriptModule::prefabs() {
+    const std::string folder = gameFolder();
+    m_prefabLib.setFolder(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "prefabs");
+    if (m_prefabLib.names().empty() && m_prefabLib.problems().empty()) m_prefabLib.refresh();
+    return m_prefabLib;
+}
+
+ModelModule::InstanceId ScriptModule::spawnPrefab(const std::string& name, const glm::mat4& at, const std::string& source, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const prefab::Prefab* p = prefabs().get(name);
+    if (!p) {
+        if (why) *why = "no prefab '" + name + "' in " + m_prefabLib.folder().string();
+        return 0;
+    }
+    if (!models) {
+        if (why) *why = "this game has no model module";
+        return 0;
+    }
+    const ModelModule::ModelId model = loadAsset(p->model, why);
+    if (!model) return 0;
+    const ModelModule::InstanceId inst = models->spawn(model, at);
+    if (!inst) {
+        if (why) *why = "the model module refused the instance";
+        return 0;
+    }
+    LivePrefab live;
+    live.name = name;
+    live.source = source;
+    live.instance = inst;
+    makePrefabParts(live);
+    m_livePrefabs.push_back(std::move(live));
+    return inst;
+}
+
+void ScriptModule::makePrefabParts(LivePrefab& live) {
+    const prefab::Prefab* p = m_prefabLib.get(live.name);
+    auto* models = m_app->getModule<ModelModule>();
+    auto* audio = m_app->getModule<AudioModule>();
+    if (!p || !models) return;
+    const glm::mat4 at = models->transform(live.instance);
+    live.placedAt = at;
+    live.parts.assign(p->parts.size(), LivePart{});
+    for (size_t i = 0; i < p->parts.size(); ++i) {
+        const prefab::Part& part = p->parts[i];
+        LivePart& lp = live.parts[i];
+        const glm::mat4 world = prefab::partWorld(at, part);
+        switch (part.kind) {
+        case prefab::PartKind::Light: {
+            ScriptLights::Desc d;
+            d.position = glm::vec3(world[3]);
+            d.color = part.color;
+            d.intensity = part.intensity;
+            d.range = part.range;
+            d.shadows = part.shadows;
+            lp.light = m_lights.add(m_app->lighting(), live.source, d);
+            if (lp.light < 0) log::get(name())->warn("prefab {}: part {}: no free light slot", live.name, part.name);
+            break;
+        }
+        case prefab::PartKind::Effect:
+            lp.fx = fxLibrary().start(part.asset, spotOf(world, part.scale));
+            if (lp.fx) m_fx.track(ScriptFx::EmitterId(lp.fx), live.source);
+            else log::get(name())->warn("prefab {}: part {}: no effect named '{}' (fx.names() lists them)", live.name, part.name, part.asset);
+            break;
+        case prefab::PartKind::Sound:
+            if (audio) {
+                VoiceDesc d;
+                if (audio->eventVoice(part.asset, 0.5f, 0, d)) {
+                    d.spatial = true;
+                    d.position = glm::vec3(world[3]);
+                    d.loop = true;
+                    d.category = SoundCategory::Ambient;
+                    lp.voice = audio->play(d);
+                    if (lp.voice && part.volume != 1.0f) audio->mixer().fade(lp.voice, std::clamp(part.volume, 0.0f, 4.0f), 0.0f);
+                    if (lp.voice) m_sounds.push_back({ lp.voice, live.source });
+                } else {
+                    log::get(name())->debug("prefab {}: part {}: no recording for '{}' in the sound library", live.name, part.name, part.asset);
+                }
+            }
+            break;
+        case prefab::PartKind::Model: {
+            std::string why;
+            if (const ModelModule::ModelId m = loadAsset(part.asset, &why)) lp.model = models->spawn(m, world);
+            else log::get(name())->warn("prefab {}: part {}: {}", live.name, part.name, why);
+            break;
+        }
+        default: break; // sockets and origins are places, nothing to make
+        }
+    }
+}
+
+void ScriptModule::dropPrefabParts(LivePrefab& live) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* audio = m_app->getModule<AudioModule>();
+    for (const LivePart& lp : live.parts) {
+        if (lp.light >= 0 && m_lights.owns(lp.light, live.source)) m_lights.remove(m_app->lighting(), lp.light);
+        if (lp.fx) {
+            fxLibrary().stop(ParticleLibrary::EmitterId(lp.fx));
+            m_fx.forget(ScriptFx::EmitterId(lp.fx));
+        }
+        if (lp.voice && audio) audio->mixer().fade(lp.voice, 0.0f, 0.05f, true);
+        if (lp.model && models) models->remove(lp.model);
+    }
+    live.parts.clear();
+}
+
+void ScriptModule::updatePrefabs(float dt) {
+    // Prefab files changed on disk (an editor, git): copies follow, twice a second in a dev build.
+    if (dev::kEnabled && (m_prefabScan -= double(dt)) <= 0.0 && !m_prefabLib.folder().empty()) {
+        m_prefabScan = 0.5;
+        if (m_prefabLib.refresh())
+            for (LivePrefab& live : m_livePrefabs) {
+                dropPrefabParts(live);
+                makePrefabParts(live);
+            }
+    }
+    if (m_livePrefabs.empty()) return;
+    auto* models = m_app->getModule<ModelModule>();
+    auto* audio = m_app->getModule<AudioModule>();
+    if (!models) return;
+    for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
+        LivePrefab& live = *it;
+        if (!models->instanceModel(live.instance)) { // removed, or its script went
+            dropPrefabParts(live);
+            it = m_livePrefabs.erase(it);
+            continue;
+        }
+        const glm::mat4 at = models->transform(live.instance);
+        if (at != live.placedAt) {
+            live.placedAt = at;
+            if (const prefab::Prefab* p = m_prefabLib.get(live.name))
+                for (size_t i = 0; i < p->parts.size() && i < live.parts.size(); ++i) {
+                    const glm::mat4 world = prefab::partWorld(at, p->parts[i]);
+                    const LivePart& lp = live.parts[i];
+                    if (lp.light >= 0) m_app->lighting().at(lp.light).position = glm::vec3(world[3]);
+                    if (lp.fx) fxLibrary().move(ParticleLibrary::EmitterId(lp.fx), spotOf(world, p->parts[i].scale));
+                    if (lp.voice && audio) audio->mixer().setPosition(lp.voice, glm::vec3(world[3]));
+                    if (lp.model) models->setTransform(lp.model, world);
+                }
+        }
+        ++it;
+    }
+}
+
+const std::string* ScriptModule::prefabOf(ModelModule::InstanceId instance) const {
+    for (const LivePrefab& live : m_livePrefabs)
+        if (live.instance == instance) return &live.name;
+    return nullptr;
+}
+
+void ScriptModule::prefabChanged(const std::string& prefabName) {
+    for (LivePrefab& live : m_livePrefabs)
+        if (live.name == prefabName) {
+            dropPrefabParts(live);
+            makePrefabParts(live);
+        }
+}
+
+void ScriptModule::prefabPlacesChanged(const std::string& prefabName) {
+    for (LivePrefab& live : m_livePrefabs)
+        if (live.name == prefabName) live.placedAt = glm::mat4(0.0f); // updatePrefabs puts the parts again
+}
+
+bool ScriptModule::prefabPartWorld(ModelModule::InstanceId instance, const std::string& part, glm::mat4& out) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return false;
+    for (const LivePrefab& live : m_livePrefabs)
+        if (live.instance == instance) {
+            const prefab::Prefab* p = m_prefabLib.get(live.name);
+            const int i = p ? p->find(part) : -1;
+            if (i < 0) return false;
+            out = prefab::partWorld(models->transform(instance), p->parts[size_t(i)]);
+            return true;
+        }
+    return false;
+}
+
+size_t ScriptModule::prefabCopies(const std::string& prefabName) const {
+    return size_t(std::count_if(m_livePrefabs.begin(), m_livePrefabs.end(), [&](const LivePrefab& l) { return l.name == prefabName; }));
+}
+
+// ---------------------------------------------------------------- prefab.* in Lua
+
+void ScriptModule::bindPrefabs() {
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    ScriptVM& vm = *m_vm;
+    // prefab.spawn(name, {pos, yaw, scale}) -> instance id, or nil + reason.
+    // The copy is a model like models.spawn's (models.move, models.remove work); its parts come with it.
+    vm.registerFunction("prefab", "spawn", [this, models](lua_State* L) {
+        const std::string prefabName = luaL_checkstring(L, 1);
+        const std::string src = m_vm->currentSource();
+        if (size_t(std::count_if(m_livePrefabs.begin(), m_livePrefabs.end(), [&](const LivePrefab& l) { return l.source == src; })) >= kMaxPrefabsPerScript)
+            return luaL_error(L, "prefab.spawn: this script already has %d prefabs", int(kMaxPrefabsPerScript));
+        const glm::mat4 at = placeAt(ScriptVM::fieldVec3(L, 2, "pos", glm::vec3(0.0f)), ScriptVM::fieldNumber(L, 2, "yaw", 0.0f),
+                                     ScriptVM::fieldNumber(L, 2, "scale", 1.0f));
+        std::string why;
+        const ModelModule::InstanceId inst = spawnPrefab(prefabName, at, src, &why);
+        if (!inst) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("prefab.spawn: " + why).c_str());
+            return 2;
+        }
+        // Its stable key for the editor, as models.spawn's: an edit saved for it wins over the script's numbers.
+        const std::string key = std::filesystem::path(src).filename().string() + "#" + std::to_string(++m_spawnCount[src]);
+        if (auto edit = m_placed.models.find(key); edit != m_placed.models.end()) {
+            models->setTransform(inst, composePlacement(edit->second));
+            models->setTint(inst, edit->second.tint);
+            models->setVisible(inst, edit->second.visible);
+        }
+        if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+        m_models.push_back({ inst, src, key });
+        lua_pushinteger(L, lua_Integer(inst));
+        return 1;
+    });
+    // prefab.point(inst, part) -> pos, forward: where a copy's part is now (a torch's "fire", a sword's "grip").
+    vm.registerFunction("prefab", "point", [this](lua_State* L) {
+        const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, 1));
+        const std::string part = luaL_checkstring(L, 2);
+        glm::mat4 world;
+        if (!prefabPartWorld(inst, part, world)) {
+            const std::string* p = prefabOf(inst);
+            return p ? luaL_error(L, "prefab.point: prefab '%s' has no part '%s'", p->c_str(), part.c_str())
+                     : luaL_error(L, "prefab.point: %d is not a prefab copy (prefab.spawn makes them)", int(inst));
+        }
+        ScriptVM::pushVec3(L, glm::vec3(world[3]));
+        const glm::vec3 f = glm::vec3(world[2]);
+        ScriptVM::pushVec3(L, glm::dot(f, f) > 1e-8f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f));
+        return 2;
+    });
+    // prefab.parts(name or inst) -> { {name =, kind =}, ... } in the file's order.
+    vm.registerFunction("prefab", "parts", [this](lua_State* L) {
+        std::string prefabName;
+        if (lua_type(L, 1) == LUA_TNUMBER) {
+            const std::string* p = prefabOf(ModelModule::InstanceId(lua_tointeger(L, 1)));
+            if (!p) return luaL_error(L, "prefab.parts: %d is not a prefab copy", int(lua_tointeger(L, 1)));
+            prefabName = *p;
+        } else {
+            prefabName = luaL_checkstring(L, 1);
+        }
+        const prefab::Prefab* p = prefabs().get(prefabName);
+        if (!p) return luaL_error(L, "prefab.parts: no prefab '%s'", prefabName.c_str());
+        lua_createtable(L, int(p->parts.size()), 0);
+        for (size_t i = 0; i < p->parts.size(); ++i) {
+            lua_createtable(L, 0, 2);
+            lua_pushstring(L, p->parts[i].name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, prefab::kindName(p->parts[i].kind));
+            lua_setfield(L, -2, "kind");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        return 1;
+    });
+    // prefab.list() -> the names of the game's prefabs (prefabs/*.prefab.json).
+    vm.registerFunction("prefab", "list", [this](lua_State* L) {
+        const std::vector<std::string> names = prefabs().names();
+        lua_createtable(L, int(names.size()), 0);
+        for (size_t i = 0; i < names.size(); ++i) {
+            lua_pushstring(L, names[i].c_str());
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        return 1;
+    });
+    // prefab.of(inst) -> the prefab's name, or nil for a plain model.
+    vm.registerFunction("prefab", "of", [this](lua_State* L) {
+        const std::string* p = prefabOf(ModelModule::InstanceId(luaL_checkinteger(L, 1)));
+        if (p) lua_pushstring(L, p->c_str());
+        else lua_pushnil(L);
+        return 1;
+    });
+}
+
+} // namespace kke
