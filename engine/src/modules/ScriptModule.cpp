@@ -1120,6 +1120,7 @@ void ScriptModule::bindAll() {
     bindModels();
     bindPrefabs();
     bindInteractions();
+    bindGenPlace();
     bindAnim();
     bindBreakables();
     bindUi();
