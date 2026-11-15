@@ -116,6 +116,7 @@ add_executable(kke_tests
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
+    test_frame_pacing.cpp
     test_profiler.cpp
     test_bidi.cpp
     test_localization.cpp
