@@ -3199,7 +3199,7 @@
    "title": "Interactions - tags, grab points with a hand shape, sit areas and use zones per asset",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3256,7 +3256,7 @@
     "showcase/editor/task158-6/"
    ],
    "path": "editor/interactions-per-asset.md",
-   "words": 315
+   "words": 343
   },
   {
    "id": "editor/layout-as-shares",
@@ -5603,7 +5603,7 @@
    "title": "Free GPU things after the frames that still use them",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "165b"
@@ -5634,14 +5634,14 @@
     "engine/include/kke/ScriptVoxels.h"
    ],
    "path": "performance/free-gpu-things-after-the-frames-that-use-them.md",
-   "words": 151
+   "words": 189
   },
   {
    "id": "performance/lod-never-collapses-across-hard-edges",
    "title": "Levels of detail never collapse across a hard edge",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "194"
@@ -5683,7 +5683,7 @@
     "assets/probe-before-guessing-asset-conventions"
    ],
    "path": "performance/lod-never-collapses-across-hard-edges.md",
-   "words": 252
+   "words": 278
   },
   {
    "id": "performance/make-first-use-things-while-loading",
@@ -7879,7 +7879,7 @@
    "title": "A terrain tile never ends in cut sides",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "165b"
@@ -7926,7 +7926,7 @@
     "docs/TERRAIN.md"
    ],
    "path": "world/a-terrain-tile-never-ends-in-cut-sides.md",
-   "words": 265
+   "words": 303
   },
   {
    "id": "world/buildings-from-a-grammar-on-the-kit-grid",
@@ -8368,7 +8368,7 @@
    "title": "A generated town dresses its kit in C++, from one shared dresser",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "165b"
@@ -8411,7 +8411,7 @@
     "engine/src/modules/ScriptBindings.cpp"
    ],
    "path": "world/generated-towns-dress-their-kit-in-cpp.md",
-   "words": 228
+   "words": 266
   },
   {
    "id": "world/generators-emit-markers-not-meshes",

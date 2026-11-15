@@ -3,7 +3,7 @@ id: editor/interactions-per-asset
 title: Interactions - tags, grab points with a hand shape, sit areas and use zones per asset
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, interactions, tags, grab point, hand shape, ghost hand, sit area, use zone, player.hold, interact]
@@ -73,3 +73,7 @@ per asset, and let every system (the hold, scripts, the editor) read the same
 entry: one markup per prop, and the numbers stop living in scripts. Preview it
 at human scale (a ghost hand of real size) so a wrong handle radius shows
 before anyone animates against it.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 29 at d69d5d42: per-asset interactions (tags, grab points with hand shapes, sit areas, use zones); editor audit 39/39. Picture /media/development/Software/kk-engine/showcase/editor/task158-6/interact-grip.png.

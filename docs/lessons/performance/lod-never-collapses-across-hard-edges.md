@@ -3,7 +3,7 @@ id: performance/lod-never-collapses-across-hard-edges
 title: Levels of detail never collapse across a hard edge
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [194]
 tags: [lod, synty, low-poly, flat shading, normals, shadows, meshoptimizer, detail distance]
@@ -53,3 +53,7 @@ levels. On the PC: the dungeon top view before and after (TEST-194.md).
 
 Never simplify a mesh by position alone when its corners carry hard normals or texture islands: the far copy then
 borrows its neighbours' shading and colour. Keep the seams, and accept that low-poly art keeps its full mesh.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 29 at d69d5d42 (3093 pass, 0 warnings). The after pictures on soucouyant are still to come (task 194).
