@@ -98,6 +98,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/Stunts.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/Combat.cpp
     test_combat.cpp
+    test_moveset.cpp
     test_hitboxes.cpp
     test_hitbox_history.cpp
     test_sidekick.cpp

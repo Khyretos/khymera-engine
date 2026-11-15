@@ -135,6 +135,19 @@
     { "event": "music.desert", "all": [["dunes", "sand", "desert", "canyon", "oasis", "mirage", "horizon"]],
       "not": ["boss", "battle", "chiptune", "synthwave"], "packs": ["Desert Music pack"],
       "minSeconds": 60.0, "maxSeconds": 900.0, "max": 3, "music": true, "prefer": ["loops", "dunes", "sand", "desert"],
-      "//": "task 122: the walking tour over the dunes" }
+      "//": "task 122: the walking tour over the dunes" },
+    { "event": "weapon.swing", "all": [["swing", "whoosh", "swoosh", "swish", "slash", "woosh"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "voice", "door", "wind"], "prefer": ["sword", "blade", "weapon"],
+      "maxSeconds": 1.5, "heavy": { "all": [["heavy", "big", "large", "hammer", "axe"]] }, "//": "task 175: a blade through the air" },
+    { "event": "weapon.clash", "all": [["sword", "blade", "metal", "steel", "weapon"], ["clash", "clang", "parry", "block", "hit", "impact"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "voice", "door", "coin", "gun"], "prefer": ["sword", "clash", "parry"],
+      "maxSeconds": 3.0, "heavy": { "all": [["heavy", "big", "large"]] }, "//": "task 175: steel on steel, a block or a parry" },
+    { "event": "weapon.hit", "all": [["punch", "stab", "slash", "cut", "flesh", "body", "gore", "squish"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "door", "whoosh", "swing", "fart", "burp"], "prefer": ["flesh", "stab", "body"],
+      "maxSeconds": 2.0, "heavy": { "all": [["heavy", "big", "hard", "strong"]] }, "//": "task 175: a blade or hammer landing on a body" },
+    { "event": "weapon.shield", "all": [["shield"], ["hit", "block", "impact", "bash", "thud"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "energy", "force"], "maxSeconds": 2.5, "//": "task 175: a blow on a wooden shield" },
+    { "event": "bow.shot", "all": [["bow", "arrow"], ["shoot", "shot", "release", "fire", "loose", "twang", "attack"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "rainbow", "elbow"], "maxSeconds": 2.0, "//": "task 175: an arrow let go" }
   ]
 }

@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 623,
+  "functions": 638,
   "tables_shown": 52,
-  "tables": 57
+  "tables": 58
  },
  "chapters": [
   {
@@ -2332,6 +2332,7 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/valley"
   ],
+  "combat": [],
   "controls": [],
   "crowd": [
    "example:cookbook/recipes/market",
@@ -3736,6 +3737,7 @@
  },
  "tablesWithoutExamples": [
   "button",
+  "combat",
   "controls",
   "gen",
   "voxel",

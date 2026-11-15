@@ -179,6 +179,7 @@ void ScriptModule::init(Application& app) {
         m_weather.release(source);
         m_wfc.release(source);
         m_gen.release(source);
+        m_combat.release(source);
     };
     m_vm->onStopped = [this](const std::string& source) {
         for (ScriptFile& f : m_files)
@@ -307,6 +308,9 @@ void ScriptModule::init(Application& app) {
     m_weather.bind(*m_vm);
     m_wfc.bind(*m_vm); // wfc.*: Wave Function Collapse (docs/WFC.md)
     m_gen.bind(*m_vm); // gen.*: world generators (docs/WORLD_GENERATORS.md)
+    // combat.*: melee fighters; weapons from the game's combat/ folder, then the engine's (assets/combat).
+    m_combat.setFolders({ std::filesystem::path(gameFolder()) / "combat", std::filesystem::path("combat"), std::filesystem::path("assets") / "combat" });
+    m_combat.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; });
     // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
 }

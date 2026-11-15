@@ -1,0 +1,23 @@
+// Bow (task 175): light is a quick, weaker shot, heavy a full draw. The wind-up is the draw; the
+// arrow leaves at its end with shotSpeed (m/s). Feint = let the draw down. Arrows fly in task 187;
+// up close the bow can still shove (the active part hits like a weak push).
+{
+  "name": "bow",
+  "title": "Bow",
+  "grip": "bow",
+  "length": 0.7,
+  "mass": 1.0,
+  "radius": 0.04,
+  "parryWindow": 0.0,
+  "blockAngle": 0,
+  "guardScale": 1.5,
+  "moveSpeed": 1.0,
+  "model": "POLYGON_Goblin_War_Camp/SM_Wep_Bow_01|POLYGON_Dungeon_Pack/SM_Wep_Bow_01",
+  "defaults": { "reach": 0.9, "height": 1.3, "radius": 0.3, "chip": 0.5, "feintUntil": 1.0, "feintCost": 3, "damage": 2, "poise": 4, "knockback": 0.6, "hitStun": 0.15 },
+  "moves": [
+    { "id": "L1", "input": "light", "opener": true, "clip": "Bow_Shoot|Spell_Simple_Shoot|Pistol_Shoot", "rate": 1.2, "from": ["thrust"],
+      "windup": 0.35, "active": 0.05, "recovery": 0.25, "chainFrom": 0.6, "stamina": 6, "shotSpeed": 45, "next": ["L1", "H1"] },
+    { "id": "H1", "input": "heavy", "opener": true, "clip": "Bow_Shoot_Charged|Spell_Simple_Shoot|Pistol_Shoot", "rate": 0.8, "from": ["thrust"],
+      "windup": 0.9, "active": 0.05, "recovery": 0.3, "chainFrom": 0.65, "stamina": 12, "shotSpeed": 70, "next": ["L1", "H1"] }
+  ]
+}

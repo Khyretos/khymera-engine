@@ -188,6 +188,12 @@ public:
     // Reach, pick up, squeeze, balance, slope lean, wall touch, look
     // (task 122, PlayerGestures.h). Valid after load().
     Gestures& gestures() { return m_gestures; }
+    // Task 175: a swing on the arms' layer (spine up; the legs keep walking): the clip whose name
+    // holds `clip`, at `rate`, mirrored (the other side, or a left hand). False without that clip.
+    // It hands the arms back by itself when it has played; endStrike() stops it early (a feint, a hit).
+    bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f);
+    void endStrike(float fade = 0.1f);
+    bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
     kke::PoseRateLimiter& limits() { return m_limiter; }
     const Gestures& gestures() const { return m_gestures; }
@@ -279,6 +285,7 @@ private:
     kke::AnimState *m_move = nullptr, *m_jump = nullptr, *m_fall = nullptr, *m_land = nullptr;
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
+    kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
     int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
     int m_elbow[2] = { -1, -1 };             // lowerarm_l, lowerarm_r

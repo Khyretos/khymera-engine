@@ -1,0 +1,144 @@
+table: combat
+module: ScriptCombat
+tip: Melee fighters - weapons with combo tables, directional swings and guards, feints, parries, builds.
+doc: |
+  Melee combat (kke/Combat.h, kke/Moveset.h, docs/COMBAT.md, task 175). A fighter has a weapon (a
+  combo table in assets/combat/<name>.combo.json or the game's combat/ folder), a build (light,
+  medium, heavy: speed against power) and a hand. Each frame the script places every fighter from
+  its body, presses light or heavy from a side, raises the guard to a side, and calls combat.step:
+  it starts buffered moves, follows the combo table (light x3, heavy x2, mixes), resolves the swings
+  and returns what landed. combat.started tells which clip to play (mirrored for the other side or
+  a left hand) and how fast. Weight means intention, not slowness: a wind-up can be feinted, the
+  active part is committed, a chained recovery is short. Fighters belong to the script that added them.
+page: docs/COMBAT.md
+functions:
+- name: weapons
+  tip: Every weapon there is, with its combo table.
+  doc: Read from the game's combat/ folder first, then the engine's assets/combat (sword_shield, greatsword, hammer, dual_blades, bow).
+  params: []
+  returns: [{name: weapons, type: table, doc: "{{name, title, grip, shield, blunt, length, model, shieldModel, moves = {{id, input, clip, opener, from = {...}, next = {...}}}}, ...}"}]
+  example: |
+    for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end
+- name: add
+  tip: A new fighter with a weapon, a build and a hand.
+  doc: |
+    build is light (60 kg, quick, hits softer), medium, heavy (95 kg, slow, hits hard, hard to move)
+    or {mass, strength, agility}. directional = true (default) makes blocks hold only the guarded
+    side. parryReturn is how much of a parried swing's momentum goes back at the attacker (1.5).
+  params:
+  - {name: options, type: table, doc: "{team = 0, weapon = \"sword_shield\", build = \"medium\", hand = \"right\"|\"left\", directional = true, health = 100, parryReturn = 1.5, pos, facing}"}
+  returns: [{name: id, type: integer, doc: "The fighter"}]
+  errors: ["a weapon file that is missing or wrong (the message says what)", "a build or hand that isn't one"]
+  example: |
+    local hero = combat.add({ team = 0, weapon = "sword_shield", build = "light", pos = Vec(0, 0, 0) })
+    local brute = combat.add({ team = 1, weapon = "hammer", build = "heavy", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })
+- name: remove
+  tip: Takes a fighter out of the fight.
+  doc: Its id is no longer valid.
+  params: [{name: id, type: integer, doc: "From combat.add"}]
+  returns: []
+  errors: ["not a fighter"]
+- name: place
+  tip: Where a fighter's feet are and which way it faces, every frame.
+  doc: From the body you move; facing is any horizontal direction.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: feet, type: Vec, doc: "Feet position"}
+  - {name: facing, type: Vec, doc: "Facing direction"}
+  returns: []
+  errors: ["not a fighter", "feet or facing not a Vec"]
+- name: press
+  tip: A light or heavy press, from a side - it starts when the fighter can.
+  doc: |
+    The press waits 0.3 s for its chance (the current move's chain window, or idle). side is where the
+    swing starts as the fighter sees it: left, right, top (overhead), thrust, or nil for the move's own.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: input, type: string, doc: "light or heavy"}
+  - {name: side, type: string, optional: true, doc: "left, right, top, thrust or any"}
+  returns: []
+  errors: ["not a fighter", "an input or side that isn't one"]
+  example: |
+    if input.pressed("attack") then combat.press(hero, "light", "left") end
+- name: feint
+  tip: Takes back a swing still early in its wind-up, for a little stamina.
+  doc: False once the swing is committed (its active part) or after its feint window.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: feinted, type: boolean, doc: "True if it was taken back"}]
+  errors: ["not a fighter"]
+- name: block
+  tip: Raises or lowers the guard, to a side.
+  doc: Raised just before a blow lands (the weapon's parry window, 0.18 s for a sword) it parries.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: on, type: boolean, doc: "Guard up"}
+  - {name: side, type: string, optional: true, doc: "left, right or top, as the blocker sees it"}
+  returns: []
+  errors: ["not a fighter", "a side that isn't one"]
+  example: |
+    combat.block(hero, input.held("block"), "left")
+- name: dodge
+  tip: A short roll no swing lands in, for stamina.
+  doc: Only from idle.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: rolled, type: boolean, doc: "True if it started"}]
+  errors: ["not a fighter"]
+- name: reset
+  tip: Full health, stamina and poise again.
+  doc: A new round.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: []
+  errors: ["not a fighter"]
+- name: getUp
+  tip: Up early from a knockdown.
+  doc: Once the ragdoll has settled, for example.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: []
+  errors: ["not a fighter"]
+- name: wield
+  tip: A weapon model follows the fighter's hand, and its blade is what hits.
+  doc: |
+    The item is placed on the body's bone every combat.step (offset in metres, turn in degrees, in the
+    bone's frame); the blade runs along the item's +Y for length metres and is swept while a swing is
+    active. combat.wield(id, nil) lets go.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: body, type: integer, optional: true, doc: "The fighter's model instance"}
+  - {name: item, type: integer, optional: true, doc: "The weapon's model instance"}
+  - {name: options, type: table, optional: true, doc: "{bone = \"hand_r\", length, radius, offset = Vec, turn = Vec}"}
+  returns: []
+  errors: ["not a fighter", "body or item not a model instance", "no such bone"]
+- name: info
+  tip: A fighter's state, move, bars and guard.
+  doc: phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: info, type: table, doc: "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"}]
+  errors: ["not a fighter"]
+- name: started
+  tip: The move that began in the last combat.step, to play its clip.
+  doc: clips lists the names to try in order (UAL 2's when the pack is there); mirror says to play it mirrored.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: move, type: table|nil, doc: "{move, input, clip, clips, from, mirror, rate, step, windup, active, recovery, length} or nil"}]
+  errors: ["not a fighter"]
+  example: |
+    local s = combat.started(hero)
+    if s then anim.play(body, s.clips[1], { mode = "fromStart", loop = false, speed = s.rate }) end
+- name: shot
+  tip: A bow's arrow speed if it let go in the last combat.step.
+  doc: The arrow leaves as the draw (the wind-up) ends; nil otherwise.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns: [{name: speed, type: number|nil, doc: "m/s, or nil"}]
+  errors: ["not a fighter"]
+- name: step
+  tip: Moves every fight on by dt and returns what landed.
+  doc: |
+    outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give
+    the target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a
+    block was held to the other side; hitStop is how long both should freeze.
+  params: [{name: dt, type: number, doc: "Seconds, 0 to 1"}]
+  returns: [{name: events, type: table, doc: "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored}, ...}"}]
+  errors: ["dt outside 0 to 1"]
+  example: |
+    for _, e in ipairs(combat.step(dt)) do
+      if e.outcome == "parried" then audio.event("parry", { pos = e.point }) end
+    end
