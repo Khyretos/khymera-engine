@@ -3,7 +3,7 @@ id: world/one-command-makes-a-world
 title: "One command makes a world: generators are bricks of one shape"
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [170]
 tags: [procedural, generator, dungeon, wfc, city, seed, determinism, command, lua, editor]
@@ -65,3 +65,7 @@ farthest room, a command that makes the same layout again. By hand: `./kke gen d
 Write a world generator once as a brick (schema in, stages, one layout out, every random number from
 a seed tree per stage) and it gets a command, a Lua call, an editor panel and a determinism test for
 free; then a level is just its command line.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 170 (PC batch 20, HEAD 1ae813f2, 3041 pass): the same seed gives the same layout; a dungeon takes 0.92 ms. The city layout differs between the cloud and the PC because the PC reads the real Synty sizes.
