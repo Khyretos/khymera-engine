@@ -57,6 +57,28 @@ void Projectiles::step(float dt) {
             const RigidWorld::BodyId ignore = s.ignore;
             const RigidWorld::RayHit hit =
                 cast(s.position, dir, left, [this, ignore](RigidWorld::BodyId b, RigidWorld::Motion) { return b != ignore && !(passes && passes(b)); });
+            // The other world, nearer than the rigid hit: the bullet stops in it there.
+            if (otherCast) {
+                const IPhysicsWorld::Hit o = otherCast(s.position, dir, hit.hit ? hit.distance : left);
+                if (o.hit && (!hit.hit || o.distance < hit.distance)) {
+                    Hit h;
+                    h.shot = s.id;
+                    h.other = true;
+                    h.otherBody = o.body;
+                    h.point = o.point;
+                    h.normal = o.normal;
+                    h.velocity = s.velocity;
+                    h.from = s.position;
+                    h.energy = 0.5f * s.type.mass * speed * speed;
+                    h.mass = s.type.mass;
+                    h.stopped = true;
+                    if (otherPush) otherPush(o, s.velocity * (s.type.mass * pushScale));
+                    if (onHit) onHit(h);
+                    s.position = o.point;
+                    alive = false;
+                    break;
+                }
+            }
             if (!hit.hit) {
                 s.position += dir * left;
                 break;
@@ -97,7 +119,10 @@ void Projectiles::step(float dt) {
                 const glm::vec3 beyond = hit.point + dir * m.maxThickness;
                 const RigidWorld::RayHit back =
                     cast(beyond, -dir, m.maxThickness, [body](RigidWorld::BodyId b, RigidWorld::Motion) { return b == body; });
-                if (back.hit && back.distance > 1e-4f) {
+                // A far side found short of the entry itself (a single-sided
+                // surface, the ground, an open mesh: the ray back meets the face
+                // it went in by, and there is no other side: solid).
+                if (back.hit && back.distance > 1e-4f && back.distance < m.maxThickness - 1e-3f) {
                     thick = std::max(m.maxThickness - back.distance, 1e-4f);
                     exitPoint = back.point;
                     exitNormal = back.normal;

@@ -148,7 +148,7 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
     m_fx = std::make_unique<kke::ParticleEffects>(app);
-    for (auto* m : { &m_solid, &m_loose, &m_rest, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh })
+    for (auto* m : { &m_solid, &m_loose, &m_rest, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh, &m_roundMesh })
         *m = std::make_unique<kke::DynamicMeshRenderer>(app);
     {
         std::vector<kke::Vertex> v;
@@ -304,6 +304,8 @@ void DestructionDemoModule::clearScene() {
     for (const Case& c : m_cases) w.remove(c.body);
     m_cases.clear();
     m_trails.clear();
+    m_rounds.clear();
+    m_shotGate.cancel();
     if (m_fx) m_fx->clear();
 }
 
@@ -880,6 +882,9 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
     m_trails.hit(h); // the last stretch of its streak, up to where it struck
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
+    // Stopped in it: the round stays there (not a shrapnel bit; not in steel, where it flattens and drops).
+    if (h.stopped && h.mass > 0.005f && !st.sparks && h.body != kke::RigidWorld::kNoBody)
+        m_rounds.add(m_rigid->world(), h.body, h.point, h.velocity, h.mass > 0.02f ? 1.8f : h.mass > 0.009f ? 1.1f : 0.75f);
     // What it sounds like: the stuff it hit, louder for more energy (not for
     // every shrapnel bit: the blast covers those).
     if (m_audio && h.mass > 0.005f)
@@ -1277,6 +1282,12 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     m_trails.build(m_app->camera().position, v, idx);
     m_tracerMesh->upload(v, idx);
+    // Bullets stuck where they stopped (kke::StuckRounds), following what they are in.
+    m_rounds.update(m_rigid->world());
+    v.clear();
+    idx.clear();
+    m_rounds.build(m_rigid->world(), v, idx);
+    m_roundMesh->upload(v, idx);
     // Crosshair: a small cross half a metre ahead of the eye.
     const kke::Camera& cam = m_app->camera();
     const glm::vec3 f = glm::normalize(cam.target - cam.position);
@@ -1613,6 +1624,7 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
         m_ballMesh->draw(ctx, w.transform(m_crane.ball) * glm::scale(glm::mat4(1.0f), glm::vec3(m_craneBallRadius)), 0.8f, 0.45f);
     for (const Plate& p : m_plates) p.mesh->draw(ctx, p.transform, 0.6f, 0.4f);
     if (m_car.body != kke::RigidWorld::kNoBody) m_car.mesh->draw(ctx, w.transform(m_car.body), 0.5f, 0.3f); // car paint
+    m_roundMesh->draw(ctx, glm::mat4(1.0f), 0.85f, 0.35f);
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     drawGlows(ctx);
     // The crosshair only with a gun or a throw in hand, or in first person.

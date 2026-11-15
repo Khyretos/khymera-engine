@@ -354,6 +354,7 @@ void ShowcaseModule::drawEquipped(kke::Pose& pose, const glm::mat4& toWorld) {
                 const GunDef* gun = gunInHand();
                 m_muzzle = glm::vec3(m * glm::vec4(gun ? gun->muzzle : glm::vec3(0.0f), 1.0f)); // a grenade leaves from the hand
                 m_muzzleValid = true;
+                m_gunWorld = m; // where its barrel points (the shot waits for it to be on the crosshair)
             }
             const glm::mat3 nm = glm::mat3(m);
             const uint32_t base = static_cast<uint32_t>(v.size());

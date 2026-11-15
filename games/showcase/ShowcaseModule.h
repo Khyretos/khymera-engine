@@ -17,6 +17,11 @@
 #include "kke/Locomotion.h"
 #include "kke/BulletDamage.h"
 #include "kke/Magazine.h"
+#include "kke/GunAim.h"
+#include "kke/Projectiles.h"
+#include "kke/ShotTrails.h"
+#include "kke/StuckRounds.h"
+#include "kke/Decals.h"
 #include "Flight.h" // demos/flying_demo: the plane's flight model
 #include "Geometry.h"
 #include "LavaStation.h"
@@ -440,13 +445,11 @@ private:
         float interval;    // s between shots
         bool automatic;    // held trigger keeps firing
         float reload;      // s
-        float push;        // N s on what it hits
         glm::vec3 muzzle;  // item space
         float bulletMass;  // kg (kke::Projectiles' rounds)
         float bulletSpeed; // m/s
     };
     struct Grenade { kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody; float fuse = 0.0f; };
-    struct Slug { uint32_t handle = 0; float age = 0.0f; }; // a FEMFX bullet, gone after a moment
     void buildGuns();
     const GunDef* gunInHand() const; // nullptr: no gun in the right hand
     bool grenadeInHand() const;
@@ -455,7 +458,15 @@ private:
     void fireGun(const GunDef& gun);
     kke::Magazine& magazine(const GunDef& gun);
     bool reloadGun(); // the reload button: false when there's nothing to do (full, no rounds in the bag)
-    void bulletHit(const glm::vec3& from, const glm::vec3& dir, const GunDef& gun);
+    // Bullets fly (kke::Projectiles, task 188): they leave the muzzle along
+    // the barrel, drop and slow, hit what is in their way in both physics
+    // worlds, push it with their momentum, go through thin things or
+    // glance off steel, and stay stuck where they stop (kke::StuckRounds).
+    void ensureShots();
+    void stepShots(float dt);                       // fixedUpdate
+    void onBulletHit(const kke::Projectiles::Hit& h);
+    kke::ProjectileMaterial bulletMaterial(const kke::RigidWorld::RayHit& h);
+    void drawShots(float dt);                       // the streaks and the stuck rounds, each frame
     void throwGrenade();
     void explode(const glm::vec3& at, float power);
     void aimHands(const kke::Pose& pose, const glm::mat4& toWorld); // IK targets for the aim pose (before m_ik.apply)
@@ -481,11 +492,20 @@ private:
     glm::vec3 m_aimPoint{0.0f};            // where the crosshair ray lands
     glm::vec3 m_muzzle{0.0f};              // world, last drawn
     bool m_muzzleValid = false;
+    glm::mat4 m_gunWorld{1.0f};            // the gun in hand as last drawn (its barrel is item +X)
+    std::unique_ptr<kke::Projectiles> m_shots;
+    kke::ShotTrails m_trails;              // each bullet's streak along its flight
+    kke::StuckRounds m_rounds;             // bullets left where they stopped
+    std::vector<kke::DecalId> m_holes;     // bullet holes on what doesn't move (the oldest goes)
+    std::unique_ptr<kke::DynamicMeshRenderer> m_trailMesh, m_roundMesh;
+    size_t m_trailIndices = 0, m_roundIndices = 0;
+    kke::ShotGate m_shotGate;              // a shot waits for the barrel to be on the crosshair
+    float m_bulletPush = 3.0f;             // x the bullet's momentum handed to what it hits (panel)
+    bool m_bulletHoles = true, m_bulletsStick = true; // panel
     float m_flash = 0.0f, m_flashStrength = 0.0f;
     glm::vec3 m_flashAt{0.0f}, m_flashColor{1.0f};
     float m_shake = 0.0f;                  // camera shake from a blast, 0..1
     std::vector<Grenade> m_grenades;
-    std::vector<Slug> m_slugs;
     uint32_t m_shotSeed = 1;
     // The firing range (Range.cpp), in its zone: a bench with guns,
     // rounds and grenades; steel plates that fall when hit; glass, a plank

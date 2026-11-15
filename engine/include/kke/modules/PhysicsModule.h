@@ -495,6 +495,7 @@ public:
     Stats physicsStats() const override;
     Hit physicsRaycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const override;
     size_t physicsBlast(const glm::vec3& center, float radius, float speed) override;
+    bool physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float radius) override;
     void physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const override;
 
     // Procedural tet meshes, centered on the origin: a box of cells (6

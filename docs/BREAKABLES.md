@@ -424,6 +424,21 @@ Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
 15000, concrete 25000, steel 120000. A 9 mm (~530 J at the muzzle) goes
 through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
 J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
+A far side counts only short of the face the bullet went in by: a
+one-sided surface (the ground, an open Synty mesh) stops it.
+
+FEMFX too (task 188): set `otherCast` (the other world's nearest hit
+along a stretch, e.g. `PhysicsModule::physicsRaycast`) and `otherPush`
+(e.g. `physicsImpulse(hit.body, hit.point, impulse, 0.06f)`), and a bullet
+stops in whichever is nearer and hands it its momentum there
+(`Hit::other`, `Hit::otherBody`). `IPhysicsWorld::physicsImpulse` puts a
+push on one spot: a Jolt body whole at the point, a FEMFX object on its
+corners within the radius, shared by mass, so it dents and cracks there.
+A round that stopped can stay: `kke::StuckRounds` (kke/StuckRounds.h)
+keeps body, local point and way in, follows the body, and draws all of
+them as one small mesh (128 at most, the oldest goes). Guns point where
+you aim and shots wait for the barrel: kke/GunAim.h (`pointGunAt`,
+`ShotGate`). kke_demo and the destruction demo use all of it.
 
 Loose single pieces sit on the physics debris layer, which plain rays
 (and the character) don't see. Bullets and tools that should break them

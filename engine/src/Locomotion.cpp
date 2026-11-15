@@ -10,6 +10,8 @@ namespace kke {
 
 namespace {
 
+constexpr float kTeleportLift = 3.0f; // m: feet put this far under the ground come up onto it (teleport)
+
 // Yaw convention shared with CameraRig and the demos: 0 = -Z, 90 = +X.
 float yawOf(const glm::vec3& d) { return glm::degrees(std::atan2(d.x, -d.z)); }
 glm::vec3 dirOf(float yaw) {
@@ -252,7 +254,24 @@ void Locomotion::update(const Input& in, float dt) {
 
 void Locomotion::teleport(const glm::vec3& feet) {
     m_world.setCharacterKinematic(m_id, false);
-    m_world.teleportCharacter(m_id, feet);
+    // Feet put under the ground (a script's teleport to a fixed height over a
+    // hill, task 166b: the player sat in the ground, legs in the terrain):
+    // up onto it. A ray up from the feet that meets a surface from behind
+    // (its top faces up, the way the ray goes) is ground the feet are under;
+    // one that starts inside a solid (a box of ground) finds its top from
+    // above. A table or a ceiling over the feet is met from in front and left
+    // alone.
+    glm::vec3 at = feet;
+    const auto fixedOnly = [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; };
+    const glm::vec3 kUp(0.0f, 1.0f, 0.0f);
+    const RigidWorld::RayHit up = m_world.raycast(feet + kUp * 0.005f, kUp, kTeleportLift, fixedOnly);
+    if (up.hit && up.backFace && up.distance > 1e-3f) {
+        at.y = up.point.y + 0.02f;
+    } else if (up.hit && up.distance <= 1e-3f) {
+        const RigidWorld::RayHit down = m_world.raycast(feet + kUp * kTeleportLift, -kUp, kTeleportLift, fixedOnly);
+        if (down.hit && down.distance > 1e-3f) at.y = down.point.y + 0.02f;
+    }
+    m_world.teleportCharacter(m_id, at);
     m_world.setCharacterInput(m_id, RigidWorld::CharacterInput{});
     m_haveLastFeet = false;
     m_measuredSpeed = 0.0f;

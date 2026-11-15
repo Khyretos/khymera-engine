@@ -44,6 +44,9 @@
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
 #include <imgui.h>
+#include <imgui_internal.h>
+
+#include <cfloat>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
@@ -1369,7 +1372,44 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     m_voxels->renderShadow(ctx);
 }
 
+// A developer panel (the showcase's, the scripts') open over the middle of
+// the screen hides the game's UI under it: ImGui draws after RmlUi. The
+// world-button prompt is what the player must see to start or stop a
+// game, so when a panel covers it, it is drawn again on top, in the same
+// place, as text (task 166b: "E Start target practice" was behind the panel).
+void ScriptModule::drawButtonOverPanels() {
+    if (m_buttonShown.empty() || m_buttonPlain.empty() || !m_buttonDoc) return;
+    Rml::Element* t = m_buttonDoc->GetElementById("t");
+    if (!t) return;
+    const auto* ui = m_app->getModule<UiModule>();
+    if (!ui) return;
+    const Rml::Vector2f at = t->GetAbsoluteOffset(Rml::BoxArea::Border);
+    const Rml::Vector2f size = t->GetBox().GetSize(Rml::BoxArea::Border);
+    if (size.x <= 0.0f || size.y <= 0.0f) return;
+    const glm::vec2 lo0 = ui->fromContext(glm::vec2(at.x, at.y)), hi0 = ui->fromContext(glm::vec2(at.x + size.x, at.y + size.y));
+    const ImRect prompt(ImVec2(lo0.x, lo0.y), ImVec2(hi0.x, hi0.y));
+    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    bool covered = false;
+    for (const ImGuiWindow* w : g.Windows) {
+        if (!w->WasActive || w->Hidden || (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_NoBackground))) continue;
+        if (w->Rect().Overlaps(prompt)) {
+            covered = true;
+            break;
+        }
+    }
+    if (!covered) return;
+    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    const float fs = ImGui::GetFontSize() * 1.35f;
+    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, m_buttonPlain.c_str());
+    const ImVec2 mid((prompt.Min.x + prompt.Max.x) * 0.5f, (prompt.Min.y + prompt.Max.y) * 0.5f);
+    const ImVec2 pad(fs * 0.8f, fs * 0.35f);
+    const ImVec2 lo(mid.x - text.x * 0.5f - pad.x, mid.y - text.y * 0.5f - pad.y), hi(mid.x + text.x * 0.5f + pad.x, mid.y + text.y * 0.5f + pad.y);
+    dl->AddRectFilled(lo, hi, IM_COL32(16, 19, 30, 236), fs * 0.4f);
+    dl->AddText(ImGui::GetFont(), fs, ImVec2(lo.x + pad.x, lo.y + pad.y), IM_COL32(255, 255, 255, 255), m_buttonPlain.c_str());
+}
+
 void ScriptModule::renderUi() {
+    drawButtonOverPanels();
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(420 * s, 320 * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { ImGui::End(); return; }
@@ -1459,13 +1499,23 @@ void ScriptModule::updateButtons() {
     const bool menu = shell && shell->menuOpen();
     std::string want;
     if (b && !menu) want = "<prompt action=\"" + b->action + "\" label=\"\"/> " + b->label;
+    m_buttonPlain.clear();
+    if (b && !menu) {
+        if (auto* input = m_app->getModule<InputModule>()) {
+            const std::vector<ButtonPrompts::Glyph> g = input->prompts().actionGlyphs(input->promptStyle(0), input->map(0), b->action);
+            if (!g.empty() && !g.back().text.empty()) m_buttonPlain = g.back().text + "  ";
+        }
+        m_buttonPlain += b->label;
+    }
     if (want != m_buttonShown && ui && ui->context()) {
         if (!m_buttonDoc) {
-            // Low in the middle, above the controls bar: the same place every game.
+            // Low in the middle, clear of the controls bar and of a game's own
+            // panel at the bottom (task 166b: the range's panel hid it at 22%):
+            // the same place every game.
             static const char* kRml = R"(<rml><head><style>
 body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
-#p { position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; }
-#t { display: inline; padding: 7dp 16dp; background-color: #10131ee0; border-radius: 8dp; font-size: 19dp; color: #ffffff; }
+#p { position: absolute; left: 0; right: 0; bottom: 31%; text-align: center; }
+#t { display: inline-block; padding: 7dp 16dp; background-color: #10131ee0; border-radius: 8dp; font-size: 19dp; color: #ffffff; }
 </style></head><body><div id="p"><span id="t"></span></div></body></rml>)";
             m_buttonDoc = ui->context()->LoadDocumentFromMemory(kRml, (std::filesystem::path(m_dir) / "world_buttons.rml").generic_string());
         }

@@ -1139,6 +1139,7 @@ void ShowcaseModule::fixedUpdate(const kke::FixedUpdateContext& ctx) {
     {
         KKE_SHOWCASE_PART(m_app, "fuses");
         tickFuses(ctx.fixedDt); // grenades and barrels (each machine its own range for now)
+        stepShots(ctx.fixedDt); // the rounds in flight
     }
     // Platform: back and forth, up and down.
     m_platformTime += ctx.fixedDt;
@@ -1651,6 +1652,8 @@ void ShowcaseModule::render(const kke::RenderContext& ctx) {
         if (m_snowIndices[k]) m_snowChunks[k]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
     if (m_itemBatchIndices) m_itemBatch->draw(ctx, glm::mat4(1.0f), 0.15f, 0.55f);
     if (m_equipBatchIndices) m_equipBatch->draw(ctx, glm::mat4(1.0f), 0.15f, 0.55f);
+    if (m_roundIndices) m_roundMesh->draw(ctx, glm::mat4(1.0f), 0.85f, 0.35f); // bullets stuck where they stopped
+    if (m_trailIndices) m_trailMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);   // their streaks (they glow: uv.x)
     m_cubes[3]->draw(ctx, glm::scale(w.transform(m_platform), m_platformHalf), 0.3f, 0.4f);
     if (!m_charInstance && m_rig.mode != kke::CameraRig::Mode::FirstPerson && m_ride == Ride::None) {
         glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), w.characterDrawPosition(m_player, m_app->fixedAlpha())), glm::radians(-m_facing), glm::vec3(0, 1, 0));
@@ -1803,6 +1806,16 @@ void ShowcaseModule::renderUi() {
             ImGui::Text("Last: %s, %.0f fps avg, %.0f fps 1%% low", kke::FrameStats::verdict(all), all.fpsAvg, all.low1Fps);
             ImGui::TextWrapped("%s.txt", m_stressReport.c_str());
         }
+    }
+    if (ImGui::CollapsingHeader("Guns")) {
+        ImGui::SliderFloat("Bullet push (x its momentum)", &m_bulletPush, 0.0f, 10.0f, "%.1f");
+        ImGui::SetItemTooltip("What a bullet hands to what it hits: 1 is the round's own momentum (a rifle round ~8 N s), more feels bigger.");
+        ImGui::Checkbox("Bullet holes", &m_bulletHoles);
+        ImGui::SameLine();
+        ImGui::Checkbox("Bullets stay stuck", &m_bulletsStick);
+        ImGui::SliderFloat("Wait for the barrel (s)", &m_shotGate.settings.maxWait, 0.0f, 0.5f, "%.2f");
+        ImGui::SetItemTooltip("From the hip a shot waits until the arms have the gun on the crosshair, at most this long.");
+        ImGui::Text("In flight %zu, stuck %zu, holes %zu", m_shots ? m_shots->shots().size() : size_t(0), m_rounds.count(), m_holes.size());
     }
     if (ImGui::CollapsingHeader("Character")) {
         ImGui::Checkbox("Feet on the ground (foot IK)", &m_footIk);

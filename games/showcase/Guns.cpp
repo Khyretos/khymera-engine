@@ -10,13 +10,20 @@
 // magazine is kke::Magazine, the same as the destruction demo's guns.
 // A grenade in the right hand is thrown instead.
 //
-// A bullet is a ray (Jolt and FEMFX: whichever is hit first). Jolt bodies
-// get a push where it lands; a piece of a script's breakable (break-the-
-// targets' blocks, Lua breakable.box) wears and breaks the way the
-// destruction demo's walls do (kke/BulletDamage.h: the joints round the
-// spot take the bullet's momentum, the piece its energy); a FEMFX object gets a small fast iron slug
-// at that spot, so it breaks the way the yard's glass does when the iron
-// ball hits it. Red barrels (Range.cpp) and grenades explode:
+// A bullet flies (kke::Projectiles, task 188; Kees 2026-11-15: "the bullets
+// need to be physical ... they also need to touch the object they're
+// hitting"): out of the muzzle along the barrel, which the arms first bring
+// onto the crosshair (kke::ShotGate holds the shot until it is, kke/GunAim.h),
+// dropping and slowing, through Jolt and FEMFX: whichever is in its way.
+// What it hits gets its momentum there (x m_bulletPush, the panel's "Bullet
+// push"): a crate jumps, a FEMFX pane takes it on the corners round the
+// spot and cracks; thin wood and glass let it through, steel glances it
+// off. A piece of a script's breakable (break-the-targets' blocks, Lua
+// breakable.box) wears and breaks the way the destruction demo's walls do
+// (kke/BulletDamage.h). Where it stops it stays (kke::StuckRounds, one
+// small mesh for all of them) and leaves a hole on what doesn't move.
+// Each one draws a streak along its flight (kke::ShotTrails).
+// Red barrels (Range.cpp) and grenades explode:
 // kke::physicsBlast pushes everything in both physics engines, FEMFX
 // walls crack, and nearby barrels go up after them.
 //
@@ -31,7 +38,6 @@
 #include "kke/Log.h"
 #include "kke/PhysicsWorld.h"
 #include "kke/WeaponSounds.h"
-#include "kke/Projectiles.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/AudioModule.h"
@@ -77,13 +83,85 @@ glm::mat3 unscaled(const glm::mat4& m) {
 void ShowcaseModule::buildGuns() {
     m_fx = std::make_unique<kke::ParticleEffects>(*m_app);
     m_fxLib = std::make_unique<kke::ParticleLibrary>(*m_fx);
+    m_trailMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_roundMesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+    m_app->prepareDecals(); // now, not on the first bullet hole
+}
+
+// The rounds in flight, made with the physics world.
+void ShowcaseModule::ensureShots() {
+    if (m_shots || !m_rigid) return;
+    m_shots = std::make_unique<kke::Projectiles>(m_rigid->world());
+    m_shots->hitsDebris = true; // loose rubble takes bullets too
+    m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return bulletMaterial(h); };
+    m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onBulletHit(h); };
+#if KKE_ENABLE_FEMFX
+    if (m_femfx) {
+        m_shots->otherCast = [this](const glm::vec3& from, const glm::vec3& dir, float reach) { return m_femfx->physicsRaycast(from, dir, reach); };
+        // On the corners within 6 cm of the spot: it dents and cracks there.
+        m_shots->otherPush = [this](const kke::IPhysicsWorld::Hit& o, const glm::vec3& impulse) {
+            const bool took = m_femfx->physicsImpulse(o.body, o.point, impulse, 0.06f);
+            if (m_demoGuns >= 0.0f && !took) kke::log::get(name())->warn("guns: the FEMFX object {} took no push", o.body);
+        };
+    }
+#endif
+}
+
+// What a bullet meets: the scripts' breakables by their material, the
+// range's things by theirs; the ground and the rest stop it.
+kke::ProjectileMaterial ShowcaseModule::bulletMaterial(const kke::RigidWorld::RayHit& h) {
+    using P = kke::Projectiles;
+    if (kke::ScriptBreakables* sb = scriptBreakables(); sb && m_wear) {
+        uint32_t object = 0, chunk = 0;
+        if (kke::breakablePieceAt(sb->rigid(), h.body, h.point, object, chunk)) {
+            const std::string m = m_wear->materialOf(object, chunk);
+            if (m == "glass" || m == "ice") return P::glass();
+            if (m == "wood") return P::wood();
+            if (m == "iron" || m == "steel") return P::steel();
+            return P::brick();
+        }
+    }
+    if (h.material == kMetal) return P::steel();
+    if (h.material == kWood) return P::wood();
+    if (h.material == kStone) return P::concrete();
+    kke::ProjectileMaterial soil = P::concrete(); // the ground, a road, a building: it stops in it
+    soil.ricochetBelow = 0.0f;
+    return soil;
+}
+
+// Physics time: the rounds fly one step, after the world's.
+void ShowcaseModule::stepShots(float dt) {
+    if (!m_shots) return;
+    m_shots->pushScale = m_bulletPush;
+    m_shots->step(dt);
+    m_trails.flown(*m_shots);
+}
+
+// Every frame: the streaks fade, stuck rounds follow what they are in.
+void ShowcaseModule::drawShots(float dt) {
+    if (!m_rigid || !m_trailMesh) return;
+    m_trails.update(dt);
+    kke::RigidWorld& w = m_rigid->world();
+    m_rounds.update(w);
+    static std::vector<kke::Vertex> v;
+    static std::vector<uint32_t> idx;
+    v.clear();
+    idx.clear();
+    m_trails.build(m_app->camera().position, v, idx);
+    m_trailIndices = idx.size();
+    if (!idx.empty()) m_trailMesh->upload(v, idx);
+    v.clear();
+    idx.clear();
+    m_rounds.build(w, v, idx);
+    m_roundIndices = idx.size();
+    if (!idx.empty()) m_roundMesh->upload(v, idx);
 }
 
 const ShowcaseModule::GunDef* ShowcaseModule::gunInHand() const {
     // Muzzles where Items.cpp builds the barrels (item space, X along the barrel).
     static const GunDef kGuns[] = {
-        { "rifle", "ammo_rifle", 30, 0.11f, true, 1.6f, 28.0f, { 0.68f, 0.085f, 0.0f }, kke::Projectiles::rifle().mass, 850.0f },
-        { "pistol", "ammo_pistol", 12, 0.16f, false, 1.1f, 18.0f, { 0.145f, 0.062f, 0.0f }, kke::Projectiles::pistol().mass, 380.0f },
+        { "rifle", "ammo_rifle", 30, 0.11f, true, 1.6f, { 0.68f, 0.085f, 0.0f }, kke::Projectiles::rifle().mass, 850.0f },
+        { "pistol", "ammo_pistol", 12, 0.16f, false, 1.1f, { 0.145f, 0.062f, 0.0f }, kke::Projectiles::pistol().mass, 380.0f },
     };
     const kke::InventoryItem* it = m_inv.equipped(kke::EquipSlot::RightHand);
     if (!it || m_held.body != kke::RigidWorld::kNoBody) return nullptr;
@@ -189,8 +267,28 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
         m_reloading = mag.reloading();
         if (m_reloading) return;
         const bool pull = gun->automatic ? fireHeld : firePressed;
-        if (pull && m_gunCooldown <= 0.0f) {
-            if (mag.fire() == kke::Magazine::Shot::Fired) {
+        // The trigger asks for a shot; it leaves once the arms have the barrel
+        // on the crosshair (from the hip that is a moment: the gun comes up,
+        // the body turns), not the frame the trigger went down (task 188).
+        if (m_shotGate.waiting()) {
+            m_sinceShot = 0.0f; // the gun up, the body turned to the aim
+            const float off = m_muzzleValid ? kke::barrelOffTarget(m_gunWorld, gun->muzzle, glm::vec3(1, 0, 0), m_aimPoint) : 0.0f;
+            if (m_shotGate.update(dt, off) && mag.fire() == kke::Magazine::Shot::Fired) {
+                fireGun(*gun);
+                m_gunCooldown = gun->interval;
+                if (m_demoGuns >= 0.0f && m_shotGate.lastWait() > 0.0f)
+                    kke::log::get(name())->info("guns: the shot waited {:.0f} ms for the barrel ({:.1f} deg off when it left)", m_shotGate.lastWait() * 1000.0f, off);
+            }
+        } else if (pull && m_gunCooldown <= 0.0f && !mag.empty()) {
+            m_shotGate.request();
+            m_sinceShot = 0.0f;
+            const float off = m_muzzleValid ? kke::barrelOffTarget(m_gunWorld, gun->muzzle, glm::vec3(1, 0, 0), m_aimPoint) : 0.0f;
+            if (m_shotGate.update(0.0f, off) && mag.fire() == kke::Magazine::Shot::Fired) { // already on line (aiming): now
+                fireGun(*gun);
+                m_gunCooldown = gun->interval;
+            }
+        } else if (pull && m_gunCooldown <= 0.0f) {
+            if (mag.fire() == kke::Magazine::Shot::Fired) { // (not reached: empty)
                 fireGun(*gun);
                 m_gunCooldown = gun->interval;
             } else if (firePressed) {
@@ -209,6 +307,7 @@ void ShowcaseModule::updateGuns(float dt, bool fireHeld, bool firePressed, bool 
 }
 
 void ShowcaseModule::fireGun(const GunDef& gun) {
+    ensureShots();
     const kke::Camera& cam = m_app->camera();
     const glm::vec3 view = glm::normalize(cam.target - cam.position);
     // From the muzzle when the gun is drawn, else (first person) from just under the eye.
@@ -220,92 +319,100 @@ void ShowcaseModule::fireGun(const GunDef& gun) {
     const float spread = glm::radians(m_aimBlend > 0.5f ? 0.25f : 1.6f);
     const glm::vec3 up = glm::normalize(glm::cross(right, dir));
     dir = glm::normalize(dir + right * ((random01(m_shotSeed) - 0.5f) * 2.0f * spread) + up * ((random01(m_shotSeed) - 0.5f) * 2.0f * spread));
-    bulletHit(from, dir, gun);
+    const bool rifle = std::string(gun.id) == "rifle";
+    kke::Projectiles::Type type = rifle ? kke::Projectiles::rifle() : kke::Projectiles::pistol();
+    type.mass = gun.bulletMass;
+    // It leaves the muzzle at the speed of its round, plus the shooter's own.
+    if (m_shots) m_shots->fire(from, dir * gun.bulletSpeed + m_rigid->world().characterVelocity(m_player), type);
+    if (m_demoGuns >= 0.0f)
+        kke::log::get(name())->info("guns: fired from {:.2f} {:.2f} {:.2f} along {:.3f} {:.3f} {:.3f} at {:.0f} m/s", from.x, from.y, from.z, dir.x, dir.y, dir.z,
+                                    gun.bulletSpeed);
 
     m_fxLib->play("muzzle_flash", { from, dir });
     m_flash = 0.05f;
     m_flashStrength = 8.0f;
     m_flashAt = from + dir * 0.2f;
     m_flashColor = glm::vec3(1.0f, 0.75f, 0.4f);
-    // A tracer, every shot (the range is for seeing where they go).
-    kke::ParticleEffects::Particle t;
-    t.kind = kke::ParticleEffects::Kind::Spark;
-    t.position = from + dir * 1.0f;
-    t.velocity = dir * 320.0f;
-    t.color = glm::vec3(7.0f, 4.5f, 1.8f);
-    t.radius = 0.012f;
-    t.life = std::min(0.6f, glm::length(m_aimPoint - from) / 320.0f);
-    t.drag = 0.0f;
-    t.rise = 0.0f;
-    t.stretch = 0.01f;
-    t.floor = -1000.0f;
-    m_fx->emit(t);
-    playSound(std::string(gun.id) == "rifle" ? "gun.rifle" : "gun.pistol", from, 1.0f, 400.0f);
+    playSound(rifle ? "gun.rifle" : "gun.pistol", from, 1.0f, 400.0f);
     // Kick: the view climbs a little.
-    m_rig.addLook((random01(m_shotSeed) - 0.5f) * 0.5f, std::string(gun.id) == "rifle" ? 0.6f : 1.2f);
+    m_rig.addLook((random01(m_shotSeed) - 0.5f) * 0.5f, rifle ? 0.6f : 1.2f);
     m_sinceShot = 0.0f;
 }
 
-void ShowcaseModule::bulletHit(const glm::vec3& from, const glm::vec3& dir, const GunDef& gun) {
+// A bullet met something (kke::Projectiles has already pushed it with the
+// round's momentum): the marks, the dust, the sound, the damage.
+void ShowcaseModule::onBulletHit(const kke::Projectiles::Hit& h) {
+    m_trails.hit(h); // the last stretch of its streak, up to where it struck
     kke::RigidWorld& w = m_rigid->world();
-    const kke::RigidWorld::RayHit jolt = w.raycast(from, dir, kAimRange);
-    kke::IPhysicsWorld::Hit soft;
-#if KKE_ENABLE_FEMFX
-    if (m_femfx) soft = m_femfx->physicsRaycast(from, dir, kAimRange);
-#endif
-    if (soft.hit && (!jolt.hit || soft.distance < jolt.distance)) {
-#if KKE_ENABLE_FEMFX
-        // A small iron slug just short of the surface, fast: FEMFX feels
-        // the hit as an impact and breaks there (glass, plank, stone).
-        kke::Material iron;
-        iron.density = 7800.0f;
-        iron.stiffness = 2.0e7f;
-        iron.poissonsRatio = 0.3f;
-        iron.fractureStressThreshold = 1.0e12f;
-        iron.metallic = 0.9f;
-        iron.roughness = 0.35f;
-        iron.textureId = 2;
-        const uint32_t h = m_femfx->spawnFracturableTetMesh(kke::PhysicsModule::buildSphere(2, 0.09f), soft.point - dir * 0.3f, iron, dir * 30.0f);
-        if (h != kke::PhysicsModule::kInvalidHandle) m_slugs.push_back({ h, 0.0f });
-        if (m_demoGuns >= 0.0f) kke::log::get(name())->info("guns: hit a FEMFX object at {:.2f} {:.2f} {:.2f}", soft.point.x, soft.point.y, soft.point.z);
-        m_fxLib->play("stone_chips", { soft.point, soft.normal, glm::vec3(0.0f), 0.5f, groundHeight(soft.point.x, soft.point.z) });
-#endif
+    const glm::vec3 p = h.point;
+    const float speed = glm::length(h.velocity);
+    const glm::vec3 dir = speed > 1e-3f ? h.velocity / speed : -h.normal;
+    const float floor = groundHeight(p.x, p.z);
+    const float size = std::clamp(std::sqrt(h.energy / 1500.0f), 0.35f, 1.4f);
+    if (h.other) {
+        // A FEMFX object: it took the momentum on its corners round the spot
+        // (cracks show as its pieces break, updateEffects makes their dust).
+        m_fxLib->play("stone_chips", { p, h.normal, glm::vec3(0.0f), 0.5f * size, floor });
+        if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>()) audio->playImpact(p, kStone, 0.6f, nextRandom(m_shotSeed), 1.0f);
+        if (m_demoGuns >= 0.0f) kke::log::get(name())->info("guns: hit a FEMFX object at {:.2f} {:.2f} {:.2f}, {:.1f} N s into it", p.x, p.y, p.z, h.mass * speed * m_bulletPush);
         return;
     }
-    if (!jolt.hit) return;
-    const glm::vec3 p = jolt.point;
+    if (h.body == kke::RigidWorld::kNoBody) return;
+    const bool moves = w.mass(h.body) > 0.0f;
+    // A hole (or a crack in glass) where it went in or came out, on what
+    // doesn't move: a decal stays where it is put.
+    auto hole = [&](bool glass) {
+        if (!m_bulletHoles || moves) return;
+        kke::Decal d;
+        d.texture = glass ? "crack" : "hole";
+        d.position = p;
+        d.normal = h.normal;
+        d.size = (glass ? 0.12f : 0.035f) * std::clamp(std::sqrt(h.energy / 500.0f), 0.7f, 2.0f) * (h.exit ? 1.5f : 1.0f) * (h.ricochet ? 0.6f : 1.0f);
+        d.depth = 0.04f;
+        d.angle = float(m_shots ? m_shots->fired() : 0) * 2.399f;
+        if (m_holes.size() >= 96) {
+            m_app->removeDecal(m_holes.front());
+            m_holes.erase(m_holes.begin());
+        }
+        if (const kke::DecalId id = m_app->placeDecal(d)) m_holes.push_back(id);
+    };
+    auto stick = [&] {
+        // Not in steel: a round flattens and falls off it.
+        if (m_bulletsStick && h.stopped && h.material != kMetal) m_rounds.add(w, h.body, p, h.velocity, h.mass > 0.009f ? 1.1f : 0.75f);
+    };
     // A piece of a script's breakable: it wears and breaks as the destruction demo's walls do.
-    if (kke::ScriptBreakables* sb = scriptBreakables(); sb && m_wear) {
-        const kke::BulletHit bh = kke::bulletIntoBreakable(*sb, *m_wear, jolt.body, p, dir, jolt.normal, gun.bulletMass, gun.bulletSpeed);
+    if (kke::ScriptBreakables* sb = scriptBreakables(); sb && m_wear && !h.exit) {
+        const kke::BulletHit bh = kke::bulletIntoBreakable(*sb, *m_wear, h.body, p, dir, h.normal, h.mass, speed, kke::BulletDamage{}, !h.ricochet);
         if (bh.piece) {
             const bool glass = bh.material == "glass" || bh.material == "ice";
             const bool wood = bh.material == "wood";
             const bool metal = bh.material == "iron" || bh.material == "steel";
-            const float floor = groundHeight(p.x, p.z);
-            m_fxLib->play(metal ? "sparks" : glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { p, jolt.normal, glm::vec3(0.0f), 0.5f, floor });
+            m_fxLib->play(metal ? "sparks" : glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { p, h.normal, glm::vec3(0.0f), 0.5f * size, floor });
             for (const kke::PieceWear::Broke& b : bh.broke)
-                m_fxLib->play(glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { b.centre, jolt.normal, glm::vec3(0.0f), 0.8f, floor });
+                m_fxLib->play(glass ? "glass_shatter" : wood ? "wood_chips" : "stone_chips", { b.centre, h.normal, glm::vec3(0.0f), 0.8f, floor });
             if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>())
                 audio->playImpact(p, metal ? kMetal : wood ? kWood : kStone, 0.7f, nextRandom(m_shotSeed), 1.0f);
             if (m_demoGuns >= 0.0f)
-                kke::log::get(name())->info("guns: hit a script breakable ({}) at {:.2f} {:.2f} {:.2f}, {} joint(s) cut, {} piece(s) broke", bh.material, p.x, p.y, p.z,
-                                            bh.jointsCut, bh.broke.size());
-            w.addImpulse(jolt.body, dir * gun.push, p);
+                kke::log::get(name())->info("guns: hit a script breakable ({}) at {:.2f} {:.2f} {:.2f}, {} joint(s) cut, {} piece(s) broke{}", bh.material, p.x, p.y, p.z,
+                                            bh.jointsCut, bh.broke.size(), h.through ? ", went through" : h.stopped ? ", stuck in it" : "");
+            hole(glass);
+            if (bh.broke.empty()) stick();
             return;
         }
     }
-    if (m_demoGuns >= 0.0f) kke::log::get(name())->info("guns: hit body {} (material {}) at {:.2f} {:.2f} {:.2f}", jolt.body, jolt.material, p.x, p.y, p.z);
-    // What it hit: a barrel lights, a plate rings, anything else moves.
-    for (RangeThing& r : m_range)
-        if (r.body == jolt.body && r.kind == RangeKind::Barrel && r.fuse < 0.0f) r.fuse = 0.1f;
-    for (const SpawnDummy& dm : m_dummies)
-        for (kke::RigidWorld::BodyId b : w.ragdollBodies(dm.ragdoll))
-            if (b == jolt.body) w.addVelocity(b, dir * (gun.push * 0.25f));
-    w.addImpulse(jolt.body, dir * gun.push, p); // dynamic bodies only (Jolt ignores the rest)
-    const char* effect = jolt.material == kMetal ? "sparks" : jolt.material == kWood ? "wood_chips" : jolt.material == kStone ? "stone_chips" : "impact_dirt";
-    m_fxLib->play(effect, { p, jolt.normal, glm::vec3(0.0f), jolt.material == kMetal ? 0.6f : 0.5f, groundHeight(p.x, p.z) });
+    if (m_demoGuns >= 0.0f)
+        kke::log::get(name())->info("guns: hit body {} (material {}) at {:.2f} {:.2f} {:.2f}{}{}", h.body, h.material, p.x, p.y, p.z, moves ? ", pushed it" : "",
+                                    h.ricochet ? ", glanced off" : h.through ? (h.exit ? ", came out" : ", went through") : h.material == kMetal ? ", flattened on it" : ", stuck in it");
+    // What it hit: a barrel lights (a dummy's limb, a plate, a crate: the push did it).
+    if (!h.exit)
+        for (RangeThing& r : m_range)
+            if (r.body == h.body && r.kind == RangeKind::Barrel && r.fuse < 0.0f) r.fuse = 0.1f;
+    const char* effect = h.material == kMetal ? "sparks" : h.material == kWood ? "wood_chips" : h.material == kStone ? "stone_chips" : "impact_dirt";
+    m_fxLib->play(effect, { p, h.normal, glm::vec3(0.0f), (h.material == kMetal ? 0.6f : 0.5f) * size, floor });
     if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>())
-        audio->playImpact(p, jolt.material ? jolt.material : kStone, jolt.material == kMetal ? 0.9f : 0.5f, nextRandom(m_shotSeed), 1.0f);
+        audio->playImpact(p, h.material ? h.material : kStone, h.material == kMetal ? 0.9f : 0.5f, nextRandom(m_shotSeed), h.exit ? 0.6f : 1.0f);
+    hole(false);
+    stick();
 }
 
 void ShowcaseModule::throwGrenade() {
@@ -461,19 +568,13 @@ void ShowcaseModule::tickFuses(float dt) {
         r.body = kke::RigidWorld::kNoBody;
         explode(at, 1.0f);
     }
-    for (Slug& s : m_slugs) s.age += dt;
 }
 
-// Every frame: slugs that have done their work, break effects, the flash
-// light, the camera shake, the particles.
+// Every frame: break effects, the bullets' streaks and stuck rounds, the
+// flash light, the camera shake, the particles.
 void ShowcaseModule::updateEffects(float dt) {
 #if KKE_ENABLE_FEMFX
     if (m_femfx) {
-        std::erase_if(m_slugs, [this](const Slug& s) {
-            if (s.age < 1.2f) return false;
-            m_femfx->removeObject(s.handle);
-            return true;
-        });
         // Breaking makes chips and dust the colour of what broke.
         for (const kke::PhysicsModule::BreakEvent& b : m_femfx->frameBreaks()) {
             const int tex = b.material.textureId;
@@ -496,6 +597,7 @@ void ShowcaseModule::updateEffects(float dt) {
     }
     m_shake *= std::exp(-3.5f * dt);
     m_fxLib->update(dt, glm::vec3(1.0f, 0.0f, 0.4f));
+    drawShots(dt);
 }
 
 void ShowcaseModule::renderTranslucent(const kke::RenderContext& ctx) {

@@ -259,7 +259,20 @@ void DestructionDemoModule::holdTools(const std::vector<glm::mat4>& bones, const
     if (item < 0 || !rh.valid() || size_t(rh.hand) >= bones.size()) return;
     const kke::Equippable& it = m_items[size_t(item)];
     if (it.grips.empty()) return;
-    const glm::mat4 itemModel = bones[size_t(rh.hand)] * m_equip.inHand(1, it, 0);
+    glm::mat4 itemModel = bones[size_t(rh.hand)] * m_equip.inHand(1, it, 0);
+    // A gun up (aiming, or a shot asked for): turned about its grip until the
+    // barrel is on the crosshair, and the right hand put where that grip is
+    // now. The arm clip only brings it roughly forward; the bullet goes from
+    // the muzzle to the crosshair, so a gun left as the clip holds it shot
+    // off to one side of its own barrel (task 188).
+    if (item <= Arsenal::Fifty && m_gunPoint > 0.0f && m_equip.hand(1).valid()) {
+        const kke::GunFit& fit = m_arsenal.gun(gunItem());
+        const glm::mat4 aimed = kke::pointGunAt(toWorld * itemModel, fit.grip, fit.muzzle, fit.forward, aimPoint(), m_gunPoint);
+        itemModel = glm::inverse(toWorld) * aimed;
+        const glm::mat4 h = toWorld * m_equip.handFor(1, it, 0, itemModel);
+        const glm::vec3 wrist = glm::vec3(h[3]);
+        body->hand(1, wrist, wrist + right * 0.3f - kUp * 0.35f, glm::normalize(glm::quat_cast(unscaled(h))));
+    }
     // The left hand on a gun's handguard (or round the pistol grip).
     if (item <= Arsenal::Fifty && it.grips.size() > 1 && m_equip.hand(0).valid()) {
         // The IK places the wrist (h's origin), so the palm lands on the grip (task 132e).
@@ -586,6 +599,14 @@ void DestructionDemoModule::fire() {
         if (body) body->playOnce(PlayerBody::Once::Throw);
         if (grenadeTool()) playSound(m_sndThrow, handPoint(1), 0.5f, 15.0f, 0.7f); // the pin
         m_cooldown = m_tool == kBall ? 0.45f : 0.8f;
+        return;
+    }
+    // A gun from the hip: the shot waits (kke::ShotGate) until the arms have
+    // the barrel on the crosshair, so it leaves along the gun, not at an
+    // angle to it (updateTools lets it go). Headless autofire runs don't wait.
+    if (gunTool() && !autofireRun() && !m_gateOpen) {
+        m_aimHold = std::max(m_aimHold, 0.8f); // the gun comes up, the body turns to the aim
+        m_shotGate.request();
         return;
     }
     // A gun: a round out of its magazine (empty: a click, and it reloads by
@@ -970,6 +991,23 @@ void DestructionDemoModule::updateTools(float dt) {
     PlayerBody* body = m_player ? m_player->body() : nullptr;
     const bool aiming = held("aim");
     m_aimHold = std::max(0.0f, m_aimHold - dt);
+    // The gun onto the crosshair as it comes up (a fifth of a second), and the
+    // shot that waits for it (fire() asked).
+    const bool gunUp = gunTool() && (aiming || m_aimHold > 0.0f || m_shotGate.waiting());
+    m_gunPoint = std::clamp(m_gunPoint + (gunUp ? dt : -dt) / 0.18f, 0.0f, 1.0f);
+    if (m_shotGate.waiting()) {
+        m_aimHold = std::max(m_aimHold, 0.8f);
+        const kke::GunFit& fit = m_arsenal.gun(gunItem());
+        // How far off the barrel was as last drawn; no gun drawn (first person): on the line.
+        const float off = m_holding && heldItem() == int(gunItem()) ? kke::barrelOffTarget(m_rightItem, fit.muzzle, fit.forward, aimPoint()) : 0.0f;
+        if (!gunTool()) m_shotGate.cancel();
+        else if (m_shotGate.update(dt, off)) {
+            m_gateOpen = true;
+            fire();
+            m_gateOpen = false;
+            if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] the shot waited %.0f ms for the barrel (%.1f deg off)\n", double(m_shotGate.lastWait() * 1000.0f), double(off));
+        }
+    }
     // The arms: guns low, or up when aiming or just after a shot; the breaker's handles.
     if (body) {
         PlayerBody::Upper upper = PlayerBody::Upper::None;

@@ -117,6 +117,9 @@ public:
     glm::vec2 frameSize() const { return { m_frameSize.x, m_frameSize.y }; }
     glm::vec2 frameOrigin() const { return { m_origin.x, m_origin.y }; }
     glm::vec2 toContext(glm::vec2 points) const { return points * m_pixelsPerPoint - glm::vec2(m_origin.x, m_origin.y); }
+    glm::vec2 fromContext(glm::vec2 context) const { // back: the window's points (ImGui's coordinates)
+        return (context + glm::vec2(m_origin.x, m_origin.y)) / (m_pixelsPerPoint > 0.0f ? m_pixelsPerPoint : 1.0f);
+    }
     glm::vec2 toPoints(glm::vec2 contextPixels) const {
         return (contextPixels + glm::vec2(m_origin.x, m_origin.y)) / m_pixelsPerPoint;
     }

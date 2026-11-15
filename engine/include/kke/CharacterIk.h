@@ -332,6 +332,11 @@ private:
     // Stand tall: the raise drawn last frame, how much each foot stands, the legs' lengths.
     float m_tall = 0.0f;
     bool m_haveTall = false;
+    // Where the character stood at the last apply(): a jump of more than a
+    // stride in one frame is a teleport, and what the IK held in the world
+    // (locked feet, the lean, the hands' contacts) is let go (task 166b).
+    glm::vec3 m_lastRoot{0.0f};
+    bool m_haveRoot = false;
     float m_tallDown[2] = { 1.0f, 1.0f };
     float m_legLength[2] = { 0.0f, 0.0f };
     // Foot slide measuring.

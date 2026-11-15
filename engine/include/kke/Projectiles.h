@@ -23,6 +23,13 @@
 //   shots.fire(muzzle, aim * 380.0f, kke::Projectiles::pistol());
 //   // each step, after world.step():
 //   shots.step(dt);
+//
+// A second physics world (FEMFX's soft and breakable objects, task 188):
+// set otherCast and otherPush, and a bullet also stops in what that world
+// holds, whichever is nearer along its flight, and hands it its momentum
+// there (Hit::other, Hit::otherBody). Kees 2026-11-15: "a bullet also
+// throws a physical object towards ... where it's shooting at".
+#include "kke/Capabilities.h"
 #include "kke/RigidWorld.h"
 
 #include <glm/glm.hpp>
@@ -70,6 +77,8 @@ public:
         bool through = false;        // went through (on the entry hit)
         bool ricochet = false;
         bool stopped = false;        // stuck in it
+        bool other = false;          // in the other world (otherCast): body is kNoBody, otherBody names it
+        uint64_t otherBody = 0;
     };
     struct Shot {
         uint32_t id = 0;
@@ -94,6 +103,11 @@ public:
     // Bodies bullets fly through (true = pass): e.g. a game's purely
     // cosmetic chips and spent cases. Empty = none.
     std::function<bool(RigidWorld::BodyId)> passes;
+    // The other world: its nearest hit from `from` along `dir` within
+    // `reach` m (IPhysicsWorld::physicsRaycast does). Empty = none.
+    std::function<IPhysicsWorld::Hit(const glm::vec3& from, const glm::vec3& dir, float reach)> otherCast;
+    // Its push: the bullet's momentum (N s, times pushScale) at the point.
+    std::function<void(const IPhysicsWorld::Hit& hit, const glm::vec3& impulse)> otherPush;
 
     uint32_t fire(const glm::vec3& origin, const glm::vec3& velocity, const Type& type, RigidWorld::BodyId ignore = RigidWorld::kNoBody);
     void step(float dt);

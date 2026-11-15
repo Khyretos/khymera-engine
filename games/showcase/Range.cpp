@@ -106,13 +106,16 @@ void ShowcaseModule::clearRange() {
     for (const Grenade& g : m_grenades) w.remove(g.body);
     m_grenades.clear();
 #if KKE_ENABLE_FEMFX
-    if (m_femfx) {
+    if (m_femfx)
         for (uint32_t h : m_rangeBreakables) m_femfx->removeObject(h);
-        for (const Slug& s : m_slugs) m_femfx->removeObject(s.handle);
-    }
 #endif
     m_rangeBreakables.clear();
-    m_slugs.clear();
+    // The rounds in flight, the stuck ones and the holes go with what they were in.
+    if (m_shots) m_shots->clear();
+    m_trails.clear();
+    m_rounds.clear();
+    for (kke::DecalId id : m_holes) m_app->removeDecal(id);
+    m_holes.clear();
 }
 
 // Everything that moves, new: plates up, barrels and crates in place,
