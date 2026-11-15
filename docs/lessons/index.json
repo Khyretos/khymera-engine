@@ -5279,7 +5279,7 @@
    "title": "Make what is made on first use while the game loads",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162f"
@@ -5318,7 +5318,7 @@
     "tools/api_index/lua_index.py"
    ],
    "path": "performance/make-first-use-things-while-loading.md",
-   "words": 260
+   "words": 294
   },
   {
    "id": "performance/rank-against-the-budget",
