@@ -61,6 +61,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [SHOWCASE.md](SHOWCASE.md) | kke_demo: the stations, controls, HUD and demo scripts |
 | [OPTIMIZATION.md](OPTIMIZATION.md) | Performance rules, measured log and backlog |
 | [TERRAIN.md](TERRAIN.md) | Heightmap terrain: from a seed or a picture, sculpted and painted from Lua, distance LOD, collision |
+| [PROCEDURAL_WORLDS.md](PROCEDURAL_WORLDS.md) | The procedural worlds plan: which technique goes where (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX patches), how they hand data on, modules, budgets, phases |
 | [MOODS.md](MOODS.md) | Moods: sky (gradient or CC0 HDR picture), sun, fog, colour look and ambience from one YAML file; which ones ship |
 | [RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md) | Rendering doctrine: no dithering, a clean image every frame, what we took from Threat Interactive |
 | [PERFORMANCE_NOTES.md](PERFORMANCE_NOTES.md) | What RayFire and Chaos do for destruction at scale, and what KKE took from it |
