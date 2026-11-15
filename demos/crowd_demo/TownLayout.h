@@ -60,6 +60,8 @@ struct TownPiece {
     std::string preferPack;
     float fitTurn = 0.0f;
     float fitScale = 1.0f;
+    // Task 156j: > 0: stretched along its width and depth to this footprint (a rug, ModelFit::stretch).
+    glm::vec2 stretchTo{ 0.0f };
 };
 
 // What the checks of TownValidate.h found while the town was made (task 156e): the buildings checked,

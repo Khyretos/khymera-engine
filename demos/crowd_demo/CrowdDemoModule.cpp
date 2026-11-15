@@ -11,6 +11,7 @@
 #include "kke/Profiler.h"
 #include "kke/SaveSlots.h"
 #include "kke/SceneLoader.h"
+#include "kke/SphereImpostors.h"
 #include "kke/ScriptClock.h"
 #include "kke/TaskPool.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -394,6 +395,11 @@ void CrowdDemoModule::clearScene() {
     m_poles.clear();
     m_wallsHide.clear();
     m_interior.clear();
+    m_liftDoors.clear();
+    m_liftCars.clear();
+    m_glassTriangles = 0;
+    m_glassVertices.clear();
+    m_glassIndices.clear();
     m_kitPieces = 0;
     dropLamps();
     m_cottageRooms.clear();
@@ -417,6 +423,7 @@ void CrowdDemoModule::buildTown() {
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_GLASS"); v && *v) m_glassOn = std::atoi(v) != 0;
     // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
     // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
     if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
@@ -428,6 +435,27 @@ void CrowdDemoModule::buildTown() {
         } else {
             kke::log::get(name())->error("town rules {}: {} (the defaults instead)", v, error);
         }
+    }
+    // Task 156j: the floor plans make room for the furniture's real size (TownRules.h fitMeasured): each
+    // room rule's model as the town will draw it (from InteriorRules::pack first), measured by its bounds.
+    if (m_city) {
+        std::vector<std::string> notes;
+        const int changed = o.rules.interiors.fitMeasured(
+            [this, &o](const std::string& model, glm::vec3& size) {
+                kke::ModelModule::ModelId id = 0;
+                if (model.find('/') == std::string::npos && !o.rules.interiors.pack.empty()) {
+                    const std::string qualified = o.rules.interiors.pack + "/" + model;
+                    if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
+                }
+                if (!id) id = modelFor(model, true);
+                const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+                if (!d) return false;
+                size = d->boundsMax - d->boundsMin;
+                return true;
+            },
+            0.12f, &notes);
+        for (const std::string& n : notes) kke::log::get(name())->info("furniture fitted to its model: {}", n);
+        kke::log::get(name())->info("furniture fitted to its models: {} rules took their model's own size", changed);
     }
     m_layout = kke_crowd::buildTown(o);
     {
@@ -490,7 +518,7 @@ void CrowdDemoModule::buildTown() {
             // A plan's furniture (task 156e): its model's own footprint against the one its rule planned
             // (TownRules.h), once a model; one that is bigger reaches past the wall it was set against,
             // one turned (its width along z) faces sideways.
-            if (p.planSize.x > 0.0f && sizeChecked.insert(p.model).second) {
+            if (p.planSize.x > 0.0f && p.stretchTo.x <= 0.0f && sizeChecked.insert(p.model).second) {
                 // As placed: its rule's ModelFit turned and scaled it (task 156g).
                 const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
                 const glm::vec2 own = (across ? glm::vec2(size.z, size.x) : glm::vec2(size.x, size.z)) * p.fitScale;
@@ -507,6 +535,13 @@ void CrowdDemoModule::buildTown() {
             glm::vec3 scale(p.scale);
             if (p.fitHeight > 0.0f) scale = glm::vec3(p.fitHeight / std::max(size.y, 0.001f));
             if (p.stretch) scale = glm::vec3(5.0f / std::max(size.x, 0.01f), 1.0f, 5.0f / std::max(size.z, 0.01f));
+            if (p.stretchTo.x > 0.0f) {
+                // Task 156j: a rug to its spot along each side (ModelFit::stretch), as thin as it was.
+                const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
+                const glm::vec2 want = across ? glm::vec2(p.stretchTo.y, p.stretchTo.x) : p.stretchTo;
+                scale = glm::vec3(want.x / std::max(size.x, 0.01f), 1.0f, want.y / std::max(size.z, 0.01f));
+                scale.y = std::min(scale.x, scale.z);
+            }
             const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
             glm::vec3 pos = p.pos;
             if (p.stackOn >= 0) pos.y = tops[static_cast<size_t>(p.stackOn)];
@@ -1181,6 +1216,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     applyClock();
     applyIsland();
     stepTown(ctx.dt);
+    updateLifts(ctx.dt);
     lifeStats();
     updateSignals();
     updateLamps(ctx.dt);
@@ -1212,9 +1248,19 @@ void CrowdDemoModule::placeFreeCamera() {
         for (const KitPiece& p : m_layout.kit) {
             if (p.role != want) continue;
             const float a = glm::radians(p.yaw);
-            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a)), out(std::sin(a), 0.0f, std::cos(a));
+            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a));
+            glm::vec3 out(std::sin(a), 0.0f, std::cos(a));
             // A wall piece's pivot is the start of its run; a stair's the cell's corner (its middle 1.25 m in).
             const glm::vec3 mid = want == KitRole::Stair ? p.pos + glm::vec3(0.5f * kKitModule, 0.0f, 0.5f * kKitModule) : p.pos + along * (0.5f * kKitModule);
+            // A lift's door seen from its landing, away from its car (task 156j: PC batch 22's still looked from the shaft).
+            if (want == KitRole::ElevatorDoor)
+                for (const KitPiece& car : m_layout.kit)
+                    if (car.unit == p.unit && car.role == KitRole::ElevatorCar) {
+                        const float ca = glm::radians(car.yaw);
+                        const glm::vec3 centre = car.pos + glm::vec3(std::cos(ca) + std::sin(ca), 0.0f, -std::sin(ca) + std::cos(ca)) * (0.5f * kKitModule);
+                        if (glm::dot(mid - centre, out) < 0.0f) out = -out;
+                        break;
+                    }
             look = mid + glm::vec3(0.0f, 1.2f, 0.0f);
             eye = mid + out * 2.2f + glm::vec3(0.0f, 1.6f, 0.0f);
             haveEye = haveLook = true;
@@ -1256,23 +1302,36 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
                 if (p.role == KitRole::ElevatorDoor && p.storey > top->storey) top = &p;
             }
             if (!door || top->storey == 0) continue;
-            const glm::vec3 e = mid(*door), eo = out(*door), l0 = mid(lift), lo = out(lift), lt = mid(*top);
+            const glm::vec3 e = mid(*door), eo = out(*door), l0 = mid(lift), lt = mid(*top);
+            // The lift door's landing side, away from its car (task 156j: a plan's wall may face either way).
+            glm::vec3 lo = out(lift);
+            for (const KitPiece& car : m_layout.kit)
+                if (car.unit == lift.unit && car.role == KitRole::ElevatorCar) {
+                    const float a = glm::radians(car.yaw);
+                    const glm::vec3 centre = car.pos + glm::vec3(std::cos(a) + std::sin(a), 0.0f, -std::sin(a) + std::cos(a)) * (0.5f * kKitModule);
+                    if (glm::dot(l0 - centre, lo) < 0.0f) lo = -lo;
+                    break;
+                }
             const float storey = kKitStorey;
-            m_insidePath = { { e + eo * 5.0f + eyeUp, e + eyeUp, 0.0f },
-                             { e - eo * 1.2f + eyeUp, l0 + eyeUp, 1.3f },
-                             { l0 + lo * 1.4f + eyeUp, l0 + eyeUp, 1.3f },
-                             { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f }, // in the car, turned to its door
-                             { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f }, // up the shaft
-                             { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f } };
-            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m)", lift.unit, top->storey, storey * static_cast<float>(top->storey));
+            // Task 156j: waits while the lift's doors open (in front of them, 1 s), shut behind the rider
+            // (3.4 s: they stay open 2 s after one steps in, then take 0.8 s) and open at the top (1.6 s).
+            m_insidePath = { { e + eo * 5.0f + eyeUp, e + eyeUp, 0.0f, 0.0f },
+                             { e - eo * 1.2f + eyeUp, l0 + eyeUp, 1.3f, 0.0f },
+                             { l0 + lo * 1.4f + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
+                             { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
+                             { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
+                             { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } };
+            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
+                                        top->storey, storey * static_cast<float>(top->storey), l0.x, l0.y, l0.z, lo.x, lo.z);
             break;
         }
     }
     if (m_insidePath.size() < 2) return false;
     // Where along the path, then 12 s looking round at the top, then again.
+    // at[i]: when it reaches stop i; it leaves again `hold` seconds later.
     std::vector<float> at{ 0.0f };
     for (size_t i = 1; i < m_insidePath.size(); ++i)
-        at.push_back(at.back() + glm::length(m_insidePath[i].eye - m_insidePath[i - 1].eye) / m_insidePath[i].speed);
+        at.push_back(at.back() + m_insidePath[i - 1].hold + glm::length(m_insidePath[i].eye - m_insidePath[i - 1].eye) / m_insidePath[i].speed);
     constexpr float kLookRound = 12.0f;
     const float t = std::fmod(m_viewTime, at.back() + kLookRound);
     if (t >= at.back()) {
@@ -1285,7 +1344,8 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
     }
     size_t i = 1;
     while (i + 1 < at.size() && t > at[i]) ++i;
-    const float k = glm::clamp((t - at[i - 1]) / std::max(1e-3f, at[i] - at[i - 1]), 0.0f, 1.0f);
+    const float leave = at[i - 1] + m_insidePath[i - 1].hold;
+    const float k = glm::clamp((t - leave) / std::max(1e-3f, at[i] - leave), 0.0f, 1.0f);
     const InsideStop &a = m_insidePath[i - 1], &b = m_insidePath[i];
     camera.position = glm::mix(a.eye, b.eye, k);
     camera.target = glm::mix(a.look, b.look, glm::smoothstep(0.0f, 0.35f, k));

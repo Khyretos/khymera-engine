@@ -17,6 +17,7 @@
 #include <cmath>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -83,6 +84,21 @@ constexpr std::array<glm::vec3, 6> kStyleTints{ { { 1.0f, 1.0f, 1.0f },
                                                   { 1.06f, 0.98f, 0.82f },
                                                   { 0.76f, 0.64f, 0.56f },
                                                   { 0.88f, 0.97f, 0.92f } } };
+// Task 156j: each district its own paints (KKE_TOWN_DISTRICT_KITS=1), so it reads as one from above (PC
+// batch 22: the overview with and without the district kits looked the same): the office row cool,
+// pale stone and steel; the shopping streets warm, cream and terracotta. The centre keeps kStyleTints.
+constexpr std::array<glm::vec3, 6> kOfficeTints{ { { 0.92f, 0.95f, 1.0f },
+                                                   { 0.78f, 0.82f, 0.88f },
+                                                   { 1.0f, 1.0f, 1.0f },
+                                                   { 0.70f, 0.74f, 0.80f },
+                                                   { 0.86f, 0.90f, 0.95f },
+                                                   { 0.95f, 0.95f, 0.93f } } };
+constexpr std::array<glm::vec3, 6> kMallTints{ { { 1.06f, 1.0f, 0.88f },
+                                                 { 1.0f, 0.86f, 0.74f },
+                                                 { 1.08f, 1.04f, 0.94f },
+                                                 { 0.98f, 0.78f, 0.66f },
+                                                 { 1.05f, 0.95f, 0.80f },
+                                                 { 1.08f, 1.02f, 0.86f } } };
 bool tintedByStyle(KitRole r) {
     return r == KitRole::Wall || r == KitRole::WallWindow || r == KitRole::WallWindowWide || r == KitRole::WallDoor || r == KitRole::Pillar ||
            r == KitRole::GableEnd;
@@ -252,7 +268,7 @@ kke::ModelModule::ModelId TownDresser::kitBox(KitRole role, uint8_t variant) {
         addBox(b, { 1.7f, 0.0f, -0.06f }, { 1.74f, 2.2f, 0.06f });
         addBox(b, { 0.76f, 2.2f, -0.06f }, { 1.74f, 2.24f, 0.06f });
         break;
-    case KitRole::ElevatorDoor: // task 156i: a plastered wall round a lift's two closed steel doors
+    case KitRole::ElevatorDoor: // task 156i: a plastered wall round a lift's doorway (its doors: liftLeaves)
         d.materials[0].baseColor = kPlaster;
         d.materials[1].baseColor = glm::vec3(0.62f, 0.64f, 0.66f);
         d.materials[1].metallic = 0.8f;
@@ -260,8 +276,7 @@ kke::ModelModule::ModelId TownDresser::kitBox(KitRole role, uint8_t variant) {
         addBox(a, { 0, 0, -0.05f }, { 0.7f, kKitStorey - 0.05f, 0.05f });
         addBox(a, { 1.8f, 0, -0.05f }, { M, kKitStorey - 0.05f, 0.05f });
         addBox(a, { 0.7f, 2.2f, -0.05f }, { 1.8f, kKitStorey - 0.05f, 0.05f });
-        addBox(b, { 0.7f, 0.0f, -0.03f }, { 1.24f, 2.2f, 0.03f });
-        addBox(b, { 1.26f, 0.0f, -0.03f }, { 1.8f, 2.2f, 0.03f });
+        // Its two doors are models of their own (liftLeaves, task 156j), so they slide open.
         addBox(b, { 1.9f, 1.05f, 0.05f }, { 2.0f, 1.25f, 0.07f }); // the call button
         break;
     case KitRole::Hedge:
@@ -347,7 +362,12 @@ kke::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
             const bool seamlessHere = seamless && (isWall(role) || role == KitRole::Pillar || role == KitRole::Floor || role == KitRole::Ceiling);
             const float run = role == KitRole::Pillar ? 0.0f : kKitModule;
             int* seamlessCount = &stats.seamlessSurfaces;
-            options.edit = [plainCount, imageCount, plain, wallImage, atlas, seamlessHere, run, seamlessCount](kke::ModelData& d) {
+            // Task 156j: a lift wall's door parts (POLYGON Office's "..._Door_L" and "_Door_R") are kept
+            // aside for liftLeaves, so they can slide; the wall keeps only its frame.
+            auto doors = role == KitRole::ElevatorDoor ? std::make_shared<kke::ModelData>() : std::shared_ptr<kke::ModelData>();
+            // Task 156j: its glass kept aside too, for the town's one see-through glass mesh (glassOf).
+            auto panes = std::make_shared<kke::ModelData>();
+            options.edit = [plainCount, imageCount, plain, wallImage, atlas, seamlessHere, run, seamlessCount, doors, panes](kke::ModelData& d) {
                 for (kke::ModelMaterial& mat : d.materials) {
                     if (!isWallMaterial(mat.name)) continue;
                     if (!mat.albedoTexture.empty() && mat.albedoTexture == wallImage) {
@@ -363,9 +383,13 @@ kke::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
                     const std::string mat = m.material < d.materials.size() ? lower(d.materials[m.material].name) : std::string();
                     const std::string mesh = lower(m.name);
                     const bool glass = mat.find("glass") != std::string::npos || (mesh.size() > 6 && mesh.rfind("_glass") == mesh.size() - 6);
-                    if (!glass) keep.push_back(std::move(m));
+                    const bool door = doors && (mesh.find("_door_l") != std::string::npos || mesh.find("_door_r") != std::string::npos);
+                    if (door) doors->meshes.push_back(std::move(m));
+                    else if (glass) panes->meshes.push_back(std::move(m));
+                    else keep.push_back(std::move(m));
                 }
                 d.meshes = std::move(keep);
+                if (doors && !doors->meshes.empty()) doors->materials = d.materials;
                 if (seamlessHere) {
                     const auto tiles = [&atlas](const kke::ModelMaterial& m) {
                         if (m.albedoTexture.empty() || lower(m.name).find("glass") != std::string::npos) return false;
@@ -379,6 +403,10 @@ kke::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
             } catch (const std::exception& e) {
                 kke::log::get(m_logName)->warn("{}: {}", file, e.what());
             }
+            if (id && doors && !doors->meshes.empty()) m_liftDoorParts[key] = std::move(*doors);
+            // By file: a second role or set drawn from the same file loads it from the cache (no edit then).
+            if (id) m_fileOf[key] = found->path;
+            if (id && !panes->meshes.empty()) m_glassParts[found->path] = std::move(panes->meshes);
         }
     }
     if (officeSet > 0 && !id) { // not installed: the Shops piece (tinted as before)
@@ -635,34 +663,173 @@ kke::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
         }
         for (uint32_t i : box.indices) m.indices.push_back(base + i);
     }
+    // Task 156j: a lit panel under its ceiling, so the car reads from the landing and from inside
+    // (the shaft was 8 s of dark close-up in PC batch 22's walk). In the cell's middle: no turn.
+    d.materials.push_back({});
+    d.materials[1].baseColor = glm::vec3(0.95f, 0.93f, 0.88f);
+    d.materials[1].emissive = glm::vec3(2.2f, 2.1f, 1.9f);
+    d.meshes.push_back({});
+    d.meshes[1].material = 1;
+    addBox(d.meshes[1], { 0.5f * M - 0.6f, h - t - 0.02f, 0.5f * M - 0.6f }, { 0.5f * M + 0.6f, h - t, 0.5f * M + 0.6f });
     d.boundsMin = glm::vec3(1e9f);
     d.boundsMax = glm::vec3(-1e9f);
-    for (const kke::ModelVertex& v : m.vertices) {
-        d.boundsMin = glm::min(d.boundsMin, v.position);
-        d.boundsMax = glm::max(d.boundsMax, v.position);
-    }
+    for (const kke::ModelMesh& mesh : d.meshes)
+        for (const kke::ModelVertex& v : mesh.vertices) {
+            d.boundsMin = glm::min(d.boundsMin, v.position);
+            d.boundsMax = glm::max(d.boundsMax, v.position);
+        }
     const kke::ModelModule::ModelId id = m_models->add(std::move(d), key);
     m_modelIds[key] = id;
     return id;
 }
 
-bool TownDresser::piece(const KitPiece& p, Piece& out) {
-    if (!m_models) return false;
-    const bool gable = p.role == KitRole::GableRoof || p.role == KitRole::GableEnd;
-    // Task 156b, KKE_TOWN_OFFICE_WALLS=1: styles 1, 3 and 5 in POLYGON Office's plaster (tinted to their
-    // paint), 2 in its trim; 0 and 4 stay the Shops brick.
+// Task 156j: a lift's two doors, apart from its wall (kitModel(ElevatorDoor)) so they slide open: the
+// pack's own door parts when its lift wall has them (POLYGON Office), else two brushed-steel leaves in
+// the stand-in's doorway (0.70..1.80 m along the wall, 2.2 m high, inside the wall's thickness).
+TownDresser::LiftLeaves TownDresser::liftLeaves(uint8_t officeSet) {
+    if (auto it = m_liftLeaves.find(officeSet); it != m_liftLeaves.end()) return it->second;
+    LiftLeaves out;
+    const int key = (static_cast<int>(officeSet) * 32 + static_cast<int>(KitRole::ElevatorDoor)) * 16;
+    if (m_models) kitModel(KitRole::ElevatorDoor, 0, officeSet);
+    const auto parts = m_liftDoorParts.find(key);
+    if (m_models && parts != m_liftDoorParts.end()) {
+        out.fix = m_kitFix[key];
+        for (int side = 0; side < 2; ++side) {
+            kke::ModelData d;
+            d.materials = parts->second.materials;
+            for (const kke::ModelMesh& m : parts->second.meshes)
+                if ((lower(m.name).find(side == 0 ? "_door_l" : "_door_r") != std::string::npos)) d.meshes.push_back(m);
+            if (d.meshes.empty()) continue;
+            d.boundsMin = glm::vec3(1e9f);
+            d.boundsMax = glm::vec3(-1e9f);
+            for (const kke::ModelMesh& m : d.meshes)
+                for (const kke::ModelVertex& v : m.vertices) {
+                    d.boundsMin = glm::min(d.boundsMin, v.position);
+                    d.boundsMax = glm::max(d.boundsMax, v.position);
+                }
+            // Its width along the kit's wall (+x) once fitted: as far as it slides.
+            float lo = 1e9f, hi = -1e9f;
+            for (int c = 0; c < 8; ++c) {
+                const glm::vec3 corner((c & 1) ? d.boundsMax.x : d.boundsMin.x, (c & 2) ? d.boundsMax.y : d.boundsMin.y, (c & 4) ? d.boundsMax.z : d.boundsMin.z);
+                const float x = (out.fix * glm::vec4(corner, 1.0f)).x;
+                lo = std::min(lo, x);
+                hi = std::max(hi, x);
+            }
+            const std::string name = "crowd_kit_lift_leaf_" + std::to_string(officeSet) + (side == 0 ? "_l" : "_r");
+            const kke::ModelModule::ModelId id = m_models->add(std::move(d), name);
+            (side == 0 ? out.left : out.right) = id;
+            out.slide = std::max(out.slide, hi - lo);
+            out.fromPack = true;
+        }
+    }
+    if (m_models && (!out.left || !out.right)) {
+        // The stand-in's leaves, in the kit's frame (no fix).
+        out = LiftLeaves{};
+        for (int side = 0; side < 2; ++side) {
+            const std::string name = std::string("crowd_kit_lift_leaf_box") + (side == 0 ? "_l" : "_r");
+            kke::ModelModule::ModelId id = m_models->find(name);
+            if (!id) {
+                kke::ModelData d;
+                d.materials.resize(1);
+                d.materials[0].baseColor = glm::vec3(0.62f, 0.64f, 0.66f);
+                d.materials[0].metallic = 0.8f;
+                d.materials[0].roughness = 0.35f;
+                d.meshes.resize(1);
+                if (side == 0) addBox(d.meshes[0], { 0.70f, 0.0f, -0.03f }, { 1.25f, 2.2f, 0.03f });
+                else addBox(d.meshes[0], { 1.25f, 0.0f, -0.03f }, { 1.80f, 2.2f, 0.03f });
+                d.boundsMin = side == 0 ? glm::vec3(0.70f, 0.0f, -0.03f) : glm::vec3(1.25f, 0.0f, -0.03f);
+                d.boundsMax = side == 0 ? glm::vec3(1.25f, 2.2f, 0.03f) : glm::vec3(1.80f, 2.2f, 0.03f);
+                id = m_models->add(std::move(d), name);
+            }
+            (side == 0 ? out.left : out.right) = id;
+        }
+        out.slide = 0.55f;
+        if (m_logMissing && parts == m_liftDoorParts.end() && officeSet != 0)
+            kke::log::get(m_logName)->info("kit: lift wall set {} has no door parts of its own; plain steel doors in its doorway", officeSet);
+    }
+    m_liftLeaves[officeSet] = out;
+    return out;
+}
+
+// Task 156j: a piece's glass in the town's frame, both faces (its panes are single quads or thin
+// boxes, seen from the street and from inside), for one see-through mesh drawn after everything
+// opaque (DynamicMeshRenderer::drawTranslucent). PC batch 22: without it the open glass sides of the
+// top floors read as empty air with frames floating in it.
+int TownDresser::glassOf(const KitPiece& p, std::vector<kke::Vertex>& vertices, std::vector<uint32_t>& indices, glm::vec3 tint) {
+    if (!m_models || p.role == KitRole::GableRoof || p.role == KitRole::GableEnd || p.role == KitRole::Stair || p.role == KitRole::ElevatorCar) return 0;
+    const uint8_t set = setFor(p);
+    const int key = (static_cast<int>(set) * 32 + static_cast<int>(p.role)) * 16 + p.variant;
+    if (!m_kitModels.count(key)) kitModel(p.role, p.variant, set);
+    // A set not installed draws the Shops piece (kitModel's fallback): its file's glass then.
+    auto file = m_fileOf.find(key);
+    if (file == m_fileOf.end()) file = m_fileOf.find(static_cast<int>(p.role) * 16 + p.variant);
+    if (file == m_fileOf.end()) return 0;
+    const auto it = m_glassParts.find(file->second);
+    if (it == m_glassParts.end()) return 0;
+    glm::mat4 t = glm::translate(glm::mat4(1.0f), p.pos);
+    t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
+    t = t * m_kitFix[key];
+    const glm::mat3 n = glm::transpose(glm::inverse(glm::mat3(t)));
+    int triangles = 0;
+    for (const kke::ModelMesh& m : it->second) {
+        for (int side = 0; side < 2; ++side) {
+            const uint32_t base = static_cast<uint32_t>(vertices.size());
+            for (const kke::ModelVertex& v : m.vertices) {
+                kke::Vertex out{};
+                out.position = glm::vec3(t * glm::vec4(v.position, 1.0f));
+                glm::vec3 normal = n * v.normal;
+                const float len = glm::length(normal);
+                normal = len > 1e-6f ? normal / len : glm::vec3(0.0f, 1.0f, 0.0f);
+                out.normal = side == 0 ? normal : -normal;
+                out.color = tint;
+                out.uv = glm::vec2(0.25f, 0.02f); // drawTranslucent: a light filter, clear
+                vertices.push_back(out);
+            }
+            for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
+                const uint32_t a = base + m.indices[i], b = base + m.indices[i + 1], c = base + m.indices[i + 2];
+                if (side == 0) indices.insert(indices.end(), { a, b, c });
+                else indices.insert(indices.end(), { a, c, b });
+                ++triangles;
+            }
+        }
+    }
+    return triangles;
+}
+
+bool TownDresser::liftDoors(const KitPiece& p, float open, Piece& left, Piece& right) {
+    if (p.role != KitRole::ElevatorDoor || !m_models) return false;
+    const LiftLeaves l = liftLeaves(setFor(p));
+    if (!l.left || !l.right) return false;
+    glm::mat4 t = glm::translate(glm::mat4(1.0f), p.pos);
+    t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
+    const float d = std::clamp(open, 0.0f, 1.0f) * l.slide;
+    left = Piece{ l.left, t * glm::translate(glm::mat4(1.0f), glm::vec3(-d, 0.0f, 0.0f)) * l.fix, false, glm::vec3(1.0f) };
+    right = Piece{ l.right, t * glm::translate(glm::mat4(1.0f), glm::vec3(d, 0.0f, 0.0f)) * l.fix, false, glm::vec3(1.0f) };
+    return true;
+}
+
+uint8_t TownDresser::setFor(const KitPiece& p) const {
     static constexpr std::array<uint8_t, 6> kOfficeSet{ { 0, 1, 2, 1, 0, 1 } };
     const bool plainWall = p.role == KitRole::Wall || p.role == KitRole::WallWindow || p.role == KitRole::WallWindowWide || p.role == KitRole::WallDoor;
     const bool shopGlass = p.role == KitRole::ShopGlass || p.role == KitRole::ShopGlassDoor;
-    // Task 156i, the districts (FacadeKit): the shopping district's shop fronts from POLYGON Shopping
-    // Plaza; the office district all in POLYGON Office (plaster, trim and brick by style, tall glass
-    // lobbies). KKE_TOWN_DISTRICT_KITS=0: every building in the centre's kit, as 156h.
     const FacadeKit facade = districtKits ? static_cast<FacadeKit>(p.kit) : FacadeKit::Shops;
     uint8_t set = officeWalls && plainWall ? kOfficeSet[p.style % kOfficeSet.size()] : 0;
     if (facade == FacadeKit::Office && plainWall) set = static_cast<uint8_t>(1 + p.style % 3);
     if (facade == FacadeKit::Office && shopGlass) set = kSetOfficeGlass;
     if (facade == FacadeKit::Mall && shopGlass) set = kSetMallGlass;
     if (facade == FacadeKit::Mall && p.role == KitRole::ElevatorDoor) set = kSetMallLift;
+    return set;
+}
+
+bool TownDresser::piece(const KitPiece& p, Piece& out) {
+    if (!m_models) return false;
+    const bool gable = p.role == KitRole::GableRoof || p.role == KitRole::GableEnd;
+    // Task 156b, KKE_TOWN_OFFICE_WALLS=1: styles 1, 3 and 5 in POLYGON Office's plaster (tinted to their
+    // paint), 2 in its trim; 0 and 4 stay the Shops brick. Task 156i, the districts (FacadeKit): the
+    // shopping district's shop fronts from POLYGON Shopping Plaza; the office district all in POLYGON
+    // Office (plaster, trim and brick by style, tall glass lobbies). KKE_TOWN_DISTRICT_KITS=0: every
+    // building in the centre's kit, as 156h. (setFor)
+    const uint8_t set = setFor(p);
     const kke::ModelModule::ModelId id = gable                               ? kitGable(p.role, p.size, p.variant)
                                          : p.role == KitRole::Stair        ? kitStair(p.variant)
                                          : p.role == KitRole::ElevatorCar  ? kitLiftCar(p.variant)
@@ -675,8 +842,11 @@ bool TownDresser::piece(const KitPiece& p, Piece& out) {
     else if (!gable && p.role != KitRole::Stair && p.role != KitRole::ElevatorCar) t = t * m_kitFix[key];
     out.model = id;
     out.transform = t;
-    out.tinted = tintedByStyle(p.role) && p.style != 0 && set != 2;
-    out.tint = out.tinted ? kStyleTints[p.style % kStyleTints.size()] : glm::vec3(1.0f);
+    const FacadeKit facade = districtKits ? static_cast<FacadeKit>(p.kit) : FacadeKit::Shops;
+    const bool district = facade == FacadeKit::Office || facade == FacadeKit::Mall;
+    out.tinted = tintedByStyle(p.role) && (district || p.style != 0) && set != 2;
+    const std::array<glm::vec3, 6>& tints = facade == FacadeKit::Office ? kOfficeTints : facade == FacadeKit::Mall ? kMallTints : kStyleTints;
+    out.tint = out.tinted ? tints[p.style % tints.size()] : glm::vec3(1.0f);
     ++stats.pieces;
     return true;
 }

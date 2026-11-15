@@ -221,6 +221,7 @@ struct Builder {
                 piece.preferPack = interiors->pack;
                 piece.fitTurn = turn;
                 piece.fitScale = fitScale;
+                if (fit && fit->stretch) piece.stretchTo = f.size;
                 return k;
             };
             const uint32_t storeyLook = look + static_cast<uint32_t>(s) * 13u;
@@ -570,6 +571,8 @@ TownLayout buildTown(const TownOptions& o) {
                 for (ShopLot& lot : lots) {
                     lot.unit.kit = district;
                     if (offices) lot.unit.use = KitUse::Office;
+                    if (offices && lotRules.flatsOnTop > 0 && lot.unit.storeys >= lotRules.flatsOnTopFrom)
+                        lot.unit.flatsFrom = std::max(2, lot.unit.storeys - lotRules.flatsOnTop);
                 }
                 ++b.out.check.districtBlocks[static_cast<size_t>(district)];
                 if (o.plans && o.varied) { // stair cores (task 156c), from their own generator
@@ -682,7 +685,8 @@ TownLayout buildTown(const TownOptions& o) {
                         TownPlace& sold = b.place(units[u].sells, door, bz * blocks + bx);
                         // An office's lobby: its reception desk (shopInterior), and the plan's hall furniture.
                         b.furnish(&sold, shopInterior(units[u].sells, b.out.rooms[static_cast<size_t>(shopRoom)].half), shopRoom);
-                        if (offices) sold.desks = std::max(4, (ku.storeys - 1) * ku.size.x * ku.size.y / 3); // TownLife's office workers
+                        const int officeStoreys = ku.flatsFrom > 0 ? ku.flatsFrom : ku.storeys;
+                        if (offices) sold.desks = std::max(4, (officeStoreys - 1) * ku.size.x * ku.size.y / 3); // TownLife's office workers
                     }
                     TownLamp shopLight;
                     shopLight.kind = TownLamp::Kind::Shop;
@@ -699,7 +703,7 @@ TownLayout buildTown(const TownOptions& o) {
                         const int room = shopRoom + f;
                         const KitRoom& kr = b.out.rooms[static_cast<size_t>(room)];
                         const float area = 4.0f * (kr.half.x + kKitWallHalf) * (kr.half.y + kKitWallHalf);
-                        home.homes += std::max(1, static_cast<int>(std::lround(area * 3.0f / 25.0f)));
+                        if (!offices || (ku.flatsFrom > 0 && f >= ku.flatsFrom)) home.homes += std::max(1, static_cast<int>(std::lround(area * 3.0f / 25.0f)));
                         const uint32_t look = b.furnishFlats ? b.rng.below(1000) : 0u; // drawn as before, so the town stays the same
                         if (b.furnishFlats && !o.plans) b.furnish(nullptr, flatInterior(look), room);
                         if (!b.lampRoom()) continue;
@@ -711,7 +715,8 @@ TownLayout buildTown(const TownOptions& o) {
                         flat.off = std::fmod(b.rng.range(21.5f, 25.5f), 24.0f);
                         b.out.lamps.push_back(flat);
                     }
-                    if (offices) home.homes = 0; // offices over the lobby, nobody lives there (their lights are the offices')
+                    // Offices over the lobby: nobody lives there (their lights are the offices'), but in the
+                    // flats on a tower's top storeys (task 156j, ShopRules::flatsOnTop).
                     if (!plans.empty()) {
                         b.placePlans(plan, u, firstUnit + static_cast<int>(u), shopRoom, plans, static_cast<uint32_t>(ku.look) * 31u + static_cast<uint32_t>(u), b.furnishFlats);
                         // The flats' own street door, when they have a core: their household comes and goes by it.

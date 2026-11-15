@@ -2,6 +2,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
@@ -115,6 +117,8 @@ TownRules makeDefaults() {
     r.offices.minStoreys = 4;
     r.offices.maxStoreys = 7;
     r.offices.setbackFrom = 6;
+    r.offices.flatsOnTop = 2; // task 156j: flats on the top two storeys of the towers of 5+
+    r.offices.flatsOnTopFrom = 5;
     std::vector<RoomRule>& rooms = r.interiors.rooms;
     {
         RoomRule bed;
@@ -184,18 +188,22 @@ TownRules makeDefaults() {
     // own, the wardrobe, dresser, speaker and small pot plant carry their measured size above; those
     // bigger than the real thing are scaled to their footprint here.
     r.interiors.models = {
-        { "SM_Prop_BathroomRug_01", 0.0f, 0.6f },  // 1.66 x 0.93 -> 1.00 x 0.56, a bath mat
+        { "SM_Prop_BathroomRug_01", 0.0f, 1.0f, true }, // 1.66 x 0.93, stretched to its 1.00 x 0.60 bath mat
         { "SM_Prop_Heater_01", 0.0f, 0.72f },      // 0.63 x 0.39 -> 0.45 x 0.28 (clutter fits a 0.5 m cell)
         { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
         { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
-        // Task 156i, from PC batch 17's lines: POLYGON Town's own rugs, 2.13 x 1.76 and 2.36 x 1.54 m, to
-        // their 1.8 x 1.2 m spot in front of the couch or the bed (FloorPlan.cpp kRugSize: the smaller
-        // scale of the two sides, so neither reaches past it).
-        { "SM_Prop_Rug_01", 0.0f, 0.68f },         // 2.13 x 1.76 -> 1.45 x 1.20
-        { "SM_Prop_Rug_02", 0.0f, 0.76f },         // 2.36 x 1.54 -> 1.79 x 1.17
+        // Task 156j: the rugs stretched to their 1.8 x 1.2 m spot in front of the couch or the bed (FloorPlan.cpp),
+        // the bath mat to its 1.0 x 0.6: by one even scale POLYGON Town's own rugs (2.13 x 1.76, 2.36 x 1.54 m,
+        // PC batch 17) were either too big or, fitted by their longer side, left the spot short (Rug_01 at
+        // 1.45 x 1.20, PC batch 22). A rug is flat, so its pattern takes the stretch.
+        { "SM_Prop_Rug_01", 0.0f, 1.0f, true },
+        { "SM_Prop_Rug_02", 0.0f, 1.0f, true },
         // Its drawers fit their footprint only turned: the front is along the file's x. Turned a quarter
         // so it faces into the room (if the PC's still shows its back, the sign is -90).
         { "SM_Prop_Drawers_01", 90.0f, 1.0f },
+        // Task 156j: POLYGON Office's cabinets fit their footprint only turned too (PC batch 22): the same
+        // quarter turn, their length along the wall.
+        { "POLYGON_Office/SM_Prop_Cabinets_01", 90.0f, 1.0f },
     };
     r.gardens.items = { bit("SM_Prop_Flowers_01", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2), bit("SM_Prop_Flowers_02", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2),
                         bit("SM_Prop_BirdBath_01", { 0.6f, 0.6f }, ClutterSpot::Floor, 0.5f, 1), bit("SM_Prop_Barbeque_01", { 0.8f, 0.6f }, ClutterSpot::Wall, 0.5f, 1),
@@ -218,7 +226,8 @@ void tidyNumbers(json& j) {
 json shopsJson(const ShopRules& s) {
     return json{ { "corner_three_chance", s.cornerThreeChance }, { "base_storeys", s.baseStoreys },  { "density_storeys", s.densityStoreys },
                  { "storey_jitter", s.storeyJitter },            { "corner_extra", s.cornerExtra },  { "min_storeys", s.minStoreys },
-                 { "max_storeys", s.maxStoreys },                { "setback_from", s.setbackFrom }, { "setback_min_depth", s.setbackMinDepth } };
+                 { "max_storeys", s.maxStoreys },                { "setback_from", s.setbackFrom }, { "setback_min_depth", s.setbackMinDepth },
+                 { "flats_on_top", s.flatsOnTop },               { "flats_on_top_from", s.flatsOnTopFrom } };
 }
 
 json itemJson(const FurnitureRule& f) {
@@ -312,6 +321,34 @@ const ModelFit* InteriorRules::fitFor(const std::string& model) const {
     return nullptr;
 }
 
+int InteriorRules::fitMeasured(const std::function<bool(const std::string& model, glm::vec3& size)>& ownSize, float tolerance, std::vector<std::string>* notes) {
+    int changed = 0;
+    auto fit = [&](FurnitureRule& item) {
+        if (item.model.empty()) return;
+        const ModelFit* f = fitFor(item.model);
+        if (f && f->stretch) return; // made to fit its footprint when placed
+        glm::vec3 size(0.0f);
+        if (!ownSize(item.model, size) || !(size.x > 0.0f) || !(size.z > 0.0f)) return;
+        const bool across = f && std::fabs(std::remainder(f->turn, 180.0f)) > 45.0f;
+        const glm::vec2 own = (across ? glm::vec2(size.z, size.x) : glm::vec2(size.x, size.z)) * (f ? f->scale : 1.0f);
+        if (std::max(std::fabs(own.x - item.size.x), std::fabs(own.y - item.size.y)) <= tolerance) return;
+        if (notes) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "%s: %.2f x %.2f m (its rule said %.2f x %.2f)", item.model.c_str(), static_cast<double>(own.x), static_cast<double>(own.y),
+                          static_cast<double>(item.size.x), static_cast<double>(item.size.y));
+            notes->push_back(text);
+        }
+        item.size = own;
+        ++changed;
+    };
+    for (RoomRule& room : rooms) {
+        for (FurnitureRule& item : room.items) fit(item);
+        for (FurnitureRule& item : room.smallItems) fit(item);
+        fit(room.centre);
+    }
+    return changed;
+}
+
 const TownRules& defaultTownRules() {
     static const TownRules rules = makeDefaults();
     return rules;
@@ -349,7 +386,11 @@ std::string townRulesJson(const TownRules& r) {
         rooms[kindKey(room.kind)] = o;
     }
     json models = json::array();
-    for (const ModelFit& f : r.interiors.models) models.push_back({ { "model", f.model }, { "turn", f.turn }, { "scale", f.scale } });
+    for (const ModelFit& f : r.interiors.models) {
+        json m = { { "model", f.model }, { "turn", f.turn }, { "scale", f.scale } };
+        if (f.stretch) m["stretch"] = true;
+        models.push_back(m);
+    }
     j["interiors"] = { { "wall_gap", r.interiors.wallGap },    { "piece_gap", r.interiors.pieceGap },     { "door_along", r.interiors.doorAlong },
                        { "door_depth", r.interiors.doorDepth }, { "shrink_step", r.interiors.shrinkStep }, { "rooms", rooms },
                        { "pack", r.interiors.pack },            { "models", models } };
@@ -384,7 +425,7 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         for (const auto& [key, rules] : { std::pair<const char*, ShopRules*>{ "shops", &r.shops }, { "shopping_district", &r.shopping }, { "office_district", &r.offices } }) {
             if (!j.contains(key)) continue;
             const json& c = j[key];
-            if (!rd.known(c, { "corner_three_chance", "base_storeys", "density_storeys", "storey_jitter", "corner_extra", "min_storeys", "max_storeys", "setback_from", "setback_min_depth" }, key))
+            if (!rd.known(c, { "corner_three_chance", "base_storeys", "density_storeys", "storey_jitter", "corner_extra", "min_storeys", "max_storeys", "setback_from", "setback_min_depth", "flats_on_top", "flats_on_top_from" }, key))
                 throw std::runtime_error(rd.error);
             rd.get(c, "corner_three_chance", rules->cornerThreeChance);
             rd.get(c, "base_storeys", rules->baseStoreys);
@@ -395,6 +436,8 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
             rd.get(c, "max_storeys", rules->maxStoreys);
             rd.get(c, "setback_from", rules->setbackFrom);
             rd.get(c, "setback_min_depth", rules->setbackMinDepth);
+            rd.get(c, "flats_on_top", rules->flatsOnTop);
+            rd.get(c, "flats_on_top_from", rules->flatsOnTopFrom);
         }
         if (j.contains("apartments")) {
             const json& c = j["apartments"];
@@ -422,11 +465,12 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
             if (c.contains("models")) {
                 r.interiors.models.clear();
                 for (const json& m : c["models"]) {
-                    if (!rd.known(m, { "model", "turn", "scale" }, "interiors.models")) throw std::runtime_error(rd.error);
+                    if (!rd.known(m, { "model", "turn", "scale", "stretch" }, "interiors.models")) throw std::runtime_error(rd.error);
                     ModelFit f;
                     rd.get(m, "model", f.model);
                     rd.get(m, "turn", f.turn);
                     rd.get(m, "scale", f.scale);
+                    rd.get(m, "stretch", f.stretch);
                     if (f.model.empty() || !(f.scale > 0.0f)) throw std::runtime_error("interiors.models: each needs a model and a scale above 0");
                     r.interiors.models.push_back(f);
                 }

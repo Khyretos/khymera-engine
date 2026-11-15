@@ -111,7 +111,8 @@
     "models": [
       {
         "model": "SM_Prop_BathroomRug_01",
-        "scale": 0.6,
+        "scale": 1.0,
+        "stretch": true,
         "turn": 0.0
       },
       {
@@ -131,16 +132,23 @@
       },
       {
         "model": "SM_Prop_Rug_01",
-        "scale": 0.68,
+        "scale": 1.0,
+        "stretch": true,
         "turn": 0.0
       },
       {
         "model": "SM_Prop_Rug_02",
-        "scale": 0.76,
+        "scale": 1.0,
+        "stretch": true,
         "turn": 0.0
       },
       {
         "model": "SM_Prop_Drawers_01",
+        "scale": 1.0,
+        "turn": 90.0
+      },
+      {
+        "model": "POLYGON_Office/SM_Prop_Cabinets_01",
         "scale": 1.0,
         "turn": 90.0
       }
@@ -898,6 +906,8 @@
     "corner_extra": 1,
     "corner_three_chance": 0.45,
     "density_storeys": 1.5,
+    "flats_on_top": 2,
+    "flats_on_top_from": 5,
     "max_storeys": 7,
     "min_storeys": 4,
     "setback_from": 6,
@@ -909,6 +919,8 @@
     "corner_extra": 0,
     "corner_three_chance": 0.45,
     "density_storeys": 1.5,
+    "flats_on_top": 0,
+    "flats_on_top_from": 5,
     "max_storeys": 4,
     "min_storeys": 2,
     "setback_from": 5,
@@ -920,6 +932,8 @@
     "corner_extra": 1,
     "corner_three_chance": 0.45,
     "density_storeys": 3.0,
+    "flats_on_top": 0,
+    "flats_on_top_from": 5,
     "max_storeys": 6,
     "min_storeys": 2,
     "setback_from": 5,

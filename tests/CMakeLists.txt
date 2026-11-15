@@ -114,6 +114,7 @@ add_executable(kke_tests
     test_rulebook.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     test_town_circulation.cpp
+    test_town_156j.cpp
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
