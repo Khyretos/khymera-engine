@@ -3,7 +3,7 @@ id: controls/second-player-is-a-second-module
 title: A second local player is a second copy of the same player
 area: controls
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [179]
 tags: [co-op, split screen, multiplayer, lobby, input]
@@ -54,3 +54,7 @@ the left player moves.
 
 Don't write a second character for local co-op: run a second copy of the player you
 have on its own input player and camera, and let LobbyModule hand out the devices.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 370748d2 (task 179): local split-screen co-op in the dungeon demo runs at 314 fps (360 solo) at 1440p on soucouyant. Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task179/.

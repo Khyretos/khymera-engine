@@ -3,7 +3,7 @@ id: animation/a-standing-step-starts-where-the-foot-is
 title: "A standing foot's small step starts where the foot is held, lift included"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122g]
 tags: [foot lock, step, pop, knee, stop, turn in place]
@@ -26,3 +26,7 @@ is drawn now; any term left out (here the clip's lift) becomes a jump.
 Before: 1 pose pop (calf_r 33 degrees, frame 492, arriving at the brazier) and
 twitches of 8 m/s, 463 m/s^2. After: 0 pops, no twitch there. 90 s standing
 after the main light: 0 pops.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 370748d2 (task 122g); the build and tests passed on soucouyant, videos pending in /media/development/Software/kk-engine/showcase/3d-gameplay/task122g/.
