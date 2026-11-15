@@ -3,7 +3,7 @@ id: world/furniture-plans-take-the-models-own-size
 title: Plan furniture at its model's own size, measured before the plans are drawn
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156j]
 tags: [furniture, interiors, synty, polygon office, polygon town, rugs, sizes, floor plans, procedural city]
@@ -55,3 +55,7 @@ On the PC: `furniture sizes: ... 0 off by more than 12 cm` in the crowd demo's l
 
 Plan with the size of the model you will draw, measured when it loads; a rule's size is only the
 stand-in's. Stretch flat things to their spot instead of scaling them evenly.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 3c435809. Open: Town SM_Prop_Plant_02 is not fitted (0.72 x 0.71 against the 0.45 rule) and there is no Town flat furniture still yet (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.

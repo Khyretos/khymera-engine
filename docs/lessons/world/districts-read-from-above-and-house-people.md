@@ -3,7 +3,7 @@ id: world/districts-read-from-above-and-house-people
 title: Give each district its own paints, and put flats on the office towers
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156j]
 tags: [districts, procedural city, offices, households, colour, mixed use, town life]
@@ -49,3 +49,7 @@ glance.
 ## Lesson
 
 Districts must differ in what reads at a distance, and every district needs people living in it.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 3c435809 (0 warnings, 3114 pass); Kees: passable for now. The overview before/after barely differ yet (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.

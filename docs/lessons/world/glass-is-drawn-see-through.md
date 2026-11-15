@@ -3,7 +3,7 @@ id: world/glass-is-drawn-see-through
 title: Draw a pack's glass see-through instead of leaving it out
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156j]
 tags: [glass, windows, shop fronts, translucent, synty, procedural city, rendering]
@@ -45,3 +45,7 @@ a sky reflection at grazing angles; `KKE_TOWN_GLASS=0` shows the open frames. Pe
 
 Never leave glass out to dodge transparency: draw it in the translucent pass, merged, after everything
 opaque.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 3c435809: glass is clear from inside, but still looks milky from outside up close, and dark frames float about 1 m outside the top-floor glass (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.

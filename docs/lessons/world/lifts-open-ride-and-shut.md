@@ -3,7 +3,7 @@ id: world/lifts-open-ride-and-shut
 title: A lift's doors slide open for whoever stands at them, and its car rides with its rider
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156j]
 tags: [lift, elevator, doors, interiors, procedural city, camera, polygon office, animation]
@@ -56,3 +56,7 @@ Cloud log of the walk (lavapipe, stand-ins): `lift: unit 108 storey 0 doors open
 Drive a door from where the frame is really seen from (the director's eye), not from a camera object
 a director may bypass. Moving parts get their own models and are driven by whoever uses them; a camera path waits for the
 doors it goes through.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 3c435809: lifts follow the director, but the door leaves are not visible yet, leaving an open empty shaft (task 156k). Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task156j/.

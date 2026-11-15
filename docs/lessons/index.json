@@ -8736,7 +8736,7 @@
    "title": "Give each district its own paints, and put flats on the office towers",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156j"
@@ -8784,7 +8784,7 @@
     "world/a-living-town-is-a-schedule"
    ],
    "path": "world/districts-read-from-above-and-house-people.md",
-   "words": 115
+   "words": 140
   },
   {
    "id": "world/dress-rooms-with-wfc-on-the-free-floor",
@@ -9039,7 +9039,7 @@
    "title": "Plan furniture at its model's own size, measured before the plans are drawn",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156j"
@@ -9087,7 +9087,7 @@
     "world/floor-plans-grown-on-the-kit-grid"
    ],
    "path": "world/furniture-plans-take-the-models-own-size.md",
-   "words": 270
+   "words": 303
   },
   {
    "id": "world/generated-towns-dress-their-kit-in-cpp",
@@ -9181,7 +9181,7 @@
    "title": "Draw a pack's glass see-through instead of leaving it out",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156j"
@@ -9220,7 +9220,7 @@
     "world/generated-towns-dress-their-kit-in-cpp"
    ],
    "path": "world/glass-is-drawn-see-through.md",
-   "words": 137
+   "words": 172
   },
   {
    "id": "world/ground-sits-under-placed-pieces",
@@ -9311,7 +9311,7 @@
    "title": "A lift's doors slide open for whoever stands at them, and its car rides with its rider",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156j"
@@ -9358,7 +9358,7 @@
     "world/buildings-need-circulation"
    ],
    "path": "world/lifts-open-ride-and-shut.md",
-   "words": 251
+   "words": 279
   },
   {
    "id": "world/nav-links-and-own-blocks",
