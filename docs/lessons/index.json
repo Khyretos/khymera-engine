@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 23
+   "count": 24
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 222,
+ "count": 223,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -568,6 +568,9 @@
   ],
   "190": [
    "testing/before-after-fps-name-the-cause"
+  ],
+  "201": [
+   "testing/run-it-the-way-the-person-runs-it"
   ],
   "202": [
    "assets/find-pack-models-by-name-with-their-variant-letters"
@@ -7133,6 +7136,45 @@
    "source": "job sheet TEST-146.md",
    "path": "testing/rule-out-the-cheap-cause-first.md",
    "words": 53
+  },
+  {
+   "id": "testing/run-it-the-way-the-person-runs-it",
+   "title": "Test a run the way the person starts it: an automatic mode skips the title menu",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "201"
+   ],
+   "tags": [
+    "startup",
+    "title menu",
+    "intro",
+    "harness",
+    "autopilot",
+    "sparring"
+   ],
+   "what": "Kees ran `KKE_OPTION_SPAR=auto ./kke demo dungeon` and waited 2-3 minutes for a fight that started in under a second in every test run.",
+   "why": "Every test, video job and trace set KKE_MAIN_MENU=0 and KKE_SKIP_INTRO=1, so nobody ever saw what a plain start does: the logo intro, then the title menu waiting for a click, with the self-playing fight behind it.",
+   "how": "The dungeon demo's KKE_OPTION_SPAR=auto now starts at once with no intro and no title menu (GameShellModule::setStartOnTitle(false), Application::setIntroEnabled(false)), like the flying demo's autopilot and the goblin horde's bot. SPAR=1, where you fight yourself, keeps the menu.",
+   "purpose": "Any mode that plays by itself (a bot, an autopilot, a filmed demo): start it straight into play, and check the hand-off command without the harness switches before giving it to a person.",
+   "settings": [
+    {
+     "name": "KKE_OPTION_SPAR=auto",
+     "default": "no intro, no title menu",
+     "range": "auto (by itself) or 1 (you fight, menu first)",
+     "does": "how the sparring hall starts"
+    }
+   ],
+   "proof": [
+    "demos/dungeon_demo/main.cpp"
+   ],
+   "related": [
+    "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor"
+   ],
+   "path": "testing/run-it-the-way-the-person-runs-it.md",
+   "words": 181
   },
   {
    "id": "testing/run-the-other-configuration",

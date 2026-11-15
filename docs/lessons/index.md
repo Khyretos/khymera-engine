@@ -382,7 +382,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (23)
+### testing (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -393,6 +393,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Test-harness shortcuts must cost what play costs](testing/harness-work-matches-play.md) | fix | 159, 162c | Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play. |
 | [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |
 | [Numbers in data files read in any spelling; a bad one names file and line](testing/numbers-in-any-spelling.md) | fix | 160 | An effect file with opacity 0.900000 got opacity 0: the YAML reader keeps a number that would not write back with the same spelling as text (so version 1.10 stays '1.10'), and the reader tested is_number() and quietly used its default. Ten other readers did the same. |
+| [Test a run the way the person starts it: an automatic mode skips the title menu](testing/run-it-the-way-the-person-runs-it.md) | fix | 201 | Kees ran `KKE_OPTION_SPAR=auto ./kke demo dungeon` and waited 2-3 minutes for a fight that started in under a second in every test run. |
 | [Under vsync, the p95 of frame intervals is not what the screen shows](testing/vsync-p95-is-not-what-the-screen-shows.md) | fix | 148d, 148c | The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames). |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
 | [A local copy in place of a download hides the steps after it](testing/a-local-shortcut-hides-later-steps.md) | method | 102h | The cloud used a local model copy, so the packaging step's folder never existed there. |
