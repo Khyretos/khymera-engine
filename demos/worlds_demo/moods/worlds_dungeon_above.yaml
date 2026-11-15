@@ -1,0 +1,27 @@
+# The worlds demo's dungeon scene seen from above (task 165b, the same look as task 193's
+# wfc_dungeon_above): daylight from a high sun, so the generated layout reads with shadows beside the
+# walls. Walking in (interact) switches to the dark torchlit "night".
+title: Worlds dungeon from above
+description: The dungeon's layout in daylight from a high sun, shadows beside the walls.
+sky:
+  zenith: "#4f7fb8"
+  horizon: "#a9c2db"
+  ground: "#3a3630"
+  sunDisc: 0
+  sunGlow: 0.2
+  ambientStrength: 0.38
+sun:
+  azimuth: 135
+  elevation: 58
+  color: "#fff0d8"
+  intensity: 2.6
+fog:
+  density: 0.0006
+  heightFalloff: 0.05
+  maxOpacity: 0.3
+  color: "#a9c2db"
+  sunScatter: 0.1
+look:
+  saturation: 1.05
+  power: 1.0
+exposure: 1.0

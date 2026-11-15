@@ -238,6 +238,7 @@ public:
     int maxContactsPerFrame = 32;
     size_t maxBodiesPerScript = 2000; // budget: a spawn loop can't take down the game
     size_t maxModelsPerScript = 2000;
+    static constexpr size_t kMaxModelLimit = 50000; // the most models.limit allows one script
     size_t maxJointsPerScript = 2000;
     size_t maxBreakablesPerScript = 64; // FEMFX bodies are expensive (docs/OPTIMIZATION.md)
     size_t maxDocumentsPerScript = 16;
@@ -379,6 +380,7 @@ private:
     EditorOverrides m_placed;                       // editor_placed.json
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
+    std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls
     struct PlacedLight { int slot; std::string source, key; };
     std::vector<PlacedLight> m_placedLights;

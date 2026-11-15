@@ -97,9 +97,18 @@ void ScriptVoxels::dropChunk(Chunk& c) {
     if (m_world && c.body != kNoBody) m_world->remove(c.body);
 #endif
     c.body = kNoBody;
-    c.mesh.reset();
+    retireMesh(c);
     c.ready.reset();
     c.triangles = c.vertices = 0;
+}
+
+// A chunk's mesh may still be drawn by a frame in flight (its buffers and, with the last chunk, the
+// shared pipeline): it goes once no frame reads it (Application::retire), not now. Task 165b: taking a
+// voxel demo down freed them under the GPU (vkDestroyBuffer / vkDestroyPipeline "in use" on PC).
+void ScriptVoxels::retireMesh(Chunk& c) {
+    if (!c.mesh) return;
+    if (m_app) m_app->retire(std::move(c.mesh));
+    c.mesh.reset();
 }
 
 void ScriptVoxels::startFill(World& w) {
@@ -181,7 +190,7 @@ void ScriptVoxels::upload(World& w, int index, const voxel::ChunkMesh& m) {
         }
         c.mesh->upload(verts, m.indices);
     } else if (m_app && c.mesh) {
-        c.mesh.reset();
+        retireMesh(c);
     }
 #if KKE_ENABLE_JOLT
     if (m_world) {

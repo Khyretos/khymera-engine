@@ -38,6 +38,7 @@ local steep = terrain.slope(10, 20)         -- degrees: 0 flat, 90 a wall
 | `ridged` | false | mountain ridges instead of rolling hills |
 | `island` | 0 (off) | an island: the coast this fraction of half the size from the middle (0.8 = four fifths of the way to the edge), wandering with the noise; past it the land falls to the lowest point (the sea bed: put `water.sea` above it), with a low strip of coast inside it for beaches |
 | `plain`, `plainHeight` | 0, 0 | a level plain round the middle out to this fraction of half the size, `plainHeight` metres up (room for a town); the hills and mountains rise beyond it, high in some directions and hardly at all in others (valleys open to the sea), to `plainHeight + height` |
+| `rim` | 0 (off) | the outer band, this fraction of half the size, eases down to the lowest point and runs level along the very edge, so the tile meets flat ground round it instead of ending in cut sides (put a `physics.ground` plane just under it, out to the horizon). about 0.45 for 24 m hills and 0.5 for 50-60 m land (a narrower band falls steeper than `rockSlope` and reads as a rock cliff) |
 | `image` | none | a greyscale picture next to the scripts or in the game's folder (8- or 16-bit PNG and the rest stb_image reads): black is the lowest point, white `height` metres up |
 | `flat` | false | no hills at all: sculpt it yourself |
 | `layers` | grass, rock, dirt, snow | `{ {name = "grass", color = Vec(0.2, 0.32, 0.1)}, ... }`, up to four; each may also give `texture`, `scale`, `tint`, `roughness` (see Textured layers) |

@@ -132,6 +132,7 @@ private:
     void startMesh(World& w, int chunk, bool gatherHere);
     void upload(World& w, int index, const voxel::ChunkMesh& m);
     void dropChunk(Chunk& c);
+    void retireMesh(Chunk& c); // through Application::retire: a frame in flight may still draw it
     void readRecipe(lua_State* L, int index, World& w);
     Application* m_app;
     RigidWorld* m_world;

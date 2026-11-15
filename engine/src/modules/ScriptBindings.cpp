@@ -363,7 +363,9 @@ void ScriptModule::bindModels() {
         const std::string src = m_vm->currentSource();
         size_t mine = 0;
         for (const ModelInstance& m : m_models) mine += m.source == src;
-        if (mine >= maxModelsPerScript) return luaL_error(L, "models.spawn: this script already has %d models (maxModelsPerScript)", int(maxModelsPerScript));
+        const auto own = m_modelLimit.find(src);
+        const size_t limit = own != m_modelLimit.end() ? own->second : maxModelsPerScript;
+        if (mine >= limit) return luaL_error(L, "models.spawn: this script already has %d models (maxModelsPerScript; models.limit raises it)", int(limit));
         const glm::mat4 t = placement(ScriptVM::fieldVec3(L, 2, "pos", glm::vec3(0.0f)), ScriptVM::fieldNumber(L, 2, "yaw", 0.0f), fieldScale(L, 2, 1.0f));
         const ModelModule::InstanceId inst = models->spawn(model, t);
         if (!inst) return luaL_error(L, "models.spawn: the model module refused the instance");
@@ -385,6 +387,21 @@ void ScriptModule::bindModels() {
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
         m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
+        return 1;
+    });
+    // models.limit([n]) -> this script's model limit now: a generator's town or forest may own more
+    // than maxModelsPerScript (2000) copies (task 165b, the worlds demo's 4 x 4 block town: ~2800 street
+    // pieces). Copies of one model are drawn instanced, so the limit guards against runaway loops, not the GPU.
+    vm.registerFunction("models", "limit", [this](lua_State* L) {
+        const std::string src = m_vm->currentSource();
+        if (lua_gettop(L) >= 1 && !lua_isnil(L, 1)) {
+            const lua_Integer n = luaL_checkinteger(L, 1);
+            if (n < 1 || n > lua_Integer(kMaxModelLimit))
+                return luaL_error(L, "models.limit: between 1 and %d models, got %d", int(kMaxModelLimit), int(n));
+            m_modelLimit[src] = size_t(n);
+        }
+        const auto own = m_modelLimit.find(src);
+        lua_pushinteger(L, lua_Integer(own != m_modelLimit.end() ? own->second : maxModelsPerScript));
         return 1;
     });
     auto owned = [this](lua_State* L, int idx, const char* what) -> ModelModule::InstanceId {
@@ -2899,6 +2916,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
 
 void ScriptModule::releaseScript(const std::string& source) {
     m_spawnCount.erase(source); // run again, it counts its spawns from 1
+    m_modelLimit.erase(source);
     m_lightCount.erase(source);
     m_placedLights.erase(std::remove_if(m_placedLights.begin(), m_placedLights.end(), [&](const PlacedLight& p) { return p.source == source; }), m_placedLights.end());
     if (m_calls) m_calls->release(source);
@@ -3024,6 +3042,7 @@ void ScriptModule::releaseAll() {
     m_placedLights.clear();
     m_lightCount.clear();
     m_spawnCount.clear();
+    m_modelLimit.clear();
     m_fx.clear();
     if (m_fxLibrary) m_fxLibrary->stopAll();
 }

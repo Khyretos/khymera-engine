@@ -9,9 +9,22 @@
 // the demo itself keeps calling buildTown() directly.
 #include "kke/Gen.h"
 
+#include "TownKit.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
 namespace kke_crowd {
 
 kke::gen::Generator cityGenerator();
+
+// The kit pieces of the last few towns this generator made, by the layout's command (task 165b).
+// The layout carries the buildings only as markers (kit.wall at a place); a demo that dresses them
+// with the real pieces (TownDresser) needs each piece's variant, style, size and facade kit too:
+//   city.kit(layout.command)  (the worlds demo's city scene)
+// nullptr when no town with that command was made lately (the last 3 are kept).
+std::shared_ptr<const std::vector<KitPiece>> recentCityKit(const std::string& command);
 inline void registerCityGenerator(kke::gen::Registry& registry) { registry.add(cityGenerator()); }
 
 } // namespace kke_crowd

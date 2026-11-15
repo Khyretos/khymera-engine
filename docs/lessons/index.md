@@ -214,7 +214,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
 | [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |
-| [A dark level seen from above gets its own mood](lighting/overview-of-a-dark-level-gets-its-own-mood.md) | fix | 162, 162c, 162d | The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind. |
+| [A dark level seen from above gets its own mood](lighting/overview-of-a-dark-level-gets-its-own-mood.md) | fix | 162, 162c, 162d, 193, 165b | The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind. |
 | [Lit shops should cast shadows; some shop lights are wrong](lighting/shop-lights-cast-shadows.md) | fix | 133i | The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test. |
 | [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
@@ -227,7 +227,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (25)
+### world (27)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -236,8 +236,10 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Generators run from one command and output markers; a theme picks the meshes](world/generators-emit-markers-not-meshes.md) | direction | 170, 171, 172, 173, 174 | Kees wants cities, dungeons and levels made by sending one command that runs a generator script, shown live in a World Blueprint editor view. |
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
+| [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
 | [Generated buildings need circulation: hallways, stairs or lifts to every floor](world/buildings-need-circulation.md) | fix | 156i, 156 | The generated buildings had boxes of rooms but no hallways, stairs or lifts to every floor: a kitchen opened only off a bedroom, a corner building had no stair at all, and its top floor could not be reached. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
+| [A generated town dresses its kit in C++, from one shared dresser](world/generated-towns-dress-their-kit-in-cpp.md) | fix | 165b | The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town. |
 | [The ground sits a little under the pieces placed on it](world/ground-sits-under-placed-pieces.md) | fix | 162, 162b | In the world builder's town the grass plane and the road and pavement tiles were at the same height; seen from above the whole block was striped with crawling triangles. |
 | [Interiors and counters stand inside their buildings](world/interiors-inside-their-rooms.md) | fix | 133 | Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar. |
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
@@ -298,13 +300,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (15)
+### performance (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
 | [A point light's shadow faces cull a short list gathered once per light](performance/cull-once-per-light-not-per-face.md) | fix | 148c | The living town's night street missed 60 fps (p95 19.4 ms) although its GPU took only 13.9 ms: recording the shadow passes took 10 ms of CPU. Each of the 24 point-shadow faces (4 lamps or shops x 6) walked all ~53,000 copies of the town and tested each box against its frustum. |
 | [Decode sounds off the frame, and name every part of a long frame](performance/decode-sounds-off-the-frame.md) | fix | 162e | After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms. |
+| [Free GPU things after the frames that still use them](performance/free-gpu-things-after-the-frames-that-use-them.md) | fix | 165b | Switching between the worlds demo's voxel, marching and dual small demos logged 20 Vulkan validation errors (vkDestroyBuffer and vkDestroyPipeline "currently in use by VkCommandBuffer"). |
 | [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |

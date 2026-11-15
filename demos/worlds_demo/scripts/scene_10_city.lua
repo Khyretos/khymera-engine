@@ -8,11 +8,12 @@
 -- here it runs through gen.start("city", ...) on a worker, the same as ./kke gen city.
 --
 -- The generator gives the street pieces and furniture as placements (Synty models, placed here) and
--- the buildings' modules as kit markers (kit.wall, kit.window ...). The crowd demo turns those markers
--- into textured POLYGON_Shops pieces in C++ (seamless walls, glass taken out, pitched roofs to size);
--- this scene draws each module as a box in its role's colour, so you see the grammar's decisions:
--- which module went where, and why the facade reads the way it does. ./kke demo crowd is the town
--- in full.
+-- the buildings' modules as kit markers (kit.wall, kit.window ...). city.kit(layout.command) dresses
+-- those in the real Synty pieces in C++ (demos/worlds_demo/WorldsCity.cpp, with the crowd demo's
+-- TownDresser: POLYGON Shops and Office walls, seamless bricks, glass taken out, pitched roofs to
+-- size), the same as ./kke demo crowd. The modules also become invisible boxes the player walks
+-- against (runs of the same role joined). Without city.kit (another game running this file), each
+-- module is drawn as a box in its role's colour instead: the grammar's decisions, plainly.
 
 local MODULE, STOREY = 2.5, 3.0 -- metres: the Synty town kit's module and storey (TownKit.h)
 
@@ -95,20 +96,34 @@ local function placements(ctx, layout, filter)
   return n
 end
 
-local function modules(ctx, layout, keepIt, cut)
+-- The buildings: the kit's pieces from city.kit (kit = its options), and each module's box to walk
+-- against, invisible then; without city.kit, the boxes in their roles' colours.
+local function modules(ctx, layout, keepIt, cut, kit)
+  local dressed = 0
+  if city and city.kit then
+    local why
+    dressed, why = city.kit(layout.command or "", kit)
+    if dressed == 0 and why then kke.log("worlds: city.kit: " .. why) end
+  end
   local boxes = {}
   for _, m in ipairs(layout.markers or {}) do
     local role = ROLES[m.kind]
-    if role and keepIt(m) then boxes[#boxes + 1] = moduleBox(m, role, cut) end
+    if role and keepIt(m) then boxes[#boxes + 1] = moduleBox(m, role, dressed == 0 and cut or nil) end
   end
   local n = #boxes
   boxes = mergeAlong(mergeAlong(boxes, "x"), "z")
   for _, bx in ipairs(boxes) do
     ctx.later(function()
-      ctx.box { pos = (bx.lo + bx.hi) * 0.5, size = bx.hi - bx.lo, static = true, color = bx.color, material = ctx.M.Stone or 0 }
+      ctx.box { pos = (bx.lo + bx.hi) * 0.5, size = bx.hi - bx.lo, static = true, color = bx.color, visible = dressed == 0, material = ctx.M.Stone or 0 }
     end)
   end
-  ctx.stat("d", string.format("%d modules drawn as %d boxes (runs of the same role joined)", n, #boxes))
+  if dressed > 0 then
+    ctx.stat("c", string.format("%d kit pieces placed by city.kit (POLYGON Shops, Office and Town pieces where installed), %d invisible boxes to walk against", dressed, #boxes))
+    ctx.stat("d", nil)
+  else
+    ctx.stat("c", "colours: " .. LEGEND)
+    ctx.stat("d", string.format("%d modules drawn as %d boxes (runs of the same role joined)", n, #boxes))
+  end
   return n
 end
 
@@ -117,7 +132,6 @@ local function summary(ctx, layout)
   ctx.stat("a", string.format("city seed %d: %d buildings, %d rooms, %d kit modules, %d lamps; made in %.0f ms on a worker",
     layout.seed or 0, s.buildings or 0, s.rooms or 0, s["kit-pieces"] or 0, s.lamps or 0, layout.ms or 0))
   ctx.stat("b", "again: " .. (layout.command or ""))
-  ctx.stat("c", "colours: " .. LEGEND)
 end
 
 local function town(ctx)
@@ -131,13 +145,13 @@ shared.worldScenes[10] = {
   demos = {
     {
       name = "floor plans",
-      about = "Only the ground storey, its walls cut at 1 m: the rooms each house and shop grew from its walls, the doors that join them as a tree, the stairs, and the furniture the rules put in.",
+      about = "Only the ground storey, no roofs: the rooms each house and shop grew from its walls, the doors that join them as a tree, the stairs, and the furniture the rules put in.",
       build = function(ctx)
         ctx.floor(220, 220, Vec(0.30, 0.36, 0.24))
         ctx.gen("city", { seed = ctx.seed, blocks = 3 }, function(layout)
           if not layout.ok then ctx.stat("a", "city: " .. tostring(layout.error)) return end
           summary(ctx, layout)
-          modules(ctx, layout, function(m) return m.pos.y < 1 end, 1.0)
+          modules(ctx, layout, function(m) return m.pos.y < 1 end, 1.0, { storeys = 1, roofs = false })
           placements(ctx, layout, function(p) return p.pos.y < 1 end)
           local s = layout.spawn or Vec(0, 0, 0)
           ctx.start(s + Vec(0, 1, 0))
@@ -149,13 +163,13 @@ shared.worldScenes[10] = {
     },
     {
       name = "facades",
-      about = "Every storey, each module in its role's colour: the grammar keeps shop glass on the ground floor of the shop streets, windows in rhythms per style, doors where the plan's entry is, pillars on the corners.",
+      about = "Every storey in its kit pieces: the grammar keeps shop glass on the ground floor of the shop streets, windows in rhythms per style, doors where the plan's entry is, pillars on the corners.",
       build = function(ctx)
         ctx.floor(220, 220, Vec(0.30, 0.36, 0.24))
         ctx.gen("city", { seed = ctx.seed, blocks = 3, dress = false }, function(layout)
           if not layout.ok then ctx.stat("a", "city: " .. tostring(layout.error)) return end
           summary(ctx, layout)
-          modules(ctx, layout, function(m) return m.kind ~= "kit.inside wall" and m.kind ~= "kit.inside door" and m.kind ~= "kit.stair" end)
+          modules(ctx, layout, function(m) return m.kind ~= "kit.inside wall" and m.kind ~= "kit.inside door" and m.kind ~= "kit.stair" end, nil, { inside = false })
           placements(ctx, layout, function(p) return p.pos.y < 0.5 and (p.asset:find("Road") or p.asset:find("Sidewalk") or p.asset:find("Tree")) end)
           local s = layout.spawn or Vec(0, 0, 0)
           ctx.start(s + Vec(0, 1, 0))
@@ -167,13 +181,13 @@ shared.worldScenes[10] = {
     },
     {
       name = "the town",
-      about = "Four by four blocks with a suburb of houses and gardens along the south: roads, pavements, street lamps, trees, benches and bins from POLYGON_City, the buildings as their modules. Walk it (interact).",
+      about = "Four by four blocks with a suburb of houses and gardens along the south: roads, pavements, street lamps, trees, benches and bins from POLYGON_City, the buildings in the Synty kit. Walk it (interact).",
       build = function(ctx)
         ctx.floor(260, 260, Vec(0.30, 0.36, 0.24))
         ctx.gen("city", { seed = ctx.seed, blocks = 4 }, function(layout)
           if not layout.ok then ctx.stat("a", "city: " .. tostring(layout.error)) return end
           summary(ctx, layout)
-          modules(ctx, layout, function(m) return m.kind ~= "kit.inside wall" and m.kind ~= "kit.inside door" end)
+          modules(ctx, layout, function(m) return m.kind ~= "kit.inside wall" and m.kind ~= "kit.inside door" end, nil, {})
           placements(ctx, layout)
           local s = layout.spawn or Vec(0, 0, 0)
           ctx.start(s + Vec(0, 1, 0))

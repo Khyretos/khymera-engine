@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 25
+   "count": 27
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 15
+   "count": 16
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 227,
+ "count": 230,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -509,6 +509,12 @@
    "world/each-technique-in-its-place",
    "world/one-scene-per-algorithm-one-file"
   ],
+  "165b": [
+   "lighting/overview-of-a-dark-level-gets-its-own-mood",
+   "performance/free-gpu-things-after-the-frames-that-use-them",
+   "world/a-terrain-tile-never-ends-in-cut-sides",
+   "world/generated-towns-dress-their-kit-in-cpp"
+  ],
   "166": [
    "controls/start-stop-in-the-world",
    "feel/improve-every-demo"
@@ -584,6 +590,9 @@
   ],
   "190": [
    "testing/before-after-fps-name-the-cause"
+  ],
+  "193": [
+   "lighting/overview-of-a-dark-level-gets-its-own-mood"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -5168,7 +5177,9 @@
    "tasks": [
     "162",
     "162c",
-    "162d"
+    "162d",
+    "193",
+    "165b"
    ],
    "tags": [
     "mood",
@@ -5185,13 +5196,13 @@
    "settings": [
     {
      "name": "wfc_dungeon_above sun",
-     "default": "elevation 72, colour #8a9cc8, intensity 1.6",
+     "default": "azimuth 135, elevation 58, colour #fff0d8, intensity 2.6 (task 193; was a cold 1.6 at 72)",
      "range": "mood file",
-     "does": "The cold light that shows the layout from above."
+     "does": "Daylight that shows the layout from above, with shadows beside the walls for depth."
     },
     {
      "name": "wfc_dungeon_above ambientStrength",
-     "default": "0.6 (sky #0b0f18 / #121722)",
+     "default": "0.38 (sky #4f7fb8 / #a9c2db)",
      "range": "0 to 1",
      "does": "Fill for the floors between the walls; useless with a black sky."
     },
@@ -5210,11 +5221,12 @@
    ],
    "proof": [
     "demos/wfc_demo/moods/wfc_dungeon_above.yaml",
+    "demos/worlds_demo/moods/worlds_dungeon_above.yaml",
     "demos/wfc_demo/moods/wfc_dungeon.yaml",
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 413
+   "words": 514
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -5514,6 +5526,44 @@
    "source": "thread lesson file perf/pf4/lesson.md",
    "path": "performance/find-out-what-runs-first.md",
    "words": 352
+  },
+  {
+   "id": "performance/free-gpu-things-after-the-frames-that-use-them",
+   "title": "Free GPU things after the frames that still use them",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "165b"
+   ],
+   "tags": [
+    "vulkan",
+    "validation",
+    "buffers",
+    "pipelines",
+    "voxels",
+    "retire",
+    "scene switch"
+   ],
+   "what": "Switching between the worlds demo's voxel, marching and dual small demos logged 20 Vulkan validation errors (vkDestroyBuffer and vkDestroyPipeline \"currently in use by VkCommandBuffer\").",
+   "why": "voxel.remove and re-meshing destroyed each chunk's DynamicMeshRenderer at once; its per-frame buffers, and with the last chunk the shared mesh pipeline, were still read by the frames in flight.",
+   "how": "ScriptVoxels::retireMesh hands the renderer to Application::retire, which frees it once no frame in flight reads it (the terrain already did this); see the body.",
+   "purpose": "Every owner of GPU resources that can go while the game runs (a demo switch, a level unload, an edit that empties a mesh).",
+   "settings": [
+    {
+     "name": "Application::retire",
+     "default": "kMaxFramesInFlight frames later",
+     "range": "C++",
+     "does": "Keeps a resource alive until the frames that recorded it have finished on the GPU."
+    }
+   ],
+   "proof": [
+    "engine/src/ScriptVoxels.cpp",
+    "engine/include/kke/ScriptVoxels.h"
+   ],
+   "path": "performance/free-gpu-things-after-the-frames-that-use-them.md",
+   "words": 151
   },
   {
    "id": "performance/make-first-use-things-while-loading",
@@ -7680,6 +7730,60 @@
    "words": 549
   },
   {
+   "id": "world/a-terrain-tile-never-ends-in-cut-sides",
+   "title": "A terrain tile never ends in cut sides",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "165b"
+   ],
+   "tags": [
+    "terrain",
+    "heightfield",
+    "edge",
+    "horizon",
+    "ground",
+    "sea",
+    "overview",
+    "demo"
+   ],
+   "what": "The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165).",
+   "why": "A heightfield ends where its grid ends; from an overview camera the edge and the 4 m skirts under it are in plain view, and nothing is beyond it.",
+   "how": "terrain.create's new rim (Terrain::Noise::rim) eases the outer band down to the lowest height and runs it level along the very edge; a flat physics.ground plane (ctx.surround) just under that level carries the land on to the horizon in the grass colour; an island stands in water.sea over a sandy bed instead.",
+   "purpose": "Any single terrain tile seen from far or above (a demo, a level, an editor overview); streamed land (terrain.stream) has no edges and needs none of this.",
+   "settings": [
+    {
+     "name": "rim",
+     "default": "0 (off); 0.45 rolling hills (24 m), 0.5 tall land (50-60 m)",
+     "range": "0 to 0.9 of half the size",
+     "does": "The band that falls to the lowest height; tall land needs a wider band or the fall reads as a cliff."
+    },
+    {
+     "name": "ctx.surround",
+     "default": "4000 m square, top 0, viewDistance 300",
+     "range": "Lua (worlds.lua)",
+     "does": "The flat ground round the tile, a gap under its level edge (kke/Ground.h) so they never fight in depth."
+    },
+    {
+     "name": "island sea",
+     "default": "water.sea level 0.9, wind 5",
+     "range": "Lua (scene_01_land.lua)",
+     "does": "The open sea to the horizon round the island, over a sand-coloured bed."
+    }
+   ],
+   "proof": [
+    "engine/src/Terrain.cpp",
+    "engine/src/ScriptTerrain.cpp",
+    "demos/worlds_demo/scripts/scene_01_land.lua",
+    "demos/worlds_demo/scripts/worlds.lua",
+    "docs/TERRAIN.md"
+   ],
+   "path": "world/a-terrain-tile-never-ends-in-cut-sides.md",
+   "words": 265
+  },
+  {
    "id": "world/buildings-from-a-grammar-on-the-kit-grid",
    "title": "Vary buildings with a grammar on the modular kit's grid, from one seed",
    "area": "world",
@@ -8113,6 +8217,56 @@
    ],
    "path": "world/floor-plans-grown-on-the-kit-grid.md",
    "words": 241
+  },
+  {
+   "id": "world/generated-towns-dress-their-kit-in-cpp",
+   "title": "A generated town dresses its kit in C++, from one shared dresser",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "165b"
+   ],
+   "tags": [
+    "city",
+    "kit",
+    "synty",
+    "generator",
+    "instancing",
+    "model limit",
+    "lua",
+    "crowd demo",
+    "worlds demo"
+   ],
+   "what": "The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town.",
+   "why": "The generator's layout carries the buildings only as kit markers; the code that turns them into Synty pieces lived inside the crowd demo's module, and the street pieces alone were ~2800 Lua spawns against a 2000 limit.",
+   "how": "The crowd demo's kit code moved to demos/crowd_demo/TownDresser (both demos use it); the city generator keeps each town's full kit pieces by its command (recentCityKit); the worlds demo's city.kit(layout.command) spawns them in C++, 1500 a frame; models.limit(n) lets a script that places a generated world own more than 2000 models.",
+   "purpose": "Any generator whose output is markers for a kit; dress it once in C++ from shared code, not per piece in Lua and not twice in two demos.",
+   "settings": [
+    {
+     "name": "city.kit perFrame",
+     "default": "1500",
+     "range": "50 to 100000",
+     "does": "Kit pieces spawned per frame, so a big town never costs one long frame."
+    },
+    {
+     "name": "models.limit",
+     "default": "2000 (maxModelsPerScript)",
+     "range": "1 to 50000",
+     "does": "How many models one script may own; the worlds frame asks for 8000."
+    }
+   ],
+   "proof": [
+    "demos/crowd_demo/TownDresser.h",
+    "demos/crowd_demo/TownDresser.cpp",
+    "demos/crowd_demo/CityGen.cpp",
+    "demos/worlds_demo/WorldsCity.cpp",
+    "demos/worlds_demo/scripts/scene_10_city.lua",
+    "engine/src/modules/ScriptBindings.cpp"
+   ],
+   "path": "world/generated-towns-dress-their-kit-in-cpp.md",
+   "words": 228
   },
   {
    "id": "world/generators-emit-markers-not-meshes",

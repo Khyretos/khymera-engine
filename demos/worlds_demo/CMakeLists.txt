@@ -5,11 +5,12 @@
 # ("city", demos/crowd_demo/CityGen.cpp and its pure-data sources), the same files ./kke gen compiles.
 set(GAME_NAME worlds_demo)
 
-kke_add_game(${GAME_NAME} main.cpp
+kke_add_game(${GAME_NAME} main.cpp WorldsCity.cpp
     ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownDresser.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp
