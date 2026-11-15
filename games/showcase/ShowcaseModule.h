@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/LiveWatch.h"
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"
 #include "kke/AssetCatalog.h"
@@ -761,6 +762,7 @@ private:
     float m_modelYaw = 0.0f; // turns the model to face -Z
     std::unique_ptr<kke::AnimationSet> m_animSet;
     std::unique_ptr<kke::Animator> m_anim;
+    kke::watch::Scope m_animWatch; // the editor sees m_anim (after it: goes first)
     int m_stMove = -1, m_stCrouch = -1, m_stJump = -1, m_stFall = -1, m_stLand = -1;
     int m_stVault = -1, m_stClimbUp = -1, m_stClimbOver = -1, m_stHang = -1;
     // Real clips (UAL2), posed by the move's progress; -1 = stand-ins.

@@ -174,6 +174,15 @@ public:
     int addBlendState(const std::string& name, BlendSpace1D space, bool loop = true);
     int addBlendState2D(const std::string& name, BlendSpace2D space, bool loop = true);
     int findState(const std::string& name) const;
+    // What tools show (the editor's inspector): the states by index, their
+    // clip (-1 for a blend space) and the set they play from.
+    int stateCount() const { return static_cast<int>(m_states.size()); }
+    const std::string& stateName(int state) const { return m_states[static_cast<size_t>(state)].name; }
+    int stateClip(int state) const { return m_states[static_cast<size_t>(state)].clip; }
+    bool stateLoops(int state) const { return m_states[static_cast<size_t>(state)].loop; }
+    const AnimationSet& clips() const { return *m_set; }
+    float parameter() const { return m_param; }
+    glm::vec2 parameter2() const { return m_param2; }
 
     // Switch state, crossfading over `fade` seconds. Re-playing the current
     // state does nothing unless `restart`.

@@ -16,7 +16,9 @@ struct Registry {
     std::vector<Pool> pools;
     std::vector<Library> libraries;
     std::vector<Mesh> meshes;
-    uint32_t nextPool = 1, nextLibrary = 1, nextMesh = 1;
+    std::vector<Breakables> breakables;
+    std::vector<Melt> melts;
+    uint32_t nextPool = 1, nextLibrary = 1, nextMesh = 1, nextBreakables = 1, nextMelt = 1;
 };
 
 Registry& registry() {
@@ -64,6 +66,49 @@ void setOwner(const void* poolOrLibrary, const std::string& owner) {
         if (static_cast<const void*>(p.fx) == poolOrLibrary) p.owner = owner;
     for (Library& l : r.libraries)
         if (static_cast<const void*>(l.library) == poolOrLibrary) l.owner = owner;
+    for (Breakables& b : r.breakables)
+        if (static_cast<const void*>(b.set) == poolOrLibrary) b.owner = owner;
+}
+
+void addBreakables(const ScriptBreakables* set) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.breakables.push_back({ set, ownerNow(), r.nextBreakables++ });
+}
+
+void removeBreakables(const ScriptBreakables* set) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.breakables.erase(std::remove_if(r.breakables.begin(), r.breakables.end(), [set](const Breakables& b) { return b.set == set; }), r.breakables.end());
+}
+
+void addMelt(const MeltVolume* volume, const std::string& name) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    for (Melt& m : r.melts)
+        if (m.volume == volume) {
+            m.name = name;
+            return;
+        }
+    r.melts.push_back({ volume, ownerNow(), name, r.nextMelt++ });
+}
+
+void removeMelt(const MeltVolume* volume) {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    r.melts.erase(std::remove_if(r.melts.begin(), r.melts.end(), [volume](const Melt& m) { return m.volume == volume; }), r.melts.end());
+}
+
+std::vector<Breakables> breakables() {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    return r.breakables;
+}
+
+std::vector<Melt> melts() {
+    Registry& r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    return r.melts;
 }
 
 std::vector<Pool> pools() {

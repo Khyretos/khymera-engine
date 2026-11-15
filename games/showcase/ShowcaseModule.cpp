@@ -703,6 +703,7 @@ void ShowcaseModule::useCharacter(const std::string& asset) {
 }
 
 void ShowcaseModule::buildAnimator() {
+    m_animWatch.clear();
     m_anim.reset();
     m_animSet = std::make_unique<kke::AnimationSet>(m_rigData);
     // The traversal clips lift the body up and over, in place, then snap
@@ -713,6 +714,7 @@ void ShowcaseModule::buildAnimator() {
     m_anim = std::make_unique<kke::Animator>(*m_animSet);
     addAnimatorStates(*m_anim);
     m_anim->play(m_stMove, 0.0f);
+    m_animWatch.watch("Showcase character", *m_anim, m_charInstance);
     kke::log::get(name())->info("character: {} bones, {} clips", m_rigData.bones.size(), m_rigData.animations.size());
 }
 

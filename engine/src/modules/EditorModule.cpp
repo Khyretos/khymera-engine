@@ -212,6 +212,50 @@ void EditorModule::bindLua() {
         setModelGroup(inst, luaL_checkstring(L, 2));
         return 0;
     });
+    // The level builder (task 158-4): editor.add(asset, pos[, yaw]) -> instance; editor.duplicate(inst) -> the copy;
+    // editor.delete(inst); editor.drop(inst) -> landed. The same steps as the asset browser, Ctrl+D, Del and End.
+    vm.registerFunction("editor", "add", [this](lua_State* L) {
+        const std::string asset = luaL_checkstring(L, 1);
+        const uint32_t inst = placeAsset(asset, ScriptVM::toVec3(L, 2, glm::vec3(0.0f)), float(luaL_optnumber(L, 3, 0.0)));
+        if (!inst) {
+            lua_pushnil(L);
+            lua_pushstring(L, m_builderNote.c_str());
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(inst));
+        return 1;
+    });
+    auto pickModel = [this](lua_State* L, const char* what) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        for (const Item& it : outline())
+            if (it.kind == Item::Kind::Model && it.id == inst) {
+                m_selected = it;
+                m_hasSelection = true;
+                return true;
+            }
+        kke::luaError(L, "%s: %d is not a model", what, int(inst));
+        return false;
+    };
+    vm.registerFunction("editor", "duplicate", [this, pickModel](lua_State* L) {
+        pickModel(L, "editor.duplicate");
+        if (!duplicateSelection()) {
+            lua_pushnil(L);
+            lua_pushstring(L, m_builderNote.c_str());
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(m_selected.id));
+        return 1;
+    });
+    vm.registerFunction("editor", "delete", [this, pickModel](lua_State* L) {
+        pickModel(L, "editor.delete");
+        lua_pushboolean(L, deleteSelection());
+        return 1;
+    });
+    vm.registerFunction("editor", "drop", [this, pickModel](lua_State* L) {
+        pickModel(L, "editor.drop");
+        lua_pushboolean(L, dropSelectionToSurface());
+        return 1;
+    });
     vm.registerFunction("editor", "undo", [this](lua_State* L) { lua_pushboolean(L, undo()); return 1; });
     vm.registerFunction("editor", "redo", [this](lua_State* L) { lua_pushboolean(L, redo()); return 1; });
     vm.registerFunction("editor", "dirty", [this](lua_State* L) { lua_pushboolean(L, m_undo.dirty()); return 1; });
@@ -771,6 +815,10 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.sceneOverlay");
         sceneOverlay();
+    }
+    {
+        KKE_PROFILE_SCOPE("Editor.blueprint");
+        blueprintPanes();
     }
     palette(items);
     if (!m_focusWindow.empty()) {

@@ -108,6 +108,7 @@ class ParticleLibrary;
 // own environment or in any script's.
 class ScriptModule : public Module {
 public:
+    const AssetCatalog& catalog(); // the game's models/ folder, then the installed packs; scanned on first use
     explicit ScriptModule(std::string scriptsDir = "scripts");
     ~ScriptModule() override;
 
@@ -152,6 +153,19 @@ public:
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
     const EditorOverrides& placedOverrides() const { return m_placed; }
     bool savePlacedOverrides(std::string* where, std::string* error);
+    // The level builder (task 158-4): models placed in the editor itself,
+    // saved in editor_placed.json ("added" + their placement under "models")
+    // and placed again at the start of every run. `asset` is what models.load
+    // takes: a pack asset ("POLYGON_Town/SM_Prop_Crate_01") or a path in the
+    // game's folder. 0 (and why) when it can't be loaded.
+    ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr);
+    void removeEditorModel(const std::string& key); // the instance and everything saved for it
+    std::string newEditorKey() const;                // "editor#N", unused so far
+    bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }
+    // What models.load would take to load this instance's model again: its
+    // pack asset, or its path inside the game's folder; "" when neither.
+    std::string assetOf(ModelModule::InstanceId instance); // scans the catalog on first use
+    ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
@@ -302,7 +316,6 @@ private:
     bool runCallAtomically(const std::function<bool()>& run); // ScriptCalls::Link::atomically
     void scanFolder(bool reloadChanged);
     void log(const std::string& source, const std::string& text);
-    const AssetCatalog& catalog(); // the game's models/ folder, then the installed packs; scanned on first use
     Document* document(int id);
 
     Application* m_app = nullptr;
@@ -320,6 +333,7 @@ private:
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    bool m_addedPlaced = false;                     // the editor's own models placed (first update)
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
     std::map<std::string, int> m_lightCount;        // and light.point calls
     struct PlacedLight { int slot; std::string source, key; };

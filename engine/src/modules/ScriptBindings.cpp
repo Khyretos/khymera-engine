@@ -2730,11 +2730,95 @@ int ScriptModule::lightSlot(const std::string& key) const {
     return -1;
 }
 
+ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) {
+        if (why) *why = "no model module";
+        return 0;
+    }
+    std::string err;
+    if (const CatalogAsset* a = catalog().findQualified(name, &err)) return models->load(a->path, packLoadOptions(catalog(), *a));
+    if (!err.empty()) {
+        if (why) *why = err;
+        return 0;
+    }
+    if (safeRelativePath(name)) {
+        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(file, ec))
+            if (const ModelModule::ModelId id = models->load(file.string())) return id;
+    }
+    if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
+    return 0;
+}
+
+ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const ModelModule::ModelId model = loadAsset(asset, why);
+    if (!models || !model) return 0;
+    const ModelModule::InstanceId inst = models->spawn(model, composePlacement(at));
+    if (!inst) {
+        if (why) *why = "the model module refused the instance";
+        return 0;
+    }
+    models->setTint(inst, at.tint);
+    models->setVisible(inst, at.visible);
+    if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    m_models.push_back({ inst, "editor", key });
+    m_placed.added[key] = asset;
+    m_placed.models[key] = at;
+    return inst;
+}
+
+void ScriptModule::removeEditorModel(const std::string& key) {
+    if (const ModelModule::InstanceId inst = placedInstance(key)) {
+        if (auto* models = m_app->getModule<ModelModule>()) models->remove(inst);
+        std::erase_if(m_models, [&](const ModelInstance& m) { return m.key == key; });
+    }
+    m_placed.added.erase(key);
+    m_placed.models.erase(key);
+    m_placed.groups.erase(key);
+}
+
+std::string ScriptModule::newEditorKey() const {
+    int most = 0;
+    for (const auto& [key, asset] : m_placed.added)
+        if (isEditorKey(key)) most = std::max(most, std::atoi(key.c_str() + 7));
+    for (const ModelInstance& m : m_models)
+        if (isEditorKey(m.key)) most = std::max(most, std::atoi(m.key.c_str() + 7));
+    return "editor#" + std::to_string(most + 1);
+}
+
+std::string ScriptModule::assetOf(ModelModule::InstanceId instance) {
+    const std::string key = placedKey(instance);
+    if (auto a = m_placed.added.find(key); a != m_placed.added.end()) return a->second;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return {};
+    const std::string path = models->modelPath(models->instanceModel(instance));
+    if (path.empty()) return {};
+    std::error_code ec;
+    const std::filesystem::path file = std::filesystem::weakly_canonical(path, ec);
+    // A pack's asset: the same file (compared in full only for the same file name: a catalog has thousands).
+    const std::string fileName = std::filesystem::path(path).filename().string();
+    for (const CatalogAsset& a : catalog().assets)
+        if (a.path == path || (a.path.size() >= fileName.size() && a.path.compare(a.path.size() - fileName.size(), fileName.size(), fileName) == 0 &&
+                               std::filesystem::weakly_canonical(a.path, ec) == file))
+            return a.pack.empty() ? a.name : a.pack + "/" + a.name;
+    // Inside the game's folder (or the runtime folder): that relative path.
+    for (const std::string& root : { gameFolder(), baseDir() }) {
+        if (root.empty()) continue;
+        const std::filesystem::path rel = std::filesystem::relative(file, std::filesystem::weakly_canonical(root, ec), ec);
+        if (!ec && !rel.empty() && rel.native().rfind("..", 0) != 0) return rel.generic_string();
+    }
+    return {};
+}
+
 bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && !std::filesystem::exists(file, ec)) return true; // nothing placed, nothing to write
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && !std::filesystem::exists(file, ec))
+        return true; // nothing placed, nothing to write
     return m_placed.save(file, error);
 }
 

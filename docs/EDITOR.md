@@ -72,9 +72,10 @@ part has a tooltip that says what it is and its shortcut.
     physics bodies, probes and portals, effects, particle pools, sounds,
     scripts and events (see [Effects, sounds, scripts and
     events](#effects-sounds-scripts-and-events-task-158)), and modules. Rows have
-    coloured icons and guide lines. Script-placed models have an eye
-    toggle. Right-click a row for its menu; duplicate and delete are
-    greyed until phase 3.
+    coloured icons and guide lines (under each group's arrow, every dash
+    ending the same gap before the child's arrow or icon; the top level
+    has none). Script-placed models have an eye toggle. Right-click a row
+    for its menu: Duplicate, Drop to Surface, Delete, Put in group.
   - **Files** shows the game's folder.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
@@ -179,7 +180,13 @@ problem as any warning or error.
   each line with its time, a level tag (ERR red, WARN amber, INFO blue,
   DBUG and TRCE grey), its module and the text. Errors and warnings get a
   red or amber bar on the left. It has a channel per module, a lowest
-  level, a filter, wrap and follow. The well stays dark in light themes.
+  level, a filter, wrap and follow. The well is near black and solid and
+  stays dark in light themes.
+  - **Copy lines:** click a line to pick it, Shift+click another to pick
+    the run between, Ctrl+A picks every shown line, Esc unpicks. Ctrl+C
+    or right-click > **Copy line** / **Copy picked lines** puts them on
+    the clipboard as `time LEVEL [module] text`; **Copy all shown** copies
+    what the filters show.
 
 ### Settings
 
@@ -306,8 +313,8 @@ tools wait. Panels floating over the view keep their own clicks.
 | Snap | The magnet button; the arrow next to it sets the steps (0.5 m, 15 degrees, 0.1 by default). Holding **Ctrl** while dragging does the opposite of the button. |
 | Grid | The grid button: lines on the ground (y = 0) every metre, every 10 m from 50 m up, every 100 m from 500 m. The x axis is red, z blue. |
 | Fly | Hold the **right mouse button** over the view: the mouse looks, **W A S D** move, **Q** down, **E** up, **Shift** four times faster, the wheel changes the speed (shown bottom left). This turns on the free camera. |
-| Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out, the middle button drags the view. |
-| Frame | **F**, or the target button: the free camera flies to the selection so it fills the view. |
+| Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out towards what the middle of the view looks at (a surface, else the ground), each step a share of the real distance, so zooming back in from far away is as quick as going out. The far plane grows with the distance (up to 40 km). The middle button drags the view. |
+| Frame | **F**, or the target button: the free camera flies to the selection so it fills the view. F works wherever the mouse is, unless a text box has the keyboard; with nothing picked the status bar says so. |
 
 The tool keys work while the mouse is over the view and no text box has
 the keyboard; with any modifier held they go to the menus instead. While
@@ -326,6 +333,26 @@ What the handles move, and where it goes:
 Each drag is one undo step ("crate.glb #3: move"). The free camera
 draws from after the game's updates, paused or running, so gameplay code
 never sees it (`Application::setCameraOverride`).
+
+## Building a level (task 158-4)
+
+Put models in the world, copy them, move them about and look at the
+level from above and the sides.
+
+| Do | How |
+|---|---|
+| Find a model | The **Assets** view (the box icon in the activity bar, Ctrl+Shift+A): every model of the game's `models/` folder and the installed packs, with a filter. |
+| Place it | Drag a row into the scene view: a ring shows where it lands (on the surface under the mouse, else the ground), let go to place it. Or pick a row and press **Place** (or double-click): it lands where the middle of the view looks. The model's bottom sits on the spot; the grid snap applies. |
+| Copy | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. |
+| Delete | **Del**: a model the editor placed goes; a script's model is hidden (Save keeps that); a C++ model is hidden for now. Ctrl+Z brings it back. |
+| Land on the surface | **End** (Edit > Drop to Surface): the picked model drops onto what is under it. The toolbar's down-arrow button **Land on surfaces** (on by default) decides whether placed models land on what is under the mouse or on the ground plane. |
+| Plans | The toolbar's layout button **Blueprint layout** (Ctrl+Shift+4): the scene view takes the top left quarter, beside three flat plans: **Top** (x and z), **Front** (x and y) and **Side** (z and y). Each shows the grid, the axes, every model's box, the lights, the camera and the pick. Wheel zooms, right or middle drag pans, click picks the smallest box under the mouse, dragging the picked one moves it in that plan's two axes (snapped, one undo step), F frames the pick. |
+
+Placed models are kept by Save in `editor_placed.json` under `added`
+(`"editor#3": "POLYGON_Dungeon/SM_Prop_Barrel_01"`) with their place in
+`models`; the game loads them after its scripts' `Init`. Scripts do the
+same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
+`editor.delete(inst)` and `editor.drop(inst)`.
 
 ## The node graph view (phase 3)
 
@@ -779,8 +806,8 @@ when it starts, except the probes saved with **Save**.
 ### The scene tree: finding things and groups
 
 - **Picking something anywhere** (in the scene view, Search, a panel)
-  opens the groups it is in, scrolls the tree to it when it is out of view
-  and outlines its row for a moment. The picked row is always listed,
+  opens the groups it is in, scrolls its row to the middle of the tree
+  and outlines it for a moment. The picked row is always listed,
   even in a group past its first 400 rows.
 - **Groups (folders).** Copies of one model file fold under the file's
   name by themselves (two or more, with no group of their own). A game
@@ -855,7 +882,12 @@ What you can do with them:
   jelly, rubber, breakable walls and their pieces), with what it is made of
   (density, stiffness, the strain it breaks and dents at), its pieces and
   whether it moves. Click it in the scene view; **Kick up** and **Put to
-  sleep** try it out live.
+  sleep** try it out live. Also every **breakable** on the Jolt physics
+  (`kke::ScriptBreakables`: breakable.* without FEMFX, the destruction
+  demo's walls, frames and streets: who made it, pieces, parts broken off,
+  material, asleep) and every **melting block** a module adds with
+  `kke::editor::watch::addMelt(volume, "block")` (how much is still
+  solid, cells falling, the grid). Sets of breakables list themselves.
 - The sparkle button on the scene toolbar (Scene: Toggle Effect and Sound
   Markers) hides or shows the markers. Markers (lamps too) fade out from
   25 m and are gone at 45 m, so a town's hundred lamps don't bury the view;
@@ -918,6 +950,7 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 | Light | on, position or direction, colour, strength, range, point shadows |
 | Model | position, turn or rotation, scale, tint, shown; file, size, copy. Then **Animation** (what plays on each layer: state, time, weight; the player's values; how many clips; **Open in Animation**), **State machine** (machines a script made with `model =` or `thing =` this copy, the state each is in; **Open in State Machine**) and **Scripts** (the script and spawn that placed it, the events that script hooks; **Show the script**). A model the game's C++ placed says so. |
 | Soft body | what it is made of (pieces, triangles, density, stiffness, breaks at, dents at), moving or asleep, where and how big; **Kick up** throws it up at 4 m/s, **Put to sleep** stops it |
+| Breakable / melting block | who made it, pieces (held by the world), parts broken off, material, asleep; a melting block's solid share, falling cells and grid; where and how big |
 | Physics body | how it moves, centre, half size, velocity, spin, mass (read only) |
 | Probes, portal, module | what each has; module: panel shown, start order, needs |
 | Effect | the effect, who started it, whether it still emits and when its last particle is gone; where it plays, which way, size, amount; every layer's burst, rate, speeds, sizes, life, colour, opacity, drag, rise, turbulence |

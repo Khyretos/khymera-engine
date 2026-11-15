@@ -28,6 +28,7 @@ namespace kke_melt {
 class MeltDemoModule : public kke::Module {
 public:
     const char* name() const override { return "MeltDemo"; }
+    ~MeltDemoModule() override;
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
     void update(const kke::UpdateContext& ctx) override;

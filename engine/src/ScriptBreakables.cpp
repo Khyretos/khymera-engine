@@ -1,6 +1,8 @@
 #include "kke/ScriptBreakables.h"
 #include "kke/LuaAux.h"
 
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/FracturePattern.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
@@ -185,9 +187,13 @@ bool moved(const glm::mat4& now, const glm::mat4& drawn) {
 
 } // namespace
 
-ScriptBreakables::ScriptBreakables(RigidWorld& world) : m_rigid(world) {}
+ScriptBreakables::ScriptBreakables(RigidWorld& world) : m_rigid(world) {
+    if constexpr (dev::kEnabled) editor::watch::addBreakables(this); // the editor's "Soft and breakable"
+}
 
-ScriptBreakables::~ScriptBreakables() = default;
+ScriptBreakables::~ScriptBreakables() {
+    if constexpr (dev::kEnabled) editor::watch::removeBreakables(this);
+}
 
 void ScriptBreakables::bind(ScriptVM& vm) {
     // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength} -> id

@@ -110,6 +110,7 @@ public:
     size_t count() const { return m_items.size(); }
     std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
     RigidBreakables& rigid() { return m_rigid; }
+    const RigidBreakables& rigid() const { return m_rigid; }
     size_t maxPerScript = 64;
 
 private:

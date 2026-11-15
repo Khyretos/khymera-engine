@@ -323,6 +323,10 @@ public:
     // it in code (setGroup, Lua models.group) and the editor's "Put in group".
     void setGroup(InstanceId instance, std::string group);
     const std::string& group(InstanceId instance) const;
+    // The module whose code spawned it ("ShowcaseModule"), so the editor can
+    // say who made a model no script placed. Dev builds only ("" otherwise,
+    // and for one spawned outside any module call).
+    const char* spawnedBy(InstanceId instance) const;
     // An instance's box in the world: its model's bounds moved by its
     // transform (the bind pose for skinned ones, so a limb in motion can
     // reach past it). False for an unknown instance. The editor picks and
@@ -713,6 +717,7 @@ private:
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
     std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
+    std::unordered_map<InstanceId, const char*> m_spawnedBy; // Module::name() (a literal), dev builds
     std::vector<InstanceId> m_noPointShadow; // setPointShadowCaster(false)
     ModelId m_nextModel = 1;
     InstanceId m_nextInstance = 1;

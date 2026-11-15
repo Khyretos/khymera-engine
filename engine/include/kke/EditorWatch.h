@@ -19,6 +19,8 @@
 
 namespace kke {
 class DynamicMeshRenderer;
+class MeltVolume;
+class ScriptBreakables;
 class FluidSurfaceRenderer;
 class ParticleEffects;
 class ParticleLibrary;
@@ -59,7 +61,7 @@ void addPool(const ParticleEffects* fx, const ParticleSim* sim);
 void removePool(const ParticleEffects* fx);
 void addLibrary(ParticleLibrary* library, const ParticleSim* sim);
 void removeLibrary(const ParticleLibrary* library);
-// Renames what a pool or library is listed under (ScriptModule calls its own "Scripts").
+// Renames what a pool, library or set of breakables is listed under (ScriptModule calls its own "Scripts").
 void setOwner(const void* poolOrLibrary, const std::string& owner);
 
 // Copies, for the editor's main-thread reads.
@@ -96,6 +98,30 @@ std::vector<Mesh> meshes();
 inline const void* address(const Mesh& m) {
     return m.mesh ? static_cast<const void*>(m.mesh) : m.spheres ? static_cast<const void*>(m.spheres) : static_cast<const void*>(m.liquid);
 }
+
+// Things that break or melt that are not FEMFX objects (those the editor
+// reads from PhysicsModule): every kke::ScriptBreakables (Jolt pieces:
+// breakable.* without FEMFX, the destruction demo's walls and streets)
+// adds itself; a melting block (kke::MeltVolume) is added by the module
+// that owns it, with a name. Listed under "Soft and breakable" (158-4: the
+// group was empty in the destruction and melt demos, which use these).
+struct Breakables {
+    const ScriptBreakables* set = nullptr;
+    std::string owner;
+    uint32_t slot = 0;
+};
+struct Melt {
+    const MeltVolume* volume = nullptr;
+    std::string owner;
+    std::string name;
+    uint32_t slot = 0;
+};
+void addBreakables(const ScriptBreakables* set);
+void removeBreakables(const ScriptBreakables* set);
+void addMelt(const MeltVolume* volume, const std::string& name);
+void removeMelt(const MeltVolume* volume);
+std::vector<Breakables> breakables();
+std::vector<Melt> melts();
 
 // The editor's frame count, bumped once a frame while the editor runs: a
 // mesh keeps the tick it was last drawn at, so "drawn now" is a compare.

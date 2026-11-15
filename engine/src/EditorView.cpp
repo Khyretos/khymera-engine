@@ -55,7 +55,7 @@ void FlyCamera::move(const glm::vec3& input, float dt, float boost) {
 void FlyCamera::dolly(float notches) {
     const float step = std::max(focus * 0.15f, 0.1f) * notches;
     position += forward() * step;
-    focus = std::clamp(focus - step, 0.5f, 500.0f);
+    focus = std::clamp(focus - step, 0.5f, kMaxFocus);
 }
 
 void FlyCamera::pan(float rightMetres, float upMetres) {
@@ -73,7 +73,7 @@ void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees
     if (aspect > 0.0f && aspect < 1.0f) half = std::atan(std::tan(half) * aspect);
     const float distance = radius / std::sin(half) * 1.15f;
     position = centre - forward() * distance;
-    focus = std::clamp(distance, 0.5f, 500.0f);
+    focus = std::clamp(distance, 0.5f, kMaxFocus);
 }
 
 void FlyCamera::applyTo(Camera& c) const {

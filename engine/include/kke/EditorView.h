@@ -23,6 +23,9 @@ struct FlyCamera {
     float focus = 5.0f;             // how far ahead the camera's target is put
 
     static constexpr float kMinSpeed = 0.25f, kMaxSpeed = 400.0f;
+    // The farthest the target may be ahead: a city seen from high up (it was 500 m, and zooming out
+    // past that left the steps tied to 500 m while the camera kept going, so zooming in barely moved).
+    static constexpr float kMaxFocus = 20000.0f;
 
     // Starts where `c` is, looking where it looks.
     static FlyCamera from(const Camera& c);

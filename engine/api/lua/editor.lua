@@ -6,9 +6,33 @@
 --- The live editor (docs/EDITOR.md) from Lua, the same edits the inspector makes, with undo. Developer builds with the editor module only.
 editor = {}
 
+--- Puts the model down with its bottom at pos, as dragging it from the asset browser does (one undo step). Save keeps it in editor_placed.json ("added") and it is placed again every run.
+---@param asset string What models.load takes: "POLYGON_Town/SM_Prop_Crate_01" or a path in the game's folder
+---@param pos Vec Where its bottom goes
+---@param yaw? number Turn about up, degrees (default 0)
+---@return InstanceId inst The new instance (nil when it can't be placed)
+---@return string why Why not (only with nil)
+function editor.add(asset, pos, yaw) end
+
+--- A model placed in the editor is removed (Save forgets it); one a script makes is hidden (kept by Save); one the game's C++ makes is hidden until the game stops. One undo step.
+---@param inst InstanceId The model
+---@return boolean ok Something changed
+function editor.delete(inst) end
+
 --- Whether edits were made since the last save.
 ---@return boolean dirty Unsaved edits
 function editor.dirty() end
+
+--- Lands it on the first physics shape, model or the ground (y = 0) under its bottom. One undo step.
+---@param inst InstanceId The model
+---@return boolean ok It moved (or already rested there)
+function editor.drop(inst) end
+
+--- A copy one width to the right (snapped), in the same group. Models made in code (no file) can't be copied.
+---@param inst InstanceId The model
+---@return InstanceId copy The copy (nil when it can't be copied)
+---@return string why Why not (only with nil)
+function editor.duplicate(inst) end
 
 --- Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json "groups"). "" takes it out.
 ---@param inst InstanceId Any model instance
