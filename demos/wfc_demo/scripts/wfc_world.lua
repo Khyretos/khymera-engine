@@ -22,6 +22,8 @@
 --   WALK=0               stay up in the overview after it filled (videos of the layout)
 --   AUTO=<seconds>       by itself: a new seed that long after each one stands, the other scene
 --                        every second time (the benchmark suite's run)
+--   HITCHES=1            log every frame over 33 ms with the engine parts that took longest
+--                        (run it without KKE_FIXED_DT: a test run bakes the bounce light in one go)
 --   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
 
 local opt = kke.option or function() return nil end
@@ -36,6 +38,7 @@ local FILL = tonumber(opt("fill") or "") or 6
 local WALK = opt("walk") ~= "0"
 local BENCH = tonumber(opt("bench") or "") or 0
 local AUTO = tonumber(opt("auto") or "") or 0
+local HITCHES = opt("hitches") == "1"
 local doneAt, autoCount = 0, 0
 
 -- ------------------------------------------------------------------ pieces
@@ -90,10 +93,12 @@ local function put(id, x, y, z, yaw, scale)
 end
 
 -- ------------------------------------------------------------------ what is built, to take away
-local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {} }
+local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
 local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order position, fn}
+local baked = false -- the bounce light baked for what stands now
 local function clear()
   if probes then probes.clear() end
+  baked = false
   for _, m in ipairs(made.models) do pcall(models.remove, m) end
   for _, b in ipairs(made.bodies) do pcall(physics.remove, b) end
   for _, l in ipairs(made.lights) do pcall(light.remove, l) end
@@ -101,7 +106,7 @@ local function clear()
   for _, f in ipairs(made.fx) do pcall(fx.stop, f) end
   for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end
   for _, d in ipairs(made.decals) do pcall(decal.remove, d) end
-  made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {} }
+  made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
   queue, queued, shown = {}, 0, 0
 end
 local function keep(list, h) if h then list[#list + 1] = h end return h end
@@ -281,7 +286,13 @@ local function buildDungeon(rows, blockOf)
       else
         later(cell, function()
           if P.tile then local s = size(P.tile) model(P.tile, p.x, -tileSink, p.z, 0, Vec(C / s.x, 1, C / s.z)) end
-          if P.ceiling then local s = size(P.ceiling) model(P.ceiling, p.x, WALL_H, p.z, 0, Vec(C / s.x, 1, C / s.z)) end
+          -- The ceiling only shows once you walk in: from above it would hide the whole dungeon
+          -- (and keep the light from above out of it).
+          if P.ceiling then
+            local s = size(P.ceiling)
+            local inst = keep(made.ceilings, model(P.ceiling, p.x, WALL_H, p.z, 0, Vec(C / s.x, 1, C / s.z)))
+            if inst then models.visible(inst, false) end
+          end
           if P.wall then
             for _, side in ipairs(SIDES) do
               if not open(c + side.dc, r + side.dr) then
@@ -529,8 +540,29 @@ local function prompts()
   controls.note(string.format("Wave Function Collapse: %s, seed %d %s", scene, seed, what))
 end
 
+local function showCeilings(on)
+  for _, inst in ipairs(made.ceilings) do pcall(models.visible, inst, on) end
+end
+
+-- Bounce light: probes over the dungeon, relit every frame from what they saw once, so the
+-- torches' light bounces off the walls. Baked once the ceilings are in (they hold the light in).
+-- The bake is spread over frames (about 4 ms each); a test run with KKE_FIXED_DT bakes it in one
+-- go, which shows as one very long frame.
+local function bakeBounce()
+  if baked then return end
+  baked = true
+  if scene ~= "town" and dungeonBox then
+    local ok, why = probes.bake({ min = dungeonBox.min, max = dungeonBox.max, spacing = 2, rays = 128, bounces = 2, live = true, instant = true })
+    if not ok then kke.log("wfc: bounce light: " .. tostring(why)) end
+  else
+    probes.clear()
+  end
+end
+
 local function walk()
   if scene ~= "town" then mood.set("wfc_dungeon") end
+  showCeilings(true)
+  bakeBounce()
   camera.release(1.0)
   player.teleport(spawnAt)
   state = "walking"
@@ -577,14 +609,7 @@ hook.Add("Think", "wfc.frame", function(dt)
     end
     if shown >= total then
       doneAt = kke.time()
-      -- Bounce light once every piece stands: probes over the dungeon, relit every frame from
-      -- what they saw once, so the torches' light bounces off the walls. The town has the sky.
-      if scene ~= "town" and dungeonBox then
-        local ok, why = probes.bake({ min = dungeonBox.min, max = dungeonBox.max, spacing = 2, rays = 128, bounces = 2, live = true, instant = true })
-        if not ok then kke.log("wfc: bounce light: " .. tostring(why)) end
-      else
-        probes.clear()
-      end
+      if not WALK then bakeBounce() end -- staying above: bake now, without the ceilings
       if WALK then walk() else state = "overview" end
     end
   end
@@ -607,11 +632,20 @@ hook.Add("Think", "wfc.frame", function(dt)
   if controls.pressed("use") then
     if state == "walking" then
       if scene ~= "town" then mood.set("wfc_dungeon_above") end
+      showCeilings(false)
       camera.hold(overview.pos, overview.look, { blend = 1.0 })
       state = "overview"
     elseif state == "overview" then walk() end
   end
   prompts()
+  if HITCHES then
+    local avg, _, last = profile.frame()
+    if last and avg and last > 33 and last > avg * 2 then
+      local parts = {}
+      for _, m in ipairs(profile.modules(5)) do parts[#parts + 1] = string.format("%s %.1f", m.name, m.last) end
+      kke.log(string.format("wfc hitch: %.1f ms (average %.1f) while %s: %s", last, avg, state, table.concat(parts, ", ")))
+    end
+  end
 end)
 
 if #missing > 0 then

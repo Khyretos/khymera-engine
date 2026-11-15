@@ -2831,8 +2831,10 @@ float Application::lightProbeBakeProgress() const {
 void Application::stepLightProbeBake() {
     if (!m_lightProbeBake) return;
     LightProbeBake& b = *m_lightProbeBake;
-    // A slice a frame: probes until about 4 ms have gone (a whole bounce in a screenshot test, so it is the same every run).
-    const bool allAtOnce = m_harness != nullptr;
+    // A slice a frame: probes until about 4 ms have gone (a whole bounce in a screenshot test, so it is the same every run;
+    // KKE_PROBES_TIMED=1 keeps play's slices under the harness too, for videos that show what a bake costs in play).
+    static const bool timed = dev::flag("KKE_PROBES_TIMED");
+    const bool allAtOnce = m_harness != nullptr && !timed;
     const Stopwatch watch;
     double pumpedAt = 0.0;
     while (b.next < b.current.probes().size() && (allAtOnce || watch.ms() < 4.0)) {

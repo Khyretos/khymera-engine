@@ -2566,7 +2566,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 313
+       "line": 324
       }
      ]
     },
@@ -2657,7 +2657,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 29
+       "line": 31
       },
       {
        "path": "games/cookbook/scripts/level.lua",
@@ -3154,7 +3154,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 466
+       "line": 477
       }
      ]
     },
@@ -3452,7 +3452,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 329
+       "line": 340
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -4488,7 +4488,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 534
+       "line": 566
       }
      ]
     },
@@ -5064,7 +5064,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 529
+       "line": 540
       }
      ]
     },
@@ -5105,7 +5105,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 597
+       "line": 622
       }
      ]
     },
@@ -5144,7 +5144,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 527
+       "line": 538
       }
      ]
     }
@@ -5742,7 +5742,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 310
+       "line": 321
       }
      ]
     },
@@ -7374,7 +7374,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 312
+       "line": 323
       }
      ]
     },
@@ -7925,7 +7925,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 576
+       "line": 608
       }
      ]
     },
@@ -9015,7 +9015,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 472
+       "line": 483
       }
      ]
     },
@@ -9252,7 +9252,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 472
+       "line": 483
       }
      ]
     },
@@ -9425,7 +9425,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 49
+       "line": 52
       }
      ]
     },
@@ -9626,7 +9626,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 337
+       "line": 348
       }
      ]
     },
@@ -10307,6 +10307,12 @@
      "stability": "stable",
      "errors": [
       "not a model spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 294
+      }
      ]
     },
     {
@@ -10346,7 +10352,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 265
+       "line": 270
       }
      ]
     }
@@ -10465,7 +10471,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 459
+       "line": 470
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -12755,7 +12761,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 381
+       "line": 392
       }
      ]
     },
@@ -14538,7 +14544,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 583
+       "line": 555
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -14563,7 +14569,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 96
+       "line": 100
       }
      ]
     },
@@ -15002,6 +15008,10 @@
      "example": "local avg, worst = profile.frame()\nui.text(hud, \"fps\", string.format(\"%.1f ms (worst %.1f)\", avg, worst))\n",
      "examples": [
       {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 642
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 358
       }
@@ -15073,6 +15083,10 @@
      ],
      "stability": "stable",
      "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 645
+      },
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 369
@@ -17059,7 +17073,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 460
+       "line": 471
       }
      ]
     },
@@ -17347,7 +17361,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 33
+       "line": 35
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -17438,7 +17452,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 599
+       "line": 624
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -23532,7 +23546,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 461
+       "line": 472
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -23726,7 +23740,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 500
+       "line": 511
       }
      ]
     },
@@ -23977,7 +23991,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 545
+       "line": 577
       }
      ]
     },
@@ -24020,7 +24034,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 505
+       "line": 516
       }
      ]
     }

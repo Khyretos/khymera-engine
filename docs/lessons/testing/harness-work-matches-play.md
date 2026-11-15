@@ -5,7 +5,7 @@ area: testing
 kind: fix
 status: merged
 date: 2026-11-14
-tasks: [159]
+tasks: [159, 162c]
 tags: [harness, fps, videos, profiles, light probes, determinism, KKE_FIXED_DT, KKE_SHOTS]
 what: Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play.
 why: Videos and profiles are how Kees judges speed; a harness that does more work than play makes every number from it wrong and sends optimisation the wrong way.
@@ -15,7 +15,7 @@ settings:
   - name: KKE_PROBES_TIMED
     default: 0
     range: 0 or 1
-    does: 1 keeps the play time budget for live probes under the harness too (not the same light every run).
+    does: 1 keeps the play time budget for live probes under the harness too, and (task 162c) a probe bake in play's 4 ms slices instead of a whole bounce in one frame (not the same light every run).
   - name: LightProbeGrid::kHarnessSweepFrames
     default: 30
     range: frames (code constant)
@@ -61,3 +61,11 @@ walk_demo under the harness from 46.8 to 307.8 fps, with byte-identical
 frames. The harness is still about 20% slower than play (record 2.68 vs
 2.12 ms, simulate 0.16 vs 0.06 ms; shadows and the fixed step are the
 suspects): task 159b.
+
+## Again in task 162c
+
+The world builder's reseed video showed 2 and 0 fps for a frame at every
+new dungeon. Its bounce-light bake (`probes.bake`) ran a whole bounce in one
+frame because the video ran under `KKE_FIXED_DT`; in play it goes in 4 ms
+slices. `KKE_PROBES_TIMED=1` now covers bakes too, so a speed video can show
+the play cost.

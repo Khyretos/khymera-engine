@@ -5,11 +5,11 @@ area: lighting
 kind: fix
 status: queued
 date: 2026-11-15
-tasks: [162]
+tasks: [162, 162c]
 tags: [mood, ambient, dungeon, overview, camera, torches]
 what: The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind.
 why: Ambient light is the sky's colour times ambientStrength, so a black sky gives no ambient at any strength; torches 2 m up never reach wall tops 4 m up; and the entrance torch hung behind the player.
-how: A second mood (wfc_dungeon_above) with a dim blue sky and a cold high light while the camera is up, the dark torchlit mood (wfc_dungeon) once you walk in; the entrance torch on a side wall one cell ahead of the spawn.
+how: Ceilings hidden while the camera is up (shown when you walk in); a second mood (wfc_dungeon_above) with a dim blue sky and a cold high light while the camera is up, the dark torchlit mood (wfc_dungeon) once you walk in; the entrance torch on a side wall one cell ahead of the spawn.
 purpose: Any dark level that is also shown from above (a map view, a build mode, a level reveal, an editor fly-over).
 settings:
   - name: wfc_dungeon_above sun
@@ -50,6 +50,11 @@ clear_day, looked fine.
    from a torch are a shape.
 4. The entrance torch moved from the dead end's back wall (behind you) to a
    side wall one cell ahead, a bit brighter (12): you start in its light.
+
+5. (Task 162c, on the PC with POLYGON_Dungeon) still near black from above:
+   the dungeon's ceiling pieces covered everything. They are spawned hidden
+   (`models.visible(inst, false)`) and only shown when you walk in; the
+   bounce light is baked after that, with the ceilings holding it in.
 
 ## How to check it
 
