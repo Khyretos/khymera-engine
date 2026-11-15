@@ -1129,7 +1129,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/hits-push-bodies-and-parries-push-back.md",
-   "words": 16
+   "words": 47
   },
   {
    "id": "animation/hold-a-tool-by-its-grips",
@@ -1631,7 +1631,7 @@
    "title": "Weight in combat means intention, not slowness",
    "area": "animation",
    "kind": "direction",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "175",
@@ -1696,7 +1696,7 @@
     "animation/hits-push-bodies-and-parries-push-back"
    ],
    "path": "animation/weight-means-intention-not-slowness.md",
-   "words": 151
+   "words": 209
   },
   {
    "id": "assets/city-offices-are-quarter-pieces",
@@ -3325,7 +3325,7 @@
    "title": "The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3377,7 +3377,7 @@
     "showcase/editor/task158-12/"
    ],
    "path": "editor/ui-tab-shows-how-a-page-is-built.md",
-   "words": 238
+   "words": 264
   },
   {
    "id": "editor/zoom-follows-what-you-look-at",

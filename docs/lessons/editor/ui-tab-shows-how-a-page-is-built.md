@@ -3,7 +3,7 @@ id: editor/ui-tab-shows-how-a-page-is-built
 title: The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, ui, rmlui, rml, rcss, hud, menus, live edit, phone, screen presets, save]
@@ -63,3 +63,7 @@ show changes live and the tab says Save needs an id.
 Pictures in showcase/editor/task158-12/ (cloud): the starter's guide card
 picked on a 1920x1080 frame, the showcase menu's rows picked with its
 file and line. Tests: RmlPatch.* (3).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-12 (PC batch 23, HEAD d9cf9cd4, 3072 pass): editor audit 38 of 38, the UI tab and phone frame work.
