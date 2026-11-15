@@ -3,7 +3,7 @@ id: process/remove-a-demo
 title: "Removing a demo: every place its name lives"
 area: process
 kind: method
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [192]
 tags: [demos, cleanup, synty, ci, packaging]
@@ -50,3 +50,7 @@ says there is no such demo while the other demos still start.
 
 A demo's name is a dependency like any other: grep for it in every form
 before you call it removed, and keep only the lines that are history.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 2e02353c (3093 pass): ./kke demo synty reports no such demo; demo coverage 38 demos x 40 systems; editor audit /media/development/Software/kk-engine/showcase/editor/task192/report.md has 38 rows and no synty_demo; the 28 old showcase files moved to /media/development/Software/kk-engine-bundles/trash-192/.

@@ -6984,7 +6984,7 @@
    "title": "Removing a demo: every place its name lives",
    "area": "process",
    "kind": "method",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "192"
@@ -7002,7 +7002,7 @@
    "purpose": "Retiring a demo, game or tool cleanly once its job is done.",
    "proof": [],
    "path": "process/remove-a-demo.md",
-   "words": 216
+   "words": 256
   },
   {
    "id": "process/the-last-one-to-write-wins",
