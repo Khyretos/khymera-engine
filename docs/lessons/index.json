@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 8
+   "count": 9
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 221,
+ "count": 222,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -568,6 +568,9 @@
   ],
   "190": [
    "testing/before-after-fps-name-the-cause"
+  ],
+  "202": [
+   "assets/find-pack-models-by-name-with-their-variant-letters"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1822,6 +1825,44 @@
    ],
    "path": "assets/city-offices-are-quarter-pieces.md",
    "words": 138
+  },
+  {
+   "id": "assets/find-pack-models-by-name-with-their-variant-letters",
+   "title": "Find a pack's model by its name, numbers and variant letters included",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "202"
+   ],
+   "tags": [
+    "unity",
+    "packs",
+    "model names",
+    "polytope",
+    "weapons"
+   ],
+   "what": "After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name.",
+   "why": "A pack names its models its own way; a finder that only knows one pattern silently falls back to a stand-in, and the game looks wrong with no error.",
+   "how": "kke::findUnityModel takes the name itself, then the name with a number after it, then either with one variant letter after a separator (_a, -b, ' c'); the first variant wins, and asking for PT_Sword_01_b by name gets that one. A letter glued on (PT_Swords) is another word and never matches.",
+   "purpose": "Any game that loads models from a store pack by a short name: name the model, not its exact file, and let the finder pick the default variant.",
+   "settings": [
+    {
+     "name": "unity:<pack>/<name>",
+     "default": "the name, then name + number, then name (+ number) + _letter",
+     "range": "a full name (PT_Sword_01_b) picks one variant",
+     "does": "which file models.load uses; the sparring log line (your weapon: unity:...) says which"
+    }
+   ],
+   "proof": [
+    "tests/test_weapon_grip.cpp"
+   ],
+   "related": [
+    "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor"
+   ],
+   "path": "assets/find-pack-models-by-name-with-their-variant-letters.md",
+   "words": 216
   },
   {
    "id": "assets/follow-the-source-engines-rules",

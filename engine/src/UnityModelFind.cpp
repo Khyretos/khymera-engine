@@ -90,7 +90,7 @@ bool findUnityModel(const fs::path& storeRoot, const std::string& packAndName, U
     const std::string nameKey = unityKey(fs::path(rest).filename().string());
     const std::string folderKey = unityKey(fs::path(rest).parent_path().generic_string());
     fs::path found;
-    int foundHow = 2;
+    int foundHow = 3;
     UnityModelRef ref;
     ref.pack = pack;
     for (fs::recursive_directory_iterator it(pack, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec)) {
@@ -103,16 +103,24 @@ bool findUnityModel(const fs::path& storeRoot, const std::string& packAndName, U
             continue;
         }
         if (!isModel(p)) continue;
-        // The name itself, else the name with a number after it ("PT_Longsword" finds PT_Longsword_01).
-        const std::string k = unityKey(p.stem().string());
-        int how = -1;
-        if (k == nameKey) how = 0;
-        else if (k.size() > nameKey.size() && k.compare(0, nameKey.size(), nameKey) == 0 &&
-                 std::all_of(k.begin() + static_cast<std::ptrdiff_t>(nameKey.size()), k.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }))
-            how = 1;
+        // The name itself, else the name with a number after it ("PT_Longsword" finds PT_Longsword_01),
+        // else either with a variant letter after it (task 202: Polytope's PT_Sword_01_a, _b, _c).
+        const auto matches = [&nameKey](const std::string& k) {
+            if (k == nameKey) return 0;
+            if (k.size() > nameKey.size() && k.compare(0, nameKey.size(), nameKey) == 0 &&
+                std::all_of(k.begin() + static_cast<std::ptrdiff_t>(nameKey.size()), k.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }))
+                return 1;
+            return -1;
+        };
+        const std::string stem = p.stem().string();
+        int how = matches(unityKey(stem));
+        if (how < 0 && stem.size() > 2 && std::isalpha(static_cast<unsigned char>(stem.back())) != 0 &&
+            (stem[stem.size() - 2] == '_' || stem[stem.size() - 2] == '-' || stem[stem.size() - 2] == ' '))
+            if (matches(unityKey(stem.substr(0, stem.size() - 2))) >= 0) how = 2;
         if (how < 0) continue;
         if (!folderKey.empty() && unityKey(fs::relative(p.parent_path(), pack, ec).generic_string()).find(folderKey) == std::string::npos) continue;
-        // More than one: the name itself first, an .fbx before the rest, then the lowest number, then
+        // More than one: the name itself first, then with a number, then with a variant letter; an .fbx
+        // before the rest, then the lowest number and letter, then
         // the shorter path (the pack's own, not a copy in a demo folder).
         const auto rank = [&](const fs::path& f, int h) {
             return std::make_tuple(h, unityKey(f.extension().string()) == "fbx" ? 0 : 1, unityKey(f.stem().string()), f.string().size());

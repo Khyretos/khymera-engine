@@ -200,6 +200,34 @@ TEST(UnityModelFind, APackModelByItsNameInAnyFolder) {
     fs::remove_all(root);
 }
 
+// Task 202 (PC batch 28): Polytope's meshes are PT_Sword_01_a, _b, _c (variant letters), and the finder
+// only took digits after the name, so the Synty sword stood in. The first variant is the default.
+TEST(UnityModelFind, AVariantLetterAfterTheNameIsFound) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_variant_test";
+    fs::remove_all(root);
+    const fs::path models = root / "Low Poly Medieval Weapons" / "Assets/Polytope Studio/Lowpoly_Weapons/Models";
+    fs::create_directories(models);
+    for (const char* f : { "PT_Sword_01_c.fbx", "PT_Sword_01_a.fbx", "PT_Sword_01_b.fbx", "PT_Longsword_01_a.fbx", "PT_Shield_02 b.fbx", "PT_Swords.fbx" })
+        std::ofstream(models / f) << "x";
+    kke::UnityModelRef ref;
+    std::string why;
+    ASSERT_TRUE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Sword", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Sword_01_a.fbx") << "the first variant";
+    ASSERT_TRUE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Sword_01_b", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Sword_01_b.fbx") << "a variant asked for by name";
+    ASSERT_TRUE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Longsword", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Longsword_01_a.fbx");
+    ASSERT_TRUE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Shield", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Shield_02 b.fbx");
+    // A letter glued on is another word, not a variant: "PT_Swords" is never PT_Sword.
+    std::ofstream(models / "PT_Mace_01_a.fbx") << "x";
+    fs::remove(models / "PT_Sword_01_a.fbx");
+    fs::remove(models / "PT_Sword_01_b.fbx");
+    fs::remove(models / "PT_Sword_01_c.fbx");
+    EXPECT_FALSE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Sword", ref, &why)) << ref.file;
+    fs::remove_all(root);
+}
+
 // Task 175b: a swing's strike (kke::boneStrikeAt) is where the sword hand is out in front of the
 // chest (kke::modelForward), not the wind-up before it or the follow-through after: timing the clip by
 // it puts the blade in the target while combat tests the hit. (The fastest moment alone was beside

@@ -194,7 +194,8 @@ which writes, next to each source:
 
 A script loads a model from an unpacked pack by name, like a Synty asset
 (task 175b): `models.load("unity:Low Poly Medieval Weapons/PT_Longsword")`
-is the first file named `PT_Longsword` (or `PT_Longsword_01`...) in any
+is the first file named `PT_Longsword` (or `PT_Longsword_01`..., or with a variant letter:
+`PT_Longsword_01_a`, task 202; the first variant wins, `PT_Sword_01_b` asks for one) in any
 folder of the pack whose folder name holds "Low Poly Medieval Weapons",
 with the textures its `kke-materials.json` gives and the import scale its
 `.meta` asks for. The engine looks in `assets/unity-store` up from the
