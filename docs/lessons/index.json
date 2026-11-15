@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 18
+   "count": 20
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 211,
+ "count": 213,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -216,6 +216,11 @@
    "animation/run-stride-matches-the-ground",
    "animation/stairs-one-foot-over-the-other",
    "animation/walk-tall-with-a-straight-stance-knee"
+  ],
+  "122d": [
+   "animation/crawl-through-low-spaces",
+   "animation/feet-touch-the-ground",
+   "animation/look-at-what-you-act-on"
   ],
   "124": [
    "physics/nan-slips-through-range-checks"
@@ -734,6 +739,70 @@
    "words": 77
   },
   {
+   "id": "animation/crawl-through-low-spaces",
+   "title": "Too low to crouch: crawl on hands and knees, fitted under the roof",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122d"
+   ],
+   "tags": [
+    "crawl",
+    "crouch",
+    "low-ceiling",
+    "cave",
+    "clipping",
+    "gait",
+    "procedural",
+    "walk-demo"
+   ],
+   "what": "Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only).",
+   "why": "A body that walks upright into a low roof goes through it, and Kees hates clipping. Caves, vents, under tables and fences: games need a believable way through spaces lower than a crouch.",
+   "how": "The ceiling over the feet and 0.45 and 0.85 m ahead (where it goes, so it ducks before its head gets there) picks standing (1.85 m of room), crouching (1.3 m: the crouch walk, a 1.2 m capsule) or crawling (a 0.75 m capsule, 0.6 m/s); it stands up only where the taller capsule fits (RigidWorld::setCharacterHeight refuses otherwise). The crawl is made from the crouch walk each frame, after CharacterIk: the trunk tips level (hips over the knees, shoulders over the hands), the four limbs walk in the lateral sequence (left hand, right knee, right hand, left knee, a quarter cycle apart, 70 % of the cycle down, so three are always on the floor), the gait runs on the distance covered (a limb on the floor never slides), the feet lie in line with the shins, the head comes up. Then the body's own capsules (kke::BodyShape) are tested with rays against the roof and the walls; the hips go down (to 0.30 m at most) and the body moves aside until they clear, at once going down and eased coming back up.",
+   "purpose": "Any character that must get through a space lower than a crouch: crawl spaces, vents, low caves, under fences. Fit the posed body to the space with its capsules, not the bones, and drive the gait from distance so planted limbs stay put.",
+   "kees": "we still need an extension of where they crawl into a space and walk ... through a small cave crawling",
+   "source": "Kees 2026-11-14 21:50 UTC, on walk_demo after task 122b",
+   "settings": [
+    {
+     "name": "KKE_CRAWL",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 turns the crawl off (under a low roof the body only crouches), to compare"
+    },
+    {
+     "name": "Crawl::Settings stride / stance",
+     "default": "0.42 m / 0.76",
+     "range": "0.3-0.6 m / 0.6-0.8",
+     "does": "how far the body moves per cycle of the four limbs, and the share of it each limb is down"
+    },
+    {
+     "name": "Crawl::Settings minHipHeight / margin",
+     "default": "0.30 m / 0.02 m",
+     "range": "0.25-0.45 m / 0-0.05 m",
+     "does": "the lowest the fit may put the hips for a low roof, and the gap kept to the roof and walls"
+    },
+    {
+     "name": "room to stand / crouch (PlayerModule::updatePosture)",
+     "default": "1.85 m / 1.3 m",
+     "range": "m over the floor",
+     "does": "below 1.85 m of ceiling it crouches, below 1.3 m it crawls"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122d/"
+   ],
+   "related": [
+    "feel/no-clipping",
+    "animation/human-joint-limits",
+    "animation/walk-tall-with-a-straight-stance-knee",
+    "effects/held-flames-burn-in-the-basket"
+   ],
+   "path": "animation/crawl-through-low-spaces.md",
+   "words": 289
+  },
+  {
    "id": "animation/feet-touch-the-ground",
    "title": "Feet touch the ground, never float above it",
    "area": "animation",
@@ -742,7 +811,8 @@
    "date": "2026-11-15",
    "tasks": [
     "122c",
-    "133h"
+    "133h",
+    "122d"
    ],
    "tags": [
     "feet",
@@ -753,16 +823,16 @@
    ],
    "what": "The walking character looked like it floated above the surface instead of standing on it.",
    "why": "A character that hovers has no weight; Kees has raised floating feet before.",
-   "how": "Four causes, four fixes: (1) the foot lock held the ball at heel-strike height for the whole stance: the lock now follows the clip foot down (followDown); (2) on slopes the foot stood on the ground under its toe: the floor is the plane under the ball, the heel or toe only count as a step (slopePlane); (3) a look-ahead step kept for the whole swing landed the foot on air: it only counts while the foot still rises (lookAheadUntilDown); (4) the sole snaps the last 3 cm down onto the ground (soleSnap). Measure the drawn sole, not the ankle bone.",
+   "how": "Four causes, four fixes: (1) the foot lock held the ball at heel-strike height for the whole stance: the lock now follows the clip foot down (followDown); (2) on slopes the foot stood on the ground under its toe: the floor is the plane under the ball, the heel or toe only count as a step (slopePlane); (3) a look-ahead step kept for the whole swing landed the foot on air: it only counts while the foot still rises (lookAheadUntilDown); (4) the sole snaps the last 3 cm down onto the ground (soleSnap); (5, task 122d, still floating on stairs) a foot landing across a stair's edge, the ball on the tread and the heel over the step below, stood on air: it moves forward up to 22 cm until the whole foot is on the ball's tread, faded in as it comes down so the lock takes hold there (heelOnTread), and the pelvis coming back up after the trailing foot leaves the lower stair speeds up at most 20 m/s^2 (pelvisRiseAccel; it shot up 4 cm a frame, every joint at 140-200 m/s^2). Measure the drawn sole, not the ankle bone.",
    "purpose": "Before showing any character on the ground, check the gap between the drawn sole and the surface close up.",
    "kees": "it feels like the character is floating. He is not flat on the surface ... instead of actually touching the ground, or a little bit inside of it to make it seem like they're actually on the ground.",
-   "source": "Kees 2026-11-14 21:50 UTC; earlier the dungeon floor (133h)",
+   "source": "Kees 2026-11-14 21:50 UTC; earlier the dungeon floor (133h); stairs again 2026-11-15 04:42 (\"When walking on the stairs, I can clearly see it floating\")",
    "related": [
     "feel/no-clipping",
     "world/place-by-the-part-that-matters"
    ],
    "path": "animation/feet-touch-the-ground.md",
-   "words": 134
+   "words": 210
   },
   {
    "id": "animation/fingers-on-the-ledge-lip",
@@ -1168,6 +1238,67 @@
    ],
    "path": "animation/ledge-hang-hands-on-the-edge.md",
    "words": 111
+  },
+  {
+   "id": "animation/look-at-what-you-act-on",
+   "title": "An action with an intention brings its look: the eyes turn to it",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122d"
+   ],
+   "tags": [
+    "gaze",
+    "look-at",
+    "head",
+    "intention",
+    "pick-up",
+    "procedural",
+    "starter-player"
+   ],
+   "what": "Picking up the lantern, the character did not look at it: Gestures added a head turn from the model's forward on top of the clip, so with the body bent down the view ended 27.5 degrees off the lantern.",
+   "why": "People look at what they handle. A hand going for something while the eyes are elsewhere reads as a puppet; the look tells the player what the character means to do before the hand gets there.",
+   "how": "kke::Gaze (engine/include/kke/ProceduralAnim.h): a point between the eyes and the way it looks are read off the head bone as the pose has it, and the neck and head turn, a share each, until that view points at the target (closed loop, two passes). The view direction eases toward the target and never turns faster than 300 degrees/s; it stays inside 75 degrees of yaw and 40 up / 65 down from the chest; the layer fades in and out over about 0.4 s. The target is Gestures::focus(): the thing it picks up, the point it reaches for, else what Lua player.look(pos) set (walk_demo looks at the brazier while it lifts the lantern to it). PlayerBody applies it last, after IK and the rate limits. The spine's top is left alone by default: it carries the arms, and turned after the hands are placed it moves them off what they hold.",
+   "purpose": "Any character that acts on something: pick up, reach, press, aim, talk to. Give the action a target point and let one gaze layer turn the eyes to it, instead of hand-animating a look per action.",
+   "kees": "when picking something up, mostly you look at it ... something like a dot representing like their center of view, and then making the forward vector of that dot pointing towards what would be the object ... if you pick something up, mostly you look at it. So these things hopefully can be defined by code.",
+   "source": "Kees 2026-11-15 04:42, on the 122c walk_demo videos",
+   "settings": [
+    {
+     "name": "KKE_GAZE",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 goes back to the old head turn (Gestures' LookAt added to the clip), to compare"
+    },
+    {
+     "name": "GazeSettings maxTurnRate / follow",
+     "default": "300 deg/s / 9 per s",
+     "range": "150-500 / 4-15",
+     "does": "how fast the view may turn, and how quickly it eases toward the target"
+    },
+    {
+     "name": "GazeSettings maxYaw / maxPitchUp / maxPitchDown",
+     "default": "75 / 40 / 65 degrees",
+     "range": "45-90 / 25-60 / 40-80",
+     "does": "how far the eyes go from the chest's way before they stop at the limit"
+    },
+    {
+     "name": "GazeSettings spineShare / neckShare",
+     "default": "0 / 0.4",
+     "range": "0-0.3 / 0.2-0.6",
+     "does": "the share of the turn the spine's top and the neck take (the head takes the rest)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122d/"
+   ],
+   "related": [
+    "animation/weight-means-intention-not-slowness",
+    "animation/crawl-through-low-spaces"
+   ],
+   "path": "animation/look-at-what-you-act-on.md",
+   "words": 268
   },
   {
    "id": "animation/porting-a-locomotion-system",

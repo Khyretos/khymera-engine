@@ -243,6 +243,104 @@ void LookAt::apply(const ModelData& model, Pose& pose, const glm::vec3* target, 
 }
 
 // =====================================================================
+// Gaze
+
+Gaze::Gaze(const ModelData& model, const Settings& settings) : m_s(settings) {
+    m_head = findBone(model, "head");
+    if (m_head < 0) return;
+    m_neck = findBone(model, "neck_01");
+    if (m_neck < 0) m_neck = findBone(model, "neck");
+    m_spine = findBone(model, "spine_03");
+    if (m_spine < 0) m_spine = findBone(model, "spine_02");
+    m_modelForward = unitOr(horizontal(modelForward(model)), glm::vec3(0, 0, 1));
+    // The eyes: ahead of and above the head bone (at the top of the neck on
+    // UE-style rigs), scaled by the body's height; looking the model's way at rest.
+    const std::vector<glm::mat4> rest = restWorld(model);
+    float top = 0.0f;
+    for (const glm::mat4& m : rest) top = std::max(top, m[3].y);
+    const float h = top > 0.5f ? top : 1.75f;
+    const glm::mat4& headRest = rest[static_cast<size_t>(m_head)];
+    const glm::vec3 eye = positionOf(headRest) + kUp * (0.055f * h) + m_modelForward * (0.05f * h);
+    const glm::mat4 inv = glm::inverse(headRest);
+    m_eyeLocal = glm::vec3(inv * glm::vec4(eye, 1.0f));
+    m_viewLocal = unitOr(glm::vec3(inv * glm::vec4(m_modelForward, 0.0f)), glm::vec3(0, 0, 1));
+    const int chestBone = m_spine >= 0 ? m_spine : m_head;
+    m_chestLocal = glm::vec3(glm::inverse(rest[static_cast<size_t>(chestBone)]) * glm::vec4(m_modelForward, 0.0f));
+}
+
+void Gaze::reset() {
+    m_weight = 0.0f;
+    m_haveDir = false;
+    m_error = 180.0f;
+}
+
+void Gaze::view(const ModelData& model, const Pose& pose, glm::vec3& eye, glm::vec3& forward) const {
+    const std::vector<glm::mat4> world = poseToModel(model, pose);
+    const glm::mat4& head = world[static_cast<size_t>(m_head)];
+    eye = glm::vec3(head * glm::vec4(m_eyeLocal, 1.0f));
+    forward = unitOr(glm::vec3(head * glm::vec4(m_viewLocal, 0.0f)), m_modelForward);
+}
+
+void Gaze::apply(const ModelData& model, Pose& pose, const glm::vec3* target, float dt) {
+    if (!valid() || pose.size() != model.bones.size()) return;
+    m_error = 180.0f;
+    const float want = target ? 1.0f : 0.0f;
+    m_weight += (want - m_weight) * smoothFactor(m_s.blendRate, dt);
+    if (dt <= 0.0f) m_weight = want;
+    glm::vec3 eye, view;
+    Gaze::view(model, pose, eye, view);
+    if (!m_haveDir || m_weight < 1e-3f) {
+        // Nothing to look at: the view follows the clip's, ready to turn from there.
+        m_dir = view;
+        m_haveDir = true;
+        if (!target && m_weight < 1e-3f) return;
+    }
+    // Where it wants to look: at the target, inside the limits around the chest's forward.
+    std::vector<glm::mat4> world = poseToModel(model, pose);
+    const int chestBone = m_spine >= 0 ? m_spine : m_head;
+    const glm::vec3 chest = unitOr(horizontal(glm::vec3(world[static_cast<size_t>(chestBone)] * glm::vec4(m_chestLocal, 0.0f))), m_modelForward);
+    glm::vec3 goal = target ? unitOr(*target - eye, view) : view;
+    {
+        const glm::vec3 side = glm::normalize(glm::cross(kUp, chest)); // to the character's left
+        float yaw = std::atan2(glm::dot(goal, side), glm::dot(goal, chest));
+        float pitch = std::asin(glm::clamp(goal.y, -1.0f, 1.0f));
+        yaw = glm::clamp(yaw, -glm::radians(m_s.maxYaw), glm::radians(m_s.maxYaw));
+        pitch = glm::clamp(pitch, -glm::radians(m_s.maxPitchDown), glm::radians(m_s.maxPitchUp));
+        const glm::vec3 flat = chest * std::cos(yaw) + side * std::sin(yaw);
+        goal = glm::normalize(flat * std::cos(pitch) + kUp * std::sin(pitch));
+    }
+    // The view direction moves toward it, eased and no faster than a head turns.
+    {
+        const float angle = std::acos(glm::clamp(glm::dot(m_dir, goal), -1.0f, 1.0f));
+        if (angle > 1e-5f) {
+            float step = angle * (dt > 0.0f ? smoothFactor(m_s.follow, dt) : 1.0f);
+            if (dt > 0.0f && m_s.maxTurnRate > 0.0f) step = std::min(step, glm::radians(m_s.maxTurnRate) * dt);
+            const glm::vec3 axis = unitOr(glm::cross(m_dir, goal), kUp);
+            m_dir = glm::normalize(glm::angleAxis(step, axis) * m_dir);
+        }
+    }
+    // Turn the chain until the view points along m_dir: each bone a share of what is left.
+    const int chain[3] = { m_spine, m_neck, m_head };
+    const float share[3] = { m_s.spineShare, m_s.neckShare, 1.0f };
+    for (int pass = 0; pass < std::max(1, m_s.passes); ++pass) {
+        for (int k = 0; k < 3; ++k) {
+            const int b = chain[k];
+            if (b < 0 || share[k] <= 0.0f) continue;
+            const glm::mat4& head = world[static_cast<size_t>(m_head)];
+            const glm::vec3 now = unitOr(glm::vec3(head * glm::vec4(m_viewLocal, 0.0f)), view);
+            const float s = (pass == 0 ? share[k] : (k == 2 ? 1.0f : share[k] * 0.5f)) * m_weight;
+            const glm::quat q = glm::slerp(glm::quat(1, 0, 0, 0), rotationBetween(now, m_dir), s);
+            rotateInModel(pose, b, rotationOf(world[static_cast<size_t>(b)]), q);
+            world = poseToModel(model, pose);
+        }
+    }
+    if (target) {
+        Gaze::view(model, pose, eye, view);
+        m_error = glm::degrees(std::acos(glm::clamp(glm::dot(view, unitOr(*target - eye, view)), -1.0f, 1.0f)));
+    }
+}
+
+// =====================================================================
 // FABRIK
 
 IkChain findIkChain(const ModelData& model, const std::string& root, const std::string& end) {

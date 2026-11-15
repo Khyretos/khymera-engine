@@ -116,7 +116,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 
-### animation (18)
+### animation (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -124,12 +124,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
 | [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |
-| [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h | The walking character looked like it floated above the surface instead of standing on it. |
+| [Too low to crouch: crawl on hands and knees, fitted under the roof](animation/crawl-through-low-spaces.md) | fix | 122d | Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only). |
+| [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h, 122d | The walking character looked like it floated above the surface instead of standing on it. |
 | [Fingers on the ledge lip: knuckles on the corner, fingers solved against the block](animation/fingers-on-the-ledge-lip.md) | fix | 121c | In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang. |
 | [Hands stop at the surface and grip real edges](animation/hands-stop-at-surfaces.md) | fix | 122b, 132e, 121c | The hand went inside the lantern while picking it up. A hand must stop at the object's surface with only a small squeeze and hold a real grip point or edge from the object's geometry or collider. |
 | [Hanging: the body stays out of the wall and the arms within reach](animation/hang-rest-pose-stays-out-of-the-wall.md) | fix | 122c | In the hanging rest pose the body went through the wall and the shoulders looked dislocated: the hands were on the edge, but the arms were stretched past their length to reach it. |
 | [Hold a tool by its grips, wrist placed so the palm lands on them](animation/hold-a-tool-by-its-grips.md) | fix | 132e | Both hands sat wrong on the Synty jackhammer. Now each palm lies on top of its grip with a small squeeze, the fingers close round it, and the body leans over the breaker when the handles are lower or further than the arms reach. |
 | [Ledge hang: hands on the edge, not in the corner](animation/ledge-hang-hands-on-the-edge.md) | fix | 121b, 121c | On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops. |
+| [An action with an intention brings its look: the eyes turn to it](animation/look-at-what-you-act-on.md) | fix | 122d | Picking up the lantern, the character did not look at it: Gestures added a head turn from the model's forward on top of the clip, so with the body bent down the view ended 27.5 degrees off the lantern. |
 | [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |
 | [The run's stride matches the ground: slow the clip a little, shorten the steps](animation/run-stride-matches-the-ground.md) | fix | 122c | The UAL jog covers 5.9 m/s of ground but the player runs at 3.6 m/s, so the feet slid forward on every run step. |
 | [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | fix | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Task 122d's videos: the walking simulator route in walk_demo, in Kees's
+# order (up and down the dunes, the beam, the cave, the gap, crawling through
+# the low cave, a run and a jump, the lantern, and with it the main light),
+# as ONE video with the frame-rate readout; then close-ups: the crawl with
+# and without the crawl layer (KKE_CRAWL=0 only crouches) side by side, the
+# torches in the cave, and the run, the jump and the brazier. With the
+# numbers (KKE_ANIM_STATS=1) and tools/anim_weight/check_log.py on each log.
+# Run from anywhere:
+#
+#   tools/anim_weight/record_122d.sh BUILD_BIN_DIR OUT_DIR
+#
+# BUILD_BIN_DIR: the build's bin/ (demos/walk_demo). OUT_DIR gets
+# 122d-route.mp4 (the whole tour), 122d-crawl-{before,after,side-by-side}.mp4,
+# 122d-cave.mp4, 122d-end.mp4, 122d-gaze-* (the lantern pick-up with the
+# old head turn and with the gaze, KKE_GAZE), 122d-stairs-* (KKE_FEET_FLUSH
+# off and on) and their logs. PARTS (default
+# "route crawl cave end gaze stairs") picks what to record; KKE_WINDOW (default
+# 1280x720) the size. The route is about 10 000 frames: its PNGs are made
+# into video 600 at a time while it runs, so the disk never holds more than
+# about a thousand. Needs ffmpeg.
+set -euo pipefail
+bin=$(cd "$1" && pwd)
+out=$(mkdir -p "$2" && cd "$2" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+common="KKE_ANIM_STATS=1 KKE_POSE_POPS=1 KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1280x720} KKE_FPS=1 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1"
+status=0
+
+# Records walk_demo's tour from `start` for `frames` frames, a shot every `step` frames, into
+# $out/122d-$name.mp4 (at 60/step fps: real time). Extra environment after the name.
+record() {
+    local name=$1 start=$2 frames=$3 step=$4
+    shift 4
+    local dir="$work/$name" fps=$((60 / step))
+    mkdir -p "$dir/png" "$dir/seg"
+    local shots=""
+    for ((f = step; f < frames; f += step)); do shots+="${f}:$dir/png/$(printf %06d $f).png,"; done
+    printf '%s' "${shots%,}" > "$dir/shots.txt"
+    ( cd "$bin" && env $common KKE_QUIT_AT_FRAME=$frames KKE_OPTION_TOUR=1 KKE_OPTION_START=$start KKE_SHOTS="$(cat "$dir/shots.txt")" "$@" ./demos/walk_demo ) \
+        > "$out/122d-$name.log" 2>&1 &
+    local pid=$! n=0
+    # Encode finished PNGs in batches while it runs (the newest few may still be written).
+    encode() {
+        [ $# -eq 0 ] && return 0
+        local seg batch
+        seg=$(printf '%s/seg/%04d.mp4' "$dir" "$n")
+        batch="$dir/batch"
+        rm -rf "$batch" && mkdir -p "$batch"
+        mv "$@" "$batch/"
+        ffmpeg -y -loglevel error -framerate $fps -pattern_type glob -i "$batch/*.png" -c:v libx264 -pix_fmt yuv420p -crf 18 "$seg"
+        rm -rf "$batch"
+        n=$((n + 1))
+    }
+    while kill -0 $pid 2>/dev/null; do
+        mapfile -t done_png < <(ls "$dir/png" 2>/dev/null | sort | head -n -20 | sed "s#^#$dir/png/#")
+        if [ ${#done_png[@]} -ge 600 ]; then encode "${done_png[@]:0:600}"; else sleep 5; fi
+    done
+    wait $pid || true
+    mapfile -t rest < <(ls "$dir/png" 2>/dev/null | sort | sed "s#^#$dir/png/#")
+    while [ ${#rest[@]} -gt 0 ]; do
+        encode "${rest[@]:0:600}"
+        rest=("${rest[@]:600}")
+    done
+    ls "$dir"/seg/*.mp4 | sed "s#.*#file '&'#" > "$dir/list.txt"
+    ffmpeg -y -loglevel error -f concat -safe 0 -i "$dir/list.txt" -c copy "$out/122d-$name.mp4"
+    echo "== $name: $out/122d-$name.mp4"
+    python3 "$here/check_log.py" "$out/122d-$name.log" --max-twitch-frames 1000000 || status=1
+    grep -E "walk: (station|tour|the main light)" "$out/122d-$name.log" || true
+}
+
+# Two recordings side by side, labelled.
+sidebyside() {
+    local a=$1 b=$2 la=$3 lb=$4 name=$5
+    ffmpeg -y -loglevel error -i "$out/122d-$a.mp4" -i "$out/122d-$b.mp4" \
+        -filter_complex "[0:v]drawtext=text='$la':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='$lb':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
+        -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-$name.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
+}
+
+for part in ${PARTS:-route crawl cave end gaze stairs}; do
+    case $part in
+    route) record route dunes 11400 3 ;;              # the whole tour (about 190 s), 20 fps
+    cave) record cave cave 1500 2 ;;                   # the torches' light in their flames
+    end) record end run 2400 2 ;;                      # the run, the jump, the lantern, the brazier
+    crawl)
+        record crawl-before crawl 1200 2 KKE_CRAWL=0   # crouching only, under a 0.85 m roof
+        record crawl-after crawl 1200 2 KKE_CRAWL=1
+        ffmpeg -y -loglevel error -i "$out/122d-crawl-before.mp4" -i "$out/122d-crawl-after.mp4" \
+            -filter_complex "[0:v]drawtext=text='before (crouch only)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='after (122d crawl)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
+            -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-crawl-side-by-side.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
+        grep -E "crawl" "$out/122d-crawl-after.log" | tail -3 || true ;;
+    gaze) # Kees: "when picking something up, mostly you look at it"
+        record gaze-before lantern 900 2 KKE_GAZE=0   # the old head turn
+        record gaze-after lantern 900 2 KKE_GAZE=1
+        sidebyside gaze-before gaze-after "before (old head turn)" "after (122d gaze)" gaze-side-by-side
+        grep -E "gaze [0-9]" "$out/122d-gaze-after.log" | tail -4 || true ;;
+    stairs) # Kees: "When walking on the stairs, I can clearly see it floating"
+        record stairs-before stairs 900 2 KKE_FEET_FLUSH=0
+        record stairs-after stairs 900 2 KKE_FEET_FLUSH=1
+        sidebyside stairs-before stairs-after "before (no flush feet)" "after (122c + 122d)" stairs-side-by-side ;;
+    esac
+done
+echo "videos in $out"
+exit $status

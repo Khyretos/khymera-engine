@@ -38,6 +38,7 @@ Animator (clips)                      or the rest pose, for a creature with no c
   -> blendPosesMasked / addPose       upper body waves while the legs walk; additive flinch
   -> ProceduralGait + applyGait       procedural legs          (or LegPlacer: clip legs on hills)
   -> LookAt                           head / spine toward a target
+  -> Gaze (last)                      the eyes on what an action is for
   -> solveTwoBone / solveFabrik       hands on things, tails, tentacles
   -> JigglePhysics                    secondary motion
   -> ActiveRagdoll                    physics follows all of the above; hits push it off
@@ -139,6 +140,29 @@ limited (`maxYaw`, `maxPitch`) and smoothed (`speed`). A target further round
 than `giveUpYaw` is dropped and the head comes back to forward rather than
 snapping over the shoulder. For aiming, build a `LookAt` from any chain of
 `Link{bone, share}` and pass the weapon's direction as `forward`.
+
+### The eyes on what an action is for: `Gaze`
+
+`LookAt` adds a turn from the model's forward to whatever the clip does; on
+a clip that already bends (picking something up) the view overshoots.
+`kke::Gaze` measures instead: a point between the eyes and the way it looks
+are read off the posed head, and the neck and head turn until that view
+points at the target (task 122d, Kees: "a dot representing their centre of
+view ... the forward vector of that dot pointing towards the object").
+
+```cpp
+kke::Gaze gaze(model);                            // neck_01, head (spineShare 0)
+glm::vec3 target = worldToModel * glm::vec4(lanternPos, 1);
+gaze.apply(model, pose, picking ? &target : nullptr, dt); // last, after IK
+float off = gaze.error();                          // degrees off the target
+```
+
+The view eases toward the target (`follow`), never faster than
+`maxTurnRate` (300 degrees/s), within `maxYaw` / `maxPitchUp` /
+`maxPitchDown` of the chest, and the layer fades in and out (`blendRate`).
+Apply it last: the starter player feeds it `Gestures::focus()`, the
+intention behind the current action (what it picks up or reaches for, or
+Lua `player.look(pos)`).
 
 ## A person's arm: `solveHumanArm`
 

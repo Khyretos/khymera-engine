@@ -12,19 +12,29 @@ from what rays find round the body.
 | Stone stairs | each foot on its own step, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground) |
 | The ruin wall | the near hand brushes the stone as it passes | a ray from the chest finds a wall within `wallTouchReach`; the hand goes to the wall a little ahead and lower |
 | The bell under the arch | reaches up, rings it; the chest turns toward it and the head looks | `player.reach`: the hand eases out to the point and back; the bell is a Jolt box on a rope (`physics.joint`) and swings |
-| The tight hallway | turns the shoulders sideways, tucks the arms in, slows down | rays left and right: walls closer than `squeezeStart` (1.05 m) turn the upper body by up to `squeezeTurn` |
-| The narrow wall top | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
-| The lantern on the sand | bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}` |
+| The narrow wall top (the beam) | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
+| The cave | walks in past torches on the walls, their light in each flame | the flame is the middle of the torch head's vertices (`models.centreAt`), the light and the fire put there |
+| The gap in the rock | turns the shoulders sideways, tucks the arms in, slows down | rays left and right: walls closer than `squeezeStart` (1.05 m) turn the upper body by up to `squeezeTurn` |
+| The low cave (0.85 m) | ducks before its head gets there, then goes on hands and knees, the hands and knees planted while the body moves over them; up again outside | the ceiling ahead picks standing, crouching or crawling and the capsule's height (`PlayerModule::updatePosture`); the crawl is made from the crouch walk (`games/template/PlayerCrawl.h`): the trunk tipped level, the limbs walking left hand, right knee, right hand, left knee, the body's capsules fitted under the roof and off the walls |
+| The ditch | runs, jumps across | `player.jump()` |
+| The lantern on the sand | looks at it, bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}`; its light sits in the glass, moved with `player.onHeld` |
+| The brazier | looks at the bowl and holds the lantern up to it; the main light catches, then it lowers the lantern | `player.hold{low = false}` eases the lantern up in front; the brazier lights once the lantern's flame is near its bowl |
 | Everywhere | footprints and a puff of dust in the sand, footsteps of the ground's own sound | `decal.place("footprint")`, `fx.play("dust")`; the player plays a step each time a foot comes down (`kke::CharacterFootsteps`), sand sounding like dirt (`terrain.create{material = M.Dirt}`) |
 
 Around it, the rest of the engine: the dunes are the engine's terrain with
 Synty desert plants that sway in the wind and grass; the sun sinks while
 you walk (the clock), 3D clouds and their shadows, dust lying in the
 hollows that parts as you go (ground mist), light that bounces round the
-ruins (live light probes), the campfire and the lantern as lamps with
-shadows, the bell and the vases as rigid and breakable bodies, desert music
-and wind from Kees's sound library, a stone hallway that echoes (a reverb
-zone), rumble on the bell, and the number of visits kept between runs.
+ruins (live light probes), the torches, the lantern and the brazier as
+lamps with shadows (inverse-square fade), the bell and the vases as rigid
+and breakable bodies, desert music and wind from Kees's sound library, a
+cave that echoes (a reverb zone), rumble on the bell and when the brazier
+catches, and the number of visits kept between runs.
+
+The route, in Kees's order (task 122d): up and down the dunes, the stairs,
+the ruin wall and the bell, along the beam, into the cave, through the gap,
+crawling through the low cave, a run and a jump, the lantern, and with the
+lantern the main light at the end, as night falls.
 
 This is the place to start for any game where a character has to move
 through a built world believably: adventure and exploration games, cozy
@@ -38,14 +48,14 @@ cmake --build build --target walk_demo
 cd build/bin
 ./demos/walk_demo
 KKE_OPTION_TOUR=1 ./demos/walk_demo                       # it walks the whole tour by itself
-KKE_OPTION_TOUR=1 KKE_OPTION_START=hallway ./demos/walk_demo  # from one place on
+KKE_OPTION_TOUR=1 KKE_OPTION_START=crawl ./demos/walk_demo   # from one place on
 KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with the layer off, to compare
 ```
 
 | Option | Effect |
 |---|---|
 | `KKE_OPTION_TOUR=1` | walks the tour by itself, with a camera per place that shows what the body does there |
-| `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `hallway`, `narrow`, `lantern` or `fire` |
+| `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light` |
 | `KKE_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
 | `KKE_OPTION_RUN=1` | with the tour: jog instead of walk |
 | `KKE_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |
@@ -60,6 +70,8 @@ KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KKE_STRIDE_WARP=0` | the run plays at its full stride (task 122c: played no slower than 80 %, the steps shortened for the rest) |
 | `KKE_HANG_FIT=0` | (starter game) the hanging body may go into the wall again |
 | `KKE_SKIN_PINS=0` | the Synty character's hands and feet not pinned where the mannequin's are |
+| `KKE_CRAWL=0` | (starter game) no crawl: under a low roof it only crouches, to compare (task 122d) |
+| `KKE_GAZE=0` | (starter game) the old head turn instead of the gaze: the eyes no longer go to what the hands are for, to compare (task 122d) |
 | `KKE_ANIM_STATS=1` | logs foot slide, pops, twitching and the standing foot's slide (`body limits` lines), twitching by joint, the walk's height, knee and sole gap (`gait`), the carried thing in the body (`carry clear`) and the hang against the wall (`hang fit`) |
 
 The assets: the ruins are Synty's `POLYGON_Dungeon` pieces and the plants,
@@ -81,7 +93,8 @@ Every demo uses the same layout ([docs/INPUT.md, "Demo controls"](../../docs/INP
 | Walk (the camera follows) | W A S D | left stick |
 | Turn the camera | mouse | right stick |
 | Jump, vault, climb | Space | A |
-| Ring the bell, pick up the lantern (when they are in reach) | E | Y (a quick press) |
+| Ring the bell, pick up the lantern, light the brazier (when they are in reach) | E | Y (a quick press) |
+| Crouch (a toggle; under something low it crouches or crawls by itself) | C | B |
 | Throw a stone (the vases break) | left click | R2 |
 | Start again | R | hold Y |
 | Settings panel | F3 | View |
@@ -95,7 +108,7 @@ how far the arms go out for balance, the hand on walls, footprints.
 
 - [scripts/walk.lua](scripts/walk.lua) builds the level, the sky and the
   sound, and runs the tour. The stone the feet stand on (stairs, the wall
-  top, the hallway walls) is plain boxes, so every step is exactly where the
+  top, the cave) is plain boxes, so every step is exactly where the
   collision is; the Synty pieces dress it.
 - [games/template/PlayerGestures.cpp](../../games/template/PlayerGestures.cpp)
   is the layer. It runs after the clip and before `kke::CharacterIk`, so
@@ -104,9 +117,23 @@ how far the arms go out for balance, the hand on walls, footprints.
   hips. Each part fades in and out (no pops) and has a switch and its
   numbers in `Gestures::Settings`; Lua sets them with `player.gestures{}`
   and reads what the body does with `player.gesture()`.
+- [games/template/PlayerCrawl.cpp](../../games/template/PlayerCrawl.cpp)
+  is the crawl (task 122d). It runs last, after `kke::CharacterIk`: from the
+  crouch walk it tips the trunk level, walks the four limbs in the lateral
+  sequence on the distance covered (three on the floor at any time, a limb
+  on the floor never slides), and fits the body's capsules
+  (`kke::BodyShape`) under the roof and off the walls with rays, lowering
+  the hips or moving aside. `Crawl::Settings` holds its numbers.
+- `kke::Gaze` (engine/include/kke/ProceduralAnim.h) turns the eyes to what
+  an action is for (task 122d): the point between the eyes and the way it
+  looks are read off the head, and the neck and head turn until that view
+  points at `Gestures::focus()` (what it picks up, what it reaches for, or
+  `player.look(pos)`), eased, never faster than a head turns, and only
+  as far as a neck goes. It runs last, after the IK and the rate limits.
 - [games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)
   adds `player.reach`, `player.pickUp`, `player.look`, `player.gestures`,
-  `player.gesture` and `player.skin`, holds the feet still while picking
+  `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`, `gaze`, `gazeOff`),
+  `player.jump`, `player.crouch` and `player.skin`, holds the feet still while picking
   up, and makes the steps careful on a wall top and between close walls.
 
 What it costs: the layer is a handful of rays and a few bone turns, about

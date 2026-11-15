@@ -113,6 +113,70 @@ private:
 };
 
 // =====================================================================
+// Gaze (task 122d, Kees: "something like a dot representing their centre
+// of view, and then making the forward vector of that dot point towards
+// the object"): an intended action brings its look. A point between the
+// eyes and the way it looks are read off the head as the pose has it (a
+// clip bending down to pick something up already tips the head), and the
+// neck and the head (and the spine's top, if spineShare is set) turn, a share each, until that view
+// points at the target: closed loop, unlike LookAt, which adds a turn from
+// the model's forward and leaves the clip's own bend on top.
+//
+// The look moves like a person's: the direction eases toward the target
+// and never turns faster than maxTurnRate; it stays inside the yaw and
+// pitch limits from the chest's way; the layer fades in and out. Apply it
+// last (after IK and rate limiting): the eyes are the final word.
+
+struct GazeSettings {
+    float maxYaw = 75.0f;        // degrees from the chest's forward, left or right
+    float maxPitchUp = 40.0f;    // degrees up
+    float maxPitchDown = 65.0f;  // degrees down (at the feet, picking something up)
+    float follow = 9.0f;         // 1/s: the view eases toward the target this fast...
+    float maxTurnRate = 300.0f;  // ... never turning faster (degrees/s; a quick human head turn)
+    float blendRate = 5.0f;      // 1/s the layer fades in and out (about 0.4 s)
+    // Of what is left to turn; the head turns the rest. The spine's top is
+    // off by default: it carries the arms, and turned after the hands are
+    // placed it moves them off what they hold (a pick-up's hand off the
+    // lantern). Set it for a character whose hands are free.
+    float spineShare = 0.0f, neckShare = 0.4f;
+    int passes = 2;              // a second pass takes up what the limits and the chain's lever left
+};
+
+class Gaze {
+public:
+    using Settings = GazeSettings;
+
+    Gaze() = default;
+    // spine_03 (or spine_02), neck_01 and head of a humanoid; the eyes'
+    // point ahead of and above the head bone, by the rig's height.
+    explicit Gaze(const ModelData& model, const Settings& settings = Settings{});
+    bool valid() const { return m_head >= 0; }
+
+    // `target` in model space, nullptr = nothing to look at (the clip's own look comes back).
+    void apply(const ModelData& model, Pose& pose, const glm::vec3* target, float dt);
+    void reset();
+
+    // The eyes' point and the way they look, model space, as `pose` has them.
+    void view(const ModelData& model, const Pose& pose, glm::vec3& eye, glm::vec3& forward) const;
+    // Degrees between the view and the target after the last apply (180 with no target).
+    float error() const { return m_error; }
+    float weight() const { return m_weight; }
+    Settings& settings() { return m_s; }
+
+private:
+    Settings m_s;
+    int m_spine = -1, m_neck = -1, m_head = -1;
+    glm::vec3 m_eyeLocal{0.0f};      // the eyes' point in the head bone's frame
+    glm::vec3 m_viewLocal{0.0f, 0.0f, 1.0f}; // the way they look, in the head bone's frame
+    glm::vec3 m_modelForward{0.0f, 0.0f, 1.0f};
+    glm::vec3 m_chestLocal{0.0f, 0.0f, 1.0f}; // the chest bone's forward, in its own frame
+    glm::vec3 m_dir{0.0f, 0.0f, 1.0f}; // where the eyes look now (model space, unit)
+    float m_weight = 0.0f;
+    float m_error = 180.0f;
+    bool m_haveDir = false;
+};
+
+// =====================================================================
 // N-bone IK (FABRIK), for chains two-bone IK can't do: tails, necks,
 // tentacles, spider and insect legs with three or more segments.
 

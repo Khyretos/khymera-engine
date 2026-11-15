@@ -12,6 +12,7 @@
 #include "kke/Equipment.h"
 #include "kke/MotionLimits.h"
 #include "kke/ModelAsset.h"
+#include "kke/ProceduralAnim.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -373,4 +374,86 @@ TEST(PlayerGestures, CostPerFrame) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
     std::printf("PlayerGestures: %.3f ms a frame (squeezing, 66 bones)\n", ms);
     EXPECT_LT(ms, 1.0);
+}
+
+// Task 122d (Kees: "when picking something up, mostly you look at it ...
+// a dot representing their centre of view, and the forward vector of that
+// dot pointing towards the object"): kke::Gaze turns the neck and the
+// head until the view from between the eyes points at what
+// the action is for (Gestures::focus). At the bottom of a pick-up the view
+// is on the lantern; with nothing to look at the clip's own look comes back.
+TEST(PlayerGestures, TheEyesGoToWhatThePickUpIsFor) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const glm::vec3 lantern(0.2f, 0.12f, -0.35f);
+    const glm::mat4 toModel = glm::inverse(b.toWorld);
+    const glm::vec3 target(toModel * glm::vec4(lantern, 1.0f));
+    auto angleTo = [&](const kke::Gaze& gaze, const kke::Pose& p) {
+        glm::vec3 eye, view;
+        gaze.view(b.rig, p, eye, view);
+        return glm::degrees(std::acos(glm::clamp(glm::dot(view, glm::normalize(target - eye)), -1.0f, 1.0f)));
+    };
+    kke::Gaze gaze(b.rig);
+    ASSERT_TRUE(gaze.valid());
+    // The old head turn (Gestures' own LookAt, added to the clip) and the gaze, at the bottom of the bend.
+    float before = 0.0f, after = 0.0f, worstTurn = 0.0f;
+    for (int pass = 0; pass < 2; ++pass) {
+        const bool useGaze = pass == 1;
+        kke::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        g.settings().headLayer = !useGaze;
+        gaze.reset();
+        ASSERT_TRUE(g.pickUp(lantern, nullptr));
+        const int frames = static_cast<int>((g.settings().pickBendSeconds - 0.05f) * 60.0f);
+        glm::vec3 lastView(0.0f);
+        for (int i = 0; i < frames; ++i) {
+            kke::Pose pose = b.clip;
+            g.apply(b.rig, pose, b.toWorld, glm::vec3(0, 0, -1), 0.0f, true, false, ik, corridor(0.0f), 1.0f / 60.0f);
+            ASSERT_TRUE(g.focus().has_value());
+            if (useGaze) {
+                gaze.apply(b.rig, pose, &target, 1.0f / 60.0f);
+                glm::vec3 eye, view;
+                gaze.view(b.rig, pose, eye, view);
+                if (i > 0) worstTurn = std::max(worstTurn, glm::degrees(std::acos(glm::clamp(glm::dot(view, lastView), -1.0f, 1.0f))) * 60.0f);
+                lastView = view;
+            }
+            if (i == frames - 1) (useGaze ? after : before) = angleTo(gaze, pose);
+        }
+    }
+    std::printf("[ gaze ] at the bottom of the pick-up the view is %.1f deg off the lantern with the old head turn, %.1f deg with the gaze; "
+                "fastest view turn %.0f deg/s\n", before, after, worstTurn);
+    EXPECT_LT(after, 8.0f) << "the eyes on the lantern";
+    EXPECT_LT(after, before) << "better than the old head turn";
+    EXPECT_LT(worstTurn, gaze.settings().maxTurnRate + 120.0f) << "no faster than a head turns (plus the clip's own motion)";
+
+    // Nothing to look at: back to the clip's look within a second.
+    kke::Pose pose = b.clip;
+    for (int i = 0; i < 60; ++i) {
+        pose = b.clip;
+        gaze.apply(b.rig, pose, nullptr, 1.0f / 60.0f);
+    }
+    glm::vec3 e0, v0, e1, v1;
+    gaze.view(b.rig, b.clip, e0, v0);
+    gaze.view(b.rig, pose, e1, v1);
+    EXPECT_LT(glm::degrees(std::acos(glm::clamp(glm::dot(v0, v1), -1.0f, 1.0f))), 2.0f) << "the clip's own look again";
+}
+
+// A target behind the body: the head stops at its limit, it does not twist round.
+TEST(PlayerGestures, TheGazeStaysInsideAHeadsTurn) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    kke::Gaze gaze(b.rig);
+    const glm::vec3 fwd = kke::modelForward(b.rig);
+    const glm::vec3 behind = glm::vec3(0.0f, 1.6f, 0.0f) - fwd * 2.0f + glm::vec3(fwd.z, 0.0f, -fwd.x) * 0.3f;
+    kke::Pose pose = b.clip;
+    for (int i = 0; i < 120; ++i) {
+        pose = b.clip;
+        gaze.apply(b.rig, pose, &behind, 1.0f / 60.0f);
+    }
+    glm::vec3 eye, view;
+    gaze.view(b.rig, pose, eye, view);
+    const float yaw = glm::degrees(std::acos(glm::clamp(glm::dot(glm::normalize(glm::vec3(view.x, 0.0f, view.z)), glm::normalize(glm::vec3(fwd.x, 0.0f, fwd.z))), -1.0f, 1.0f)));
+    std::printf("[ gaze ] a target behind: the view turns %.0f deg (limit %.0f)\n", yaw, gaze.settings().maxYaw);
+    EXPECT_LT(yaw, gaze.settings().maxYaw + 12.0f);
+    EXPECT_GT(yaw, 45.0f) << "it does turn toward it";
 }

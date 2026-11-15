@@ -117,6 +117,7 @@ struct PlayerBody::Held {
     kke::Equipment equip;      // the palms, measured on the mannequin's skin
     std::optional<glm::vec3> from; // where the hand took it (world), task 122: the raise starts there
     bool low = false;          // carried low at the side (a lantern), not held up (a torch); task 122
+    float lowW = -1.0f;        // task 122d: low (1) .. up (0), eased when a held item goes up or down (-1: not set yet)
     std::optional<glm::mat4> fromFrame; // the item where it stood when the hand took it (world), task 122b: it turns from there
     // Task 122b: the hand as drawn when it took the item (world). The hold's
     // first target is somewhere else (the pick-up's IK and the hold's place
@@ -169,6 +170,9 @@ void PlayerBody::setWeight(const Weight& w) {
     s.feet.soleSnap = w.feetFlush ? w.feetFlushWithin : 0.0f;
     s.footLock.followDown = s.feet.slopePlane = s.feet.lookAheadUntilDown = w.feetFlush;
     s.feet.toeBackOff = w.feetFlush ? kke::FootPlacer::Settings{}.toeBackOff : 0.0f;
+    // Task 122d: the whole foot on one tread, and no jolt as the pelvis comes back up off a lower stair.
+    s.feet.heelOnTread = w.feetFlush ? kke::FootPlacer::Settings{}.heelOnTread : 0.0f;
+    s.feet.pelvisRiseAccel = w.feetFlush ? kke::FootPlacer::Settings{}.pelvisRiseAccel : 0.0f;
 }
 
 PlayerBody::Stats PlayerBody::stats() const {
@@ -428,6 +432,13 @@ bool PlayerBody::load(kke::ModelModule& models) {
                                      { "Walk_Loop", walkAt },
                                      { "Jog_Fwd_Loop", jogAt },
                                      { "Sprint_Loop", sprintAt } });
+    // Task 122d: the crouch walk for low spaces (and, made over from it, the crawl: PlayerCrawl.h).
+    m_crouchAt = speeds.crouchSpeed;
+    if (p.findClip("Crouch_Fwd_Loop") >= 0) {
+        m_crouchStride = kke::clipStrideSpeed(m_rig, *m_set, m_set->find("Crouch_Fwd_Loop"));
+        m_crouchMove = p.linearMixer("crouch", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", m_crouchAt } });
+        kke::log::get("Player")->info("crouch: the crouch walk's stride covers {:.2f} m/s (played at {:.1f})", m_crouchStride, m_crouchAt);
+    }
     // Task 122c: how high the idle stands (its pelvis, averaged over the loop: what the walk is measured
     // against) and how high straight legs stand (the rest pose: as tall as the walk may go).
     if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) m_restPelvisY = kke::computeRestPose(m_rig)[static_cast<size_t>(pelvis)][3].y;
@@ -552,6 +563,16 @@ bool PlayerBody::load(kke::ModelModule& models) {
         }
     }
     m_gestures = Gestures(m_rig);
+    m_crawl = Crawl(m_rig);
+    m_gaze = kke::Gaze(m_rig);
+    m_gazeOn = true; // KKE_GAZE=0: the old head turn (Gestures' LookAt), to compare (task 122d)
+    envSwitch("KKE_GAZE", m_gazeOn);
+    m_gestures.settings().headLayer = !m_gazeOn || !m_gaze.valid();
+    {
+        bool crawl = true; // KKE_CRAWL=0: crouch only under low roofs, to compare (task 122d)
+        envSwitch("KKE_CRAWL", crawl);
+        m_crawl.settings().on = crawl;
+    }
     m_held->equip = kke::Equipment(*data); // the palms, measured on the mannequin's skin (hold())
     const glm::vec3 fwd = kke::modelForward(m_rig);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
@@ -914,6 +935,8 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         m_pops.skipNext();
         m_haveDrawnY = false;
         m_limiter.reset();
+        m_gaze.reset();
+        m_hangResidual = glm::vec3(0.0f);
         m_twitch.skipNext();
         m_stance.skipNext();
         m_push = glm::vec3(0.0f);
@@ -960,6 +983,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
             m_hangInsideBefore = std::max(m_hangInsideBefore, inside);
             m_hangReachBefore = std::max(m_hangReachBefore, reach);
         }
+        if (m_weight.hangFit && st == State::Hang) want += m_hangResidual; // what the drawn pose still lacked (task 122d)
         // Eased both ways: in as the hang starts, out as it ends (no pop).
         m_hangShift += (want - m_hangShift) * (1.0f - std::exp(-(st == State::Hang ? 14.0f : 8.0f) * dt));
         drawnFeet += m_hangShift;
@@ -1154,15 +1178,20 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     m_held->bob = std::fmod(m_held->bob + dt * (2.0f + speed * 1.6f), glm::two_pi<float>());
     const float bob = std::min(1.0f, speed / 3.0f) * 0.018f * std::sin(2.0f * m_held->bob);
     const float t = m_held->raise * m_held->raise * (3.0f - 2.0f * m_held->raise); // smoothstep
+    // Task 122d: held up from low (a lantern held up to a brazier) or back: eased over about 0.6 s,
+    // not in one frame (the hand jumped 40 cm).
+    const float lowTarget = m_held->low ? 1.0f : 0.0f;
+    if (m_held->lowW < 0.0f || m_held->raise < 1.0f) m_held->lowW = lowTarget;
+    else m_held->lowW += std::clamp(lowTarget - m_held->lowW, -dt * 1.7f, dt * 1.7f);
+    const float lw = m_held->lowW * m_held->lowW * (3.0f - 2.0f * m_held->lowW);
     const glm::vec3 down = feet + up * 0.86f + right * 0.22f + fwd * 0.06f;
     // Held up in front of the shoulder (a torch), or low at the side, the arm hanging (a lantern, task 122).
-    const glm::vec3 raised = m_held->low ? feet + up * (0.8f + bob * 0.5f) + right * 0.27f + fwd * 0.12f
-                                         : feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f;
+    const glm::vec3 raised = glm::mix(feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f, feet + up * (0.8f + bob * 0.5f) + right * 0.27f + fwd * 0.12f, lw);
     glm::vec3 at = glm::mix(down, raised, t);
     // Taken off the ground (task 122): up from where the hand took it, not from the side.
     if (m_held->from && !m_held->lowering) at = glm::mix(*m_held->from, raised, t);
     // Upright, leaning a little forward; the palm faces in (toward the left), round the handle.
-    const glm::vec3 y = m_held->low ? up : glm::normalize(up + fwd * glm::mix(0.6f, 0.18f, t));
+    const glm::vec3 y = glm::normalize(glm::mix(up + fwd * glm::mix(0.6f, 0.18f, t), up, lw));
     const glm::vec3 z = glm::normalize(-right - y * glm::dot(-right, y));
     const glm::vec3 x = glm::cross(y, z);
     glm::mat4 itemWorld(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(at, 1.0f));
@@ -1184,7 +1213,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const glm::mat4 handWorld = toWorld * m_held->equip.handFor(1, m_held->item, 0, itemModel);
     glm::mat3 r(handWorld);
     for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
-    const glm::vec3 elbow = m_held->low ? feet + up * 1.05f + right * 0.34f - fwd * 0.12f : feet + up * 0.95f + right * 0.5f - fwd * 0.08f;
+    const glm::vec3 elbow = glm::mix(feet + up * 0.95f + right * 0.5f - fwd * 0.08f, feet + up * 1.05f + right * 0.34f - fwd * 0.12f, lw);
     glm::vec3 handAt(handWorld[3]);
     glm::quat handRot = glm::normalize(glm::quat_cast(r));
     if (m_held->handFrom && !m_held->lowering) {
@@ -1353,7 +1382,9 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
         const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
-        if (!landing && !jumping && cur != m_move) play(m_move, loco.landed() ? 0.12f : 0.2f);
+        // Task 122d: under something low, the crouch walk (the crawl is made from it).
+        kke::AnimState* walk = m_crouchMove && std::max(m_wantCrouch, m_wantCrawl) > 0.5f ? m_crouchMove : m_move;
+        if (!landing && !jumping && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
         break;
     }
     }
@@ -1379,6 +1410,13 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
     if (m_move) {
         m_move->setParameter(speed);
         m_move->speed = strideRate(speed, &m_strideWarp);
+    }
+    if (m_crouchMove) {
+        // Its stride covers the ground, the way the walk's does (task 122b).
+        m_crouchMove->setParameter(speed);
+        const float t = std::clamp(speed / std::max(0.1f, m_crouchAt), 0.0f, 1.0f);
+        const float matched = m_weight.strideMatch && m_crouchStride > 0.2f ? m_crouchAt / m_crouchStride : 1.0f;
+        m_crouchMove->speed = std::clamp(1.0f + (matched - 1.0f) * t, 0.5f, 2.0f);
     }
 }
 
@@ -1509,7 +1547,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             const kke::RigidWorld::RayHit h = world.raycast(base + glm::vec3(0.0f, m_idlePelvisY, 0.0f), glm::vec3(0, 1, 0), headroom);
             if (h.hit) w *= std::clamp((m_idlePelvisY + h.distance - headroom * 0.9f) / (headroom * 0.1f), 0.0f, 1.0f);
         }
-        tall.weight = w;
+        tall.weight = w * (1.0f - std::clamp(std::max(m_wantCrouch, m_wantCrawl), 0.0f, 1.0f));
     }
     // Task 122c: the run's steps as long as the ground it covers (the walk's already are: strideRate).
     m_ik.settings().strideScale = st == State::Ground && !(clipFeet && contactOn) ? m_strideWarp : 1.0f;
@@ -1518,13 +1556,39 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_ik.settings().strideAxis = glm::vec3(glm::inverse(bodyToWorld) * glm::vec4(f.x, 0.0f, f.z, 0.0f));
     }
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
+    // Task 122d: on hands and knees where it is too low to crouch: the last word on the body.
+    {
+        auto ray = [&world](const glm::vec3& from, const glm::vec3& dir, float length) {
+            const kke::RigidWorld::RayHit h = world.raycast(from, dir, length);
+            Crawl::Ray r;
+            r.hit = h.hit;
+            r.point = h.point;
+            r.normal = h.normal;
+            r.distance = h.distance;
+            return r;
+        };
+        const float want = st == State::Ground && !(clipFeet && contactOn) ? m_wantCrawl : 0.0f;
+        m_crawl.apply(m_rig, pose, bodyToWorld, loco.facing(), loco.groundSpeed(), want, m_ik.bodyShape(), ray, dt);
+    }
     // Task 122b: what the layers and the IK added moves at human speeds (on
     // the ground; hanging and climbing the grip is exact, the limits ease off),
     // then the hands out of what they touch once more (the eased arm may lag into it).
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact);
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && m_crawl.state().weight < 0.01f);
     m_limiter.apply(m_player->pose(), pose, dt);
     if (m_limiter.settings().on && m_limiter.stats().limited > 0 && m_ik.guardHands(m_rig, pose, bodyToWorld) > 0.0f)
         m_limiter.track(m_player->pose(), pose);
+    // Task 122d: the eyes go to what the body means to do (Gestures::focus:
+    // the thing it picks up, the point it reaches for, what Lua look() set).
+    // Last, so nothing turns the view off it again.
+    if (m_gaze.valid() && m_gazeOn) {
+        const std::optional<glm::vec3>& focus = m_gestures.focus();
+        if (focus) {
+            const glm::vec3 t(glm::inverse(bodyToWorld) * glm::vec4(*focus, 1.0f));
+            m_gaze.apply(m_rig, pose, &t, dt);
+        } else {
+            m_gaze.apply(m_rig, pose, nullptr, dt);
+        }
+    }
     if (m_pickBox && (m_statsOn || m_popLog)) {
         const float d = m_ik.handDepth(m_rig, pose, bodyToWorld, kke::CharacterIk::Right, *m_pickBox, m_pickHalf);
         m_pickWorst = std::max(m_pickWorst, d);
@@ -1556,6 +1620,18 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     }
     placeFingers(pose, clipFeet && contactOn, dt); // task 121c: on the edge a hand holds
     if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
+    // Task 122d (the 122c PC run: the drawn hanging body still 9.9 cm in the
+    // wall): the fit above sees the clip; the layers after it (IK, contacts,
+    // limits) move the body again. What the drawn pose still lacks is fed
+    // back into the next frame's shift, so the body as drawn obeys the fit.
+    if (m_weight.hangFit && loco.state() == kke::Locomotion::State::Hang) {
+        const glm::vec3 more = hangFit(loco, m_models->transform(m_instance), pose, nullptr, nullptr);
+        m_hangResidual += more * 0.5f;
+        const float len = glm::length(m_hangResidual);
+        if (len > 0.25f) m_hangResidual *= 0.25f / len;
+    } else {
+        m_hangResidual *= std::exp(-8.0f * dt);
+    }
     if (m_statsOn || m_popLog) m_drawn = pose;
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);

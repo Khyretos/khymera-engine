@@ -14,8 +14,10 @@ local steps = { { 0.0, Vec(0, 0, -1) }, { 0.35, nil }, { 2.5, Vec(1, 0, 0) }, { 
 local cams = {
   front = { cam = Vec(12.45, 3.6, -7.25), look = Vec(12.1, 3.0, -8.0) },
   side = { cam = Vec(13.1, 3.15, -7.55), look = Vec(12.15, 2.98, -8.0) },
-  -- task 122c: the whole hanging body against the wall, from the side
-  wall = { cam = Vec(15.2, 2.2, -6.9), look = Vec(12.1, 2.1, -7.9) },
+  -- task 122c: the whole hanging body against the wall, from the side. Task 122d
+  -- (the 122c stills were at an angle with the hands cut off): straight along
+  -- the wall, just in front of its face, far enough that hands to feet fit.
+  wall = { cam = Vec(16.6, 2.05, -7.55), look = Vec(12.1, 2.05, -7.75) },
 }
 local which = (kke.option and kke.option("fingers_cam")) or "front"
 local view = cams[which] or cams.front

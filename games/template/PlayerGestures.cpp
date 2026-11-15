@@ -419,11 +419,14 @@ void Gestures::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4
     }
 
     // ---- the head: what the hand goes for, else what the game points at.
-    if (m_s.look && m_head.valid()) {
-        std::optional<glm::vec3> target;
-        if (m_pick.on) target = m_pick.point;
-        else if (reachW > 0.0f) target = m_reach.point;
-        else if (m_lookAt) target = m_lookAt;
+    // Task 122d: an action with an intention brings its look. The point
+    // is kept for the body's Gaze (focus()), which turns the view to it.
+    std::optional<glm::vec3> target;
+    if (m_pick.on) target = m_pick.point;
+    else if (reachW > 0.0f) target = m_reach.point;
+    else if (m_lookAt) target = m_lookAt;
+    m_focus = m_s.look ? target : std::nullopt;
+    if (m_s.look && m_s.headLayer && m_head.valid()) {
         if (target) {
             const glm::vec3 t(toModel * glm::vec4(*target, 1.0f));
             m_head.apply(rig, pose, &t, dt, m_s.lookWeight);

@@ -243,6 +243,7 @@ public:
     float footLockWeight(Side side) const { return m_lock[side].weight; }
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
+    float feetPelvisOffset() const { return m_feet.pelvisOffset(); } // m the feet layer moved the pelvis (down, for a foot on lower ground)
     float tallRaise() const { return m_tall; }       // m the pelvis was raised (+) or lowered (-) by StandTall this frame
     const SlideStats& footSlide() const { return m_slide; }
     void clearFootSlide() { m_slide = SlideStats{}; }
