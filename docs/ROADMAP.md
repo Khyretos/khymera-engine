@@ -129,7 +129,7 @@ limitations. 🔴 Not started / stub.
 
 | System | Status | Notes |
 |---|---|---|
-| Input actions and devices (`kke::InputMap`, `kke::InputDevices`, `InputModule`) | 🟢 | Bind anything to anything: chords, double tap, hold, analog shaping, contexts; a map per player, twin devices (HOSAS flight sticks), rebinding capture, left-handed preset, controller menu navigation; `input.json`/`.yml`; virtual devices for CI (`KKE_VIRTUAL_INPUT`) (docs/INPUT.md). **Not yet:** controller support in `sea_demo`, `melt_demo`, `jiggle_demo`, `physics_demo`, `audio_demo` and `synty_demo` (they read keys and mouse directly). |
+| Input actions and devices (`kke::InputMap`, `kke::InputDevices`, `InputModule`) | 🟢 | Bind anything to anything: chords, double tap, hold, analog shaping, contexts; a map per player, twin devices (HOSAS flight sticks), rebinding capture, left-handed preset, controller menu navigation; `input.json`/`.yml`; virtual devices for CI (`KKE_VIRTUAL_INPUT`) (docs/INPUT.md). **Not yet:** controller support in `sea_demo`, `melt_demo`, `jiggle_demo`, `physics_demo` and `audio_demo` (they read keys and mouse directly). |
 | Button prompts (`kke::ButtonPrompts`) | 🟢 | Xelu CC0 glyphs that follow the device used last (keyboard, Xbox, PlayStation, Switch, Steam Deck, touch) and the player's rebinding; `<prompt>` RML element, Lua `input.prompt*`. |
 | Touch gestures (`kke::TouchGestures`) | 🟡 | One finger is the mouse; two-finger drag, pinch and twist drive `OrbitCameraModule`. Needs a real touchscreen check (HARDWARE_TESTS.md HW-016); no phone build yet (#56). |
 

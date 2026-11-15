@@ -120,7 +120,6 @@ and `./kke demo NAME` start them.
 | `duel` | A one-on-one fist fight in a ring, best of three: jab, uppercut, knee, block and parry, dodge; knockdowns are ragdolls. Against a bot on the AI core, or F2 for two players |
 | `rollback_fight` | One on one online with rollback netcode: punch, kick, sweep, flying kick, block. Host, join by address or join code, Find a match on the relay, or watch; also against a bot, two on one machine, and a simulated 100 ms connection to feel what rollback hides |
 | `goblin_horde` | Hold a ruined fort against waves of Synty goblins: crowd AI that surrounds you, waits its turn and breaks and runs; sword slashes, a great swing, ragdolls (needs the goblin packs) |
-| `synty_demo` | Synty POLYGON models loaded straight from FBX, skinned and animated |
 | `rmlui_demo` | The game UI toolkit: menus, settings, inventory drag and drop, HUD, and a live input tester |
 | `imgui_demo` | Dear ImGui's full widget demo |
 

@@ -420,7 +420,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (11)
+### process (12)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -434,6 +434,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Before changing a setting's value, check how every reader parses it](process/check-every-reader-of-a-setting.md) | method | 104 | Making relative KKE_* paths absolute also turned KKE_NET_REPLAY=0 into a path, which reads as 'on'. |
 | [Check what the engine already does before writing code](process/check-what-exists-before-building.md) | method | earlier | Getting tennis playable on the phone mostly needed what already existed. |
 | [Check which build a screenshot came from before fixing it](process/check-which-build-a-screenshot-came-from.md) | method | 136 | Kees's phone picture came from an old one-game APK whose bug was already fixed. |
+| [Removing a demo: every place its name lives](process/remove-a-demo.md) | method | 192 | Removing synty_demo took 30 files, not one folder; its name sat in CI loops, packaging, the APK filter, benchmarks, engine pack lists and docs. |
 | [The last one to write wins](process/the-last-one-to-write-wins.md) | method | 15c | KKE_WINDOW opened 1280x720, then the saved settings resized the window. |
 
 <!-- LESSONS-INDEX-END -->

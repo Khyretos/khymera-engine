@@ -133,7 +133,7 @@ fi
 leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
 	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
-	! -path "./demos/synty_demo$exe" ! -path './runtime/marketplace/synty_demo/game.json' ! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
+	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
 	while IFS= read -r f; do [ "$(head -c 8 "$f")" = KKECOOK2 ] || echo "$f"; done)"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
@@ -154,7 +154,7 @@ fi
 # demos holds paths inside the package: games/kke_demo, demos/cloth_demo ...
 demos=()
 for d in games/kke_demo games/sandbox demos/physics_demo demos/melt_demo demos/jiggle_demo demos/sea_demo demos/imgui_demo \
-	demos/rmlui_demo demos/synty_demo demos/audio_demo games/climb_race demos/flying_demo games/racing demos/procedural_demo \
+	demos/rmlui_demo demos/audio_demo games/climb_race demos/flying_demo games/racing demos/procedural_demo \
 	demos/cloth_demo demos/farm_demo games/pet_companion games/platoon games/duel games/goblin_horde games/cookbook; do
 	if [ -f "$stage/$d$exe" ]; then demos+=("$d"); fi
 done
@@ -236,7 +236,7 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 		echo "This is a PRIVATE build with the demos' art baked in. Please don't"
 		echo "share it further or upload it anywhere."
 	else
-		echo "Demos built on paid art packs (sandbox, synty_demo) show an 'assets not"
+		echo "The sandbox demo, built on paid art packs, shows an 'assets not"
 		echo "found' screen: those packs are not redistributable. Point KKE_ASSETS_DIR"
 		echo "at your own copy of the packs to use them (docs/SCENES.md)."
 	fi

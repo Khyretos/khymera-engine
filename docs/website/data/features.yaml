@@ -402,7 +402,7 @@
     - { src: media/town-block.webp, caption: "A town block built from an asset pack" }
     - { src: media/forest-trail.webp, caption: "A forest trail scene" }
     - { src: media/synty-run.webp, caption: "Characters from asset packs, retargeted onto the engine's animations" }
-  demo: kke_demo, synty_demo
+  demo: kke_demo, sandbox
   docs: SCENES/
 
 - id: ui
