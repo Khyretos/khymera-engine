@@ -252,7 +252,10 @@ void EditorModule::prefabInspector(const Item& item) {
         const bool picked = m_prefabPart == part.name;
         char label[160];
         std::snprintf(label, sizeof label, "%s  (%s%s%s)", part.name.c_str(), prefab::kindName(part.kind), part.asset.empty() ? "" : ": ", part.asset.c_str());
-        if (ImGui::Selectable(label, picked, 0, ImVec2(ImGui::GetContentRegionAvail().x - fs * 1.8f, 0.0f))) m_prefabPart = picked ? std::string() : part.name;
+        if (ImGui::Selectable(label, picked, 0, ImVec2(ImGui::GetContentRegionAvail().x - fs * 1.8f, 0.0f))) {
+            m_prefabPart = picked ? std::string() : part.name;
+            if (!m_prefabPart.empty()) m_interShape.clear(); // one thing on the gizmo
+        }
         ui::explain(part.name.c_str(), kindWhy(part.kind));
         ImGui::SameLine();
         if (ui::iconButton(nf::CodTrash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);

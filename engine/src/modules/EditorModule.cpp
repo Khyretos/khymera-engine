@@ -237,6 +237,16 @@ void EditorModule::bindLua() {
         lua_pushboolean(L, p && p->find(m_prefabPart) >= 0);
         return 1;
     });
+    // editor.run(command) -> true when the command ran: any command of the palette ("scene.frame", "view.assets").
+    vm.registerFunction("editor", "run", [this](lua_State* L) {
+        lua_pushboolean(L, runCommand(luaL_checkstring(L, 1)));
+        return 1;
+    });
+    // editor.shape(name) -> true when the picked model's interactions have that shape: the gizmo moves it ("" the model again).
+    vm.registerFunction("editor", "shape", [this](lua_State* L) {
+        lua_pushboolean(L, pickInteractShape(luaL_checkstring(L, 1)));
+        return 1;
+    });
     vm.registerFunction("editor", "makePrefab", [this](lua_State* L) {
         std::string msg;
         lua_pushboolean(L, makePrefabFrom(uint32_t(luaL_checkinteger(L, 1)), &msg));
@@ -697,6 +707,11 @@ bool EditorModule::save(std::string* message) {
             std::string prefabMsg;
             ok = savePrefab(p, &prefabMsg) && ok;
             msg += "; " + prefabMsg;
+        }
+        if (m_interactDirty) { // the Interactions section (EditorInteractUi.cpp)
+            std::string interactMsg;
+            ok = saveInteractions(&interactMsg) && ok;
+            msg += "; " + interactMsg;
         }
         if (ok && clipEditsDirty()) {
             std::string clipMsg;

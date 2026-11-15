@@ -26,6 +26,20 @@
 namespace starter {
 
 namespace {
+// Task 158-6: the first grab point the editor gave this model (interactions.json) sets where the
+// hand holds it and how thick the handle is, when the script did not say (player.hold without grip).
+bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model, float& grip, float& radius) {
+    auto* scripts = app ? app->getModule<kke::ScriptModule>() : nullptr;
+    auto* models = app ? app->getModule<kke::ModelModule>() : nullptr;
+    const kke::ModelData* d = models ? models->model(model) : nullptr;
+    const kke::interact::Entry* e = scripts && d ? scripts->interactionsOfModel(model) : nullptr;
+    const kke::interact::Shape* g = e ? e->firstOf(kke::interact::ShapeKind::Grab) : nullptr;
+    const float height = d ? d->boundsMax.y - d->boundsMin.y : 0.0f;
+    if (!g || height <= 1e-4f) return false;
+    grip = std::clamp((g->position.y - d->boundsMin.y) / height, 0.0f, 1.0f);
+    if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
+    return true;
+}
 
 // One box as 24 vertices (flat-shaded faces), for the player's body.
 void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
@@ -136,6 +150,7 @@ void PlayerModule::registerLua() {
         return 0;
     });
     // player.hold(model [, {grip = 0.25, radius = 0.02, low = false}]) -> true, or false + reason; player.hold(nil) puts it away.
+    // Without grip, the model's first grab point in interactions.json (task 158-6) sets grip and radius.
     vm.registerFunction("player", "hold", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             lua_pushboolean(L, hold(0));
@@ -144,6 +159,13 @@ void PlayerModule::registerLua() {
         const auto model = static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
         float grip = 0.25f, radius = 0.02f;
         bool low = false;
+        bool gripGiven = false;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "grip");
+            gripGiven = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+        }
+        if (!gripGiven) gripFromInteractions(m_app, model, grip, radius);
         if (lua_istable(L, 2)) {
             grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
             radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
@@ -575,6 +597,10 @@ void PlayerModule::registerGesturesLua() {
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
             instance = static_cast<kke::ModelModule::InstanceId>(kke::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
             model = static_cast<kke::ModelModule::ModelId>(kke::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
+            lua_getfield(L, 2, "grip");
+            const bool gripGiven = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (!gripGiven && model) gripFromInteractions(m_app, model, grip, radius); // the editor's grab point (task 158-6)
             grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
             radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
         }

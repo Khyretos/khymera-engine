@@ -435,6 +435,21 @@ private:
     std::string m_prefabPart;      // the part the gizmo moves ("" : the whole copy)
     uint32_t m_prefabPartOf = 0;   // ... on this copy (a new pick lets go of the part)
     std::set<std::string> m_prefabsDirty; // changed here, not saved yet
+    // Interactions (task 158-6, EditorInteractUi.cpp): the Interactions section
+    // of any model (tags, grab points with hand shapes, sit areas, use zones of
+    // its asset in interactions.json), the picked shape on the gizmo, the
+    // shapes and a ghost hand in the scene view.
+    void interactInspector(const Item& item);
+    void interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    bool gizmoInteractShape(uint32_t instance, GizmoTarget& out); // the picked shape, when one is
+public:
+    bool saveInteractions(std::string* message = nullptr);
+    // Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
+    bool pickInteractShape(const std::string& shape);
+private:
+    std::string m_interShape;    // the shape the gizmo moves ("" : the model)
+    uint32_t m_interShapeOf = 0; // ... on this model
+    bool m_interactDirty = false; // interactions.json changed here, not saved yet
     void blueprintPanes();
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};

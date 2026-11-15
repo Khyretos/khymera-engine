@@ -114,6 +114,11 @@ functions:
   doc: Redoes the last undone edit.
   params: []
   returns: [{name: done, type: boolean, doc: "False when there was nothing to redo"}]
+- name: run
+  tip: Runs a command of the command palette by its id, as its menu entry or shortcut does.
+  doc: The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md "Commands and shortcuts"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.
+  params: [{name: command, type: string, doc: "\"scene.frame\", \"view.assets\", \"ui.toggle\"..."}]
+  returns: [{name: ok, type: boolean, doc: "It ran"}]
 - name: save
   tip: Saves the edits; returns ok and what happened.
   doc: Writes the edits to the game's files, as the editor's Save does.
@@ -127,6 +132,11 @@ functions:
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: []
   errors: ["not a model"]
+- name: shape
+  tip: Picks one interaction shape of the selected model, as clicking it in the inspector does.
+  doc: The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.
+  params: [{name: name, type: string, doc: "The shape's name (\"grip\", \"seat\")"}]
+  returns: [{name: ok, type: boolean, doc: "The selected model's asset has that shape"}]
 - name: undo
   tip: Undoes the last edit; true if there was one.
   doc: Undoes the last edit.

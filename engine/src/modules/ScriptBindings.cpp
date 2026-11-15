@@ -2829,8 +2829,19 @@ std::string ScriptModule::assetOf(ModelModule::InstanceId instance) {
     const std::string key = placedKey(instance);
     if (auto a = m_placed.added.find(key); a != m_placed.added.end()) return a->second;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    if (!models) return {};
-    const std::string path = models->modelPath(models->instanceModel(instance));
+    return models ? assetOfModel(models->instanceModel(instance)) : std::string();
+}
+
+std::string ScriptModule::assetOfModel(ModelModule::ModelId model) {
+    if (auto known = m_assetKeys.find(uint32_t(model)); known != m_assetKeys.end()) return known->second;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !model) return {};
+    std::string& out = m_assetKeys[uint32_t(model)]; // found once per model: a catalog has thousands of assets
+    out = findAssetKey(models->modelPath(model));
+    return out;
+}
+
+std::string ScriptModule::findAssetKey(const std::string& path) {
     if (path.empty()) return {};
     std::error_code ec;
     const std::filesystem::path file = std::filesystem::weakly_canonical(path, ec);

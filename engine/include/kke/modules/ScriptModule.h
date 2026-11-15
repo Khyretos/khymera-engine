@@ -4,6 +4,7 @@
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/EditorEdits.h"
+#include "kke/Interactions.h"
 #include "kke/Prefab.h"
 #include "kke/Module.h"
 #include "kke/SceneLoader.h"
@@ -187,6 +188,14 @@ public:
     // What models.load would take to load this instance's model again: its
     // pack asset, or its path inside the game's folder; "" when neither.
     std::string assetOf(ModelModule::InstanceId instance); // scans the catalog on first use
+    std::string assetOfModel(ModelModule::ModelId model);  // the same for a model ("" when it is in no pack or game folder)
+    // Interactions (task 158-6, kke/Interactions.h): <game folder>/interactions.json,
+    // tags and grab, sit and use shapes per asset. A prefab copy's entry is
+    // "prefab:<name>", else its model's (assetOf).
+    interact::Table& interactions();
+    // The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
+    const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
+    const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
@@ -396,6 +405,13 @@ private:
     void dropPrefabParts(LivePrefab& live);
     void updatePrefabs(float dt);
     void bindPrefabs(); // prefab.* (ScriptPrefabs.cpp)
+    // Interactions (ScriptInteractions.cpp).
+    interact::Table m_interactions;
+    double m_interactScan = 0.0;
+    std::unordered_map<uint32_t, std::string> m_assetKeys; // model id -> asset key (assetOfModel)
+    std::string findAssetKey(const std::string& path);
+    void updateInteractions(float dt);
+    void bindInteractions(); // interact.* (ScriptInteractions.cpp)
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

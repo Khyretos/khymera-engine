@@ -220,6 +220,11 @@ in the game's `prefabs/`. `prefab.spawn(name, {pos=, yaw=, scale=})` places a co
 it), `prefab.point(inst, part)` gives that part's world position and forward (where a torch's `fire` starts, a sword's `grip`),
 `prefab.parts(name or inst)`, `prefab.list()`, `prefab.of(inst)`.
 
+Interactions (docs/EDITOR.md "Interactions"): tags and grab, sit and use shapes per asset in the game's `interactions.json`,
+made in the editor. `interact.points(inst [, kind])` gives each shape where it is now ({name, kind, pos, forward, up, half,
+hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.inside(inst, shape, pos)`,
+`interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
+
 ## Motion capture and other rigs' clips
 
 `models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2, feet = true}])` makes the source model's clips for
