@@ -5,7 +5,7 @@ area: lighting
 kind: fix
 status: open
 date: 2026-11-15
-tasks: [162, 162c]
+tasks: [162, 162c, 162d]
 tags: [mood, ambient, dungeon, overview, camera, torches]
 what: The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind.
 why: Ambient light is the sky's colour times ambientStrength, so a black sky gives no ambient at any strength; torches 2 m up never reach wall tops 4 m up; and the entrance torch hung behind the player.
@@ -55,6 +55,12 @@ clear_day, looked fine.
    the dungeon's ceiling pieces covered everything. They are spawned hidden
    (`models.visible(inst, false)`) and only shown when you walk in; the
    bounce light is baked after that, with the ceilings holding it in.
+
+6. (Task 162d) still black on the PC: the real cause was the camera's draw
+   distance. It draws 100 m by default; with POLYGON_Dungeon's tiles the
+   overview camera sat further from the dungeon than that, so all of it was
+   cut away. The cloud's 4 m stand-in blocks kept it just inside. See
+   `camera/overview-sets-its-draw-distance`.
 
 ## How to check it
 

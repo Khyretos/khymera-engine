@@ -57,7 +57,7 @@ Options (developer builds): `SCENE=dungeon|town`, `SEED=<n>`, `WATCH=0`
 both scenes first and log how long they take), `AUTO=<seconds>` (a new seed
 by itself that long after each one stands, the other scene every second
 time; the benchmark suite uses it), `MIST=0` (no mist in the dungeon).
-`HITCHES=1` logs every frame over 33 ms with the engine parts that took
+`MAP=1` logs each dungeon's map as characters. `HITCHES=1` logs every frame over 33 ms with the engine parts that took
 longest (run it without `KKE_FIXED_DT`, which bakes the bounce light in one
 go for screenshots).
 The last seed you looked at is kept and the demo opens on it again.

@@ -126,8 +126,8 @@ function models.play(inst, clip, loop, speed) end
 ---@return number yaw Degrees
 function models.position(inst) end
 
---- Removes the instance (and the creature, if ai.* drove it). The model stays loaded.
----@param inst InstanceId An instance this script spawned
+--- Removes the instance (and the creature, if ai.* drove it). The model stays loaded. Given a list, it removes them all in one pass, which is much faster than one call each when there are hundreds (taking a level down).
+---@param inst InstanceId|InstanceId[] An instance this script spawned, or a list of them
 function models.remove(inst) end
 
 --- The source model's clips (a BVH motion capture, another skeleton) made for the target's

@@ -1,0 +1,21 @@
+# The world builder's town block (task 162d): a clear day with a painted
+# (gradient) sky, like clear_day without its sky picture. Switching between
+# the dungeon and the town loaded clear_day's picture inside one frame
+# (about 60 ms on the PC); a painted sky switches for free.
+title: WFC town
+description: A clear day over the town block, painted sky.
+sky:
+  zenith: "#3f78c8"
+  horizon: "#a9c6e4"
+  ground: "#5a5c58"
+  ambientStrength: 0.3
+sun:
+  azimuth: 135
+  elevation: 50
+  intensity: 2.4
+fog:
+  density: 0.0012
+  heightFalloff: 0.04
+  maxOpacity: 0.8
+look: punchy
+exposure: 0.95

@@ -91,9 +91,11 @@ functions:
   errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
   example: local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}
 - name: remove
-  tip: Removes one of this script's bodies (and its joints).
-  doc: Takes the body out of the world, on every player's machine; joints on it go too.
-  params: [{name: body, type: BodyId, doc: "A body this script made"}]
+  tip: Removes one of this script's bodies, or a list of them (and their joints).
+  doc: Takes the body out of the world, on every player's machine; joints on it go too. Given a list, it removes them all in one pass (one search, one call into the physics engine), much faster than one call each for hundreds of bodies.
+  params: [{name: body, type: "BodyId|BodyId[]", doc: "A body this script made, or a list of them"}]
+  example: |
+    physics.remove(level.walls) -- every wall of the old level at once
   returns: []
   errors: ["not a body spawned by a script"]
 - name: position

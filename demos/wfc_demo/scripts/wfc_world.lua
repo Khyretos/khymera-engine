@@ -24,6 +24,7 @@
 --                        every second time (the benchmark suite's run)
 --   HITCHES=1            log every frame over 33 ms with the engine parts that took longest
 --                        (run it without KKE_FIXED_DT: a test run bakes the bounce light in one go)
+--   MAP=1                log each dungeon's map as characters
 --   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
 
 local opt = kke.option or function() return nil end
@@ -99,11 +100,15 @@ end
 local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
 local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order position, fn}
 local baked = false -- the bounce light baked for what stands now
+-- Costly things (a breakable works out its pieces when made): one a frame, after the filling placed them.
+local later1 = {}
 local function clear()
   if probes then probes.clear() end
   baked = false
-  for _, m in ipairs(made.models) do pcall(models.remove, m) end
-  for _, b in ipairs(made.bodies) do pcall(physics.remove, b) end
+  -- Hundreds of models and bodies: removed as lists, one pass each (one call per piece took a
+  -- whole frame of 30 to 150 ms on the PC).
+  pcall(models.remove, made.models)
+  pcall(physics.remove, made.bodies)
   for _, l in ipairs(made.lights) do pcall(light.remove, l) end
   for _, s in ipairs(made.sounds) do pcall(audio.stop, s, 0.5) end
   for _, f in ipairs(made.fx) do pcall(fx.stop, f) end
@@ -111,6 +116,7 @@ local function clear()
   for _, d in ipairs(made.decals) do pcall(decal.remove, d) end
   made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
   queue, queued, shown = {}, 0, 0
+  later1 = {}
 end
 local function keep(list, h) if h then list[#list + 1] = h end return h end
 local function model(id, x, y, z, yaw, scale) return keep(made.models, put(id, x, y, z, yaw, scale)) end
@@ -118,6 +124,15 @@ local function body(spec) return keep(made.bodies, physics.box(spec)) end
 local function solid(pos, sz, show, color)
   return body { pos = pos, size = sz, static = true, material = M.Stone or 0, visible = show, color = color or Vec(0.3, 0.28, 0.26) }
 end
+-- Laying out a new place (the queue of pieces) runs as a coroutine a few rows a frame, so even that
+-- never costs a frame; pause() gives the frame back every BUILD_ROWS rows.
+local BUILD_ROWS = 4
+local PER_FRAME = 16 -- most pieces placed in one frame while it fills
+local inBuild = false
+local function pause(row)
+  if inBuild and row % BUILD_ROWS == 0 then coroutine.yield() end
+end
+local function soon(fn) later1[#later1 + 1] = fn end
 -- `fn` builds the piece of grid cell `cell` when the filling reaches it.
 local orderOf = {}
 local function later(cell, fn)
@@ -339,10 +354,12 @@ local function buildDungeon(rows, blockOf)
             model(P.chest, p.x, 0, p.z, 90)
             solid(Vec(p.x, 0.4, p.z), Vec(1.0, 0.8, 0.7), P.chest == nil, Vec(0.4, 0.25, 0.1))
           elseif ch == "X" then
+            -- A breakable works out its pieces when it is made (a few ms each): one a frame.
             for k = 0, 2 do
-              local id = breakable.box({ pos = Vec(p.x + (k - 1) * 0.85, 0.4 + (k == 1 and 0.8 or 0), p.z), size = Vec(0.8, 0.8, 0.8), material = "wood", arm = 1.5, seed = k + c * 10 + r })
-              if not id then break end
-              keep(made.breakables, id)
+              soon(function()
+                local id = breakable.box({ pos = Vec(p.x + (k - 1) * 0.85, 0.4 + (k == 1 and 0.8 or 0), p.z), size = Vec(0.8, 0.8, 0.8), material = "wood", arm = 1.5, seed = k + c * 10 + r })
+                keep(made.breakables, id)
+              end)
             end
           elseif ch == "B" then
             model(P.bones, p.x, 0, p.z, 40)
@@ -357,10 +374,11 @@ local function buildDungeon(rows, blockOf)
         end)
       end
     end
+    pause(r)
   end
   dungeonBox = { min = Vec(-Cn * C / 2 + 0.3, 0.3, -R * C / 2 + 0.3), max = Vec(Cn * C / 2 - 0.3, WALL_H - 0.3, R * C / 2 - 0.3) }
   local span = math.max(Cn, R) * C
-  overview = { pos = Vec(0, span * 0.72, span * 0.3), look = Vec(0, 0, span * 0.12) }
+  overview = { pos = Vec(0, span * 0.72, span * 0.3), look = Vec(0, 0, span * 0.12), span = span }
   if plain then kke.log("wfc: POLYGON_Dungeon not found: plain blocks stand in") end
 end
 
@@ -457,6 +475,7 @@ local function buildTown(r)
         end
       end)
     end
+    pause(y)
   end
   spawnAt = Vec(0, 0.3, 0)
   for i = 1, W * H do
@@ -466,12 +485,13 @@ local function buildTown(r)
       break
     end
   end
-  overview = { pos = Vec(span * 0.15, span * 0.9, span * 0.55), look = Vec(0, 0, 0) }
+  overview = { span = span, pos = Vec(span * 0.15, span * 0.9, span * 0.55), look = Vec(0, 0, 0) }
   if plain then kke.log("wfc: POLYGON_City not found: plain blocks stand in") end
 end
 
 -- ------------------------------------------------------------------ making one
 local state = "idle" -- generating, filling, walking
+local builder -- the coroutine laying out the next place
 local job, startedAt, fillStart, lastResult = nil, 0, 0, nil
 local ambience, music
 local function sizeFor(which)
@@ -483,7 +503,7 @@ end
 
 local function setLook(which)
   if which == "town" then
-    mood.set("clear_day")
+    mood.set("wfc_town") -- a painted sky: switching to a picture sky loaded it in the frame (60 ms)
     if sky and sky.cloudVolume then sky.cloudVolume(0.5) end
     if weather then weather.set("clear", 0) end
   else
@@ -500,6 +520,15 @@ local function setLook(which)
   if not music then kke.log("wfc: no " .. which .. " music in the sound library") end
 end
 
+-- The camera draws 100 m by default; from above, the far corner of a big dungeon is further
+-- than that (with POLYGON_Dungeon's 5 m tiles the whole dungeon was cut away: a black screen).
+local normalRange = camera.range()
+local function holdOverview()
+  local reach = (overview.pos - overview.look):length() + overview.span * 0.75
+  camera.range(math.max(normalRange, reach * 1.2))
+  camera.hold(overview.pos, overview.look, { blend = 1.0 })
+end
+
 local function build(r)
   lastResult = r
   orderOf = {}
@@ -508,13 +537,13 @@ local function build(r)
     buildTown(r)
   else
     local rows, blockOf = dungeonMap(r)
-    for _, row in ipairs(rows) do kke.log("wfc: " .. row) end
+    if opt("map") == "1" then for _, row in ipairs(rows) do kke.log("wfc: " .. row) end end
     buildDungeon(rows, blockOf)
   end
   table.sort(queue, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
   kke.log(string.format("wfc: %s seed %d: %dx%d blocks in %.2f ms on a worker (%d choices, %d backtracks, %d tries), %d pieces to place",
     scene, seed, r.width, r.height, r.ms, r.decisions, r.backtracks, r.tries, #queue))
-  camera.hold(overview.pos, overview.look, { blend = 1.0 })
+  holdOverview()
   state, fillStart, shown = "filling", kke.time(), 0
   if not WATCH then
     for _, q in ipairs(queue) do q.fn() end
@@ -523,6 +552,7 @@ local function build(r)
 end
 
 local function generate()
+  builder, inBuild = nil, false -- a layout still being laid out is dropped
   clear()
   if job then wfc.cancel(job) job = nil end
   setLook(scene)
@@ -538,7 +568,12 @@ local function generate()
       generate()
       return
     end
-    build(r)
+    -- Laid out a few rows a frame (pause), then the filling starts.
+    builder = coroutine.create(function()
+      inBuild = true
+      build(r)
+      inBuild = false
+    end)
   end)
 end
 
@@ -576,6 +611,7 @@ local function bakeBounce()
 end
 
 local function walk()
+  camera.range(normalRange)
   if scene ~= "town" then mood.set("wfc_dungeon") end
   showCeilings(true)
   bakeBounce()
@@ -609,11 +645,24 @@ hook.Add("Init", "wfc.start", function()
 end)
 
 hook.Add("Think", "wfc.frame", function(dt)
+  if #later1 > 0 then table.remove(later1, 1)() end
+  if builder then
+    local ok, err = coroutine.resume(builder)
+    if not ok then
+      kke.log("wfc: laying out failed: " .. tostring(err))
+      builder, inBuild = nil, false
+    elseif coroutine.status(builder) == "dead" then
+      builder = nil
+    end
+  end
   if state == "filling" then
     local total = #queue
     local t = (kke.time() - fillStart) / math.max(0.1, FILL)
     local want = math.min(total, math.floor(t * total + 0.5))
     local before = shown
+    -- At most PER_FRAME pieces a frame: the filling follows the clock, but a slow frame must not
+    -- make the next one place twice as many (and be slow in turn).
+    want = math.min(want, shown + PER_FRAME)
     while shown < want do
       shown = shown + 1
       queue[shown].fn()
@@ -649,7 +698,7 @@ hook.Add("Think", "wfc.frame", function(dt)
     if state == "walking" then
       if scene ~= "town" then mood.set("wfc_dungeon_above") end
       showCeilings(false)
-      camera.hold(overview.pos, overview.look, { blend = 1.0 })
+      holdOverview()
       state = "overview"
     elseif state == "overview" then walk() end
   end

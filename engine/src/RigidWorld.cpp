@@ -477,6 +477,23 @@ void RigidWorld::remove(BodyId body) {
     m->bodies().DestroyBody(id);
 }
 
+void RigidWorld::remove(std::span<const BodyId> bodies) {
+    JPH::BodyIDVector ids;
+    ids.reserve(bodies.size());
+    for (BodyId body : bodies) {
+        JPH::BodyID id(body);
+        if (body == kNoBody || !m->bodies().IsAdded(id)) continue;
+        ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids.empty()) return;
+    if (!m->joints.empty())
+        for (const JPH::BodyID& id : ids) m->removeJointsOf(id.GetIndexAndSequenceNumber());
+    m->bodies().RemoveBodies(ids.data(), static_cast<int>(ids.size()));
+    m->bodies().DestroyBodies(ids.data(), static_cast<int>(ids.size()));
+}
+
 // Rigid bodies only: characters' cloth colliders and the cloth itself aren't counted.
 uint64_t RigidWorld::stateHash() const {
     JPH::BodyIDVector ids;

@@ -11,6 +11,7 @@
 #include <string>
 #include <functional>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace kke {
@@ -174,6 +175,9 @@ public:
 
     BodyId add(const BodyDesc& desc);
     void remove(BodyId body);
+    // Many at once (a level taken down): one pass in the physics engine instead of one per body.
+    // Unknown ids and repeats are skipped.
+    void remove(std::span<const BodyId> bodies);
     size_t bodyCount() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;

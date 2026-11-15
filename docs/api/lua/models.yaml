@@ -71,9 +71,9 @@ functions:
   - {name: yaw, type: number, doc: "Degrees"}
   errors: ["not a model spawned by a script"]
 - name: remove
-  tip: Takes one of this script's instances out of the world.
-  doc: Removes the instance (and the creature, if ai.* drove it). The model stays loaded.
-  params: [{name: inst, type: InstanceId, doc: "An instance this script spawned"}]
+  tip: Takes one of this script's instances, or a list of them, out of the world.
+  doc: Removes the instance (and the creature, if ai.* drove it). The model stays loaded. Given a list, it removes them all in one pass, which is much faster than one call each when there are hundreds (taking a level down).
+  params: [{name: inst, type: "InstanceId|InstanceId[]", doc: "An instance this script spawned, or a list of them"}]
   returns: []
   errors: ["not a model spawned by a script"]
 - name: tint
