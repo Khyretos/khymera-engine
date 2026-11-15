@@ -33,11 +33,13 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_map>
 #include <vector>
 
 namespace kke {
@@ -72,6 +74,7 @@ ui::Icon kindIcon(Kind k) {
     case Kind::Script: return nf::CodFileCode;
     case Kind::Event: return nf::CodSymbolEvent;
     case Kind::Mesh: return nf::CodSymbolStructure;
+    case Kind::Soft: return nf::CodLayers;
     case Kind::Module: return nf::CodExtensions;
     }
     return nf::CodCircle;
@@ -93,6 +96,7 @@ ui::Colour kindHue(Kind k) {
     case Kind::Script: return ui::Colour::Orange;
     case Kind::Event: return ui::Colour::Periwinkle;
     case Kind::Mesh: return ui::Colour::Teal;
+    case Kind::Soft: return ui::Colour::Lime;
     case Kind::Module: return ui::Colour::Slate;
     }
     return ui::Colour::Slate;
@@ -122,6 +126,7 @@ const char* kindGroup(Kind k) {
     case Kind::Script: return "Scripts";
     case Kind::Event: return "Events";
     case Kind::Mesh: return "Meshes";
+    case Kind::Soft: return "Soft and breakable";
     case Kind::Module: return "Modules";
     }
     return "";
@@ -143,6 +148,9 @@ const char* kindExplain(Kind k) {
     case Kind::Sound: return "A sound playing now: its file, where it plays from, how loud it reaches you, how far through it is. Move it or stop it to listen.";
     case Kind::Script: return "A Lua script of the game: what it made, the events it listens to and its timers, with their lines. Open it to change it; it reloads by itself.";
     case Kind::Event: return "A hook event: what it means, how many times it ran, and which scripts listen to it (file and line).";
+    case Kind::Soft:
+        return "A soft or breakable object (FEMFX): what it is made of, how many pieces it broke into, whether it is asleep; kick it or put it "
+               "back.";
     case Kind::Mesh:
         return "A mesh or a batch of balls a module builds and draws itself (cloth, water, a melting block, terrain): who draws it, how, where "
                "and how big.";
@@ -499,6 +507,8 @@ void EditorModule::registerCommands() {
         [this] { return m_hasSelection; });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
+    add("run.play", "Run", "Play the Game", "F5", nf::CodPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
+        [this] { playGame(); });
     add("editor.close", "View", "Close Editor", "F2", nf::CodClose, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
     // Each icon in the colour of its meaning (docs/EDITOR.md "Colours").
     using C = ui::Colour;
@@ -542,6 +552,7 @@ void EditorModule::shortcuts() {
         { ImGuiMod_Ctrl | ImGuiKey_GraveAccent, "view.console" },
         { ImGuiMod_Ctrl | ImGuiKey_Comma, "view.settings" },
         { ImGuiMod_Ctrl | ImGuiKey_G, "scene.gameInput" },
+        { ImGuiKey_F5, "run.play" },
     };
     for (const Key& k : keys)
         if (chord(k.chord)) runCommand(k.command);
@@ -727,33 +738,94 @@ void EditorModule::outputPanel() {
     ui::toggle(nf::CodArrowDown, "##follow", &m_outputFollow, "Follow: keep the newest line in view while messages come in.");
     ImGui::SameLine();
     if (ui::iconButton(nf::CodClearAll, "clear", "Empty this panel. The messages stay in the log file and the terminal.")) runCommand("output.clear");
-    ImGui::BeginChild("lines", ImVec2(0, 0), ImGuiChildFlags_None, m_outputWrap ? 0 : ImGuiWindowFlags_HorizontalScrollbar);
+    // A console look: a near-black well with a frame, a monospace face, a
+    // level tag per line in its own colour, and a red or amber bar beside
+    // warnings and errors, so the panel reads as a terminal at a glance
+    // (it was plain text on the panel colour). Fixed colours, not the theme's:
+    // a console stays dark in a light theme too, as terminals do.
+    const uint32_t kConsoleBack = ui::srgb(0.055f, 0.047f, 0.078f), kConsoleEdge = ui::srgb(0.27f, 0.235f, 0.376f), kConsoleText = ui::srgb(0.84f, 0.82f, 0.886f);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, kConsoleBack);
+    ImGui::PushStyleColor(ImGuiCol_Border, kConsoleEdge);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 0.35f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ImGui::GetFontSize() * 0.25f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
+    ImGui::BeginChild("lines", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding, m_outputWrap ? 0 : ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 1.0f));
     ui::pushFont(ui::font(ui::Font::Code));
+    ImGui::PushStyleColor(ImGuiCol_Text, kConsoleText);
     const std::string filter = lowerCase(m_outputFilter);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float barW = std::max(2.0f, ImGui::GetFontSize() * 0.18f);
+    const float left = ImGui::GetWindowPos().x + 1.0f;
     for (const log::Entry& e : m_output) {
         if (int(e.level) < m_outputLevel) continue;
         if (!m_outputModule.empty() && e.module != m_outputModule) continue;
         if (!filter.empty() && lowerCase(e.text).find(filter) == std::string::npos) continue;
-        ImGui::TextDisabled("%8.2f", e.seconds);
+        const bool err = e.level >= spdlog::level::err, warn = e.level == spdlog::level::warn, quiet = e.level < spdlog::level::info;
+        const ui::Colour hue = err || (warn && m_prefs.strict) ? ui::Colour::Bad : warn ? ui::Colour::Warn : quiet ? ui::Colour::Slate : ui::Colour::Info;
+        const char* tag = err ? "ERR " : warn ? "WARN" : e.level == spdlog::level::info ? "INFO" : e.level == spdlog::level::debug ? "DBUG" : "TRCE";
+        const float y0 = ImGui::GetCursorScreenPos().y;
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::srgb(0.45f, 0.43f, 0.52f)), "%8.2f", e.seconds);
+        ImGui::SameLine();
+        ImGui::TextColored(colourVec(hue), "%s", tag);
         ImGui::SameLine();
         ImGui::TextColored(colourVec(ui::Colour::Lilac), "[%s]", e.module.c_str());
         ImGui::SameLine();
-        const bool err = e.level >= spdlog::level::err, warn = e.level == spdlog::level::warn;
-        if (err || warn) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(err || m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn));
+        if (err || warn || quiet) ImGui::PushStyleColor(ImGuiCol_Text, quiet ? ui::srgb(0.55f, 0.533f, 0.61f) : ui::colour(hue));
         if (m_outputWrap) ImGui::TextWrapped("%s", e.text.c_str());
         else ImGui::TextUnformatted(e.text.c_str());
-        if (err || warn) ImGui::PopStyleColor();
+        if (err || warn || quiet) ImGui::PopStyleColor();
+        if (err || warn) {
+            const float y1 = ImGui::GetItemRectMax().y;
+            dl->AddRectFilled(ImVec2(left, y0), ImVec2(left + barW, y1), ui::colour(hue));
+            dl->AddRectFilled(ImVec2(left + barW, y0), ImVec2(left + ImGui::GetWindowWidth(), y1), ui::colour(hue, 0.08f));
+        }
     }
+    ImGui::PopStyleColor();
     ImGui::PopFont();
+    ImGui::PopStyleVar();
     if (m_outputFollow && !fresh.empty()) ImGui::SetScrollHereY(1.0f);
     ImGui::EndChild();
+    ImGui::PopStyleVar(3);
+    ImGui::PopStyleColor(2);
     ImGui::End();
 }
 
 // ---------------------------------------------------------------- menu bar, activity bar, status bar
 
+void EditorModule::playGame() {
+    if (!m_app) return;
+    m_app->setPaused(false);
+    setOpen(false);
+    m_playHintUntil = SDL_GetTicks() + 5000;
+}
+
+void EditorModule::playHint() {
+    const uint64_t now = SDL_GetTicks();
+    if (m_open || now >= m_playHintUntil) return;
+    const float left = float(m_playHintUntil - now) / 1000.0f;
+    const float a = std::clamp(left, 0.0f, 1.0f); // fades out over its last second
+    const char* text = "Playing.  F2: back to the editor";
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImFont* font = ui::font(ui::Font::Heading);
+    const float size = font->LegacySize;
+    const ImVec2 sz = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+    const float pad = size * 0.6f;
+    const ImVec2 at(vp->Pos.x + (vp->Size.x - sz.x) * 0.5f, vp->Pos.y + size * 1.5f);
+    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    dl->AddRectFilled(ImVec2(at.x - pad, at.y - pad * 0.6f), ImVec2(at.x + sz.x + pad, at.y + sz.y + pad * 0.6f), ui::colour(ui::Colour::Night, 0.8f * a), pad);
+    dl->AddText(font, size, at, ui::colour(ui::Colour::Mist, a), text);
+}
+
 void EditorModule::playControls() {
     Application& app = *m_app;
+    {
+        // The big one: the game on its own, as a player sees it.
+        const Tint t(ui::Colour::Good);
+        if (ui::button(nf::CodPlay, "Play", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
+            playGame();
+    }
+    ImGui::SameLine();
     if (app.isPaused()) {
         const Tint t(ui::Colour::Good);
         if (ui::iconButton(nf::CodDebugStart, "play", "Play: the game runs again.")) app.setPaused(false);
@@ -855,6 +927,8 @@ void EditorModule::menuBar() {
         ImGui::EndMenu();
     }
     if (ui::beginMenu({}, "Run", "Play, pause and step the game.")) {
+        item("run.play");
+        ImGui::Separator();
         if (ui::menuItem(app.isPaused() ? nf::CodDebugStart : nf::CodDebugPause, app.isPaused() ? "Play" : "Pause", nullptr, false,
                          "Pause the game (it stays drawn so it can be looked at) or let it run again."))
             runCommand("run.toggle");
@@ -1108,7 +1182,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
     ImGui::SameLine();
     if (ui::iconButton(nf::CodCollapseAll, "collapse", "Collapse every group.")) {
-        for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert(std::string("/") + kindGroup(Kind(k)));
+        for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
+        m_openFolders.clear();
     }
     ImGui::SameLine();
     if (ui::iconButton(nf::CodExpandAll, "expand", "Expand every group.")) m_collapsed.clear();
@@ -1119,31 +1194,80 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     std::vector<editor::TreeRow> rows;
     // A town has tens of thousands of models: each group lists its first
     // kMaxGroupRows (that pass the filter); the rest are counted under the tree.
+    // The picked one is always listed, so the tree can show where it is.
     constexpr int kMaxGroupRows = 400;
     const std::string rowFilter = lowerCase(m_filter);
     int perKind[int(Kind::Module) + 1] = {};
     int hiddenRows = 0;
+    auto models = app.getModule<ModelModule>();
+    // Models of one file fold under that file's name when there are two or
+    // more of it and the game gave them no group of its own (models.group).
+    auto stemOf = [](const std::string& label) {
+        const size_t hash = label.rfind(" #");
+        return hash == std::string::npos ? label : label.substr(0, hash);
+    };
+    std::unordered_map<std::string, int> perStem;
+    for (const Item& it : items)
+        if (it.kind == Kind::Model && (!models || models->group(it.id).empty())) ++perStem[stemOf(it.label)];
+    int selectedRow = -1;
     for (const Item& it : items) {
         if (it.kind == Kind::Module) continue;
         if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
             continue;
-        if (++perKind[int(it.kind)] > kMaxGroupRows) {
+        const bool picked = selectable(it);
+        if (++perKind[int(it.kind)] > kMaxGroupRows && !picked) {
             ++hiddenRows;
             continue;
         }
+        if (picked) selectedRow = int(rows.size());
+        std::string folder;
+        if (it.kind == Kind::Model) {
+            if (models && !models->group(it.id).empty()) folder = models->group(it.id);
+            else if (const std::string stem = stemOf(it.label); perStem[stem] >= 2) folder = stem;
+        }
         rowsItems.push_back(&it);
-        rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes });
+        rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes, std::move(folder) });
     }
     const std::vector<editor::TreeNode> nodes = editor::buildTree(gameName(app), rows);
     const std::string filter = lowerCase(m_filter);
     auto matches = [&](const editor::TreeNode& n) { return filter.empty() || lowerCase(n.label).find(filter) != std::string::npos; };
+    // Each node's path ("/Game/Models/Crate.fbx"): the key it is opened and closed by.
+    std::vector<int> parentOf(nodes.size(), -1);
+    for (size_t i = 0; i < nodes.size(); ++i)
+        for (int c : nodes[i].children) parentOf[size_t(c)] = int(i);
+    auto pathOf = [&](int i) {
+        std::string path;
+        for (int at = i; at >= 0; at = parentOf[size_t(at)]) path = "/" + nodes[size_t(at)].label + path;
+        return path;
+    };
+    // Something new picked (in the scene view, the search, the inspector):
+    // open the groups and folders it is in, scroll to it and flash it once.
+    const bool newPick = m_hasSelection && (m_treeSeenKind != m_selected.kind || m_treeSeenId != m_selected.id || !m_treeSeen);
+    int revealNode = -1;
+    if (newPick) {
+        m_treeSeen = true;
+        m_treeSeenKind = m_selected.kind;
+        m_treeSeenId = m_selected.id;
+        for (size_t i = 0; i < nodes.size() && selectedRow >= 0; ++i)
+            if (nodes[i].row == selectedRow) revealNode = int(i);
+        for (int at = revealNode >= 0 ? parentOf[size_t(revealNode)] : -1; at > 0; at = parentOf[size_t(at)]) {
+            const std::string p = pathOf(at);
+            if (nodes[size_t(at)].folder) m_openFolders.insert(p);
+            else m_collapsed.erase(p);
+        }
+        if (revealNode >= 0) m_treeFlashUntil = ImGui::GetTime() + 1.2;
+    }
+    if (!m_hasSelection) m_treeSeen = false;
 
     ImGui::BeginChild("tree");
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float indent = fs * 1.25f;
     const float rowH = std::round(fs * 1.5f);
     const uint32_t lineCol = ui::colour(ui::Colour::Violet, 0.8f);
-    auto models = app.getModule<ModelModule>();
+    // The slots of a row, from its left edge x: [arrow 0..1.0fs] [icon 1.1..2.4fs] [name 2.6fs..].
+    // The icon is centred in its slot by its own width, so wide glyphs (the
+    // cube) and narrow ones line up and none reaches into the arrow.
+    constexpr float kArrowW = 1.0f, kIconL = 1.1f, kIconW = 1.3f, kTextL = 2.6f;
 
     // Draws node `i` and its children; returns the y of its row's middle.
     std::function<float(int, const std::string&)> draw = [&](int i, const std::string& parentPath) -> float {
@@ -1152,14 +1276,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const Item* item = n.row >= 0 ? rowsItems[size_t(n.row)] : nullptr;
         // Children that pass the filter.
         std::vector<int> kids;
-        for (int c : n.children) {
-            const editor::TreeNode& k = nodes[size_t(c)];
-            bool any = matches(k);
-            for (int g : k.children) any = any || matches(nodes[size_t(g)]);
-            if (any || matches(n)) kids.push_back(c);
-        }
+        std::function<bool(int)> anyMatch = [&](int c) {
+            if (matches(nodes[size_t(c)])) return true;
+            for (int g : nodes[size_t(c)].children)
+                if (anyMatch(g)) return true;
+            return false;
+        };
+        for (int c : n.children)
+            if (matches(n) || anyMatch(c)) kids.push_back(c);
         const bool hasKids = !n.children.empty();
-        const bool open = hasKids && (i == 0 || !m_collapsed.count(path) || !filter.empty());
+        // Kind groups start open and folders closed; a filter opens both.
+        const bool open = hasKids && (i == 0 || !filter.empty() || (n.folder ? m_openFolders.count(path) > 0 : !m_collapsed.count(path)));
         const ImVec2 start = ImGui::GetCursorScreenPos();
         const float x = start.x + float(n.depth) * indent;
         const float midY = std::round(start.y + rowH * 0.5f);
@@ -1167,18 +1294,31 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool selected = item && selectable(*item);
         const bool clicked = ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, rowH));
         const bool rowHovered = ImGui::IsItemHovered();
+        const ImVec2 rowLo = ImGui::GetItemRectMin(), rowHi = ImGui::GetItemRectMax();
+        if (i == revealNode) {
+            // Scroll only when it is out of view, to about a third from the top.
+            const float top = ImGui::GetWindowPos().y, bottom = top + ImGui::GetWindowHeight();
+            if (rowLo.y < top || rowHi.y > bottom) ImGui::SetScrollHereY(0.35f);
+        }
+        if (selected && ImGui::GetTime() < m_treeFlashUntil) {
+            const float a = float(m_treeFlashUntil - ImGui::GetTime()) / 1.2f;
+            dl->AddRect(rowLo, rowHi, ui::colour(ui::Colour::Neon, a), fs * 0.2f, 2.0f);
+        }
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
-            const ImVec2 arrowAt(x + fs * 0.1f, midY - fs * 0.5f);
+            const float arrowSize = fs * 0.8f;
+            const ImVec2 arrowAt(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f);
             ImGui::RenderArrow(dl, arrowAt, ui::colour(ui::Colour::Muted), open ? ImGuiDir_Down : ImGuiDir_Right, 0.8f);
         }
-        const float iconX = x + fs * 1.0f;
         ui::Icon icon = nf::CodGame;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
         Kind groupKind = Kind::Module;
         if (item) {
             icon = kindIcon(item->kind);
             tint = kindColour(item->kind);
+        } else if (n.folder) {
+            icon = open ? nf::CodFolderOpened : nf::CodFolder;
+            tint = ui::colour(ui::Colour::Orange);
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) groupKind = Kind(k);
@@ -1186,25 +1326,36 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             tint = kindColour(groupKind);
         }
         ImFont* iconFont = ui::fontFor(icon.set);
-        dl->AddText(iconFont, fs, ImVec2(iconX, midY - fs * 0.5f), tint, ui::utf8(icon).s);
-        const float textX = iconX + fs * 1.45f;
-        const uint32_t textCol = ImGui::GetColorU32(item || i == 0 ? ImGuiCol_Text : ImGuiCol_Text);
-        dl->AddText(ImVec2(textX, midY - fs * 0.5f), textCol, n.label.c_str());
+        const auto glyphText = ui::utf8(icon); // keep the bytes alive: .s points into it
+        const char* glyph = glyphText.s;
+        const float glyphW = iconFont->CalcTextSizeA(fs, FLT_MAX, 0.0f, glyph).x;
+        const float iconX = x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
+        dl->AddText(iconFont, fs, ImVec2(std::round(iconX), midY - fs * 0.5f), tint, glyph);
+        const float textX = x + fs * kTextL;
+        // The name stops before the eye button (models) or the edge: long names are cut, not drawn under it.
+        const bool eye = item && item->kind == Kind::Model && models;
+        const float clipRight = rowHi.x - (eye ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+        char count[24] = {};
         if (!item && hasKids && i != 0) {
-            char count[24];
             size_t shownCount = n.children.size();
-            if (groupKind != Kind::Module && perKind[int(groupKind)] > int(shownCount)) shownCount = size_t(perKind[int(groupKind)]); // the whole group, listed or not
+            if (!n.folder && groupKind != Kind::Module && perKind[int(groupKind)] > int(shownCount)) shownCount = size_t(perKind[int(groupKind)]); // the whole group, listed or not
             std::snprintf(count, sizeof count, "%zu", shownCount);
-            dl->AddText(ImVec2(textX + ImGui::CalcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         }
+        dl->PushClipRect(ImVec2(textX, rowLo.y), ImVec2(std::max(textX, clipRight), rowHi.y), true);
+        dl->AddText(ImVec2(textX, midY - fs * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), n.label.c_str());
+        if (count[0]) dl->AddText(ImVec2(textX + ImGui::CalcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
+        dl->PopClipRect();
         // Tooltips: what it is, and how to use it.
         if (rowHovered) {
             if (item) ui::explain(n.label.c_str(), kindExplain(item->kind));
             else if (i == 0) ui::explain(n.label.c_str(), "The running game. Its parts are grouped by kind below, live: they change as the game runs.");
+            else if (n.folder)
+                ui::explain(n.label.c_str(), "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
+                                             "under its name. Click to open or close it.");
             else ui::explain(n.label.c_str(), kindExplain(groupKind));
         }
         // Godot's eye on the right for things that can be shown and hidden.
-        if (item && item->kind == Kind::Model && models) {
+        if (eye) {
             const bool shown = models->instanceVisible(item->id);
             const float side = ImGui::GetFrameHeight();
             ImGui::SameLine(ui::contentRight() - side);
@@ -1226,8 +1377,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             if (item) {
                 m_selected = *item;
                 m_hasSelection = true;
+                m_treeSeen = true; // picked here: it is in view already
+                m_treeSeenKind = item->kind;
+                m_treeSeenId = item->id;
             } else if (hasKids && i != 0) {
-                if (m_collapsed.count(path)) m_collapsed.erase(path);
+                if (n.folder) {
+                    if (!m_openFolders.erase(path)) m_openFolders.insert(path);
+                } else if (m_collapsed.count(path)) m_collapsed.erase(path);
                 else m_collapsed.insert(path);
             }
         }
@@ -1242,6 +1398,34 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(nf::CodSymbolKey, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))
                         ImGui::SetClipboardText(scripts->placedKey(item->id).c_str());
+            if (item && item->kind == Kind::Model && models) {
+                ImGui::Separator();
+                const std::string& now = models->group(item->id);
+                if (ImGui::BeginMenu("Put in group")) {
+                    // The groups this game has, then a new one.
+                    std::vector<std::string> known;
+                    for (const Item* other : rowsItems)
+                        if (other->kind == Kind::Model)
+                            if (const std::string& g = models->group(other->id); !g.empty() && std::find(known.begin(), known.end(), g) == known.end()) known.push_back(g);
+                    std::sort(known.begin(), known.end());
+                    for (const std::string& g : known)
+                        if (ui::menuItem(nf::CodFolder, g.c_str(), nullptr, g == now, "File it under this group.")) setModelGroup(item->id, g);
+                    if (!known.empty()) ImGui::Separator();
+                    ImGui::SetNextItemWidth(fs * 12.0f);
+                    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+                    const bool enter = ImGui::InputTextWithHint("##newgroup", "New group (Enter)", m_newGroup, sizeof m_newGroup, ImGuiInputTextFlags_EnterReturnsTrue);
+                    ui::explain("New group", "Type a name and press Enter. Slashes nest groups: Town/Shop 3. Kept by Save for models a script placed "
+                                             "(editor_placed.json); for the game's own models until the game stops (set it in code: models.group).");
+                    if (enter && m_newGroup[0]) {
+                        setModelGroup(item->id, m_newGroup);
+                        m_newGroup[0] = 0;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::EndMenu();
+                }
+                if (!now.empty() && ui::menuItem(nf::CodClose, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
+                    setModelGroup(item->id, "");
+            }
             if (item) {
                 glm::vec3 lo, hi;
                 ImGui::BeginDisabled(!selectionBounds(*item, lo, hi));
@@ -1260,15 +1444,19 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             ImGui::EndPopup();
         }
         ImGui::PopID();
-        // Children, with Godot's guide lines from this node down to each child.
+        // Children, with Godot's guide lines from under this node's arrow to
+        // each child. They stop short of the child's arrow (or, with no
+        // arrow, its icon) so they never draw over either.
         if (open && !kids.empty()) {
-            const float lineX = std::round((i == 0 ? x + fs * 0.6f : x + fs * 0.5f) + (i == 0 ? indent * 0.0f : 0.0f) + fs * 0.5f);
+            const float lineX = std::round(i == 0 ? x + fs * (kIconL + kIconW * 0.5f) : x + fs * kArrowW * 0.5f);
             const float topY = std::round(start.y + rowH);
             float lastMid = topY;
             for (int c : kids) {
                 const float childMid = draw(c, path);
-                const float childIconX = start.x + float(nodes[size_t(c)].depth) * indent + fs * 0.9f;
-                ui::line(dl, ImVec2(lineX, childMid), ImVec2(childIconX, childMid), lineCol);
+                const editor::TreeNode& cn = nodes[size_t(c)];
+                const float childX = start.x + float(cn.depth) * indent;
+                const float endX = std::round(childX + fs * (cn.children.empty() ? kIconL - 0.2f : 0.05f));
+                if (endX > lineX + 1.0f) ui::line(dl, ImVec2(lineX, childMid), ImVec2(endX, childMid), lineCol);
                 lastMid = childMid;
             }
             ui::line(dl, ImVec2(lineX, topY), ImVec2(lineX, lastMid), lineCol);

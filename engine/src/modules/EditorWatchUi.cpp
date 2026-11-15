@@ -17,8 +17,11 @@
 
 #include "kke/modules/EditorModule.h"
 
+#include "EditorAnimSources.h"
 #include "EditorWindows.h"
 
+#include "kke/AnimPlayer.h"
+#include "kke/Animator.h"
 #include "kke/Application.h"
 #include "kke/AudioMixer.h"
 #include "kke/EditorIcons.h"
@@ -37,6 +40,8 @@
 #include "kke/SphereImpostors.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/PhysicsModule.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <SDL3/SDL.h>
@@ -77,6 +82,9 @@ struct WatchViewState {
     std::vector<std::string> events; // every event that ran or has a listener, by name
     std::map<std::string, std::string> eventDocs; // what an event means (ScriptVM::apiEvents)
     std::vector<editor::watch::Mesh> meshes;        // drawn in the last second
+#if KKE_ENABLE_FEMFX
+    std::vector<PhysicsModule::ObjectView> softs;   // FEMFX objects
+#endif
     bool refreshed = false;
 };
 
@@ -461,6 +469,10 @@ void EditorModule::watchRefresh() {
         const uint64_t seen = seenTick(m);
         if (seen != 0 && now - seen <= kMeshRecent) w.meshes.push_back(m);
     }
+#if KKE_ENABLE_FEMFX
+    w.softs.clear();
+    if (auto* physics = m_app ? m_app->getModule<PhysicsModule>() : nullptr) w.softs = physics->objectsView();
+#endif
     w.refreshed = true;
 }
 
@@ -487,6 +499,11 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
     for (size_t i = 0; i < w.scripts.size(); ++i) out.push_back({ Kind::Script, uint32_t(i), fileName(w.scripts[i].path) });
     for (size_t i = 0; i < w.events.size(); ++i) out.push_back({ Kind::Event, uint32_t(i), w.events[i] });
     for (const editor::watch::Mesh& m : w.meshes) out.push_back({ Kind::Mesh, m.slot, meshLabel(m) });
+#if KKE_ENABLE_FEMFX
+    for (const PhysicsModule::ObjectView& o : w.softs)
+        out.push_back({ Kind::Soft, o.handle,
+                        "Soft body " + std::to_string(o.handle) + (o.pieces > 1 ? " (" + std::to_string(o.pieces) + " pieces)" : std::string()) });
+#endif
 }
 
 bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const {
@@ -533,6 +550,17 @@ bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) c
         meshBox(*m, lo, hi);
         return hi.x >= lo.x;
     }
+#if KKE_ENABLE_FEMFX
+    case Kind::Soft: {
+        for (const PhysicsModule::ObjectView& o : w.softs)
+            if (o.handle == item.id && o.faces > 0) {
+                lo = o.lo;
+                hi = o.hi;
+                return true;
+            }
+        return false;
+    }
+#endif
     default: return false;
     }
 }
@@ -749,6 +777,36 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         if (n == 0) out.push_back(text("Who listens", "nobody", "-", "No script has a hook on it now."));
         break;
     }
+#if KKE_ENABLE_FEMFX
+    case Kind::Soft: {
+        const PhysicsModule::ObjectView* o = nullptr;
+        for (const PhysicsModule::ObjectView& x : w.softs)
+            if (x.handle == item.id) o = &x;
+        if (!o) break;
+        char buf[96];
+        out.push_back(text("Soft body", "Pieces", o->pieces <= 1 ? std::string("in one piece") : std::to_string(o->pieces) + " pieces",
+                           "How many separate pieces it has broken into."));
+        out.push_back(text("Soft body", "Moving", o->asleep ? "asleep (nothing moves)" : "awake",
+                           "Asleep: the physics skips it until something touches it."));
+        out.push_back(text("Soft body", "Triangles drawn", std::to_string(o->faces), "Its outside surface, cracks included."));
+        std::snprintf(buf, sizeof buf, "%.0f kg/m3", double(o->material.density));
+        out.push_back(text("Made of", "Density", buf, "How heavy it is for its size: wood about 600, water 1000, iron 7870."));
+        std::snprintf(buf, sizeof buf, "%.3g", double(o->material.stiffness));
+        out.push_back(text("Made of", "Stiffness", buf, "How hard it is to bend: rubber low, steel very high."));
+        std::snprintf(buf, sizeof buf, "%.3g", double(o->material.fractureStressThreshold));
+        out.push_back(text("Made of", "Breaks at", buf, "The stress where it starts to crack: low is brittle (glass), high is tough."));
+        std::snprintf(buf, sizeof buf, "%.3g", double(o->material.plasticYieldThreshold));
+        out.push_back(text("Made of", "Dents at", buf, "The stress where it stops springing back and keeps a dent."));
+        std::snprintf(buf, sizeof buf, "metal %.2f, rough %.2f", double(o->material.metallic), double(o->material.roughness));
+        out.push_back(text("Made of", "Surface", buf, "How it looks: 0 metal is wood, stone, plastic; roughness 0 is a mirror."));
+        const glm::vec3 c = (o->lo + o->hi) * 0.5f, size = o->hi - o->lo;
+        std::snprintf(buf, sizeof buf, "%.2f, %.2f, %.2f m", double(c.x), double(c.y), double(c.z));
+        out.push_back(text("Placement", "Middle", buf, "The middle of the box round it (y is up)."));
+        std::snprintf(buf, sizeof buf, "%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
+        out.push_back(text("Placement", "Size", buf, "The box round it: width, height, depth."));
+        break;
+    }
+#endif
     case Kind::Mesh: {
         const editor::watch::Mesh* m = meshIn(w.meshes, item.id);
         if (!m) break;
@@ -923,9 +981,125 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
     return true;
 }
 
+// A model's life beside where it stands (Kees, 158-3: "the character should
+// have scripts and animations assigned to it but I don't see anything"):
+// what plays on it now (each layer's state, time and weight), the state
+// machines that drive it, and the scripts that placed and move it, each with
+// a button to the panel that edits it.
+void EditorModule::characterExtras(const Item& item) {
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    const uint32_t id = item.id;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const WatchViewState& w = *m_watchView;
+    auto row = [](const char* what, const std::string& value, const char* tip) {
+        ImGui::TextDisabled("%s", what);
+        ImGui::SameLine(ImGui::GetFontSize() * 6.5f);
+        ImGui::TextWrapped("%s", value.c_str());
+        ui::explain(what, tip);
+    };
+    // Animation.
+    ImGui::Spacing();
+    ui::heading(nf::CodPerson, "Animation");
+    const AnimSource* source = nullptr;
+    for (const AnimSource& s : animSources(m_app))
+        if (s.instance == id && s.player) source = &s;
+    if (source) {
+        AnimPlayer& p = *source->player;
+        for (int l = 0; l < p.layerCount(); ++l) {
+            AnimState* cur = p.layer(l).current();
+            std::string what = "(nothing)";
+            if (cur) {
+                what = !cur->key().empty() ? cur->key() : cur->clip() >= 0 ? p.set().clipName(cur->clip()) : std::string("pose");
+                char buf[96];
+                std::snprintf(buf, sizeof buf, "  %.2f / %.2f s, %d %%", double(cur->time()), double(cur->length()), int(std::lround(cur->weight() * 100.0f)));
+                what += buf;
+            }
+            char name[24];
+            std::snprintf(name, sizeof name, l == 0 ? "Plays" : "Layer %d", l);
+            row(name, what, "What plays on this layer now: the state (a clip or a mixer), how far into it and how much of the pose it makes.");
+        }
+        if (!p.parameters().empty()) {
+            std::string params;
+            for (const auto& [k, v] : p.parameters()) {
+                char buf[64];
+                std::snprintf(buf, sizeof buf, "%s%s %.2f", params.empty() ? "" : ", ", k.c_str(), double(v));
+                params += buf;
+            }
+            row("Values", params, "The player's named values (anim.set): mixers and transitions read them.");
+        }
+        if (source->rig) row("Clips", std::to_string(source->rig->animations.size()) + " in its file", "The clips its model file (and retargets) brought.");
+        if (ui::button(nf::CodPulse, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
+            showAnimation(source->label);
+        }
+    } else {
+        ImGui::TextDisabled("No animation player: it holds the pose its file has.");
+    }
+    // State machines that drive it.
+    if (scripts) {
+        std::vector<ScriptStateMachine::MachineInfo> mine;
+        for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
+            if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) mine.push_back(m);
+        if (!mine.empty()) {
+            ImGui::Spacing();
+            ui::heading(nf::CodTypeHierarchy, "State machine");
+            for (const ScriptStateMachine::MachineInfo& m : mine) {
+                ImGui::PushID(m.id);
+                std::string label = m.definition.empty() ? std::string("machine") : m.definition;
+                label += " #" + std::to_string(m.id);
+                row(label.c_str(), m.machine ? m.machine->activePath() : std::string("?"),
+                    "A state machine a script made for it (fsm.create with model = or thing = this copy), and the state it is in now.");
+                if (ui::button(nf::CodTypeHierarchy, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
+                    showStateMachine(label);
+                ImGui::PopID();
+            }
+        }
+    }
+    // Scripts.
+    ImGui::Spacing();
+    ui::heading(nf::CodFileCode, "Scripts");
+    const std::string key = scripts ? scripts->placedKey(id) : std::string();
+    if (key.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("Placed and moved by the game's C++ code, not by a script.");
+        ImGui::PopTextWrapPos();
+        return;
+    }
+    const std::string file = key.substr(0, key.rfind('#'));
+    row("Placed by", key, "The script and which of its models.spawn calls made it.");
+    std::string hooks;
+    for (const ScriptVM::HookInfo& h : w.listing.hooks)
+        if (fileName(h.source) == file && hooks.find(h.event) == std::string::npos) hooks += (hooks.empty() ? "" : ", ") + h.event;
+    if (!hooks.empty()) row("Runs on", hooks, "The events that script hooks (hook.Add): its code that may move or animate this copy.");
+    for (size_t i = 0; i < w.scripts.size(); ++i)
+        if (fileName(w.scripts[i].path) == file) {
+            if (ui::button(nf::CodFileCode, "Show the script", "Pick the script in the scene tree: its hooks, timers and what it made, with Open and Reload.")) {
+                m_selected = Item{ Kind::Script, uint32_t(i), file };
+                m_hasSelection = true;
+            }
+            break;
+        }
+}
+
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     ImGui::Spacing();
+    if (item.kind == Kind::Model) {
+        characterExtras(item);
+        return;
+    }
+#if KKE_ENABLE_FEMFX
+    if (item.kind == Kind::Soft) {
+        auto* physics = m_app->getModule<PhysicsModule>();
+        if (!physics) return;
+        const uint32_t handle = item.id;
+        if (ui::button(nf::CodArrowUp, "Kick up", "Throws it up at 4 m/s (it wakes up), to see how it bends, bounces or breaks."))
+            physics->changeVertexVelocities(handle, [](const glm::vec3&, const glm::vec3& v) { return v + glm::vec3(0.0f, 4.0f, 0.0f); });
+        ImGui::SameLine();
+        if (ui::button(nf::CodDebugPause, "Put to sleep", "Stops it moving now; the next touch wakes it.")) physics->sleepObject(handle);
+        return;
+    }
+#endif
     if (item.kind == Kind::Effect) {
         const uint32_t slot = slotOf(item.id), emitter = emitterOf(item.id);
         ParticleLibrary* lib = editor::watch::library(slot);
@@ -994,7 +1168,7 @@ std::string EditorModule::dumpScene() const {
     if (!m_app) return {};
     const std::vector<Item> items = outline();
     static constexpr const char* kGroups[] = { "Camera", "Look", "Lights", "Models", "Physics bodies", "Light probes", "Light portals",
-                                               "Effects", "Particle pools", "Sounds", "Scripts", "Events", "Meshes", "Modules" };
+                                               "Effects", "Particle pools", "Sounds", "Scripts", "Events", "Meshes", "Soft and breakable", "Modules" };
     int counts[std::size(kGroups)] = {};
     for (const Item& it : items) ++counts[size_t(it.kind)];
     o << "# Editor scene dump (KKE_EDITOR_DUMP, task 158)\n";
@@ -1006,7 +1180,7 @@ std::string EditorModule::dumpScene() const {
     for (const Item& it : items) {
         o << "[" << kGroups[size_t(it.kind)] << "] " << it.label << "\n";
         const bool detail = it.kind == Kind::Effect || it.kind == Kind::Sound || it.kind == Kind::Script || it.kind == Kind::Event ||
-                            it.kind == Kind::Particles || it.kind == Kind::Light || it.kind == Kind::Mesh;
+                            it.kind == Kind::Particles || it.kind == Kind::Light || it.kind == Kind::Mesh || it.kind == Kind::Soft;
         if (!detail) continue;
         int shown = 0;
         for (const Field& f : inspect(it)) {

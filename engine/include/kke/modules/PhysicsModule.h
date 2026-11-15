@@ -346,6 +346,19 @@ public:
     void removeObject(ObjectHandle handle);
 
     size_t objectCount() const { return m_objects.size(); }
+    // Every soft or breakable object as it was last drawn, by handle, for
+    // the live editor's scene tree (task 158): its box in the world (from
+    // the drawn surface), what it is made of, its pieces, whether it sleeps.
+    struct ObjectView {
+        ObjectHandle handle = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        Material material;
+        glm::vec3 color{ 1.0f };
+        uint32_t faces = 0;  // drawn triangles
+        uint32_t pieces = 1; // 1 = in one piece
+        bool asleep = false;
+    };
+    std::vector<ObjectView> objectsView() const;
     // FEMFX step time, averaged over the last second (0 until then).
     double lastStepMsAvg() const { return m_lastStepMsAvg; }
     // What the Physics panel shows, for a game's own UI (physics_demo's
@@ -585,6 +598,9 @@ private:
         // this frame's copy never races the GPU reading last frame's.
         std::vector<Vertex> cpuVerts;
         uint64_t cpuVersion = 0;
+        // objectsView()'s box round cpuVerts, worked out again only when cpuVersion moves on.
+        mutable glm::vec3 viewLo{ 0.0f }, viewHi{ 0.0f };
+        mutable uint64_t viewVersion = ~uint64_t(0);
         std::unique_ptr<rhi::Buffer> vertexBuffers[Renderer::kMaxFramesInFlight];
         uint64_t gpuVersion[Renderer::kMaxFramesInFlight] = {};
         uint32_t maxRenderVerts = 0;  // capacity of each vertexBuffers[] entry

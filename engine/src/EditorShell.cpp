@@ -284,9 +284,36 @@ std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<T
         const int groupIndex = int(nodes.size());
         nodes[0].children.push_back(groupIndex);
         nodes.push_back({ g, -1, 1, {} });
+        // Folders by their whole path in this group ("Town", "Town/Shop 3").
+        std::vector<std::pair<std::string, int>> folders;
+        auto folderNode = [&](const std::string& path) {
+            int parent = groupIndex;
+            size_t from = 0;
+            while (from <= path.size()) {
+                size_t slash = path.find('/', from);
+                if (slash == std::string::npos) slash = path.size();
+                if (slash > from) {
+                    const std::string upTo = path.substr(0, slash);
+                    auto found = std::find_if(folders.begin(), folders.end(), [&](const auto& f) { return f.first == upTo; });
+                    if (found == folders.end()) {
+                        const int at = int(nodes.size());
+                        nodes[size_t(parent)].children.push_back(at);
+                        const int depth = nodes[size_t(parent)].depth + 1;
+                        nodes.push_back({ path.substr(from, slash - from), -1, depth, {}, true });
+                        folders.emplace_back(upTo, at);
+                        parent = at;
+                    } else {
+                        parent = found->second;
+                    }
+                }
+                from = slash + 1;
+            }
+            return parent;
+        };
         for (int m : members) {
-            nodes[size_t(groupIndex)].children.push_back(int(nodes.size()));
-            nodes.push_back({ rows[size_t(m)].label, m, 2, {} });
+            const int parent = rows[size_t(m)].folder.empty() ? groupIndex : folderNode(rows[size_t(m)].folder);
+            nodes[size_t(parent)].children.push_back(int(nodes.size()));
+            nodes.push_back({ rows[size_t(m)].label, m, nodes[size_t(parent)].depth + 1, {} });
         }
     }
     return nodes;

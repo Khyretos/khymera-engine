@@ -64,6 +64,14 @@ function models.event(model, clip, seconds, name) end
 ---@return integer n How many materials changed
 function models.glow(inst, material, color, texture) end
 
+--- A name only, for finding things in the editor (docs/EDITOR.md "The scene tree"): drawing,
+--- physics and saving are untouched. Slashes nest folders ("Town/Shop 3"); "" takes it out;
+--- leave the name out to read it.
+---@param inst InstanceId From models.spawn
+---@param name? string The group; "" for none
+---@return string group Its group now ("" for none)
+function models.group(inst, name) end
+
 --- `name` is a model in the game's own models/ folder by file name ("Fox" for models/Fox.glb), an
 --- asset from an installed pack ("SM_Prop_Crate_01"), one pack's asset when several have the name
 --- ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"), or a path inside the game's folder
@@ -143,7 +151,7 @@ function models.share(inst, on) end
 
 --- Places an instance of the model. Every field is optional.
 ---@param model ModelId From models.load
----@param opts? {pos?: Vec, yaw?: number, scale?: Vec|number, tint?: Color} Where and how
+---@param opts? {pos?: Vec, yaw?: number, scale?: Vec|number, tint?: Color, group?: string} Where and how
 ---@return InstanceId inst For move, play, remove...
 function models.spawn(model, opts) end
 

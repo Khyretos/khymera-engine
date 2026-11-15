@@ -17,6 +17,15 @@ second name; a program started as `kke_editor` opens the editor at start
 (games/showcase/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
+### Playing the game on its own
+
+The green **Play** button (first in the strip above the scene view), Run >
+**Play the Game** or **F5** run the game the way a player sees it: the
+editor steps aside, the game unpauses and gets the whole window, the mouse
+and the keys. A hint at the top says "Playing. F2: back to the editor" for
+five seconds. **F2** brings the editor back where you left it; pause and
+step stay beside Play for looking at one frame at a time.
+
 ### The icon
 
 Every engine window carries the Kreative Kompas compass: the window icon
@@ -166,9 +175,11 @@ problem as any warning or error.
   rule. The status bar turns red on any problem.
 - **Pause on error** pauses the game when a new error comes in, or a new
   warning in strict mode, so you can look at it.
-- **Output** shows the log with a channel per module, a lowest level,
-  a filter, wrap and follow. Code-like text is in Fira Code, coloured by
-  level.
+- **Output** shows the log like a terminal: a dark framed well, Fira Code,
+  each line with its time, a level tag (ERR red, WARN amber, INFO blue,
+  DBUG and TRCE grey), its module and the text. Errors and warnings get a
+  red or amber bar on the left. It has a channel per module, a lowest
+  level, a filter, wrap and follow. The well stays dark in light themes.
 
 ### Settings
 
@@ -765,6 +776,27 @@ The **Bounce light** view is the light that comes back off things:
 These are live: the game's script (or the player's settings) sets them
 when it starts, except the probes saved with **Save**.
 
+### The scene tree: finding things and groups
+
+- **Picking something anywhere** (in the scene view, Search, a panel)
+  opens the groups it is in, scrolls the tree to it when it is out of view
+  and outlines its row for a moment. The picked row is always listed,
+  even in a group past its first 400 rows.
+- **Groups (folders).** Copies of one model file fold under the file's
+  name by themselves (two or more, with no group of their own). A game
+  names groups in code: `models.group(inst, "Trees")` or
+  `models.spawn(m, { pos = p, group = "Town/Shop 3" })` (slashes nest),
+  C++ `ModelModule::setGroup`. In the editor, right-click a model: **Put
+  in group** picks a group this game has or makes a new one, **Take out of
+  group** puts it back (one undo step each). For models a script placed,
+  Save keeps it in `editor_placed.json` ("groups"); for the game's own C++
+  models it lasts until the game stops (set it in code to keep it).
+  Folders start closed; the kind groups (Lights, Models...) start open.
+  Collapse all closes both.
+- Every row has the same slots: the arrow, the icon (centred in its own
+  space, so wide and narrow icons line up), then the name, cut before the
+  eye button when it is long.
+
 ## Effects, sounds, scripts and events (task 158)
 
 Every demo and game opens in the editor (F2, or `KKE_EDITOR=1`), and the
@@ -819,6 +851,11 @@ What you can do with them:
   much colour a metre of water takes out, deep colour, bending. A demo can
   name its meshes: `kke::editor::watch::name(mesh.get(), "Flag")` (the
   cloth, water and melt demos do).
+- **Soft and breakable**: every soft body of the physics module (FEMFX:
+  jelly, rubber, breakable walls and their pieces), with what it is made of
+  (density, stiffness, the strain it breaks and dents at), its pieces and
+  whether it moves. Click it in the scene view; **Kick up** and **Put to
+  sleep** try it out live.
 - The sparkle button on the scene toolbar (Scene: Toggle Effect and Sound
   Markers) hides or shows the markers. Markers (lamps too) fade out from
   25 m and are gone at 45 m, so a town's hundred lamps don't bury the view;
@@ -879,7 +916,8 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 | Mood | name and file, exposure, tone curve, ambient, sun, fill light, fog, colour grade |
 | Sun / fill light | from, height, colour, strength; shadows; which way the light goes |
 | Light | on, position or direction, colour, strength, range, point shadows |
-| Model | position, turn or rotation, scale, tint, shown; file, size, copy |
+| Model | position, turn or rotation, scale, tint, shown; file, size, copy. Then **Animation** (what plays on each layer: state, time, weight; the player's values; how many clips; **Open in Animation**), **State machine** (machines a script made with `model =` or `thing =` this copy, the state each is in; **Open in State Machine**) and **Scripts** (the script and spawn that placed it, the events that script hooks; **Show the script**). A model the game's C++ placed says so. |
+| Soft body | what it is made of (pieces, triangles, density, stiffness, breaks at, dents at), moving or asleep, where and how big; **Kick up** throws it up at 4 m/s, **Put to sleep** stops it |
 | Physics body | how it moves, centre, half size, velocity, spin, mass (read only) |
 | Probes, portal, module | what each has; module: panel shown, start order, needs |
 | Effect | the effect, who started it, whether it still emits and when its last particle is gone; where it plays, which way, size, amount; every layer's burst, rate, speeds, sizes, life, colour, opacity, drag, rise, turbulence |
@@ -904,6 +942,7 @@ there is something unsaved.
 | What | Edits | Kept by Save |
 |---|---|---|
 | Models a script placed (`models.spawn`) | position, turn, scale, tint, visible | yes: `editor_placed.json` in the scripts folder |
+| Groups (Put in group) | the folder a model is filed under in the scene tree | models a script placed: `editor_placed.json` ("groups"); others: until the game stops |
 | Lights a script placed (`light.point`) | position, colour, intensity, range | yes: `editor_placed.json`, as `level.lua light#2` |
 | The sun and fill light | in the look (they are the mood's) | with the mood |
 | Lights C++ code set | colour, intensity, direction or position, range | no (live only) |

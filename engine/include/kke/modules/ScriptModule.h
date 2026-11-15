@@ -156,6 +156,11 @@ public:
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
     void setLightOverride(const std::string& key, const LightOverride& o) { m_placed.lights[key] = o; }
+    // The editor's group for a model a script placed ("" takes it out), applied when the script places it.
+    void setPlacedGroup(const std::string& key, const std::string& group) {
+        if (group.empty()) m_placed.groups.erase(key);
+        else m_placed.groups[key] = group;
+    }
     // The game's packs (ENG-G14): their scripts run with the game's, a
     // pack's script replacing the game's of the same name. After a change
     // to mods().list, applyMods() saves it and loads and unloads scripts.

@@ -331,6 +331,9 @@ void ScriptModule::bindModels() {
             lua_getfield(L, 2, "tint");
             if (lua_istable(L, -1)) models->setTint(inst, ScriptVM::toVec3(L, -1, glm::vec3(1.0f)));
             lua_pop(L, 1);
+            lua_getfield(L, 2, "group");
+            if (lua_type(L, -1) == LUA_TSTRING) models->setGroup(inst, lua_tostring(L, -1));
+            lua_pop(L, 1);
         }
         // Its stable key for the editor: this script's how-manyth spawn. An edit saved for it wins over the script's numbers.
         const std::string key = std::filesystem::path(src).filename().string() + "#" + std::to_string(++m_spawnCount[src]);
@@ -339,6 +342,7 @@ void ScriptModule::bindModels() {
             models->setTint(inst, edit->second.tint);
             models->setVisible(inst, edit->second.visible);
         }
+        if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
         m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
         return 1;
@@ -385,6 +389,15 @@ void ScriptModule::bindModels() {
         const bool ownMap = lua_isboolean(L, 4) && lua_toboolean(L, 4);
         const char* texture = ownMap ? ModelModule::kGlowOwnAlbedo : (lua_type(L, 4) == LUA_TSTRING ? lua_tostring(L, 4) : "");
         lua_pushinteger(L, models->setGlow(models->instanceModel(inst), material, ScriptVM::toVec3(L, 3, glm::vec3(0.0f)), texture));
+        return 1;
+    });
+    // models.group(inst[, "name"]) -> its group: the folder the editor's scene tree files it under
+    // ("Trees", or nested: "Town/Shop 3"); "" takes it out. A name only: nothing else changes.
+    vm.registerFunction("models", "group", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.group");
+        if (lua_type(L, 2) == LUA_TSTRING) models->setGroup(inst, lua_tostring(L, 2));
+        else if (!lua_isnoneornil(L, 2)) return luaL_error(L, "models.group: the group is a name (a string)");
+        lua_pushstring(L, models->group(inst).c_str());
         return 1;
     });
     vm.registerFunction("models", "visible", [models, owned](lua_State* L) {

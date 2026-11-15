@@ -6,6 +6,8 @@
 
 #include "kke/modules/PhysicsModule.h"
 
+#include <algorithm>
+
 #include <vector>
 
 #if KKE_ENABLE_FEMFX
@@ -30,6 +32,38 @@ void PhysicsModule::forEachPiece(ObjectHandle handle, Fn&& fn) const {
     const uint32_t numPieces = AMD::FmGetNumTetMeshes(*it->second->tetMeshBuffer);
     for (uint32_t m = 0; m < numPieces; ++m)
         if (AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*it->second->tetMeshBuffer, m)) fn(*piece);
+}
+
+std::vector<PhysicsModule::ObjectView> PhysicsModule::objectsView() const {
+    std::vector<ObjectView> out;
+    out.reserve(m_objects.size());
+    for (const auto& [handle, obj] : m_objects) {
+        if (!obj) continue;
+        ObjectView v;
+        v.handle = handle;
+        v.material = obj->material;
+        v.color = obj->color;
+        v.asleep = obj->asleep;
+        v.faces = static_cast<uint32_t>(obj->cpuVerts.size() / 3);
+        v.pieces = pieceCount(handle);
+        if (obj->viewVersion != obj->cpuVersion) {
+            obj->viewVersion = obj->cpuVersion;
+            obj->viewLo = obj->viewHi = glm::vec3(0.0f);
+            if (!obj->cpuVerts.empty()) {
+                obj->viewLo = glm::vec3(1e30f);
+                obj->viewHi = glm::vec3(-1e30f);
+                for (const Vertex& p : obj->cpuVerts) {
+                    obj->viewLo = glm::min(obj->viewLo, p.position);
+                    obj->viewHi = glm::max(obj->viewHi, p.position);
+                }
+            }
+        }
+        v.lo = obj->viewLo;
+        v.hi = obj->viewHi;
+        out.push_back(v);
+    }
+    std::sort(out.begin(), out.end(), [](const ObjectView& a, const ObjectView& b) { return a.handle < b.handle; });
+    return out;
 }
 
 bool PhysicsModule::objectMotion(ObjectHandle handle, glm::vec3& center, glm::vec3& velocity) const {

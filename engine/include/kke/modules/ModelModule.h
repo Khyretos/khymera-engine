@@ -317,6 +317,12 @@ public:
     std::string modelPath(ModelId model) const;
     bool instanceVisible(InstanceId instance) const;
     glm::vec3 instanceTint(InstanceId instance) const;
+    // A group (folder) the editor's scene tree files the instance under:
+    // "Trees" or nested with slashes, "Town/Shop 3". Only a name, kept
+    // beside the instances (no cost to drawing); "" takes it out. Games set
+    // it in code (setGroup, Lua models.group) and the editor's "Put in group".
+    void setGroup(InstanceId instance, std::string group);
+    const std::string& group(InstanceId instance) const;
     // An instance's box in the world: its model's bounds moved by its
     // transform (the bind pose for skinned ones, so a limb in motion can
     // reach past it). False for an unknown instance. The editor picks and
@@ -706,6 +712,7 @@ private:
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
+    std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
     std::vector<InstanceId> m_noPointShadow; // setPointShadowCaster(false)
     ModelId m_nextModel = 1;
     InstanceId m_nextInstance = 1;

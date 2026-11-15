@@ -204,6 +204,14 @@ void EditorModule::bindLua() {
         lua_pushstring(L, key.c_str());
         return 1;
     });
+    // editor.group(instance, "name"): the scene tree's Put in group ("" takes it out), one undo step
+    vm.registerFunction("editor", "group", [this](lua_State* L) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        auto* models = m_app->getModule<ModelModule>();
+        if (!models) return luaL_error(L, "editor.group: no models in this game");
+        setModelGroup(inst, luaL_checkstring(L, 2));
+        return 0;
+    });
     vm.registerFunction("editor", "undo", [this](lua_State* L) { lua_pushboolean(L, undo()); return 1; });
     vm.registerFunction("editor", "redo", [this](lua_State* L) { lua_pushboolean(L, redo()); return 1; });
     vm.registerFunction("editor", "dirty", [this](lua_State* L) { lua_pushboolean(L, m_undo.dirty()); return 1; });
@@ -242,6 +250,24 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
     applyPlacement(key, after);
     m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
     return key;
+}
+
+void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const std::string key = scripts ? scripts->placedKey(instance) : std::string();
+    const std::string before = models->group(instance);
+    auto apply = [this, instance, key](const std::string& g) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        // A script's model by its key: the instance may be another after a reload.
+        const uint32_t inst = !key.empty() && s ? s->placedInstance(key) : instance;
+        if (m && inst) m->setGroup(inst, g);
+        if (s && !key.empty()) s->setPlacedGroup(key, g);
+    };
+    apply(group);
+    m_undo.push({ group.empty() ? "Take out of group" : "Put in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
 }
 
 void EditorModule::setOpen(bool open) {
@@ -342,6 +368,7 @@ ui::Icon EditorModule::iconOf(const Item& item) {
     case Item::Kind::Script: return fa::FileCode;
     case Item::Kind::Event: return fa::Bolt;
     case Item::Kind::Mesh: return fa::DrawPolygon;
+    case Item::Kind::Soft: return fa::Cubes;
     case Item::Kind::Module: return fa::PuzzlePiece;
     }
     return fa::Cube;
@@ -588,8 +615,10 @@ bool EditorModule::save(std::string* message) {
         msg = "Nothing to save: this game runs no scripts.";
     } else if (scripts->savePlacedOverrides(&where, &error)) {
         ok = true;
-        const size_t placed = scripts->placedOverrides().models.size() + scripts->placedOverrides().lights.size();
+        const EditorOverrides& o = scripts->placedOverrides();
+        const size_t placed = o.models.size() + o.lights.size();
         msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
+        if (!o.groups.empty()) msg += ", " + std::to_string(o.groups.size()) + " in groups";
         if (m_moodEdited) {
             std::string moodMsg;
             ok = saveMood(&moodMsg) && ok;
@@ -628,6 +657,7 @@ void EditorModule::renderUi() {
         KKE_PROFILE_SCOPE("Editor.problems");
         pollProblems();
     }
+    playHint();
     if (!m_open) return;
     shortcuts();
     {

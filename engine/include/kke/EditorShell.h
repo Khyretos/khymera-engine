@@ -120,11 +120,15 @@ struct TreeNode {
     int row = -1;
     int depth = 0;
     std::vector<int> children; // indices into the tree's nodes
+    bool folder = false;       // a folder inside a kind's group (TreeRow::folder)
 };
 struct TreeRow {
     std::string group; // "Lights": rows with the same group sit under one node
     std::string label;
     bool groupAlone = false; // a group of one that is shown as the row itself (the camera)
+    // A folder inside the group, "" for none: "Trees", or nested with
+    // slashes ("Town/Shop 3"). Folders sit where their first row would.
+    std::string folder;
 };
 // Nodes in drawing order (a parent before its children). Node 0 is the root.
 std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows);

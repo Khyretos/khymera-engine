@@ -72,7 +72,7 @@ public:
         // the effects play into, and what code sprays into it directly);
         // Sound: a voice playing now; Script: a Lua file; Event: a hook event
         // (task 158, EditorWatchUi.cpp).
-        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Effect, Particles, Sound, Script, Event, Mesh, Module } kind = Kind::Camera;
+        enum class Kind : uint8_t { Camera, Look, Light, Model, Body, Probes, Portal, Effect, Particles, Sound, Script, Event, Mesh, Soft, Module } kind = Kind::Camera;
         uint32_t id = 0;   // a light's slot, an instance's or body's id, a portal's index, a module's index (the watch kinds: EditorWatchUi.cpp)
         std::string label; // what the row says
     };
@@ -219,6 +219,10 @@ private:
     void registerCommands();
     void chrome();     // activity bar and status bar, before the dock space
     void playControls();
+    // Play: the editor steps aside and the game has the whole window, mouse and keys; F2 brings the editor back.
+    void playGame();
+    void playHint(); // "Playing: F2 for the editor", for a few seconds after playGame()
+    uint64_t m_playHintUntil = 0; // SDL ticks (ms)
     void activityBar();
     void statusBar();
     void sideBar(const std::vector<Item>& items);
@@ -365,6 +369,18 @@ private:
     bool m_showProblems = true, m_showOutput = true;
     std::vector<Module*> m_hiddenPanels; // module panels Ctrl+J hid, shown again by the next Ctrl+J
     std::set<std::string> m_collapsed;   // scene tree nodes closed by hand, by their path
+    std::set<std::string> m_openFolders; // scene tree folders (groups) opened by hand: folders start closed
+    // The pick the scene tree last showed: a new one (picked in the scene view
+    // or anywhere else) opens its groups, scrolls to it and flashes it.
+    bool m_treeSeen = false;
+    Item::Kind m_treeSeenKind = Item::Kind::Camera;
+    uint32_t m_treeSeenId = 0;
+    double m_treeFlashUntil = 0.0;
+    char m_newGroup[64] = {};
+    // Files a model under a group in the scene tree (ModelModule::setGroup), one
+    // undo step; for a model a script placed it is kept by Save.
+    void setModelGroup(uint32_t instance, const std::string& group);
+    void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
     std::string m_focusWindow;           // a window to bring to the front next frame
     // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
     bool m_paletteOpen = false, m_paletteJustOpened = false, m_quickOpen = false;
