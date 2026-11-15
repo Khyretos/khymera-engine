@@ -137,6 +137,7 @@ set(ENGINE_SOURCES
     src/Climber.cpp
     src/Combat.cpp
     src/Moveset.cpp
+    src/UnityModelFind.cpp
     src/Hitboxes.cpp
     src/HitboxHistory.cpp
     src/HitboxView.cpp

@@ -1,0 +1,235 @@
+// Task 175b: a weapon held like a sword (kke::weaponGrip), never through the floor
+// (kke::liftHeldOffFloor), and Unity pack models by name (kke::findUnityModel).
+//
+// The 175 PC run: the sparring partner's sword hung from its wrist bone by the model's origin, so
+// at rest (the arm down) the blade stood straight down through the floor. Held in the palm the
+// blade points out past the thumb, and the floor guard turns it up about the handle when a pose
+// would still put an end under the feet (lying after a knockdown).
+#include "kke/AnimRig.h"
+#include "kke/Animator.h"
+#include "kke/Equipment.h"
+#include "kke/ModelAsset.h"
+#include "kke/ScriptCombat.h"
+#include "kke/UnityModelFind.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+namespace fs = std::filesystem;
+using kke::ModelData;
+
+const ModelData& ual() {
+    static const ModelData m = [] {
+        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? kke::loadModel(p.string()) : ModelData{};
+    }();
+    return m;
+}
+
+#define NEED_UAL()                                                            \
+    if (ual().bones.empty() || ual().meshes.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing"
+
+int bone(const ModelData& m, const char* name) {
+    for (size_t i = 0; i < m.bones.size(); ++i)
+        if (m.bones[i].name == name || m.bones[i].name.ends_with(std::string(":") + name)) return static_cast<int>(i);
+    return -1;
+}
+
+// A one-handed sword standing up in its file, as Synty's are: a 17 cm handle with its pommel at
+// y = 0, a 20 cm crossguard, a 68 cm blade: 0.85 m in all.
+ModelData sword() {
+    ModelData m;
+    kke::ModelMesh mesh;
+    auto box = [&mesh](glm::vec3 lo, glm::vec3 hi) {
+        for (int i = 0; i < 8; ++i) {
+            kke::ModelVertex v;
+            v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
+            mesh.vertices.push_back(v);
+        }
+    };
+    box({ -0.015f, 0.0f, -0.015f }, { 0.015f, 0.17f, 0.015f });   // handle
+    box({ -0.1f, 0.17f, -0.015f }, { 0.1f, 0.2f, 0.015f });       // crossguard
+    box({ -0.025f, 0.2f, -0.004f }, { 0.025f, 0.85f, 0.004f });   // blade
+    for (uint32_t i = 0; i < mesh.vertices.size(); ++i) mesh.indices.push_back(i);
+    m.meshes.push_back(std::move(mesh));
+    m.boundsMin = glm::vec3(-0.1f, 0.0f, -0.015f);
+    m.boundsMax = glm::vec3(0.1f, 0.85f, 0.015f);
+    return m;
+}
+
+struct Ends {
+    float tip, pommel;
+};
+Ends endsOf(const glm::mat4& held, const kke::WeaponGrip& g) {
+    const glm::vec3 p(held * glm::vec4(g.handle, 1.0f));
+    const glm::vec3 d = glm::normalize(glm::mat3(held) * g.along);
+    return { (p + d * g.toTip).y, (p - d * g.toEnd).y };
+}
+
+} // namespace
+
+TEST(WeaponGrip, TheHandleIsInThePalmAndTheBladePastTheThumb) {
+    NEED_UAL();
+    const int hand = bone(ual(), "hand_r");
+    ASSERT_GE(hand, 0);
+    const ModelData s = sword();
+    const kke::WeaponGrip g = kke::weaponGrip(ual(), hand, false, s, 0.12f);
+    ASSERT_TRUE(g.palm) << "the mannequin's palm is measured (kke::Equipment)";
+    EXPECT_NEAR(g.toTip + g.toEnd, 0.85f, 0.01f);
+    EXPECT_NEAR(g.handle.y, 0.12f * 0.85f, 0.01f);
+    // In the rest pose: the handle within a hand's width of the wrist, the blade toward the thumb.
+    const kke::AnimationSet set(ual());
+    const std::vector<glm::mat4> w = kke::poseToModel(ual(), set.restPose());
+    const glm::mat4 held = w[static_cast<size_t>(hand)] * g.inBone;
+    const glm::vec3 handle(held * glm::vec4(g.handle, 1.0f)), wrist(w[static_cast<size_t>(hand)][3]);
+    EXPECT_LT(glm::length(handle - wrist), 0.14f);
+    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    ASSERT_GE(h.thumb[0], 0);
+    glm::mat3 r(w[static_cast<size_t>(hand)]);
+    for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+    const glm::vec3 thumbSide = glm::normalize(r * h.thumbSide);
+    const glm::vec3 blade = glm::normalize(glm::mat3(held) * g.along);
+    EXPECT_GT(glm::dot(blade, thumbSide), 0.6f) << "the blade comes out of the fist on the thumb's side";
+    // The left hand holds it the same way, mirrored.
+    const int handL = bone(ual(), "hand_l");
+    const kke::WeaponGrip gl = kke::weaponGrip(ual(), handL, true, s, 0.12f);
+    EXPECT_TRUE(gl.palm);
+    const glm::mat4 heldL = w[static_cast<size_t>(handL)] * gl.inBone;
+    EXPECT_LT(glm::length(glm::vec3(heldL * glm::vec4(gl.handle, 1.0f)) - glm::vec3(w[static_cast<size_t>(handL)][3])), 0.14f);
+    EXPECT_LT(glm::vec3(heldL * glm::vec4(gl.handle, 1.0f)).x * handle.x, 0.0f) << "on the other side of the body";
+}
+
+TEST(WeaponGrip, AtRestStandingOrLyingNeitherEndGoesThroughTheFloor) {
+    NEED_UAL();
+    const kke::AnimationSet set(ual());
+    const int hand = bone(ual(), "hand_r");
+    const ModelData s = sword();
+    const kke::WeaponGrip g = kke::weaponGrip(ual(), hand, false, s, 0.12f);
+    // The old way (175): the model's origin on the wrist bone, its +Y out of the bone.
+    kke::WeaponGrip old;
+    old.toTip = 0.85f;
+    int oldUnder = 0, lifted = 0, frames = 0;
+    float worst = 1e9f;
+    for (const char* name : { "Idle_Loop", "Sword_Idle", "Walk_Loop", "Death01" }) {
+        const int clip = set.find(name);
+        ASSERT_GE(clip, 0) << name;
+        kke::Pose p;
+        for (int i = 0; i <= 30; ++i) {
+            const float t = set.duration(clip) * static_cast<float>(i) / 30.0f;
+            set.sample(clip, t, false, p);
+            const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+            const glm::mat4 bone = w[static_cast<size_t>(hand)];
+            if (glm::vec3(bone[3]).y <= kke::kHeldFloorClearance) continue; // the hand itself on the floor (lying)
+            ++frames;
+            if (endsOf(bone, old).tip < 0.0f) ++oldUnder;
+            glm::mat4 held = bone * g.inBone;
+            if (kke::liftHeldOffFloor(held, g, kke::kHeldFloorClearance, glm::vec3(0, 0, 1))) ++lifted;
+            const Ends e = endsOf(held, g);
+            worst = std::min({ worst, e.tip, e.pommel });
+            EXPECT_GE(e.tip, kke::kHeldFloorClearance - 1e-3f) << name << " at " << t << " s";
+            EXPECT_GE(e.pommel, kke::kHeldFloorClearance - 1e-3f) << name << " at " << t << " s";
+        }
+    }
+    EXPECT_GT(frames, 60);
+    // The bug as it was: hung from the bone, the blade went under the floor in some of these poses.
+    EXPECT_GT(oldUnder, 0) << "the 175 grip put the tip under the floor (" << oldUnder << " of " << frames << " frames)";
+    RecordProperty("old_frames_under_floor", oldUnder);
+    RecordProperty("frames_lifted", lifted);
+    RecordProperty("lowest_end_cm", static_cast<int>(worst * 100.0f));
+}
+
+TEST(WeaponGrip, TheFloorGuardKeepsTheHeadingAndOnlyTurnsAsFarAsItMust) {
+    kke::WeaponGrip g;
+    g.toTip = 0.75f;
+    g.toEnd = 0.1f;
+    // Handle 0.5 m up, the blade straight down and a little forward: tip at about -0.25 m.
+    const glm::vec3 down = glm::normalize(glm::vec3(0.0f, -1.0f, 0.2f));
+    const glm::vec3 x = glm::normalize(glm::cross(down, glm::vec3(1, 0, 0)));
+    glm::mat4 held(glm::vec4(x, 0), glm::vec4(down, 0), glm::vec4(glm::cross(x, down), 0), glm::vec4(0, 0.5f, 0, 1));
+    ASSERT_TRUE(kke::liftHeldOffFloor(held, g, 0.02f, glm::vec3(0, 0, 1)));
+    const Ends e = endsOf(held, g);
+    EXPECT_NEAR(e.tip, 0.02f, 1e-3f) << "lifted just to the floor, not further";
+    const glm::vec3 d = glm::normalize(glm::mat3(held) * g.along);
+    EXPECT_GT(d.z, 0.0f) << "still pointing forward";
+    EXPECT_NEAR(d.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(glm::vec3(held[3]).y, 0.5f, 1e-4f) << "turned about the handle";
+    // Already clear: left alone.
+    glm::mat4 up(1.0f);
+    up[3] = glm::vec4(0, 1.0f, 0, 1);
+    EXPECT_FALSE(kke::liftHeldOffFloor(up, g, 0.02f, glm::vec3(0, 0, 1)));
+}
+
+TEST(UnityModelFind, APackModelByItsNameInAnyFolder) {
+    const fs::path root = fs::temp_directory_path() / "kke_unity_find_test";
+    fs::remove_all(root);
+    const fs::path pack = root / "Polytope Studio - Low Poly Medieval Weapons";
+    fs::create_directories(pack / "Assets/Polytope Studio/Lowpoly_Weapons/Models");
+    fs::create_directories(pack / "Assets/Polytope Studio/Lowpoly_Weapons/Textures");
+    fs::create_directories(pack / "Assets/Demo");
+    for (const char* f : { "Assets/Polytope Studio/Lowpoly_Weapons/Models/PT_Longsword_01.fbx", "Assets/Polytope Studio/Lowpoly_Weapons/Models/PT_Sword_01.fbx",
+                           "Assets/Polytope Studio/Lowpoly_Weapons/Models/PT_Sword_02.fbx", "Assets/Demo/PT_Sword_01.obj",
+                           "Assets/Polytope Studio/Lowpoly_Weapons/Textures/PT_Weapons.png" })
+        std::ofstream(pack / f) << "x";
+    std::ofstream(pack / "Assets/Polytope Studio/Lowpoly_Weapons/Models/PT_Sword_01.fbx.meta") << "ModelImporter:\n  meshes:\n    globalScale: 0.01\n";
+    std::ofstream(pack / "kke-materials.json") << R"({"byName": {"PT_Weapons_Mat": "Assets/Polytope Studio/Lowpoly_Weapons/Textures/PT_Weapons.png", "Gone": "Assets/none.png"}})";
+    kke::UnityModelRef ref;
+    std::string why;
+    ASSERT_TRUE(kke::findUnityModel(root, "Low Poly Medieval Weapons/PT_Sword", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Sword_01.fbx") << "the lowest number, the .fbx before the demo's .obj";
+    EXPECT_FLOAT_EQ(ref.scale, 0.01f);
+    ASSERT_EQ(ref.textureDirs.size(), 1u);
+    ASSERT_EQ(ref.textureByMaterial.count("PT_Weapons_Mat"), 1u);
+    EXPECT_EQ(ref.textureByMaterial.count("Gone"), 0u) << "a texture that isn't there is left out";
+    ASSERT_TRUE(kke::findUnityModel(root, "low_poly_medieval_weapons/PT_Longsword", ref, &why)) << why;
+    EXPECT_EQ(ref.file.filename().string(), "PT_Longsword_01.fbx");
+    EXPECT_FLOAT_EQ(ref.scale, 1.0f);
+    // "Sword" never finds the longsword; a missing model or pack says which.
+    EXPECT_FALSE(kke::findUnityModel(root, "Low Poly Medieval Weapons/Sword", ref, &why));
+    EXPECT_NE(why.find("no model 'Sword'"), std::string::npos) << why;
+    EXPECT_FALSE(kke::findUnityModel(root, "Low Poly Animals/PT_Sword", ref, &why));
+    EXPECT_NE(why.find("no Unity pack"), std::string::npos) << why;
+    EXPECT_FALSE(kke::findUnityModel(root / "nowhere", "Low Poly Medieval Weapons/PT_Sword", ref, &why));
+    EXPECT_NE(why.find("unpack_unitypackage.py"), std::string::npos) << why;
+    fs::remove_all(root);
+}
+
+// Task 175b: a swing's strike (kke::boneStrikeAt) is where the sword hand is out in front of the
+// chest (kke::modelForward), not the wind-up before it or the follow-through after: timing the clip by
+// it puts the blade in the target while combat tests the hit. (The fastest moment alone was beside
+// the hip, past the target, in Sword_Attack.)
+TEST(WeaponGrip, ASwingsStrikeIsWithTheHandOutInFront) {
+    NEED_UAL();
+    const kke::AnimationSet set(ual());
+    const int hand = bone(ual(), "hand_r");
+    int clips = 0;
+    for (const char* name : { "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Attack" }) {
+        const int clip = set.find(name);
+        if (clip < 0) continue;
+        ++clips;
+        const glm::vec3 fwd = kke::modelForward(ual());
+        for (const int under : { -1, bone(ual(), "pelvis") }) { // the whole body; the arms' layer on the hips
+            const float at = kke::boneStrikeAt(set, ual(), hand, clip, under);
+            ASSERT_GT(at, 0.0f) << name;
+            kke::Pose p;
+            set.sample(clip, 0.0f, false, p);
+            const glm::vec3 start(kke::poseToModel(ual(), p)[static_cast<size_t>(hand)][3]);
+            set.sample(clip, at, false, p);
+            const glm::vec3 h(kke::poseToModel(ual(), p)[static_cast<size_t>(hand)][3]);
+            EXPECT_GT(glm::dot(h - start, fwd), 0.1f) << name << ": the hand reaches out past its stance";
+            EXPECT_GT(h.y, 0.6f) << name << ": not the follow-through down by the foot";
+        }
+    }
+    EXPECT_GT(clips, 0);
+    // Not moving: no strike. The rate helper keeps a clip from crawling or blurring.
+    EXPECT_LT(kke::boneStrikeAt(set, ual(), hand, -1), 0.0f); // no such clip
+    EXPECT_FLOAT_EQ(kke::rateToReachAt(0.38f, 0.25f, 1.0f), 1.52f);
+    EXPECT_FLOAT_EQ(kke::rateToReachAt(0.38f, 0.0f, 1.0f), 1.0f);
+    EXPECT_FLOAT_EQ(kke::rateToReachAt(3.0f, 0.1f, 1.0f), 3.0f);
+}

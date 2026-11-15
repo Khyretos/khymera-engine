@@ -186,6 +186,24 @@ functions:
   returns:
   - {name: ok, type: boolean|nil, doc: "true when loaded"}
   - {name: reason, type: string|nil, doc: "Can't read it, or what is wrong"}
+- name: strikeAt
+  tip: A swing's strike in a clip, when the weapon hand is out in front.
+  doc: |
+    Seconds from the clip's start at which the bone (the weapon hand) is furthest forward while it
+    moves at least a third as fast as its fastest: the blade in front of the swinger, in what it hits.
+    under names the bone an upper-body layer's mask starts below (the hips), so the hand is measured as
+    that layer plays it. Play a swing at speed strikeAt / (windup + active / 2) and the blade passes
+    through the target in the middle of combat's active window (task 175b).
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: clip, type: string, doc: "The clip (a part of its name is enough)"}
+  - {name: bone, type: string, doc: "The bone, e.g. hand_r"}
+  - {name: under, type: string, optional: true, doc: "The layer mask's parent bone, e.g. pelvis"}
+  returns: [{name: seconds, type: number|nil, doc: "nil if the clip or bone isn't there or never moves"}]
+  errors: ["no such bone (under)"]
+  example: |
+    local at = anim.strikeAt(body, "Sword_Regular_A", "hand_r", "pelvis")
+    if at then anim.play(body, "Sword_Regular_A", { layer = 1, mode = "fromStart", loop = false, speed = at / 0.25 }) end
 - name: rootMotion
   tip: How far the clips moved the character during the last frame, in the world.
   doc: Zero unless anim.extractRootMotion ran for the model. Move the character's body by it.

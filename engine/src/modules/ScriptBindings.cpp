@@ -31,6 +31,7 @@
 #include "kke/modules/GameShellModule.h"
 #include "kke/ai/AiScript.h"
 #include "kke/ModelShape.h"
+#include "kke/UnityModelFind.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/UiModule.h"
 #if KKE_ENABLE_FEMFX
@@ -245,6 +246,44 @@ void ScriptModule::bindModels() {
         const std::string name = luaL_checkstring(L, 1);
         ModelModule::ModelId id = 0;
         std::string why;
+        // "unity:<pack>/<name>": a model from an unpacked Unity Asset Store pack (task 175b,
+        // kke/UnityModelFind.h): assets/unity-store, or KKE_UNITY_STORE_DIR.
+        if (name.rfind("unity:", 0) == 0) {
+            const std::string root = findAssetFolder("assets/unity-store", { "KKE_UNITY_STORE_DIR" }, baseDir());
+            UnityModelRef ref;
+            if (!findUnityModel(root, name.substr(6), ref, &why)) {
+                lua_pushnil(L);
+                lua_pushstring(L, why.c_str());
+                return 2;
+            }
+            ModelLoadOptions opts;
+            opts.textureSearchPaths = ref.textureDirs;
+            if (!ref.textureByMaterial.empty())
+                opts.textureOverride = [byMaterial = ref.textureByMaterial](const std::string& material) {
+                    const auto it = byMaterial.find(material);
+                    return it != byMaterial.end() ? it->second : std::string();
+                };
+            // Unity's import scale (the .meta's globalScale), for a model without bones; one that would
+            // make it a speck or a mountain is one Unity undoes another way, so it is left out (as the
+            // Unity import demo does).
+            if (ref.scale != 1.0f)
+                opts.edit = [s = ref.scale](ModelData& m) {
+                    const glm::vec3 size = (m.boundsMax - m.boundsMin) * s;
+                    if (!m.bones.empty() || glm::length(size) < 0.03f || size.y > 60.0f) return;
+                    for (ModelMesh& mesh : m.meshes)
+                        for (ModelVertex& v : mesh.vertices) v.position *= s;
+                    m.boundsMin *= s;
+                    m.boundsMax *= s;
+                };
+            id = models->load(ref.file.string(), opts);
+            if (!id) {
+                lua_pushnil(L);
+                lua_pushfstring(L, "'%s' did not load (%s)", name.c_str(), ref.file.string().c_str());
+                return 2;
+            }
+            lua_pushinteger(L, lua_Integer(id));
+            return 1;
+        }
         const CatalogAsset* a = catalog().findQualified(name, &why);
         if (!a && !why.empty()) {
             lua_pushnil(L);

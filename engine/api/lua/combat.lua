@@ -26,6 +26,14 @@ function combat.add(options) end
 ---@param side? string left, right or top, as the blocker sees it
 function combat.block(id, on, side) end
 
+--- The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and
+--- every combat.step places the capsules on the bones as posed, so only a blade that touches the body
+--- hits, and the hit says the zone. nil takes them off (the plain capsule again).
+---@param id integer The fighter
+---@param body integer|nil The fighter's model instance, or nil
+---@return integer boxes How many hurt boxes the body has (0 when cleared)
+function combat.body(id, body) end
+
 --- Only from idle.
 ---@param id integer The fighter
 ---@return boolean rolled True if it started
@@ -42,7 +50,7 @@ function combat.getUp(id) end
 
 --- phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
 ---@param id integer The fighter
----@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}
+---@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}
 function combat.info(id) end
 
 --- From the body you move; facing is any horizontal direction.
@@ -78,21 +86,29 @@ function combat.started(id) end
 
 --- outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give
 --- the target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a
---- block was held to the other side; hitStop is how long both should freeze.
+--- block was held to the other side; hitStop is how long both should freeze. zone is the body part
+--- the blade touched (head, chest, arm, leg...) when the target has a body (combat.body).
 ---@param dt number Seconds, 0 to 1
----@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored}, ...}
+---@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}
 function combat.step(dt) end
 
 --- Read from the game's combat/ folder first, then the engine's assets/combat (sword_shield, greatsword, hammer, dual_blades, bow).
 ---@return table weapons {{name, title, grip, shield, blunt, length, model, shieldModel, moves = {{id, input, clip, opener, from = {...}, next = {...}}}}, ...}
 function combat.weapons() end
 
---- The item is placed on the body's bone every combat.step (offset in metres, turn in degrees, in the
---- bone's frame); the blade runs along the item's +Y for length metres and is swept while a swing is
---- active. combat.wield(id, nil) lets go.
+--- The item follows the body's hand every combat.step. Without offset and turn the palm holds its
+--- handle, grip of the way up its long side and handle metres thick, the blade out past the thumb as
+--- a hand holds a sword (a model lying in its file is turned up first); with them the item's origin
+--- goes on the bone, offset in metres and turn in degrees in the bone's frame, its +Y the blade.
+--- Either way neither end of the item ever goes under the fighter's feet: it turns up about the
+--- handle (info.weaponLifted counts the frames it had to). The blade runs from the handle for
+--- length metres and is swept while a swing is active. The blade also turns out of the fighter's own
+--- body (its hurt boxes, see combat.body; the arm holding it aside), info.weaponKeptOut counting the
+--- frames. placed = true: something else (player.hold) already puts the item in the hand, so combat
+--- reads where it is instead of moving it. combat.wield(id, nil) lets go.
 ---@param id integer The fighter
 ---@param body? integer The fighter's model instance
 ---@param item? integer The weapon's model instance
----@param options? table {bone = "hand_r", length, radius, offset = Vec, turn = Vec}
+---@param options? table {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset = Vec, turn = Vec, placed = false}
 function combat.wield(id, body, item, options) end
 

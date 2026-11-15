@@ -140,6 +140,21 @@ private:
     std::shared_ptr<const LimitLayer> m_limits;
 };
 
+// Task 175b: a swing's strike in `clip`: the time (seconds from its start)
+// at which `bone` (the weapon hand) is furthest forward (kke::modelForward)
+// while it moves at least a third as fast as its fastest, so the stance
+// before and after doesn't count: where the blade is in front of the
+// swinger, in what it hits. `relativeTo` (the bone an upper-body layer's
+// mask starts under, e.g. pelvis) measures the hand as that layer plays it:
+// riding the base pose's hips, taken here as the rest pose's. -1 when the
+// bone or the clip isn't there or the bone never moves. Samples at 120 per
+// second, speed smoothed over three.
+float boneStrikeAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo = -1);
+// The playback rate that puts clip time `clipAt` at `at` seconds of play
+// (rate = clipAt / at), clamped to 0.4..3 so a clip never crawls or blurs;
+// `fallback` when either is not above 0.
+float rateToReachAt(float clipAt, float at, float fallback);
+
 // Clips spread along one parameter (usually speed): idle at 0, walk at
 // 1.4 m/s, jog at 3, sprint at 6. The two nearest are blended, and all
 // run at a shared *phase* so feet land together (no foot sliding when

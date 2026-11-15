@@ -430,6 +430,23 @@ void ScriptModule::bindAnim() {
         ScriptVM::pushVec3(L, glm::vec3(t * glm::vec4(p.rootMotion(), 0.0f)));
         return 1;
     });
+    // anim.strikeAt(inst, clip, bone [, under]) -> seconds or nil (task 175b): a swing's strike, when
+    // in the clip the bone (the weapon hand) is furthest forward while it moves (kke::boneStrikeAt).
+    // under: the bone an upper-body layer's mask starts below (the hips, "pelvis"), so it is measured
+    // as that layer plays it. A swing played at speed strikeAt / (windup + active / 2) has the blade
+    // in the target while combat tests the hit. nil if the clip or bone isn't there.
+    vm.registerFunction("anim", "strikeAt", [models, player](lua_State* L) {
+        AnimPlayer& p = player(L, 1, "anim.strikeAt");
+        const int clip = p.findClip(luaL_checkstring(L, 2));
+        const ModelData* d = models->model(models->instanceModel(ModelModule::InstanceId(lua_tointeger(L, 1))));
+        const int bone = d ? d->findBone(luaL_checkstring(L, 3)) : -1;
+        const int under = d && lua_type(L, 4) == LUA_TSTRING ? d->findBone(lua_tostring(L, 4)) : -1;
+        if (d && lua_type(L, 4) == LUA_TSTRING && under < 0) return luaL_error(L, "anim.strikeAt: the model has no bone '%s'", lua_tostring(L, 4));
+        const float t = clip >= 0 && bone >= 0 ? boneStrikeAt(p.set(), *d, bone, clip, under) : -1.0f;
+        if (t < 0.0f) lua_pushnil(L);
+        else lua_pushnumber(L, static_cast<lua_Number>(t));
+        return 1;
+    });
     // anim.extractRootMotion(model [, bone = the first bone]): the root's
     // horizontal travel moves out of every clip of the model; clips play
     // in place and anim.rootMotion says how far to move the character.
@@ -450,6 +467,18 @@ void ScriptModule::bindAnim() {
         if (!set) return luaL_error(L, "anim.extractRootMotion: model %d has no skeleton", int(model));
         set->extractRootMotion(*d, bone);
         return 0;
+    });
+
+    // models.front(model) -> degrees (task 175b): the yaw to add to a heading so the model's face
+    // looks along it (kke::modelForward: UAL's mannequin faces -Z, so 180; Synty's +Z, so 0).
+    // The sparring partner faced away from you because its yaw took +Z as the front.
+    vm.registerFunction("models", "front", [models](lua_State* L) {
+        if (!lua_isinteger(L, 1)) return luaL_error(L, "models.front: expected a model id");
+        const ModelData* d = models->model(ModelModule::ModelId(lua_tointeger(L, 1)));
+        if (!d) return luaL_error(L, "models.front: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        const glm::vec3 f = modelForward(*d);
+        lua_pushnumber(L, static_cast<lua_Number>(-glm::degrees(std::atan2(f.x, f.z))));
+        return 1;
     });
 
     // models.boneNames(model, {["Hip_Ctrl"] = "pelvis", ...}): bones whose

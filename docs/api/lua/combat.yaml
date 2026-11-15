@@ -95,24 +95,42 @@ functions:
   params: [{name: id, type: integer, doc: "The fighter"}]
   returns: []
   errors: ["not a fighter"]
+- name: body
+  tip: The fighter's hurt boxes ride its model's bones, so a hit lands where the blade touches.
+  doc: |
+    The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and
+    every combat.step places the capsules on the bones as posed, so only a blade that touches the body
+    hits, and the hit says the zone. nil takes them off (the plain capsule again).
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: body, type: integer|nil, doc: "The fighter's model instance, or nil"}
+  returns: [{name: boxes, type: integer, doc: "How many hurt boxes the body has (0 when cleared)"}]
+  errors: ["not a fighter", "not a model instance"]
 - name: wield
   tip: A weapon model follows the fighter's hand, and its blade is what hits.
   doc: |
-    The item is placed on the body's bone every combat.step (offset in metres, turn in degrees, in the
-    bone's frame); the blade runs along the item's +Y for length metres and is swept while a swing is
-    active. combat.wield(id, nil) lets go.
+    The item follows the body's hand every combat.step. Without offset and turn the palm holds its
+    handle, grip of the way up its long side and handle metres thick, the blade out past the thumb as
+    a hand holds a sword (a model lying in its file is turned up first); with them the item's origin
+    goes on the bone, offset in metres and turn in degrees in the bone's frame, its +Y the blade.
+    Either way neither end of the item ever goes under the fighter's feet: it turns up about the
+    handle (info.weaponLifted counts the frames it had to). The blade runs from the handle for
+    length metres and is swept while a swing is active. The blade also turns out of the fighter's own
+    body (its hurt boxes, see combat.body; the arm holding it aside), info.weaponKeptOut counting the
+    frames. placed = true: something else (player.hold) already puts the item in the hand, so combat
+    reads where it is instead of moving it. combat.wield(id, nil) lets go.
   params:
   - {name: id, type: integer, doc: "The fighter"}
   - {name: body, type: integer, optional: true, doc: "The fighter's model instance"}
   - {name: item, type: integer, optional: true, doc: "The weapon's model instance"}
-  - {name: options, type: table, optional: true, doc: "{bone = \"hand_r\", length, radius, offset = Vec, turn = Vec}"}
+  - {name: options, type: table, optional: true, doc: "{bone = \"hand_r\", length, radius, grip = 0.12, handle = 0.02, offset = Vec, turn = Vec, placed = false}"}
   returns: []
   errors: ["not a fighter", "body or item not a model instance", "no such bone"]
 - name: info
   tip: A fighter's state, move, bars and guard.
   doc: phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
   params: [{name: id, type: integer, doc: "The fighter"}]
-  returns: [{name: info, type: table, doc: "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"}]
+  returns: [{name: info, type: table, doc: "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"}]
   errors: ["not a fighter"]
 - name: started
   tip: The move that began in the last combat.step, to play its clip.
@@ -134,9 +152,10 @@ functions:
   doc: |
     outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give
     the target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a
-    block was held to the other side; hitStop is how long both should freeze.
+    block was held to the other side; hitStop is how long both should freeze. zone is the body part
+    the blade touched (head, chest, arm, leg...) when the target has a body (combat.body).
   params: [{name: dt, type: number, doc: "Seconds, 0 to 1"}]
-  returns: [{name: events, type: table, doc: "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored}, ...}"}]
+  returns: [{name: events, type: table, doc: "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}"}]
   errors: ["dt outside 0 to 1"]
   example: |
     for _, e in ipairs(combat.step(dt)) do

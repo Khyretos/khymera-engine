@@ -2,6 +2,7 @@
 
 #include "kke/AnimCompress.h"
 #include "kke/AnimEdits.h"
+#include "kke/AnimRig.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
@@ -546,6 +547,53 @@ void Animator::update(float dt) {
         m_previous = -1;
         m_pose = m_scratchA;
     }
+}
+
+
+float boneStrikeAt(const AnimationSet& set, const ModelData& model, int bone, int clip, int relativeTo) {
+    if (clip < 0 || static_cast<size_t>(clip) >= set.clipCount()) return -1.0f;
+    const int bones = static_cast<int>(std::min(model.bones.size(), set.boneCount()));
+    if (bone < 0 || bone >= bones || relativeTo >= bones) return -1.0f;
+    const float length = set.duration(clip);
+    if (!(length > 0.0f)) return -1.0f;
+    const int samples = std::clamp(static_cast<int>(length * 120.0f) + 1, 8, 2400);
+    const glm::mat4 rest = relativeTo >= 0 ? poseToModel(model, set.restPose())[toIndex(relativeTo)] : glm::mat4(1.0f);
+    std::vector<glm::vec3> track;
+    track.reserve(static_cast<size_t>(samples));
+    Pose pose;
+    for (int i = 0; i < samples; ++i) {
+        set.sample(clip, length * static_cast<float>(i) / static_cast<float>(samples - 1), false, pose);
+        const std::vector<glm::mat4> w = poseToModel(model, pose);
+        glm::vec4 p = w[toIndex(bone)][3];
+        if (relativeTo >= 0) p = rest * glm::inverse(w[toIndex(relativeTo)]) * p;
+        track.emplace_back(p);
+    }
+    const glm::vec3 forward = modelForward(model);
+    std::vector<float> step(track.size() - 1);
+    for (size_t i = 0; i + 1 < track.size(); ++i) step[i] = glm::length(track[i + 1] - track[i]);
+    std::vector<float> speed(step.size(), 0.0f);
+    float fastest = 0.0f;
+    for (size_t i = 1; i + 1 < step.size(); ++i) {
+        speed[i] = step[i - 1] + step[i] + step[i + 1];
+        fastest = std::max(fastest, speed[i]);
+    }
+    if (!(fastest > 1e-5f)) return -1.0f;
+    float front = -1e9f;
+    size_t at = 0;
+    for (size_t i = 1; i + 1 < step.size(); ++i) {
+        if (speed[i] < fastest / 3.0f) continue;
+        const float z = glm::dot(0.5f * (track[i] + track[i + 1]), forward);
+        if (z > front) {
+            front = z;
+            at = i;
+        }
+    }
+    return length * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples - 1);
+}
+
+float rateToReachAt(float clipAt, float at, float fallback) {
+    if (!(clipAt > 0.0f) || !(at > 0.0f)) return fallback;
+    return std::clamp(clipAt / at, 0.4f, 3.0f);
 }
 
 } // namespace kke

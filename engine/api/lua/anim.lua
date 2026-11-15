@@ -100,6 +100,18 @@ function anim.state(inst, state) end
 ---@param fade? number Seconds (default 0)
 function anim.stop(inst, layer, fade) end
 
+--- Seconds from the clip's start at which the bone (the weapon hand) is furthest forward while it
+--- moves at least a third as fast as its fastest: the blade in front of the swinger, in what it hits.
+--- under names the bone an upper-body layer's mask starts below (the hips), so the hand is measured as
+--- that layer plays it. Play a swing at speed strikeAt / (windup + active / 2) and the blade passes
+--- through the target in the middle of combat's active window (task 175b).
+---@param inst InstanceId The model
+---@param clip string The clip (a part of its name is enough)
+---@param bone string The bone, e.g. hand_r
+---@param under? string The layer mask's parent bone, e.g. pelvis
+---@return number|nil seconds nil if the clip or bone isn't there or never moves
+function anim.strikeAt(inst, clip, bone, under) end
+
 --- Events between are skipped unless fireEvents is true.
 ---@param inst InstanceId The model
 ---@param state string|integer Its name or id

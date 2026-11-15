@@ -140,6 +140,8 @@ PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::m
 
 bool PlayerBody::holding() const { return m_held->model != 0; }
 
+kke::ModelModule::InstanceId PlayerBody::heldInstance() const { return m_held->model ? m_held->instance : 0; }
+
 float PlayerBody::heldRaise() const { return m_held->raise; }
 PlayerBody::~PlayerBody() {
     if (m_statsOn && m_player) logStats("at the end");
@@ -632,7 +634,7 @@ int PlayerBody::leadFoot(const kke::Pose& pose) const {
     return ahead[0] >= ahead[1] ? 0 : 1;
 }
 
-bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float fade) {
+bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float fade, float hitAt) {
     if (!m_player || name.empty()) return false;
     const int c = m_player->findClip(mirror ? name + "_Mirrored" : name);
     if (c < 0) return false;
@@ -643,6 +645,12 @@ bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float 
     how.layer = 1;
     how.fade = std::max(0.0f, fade);
     how.mode = kke::FadeMode::FromStart;
+    // Task 175b: hitAt (combat's windup + half its active time) puts the clip's fastest moment of the
+    // weapon hand there, so the blade is in the target while combat tests it (kke::boneStrikeAt).
+    if (hitAt > 0.0f && m_set) {
+        const int handBone = boneNamed(m_rig, m_holdSide == 0 ? "hand_l" : "hand_r");
+        rate = kke::rateToReachAt(kke::boneStrikeAt(*m_set, m_rig, handBone, c, boneNamed(m_rig, "pelvis")), hitAt, rate);
+    }
     how.speed = std::clamp(rate, 0.1f, 4.0f);
     how.inertialize = false;
     m_player->play(*s, how);
@@ -1318,6 +1326,21 @@ std::optional<glm::mat4> PlayerBody::handToTake(const glm::mat4& grip, float rad
     return toWorld * m_held->equip.handFor(1, item, 0, glm::inverse(toWorld) * frame);
 }
 
+// Task 175b: the hand that carries what hold() is given (0 left, 1 right). Changed while
+// something is held, the item moves to the other hand.
+void PlayerBody::holdHand(int side) {
+    side = side == 0 ? 0 : 1;
+    if (side == m_holdSide) return;
+    m_holdSide = side;
+    if (m_held->model && m_held->equip.valid()) {
+        m_held->equip.unequip(kke::EquipSlot::LeftHand);
+        m_held->equip.unequip(kke::EquipSlot::RightHand);
+        m_held->item.slots = kke::slotBit(holdSlot());
+        m_held->equip.equip(holdSlot(), m_held->item, 0);
+        m_held->placed = false;
+    }
+}
+
 void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds,
                       const std::optional<glm::vec3>& from, bool low, const std::optional<glm::mat4>& fromFrame) {
     if (!m_models || !m_instance) return;
@@ -1337,7 +1360,7 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
         m_held->fromFrame = fromFrame;
         m_held->handFrom.reset();
         m_held->handoff = -1.0f;
-        const int hand = boneNamed(m_rig, "hand_r");
+        const int hand = boneNamed(m_rig, m_holdSide == 0 ? "hand_l" : "hand_r");
         if ((from || fromFrame) && hand >= 0 && m_drawn.size() == m_rig.bones.size())
             m_held->handFrom = m_models->transform(m_instance) * kke::poseToModel(m_rig, m_drawn)[static_cast<size_t>(hand)];
     }
@@ -1351,10 +1374,11 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
     g.halfLength = 0.05f;
     m_held->item = kke::Equippable{};
     m_held->item.name = "held";
-    m_held->item.slots = kke::slotBit(kke::EquipSlot::RightHand);
+    m_held->item.slots = kke::slotBit(holdSlot());
     m_held->item.grips = { g };
+    m_held->equip.unequip(kke::EquipSlot::LeftHand);
     m_held->equip.unequip(kke::EquipSlot::RightHand);
-    m_held->equip.equip(kke::EquipSlot::RightHand, m_held->item, 0);
+    m_held->equip.equip(holdSlot(), m_held->item, 0);
 }
 
 std::optional<glm::mat4> PlayerBody::heldTransform() const {
@@ -1368,14 +1392,13 @@ std::optional<glm::mat4> PlayerBody::heldTransform() const {
 // ground or in a jump: climbing and hanging need the hand (the item stays
 // in it, following the clip).
 void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
-    (void)pose;
     if (!m_held->model || !m_held->equip.valid()) return;
     const float dt = m_dt;
     if (m_held->lowering) {
         m_held->raise -= m_held->raiseRate * dt;
         if (m_held->raise <= 0.0f) {
             m_models->remove(m_held->instance);
-            m_held->equip.unequip(kke::EquipSlot::RightHand);
+            m_held->equip.unequip(holdSlot());
             kke::Equipment hands = std::move(m_held->equip); // the palms stay; the item goes
             *m_held = Held{};
             m_held->equip = std::move(hands);
@@ -1388,12 +1411,33 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const State st = loco.state();
     if (st != State::Ground && st != State::Air) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
+    // Task 175b: a swing (strike()) moves the arm, the item in its hand. Before, the carry's IK
+    // held the hand up where a torch is carried and only the empty other arm swung. Now the IK's
+    // goal is the clip's own hand (where the swing puts it this frame), so the arm follows the
+    // swing exactly, and the solver's body avoidance (BodyAvoid::held, the item's capsule) still
+    // keeps the arm and the blade out of the swinger's own body (Kees: the knife arm went through
+    // the attacker when settling).
+    if (m_strike) {
+        const int handBone = m_handBone[m_holdSide == 0 ? 0 : 1];
+        if (handBone < 0 || static_cast<size_t>(handBone) >= m_rig.bones.size()) return;
+        const std::vector<glm::mat4> clipWorld = kke::poseToModel(m_rig, pose);
+        const glm::mat4 hand = toWorld * clipWorld[static_cast<size_t>(handBone)];
+        glm::mat3 hr(hand);
+        for (int k = 0; k < 3; ++k) hr[k] = glm::normalize(hr[k]);
+        std::optional<glm::vec3> elbow;
+        if (const int lower = m_rig.bones[static_cast<size_t>(handBone)].parent; lower >= 0)
+            elbow = glm::vec3((toWorld * clipWorld[static_cast<size_t>(lower)])[3]);
+        m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, glm::vec3(hand[3]), elbow,
+                  glm::normalize(glm::quat_cast(hr)));
+        return;
+    }
     const glm::vec3 feet(toWorld[3]);
     glm::vec3 fwd = loco.facing();
     fwd.y = 0.0f;
     fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    // The holding hand's side of the body (task 175b: the left hand for a left-handed fighter).
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up)) * (m_holdSide == 0 ? -1.0f : 1.0f);
     // The steps rock it a little: one bob per step (two per stride).
     const float speed = loco.groundSpeed();
     m_held->bob = std::fmod(m_held->bob + dt * (2.0f + speed * 1.6f), glm::two_pi<float>());
@@ -1431,7 +1475,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         m_held->fromFrame.reset();
     }
     const glm::mat4 itemModel = glm::inverse(toWorld) * itemWorld;
-    const glm::mat4 handWorld = toWorld * m_held->equip.handFor(1, m_held->item, 0, itemModel);
+    const glm::mat4 handWorld = toWorld * m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel);
     glm::mat3 r(handWorld);
     for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
     const glm::vec3 elbow = glm::mix(feet + up * 0.95f + right * 0.5f - fwd * 0.08f, feet + up * 1.05f + right * 0.34f - fwd * 0.12f, lw);
@@ -1454,7 +1498,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         handRot = glm::normalize(glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), m_held->handTurn, left) * handRot);
         if (s >= 1.0f) m_held->handFrom.reset();
     }
-    m_ik.hand(kke::CharacterIk::Right, handAt, elbow, handRot);
+    m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, handAt, elbow, handRot);
 }
 
 // Task 122e: how deep the carried thing (its capsule, in the right hand) is in the
@@ -1478,13 +1522,14 @@ float PlayerBody::heldInBody(const kke::Pose& pose) const {
 void PlayerBody::placeHeld(const kke::Pose& pose) {
     if (!m_held->instance) return;
     const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
-    m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(kke::EquipSlot::RightHand, world);
+    m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(holdSlot(), world);
     // Task 122c (the lantern went through her chest as she lifted it): the
     // item as a capsule in the hand's space, which the arm solver keeps out
-    // of the body from the next frame on (BodyAvoid::held), the right hand only.
-    if (const kke::ModelData* d = m_models->model(m_held->model); d && m_handBone[1] >= 0) { // built either way: the stats measure it
-        const glm::mat4 itemModel = m_held->equip.itemTransform(kke::EquipSlot::RightHand, world);
-        const glm::mat4 toHand = glm::inverse(world[static_cast<size_t>(m_handBone[1])]) * itemModel;
+    // of the body from the next frame on (BodyAvoid::held), the holding hand only.
+    const int hb = m_handBone[m_holdSide == 0 ? 0 : 1];
+    if (const kke::ModelData* d = m_models->model(m_held->model); d && hb >= 0) { // built either way: the stats measure it
+        const glm::mat4 itemModel = m_held->equip.itemTransform(holdSlot(), world);
+        const glm::mat4 toHand = glm::inverse(world[static_cast<size_t>(hb)]) * itemModel;
         const glm::vec3 lo = d->boundsMin, hi = d->boundsMax, size = hi - lo, mid = (lo + hi) * 0.5f;
         int axis = 0;
         for (int k = 1; k < 3; ++k)
@@ -1500,7 +1545,7 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
         m_heldCapsule = kke::Capsule{ glm::vec3(toHand * glm::vec4(a, 1.0f)), glm::vec3(toHand * glm::vec4(b, 1.0f)), radius * 0.9f };
         if (m_weight.carryClear) {
             m_ik.settings().avoid.held = { *m_heldCapsule };
-            m_ik.settings().avoidHeldSide = kke::CharacterIk::Right;
+            m_ik.settings().avoidHeldSide = m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right;
         }
     }
     m_held->placed = true;
@@ -1876,7 +1921,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_ik.settings().avoid.held.clear();
     }
     placeFingers(pose, clipFeet && contactOn, dt); // task 121c: on the edge a hand holds
-    if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
+    if (m_held->model) m_held->equip.closeHand(m_rig, pose, m_holdSide, std::min(1.0f, m_held->raise * 3.0f));
     // Task 122d (the 122c PC run: the drawn hanging body still 9.9 cm in the
     // wall): the fit above sees the clip; the layers after it (IK, contacts,
     // limits) move the body again. What the drawn pose still lacks is fed

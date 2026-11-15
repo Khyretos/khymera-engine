@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <typeindex>
 
 namespace starter {
@@ -135,7 +136,8 @@ void PlayerModule::registerLua() {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
         return 0;
     });
-    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false}]) -> true, or false + reason; player.hold(nil) puts it away.
+    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right"}]) -> true, or false + reason;
+    // player.hold(nil) puts it away. hand = "left" (task 175b): carried in the left hand (a left-handed fighter's sword).
     vm.registerFunction("player", "hold", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
             lua_pushboolean(L, hold(0));
@@ -148,6 +150,11 @@ void PlayerModule::registerLua() {
             grip = kke::ScriptVM::fieldNumber(L, 2, "grip", grip);
             radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
+            if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
+            if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
+        } else if (m_mannequin) {
+            m_mannequin->holdHand(1);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
         const bool ok = hold(model, grip, radius, std::nullopt, low);
@@ -155,6 +162,18 @@ void PlayerModule::registerLua() {
         if (ok) return 1;
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
+    });
+    // player.body() -> the mannequin's model instance (models.*, combat.body: its hurt boxes), or nil.
+    // player.heldItem() -> the held item's model instance (combat.wield {placed = true}: its blade), or nil. Task 175b.
+    vm.registerFunction("player", "body", [this](lua_State* L) {
+        if (m_mannequin && m_mannequin->instance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->instance()));
+        else lua_pushnil(L);
+        return 1;
+    });
+    vm.registerFunction("player", "heldItem", [this](lua_State* L) {
+        if (m_mannequin && m_mannequin->heldInstance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->heldInstance()));
+        else lua_pushnil(L);
+        return 1;
     });
     // player.held() -> the held item's top and the middle of its head (where a torch's fire
     // burns) as Vecs, and how far it is raised (0 at the side .. 1 carried up); nil when nothing is
@@ -630,8 +649,10 @@ void PlayerModule::registerGesturesLua() {
         lua_pushboolean(L, ok);
         return 1;
     });
-    // player.strike(clip or {clips...}, {rate = 1, mirror = false}) -> true: a swing on the arms (task 175,
+    // player.strike(clip or {clips...}, {rate = 1, mirror = false, hitAt}) -> true: a swing on the arms (task 175,
     // combat.started gives the clip, rate and mirror). The first name that is a clip plays; false if none is.
+    // hitAt (seconds, task 175b): the clip's rate is set so the weapon hand is fastest then (pass combat's
+    // windup + active / 2 and the blade is in the target while combat tests the hit); rate is the fallback.
     vm.registerFunction("player", "strike", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
         std::vector<std::string> names;
@@ -647,14 +668,17 @@ void PlayerModule::registerGesturesLua() {
         }
         float rate = 1.0f;
         bool mirror = false;
+        float hitAt = 0.0f;
         if (lua_istable(L, 2)) {
             rate = kke::ScriptVM::fieldNumber(L, 2, "rate", rate);
             mirror = kke::ScriptVM::fieldBool(L, 2, "mirror", false);
+            hitAt = kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f);
         }
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
+        if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");
         bool ok = false;
         for (const std::string& n : names)
-            if ((ok = m_mannequin->strike(n, rate, mirror))) break;
+            if ((ok = m_mannequin->strike(n, rate, mirror, 0.06f, hitAt))) break;
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
     });

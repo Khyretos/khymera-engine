@@ -54,6 +54,13 @@ function models.clips(model) end
 ---@param name? string Passed to the hook (needed with seconds)
 function models.event(model, clip, seconds, name) end
 
+--- Degrees. Models don't all face the same way in their files: UAL's mannequin faces -Z (180),
+--- Synty's characters +Z (0). models.spawn(m, {yaw = heading + models.front(m)}) turns its face
+--- to the heading (task 175b: the sparring partner had faced away from you).
+---@param model ModelId From models.load
+---@return number degrees 0 or 180 for most, in degrees
+function models.front(model) end
+
 --- That material of the instance's model glows in a linear colour times strength (Vec(0, 0, 0)
 --- turns it off; "" means every material). Every copy of the model changes with it, and the glow
 --- lights the light probes. An emissive texture can be given as well.
@@ -75,7 +82,11 @@ function models.group(inst, name) end
 --- `name` is a model in the game's own models/ folder by file name ("Fox" for models/Fox.glb), an
 --- asset from an installed pack ("SM_Prop_Crate_01"), one pack's asset when several have the name
 --- ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"), or a path inside the game's folder
---- ("models/door.fbx"). Loading the same model twice gives the same id.
+--- ("models/door.fbx"). "unity:<pack>/<name>" is a model from an unpacked Unity Asset Store pack
+--- (assets/unity-store or KKE_UNITY_STORE_DIR, docs/ASSETS.md): the pack's folder name (or part of
+--- it), then the model's file name in any folder of it, a number after it allowed
+--- ("unity:Low Poly Medieval Weapons/PT_Longsword" finds PT_Longsword_01.fbx), with the textures its
+--- kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
 ---@param name string Asset name or relative path
 ---@return ModelId|nil model For spawn, clips, bounds...
 ---@return string|nil reason Not found, or which packs have that name

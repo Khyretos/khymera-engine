@@ -1,14 +1,17 @@
 // combat.*: melee combat for Lua (kke/ScriptCombat.h, docs/COMBAT.md, task 175).
 #include "kke/ScriptCombat.h"
 
+#include "kke/Equipment.h"
 #include "kke/LuaAux.h"
 #include "kke/ModelAsset.h"
+#include "kke/ModelShape.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 
 #include <lua.h>
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -152,19 +155,138 @@ ScriptCombat::Fighter* ScriptCombat::fighter(lua_State* L, int index, const char
     return &it->second;
 }
 
+bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, const glm::vec3& facing) {
+    const glm::vec3 p(held * glm::vec4(grip.handle, 1.0f));
+    glm::vec3 d = glm::mat3(held) * grip.along;
+    const float len = glm::length(d);
+    if (!(len > 1e-6f) || !(p.y > floorY)) return false; // the hand itself is down there: nothing to tilt
+    d /= len;
+    // The blade may point down only so far that the tip stays above the floor, and up only so far
+    // that the pommel does.
+    const float lo = grip.toTip > 1e-4f ? (floorY - p.y) / grip.toTip : -1.0f;
+    const float hi = grip.toEnd > 1e-4f ? (p.y - floorY) / grip.toEnd : 1.0f;
+    float dy = d.y;
+    if (dy < lo) dy = lo;
+    else if (dy > hi) dy = std::max(hi, lo);
+    dy = std::clamp(dy, -1.0f, 1.0f);
+    if (std::abs(dy - d.y) < 1e-5f) return false;
+    glm::vec3 h(d.x, 0.0f, d.z);
+    if (glm::dot(h, h) < 1e-8f) h = glm::vec3(facing.x, 0.0f, facing.z);
+    if (glm::dot(h, h) < 1e-8f) h = glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 w = glm::normalize(glm::normalize(h) * std::sqrt(std::max(0.0f, 1.0f - dy * dy)) + glm::vec3(0.0f, dy, 0.0f));
+    const glm::vec3 axis = glm::cross(d, w);
+    const float s = glm::length(axis);
+    if (!(s > 1e-6f)) return false;
+    const glm::quat turn = glm::angleAxis(std::atan2(s, glm::dot(d, w)), axis / s);
+    held = glm::translate(glm::mat4(1.0f), p) * glm::mat4_cast(turn) * glm::translate(glm::mat4(1.0f), -p) * held;
+    return true;
+}
+
+bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadius, const std::vector<Capsule>& body) {
+    if (grip.toTip <= 0.0f || body.empty()) return false;
+    bool turned = false;
+    for (int iter = 0; iter < 4; ++iter) {
+        const glm::vec3 p(held * glm::vec4(grip.handle, 1.0f));
+        const glm::vec3 d = glm::normalize(glm::mat3(held) * grip.along);
+        // The blade from a little past the hand (the fist round the handle is the hand's) to the tip.
+        const float from = std::min(0.08f, grip.toTip * 0.5f);
+        const glm::vec3 a = p + d * from, b = p + d * grip.toTip;
+        float deepest = 0.0f, at = 0.0f;
+        glm::vec3 out(0.0f);
+        for (const Capsule& c : body) {
+            glm::vec3 onBlade, onBody;
+            closestSegmentPoints(a, b, c.a, c.b, onBlade, onBody);
+            const glm::vec3 gap = onBlade - onBody;
+            const float dist = glm::length(gap);
+            const float depth = c.radius + bladeRadius - dist;
+            if (depth <= deepest) continue;
+            deepest = depth;
+            at = glm::length(onBlade - p);
+            // Away from the capsule's axis, across the blade.
+            glm::vec3 n = dist > 1e-5f ? gap / dist : glm::cross(d, glm::normalize(c.b - c.a + glm::vec3(1e-4f)));
+            n -= d * glm::dot(n, d);
+            if (glm::dot(n, n) < 1e-10f) n = glm::cross(d, glm::vec3(0.0f, 1.0f, 0.0f));
+            out = glm::normalize(n);
+        }
+        if (deepest <= 0.0f || at < 1e-3f) break;
+        const glm::vec3 axis = glm::cross(d, out);
+        const float s = glm::length(axis);
+        if (s < 1e-6f) break;
+        const float angle = std::min(glm::radians(60.0f), std::atan2(deepest + 0.005f, at));
+        held = glm::translate(glm::mat4(1.0f), p) * glm::mat4_cast(glm::angleAxis(angle, axis / s)) * glm::translate(glm::mat4(1.0f), -p) * held;
+        turned = true;
+    }
+    return turned;
+}
+
+WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const ModelData& item, float gripAt, float handleRadius) {
+    WeaponGrip g;
+    const float at = std::clamp(gripAt, 0.0f, 1.0f);
+    const HeldShape shape = modelHeldShape(item, at);
+    const Equipment hands(body);
+    const int side = left ? 0 : 1;
+    if (hands.hand(side).valid() && hands.hand(side).hand == handBone) {
+        ItemGrip ig;
+        ig.name = "main";
+        ig.frame = shape.grip;
+        ig.radius = std::clamp(handleRadius, 0.005f, 0.06f);
+        ig.halfLength = 0.05f;
+        Equippable e;
+        e.name = "weapon";
+        e.grips = { ig };
+        g.inBone = hands.inHand(side, e, 0);
+        g.palm = true;
+    }
+    g.handle = glm::vec3(shape.grip[3]);
+    g.along = glm::normalize(glm::vec3(shape.grip[1]));
+    g.toTip = shape.length * (1.0f - at);
+    g.toEnd = shape.length * at;
+    return g;
+}
+
+void ScriptCombat::placeHurtBoxes(Fighter& f) {
+    if (!f.hurtBody || !f.hitboxes || !m_models) return;
+    ModelModule* models = m_models();
+    if (!models || !models->model(models->instanceModel(f.hurtBody))) return;
+    std::vector<HurtBox> hurt;
+    placeHitboxes(*f.hitboxes, models->transform(f.hurtBody), models->boneWorld(f.hurtBody), hurt);
+    m_world.get(f.id).setHurtBoxes(hurt);
+}
+
 void ScriptCombat::follow(Fighter& f, float) {
     if (!f.item || !f.body || f.bone < 0 || !m_models) return;
     ModelModule* models = m_models();
     if (!models || !models->model(models->instanceModel(f.body)) || !models->model(models->instanceModel(f.item))) return;
     const std::vector<glm::mat4> bones = models->boneWorld(f.body);
     if (static_cast<size_t>(f.bone) >= bones.size()) return;
-    const glm::mat4 hand = models->transform(f.body) * bones[static_cast<size_t>(f.bone)];
-    const glm::mat4 held = hand * f.grip;
-    models->setTransform(f.item, held);
+    const Combatant& c = m_world.get(f.id);
+    glm::mat4 held(1.0f);
+    if (f.placed) {
+        // Someone else holds it (the starter player's hand, with its own body avoidance): read it.
+        held = models->transform(f.item);
+    } else {
+        held = models->transform(f.body) * bones[static_cast<size_t>(f.bone)] * f.grip;
+        // Out of its own body first (the hurt boxes of combat.body, but the arm that holds it), then
+        // off the floor (the floor wins: a blade in the floor shows more than one by the thigh).
+        if (f.hurtBody == f.body && !c.hurtBoxes().empty()) {
+            std::vector<Capsule> own;
+            own.reserve(c.hurtBoxes().size());
+            for (const HurtBox& h : c.hurtBoxes()) {
+                const int bone = f.hitboxes && h.part >= 0 && static_cast<size_t>(h.part) < f.hitboxes->capsules.size()
+                                     ? f.hitboxes->capsules[static_cast<size_t>(h.part)].bone
+                                     : -1;
+                if (std::find(f.armChain.begin(), f.armChain.end(), bone) == f.armChain.end()) own.push_back(h.shape);
+            }
+            if (keepHeldOutOfBody(held, f.held, f.radius, own)) ++f.kept;
+        }
+        if (liftHeldOffFloor(held, f.held, c.feet().y + kHeldFloorClearance, c.facing())) ++f.lifted;
+        models->setTransform(f.item, held);
+    }
     if (f.length > 0.0f) {
-        // The blade along the weapon's own +Y, from just past the hand to its tip.
-        const glm::vec3 base(held * glm::vec4(0.0f, 0.1f * f.length, 0.0f, 1.0f));
-        const glm::vec3 tip(held * glm::vec4(0.0f, f.length, 0.0f, 1.0f));
+        // The blade from just past the hand to its tip, along the item's handle axis.
+        const glm::vec3 p(held * glm::vec4(f.held.handle, 1.0f));
+        const glm::vec3 d = glm::normalize(glm::mat3(held) * f.held.along);
+        const glm::vec3 base = p + d * (0.1f * f.length), tip = p + d * f.length;
         if (finite(base) && finite(tip)) m_world.get(f.id).setStrikeVolumes({ Capsule{ base, tip, f.radius } });
     }
 }
@@ -348,8 +470,42 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 0;
     });
 
-    // combat.wield(id, body, item, {bone = "hand_r", length, radius, offset, turn}) : the item follows the
-    // hand bone, and while a swing is active its blade is what hits. combat.wield(id, nil) lets go.
+    // combat.body(id, instance) : the fighter's hurt boxes ride that body's bones (task 175b): the
+    // per-part capsules the duel uses (kke::hitboxesFromBodyShape: head, torso, arms, hands, legs),
+    // fitted to its skin once per model, placed every combat.step. A blade then hits what it touches
+    // and the event says where (zone). combat.body(id, nil) goes back to the upright capsule.
+    vm.registerFunction("combat", "body", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.body");
+        if (lua_isnoneornil(L, 2)) {
+            f->hurtBody = 0;
+            f->hitboxes.reset();
+            m_world.get(f->id).clearHurtBoxes();
+            return 0;
+        }
+        ModelModule* models = m_models ? m_models() : nullptr;
+        if (!models) return luaL_error(L, "combat.body: no model module in this game");
+        const auto body = static_cast<uint32_t>(luaL_checkinteger(L, 2));
+        const ModelData* rig = models->model(models->instanceModel(body));
+        if (!rig) return luaL_error(L, "combat.body: %d is not a model instance", static_cast<int>(body));
+        std::shared_ptr<const HitboxSet>& set = m_bodies[rig];
+        if (!set) {
+            HitboxSet s = hitboxesFromBodyShape(BodyShape::fit(*rig));
+            applyZoneScales(s);
+            set = std::make_shared<const HitboxSet>(std::move(s));
+        }
+        if (set->empty()) return luaL_error(L, "combat.body: %d has no skinned body to fit hurt boxes to", static_cast<int>(body));
+        f->hurtBody = body;
+        f->hitboxes = set;
+        placeHurtBoxes(*f);
+        lua_pushinteger(L, static_cast<lua_Integer>(set->capsules.size()));
+        return 1;
+    });
+
+    // combat.wield(id, body, item, {bone = "hand_r", length, radius, grip = 0.12, handle = 0.02, offset, turn}) : the
+    // item follows the hand bone, and while a swing is active its blade is what hits. Without offset/turn
+    // the palm holds its handle (`grip` of the way up its long side, `handle` m thick) and the blade
+    // points out past the thumb (task 175b); neither end ever goes under the fighter's feet.
+    // combat.wield(id, nil) lets go.
     vm.registerFunction("combat", "wield", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.wield");
         if (lua_isnoneornil(L, 2)) {
@@ -369,25 +525,55 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         std::string boneName = "hand_r";
         float length = w.length, radius = w.radius;
         glm::vec3 offset(0.0f), turn(0.0f);
+        bool manual = false, placed = false;
+        float gripAt = 0.12f, handleRadius = 0.02f;
         if (lua_istable(L, 4)) {
+            // An offset or a turn: the script places it on the bone itself; else the palm holds the handle.
+            lua_getfield(L, 4, "offset");
+            lua_getfield(L, 4, "turn");
+            manual = !lua_isnil(L, -1) || !lua_isnil(L, -2);
+            lua_pop(L, 2);
+            placed = ScriptVM::fieldBool(L, 4, "placed", false);
+            gripAt = ScriptVM::fieldNumber(L, 4, "grip", gripAt);
+            handleRadius = ScriptVM::fieldNumber(L, 4, "handle", handleRadius);
             boneName = ScriptVM::fieldString(L, 4, "bone", boneName);
             length = ScriptVM::fieldNumber(L, 4, "length", length);
             radius = ScriptVM::fieldNumber(L, 4, "radius", radius);
             offset = ScriptVM::fieldVec3(L, 4, "offset", offset);
             turn = ScriptVM::fieldVec3(L, 4, "turn", turn);
         }
-        if (!finite(offset) || !finite(turn) || !std::isfinite(length) || !std::isfinite(radius))
-            return luaL_error(L, "combat.wield: offset, turn, length and radius must be numbers");
+        if (!finite(offset) || !finite(turn) || !std::isfinite(length) || !std::isfinite(radius) || !std::isfinite(gripAt) ||
+            !std::isfinite(handleRadius))
+            return luaL_error(L, "combat.wield: offset, turn, length, radius, grip and handle must be numbers");
         const int bone = rig->findBone(boneName);
         if (bone < 0) return luaL_error(L, "combat.wield: the body has no bone %s (models.boneNames lists them)", boneName.c_str());
-        glm::mat4 g = glm::translate(glm::mat4(1.0f), offset);
-        g = glm::rotate(g, glm::radians(turn.y), glm::vec3(0, 1, 0));
-        g = glm::rotate(g, glm::radians(turn.x), glm::vec3(1, 0, 0));
-        g = glm::rotate(g, glm::radians(turn.z), glm::vec3(0, 0, 1));
+        const ModelData* itemData = models->model(models->instanceModel(item));
+        glm::mat4 g(1.0f);
+        if (manual) {
+            // The script's own grip: the item's origin on the bone, turned; its +Y the blade.
+            g = glm::translate(glm::mat4(1.0f), offset);
+            g = glm::rotate(g, glm::radians(turn.y), glm::vec3(0, 1, 0));
+            g = glm::rotate(g, glm::radians(turn.x), glm::vec3(1, 0, 0));
+            g = glm::rotate(g, glm::radians(turn.z), glm::vec3(0, 0, 1));
+            f->held = WeaponGrip{};
+            f->held.inBone = g;
+            f->held.toTip = std::max(0.0f, itemData->boundsMax.y);
+            f->held.toEnd = std::max(0.0f, -itemData->boundsMin.y);
+        } else {
+            // Task 175b: held like a sword in the palm (weaponGrip), not hung from the bone.
+            const bool left = boneName.size() >= 2 && boneName.compare(boneName.size() - 2, 2, "_l") == 0;
+            f->held = weaponGrip(*rig, bone, left, *itemData, gripAt, handleRadius);
+            g = f->held.inBone;
+        }
         f->body = body;
         f->item = item;
         f->bone = bone;
         f->grip = g;
+        f->placed = placed;
+        f->kept = 0;
+        f->armChain.clear();
+        for (int b = bone, k = 0; b >= 0 && k < 3; b = rig->bones[static_cast<size_t>(b)].parent, ++k) f->armChain.push_back(b);
+        f->lifted = 0;
         f->length = std::max(0.0f, length);
         f->radius = std::clamp(radius, 0.005f, 0.5f);
         return 0;
@@ -416,6 +602,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setBool(L, "canAttack", c.canAttack());
         setBool(L, "canFeint", c.canFeint());
         setBool(L, "held", c.held());
+        setField(L, "weaponLifted", static_cast<float>(f->lifted)); // task 175b: frames the floor guard lifted its weapon
+        setField(L, "weaponKeptOut", static_cast<float>(f->kept)); // task 175b: frames its blade was turned out of its own body
+        setField(L, "hurtBoxes", static_cast<float>(c.hurtBoxes().size()));
         setField(L, "windupLeft", c.windupLeft());
         setBool(L, "alive", c.alive());
         setField(L, "team", static_cast<float>(c.team()));
@@ -457,6 +646,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             f.started = f.combo->started() != nullptr;
             if (f.started) f.start = *f.combo->started();
             f.shot = f.combo->shot();
+            placeHurtBoxes(f);
             follow(f, dt);
         }
         const std::vector<HitEvent>& events = m_world.step(dt);
@@ -477,6 +667,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setField(L, "hitStop", e.hitStop);
             setField(L, "height", e.heightFraction);
             setBool(L, "armored", e.armored);
+            setField(L, "zone", e.part >= 0 ? toString(e.zone) : ""); // task 175b: where it landed (combat.body); "" on the upright capsule
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
