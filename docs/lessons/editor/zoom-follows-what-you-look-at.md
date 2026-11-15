@@ -3,7 +3,7 @@ id: editor/zoom-follows-what-you-look-at
 title: The editor camera zooms by the real distance, and F works anywhere
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, camera, zoom, wheel, dolly, focus, frame, F key, far plane, console, copy, scene tree]
@@ -56,3 +56,7 @@ the pick. Output: click a line, Shift+click another, Ctrl+C, paste.
 A zoom step must be a share of the distance to what you look at, measured now,
 not of a remembered pivot. And a key shown as "F frames" must work wherever the
 user's mouse happens to be.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-4 (PC batch 18, HEAD d206162e, 3004 pass); editor audit 37 of 37 OK.
