@@ -202,6 +202,10 @@ private:
     std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
     int m_kitWallImages = 0, m_kitPlainWalls = 0; // POLYGON Shops' A_Wall bricks: their own image found / a plain colour (the log)
+    // Task 156f (KitUv.h): the kit's tiling surfaces mapped so neighbours continue each other's
+    // pattern (KKE_TOWN_SEAMLESS=0: the files' own UVs, a seam at every joint).
+    bool m_kitSeamless = true;
+    int m_kitSeamlessSurfaces = 0;
     int m_kitFromPack = 0, m_kitBoxes = 0; // roles drawn with the pack's piece / the stand-in (the log)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.

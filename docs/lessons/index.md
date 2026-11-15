@@ -228,11 +228,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (5)
+### assets (6)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
+| [Modular wall pieces map their tiling texture so the pattern runs on over the joints](assets/modular-walls-continue-their-pattern.md) | fix | 156f | The procedural town's walls showed a seam at every placed piece: each kit wall (2.5 m wide, 3 m high) maps its tiling brick or plaster on its own, so the pattern restarts at every joint and storey. |
 | [A Synty material that names no image must not fall back to the shared atlas](assets/synty-material-names-pick-their-texture.md) | fix | 156b, 156c, 156e | POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's. |
 | [Look up optional files on their own, across every folder](assets/look-up-optional-files-on-their-own.md) | method | 138 | A search returned the first folder that exists; later lookups of single files inherited it even when the file was elsewhere. |
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |

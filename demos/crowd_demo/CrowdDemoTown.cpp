@@ -4,6 +4,7 @@
 // and flats lit from dusk.
 
 #include "CrowdDemoModule.h"
+#include "KitUv.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -303,7 +304,17 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
             int* plainWalls = &m_kitPlainWalls;
             int* wallImages = &m_kitWallImages;
             const glm::vec3 plain = role == KitRole::Floor ? kWood : role == KitRole::Ceiling ? kPlaster : kBrick;
-            options.edit = [plainWalls, wallImages, plain, wallImage](kke::ModelData& d) {
+            // Task 156f (KitUv.h): the tiling surfaces' UVs from where they are in the piece, so walls,
+            // pillars and floors continue each other's pattern over the joints (no seams).
+            std::vector<std::string> atlas;
+            if (pack) {
+                atlas = pack->textureVariants;
+                atlas.push_back(pack->defaultTexture);
+            }
+            const bool seamless = m_kitSeamless && (isWall(role) || role == KitRole::Pillar || role == KitRole::Floor || role == KitRole::Ceiling);
+            const float run = role == KitRole::Pillar ? 0.0f : kKitModule;
+            int* seamlessCount = &m_kitSeamlessSurfaces;
+            options.edit = [plainWalls, wallImages, plain, wallImage, atlas, seamless, run, seamlessCount](kke::ModelData& d) {
                 for (kke::ModelMaterial& mat : d.materials) {
                     if (!isWallMaterial(mat.name)) continue;
                     if (!mat.albedoTexture.empty() && mat.albedoTexture == wallImage) {
@@ -322,6 +333,13 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
                     if (!glass) keep.push_back(std::move(m));
                 }
                 d.meshes = std::move(keep);
+                if (seamless) {
+                    const auto tiles = [&atlas](const kke::ModelMaterial& m) {
+                        if (m.albedoTexture.empty() || lower(m.name).find("glass") != std::string::npos) return false;
+                        return std::find(atlas.begin(), atlas.end(), m.albedoTexture) == atlas.end();
+                    };
+                    *seamlessCount += continuousUvs(d, tiles, run, kKitStorey).surfaces;
+                }
             };
             try {
                 id = m_models->load(found->path, options);

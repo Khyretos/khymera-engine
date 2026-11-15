@@ -407,6 +407,7 @@ void CrowdDemoModule::buildTown() {
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(std::atof(v));
+    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_kitSeamless = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
@@ -514,6 +515,7 @@ void CrowdDemoModule::buildTown() {
         kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
                                     m_layout.rooms.size(), m_kitFromPack, m_kitOffice, m_kitBoxes);
         kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_kitWallImages, m_kitPlainWalls);
+        kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_kitSeamlessSurfaces, m_kitSeamless ? "on" : "off");
         makeSignals();
         applyWalls();
     } else {

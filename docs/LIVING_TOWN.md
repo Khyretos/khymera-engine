@@ -277,6 +277,18 @@ The floor plans' inside walls, stairs and furniture are left out past 70 m
 from the camera (`KKE_TOWN_INTERIOR_FAR=<m>`, 0: never), where they are a few
 pixels behind a window.
 
+## Walls without seams (task 156f)
+
+Each kit wall maps its tiling brick or plaster on its own, so the pattern
+started again at every 2.5 m joint and 3 m storey and the joins showed (Kees
+2026-11-15). demos/crowd_demo/KitUv.h maps the tiling surfaces of walls,
+pillars, floors and ceilings again from where they are in the piece (a box
+mapping by each face's direction) at the image's own scale, rounded so a
+whole number of repeats fits 2.5 m along and 3 m up: pieces placed edge to
+edge on the grid continue each other's pattern. Window frames, doors and
+trims (on the atlas) keep their UVs. `KKE_TOWN_SEAMLESS=0` shows the old
+mapping for a before and after.
+
 ## Lights at night
 
 The town lights itself with the engine's many lights (kke/ClusteredLights.h,

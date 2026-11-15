@@ -109,6 +109,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/KitUv.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Wildlife.cpp

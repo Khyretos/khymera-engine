@@ -3,6 +3,7 @@
 // opens onto a wall, no doorway beside a flight, no furniture outside its room, in a doorway or on
 // another piece (Kees 2026-11-15: "a stair in front of a wall, stores without roof").
 
+#include "../demos/crowd_demo/KitUv.h"
 #include "../demos/crowd_demo/TownGrammar.h"
 #include "../demos/crowd_demo/TownLayout.h"
 #include "../demos/crowd_demo/TownRules.h"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -194,4 +196,42 @@ TEST(TownValidate, CatchesTheBadCases) {
     }
     EXPECT_TRUE(outside);
     EXPECT_TRUE(overlap);
+}
+
+// Task 156f (KitUv.h): a wall piece's brick runs on over its joints. A 2.4 m file piece (fit to the
+// 2.5 m module) with its own UVs at 0.7 m a repeat is mapped again: the repeat divides 2.5 m along and
+// 3 m up, so a neighbour's pattern starts where this one's ends; its atlas part keeps its UVs.
+TEST(KitUv, WallPatternRunsOverTheJoints) {
+    kke::ModelData d;
+    d.materials.resize(2);
+    d.materials[0].albedoTexture = "brick.png";
+    d.materials[1].albedoTexture = "atlas.png";
+    auto quad = [](uint32_t material, float x0, float x1, float y0, float y1, float uvScale) {
+        kke::ModelMesh m;
+        m.material = material;
+        for (const glm::vec2 c : { glm::vec2(x0, y0), glm::vec2(x1, y0), glm::vec2(x1, y1), glm::vec2(x0, y1) }) {
+            kke::ModelVertex v;
+            v.position = { c.x, c.y, 0.1f };
+            v.normal = { 0.0f, 0.0f, 1.0f };
+            v.uv = c / uvScale;
+            m.vertices.push_back(v);
+        }
+        m.indices = { 0, 1, 2, 0, 2, 3 };
+        return m;
+    };
+    d.meshes.push_back(quad(0, 0.0f, 2.4f, 0.0f, 3.0f, 0.7f));
+    d.meshes.push_back(quad(1, 1.0f, 1.4f, 1.0f, 2.0f, 9.0f));
+    const glm::vec2 atlasUv = d.meshes[1].vertices[2].uv;
+    const auto r = continuousUvs(d, [](const kke::ModelMaterial& m) { return m.albedoTexture == "brick.png"; }, 2.5f, 3.0f);
+    EXPECT_EQ(r.surfaces, 1);
+    EXPECT_NEAR(2.5f / r.tile.x, std::round(2.5f / r.tile.x), 1e-4f);
+    EXPECT_NEAR(3.0f / r.tile.y, std::round(3.0f / r.tile.y), 1e-4f);
+    EXPECT_NEAR(r.tile.x, 0.625f, 1e-4f); // the file's 0.7 m: 4 repeats over 2.5 m
+    // Its right edge (placed at 2.5 m) ends on a whole repeat: the next piece starts the same.
+    const glm::vec2 right = d.meshes[0].vertices[1].uv, left = d.meshes[0].vertices[0].uv;
+    EXPECT_NEAR(left.x, 0.0f, 1e-5f);
+    EXPECT_NEAR(right.x, std::round(right.x), 1e-4f);
+    const glm::vec2 top = d.meshes[0].vertices[3].uv;
+    EXPECT_NEAR(top.y, std::round(top.y), 1e-4f);
+    EXPECT_EQ(d.meshes[1].vertices[2].uv, atlasUv);
 }
