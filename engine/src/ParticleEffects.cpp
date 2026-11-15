@@ -58,7 +58,9 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
     if (light) {
         config.customColorBlend = true; // light added onto the image
         config.srcColorBlendFactor = rhi::BlendFactor::One;
-        config.dstColorBlendFactor = rhi::BlendFactor::One;
+        // Task 203: glows write alpha 0 (pure light); a tongue of flame a little alpha, so a bright sky
+        // behind it doesn't wash its colour out (effect_glow.frag).
+        config.dstColorBlendFactor = kind == Kind::Glow ? rhi::BlendFactor::OneMinusSrcAlpha : rhi::BlendFactor::One;
     } else {
         config.premultipliedAlpha = true;
     }
@@ -78,6 +80,7 @@ ParticleEffects::~ParticleEffects() {
     m_app.removeFrameCompute(this);
     if (m_app.glTier()) return; // nothing of the GPU's was made there
     if (m_wantDepth) m_app.wantSceneDepth(this, false);
+    if (m_wantBehind) m_app.wantSceneBehind(this, false);
     VkDevice dev = m_app.device().device();
     if (m_stepLayout || m_sortLayout) waitDeviceIdle(dev); // the step's and sort's buffers and pipelines may still be in use
     for (const GpuKind& g : m_gpu)
@@ -167,7 +170,7 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
     if (kind == Kind::Spark || kind == Kind::Glow || kind == Kind::Ring) {
         config.customColorBlend = true;
         config.srcColorBlendFactor = rhi::BlendFactor::One;
-        config.dstColorBlendFactor = rhi::BlendFactor::One;
+        config.dstColorBlendFactor = kind == Kind::Glow ? rhi::BlendFactor::OneMinusSrcAlpha : rhi::BlendFactor::One; // as pipeline()
     } else {
         config.premultipliedAlpha = true;
     }
@@ -815,12 +818,95 @@ void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm:
         else if (kind == Kind::Ring)
             extra = glm::vec2(p.flat ? -1.0f : -2.0f, p.thickness);
         const glm::vec4 params(radius, p.opacity * fade, p.angle, p.seed);
-        const glm::vec3 streak = kind == Kind::Spark ? p.velocity * p.stretch + glm::vec3(0.0f, 1e-3f, 0.0f) : glm::vec3(0.0f);
+        glm::vec3 streak = kind == Kind::Spark ? p.velocity * p.stretch + glm::vec3(0.0f, 1e-3f, 0.0f) : glm::vec3(0.0f);
+        if (kind == Kind::Glow && p.flame > 0.0f) flameInstance(p, streak, extra);
         out.push_back(GpuInstance{ p.position, color, params, streak, extra });
     }
 }
 
-void ParticleEffects::drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slotIndex) {
+// Task 203: effect_quad.glsl's flame card. extra = (-3 - edge, height / width); streak = (phase, noise,
+// core): the phase starts at a point of the noise picked by the seed, so no two tongues flicker alike.
+void ParticleEffects::flameInstance(const Particle& p, glm::vec3& streak, glm::vec2& extra) const {
+    const FlameLook& f = m_flameLook;
+    streak = glm::vec3(p.seed * 17.0f + p.age * f.flicker * 1.6f, f.noise, f.core);
+    extra = glm::vec2(-3.0f - f.edge, std::max(1.0f, p.flame));
+}
+
+void ParticleEffects::setFlameLook(const FlameLook& look) {
+    auto unit = [](float v, float fallback) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : fallback; };
+    const FlameLook d;
+    m_flameLook.noise = unit(look.noise, d.noise);
+    m_flameLook.core = unit(look.core, d.core);
+    m_flameLook.edge = unit(look.edge, d.edge);
+    m_flameLook.haze = unit(look.haze, d.haze);
+    m_flameLook.flicker = std::isfinite(look.flicker) ? std::clamp(look.flicker, 0.0f, 8.0f) : d.flicker;
+    m_flameLook.hazeSize = std::isfinite(look.hazeSize) ? std::clamp(look.hazeSize, 1.0f, 4.0f) : d.hazeSize;
+}
+
+// Task 203: a haze card over each flame: wider and taller than it, lifted so most of it is above,
+// as strong as the flame is bright now (it fades with it).
+void ParticleEffects::buildHaze(std::vector<GpuInstance>& out) const {
+    out.clear();
+    const float strength = m_flameLook.haze * m_app.heatHaze();
+    if (strength <= 0.0f) return;
+    for (const Particle& p : m_sim.particles()) {
+        if (p.kind != Kind::Glow || p.flame <= 0.0f) continue;
+        glm::vec3 color;
+        float fade = 1.0f, radius = p.radius;
+        look(p, color, fade, radius);
+        glm::vec3 streak;
+        glm::vec2 extra;
+        flameInstance(p, streak, extra);
+        const float size = radius * m_flameLook.hazeSize;
+        const glm::vec3 lift(0.0f, radius * extra.y * 0.7f, 0.0f);
+        out.push_back(GpuInstance{ p.position + lift, glm::vec3(0.0f), glm::vec4(size, strength * std::min(1.0f, p.opacity * fade), 0.0f, p.seed),
+                                   streak, glm::vec2(-3.0f, extra.y) });
+    }
+}
+
+// The haze shows what is behind (see-through blending, like smoke), never writes depth.
+Pipeline& ParticleEffects::hazePipeline() {
+    if (m_hazePipeline) return *m_hazePipeline;
+    PipelineConfig config;
+    config.cullMode = rhi::CullMode::None;
+    config.depthWriteEnable = false;
+    config.blendEnable = true;
+    config.customVertexBindings = { { 0, sizeof(GpuInstance), true } };
+    config.customVertexAttributes = {
+        { 0, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(GpuInstance, center)) },
+        { 1, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(GpuInstance, color)) },
+        { 2, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(GpuInstance, params)) },
+        { 3, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(GpuInstance, velocity)) },
+        { 5, 0, rhi::VertexFormat::Float2, static_cast<uint32_t>(offsetof(GpuInstance, extra)) },
+    };
+    config.bindGroupLayouts = { &m_app.lightingLayout(), &m_app.shadowMapLayout() };
+    config.customColorBlend = true; // straight alpha: the bent scene over the scene
+    config.srcColorBlendFactor = rhi::BlendFactor::SrcAlpha;
+    config.dstColorBlendFactor = rhi::BlendFactor::OneMinusSrcAlpha;
+    m_hazePipeline = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect.vert.spv", "shaders/effect_haze.frag.spv", config);
+    return *m_hazePipeline;
+}
+
+void ParticleEffects::drawHaze(const RenderContext& ctx) {
+    if (m_app.glTier()) return; // no behind image there
+    // Asked for one frame ahead: the behind image is made (or not) before this frame's translucent pass.
+    // Kept for a while after the last flame: the wish keeps the scene's depth readable, and switching
+    // that remakes the scene images (a hitch each time a torch came into view and left it).
+    // Wanted whenever there are flames, haze or not: the tongues read it too, to fade out softly where
+    // they meet a surface (effect_glow.frag), or a fire's base ends in a hard line.
+    buildHaze(m_hazeScratch);
+    const float now = m_sim.time();
+    if (m_flamesDrawn > 0) m_lastFlameAt = now;
+    const bool want = m_lastFlameAt >= 0.0f && now - m_lastFlameAt < kHazeKeep;
+    if (want != m_wantBehind) {
+        m_wantBehind = want;
+        m_app.wantSceneBehind(this, want);
+    }
+    if (m_hazeScratch.empty() || ctx.viewIndex != 0) return; // one view only, as the behind image
+    drawBatch(ctx, Kind::Glow, m_hazeScratch, kHazeSlot, &hazePipeline());
+}
+
+void ParticleEffects::drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slotIndex, Pipeline* use) {
     if (instances.empty()) return;
     std::vector<Slot>& slots = m_slots[ctx.frameIndex];
     if (slots.size() <= static_cast<size_t>(slotIndex)) slots.resize(static_cast<size_t>(slotIndex) + 1);
@@ -831,7 +917,7 @@ void ParticleEffects::drawBatch(const RenderContext& ctx, Kind kind, const std::
         slot.buffer = m_app.gpu().createBuffer({ slot.capacity * sizeof(GpuInstance), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     slot.buffer->upload(instances.data(), instances.size() * sizeof(GpuInstance));
-    Pipeline& pipe = pipeline(kind);
+    Pipeline& pipe = use ? *use : pipeline(kind);
     pipe.bind(*ctx.list);
     VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet };
     ctx.list->bindGroups(pipe, 0, rhi::VulkanCommandList::groups(sets, 2));
@@ -845,6 +931,12 @@ void ParticleEffects::draw(const RenderContext& ctx) {
     // See-through ones first (each sorted back to front), then light; the
     // GPU's of each kind after the CPU's (sorted among themselves, ENG-F11).
     if (view == 0) m_eye = ctx.cameraPos; // the GPU sort's eye (next frame)
+    // Task 203: the heat haze first, bending the scene behind the flames drawn over it.
+    if (view == 0) {
+        m_flamesDrawn = 0;
+        for (const Particle& p : m_sim.particles()) m_flamesDrawn += p.kind == Kind::Glow && p.flame > 0.0f ? 1 : 0;
+    }
+    drawHaze(ctx);
     for (Kind kind : { Kind::Flake, Kind::Smoke, Kind::Glow, Kind::Ring, Kind::Spark }) {
         if (m_sim.count() > 0) {
             buildTrails(m_trailScratch, kind); // ENG-F11: under their particles

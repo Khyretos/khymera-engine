@@ -551,6 +551,15 @@ public:
     // Asks for the scene's depth to be kept for the next frame (ENG-F11: GPU
     // particles bounce off it); `owner` gives the wish back with false.
     void wantSceneDepth(const void* owner, bool want);
+    // Task 203: asks for this frame's scene before the see-through surfaces (kke::BehindPass) even with
+    // refraction off: the heat haze over flames bends it (kke::ParticleEffects::FlameLook::haze). One view
+    // only; it alone does not turn on refraction (lighting.behind.x stays 0, .w is 1). `owner` gives
+    // the wish back with false. Costs one full-screen copy while anyone wants it.
+    void wantSceneBehind(const void* owner, bool want);
+    bool sceneBehindWanted() const { return !m_behindWanted.empty(); }
+    // Task 203: the player's "Heat haze" setting (graphics.heatHaze, 0..1): x every flame's haze.
+    void setHeatHaze(float amount) { m_heatHaze = std::isfinite(amount) ? std::clamp(amount, 0.0f, 1.0f) : 1.0f; }
+    float heatHaze() const { return m_heatHaze; }
     // Ray-traced sun shadows (ENG-F07, kke/ShadowRays.h): Kke traces only
     // past the shadow map's reach, Classic every pixel; ray-query devices,
     // one view. The graphics setting "shadowRays" or KKE_SHADOW_RAYS.
@@ -974,6 +983,8 @@ private:
     bool m_occlusionOn = false;
     std::vector<std::pair<const void*, std::function<void(VkCommandBuffer)>>> m_frameCompute;
     std::vector<const void*> m_depthWanted;
+    std::vector<const void*> m_behindWanted; // task 203: wantSceneBehind
+    float m_heatHaze = 1.0f;
     std::optional<bool> m_bloomEnv;                             // KKE_BLOOM
     std::optional<bool> m_frameGenEnv; // KKE_FRAME_GENERATION
     std::unique_ptr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on

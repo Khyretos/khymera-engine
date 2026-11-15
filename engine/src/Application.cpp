@@ -2001,6 +2001,9 @@ void Application::run() {
             const bool reflReady = reflOn && m_reflectionPass->ready();
             // Refraction: this frame's scene before the see-through surfaces, copied mid-pass (ENG-F02 part 4).
             const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
+            // Task 203: the same copy for the heat haze over flames, without refraction (wantSceneBehind).
+            const bool behindOn = refractOn || (!m_behindWanted.empty() && viewCount == 1 && !m_sceneCovered && !glTier() &&
+                                                m_renderer->sceneDepthReadable());
             // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
             // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
             // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too
@@ -2012,7 +2015,7 @@ void Application::run() {
                 m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
                                                                       shadowMapSetLayout());
             if (fogVolumeOn) m_volumetricFog->prepare(m_volumetricFogSettings);
-            if (refractOn) {
+            if (behindOn) {
                 if (!m_behindPass) m_behindPass = std::make_unique<BehindPass>(m_renderer->device());
                 m_behindPass->prepare(sceneExtent);
             }
@@ -2163,7 +2166,7 @@ void Application::run() {
                                                           m_lightProbeGrid.dims(), m_probeVisibility ? m_lightProbeTextures->depthView() : VK_NULL_HANDLE);
                 else
                     drawViews[i].lighting->setLightProbes({}, VK_NULL_HANDLE, glm::vec3(0.0f), glm::vec3(1.0f), glm::ivec3(1));
-                if (i == 0 && refractOn) drawViews[i].lighting->setBehind(m_behindPass->image(), m_behindPass->sampler(), m_behindPass->size());
+                if (i == 0 && behindOn) drawViews[i].lighting->setBehind(m_behindPass->image(), m_behindPass->sampler(), m_behindPass->size(), refractOn);
                 else drawViews[i].lighting->setBehind(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::vec2(0.0f));
                 if (i == 0 && reflReady)
                     drawViews[i].lighting->setReflections(m_reflectionPass->light(), m_reflectionPass->depth(), m_reflectionPass->sampler(),
@@ -2343,10 +2346,10 @@ void Application::run() {
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 }
-                if (refractOn || contactNow) {
+                if (behindOn || contactNow) {
                     // What's drawn so far, readable by the see-through surfaces drawn next.
                     m_renderer->pauseScenePass();
-                    if (refractOn) {
+                    if (behindOn) {
                         const Renderer::GpuZone z(*m_renderer, gpuZoneId("refraction copy"));
                         m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
                     }
@@ -3172,6 +3175,14 @@ void Application::wantSceneDepth(const void* owner, bool want) {
     if (want && it == m_depthWanted.end()) m_depthWanted.push_back(owner);
     if (!want && it != m_depthWanted.end()) m_depthWanted.erase(it);
     updateSceneDepthReadable();
+}
+
+void Application::wantSceneBehind(const void* owner, bool want) {
+    const auto it = std::find(m_behindWanted.begin(), m_behindWanted.end(), owner);
+    if (want && it == m_behindWanted.end()) m_behindWanted.push_back(owner);
+    if (!want && it != m_behindWanted.end()) m_behindWanted.erase(it);
+    // The copy reads the scene's depth (each pixel's distance in its alpha).
+    wantSceneDepth(&m_behindWanted, !m_behindWanted.empty());
 }
 
 void Application::updateSceneDepthReadable() {

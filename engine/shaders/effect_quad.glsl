@@ -13,6 +13,7 @@ layout(location = 1) out vec4 fragParams;
 layout(location = 2) out vec2 fragUV;    // smoke: the sprite turned by spin; sparks: across (x) and along (y)
 layout(location = 3) out vec3 fragWorld;
 layout(location = 4) out vec2 fragExtra;
+layout(location = 5) out vec3 fragFlame; // task 203: a flame's look (effect_flame.glsl), else 0
 
 // The quad's two triangles, -1..1.
 const vec2 kCorners[6] = vec2[6](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1));
@@ -20,12 +21,25 @@ const vec2 kCorners[6] = vec2[6](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1,
 // center: where it is; color: smoke sRGB albedo, light linear (HDR);
 // params: x = radius (m), y = opacity 0..1, z = spin (rad), w = seed;
 // streak: sparks, velocity x stretch seconds (m), else 0;
-// extra: flake (squash 0..1, shape), ring (-1 flat / -2 facing, band width).
+// extra: flake (squash 0..1, shape), ring (-1 flat / -2 facing, band width),
+// flame (-3 - edge redness 0..1, height / width; streak = its look, effect_flame.glsl).
 void effectQuad(vec3 center, vec3 color, vec4 params, vec3 streak, vec2 extra, vec2 corner) {
     vec3 toCam = normalize(lighting.cameraPos.xyz - center);
     vec3 world;
     float streakLength = length(streak);
-    if (streakLength > 1e-4) {
+    if (extra.x < -2.5) {
+        // Task 203: a tongue of flame (a glow with Particle::flame, or its heat haze): a card standing
+        // up along world up as seen from the camera, extra.y times as tall as it is wide, its base a
+        // little under the particle, so it licks upward from where it was born. streak carries the
+        // flame's look here, not a streak (effect_flame.glsl).
+        vec3 right = cross(vec3(0, 1, 0), toCam);
+        float rl = length(right);
+        right = rl > 1e-3 ? right / rl : vec3(1, 0, 0);
+        vec3 up = cross(toCam, right);
+        float half_h = params.x * max(extra.y, 1.0);
+        world = center + right * corner.x * params.x + up * (corner.y * half_h + half_h - params.x * 0.55);
+        fragUV = corner;
+    } else if (streakLength > 1e-4) {
         // Sparks: a thin quad from the head back along the streak, facing the camera.
         vec3 along = streak / streakLength;
         vec3 side = cross(along, toCam);
@@ -58,6 +72,7 @@ void effectQuad(vec3 center, vec3 color, vec4 params, vec3 streak, vec2 extra, v
     fragParams = params;
     fragWorld = world;
     fragExtra = extra;
+    fragFlame = extra.x < -2.5 ? streak : vec3(0.0);
 }
 
 #endif

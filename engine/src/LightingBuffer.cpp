@@ -62,7 +62,7 @@ struct LightingUBOData {
     glm::vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KKE_GI_VIEW
     glm::mat4 reflViewProj; // the camera the reflection images were made with (ENG-F02)
     glm::vec4 refl;         // x = 1 when they hold a frame's result, yz = their size, w = the roughest surface they're for
-    glm::vec4 behind;       // x = 1 when this frame's behind image is there (refraction, ENG-F02 part 4), yz = its size
+    glm::vec4 behind;       // x = 1 when this frame's behind image is there (refraction, ENG-F02 part 4), yz = its size, w = 1 when it is there at all (the heat haze, task 203)
     glm::vec4 fogVolume;    // x = 1 when volumetric fog is on (ENG-F03), y = its near distance, z = its far distance, w = its slices
     glm::mat4 shadowRayViewProj; // the camera the shadow rays were cast with (ENG-F07)
     glm::vec4 shadowRays;        // x = 1 when they hold a frame's result, yz = their size, w = reprojection slack
@@ -469,7 +469,7 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.gi = glm::vec4(m_giLight ? 1.0f : 0.0f, m_giSize.x, m_giSize.y, m_giLight ? view : 0.0f);
     data.reflViewProj = m_reflViewProj;
     data.refl = glm::vec4(m_reflLight ? 1.0f : 0.0f, m_reflSize.x, m_reflSize.y, m_reflMaxRoughness);
-    data.behind = glm::vec4(m_behind ? 1.0f : 0.0f, m_behindSize.x, m_behindSize.y, 0.0f);
+    data.behind = glm::vec4(m_behind && m_behindRefract ? 1.0f : 0.0f, m_behindSize.x, m_behindSize.y, m_behind ? 1.0f : 0.0f);
     const bool many = m_manyLights && m_clusterCounts && m_clusterIndices;
     data.clusterParams = glm::vec4(many ? static_cast<float>(m_manyCount) : 0.0f, m_clusterGrid.firstSlice, m_clusterGrid.farDistance,
                                    m_clusterAll ? 1.0f : 0.0f);

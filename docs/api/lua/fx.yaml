@@ -22,6 +22,19 @@ functions:
   returns:
   - {name: ok, type: boolean|nil, doc: "True when added"}
   - {name: reason, type: string|nil, doc: "What is wrong with it"}
+- name: flames
+  tip: How every flame looks (core, edges, noise, flicker, heat haze); returns the look now.
+  doc: |
+    Sets how every flame looks (glow layers with `flame`, such as the built-in fire, campfire and
+    torch; docs/PARTICLE_EFFECTS.md "Flames"). Fields left out keep their value; with no table it
+    only returns the look. noise 0..1 (how torn and flickery the outline is, 0.65), core 0..1 (how
+    white-hot the core is, 0.75), edge 0..1 (how deep red the edges go, 0.7), flicker (x how fast the
+    noise rises, 1), haze 0..1 (the heat haze, 0.6; the player's Heat haze setting scales it),
+    hazeSize (x the flame, how far the haze reaches, 1.6).
+  params:
+  - {name: look, type: table|nil, doc: "Any of noise, core, edge, flicker, haze, hazeSize"}
+  returns:
+  - {name: now, type: table, doc: "The look now, every field"}
 - name: move
   tip: Moves a running effect (and changes its options).
   doc: Moves an effect started with fx.start, for a torch carried about or sparks off a moving car.

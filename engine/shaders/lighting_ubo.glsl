@@ -42,7 +42,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 gi;         // x = 1 when they hold a frame's result, yz = their size in pixels, w = KKE_GI_VIEW (1: show the visibility alone)
     mat4 reflViewProj; // the camera the reflection images were made with (last frame's)
     vec4 refl;         // x = 1 when they hold a frame's result, yz = their size, w = the roughest surface they're for
-    vec4 behind;       // x = 1 when this frame's behind image is there (refraction), yz = its size in pixels
+    vec4 behind;       // x = 1 when this frame's behind image is there (refraction), yz = its size in pixels, w = 1 when the image is there at all (also for the heat haze alone, task 203)
     vec4 fogVolume;    // x = 1 when volumetric fog is on (ENG-F03), y = its near distance, z = its far distance, w = its slices
     mat4 shadowRayViewProj; // the camera the shadow rays were cast with (last frame's)
     vec4 shadowRays;        // x = 1 when they hold a frame's result (ENG-F07), yz = their size, w = reprojection slack
@@ -121,7 +121,7 @@ layout(set = 0, binding = 5) uniform sampler2D reflDepth;
 
 // Refraction (ENG-F02 part 4, kke::BehindPass): this frame's scene drawn
 // before the see-through surfaces, with the distance from the camera in
-// alpha (0 = sky). Only translucent_refract.frag reads it.
+// alpha (0 = sky). translucent_refract.frag reads it, and effect_haze.frag (task 203).
 layout(set = 0, binding = 6) uniform sampler2D behindImage;
 
 // Volumetric fog (ENG-F03, kke::VolumetricFogPass): over the view frustum,

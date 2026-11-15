@@ -96,6 +96,57 @@ TEST(ParticleLibrary, AFollowingFlameStaysOnACarriedTorch) {
     EXPECT_NE(error.find("follow"), std::string::npos);
 }
 
+// Task 203: the fires are tongues of flame now, not many small round glows ("it looks like dots").
+TEST(ParticleLibrary, TheBuiltInFiresAreTonguesOfFlame) {
+    kke::ParticleSim sim;
+    kke::ParticleLibrary lib(sim);
+    for (const char* name : { "fire", "campfire", "torch" }) {
+        const kke::ParticleLibrary::Effect* e = lib.effect(name);
+        ASSERT_NE(e, nullptr) << name;
+        int flames = 0;
+        for (const kke::ParticleLibrary::Layer& l : e->layers)
+            if (l.kind == kke::ParticleEffects::Kind::Glow) {
+                EXPECT_GE(l.flame, 1.0f) << name << ": every glow of a fire is a tongue of flame";
+                ++flames;
+            }
+        EXPECT_GE(flames, 2) << name << ": the rising tongues and the steady base";
+    }
+    // Played, its particles carry the shape.
+    kke::ParticleLibrary::Spot spot;
+    ASSERT_NE(lib.start("torch", spot), 0u);
+    lib.update(0.5f);
+    size_t tongues = 0;
+    for (const kke::ParticleSim::Particle& p : sim.particles()) tongues += p.flame >= 1.0f ? 1 : 0;
+    EXPECT_GT(tongues, 3u);
+    EXPECT_LT(sim.count(), 40u) << "a few large tongues, not dozens of dots";
+}
+
+TEST(ParticleLibrary, FlameIsCheckedAndSavedWithTheEditorsEdits) {
+    std::string error;
+    auto bad = [&](const char* layer) {
+        nlohmann::json j = nlohmann::json::parse(std::string(R"({ "f": { "layers": [ )") + layer + " ] } }");
+        error.clear();
+        return !kke::ParticleLibrary::validate(j, &error) && error.find("flame") != std::string::npos;
+    };
+    EXPECT_TRUE(bad(R"({ "kind": "smoke", "rate": 3, "flame": 2 })")) << "only glows are flames";
+    EXPECT_TRUE(bad(R"({ "kind": "glow", "rate": 3, "flame": 0.5 })")) << "a tongue is at least as tall as wide";
+    EXPECT_TRUE(bad(R"({ "kind": "glow", "rate": 3, "flame": 20 })"));
+    EXPECT_TRUE(bad(R"({ "kind": "glow", "rate": 3, "flame": 2, "gpu": true })")) << "the CPU draws the tongues";
+    nlohmann::json good = nlohmann::json::parse(R"({ "f": { "layers": [ { "kind": "glow", "rate": 3, "flame": 2.5 } ] } })");
+    EXPECT_TRUE(kke::ParticleLibrary::validate(good, &error)) << error;
+    kke::ParticleSim sim;
+    kke::ParticleLibrary lib(sim);
+    kke::ParticleLibrary::Effect* torch = lib.editEffect("torch");
+    ASSERT_NE(torch, nullptr);
+    nlohmann::json edits = kke::ParticleLibrary::editsOf(*torch);
+    edits["layers"][0]["flame"] = 3.0f;
+    kke::ParticleLibrary::applyEdits(*torch, edits);
+    EXPECT_FLOAT_EQ(torch->layers[0].flame, 3.0f);
+    edits["layers"][0]["flame"] = 0.4f; // under 1: back to a round glow
+    kke::ParticleLibrary::applyEdits(*torch, edits);
+    EXPECT_FLOAT_EQ(torch->layers[0].flame, 0.0f);
+}
+
 TEST(ParticleLibrary, TheBuiltInTorchFollows) {
     kke::ParticleSim sim;
     kke::ParticleLibrary lib(sim);

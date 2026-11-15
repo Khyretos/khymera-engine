@@ -20,6 +20,16 @@ function fx.count() end
 ---@return string|nil reason What is wrong with it
 function fx.define(name, effect) end
 
+--- Sets how every flame looks (glow layers with `flame`, such as the built-in fire, campfire and
+--- torch; docs/PARTICLE_EFFECTS.md "Flames"). Fields left out keep their value; with no table it
+--- only returns the look. noise 0..1 (how torn and flickery the outline is, 0.65), core 0..1 (how
+--- white-hot the core is, 0.75), edge 0..1 (how deep red the edges go, 0.7), flicker (x how fast the
+--- noise rises, 1), haze 0..1 (the heat haze, 0.6; the player's Heat haze setting scales it),
+--- hazeSize (x the flame, how far the haze reaches, 1.6).
+---@param look table|nil Any of noise, core, edge, flicker, haze, hazeSize
+---@return table now The look now, every field
+function fx.flames(look) end
+
 --- Moves an effect started with fx.start, for a torch carried about or sparks off a moving car.
 ---@param id Handle From fx.start
 ---@param pos Vec Where it is now

@@ -35,28 +35,34 @@ constexpr const char* kBuiltIn = R"YAML(
 fire:
   description: "Flames licking up, smoke above them"
   layers:
-    - { kind: glow, rate: 40, duration: 1.5, speed: [0.3, 0.9], spread: 25, up: true, jitter: 0.15,
-        colors: [[6, 2.6, 0.7]], colorEnd: [1.6, 0.25, 0.04], radius: [0.18, 0.3], growth: -0.12,
-        life: [0.5, 0.9], drag: 2, rise: 2.2 }
+    - { kind: glow, flame: 1.9, rate: 22, duration: 1.5, speed: [0.15, 0.5], spread: 20, up: true, jitter: 0.14,
+        colors: [[0.78, 0.3, 0.06]], colorEnd: [0.39, 0.07, 0.01], radius: [0.16, 0.26], growth: -0.1,
+        life: [0.5, 0.85], drag: 2.5, rise: 1.4 }
+    - { kind: glow, flame: 1.5, rate: 12, duration: 1.5, speed: [0, 0.08], spread: 10, up: true, jitter: 0.12,
+        colors: [[0.64, 0.26, 0.05]], colorEnd: [0.44, 0.14, 0.02], radius: [0.2, 0.28], life: [0.25, 0.4], drag: 4, rise: 0.3 }
     - { kind: smoke, rate: 6, duration: 1.5, delay: 0.3, speed: [0.5, 0.9], spread: 20, up: true, jitter: 0.1,
         colors: [[0.18, 0.17, 0.16]], colorEnd: [0.45, 0.45, 0.45], radius: [0.15, 0.25], growth: 0.5,
         opacity: 0.45, life: [1.6, 2.4], drag: 1.2, rise: 0.9 }
 campfire:
   description: "A small fire that keeps burning, with embers and smoke"
   layers:
-    - { kind: glow, rate: 30, speed: [0.2, 0.6], spread: 20, up: true, jitter: 0.12,
-        colors: [[5, 2.2, 0.6]], colorEnd: [1.4, 0.2, 0.03], radius: [0.12, 0.22], growth: -0.1,
-        life: [0.5, 0.8], drag: 2, rise: 1.8 }
-    - { kind: spark, rate: 4, speed: [0.6, 1.4], spread: 25, up: true, jitter: 0.1,
+    - { kind: glow, flame: 1.9, rate: 18, speed: [0.1, 0.4], spread: 18, up: true, jitter: 0.1,
+        colors: [[0.74, 0.28, 0.05]], colorEnd: [0.37, 0.06, 0.01], radius: [0.11, 0.18], growth: -0.08,
+        life: [0.5, 0.8], drag: 2.5, rise: 1.2 }
+    - { kind: glow, flame: 1.5, rate: 10, speed: [0, 0.06], spread: 10, up: true, jitter: 0.09,
+        colors: [[0.61, 0.25, 0.05]], colorEnd: [0.41, 0.13, 0.02], radius: [0.14, 0.2], life: [0.25, 0.4], drag: 4, rise: 0.3 }
+    - { kind: spark, rate: 3, speed: [0.6, 1.4], spread: 25, up: true, jitter: 0.1,
         colors: [[5, 1.6, 0.3]], radius: [0.008, 0.014], life: [1.2, 2.2], drag: 0.4, rise: 1.2, stretch: 0.05 }
     - { kind: smoke, rate: 3, delay: 0.4, speed: [0.4, 0.7], spread: 15, up: true, jitter: 0.08,
         colors: [[0.35, 0.34, 0.33]], radius: [0.12, 0.2], growth: 0.35, opacity: 0.3, life: [2.5, 3.5], drag: 1, rise: 0.6 }
 torch:
   description: "A flame on a stick (move() it along with the torch)"
   layers:
-    - { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, jitter: 0.03, follow: 0.9,
-        colors: [[6, 2.8, 0.8]], colorEnd: [1.5, 0.2, 0.03], radius: [0.06, 0.1], growth: -0.05,
-        life: [0.3, 0.5], drag: 3, rise: 1.5 }
+    - { kind: glow, flame: 1.8, rate: 16, speed: [0.05, 0.2], spread: 12, up: true, jitter: 0.02, follow: 0.9,
+        colors: [[0.86, 0.31, 0.06]], colorEnd: [0.41, 0.07, 0.01], radius: [0.045, 0.065], growth: -0.04,
+        life: [0.4, 0.65], drag: 3, rise: 0.9 }
+    - { kind: glow, flame: 1.4, rate: 10, speed: [0, 0.04], spread: 10, up: true, jitter: 0.01, follow: 1,
+        colors: [[0.7, 0.29, 0.05]], colorEnd: [0.47, 0.15, 0.02], radius: [0.05, 0.07], life: [0.2, 0.32], drag: 4, rise: 0.2 }
 explosion:
   description: "A fireball, a shockwave, debris sparks and a column of smoke"
   layers:
@@ -383,6 +389,16 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         }
         l.onDeath = j["onDeath"].get<std::string>();
     }
+    // Task 203: a glow drawn as a tongue of flame, this many times as tall as wide (0: round).
+    l.flame = number(j, "flame", 0.0f);
+    if (l.flame != 0.0f && (l.flame < 1.0f || l.flame > 8.0f)) {
+        error = "flame must be 0 (a round glow) or 1 to 8 (a tongue of flame that many times as tall as it is wide)";
+        return false;
+    }
+    if (l.flame > 0.0f && l.kind != ParticleEffects::Kind::Glow) {
+        error = "flame is for glow layers (a tongue of flame is light)";
+        return false;
+    }
     // ENG-F11: trails and ribbons.
     l.trail = number(j, "trail", 0.0f);
     l.trailWidth = number(j, "trailWidth", 1.0f);
@@ -404,7 +420,7 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         // ENG-F11: attract, turbulence and collide are stepped on the GPU (collide: off the last frame's depth).
         const char* cpuOnly = !l.onDeath.empty() ? "onDeath"
                             : !l.sizeOverLife.empty() ? "sizeOverLife" : !l.colorOverLife.empty() ? "colorOverLife"
-                            : !l.opacityOverLife.empty() ? "opacityOverLife" : l.ribbon ? "ribbon" : nullptr;
+                            : !l.opacityOverLife.empty() ? "opacityOverLife" : l.ribbon ? "ribbon" : l.flame > 0.0f ? "flame" : nullptr;
         if (cpuOnly) {
             error = std::string("a gpu layer can't use ") + cpuOnly + " (only the CPU does that): drop gpu or " + cpuOnly;
             return false;
@@ -481,6 +497,7 @@ nlohmann::json ParticleLibrary::editsOf(const Effect& effect) {
         j["drag"] = l.drag;
         j["rise"] = l.rise;
         j["turbulence"] = l.turbulence;
+        j["flame"] = l.flame;
         layers.push_back(std::move(j));
     }
     return nlohmann::json{ { "layers", std::move(layers) } };
@@ -522,6 +539,9 @@ void ParticleLibrary::applyEdits(Effect& effect, const nlohmann::json& patch) {
         num("drag", l.drag);
         num("rise", l.rise);
         num("turbulence", l.turbulence);
+        num("flame", l.flame);
+        if (l.kind != ParticleEffects::Kind::Glow || !(l.flame >= 1.0f)) l.flame = 0.0f; // round
+        else l.flame = std::min(l.flame, 8.0f);
     }
 }
 
@@ -786,6 +806,7 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
         p.seed = random01();
         p.trail = l.trail;
         p.trailWidth = l.trailWidth;
+        p.flame = l.flame;
         p.ribbon = l.ribbon ? ribbon : 0u;
         p.carrier = l.follow > 0.0f && !l.gpu ? carrier : 0u;
         p.follow = p.carrier ? l.follow : 0.0f;

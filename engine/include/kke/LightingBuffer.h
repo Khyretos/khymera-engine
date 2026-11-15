@@ -184,10 +184,13 @@ public:
         m_cloudDetail = detail;
         m_cloudSampler = sampler;
     }
-    void setBehind(VkImageView image, VkSampler sampler, const glm::vec2& size) {
+    // `refract`: see-through surfaces bend it (lighting.behind.x = 1); false: it is there only for
+    // the heat haze over flames (task 203: lighting.behind.w = 1 whenever it is there).
+    void setBehind(VkImageView image, VkSampler sampler, const glm::vec2& size, bool refract = true) {
         m_behind = image;
         m_behindSampler = sampler;
         m_behindSize = size;
+        m_behindRefract = refract;
     }
     // Ground mist (kke::GroundMist, binding 26): the map each update() copies to the GPU and draws
     // per pixel (lighting_ubo.glsl groundMistAlong), `amount` (0..1, the player's setting) times as
@@ -263,6 +266,7 @@ private:
     VkImageView m_behind = VK_NULL_HANDLE;
     VkSampler m_behindSampler = VK_NULL_HANDLE;
     glm::vec2 m_behindSize{0.0f};
+    bool m_behindRefract = true;
     VkBuffer m_manyLights = VK_NULL_HANDLE, m_clusterCounts = VK_NULL_HANDLE, m_clusterIndices = VK_NULL_HANDLE;
     uint32_t m_manyCount = 0;
     ClusterGrid m_clusterGrid;

@@ -87,6 +87,24 @@ public:
     // ENG-F11: a GPU particle's trail is drawn in this many pieces (engine/shaders/effect_trail_gpu.vert).
     static constexpr int kTrailSegments = 8;
 
+    // Task 203: how flames look (glows with Particle::flame; the built-in torch and campfire):
+    // each tongue a soft card with a hot yellow-white core grading to orange-red edges, its outline
+    // torn by noise rising through it (engine/shaders/effect_flame.glsl), and over it a light heat
+    // haze bending what is behind (engine/shaders/effect_haze.frag). Every part is a number; Lua's
+    // fx.flames{...} sets them, the player's "Heat haze" setting (graphics.heatHaze) scales the haze.
+    struct FlameLook {
+        float noise = 0.65f;   // 0..1: how torn and flickery the outline is (0: smooth teardrops)
+        float core = 0.75f;    // 0..1: how white-hot the core is (0: the particle's own colour)
+        float edge = 0.7f;     // 0..1: how deep red the edges go (0: the particle's own colour)
+        float flicker = 1.0f;  // x how fast the noise rises through the flame (0: frozen shapes)
+        float haze = 0.6f;     // 0..1: the heat haze's strength (0: none; one card less per flame)
+        float hazeSize = 1.6f; // x the flame: how far the haze reaches round and above it
+    };
+    void setFlameLook(const FlameLook& look);
+    const FlameLook& flameLook() const { return m_flameLook; }
+    // Flames drawn last frame (CPU glows with Particle::flame), for a test or a panel.
+    size_t flamesDrawn() const { return m_flamesDrawn; }
+
 private:
     // One per particle, read per instance: effect.vert makes the quad's six
     // corners itself (ENG-G18: a seventh of the bytes the old six vertices took).
@@ -98,6 +116,12 @@ private:
         glm::vec2 extra;    // flake: (squash 0..1, shape); ring: (-1 flat / -2 facing, thickness)
     };
     void build(std::vector<GpuInstance>& out, Kind kind, const glm::vec3& eye) const;
+    // Task 203: one haze card per flame (see FlameLook), drawn before the particles.
+    void buildHaze(std::vector<GpuInstance>& out) const;
+    void drawHaze(const RenderContext& ctx);
+    Pipeline& hazePipeline();
+    // A flame's look as effect_quad.glsl reads it (streak, extra).
+    void flameInstance(const Particle& p, glm::vec3& streak, glm::vec2& extra) const;
     // How a CPU particle looks now: its colour, fade (0..1) and radius, curves included.
     void look(const Particle& p, glm::vec3& color, float& fade, float& radius) const;
 
@@ -111,7 +135,9 @@ private:
     void buildTrails(std::vector<TrailPiece>& out, Kind kind) const;
     void drawTrailBatch(const RenderContext& ctx, Kind kind, const std::vector<TrailPiece>& pieces, int slot);
     Pipeline& trailPipeline(Kind kind, bool gpu);
-    void drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slot);
+    // `use`: another pipeline for the same instances (the haze's); null: the kind's.
+    void drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slot, Pipeline* use = nullptr);
+    static constexpr int kHazeSlot = 64; // past every view's kinds (view * kKindCount + kind)
     Pipeline& pipeline(Kind kind);
 
     // A GPU particle as effect_gpu.vert reads it (std430), written once at birth.
@@ -214,6 +240,14 @@ private:
     VkPipeline m_sortPipeline = VK_NULL_HANDLE;
     VkDescriptorPool m_sortPool = VK_NULL_HANDLE;
     std::unique_ptr<Buffer> m_noOrder;
+    // Task 203: flames.
+    FlameLook m_flameLook;
+    std::unique_ptr<Pipeline> m_hazePipeline;
+    std::vector<GpuInstance> m_hazeScratch;
+    size_t m_flamesDrawn = 0;
+    bool m_wantBehind = false; // asked Application for the behind image (the haze)
+    float m_lastFlameAt = -1.0f; // sim time a flame was last drawn
+    static constexpr float kHazeKeep = 10.0f; // s the behind image is still asked for after the last flame
 };
 
 } // namespace kke
