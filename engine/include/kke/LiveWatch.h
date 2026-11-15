@@ -20,6 +20,7 @@
 
 namespace kke {
 class AnimPlayer;
+class Animator;
 class AnimationSet;
 struct AnimEdits;
 struct ModelData;
@@ -36,6 +37,13 @@ struct Player {
     AnimationSet* clips = nullptr; // the set it plays (null: not given; no clip edits, no clip viewer)
     const ModelData* rig = nullptr; // the skeleton and clips that set was made from
 };
+// A kke::Animator a game drives itself (the showcase's character): the
+// editor reads its state, time and parameters; it has no clip edits.
+struct AnimatorEntry {
+    std::string name;
+    const Animator* animator = nullptr;
+    uint64_t instance = 0;       // the ModelModule instance it poses (0 = none)
+};
 struct Machine {
     std::string name;
     fsm::StateMachine* machine = nullptr;
@@ -45,10 +53,13 @@ struct Machine {
 // Adding the same object again renames it.
 void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
 void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
+void add(const std::string& name, const Animator& animator, uint64_t instance = 0);
 void remove(const AnimPlayer& player);
+void remove(const Animator& animator);
 void remove(const fsm::StateMachine& machine);
 const std::vector<Player>& players();
 const std::vector<Machine>& machines();
+const std::vector<AnimatorEntry>& animators();
 // Bumped by every add and remove: a tool holding a pointer it got from the
 // lists checks this before using it again.
 uint64_t generation();
@@ -71,11 +82,13 @@ public:
     ~Scope() { clear(); }
     void watch(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
     void watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
+    void watch(const std::string& name, const Animator& animator, uint64_t instance = 0);
     void clear();
 
 private:
     std::vector<const AnimPlayer*> m_players;
     std::vector<const fsm::StateMachine*> m_machines;
+    std::vector<const Animator*> m_animators;
 };
 
 } // namespace watch

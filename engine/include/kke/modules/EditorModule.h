@@ -106,7 +106,7 @@ public:
     std::string placeModel(uint32_t instance, const PlacedOverride& after);
 
     // What the activity bar can show in the side bar.
-    enum class Activity : uint8_t { Scene, Files, Search, Systems, Count };
+    enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Count };
     // The tabs over the middle of the screen. Scene is the running game.
     enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
@@ -382,11 +382,49 @@ private:
     Item::Kind m_treeSeenKind = Item::Kind::Camera;
     uint32_t m_treeSeenId = 0;
     double m_treeFlashUntil = 0.0;
+    int m_treeRevealLeft = 0; // frames the tree still scrolls the new pick to its middle
     char m_newGroup[64] = {};
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
     void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
+
+    // The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser,
+    // placing, duplicating, deleting, dropping onto surfaces, and the
+    // blueprint views (top, front, side plans beside the game's view).
+public:
+    // Places a model from the asset browser (what models.load takes) with its
+    // bottom at `at`; kept by Save (editor_placed.json "added"). 0 when it
+    // can't be (no scripts module to keep it, or the asset won't load).
+    uint32_t placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees = 0.0f);
+    bool duplicateSelection();
+    bool deleteSelection();
+    bool dropSelectionToSurface();
+    // The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
+    bool surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const;
+private:
+    void assetsView();
+    void builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void blueprintPanes();
+    std::string m_builderNote;          // why the last place, duplicate or delete did nothing
+    char m_assetFilter[64] = {};
+    std::string m_assetPicked;          // the asset browser's picked row (what Place puts down)
+    std::vector<int> m_assetRows;       // catalog indices passing the filter
+    std::string m_assetRowsFor = "\x01"; // the filter m_assetRows was made for
+    size_t m_assetRowsCount = 0;
+    struct PlanView {
+        glm::vec2 centre{0.0f};
+        float scale = 12.0f; // pixels per metre
+        bool fitted = false;
+    };
+    PlanView m_plans[3];                // top, front, side
+    int m_planDrag = -1;                // the plan whose selection is being dragged (-1: none)
+    int m_planPan = -1;
+    glm::mat4 m_planDragBefore{1.0f};
+    std::function<void(const glm::mat4&)> m_planDragSet;
+    glm::vec3 m_planDragGrab{0.0f};
+    std::vector<std::pair<uint32_t, std::pair<glm::vec3, glm::vec3>>> m_planBoxes; // model boxes, refreshed every few frames
+    int m_planBoxesAge = 1000;
     std::string m_focusWindow;           // a window to bring to the front next frame
     // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
     bool m_paletteOpen = false, m_paletteJustOpened = false, m_quickOpen = false;
@@ -402,6 +440,8 @@ private:
     std::string m_outputModule;
     int m_outputLevel = 0;                // the lowest level shown (spdlog's: 0 trace .. 4 error)
     bool m_outputFollow = true, m_outputWrap = false;
+    // Output's picked lines, by log seq: click one, Shift+click the other end (0: none).
+    uint64_t m_outputSelFrom = 0, m_outputSelTo = 0;
     char m_outputFilter[64] = {};
     char m_search[96] = {};
     std::string m_fileSelected;
@@ -417,6 +457,7 @@ private:
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)
     std::optional<glm::vec2> m_click;      // a left click in the scene view, to pick once the handles have seen it
     glm::vec4 m_sceneUi{ 0.0f };          // the scene view in UI points: x, y, width, height
+    glm::vec4 m_planArea{ 0.0f };         // the whole middle when the blueprint layout splits it (m_sceneUi is its top-left quarter)
     int m_eventClaim = 0;
     bool m_gizmoWasUsing = false, m_overHandle = false;
     glm::mat4 m_gizmoBefore{ 1.0f };

@@ -1142,6 +1142,18 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_inited = true;
         m_vm->callHook("Init");
     }
+    // The models placed in the editor (the level builder), once the game's own scripts have run.
+    if (!m_addedPlaced) {
+        m_addedPlaced = true;
+        const std::map<std::string, std::string> added = m_placed.added;
+        for (const auto& [key, asset] : added) {
+            const auto at = m_placed.models.find(key);
+            std::string why;
+            if (!addEditorModel(key, asset, at != m_placed.models.end() ? at->second : PlacedOverride{}, &why))
+                log::get(name())->warn("editor-placed model {} ({}) not placed: {}", key, asset, why);
+        }
+        if (!added.empty()) log::get(name())->info("{} model(s) placed in the editor", added.size());
+    }
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.
     bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;

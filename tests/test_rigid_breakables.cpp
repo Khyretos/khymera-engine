@@ -1,4 +1,6 @@
 // ENG-F34: pre-cut objects breaking on Jolt (kke::RigidFracture, kke::RigidBreakables).
+#include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
@@ -467,4 +469,30 @@ TEST(ScriptBreakables, AnSvBoxIsDescribedAndAClientRebuildsTheSameCut) {
     // Reloading the script takes it away everywhere.
     host.release("sv_level.lua");
     EXPECT_EQ(gone, std::vector<uint16_t>{ 0x8001 });
+}
+
+// Every set of breakables lists itself for the editor's "Soft and breakable"
+// group while it lives (task 158-4: the destruction demo's walls were missing).
+TEST(ScriptBreakables, ASetListsItselfForTheEditorWhileItLives) {
+    if (!kke::dev::kEnabled) GTEST_SKIP() << "the editor lists are compiled out of this build";
+    kke::RigidWorld w(single());
+    // By address only: the set it names is gone at the end.
+    auto listed = [](std::uintptr_t set) {
+        for (const kke::editor::watch::Breakables& b : kke::editor::watch::breakables())
+            if (reinterpret_cast<std::uintptr_t>(b.set) == set) return true;
+        return false;
+    };
+    std::uintptr_t gone = 0;
+    {
+        kke::ScriptBreakables sb(w);
+        gone = reinterpret_cast<std::uintptr_t>(&sb);
+        EXPECT_TRUE(listed(gone));
+        kke::editor::watch::setOwner(&sb, "Walls");
+        for (const kke::editor::watch::Breakables& b : kke::editor::watch::breakables()) {
+            if (b.set == &sb) {
+                EXPECT_EQ(b.owner, "Walls");
+            }
+        }
+    }
+    EXPECT_FALSE(listed(gone));
 }

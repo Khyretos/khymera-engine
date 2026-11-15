@@ -5,6 +5,7 @@
 #include "kke/Platform.h"
 
 #include "kke/DevTools.h"
+#include "kke/EditorWatch.h"
 #include "kke/Impostor.h"
 #include "kke/LiveWatch.h"
 #include "kke/LodChain.h"
@@ -664,6 +665,11 @@ const std::string& ModelModule::group(InstanceId instance) const {
     return it != m_groups.end() ? it->second : none;
 }
 
+const char* ModelModule::spawnedBy(InstanceId instance) const {
+    const auto it = m_spawnedBy.find(instance);
+    return it != m_spawnedBy.end() ? it->second : "";
+}
+
 bool ModelModule::instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const {
     const auto it = m_instances.find(instance);
     if (it == m_instances.end()) return false;
@@ -712,6 +718,7 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
     }
     if (m_gpuSkinning && !inst.skinned.empty()) createGpuSkin(inst);
     InstanceId id = m_nextInstance++;
+    if (const char* owner = editor::watch::currentOwner(); owner && *owner) m_spawnedBy[id] = owner;
     Instance& placed = m_instances[id] = std::move(inst);
     m_drawGroups.insert(&placed, drawKey(placed), glm::vec3(0.0f), glm::vec3(0.0f));
     m_gpuLayoutDirty = true; // its group grew
@@ -814,6 +821,7 @@ void ModelModule::remove(InstanceId id) {
     dropRigged(inst);
     if (const auto np = std::find(m_noPointShadow.begin(), m_noPointShadow.end(), inst.id); np != m_noPointShadow.end()) m_noPointShadow.erase(np);
     m_groups.erase(inst.id);
+    m_spawnedBy.erase(inst.id);
     m_instances.erase(it);
 }
 

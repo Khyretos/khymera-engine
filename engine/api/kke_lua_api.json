@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 595,
-  "documented": 595,
+  "functions": 599,
+  "documented": 599,
   "draft": 0,
   "missing": 0
  },
@@ -3315,7 +3315,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:333"
+      "engine/src/ScriptBreakables.cpp:339"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3428,7 +3428,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:194",
+      "engine/src/ScriptBreakables.cpp:200",
       "engine/src/modules/ScriptBindings.cpp:668"
      ],
      "stability": "stable",
@@ -3487,7 +3487,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:244",
+      "engine/src/ScriptBreakables.cpp:250",
       "engine/src/modules/ScriptBindings.cpp:749"
      ],
      "stability": "stable",
@@ -3512,7 +3512,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:252",
+      "engine/src/ScriptBreakables.cpp:258",
       "engine/src/modules/ScriptBindings.cpp:757"
      ],
      "stability": "stable"
@@ -3540,7 +3540,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:248",
+      "engine/src/ScriptBreakables.cpp:254",
       "engine/src/modules/ScriptBindings.cpp:753"
      ],
      "stability": "stable",
@@ -3575,7 +3575,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:240",
+      "engine/src/ScriptBreakables.cpp:246",
       "engine/src/modules/ScriptBindings.cpp:741"
      ],
      "stability": "stable",
@@ -3616,7 +3616,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:327"
+      "engine/src/ScriptBreakables.cpp:333"
      ],
      "stability": "experimental",
      "errors": [
@@ -3706,7 +3706,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:257"
+      "engine/src/ScriptBreakables.cpp:263"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -3744,7 +3744,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:319"
+      "engine/src/ScriptBreakables.cpp:325"
      ],
      "stability": "experimental",
      "errors": [
@@ -6077,6 +6077,80 @@
    "page": "docs/EDITOR.md",
    "functions": [
     {
+     "id": "lua:editor.add",
+     "name": "add",
+     "qualified": "editor.add",
+     "signature": "editor.add(asset, pos, yaw?) -> inst, why",
+     "tip": "Places a model from the asset browser (a pack asset or a game path); kept by Save.",
+     "doc": "Puts the model down with its bottom at pos, as dragging it from the asset browser does (one undo step). Save keeps it in editor_placed.json (\"added\") and it is placed again every run.",
+     "params": [
+      {
+       "name": "asset",
+       "type": "string",
+       "doc": "What models.load takes: \"POLYGON_Town/SM_Prop_Crate_01\" or a path in the game's folder"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where its bottom goes"
+      },
+      {
+       "name": "yaw",
+       "type": "number",
+       "optional": true,
+       "default": "0",
+       "doc": "Turn about up, degrees"
+      }
+     ],
+     "returns": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The new instance (nil when it can't be placed)"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (only with nil)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:217"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:editor.delete",
+     "name": "delete",
+     "qualified": "editor.delete",
+     "signature": "editor.delete(inst) -> ok",
+     "tip": "Deletes a model as Del does - removes one placed in the editor, hides one code makes.",
+     "doc": "A model placed in the editor is removed (Save forgets it); one a script makes is hidden (kept by Save); one the game's C++ makes is hidden until the game stops. One undo step.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Something changed"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:249"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model"
+     ]
+    },
+    {
      "id": "lua:editor.dirty",
      "name": "dirty",
      "qualified": "editor.dirty",
@@ -6093,7 +6167,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:217"
+      "engine/src/modules/EditorModule.cpp:261"
      ],
      "stability": "stable",
      "examples": [
@@ -6101,6 +6175,71 @@
        "path": "docs/cookbook/recipes/editing.lua",
        "line": 22
       }
+     ]
+    },
+    {
+     "id": "lua:editor.drop",
+     "name": "drop",
+     "qualified": "editor.drop",
+     "signature": "editor.drop(inst) -> ok",
+     "tip": "Moves a model straight down onto the surface under it, as End does.",
+     "doc": "Lands it on the first physics shape, model or the ground (y = 0) under its bottom. One undo step.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "It moved (or already rested there)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:254"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model"
+     ]
+    },
+    {
+     "id": "lua:editor.duplicate",
+     "name": "duplicate",
+     "qualified": "editor.duplicate",
+     "signature": "editor.duplicate(inst) -> copy, why",
+     "tip": "Copies a model beside itself, as Ctrl+D does; kept by Save.",
+     "doc": "A copy one width to the right (snapped), in the same group. Models made in code (no file) can't be copied.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "copy",
+       "type": "InstanceId",
+       "doc": "The copy (nil when it can't be copied)"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (only with nil)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:239"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model"
      ]
     },
     {
@@ -6380,7 +6519,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:216"
+      "engine/src/modules/EditorModule.cpp:260"
      ],
      "stability": "stable",
      "examples": [
@@ -6412,7 +6551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:219"
+      "engine/src/modules/EditorModule.cpp:263"
      ],
      "stability": "stable",
      "examples": [
@@ -6439,7 +6578,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:215"
+      "engine/src/modules/EditorModule.cpp:259"
      ],
      "stability": "stable",
      "examples": [

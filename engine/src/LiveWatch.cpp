@@ -13,6 +13,7 @@ namespace {
 struct Lists {
     std::vector<Player> players;
     std::vector<Machine> machines;
+    std::vector<AnimatorEntry> animators;
     uint64_t generation = 0;
     std::shared_ptr<const AnimEdits> edits;
     uint64_t editsGeneration = 0;
@@ -84,6 +85,21 @@ void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance)
     ++lists().generation;
 }
 
+void add(const std::string& name, const Animator& animator, uint64_t instance) {
+    auto& v = lists().animators;
+    auto it = std::find_if(v.begin(), v.end(), [&](const AnimatorEntry& e) { return e.animator == &animator; });
+    if (it == v.end()) it = v.insert(v.end(), AnimatorEntry{ {}, &animator, 0 });
+    it->name = name;
+    it->instance = instance;
+    ++lists().generation;
+}
+
+void remove(const Animator& animator) {
+    auto& v = lists().animators;
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const AnimatorEntry& e) { return e.animator == &animator; }), v.end());
+    ++lists().generation;
+}
+
 void remove(const AnimPlayer& player) {
     auto& v = lists().players;
     v.erase(std::remove_if(v.begin(), v.end(), [&](const Player& p) { return p.player == &player; }), v.end());
@@ -98,6 +114,7 @@ void remove(const fsm::StateMachine& machine) {
 
 const std::vector<Player>& players() { return lists().players; }
 const std::vector<Machine>& machines() { return lists().machines; }
+const std::vector<AnimatorEntry>& animators() { return lists().animators; }
 uint64_t generation() { return lists().generation; }
 
 void Scope::watch(const std::string& name, AnimPlayer& player, uint64_t instance, AnimationSet* clips, const ModelData* rig) {
@@ -110,11 +127,18 @@ void Scope::watch(const std::string& name, fsm::StateMachine& machine, uint64_t 
     if (std::find(m_machines.begin(), m_machines.end(), &machine) == m_machines.end()) m_machines.push_back(&machine);
 }
 
+void Scope::watch(const std::string& name, const Animator& animator, uint64_t instance) {
+    add(name, animator, instance);
+    if (std::find(m_animators.begin(), m_animators.end(), &animator) == m_animators.end()) m_animators.push_back(&animator);
+}
+
 void Scope::clear() {
     for (const AnimPlayer* p : m_players) remove(*p);
     for (const fsm::StateMachine* m : m_machines) remove(*m);
+    for (const Animator* a : m_animators) remove(*a);
     m_players.clear();
     m_machines.clear();
+    m_animators.clear();
 }
 
 } // namespace kke::watch

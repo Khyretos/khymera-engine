@@ -43,6 +43,18 @@ and its values; Open in Animation shows the same player. The editor audit
 An inspector should answer "what makes this do that?": list the systems that act on
 the picked thing, with a button to each, instead of making the user know where to look.
 
+## Later (158-4)
+
+The PC run showed two gaps of the same kind: the showcase character still
+showed no animation (its `kke::Animator` was not listed anywhere the editor
+looks), and "Soft and breakable" was empty in the destruction and melt demos
+(their walls are Jolt `ScriptBreakables` and the block a `MeltVolume`, not
+FEMFX objects). The fix in both: the thing lists itself (or its owner lists it)
+in a small registry the editor reads - `watch::add(name, animator, instance)`,
+`editor::watch::addBreakables` from the ScriptBreakables constructor,
+`addMelt` from the melt demo. Check an inspector claim against the demos that
+really use the system, not the one the code was written for.
+
 ## Soucouyant result (2026-11-15)
 
 Merged with 158-3 on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).

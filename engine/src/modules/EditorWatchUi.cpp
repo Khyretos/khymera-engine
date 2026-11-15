@@ -32,10 +32,15 @@
 #include "kke/DataFile.h"
 #include "kke/EditorWatch.h"
 #include "kke/FluidSurface.h"
+#include "kke/LiveWatch.h"
 #include "kke/Log.h"
+#include "kke/MeltVolume.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
 #include "kke/ParticleSim.h"
+#include "kke/RigidBreakables.h"
+#include "kke/RigidFracture.h"
+#include "kke/ScriptBreakables.h"
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/AudioModule.h"
@@ -85,6 +90,27 @@ struct WatchViewState {
 #if KKE_ENABLE_FEMFX
     std::vector<PhysicsModule::ObjectView> softs;   // FEMFX objects
 #endif
+    // Jolt breakables (kke::ScriptBreakables) and melting blocks, also under "Soft and breakable".
+    struct BreakableView {
+        uint32_t id = 0;     // the row's id (breakableRowId)
+        uint32_t object = 0; // RigidBreakables::ObjectId
+        std::string owner, source, material;
+        size_t pieces = 0, held = 0, bodies = 0;
+        bool asleep = false;
+        uint64_t version = ~uint64_t(0);
+        glm::vec3 lo{0.0f}, hi{0.0f};
+    };
+    std::vector<BreakableView> breakables;
+    struct MeltView {
+        uint32_t id = 0;
+        std::string owner, name;
+        float solid = 0.0f;
+        size_t falling = 0;
+        glm::ivec3 dims{0};
+        float cell = 0.0f;
+        glm::vec3 lo{0.0f}, hi{0.0f};
+    };
+    std::vector<MeltView> melts;
     bool refreshed = false;
 };
 
@@ -439,6 +465,17 @@ void layerProps(std::vector<Prop>& out, uint32_t slot, const std::string& effect
 
 } // namespace
 
+namespace {
+// Rows of "Soft and breakable" beside the FEMFX handles (small numbers):
+// a Jolt breakable is tagged 0x40000000 with its set's slot (6 bits) and
+// its object id (24 bits); a melting block 0x20000000 with its slot.
+constexpr uint32_t kBreakableTag = 0x40000000u, kMeltTag = 0x20000000u;
+uint32_t breakableRowId(uint32_t slot, uint32_t object) { return kBreakableTag | ((slot & 0x3Fu) << 24) | (object & 0xFFFFFFu); }
+uint32_t meltRowId(uint32_t slot) { return kMeltTag | (slot & 0xFFFFFFu); }
+bool isBreakableRow(uint32_t id) { return (id & 0xC0000000u) == kBreakableTag; }
+bool isMeltRow(uint32_t id) { return (id & 0xE0000000u) == kMeltTag; }
+} // namespace
+
 void EditorModule::watchRefresh() {
     WatchViewState& w = watchView();
     w.pools = editor::watch::pools();
@@ -473,6 +510,74 @@ void EditorModule::watchRefresh() {
     w.softs.clear();
     if (auto* physics = m_app ? m_app->getModule<PhysicsModule>() : nullptr) w.softs = physics->objectsView();
 #endif
+    // Jolt breakables: one row per object, its box worked out again only when it splits or moves.
+    std::vector<WatchViewState::BreakableView> old;
+    old.swap(w.breakables);
+    for (const editor::watch::Breakables& set : editor::watch::breakables()) {
+        if (!set.set) continue;
+        const RigidBreakables& rb = set.set->rigid();
+        for (uint32_t object : set.set->ids()) {
+            if (!rb.has(object)) continue;
+            WatchViewState::BreakableView v;
+            v.id = breakableRowId(set.slot, object);
+            v.object = object;
+            v.owner = set.owner.empty() ? std::string("game") : set.owner;
+            v.source = set.set->sourceOf(object);
+            v.bodies = rb.bodyCount(object);
+            v.asleep = rb.asleep(object);
+            const uint64_t version = rb.version(object);
+            const auto prev = std::find_if(old.begin(), old.end(), [&](const WatchViewState::BreakableView& o) { return o.id == v.id; });
+            if (prev != old.end() && prev->version == version && v.asleep) {
+                v.pieces = prev->pieces;
+                v.held = prev->held;
+                v.material = prev->material;
+                v.lo = prev->lo;
+                v.hi = prev->hi;
+                v.version = version;
+            } else if (const RigidFracture* f = rb.fracture(object)) {
+                v.version = version;
+                v.lo = glm::vec3(1e30f);
+                v.hi = glm::vec3(-1e30f);
+                for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+                    if (!rb.chunkPresent(object, c)) continue;
+                    ++v.pieces;
+                    v.held += rb.anchored(object, c) ? 1u : 0u;
+                    const RigidFracture::Chunk& ch = f->chunks[c];
+                    const glm::vec3 at = glm::vec3(rb.chunkTransform(object, c) * glm::vec4(ch.centre, 1.0f));
+                    const float half = 0.5f * std::cbrt(std::max(ch.volume, 1e-6f));
+                    v.lo = glm::min(v.lo, at - glm::vec3(half));
+                    v.hi = glm::max(v.hi, at + glm::vec3(half));
+                }
+                if (v.pieces == 0) v.lo = v.hi = glm::vec3(0.0f);
+                v.material = f->materials.empty() ? std::string() : f->materials.front().name;
+                if (f->materials.size() > 1) v.material += " +" + std::to_string(f->materials.size() - 1);
+            }
+            w.breakables.push_back(std::move(v));
+        }
+    }
+    w.melts.clear();
+    for (const editor::watch::Melt& m : editor::watch::melts()) {
+        if (!m.volume) continue;
+        WatchViewState::MeltView v;
+        v.id = meltRowId(m.slot);
+        v.owner = m.owner.empty() ? std::string("game") : m.owner;
+        v.name = m.name;
+        v.solid = m.volume->solidFraction();
+        v.falling = m.volume->fallingVoxels();
+        v.dims = m.volume->dims();
+        v.cell = m.volume->cellSize();
+        const glm::vec3 a = m.volume->origin(), b = a + glm::vec3(v.dims) * v.cell;
+        const glm::mat4& pose = m.volume->pose();
+        v.lo = glm::vec3(1e30f);
+        v.hi = glm::vec3(-1e30f);
+        for (int k = 0; k < 8; ++k) {
+            const glm::vec3 corner((k & 1) ? b.x : a.x, (k & 2) ? b.y : a.y, (k & 4) ? b.z : a.z);
+            const glm::vec3 p = glm::vec3(pose * glm::vec4(corner, 1.0f));
+            v.lo = glm::min(v.lo, p);
+            v.hi = glm::max(v.hi, p);
+        }
+        w.melts.push_back(std::move(v));
+    }
     w.refreshed = true;
 }
 
@@ -504,6 +609,15 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
         out.push_back({ Kind::Soft, o.handle,
                         "Soft body " + std::to_string(o.handle) + (o.pieces > 1 ? " (" + std::to_string(o.pieces) + " pieces)" : std::string()) });
 #endif
+    for (const WatchViewState::BreakableView& b : w.breakables) {
+        std::string label = "Breakable " + std::to_string(b.object);
+        label += " (" + (b.source.empty() ? b.owner : fileName(b.source));
+        if (b.bodies > 1) label += ", broken in " + std::to_string(b.bodies);
+        label += ")";
+        out.push_back({ Kind::Soft, b.id, label });
+    }
+    for (const WatchViewState::MeltView& m : w.melts)
+        out.push_back({ Kind::Soft, m.id, "Melting " + (m.name.empty() ? std::string("block") : m.name) + " (" + m.owner + ")" });
 }
 
 bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const {
@@ -550,17 +664,29 @@ bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) c
         meshBox(*m, lo, hi);
         return hi.x >= lo.x;
     }
-#if KKE_ENABLE_FEMFX
     case Kind::Soft: {
+        for (const WatchViewState::BreakableView& b : w.breakables)
+            if (b.id == item.id && b.pieces > 0) {
+                lo = b.lo;
+                hi = b.hi;
+                return true;
+            }
+        for (const WatchViewState::MeltView& m : w.melts)
+            if (m.id == item.id) {
+                lo = m.lo;
+                hi = m.hi;
+                return true;
+            }
+#if KKE_ENABLE_FEMFX
         for (const PhysicsModule::ObjectView& o : w.softs)
             if (o.handle == item.id && o.faces > 0) {
                 lo = o.lo;
                 hi = o.hi;
                 return true;
             }
+#endif
         return false;
     }
-#endif
     default: return false;
     }
 }
@@ -777,13 +903,51 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         if (n == 0) out.push_back(text("Who listens", "nobody", "-", "No script has a hook on it now."));
         break;
     }
-#if KKE_ENABLE_FEMFX
     case Kind::Soft: {
+        char buf[96];
+        auto placement = [&](const glm::vec3& lo, const glm::vec3& hi) {
+            const glm::vec3 c = (lo + hi) * 0.5f, size = hi - lo;
+            std::snprintf(buf, sizeof buf, "%.2f, %.2f, %.2f m", double(c.x), double(c.y), double(c.z));
+            out.push_back(text("Placement", "Middle", buf, "The middle of the box round it (y is up)."));
+            std::snprintf(buf, sizeof buf, "%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
+            out.push_back(text("Placement", "Size", buf, "The box round it: width, height, depth."));
+        };
+        if (isBreakableRow(item.id)) {
+            for (const WatchViewState::BreakableView& b : w.breakables) {
+                if (b.id != item.id) continue;
+                out.push_back(text("Breakable", "Made by", b.source.empty() ? b.owner : fileName(b.source) + " (" + b.owner + ")",
+                                   "The script (breakable.*) or the module whose code made it. Rigid pieces on the Jolt physics."));
+                out.push_back(text("Breakable", "Pieces", std::to_string(b.pieces) + (b.held ? ", " + std::to_string(b.held) + " held by the world" : std::string()),
+                                   "The pieces it is cut into (ahead of time), and how many the world holds still (built into the ground or a wall)."));
+                out.push_back(text("Breakable", "Broken in", b.bodies <= 1 ? std::string("one piece (whole)") : std::to_string(b.bodies) + " parts",
+                                   "How many separate moving parts it has broken into so far."));
+                out.push_back(text("Breakable", "Moving", b.asleep ? "asleep (nothing moves)" : "awake",
+                                   "Asleep: the physics skips it until something touches it."));
+                if (!b.material.empty()) out.push_back(text("Made of", "Material", b.material, "What its pieces are made of: how heavy and how strong."));
+                placement(b.lo, b.hi);
+                break;
+            }
+            break;
+        }
+        if (isMeltRow(item.id)) {
+            for (const WatchViewState::MeltView& m : w.melts) {
+                if (m.id != item.id) continue;
+                out.push_back(text("Melting", "Made by", m.owner, "The module that owns it (kke::MeltVolume)."));
+                std::snprintf(buf, sizeof buf, "%.0f %%", double(m.solid * 100.0f));
+                out.push_back(text("Melting", "Still solid", buf, "How much of what it started with is still solid; the rest has melted."));
+                out.push_back(text("Melting", "Falling", std::to_string(m.falling) + " cells", "Solid cells falling or sagging after the last step."));
+                std::snprintf(buf, sizeof buf, "%d x %d x %d, %.0f mm each", m.dims.x, m.dims.y, m.dims.z, double(m.cell * 1000.0f));
+                out.push_back(text("Melting", "Grid", buf, "The cells it is made of: more is finer and slower."));
+                placement(m.lo, m.hi);
+                break;
+            }
+            break;
+        }
+#if KKE_ENABLE_FEMFX
         const PhysicsModule::ObjectView* o = nullptr;
         for (const PhysicsModule::ObjectView& x : w.softs)
             if (x.handle == item.id) o = &x;
         if (!o) break;
-        char buf[96];
         out.push_back(text("Soft body", "Pieces", o->pieces <= 1 ? std::string("in one piece") : std::to_string(o->pieces) + " pieces",
                            "How many separate pieces it has broken into."));
         out.push_back(text("Soft body", "Moving", o->asleep ? "asleep (nothing moves)" : "awake",
@@ -799,14 +963,10 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
         out.push_back(text("Made of", "Dents at", buf, "The stress where it stops springing back and keeps a dent."));
         std::snprintf(buf, sizeof buf, "metal %.2f, rough %.2f", double(o->material.metallic), double(o->material.roughness));
         out.push_back(text("Made of", "Surface", buf, "How it looks: 0 metal is wood, stone, plastic; roughness 0 is a mirror."));
-        const glm::vec3 c = (o->lo + o->hi) * 0.5f, size = o->hi - o->lo;
-        std::snprintf(buf, sizeof buf, "%.2f, %.2f, %.2f m", double(c.x), double(c.y), double(c.z));
-        out.push_back(text("Placement", "Middle", buf, "The middle of the box round it (y is up)."));
-        std::snprintf(buf, sizeof buf, "%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
-        out.push_back(text("Placement", "Size", buf, "The box round it: width, height, depth."));
+        placement(o->lo, o->hi);
+#endif
         break;
     }
-#endif
     case Kind::Mesh: {
         const editor::watch::Mesh* m = meshIn(w.meshes, item.id);
         if (!m) break;
@@ -986,6 +1146,14 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
 // what plays on it now (each layer's state, time and weight), the state
 // machines that drive it, and the scripts that placed and move it, each with
 // a button to the panel that edits it.
+namespace {
+const kke::watch::AnimatorEntry* animatorFor(uint32_t instance) {
+    for (const kke::watch::AnimatorEntry& a : kke::watch::animators())
+        if (a.instance == instance && a.animator) return &a;
+    return nullptr;
+}
+} // namespace
+
 void EditorModule::characterExtras(const Item& item) {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -1032,6 +1200,27 @@ void EditorModule::characterExtras(const Item& item) {
         if (ui::button(nf::CodPulse, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
             showAnimation(source->label);
         }
+    } else if (const kke::watch::AnimatorEntry* a = animatorFor(id)) {
+        // A game's own kke::Animator (the showcase character): read only.
+        const Animator& an = *a->animator;
+        const int st = an.current();
+        std::string what = "(nothing)";
+        if (st >= 0) {
+            what = an.stateName(st);
+            const int clip = an.stateClip(st);
+            if (clip >= 0 && an.clips().clipName(clip) != what) what += " (" + an.clips().clipName(clip) + ")";
+            char buf[48];
+            std::snprintf(buf, sizeof buf, "  %.2f s in", double(an.stateTime()));
+            what += buf;
+        }
+        row("Plays", what, "The state its animator is in now and how long it has been in it.");
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "%.2f (2D %.2f, %.2f)", double(an.parameter()), double(an.parameter2().x), double(an.parameter2().y));
+        row("Values", buf, "The animator's blend values (ground speed, sideways and forward speed): blend spaces read them.");
+        std::string states;
+        for (int s = 0; s < an.stateCount(); ++s) states += (s ? ", " : "") + an.stateName(s);
+        row("States", states, "Every state this animator can play; the game's code picks one with play().");
+        row("Driven by", a->name, "A kke::Animator the game's C++ code runs (watch::add): change it in that code.");
     } else {
         ImGui::TextDisabled("No animation player: it holds the pose its file has.");
     }
@@ -1061,7 +1250,9 @@ void EditorModule::characterExtras(const Item& item) {
     const std::string key = scripts ? scripts->placedKey(id) : std::string();
     if (key.empty()) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Placed and moved by the game's C++ code, not by a script.");
+        const char* by = models->spawnedBy(id);
+        if (*by) ImGui::TextDisabled("Placed and moved by the game's C++ code (module %s), not by a script.", by);
+        else ImGui::TextDisabled("Placed and moved by the game's C++ code, not by a script.");
         ImGui::PopTextWrapPos();
         return;
     }
@@ -1089,7 +1280,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         return;
     }
 #if KKE_ENABLE_FEMFX
-    if (item.kind == Kind::Soft) {
+    if (item.kind == Kind::Soft && !isBreakableRow(item.id) && !isMeltRow(item.id)) {
         auto* physics = m_app->getModule<PhysicsModule>();
         if (!physics) return;
         const uint32_t handle = item.id;

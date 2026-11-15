@@ -162,6 +162,15 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
         if (m_flying) return isMovementKey(e.key.scancode); // flying: W A S D Q E move the camera, not the player
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || io.WantTextInput) return false;
         if (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI | SDL_KMOD_SHIFT)) return false;
+        // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
+        if (e.key.key == SDLK_F) {
+            if (!frameSelection()) {
+                m_status = m_hasSelection ? "F: " + m_selected.label + " has no place in the world to fly to (pick a model, light, body or effect)"
+                                          : std::string("F: pick something first (in the scene or the tree)");
+                m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+            }
+            return true;
+        }
         float x = 0.0f, y = 0.0f;
         SDL_GetMouseState(&x, &y);
         if (!inScene(x, y) || overUi) return false;
@@ -171,7 +180,6 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
         case SDLK_E: setTool(Tool::Rotate); return true;
         case SDLK_R: setTool(Tool::Scale); return true;
         case SDLK_T: m_local = !m_local; return true;
-        case SDLK_F: frameSelection(); return true;
         default: return false;
         }
     }
@@ -198,6 +206,12 @@ void EditorModule::updateFlight(float dt) {
         m_fly.move(input, dt, boost);
         if (m_wheel != 0.0f) m_fly.changeSpeed(m_wheel);
     } else if (m_wheel != 0.0f) {
+        // Zoom towards what the middle of the view looks at: the wheel's steps follow the real
+        // distance to it, so zooming in from far away comes back as fast as it went out.
+        glm::vec3 hit;
+        const glm::vec3 from = m_fly.position, ahead = m_fly.forward();
+        if (surfaceHit(from, ahead, 0, hit)) m_fly.focus = std::clamp(glm::length(hit - from), 0.5f, editor::FlyCamera::kMaxFocus);
+        else if (const float t = rayPlaneY(Ray{ from, ahead }, 0.0f); t > 0.0f) m_fly.focus = std::clamp(t, 0.5f, editor::FlyCamera::kMaxFocus);
         m_fly.dolly(m_wheel);
     }
     if (m_panning && m_sceneUi.w > 1.0f) {
@@ -210,6 +224,8 @@ void EditorModule::updateFlight(float dt) {
     m_wheel = 0.0f;
     Camera c = m_app->gameCamera(); // its field of view and planes
     m_fly.applyTo(c);
+    // Far out, the game's far plane (often 100-500 m) would cut the whole scene away: reach past what is looked at.
+    c.farPlane = std::max(c.farPlane, std::min(m_fly.focus * 4.0f + glm::length(m_fly.position) * 0.5f, 40000.0f));
     m_app->setCameraOverride(c);
 }
 
@@ -491,6 +507,17 @@ void EditorModule::sceneToolbar() {
         ImGui::EndPopup();
     }
     ImGui::SameLine();
+    if (ui::toggle(nf::CodArrowDown, "##surface", &m_prefs.surfaceSnap, "Land on surfaces",
+                   "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
+                   "picked one onto the surface under it."))
+        editor::savePrefs(m_prefs);
+    ImGui::SameLine();
+    if (ui::toggle(nf::CodLayout, "##blueprint", &m_prefs.blueprint, "Blueprint layout",
+                   "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline. Click a plan to pick, "
+                   "drag the picked one to move it on that plane, wheel to zoom, right drag to pan.",
+                   "Ctrl+Shift+4"))
+        editor::savePrefs(m_prefs);
+    ImGui::SameLine();
     if (ui::toggle(nf::CodEditorLayout, "##grid", &m_prefs.grid, "Grid",
                    "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
         editor::savePrefs(m_prefs);
@@ -629,6 +656,8 @@ void EditorModule::sceneOverlay() {
     lookOverlay(dl, viewProj, rect);
     // Effects (green emitting, amber once, grey fading) and sounds, as markers (EditorWatchUi.cpp).
     watchOverlay(dl, viewProj, rect);
+    // An asset dragged in from the asset browser: where it would land (EditorBuilderUi.cpp).
+    builderOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

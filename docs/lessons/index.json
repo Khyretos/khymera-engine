@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 12
+   "count": 14
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 207,
+ "count": 209,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -441,9 +441,11 @@
   "158": [
    "editor/every-demo-opens-in-the-editor",
    "editor/inspector-shows-what-drives-it",
+   "editor/level-builder-places-and-keeps",
    "editor/play-means-the-editor-steps-aside",
    "editor/systems-list-themselves",
-   "editor/tree-shows-where-it-is"
+   "editor/tree-shows-where-it-is",
+   "editor/zoom-follows-what-you-look-at"
   ],
   "159": [
    "testing/harness-work-matches-play"
@@ -2687,7 +2689,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/inspector-shows-what-drives-it.md",
-   "words": 178
+   "words": 286
   },
   {
    "id": "editor/layout-as-shares",
@@ -2718,6 +2720,64 @@
    ],
    "path": "editor/layout-as-shares.md",
    "words": 60
+  },
+  {
+   "id": "editor/level-builder-places-and-keeps",
+   "title": "Building a level - drag in, land on surfaces, see it from above",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "level builder",
+    "asset browser",
+    "drag and drop",
+    "snapping",
+    "duplicate",
+    "delete",
+    "blueprint",
+    "plans",
+    "top view"
+   ],
+   "what": "The editor could move what a game placed but not add anything; there was no list of models to pick from and no way to see a level from above or the sides.",
+   "why": "Kees: continue with the level builder and placements of objects and the blueprint layout with different perspectives.",
+   "how": "An Assets view lists every model of the game and the installed packs; drag a row into the scene (a ring shows where it lands) or press Place. It lands with its bottom on the surface under the mouse (physics ray, then model boxes, then the ground plane), grid-snapped. Ctrl+D copies, Del deletes, End drops onto the surface below, each one undo step. Blueprint layout splits the view into perspective plus Top, Front and Side plans that pick, drag (snapped) and frame. Save keeps added models in editor_placed.json under added.",
+   "purpose": "Build or dress a level in the editor and have it come back next start, without writing a spawn per prop.",
+   "settings": [
+    {
+     "name": "Land on surfaces",
+     "default": "on",
+     "range": "on / off (toolbar, saved in the editor prefs)",
+     "does": "placed models land on what is under the mouse; off puts them on the ground plane y = 0"
+    },
+    {
+     "name": "Blueprint layout",
+     "default": "off",
+     "range": "on / off (toolbar, Ctrl+Shift+4)",
+     "does": "the scene view takes the top left quarter beside Top, Front and Side plans"
+    },
+    {
+     "name": "editor_placed.json 'added'",
+     "default": "none",
+     "range": "editor#N -> pack/model",
+     "does": "models the editor placed, loaded after the scripts' Init, with their place in 'models'"
+    },
+    {
+     "name": "plan box refresh",
+     "default": "20 frames",
+     "range": "frames",
+     "does": "how often the plans re-read every model's box (cheap enough for crowds)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-4/"
+   ],
+   "path": "editor/level-builder-places-and-keeps.md",
+   "words": 182
   },
   {
    "id": "editor/name-colours-by-their-job",
@@ -2957,6 +3017,60 @@
    ],
    "path": "editor/tree-shows-where-it-is.md",
    "words": 235
+  },
+  {
+   "id": "editor/zoom-follows-what-you-look-at",
+   "title": "The editor camera zooms by the real distance, and F works anywhere",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "camera",
+    "zoom",
+    "wheel",
+    "dolly",
+    "focus",
+    "frame",
+    "F key",
+    "far plane",
+    "console",
+    "copy",
+    "scene tree"
+   ],
+   "what": "Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons.",
+   "why": "Kees: when zoomed far away the camera becomes unresponsive and I cannot zoom in properly; F does not always work.",
+   "how": "Each wheel step first measures the distance to what the middle of the view looks at (a surface, else the ground plane) and moves a share of that, so steps grow and shrink with the real distance. The focus cap went from 500 m to 20 km and the far plane grows with it (up to 40 km). F is read before the mouse-over-view check. The console is near black and solid; click, Shift+click, Ctrl+A pick lines, Ctrl+C or right-click copies. The tree scrolls a picked row to its middle; guide lines start under each group's arrow (none at the top level) and every dash ends 0.15 font sizes before the child's arrow or where its icon really starts.",
+   "purpose": "A camera that never feels stuck at any distance, a frame key that always answers, a console you can copy from.",
+   "settings": [
+    {
+     "name": "FlyCamera::kMaxFocus",
+     "default": "20000 m",
+     "range": "metres",
+     "does": "the furthest the wheel's pivot can be; the old 500 m cap was the stall"
+    },
+    {
+     "name": "free camera far plane",
+     "default": "max(game far, min(focus*4 + |position|/2, 40000))",
+     "range": "metres",
+     "does": "keeps the level drawn while zoomed far out"
+    },
+    {
+     "name": "console background",
+     "default": "sRGB 0.024, 0.022, 0.034",
+     "range": "colour",
+     "does": "the Output well, solid and near black in every theme"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-4/"
+   ],
+   "path": "editor/zoom-follows-what-you-look-at.md",
+   "words": 240
   },
   {
    "id": "effects/carried-flames-follow-their-torch",

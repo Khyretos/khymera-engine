@@ -95,6 +95,8 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     lamp.range = 7.5f;
     out.lights["level.lua light#1"] = lamp;
     out.groups["level.lua#3"] = "Town/Shop 3"; // task 158-3: the editor's Put in group
+    out.added["editor#1"] = "POLYGON_Town/SM_Prop_Crate_01"; // task 158-4: placed from the asset browser
+    out.models["editor#1"] = p;
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
@@ -110,6 +112,9 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     EXPECT_FLOAT_EQ(in.lights["level.lua light#1"].position.y, 2.5f);
     ASSERT_EQ(in.groups.count("level.lua#3"), 1u);
     EXPECT_EQ(in.groups["level.lua#3"], "Town/Shop 3");
+    ASSERT_EQ(in.added.count("editor#1"), 1u);
+    EXPECT_EQ(in.added["editor#1"], "POLYGON_Town/SM_Prop_Crate_01");
+    EXPECT_FLOAT_EQ(in.models["editor#1"].position.x, 4.0f);
     std::ofstream(file) << R"({"models": {"a.lua#1": {"position": [1, 2]}}})";
     EXPECT_FALSE(in.load(file, &error));
     EXPECT_NE(error.find("a.lua#1"), std::string::npos);

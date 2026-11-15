@@ -1,6 +1,7 @@
 // The editor's Animation panel logic (kke/EditorAnim.h) and the live-object
 // list games add their players to (kke/LiveWatch.h).
 #include "kke/EditorAnim.h"
+#include "kke/Animator.h"
 #include "kke/LiveWatch.h"
 #include "kke/StateMachine.h"
 
@@ -233,4 +234,35 @@ TEST(LiveWatch, PlayersAndMachinesComeAndGoByScope) {
     }
     EXPECT_EQ(kke::watch::players().size(), players);
     for (const auto& w : kke::watch::machines()) EXPECT_NE(w.machine, &sm);
+}
+
+// A game's own kke::Animator (the showcase character) is listed with the model
+// it poses, so the editor's inspector can show what it plays (task 158-4).
+TEST(LiveWatch, AnAnimatorIsListedWithItsModelAndItsStatesCanBeRead) {
+    const kke::ModelData m = model();
+    kke::AnimationSet set(m);
+    kke::Animator anim(set);
+    const int idle = anim.addClipState("Idle", set.find("Idle_Loop"));
+    const int walk = anim.addClipState("Walk", set.find("Walk_Loop"), true, 1.5f);
+    anim.play(walk, 0.0f);
+    anim.setParameter(2.5f);
+    anim.update(0.25f);
+    const size_t before = kke::watch::animators().size();
+    {
+        kke::watch::Scope scope;
+        scope.watch("Character", anim, 42);
+        scope.watch("Character again", anim, 42); // renamed, not added twice
+        ASSERT_EQ(kke::watch::animators().size(), before + 1);
+        const kke::watch::AnimatorEntry& e = kke::watch::animators().back();
+        EXPECT_EQ(e.name, "Character again");
+        EXPECT_EQ(e.instance, 42u);
+        ASSERT_EQ(e.animator, &anim);
+        EXPECT_EQ(e.animator->stateCount(), 2);
+        EXPECT_EQ(e.animator->stateName(idle), "Idle");
+        EXPECT_EQ(e.animator->current(), walk);
+        EXPECT_EQ(e.animator->clips().clipName(e.animator->stateClip(walk)), "Walk_Loop");
+        EXPECT_FLOAT_EQ(e.animator->parameter(), 2.5f);
+        EXPECT_GT(e.animator->stateTime(), 0.0f);
+    }
+    EXPECT_EQ(kke::watch::animators().size(), before);
 }

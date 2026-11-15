@@ -72,6 +72,10 @@ struct EditorOverrides {
     std::map<std::string, PlacedOverride> models;
     std::map<std::string, LightOverride> lights; // "level.lua light#2": the script's second light.point
     std::map<std::string, std::string> groups;   // "level.lua#3" -> "Trees": the editor's "Put in group", by the same keys as models
+    // Models placed in the editor itself (the level builder, task 158-4):
+    // "editor#3" -> the asset ("POLYGON_Town/SM_Prop_Crate_01", or a path in
+    // the game's folder). Where each stands is in `models` under the same key.
+    std::map<std::string, std::string> added;
 
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }

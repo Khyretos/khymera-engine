@@ -113,6 +113,7 @@ public:
     // What a breakable.box (or its crumbs) is made of ("glass", "stone",
     // "wood", "ice", "iron"); "" for a structure (its pieces say) or an unknown id.
     std::string materialOf(uint32_t id) const;
+    const RigidBreakables& rigid() const { return m_rigid; }
     size_t maxPerScript = 64;
 
 private:

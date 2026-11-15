@@ -1,0 +1,634 @@
+// The level builder (task 158-4, docs/EDITOR.md "Building a level"): the
+// asset browser in the side bar (every model of the game's folder and the
+// installed packs), placing one by dragging it into the scene view or with
+// Place, Duplicate (Ctrl+D), Delete (Del), Drop to Surface (End), and the
+// blueprint layout: the scene view split in four, the game's own view and
+// three flat plans (top, front, side) drawn from every model's box, where a
+// click picks and a drag moves on that plane.
+//
+// What is placed here is kept by Save in editor_placed.json ("added", with
+// its placement under "models" by the same key, "editor#3") and placed
+// again at the start of every run (ScriptModule::addEditorModel), so a game
+// needs no code for it. Games without a scripts module have nowhere to keep
+// it: the browser says so.
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/AssetCatalog.h"
+#include "kke/EditorEdits.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/EditorView.h"
+#include "kke/Log.h"
+#include "kke/Picking.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+// imgui.h first: ImGuizmo.h needs its types
+#include <ImGuizmo.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using Kind = EditorModule::Item::Kind;
+
+namespace {
+
+constexpr const char* kAssetPayload = "KKE_ASSET";
+constexpr unsigned kTranslate = ImGuizmo::TRANSLATE;
+
+std::string lowerCase(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+std::string qualified(const CatalogAsset& a) { return a.pack.empty() ? a.name : a.pack + "/" + a.name; }
+
+// The plans: which world axis runs right and which runs down the pane.
+struct PlanAxes {
+    int right, down;
+    float rightSign, downSign;
+    const char* name;
+    const char* looking;
+};
+constexpr PlanAxes kPlans[3] = {
+    { 0, 2, 1.0f, 1.0f, "Top", "looking down: x to the right, z down the page" },
+    { 0, 1, 1.0f, -1.0f, "Front", "looking along -z: x to the right, y up" },
+    { 2, 1, -1.0f, -1.0f, "Side", "looking along -x: -z to the right, y up" },
+};
+
+} // namespace
+
+bool EditorModule::surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const {
+    if (!m_app) return false;
+    const Ray ray{ origin, glm::normalize(direction) };
+    float best = FLT_MAX;
+    // Physics shapes are the real surfaces (floors, terrain, walls).
+    if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+        const RigidWorld::RayHit h = rb->world().raycast(ray.origin, ray.direction, 5000.0f);
+        if (h.hit) best = h.distance;
+    }
+    // Then models' boxes (a model with no body: a table, a rock).
+    if (best == FLT_MAX)
+        if (auto* models = m_app->getModule<ModelModule>())
+            for (ModelModule::InstanceId id : models->instanceIds()) {
+                if (id == ignoreModel || !models->instanceVisible(id)) continue;
+                glm::vec3 lo, hi;
+                if (!models->instanceBounds(id, lo, hi)) continue;
+                const float t = rayAabb(ray, lo, hi);
+                if (t > 0.0f && t < best) best = t;
+            }
+    // Then the ground.
+    if (best == FLT_MAX)
+        if (const float t = rayPlaneY(ray, 0.0f); t > 0.0f) best = t;
+    if (best == FLT_MAX) return false;
+    hit = ray.at(best);
+    return true;
+}
+
+uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees) {
+    m_builderNote.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models) {
+        m_builderNote = "This game has no scripts module, so there is nowhere to keep what is placed.";
+        return 0;
+    }
+    const std::string key = scripts->newEditorKey();
+    PlacedOverride p;
+    p.position = at;
+    p.yawDegrees = yawDegrees;
+    std::string why;
+    const uint32_t inst = scripts->addEditorModel(key, asset, p, &why);
+    if (!inst) {
+        m_builderNote = "Could not place " + asset + ": " + why;
+        log::get(name())->warn("{}", m_builderNote);
+        return 0;
+    }
+    // Its bottom on the spot, not its origin (a crate's origin may be its middle).
+    if (glm::vec3 lo, hi; models->instanceBounds(inst, lo, hi)) {
+        p.position.y += at.y - lo.y;
+        applyPlacement(key, p);
+    }
+    m_undo.push({ "Place " + asset,
+                  [this, key] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
+                      m_hasSelection = false;
+                  },
+                  [this, key, asset, p] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) s->addEditorModel(key, asset, p);
+                  } });
+    m_selected = Item{ Kind::Model, inst, asset };
+    m_hasSelection = true;
+    return inst;
+}
+
+bool EditorModule::duplicateSelection() {
+    m_builderNote.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_hasSelection || m_selected.kind != Kind::Model || !scripts || !models) {
+        m_builderNote = "Duplicate works on a model (pick one in the scene or the tree).";
+        return false;
+    }
+    const uint32_t id = m_selected.id;
+    const std::string asset = scripts->assetOf(id);
+    if (asset.empty()) {
+        m_builderNote = "This model was made in code (no file to load again), so it can't be copied here.";
+        return false;
+    }
+    PlacedOverride p = decomposePlacement(models->transform(id));
+    p.tint = models->instanceTint(id);
+    p.visible = true;
+    // Beside the original, one width (snapped) to the right, so the copy is seen.
+    glm::vec3 lo(0.0f), hi(0.0f);
+    models->instanceBounds(id, lo, hi);
+    const float step = std::max(m_prefs.snapMove, 0.01f);
+    p.position.x += std::max(step, std::ceil((hi.x - lo.x) / step) * step);
+    const std::string key = scripts->newEditorKey();
+    const std::string group = models->group(id);
+    if (!group.empty()) scripts->setPlacedGroup(key, group);
+    std::string why;
+    const uint32_t inst = scripts->addEditorModel(key, asset, p, &why);
+    if (!inst) {
+        m_builderNote = "Could not copy it: " + why;
+        return false;
+    }
+    m_undo.push({ "Duplicate " + m_selected.label,
+                  [this, key] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
+                      m_hasSelection = false;
+                  },
+                  [this, key, asset, p, group] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          if (!group.empty()) s->setPlacedGroup(key, group);
+                          s->addEditorModel(key, asset, p);
+                      }
+                  } });
+    m_selected = Item{ Kind::Model, inst, asset };
+    m_hasSelection = true;
+    return true;
+}
+
+bool EditorModule::deleteSelection() {
+    m_builderNote.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_hasSelection || m_selected.kind != Kind::Model || !models) {
+        m_builderNote = "Delete works on a model (pick one in the scene or the tree).";
+        return false;
+    }
+    const uint32_t id = m_selected.id;
+    const std::string key = scripts ? scripts->placedKey(id) : std::string();
+    if (scripts && scripts->isEditorKey(key)) {
+        // Placed here: gone, and Save forgets it.
+        const std::string asset = scripts->assetOf(id);
+        PlacedOverride p = decomposePlacement(models->transform(id));
+        p.tint = models->instanceTint(id);
+        p.visible = models->instanceVisible(id);
+        const std::string group = models->group(id);
+        auto add = [this, key, asset, p, group] {
+            if (auto* s = m_app->getModule<ScriptModule>()) {
+                if (!group.empty()) s->setPlacedGroup(key, group);
+                s->addEditorModel(key, asset, p);
+            }
+        };
+        auto remove = [this, key] {
+            if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
+            m_hasSelection = false;
+        };
+        remove();
+        m_undo.push({ "Delete " + m_selected.label, add, remove });
+        return true;
+    }
+    if (!key.empty()) {
+        // A script makes it every run: hidden (kept by Save), so the script still has it.
+        PlacedOverride p = decomposePlacement(models->transform(id));
+        p.tint = models->instanceTint(id);
+        p.visible = false;
+        placeModel(id, p);
+        m_builderNote = "A script makes this one, so Delete hides it (kept by Save); take it out of the script to remove it for good.";
+        return true;
+    }
+    // The game's C++ made it: hidden until the game stops.
+    models->setVisible(id, false);
+    m_undo.push({ "Hide " + m_selected.label, [models, id] { models->setVisible(id, true); }, [models, id] { models->setVisible(id, false); } });
+    m_builderNote = "The game's C++ code makes this one, so Delete hides it until the game stops.";
+    return true;
+}
+
+bool EditorModule::dropSelectionToSurface() {
+    m_builderNote.clear();
+    GizmoTarget target;
+    glm::vec3 lo, hi;
+    if (!m_hasSelection || !selectionBounds(m_selected, lo, hi) || !gizmoTarget(m_selected, target) || !target.set || !(target.allowed & kTranslate)) {
+        m_builderNote = "Drop to Surface works on something that can be moved (a model, a light, an effect).";
+        return false;
+    }
+    // Straight down from just under its bottom, so it doesn't land on itself.
+    const glm::vec3 from((lo.x + hi.x) * 0.5f, lo.y - 0.001f, (lo.z + hi.z) * 0.5f);
+    glm::vec3 hit;
+    const uint32_t self = m_selected.kind == Kind::Model ? m_selected.id : 0;
+    if (!surfaceHit(from, glm::vec3(0.0f, -1.0f, 0.0f), self, hit)) {
+        m_builderNote = "Nothing under it to land on.";
+        return false;
+    }
+    const glm::mat4 before = target.matrix;
+    glm::mat4 after = before;
+    after[3].y += hit.y - lo.y;
+    if (after == before) return true;
+    auto set = target.set;
+    set(after);
+    m_undo.push({ target.label + ": drop to surface", [set, before] { set(before); }, [set, after] { set(after); } });
+    return true;
+}
+
+// ---- the asset browser (side bar)
+
+void EditorModule::assetsView() {
+    const float fs = ImGui::GetFontSize();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("This game has no scripts module: the asset browser places models into a game's scripts folder (editor_placed.json), and this "
+                            "one has none. Open a game with scripts (dungeon, walk, crowd, the starter game).");
+        ImGui::PopTextWrapPos();
+        return;
+    }
+    const AssetCatalog& cat = scripts->catalog();
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
+    ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");
+    // The rows passing the filter, worked out again only when it changes.
+    const std::string filter = lowerCase(m_assetFilter);
+    if (filter != m_assetRowsFor || cat.assets.size() != m_assetRowsCount) {
+        m_assetRowsFor = filter;
+        m_assetRowsCount = cat.assets.size();
+        m_assetRows.clear();
+        for (size_t i = 0; i < cat.assets.size(); ++i) {
+            const CatalogAsset& a = cat.assets[i];
+            if (filter.empty() || lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) != std::string::npos) m_assetRows.push_back(int(i));
+        }
+    }
+    // Place where the middle of the scene view looks: on the surface there
+    // (Land on surfaces), else on the ground plane, snapped like a drop.
+    auto placeAtCentre = [this](const std::string& asset) {
+        glm::mat4 view, proj;
+        if (!viewMatrices(view, proj)) return;
+        const Ray ray = screenToRay(glm::vec2(0.5f), glm::vec2(1.0f), view, proj);
+        glm::vec3 at;
+        if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
+            const float t = rayPlaneY(ray, 0.0f);
+            at = ray.at(t > 0.0f ? t : 8.0f);
+        }
+        if (m_prefs.snap) {
+            at.x = snapTo(at.x, m_prefs.snapMove);
+            at.z = snapTo(at.z, m_prefs.snapMove);
+        }
+        placeAsset(asset, at);
+    };
+    ImGui::TextDisabled("%zu of %zu models", m_assetRows.size(), cat.assets.size());
+    ImGui::SameLine();
+    {
+        ImGui::BeginDisabled(m_assetPicked.empty());
+        if (ui::button(nf::CodAdd, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
+            placeAtCentre(m_assetPicked);
+        ImGui::EndDisabled();
+    }
+    if (!m_builderNote.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "%s", m_builderNote.c_str());
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::Separator();
+    if (cat.assets.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
+        ImGui::PopTextWrapPos();
+        return;
+    }
+    ImGui::BeginChild("assets");
+    // One flat list (a pack's name heads its first row), drawn only where it shows: tens of thousands of rows.
+    ImGuiListClipper clip;
+    clip.Begin(int(m_assetRows.size()));
+    while (clip.Step())
+        for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r) {
+            const CatalogAsset& a = cat.assets[size_t(m_assetRows[size_t(r)])];
+            const bool newPack = r == 0 || cat.assets[size_t(m_assetRows[size_t(r - 1)])].pack != a.pack;
+            const std::string q = qualified(a);
+            ImGui::PushID(r);
+            char label[256];
+            std::snprintf(label, sizeof label, "%s%s", a.name.c_str(), a.skinned ? "  (character)" : "");
+            if (newPack) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Orange)), "%s", a.pack.empty() ? "(game)" : a.pack.c_str());
+            else ImGui::TextDisabled("  %s", a.category.c_str());
+            ImGui::SameLine(fs * 9.0f);
+            if (ImGui::Selectable(label, m_assetPicked == q, ImGuiSelectableFlags_AllowDoubleClick)) {
+                m_assetPicked = q;
+                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) placeAtCentre(q);
+            }
+            if (ImGui::BeginDragDropSource()) {
+                ImGui::SetDragDropPayload(kAssetPayload, q.data(), q.size());
+                ImGui::Text("Place %s", a.name.c_str());
+                ImGui::TextDisabled("Let go over the scene view");
+                ImGui::EndDragDropSource();
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+                char tip[512];
+                std::snprintf(tip, sizeof tip, "%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
+                              a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
+                ui::explain(a.name.c_str(), tip);
+            }
+            ImGui::PopID();
+        }
+    ImGui::EndChild();
+}
+
+// ---- in the scene view: dropping an asset, and where it would land
+
+void EditorModule::builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    const ImGuiPayload* payload = ImGui::GetDragDropPayload();
+    if (!payload || !payload->IsDataType(kAssetPayload)) return;
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.MousePos.x < rect.x || io.MousePos.y < rect.y || io.MousePos.x >= rect.x + rect.z || io.MousePos.y >= rect.y + rect.w) return;
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return;
+    const glm::vec2 local((io.MousePos.x - rect.x) / std::max(rect.z, 1.0f), (io.MousePos.y - rect.y) / std::max(rect.w, 1.0f));
+    const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+    glm::vec3 at;
+    if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
+        const float t = rayPlaneY(ray, 0.0f);
+        at = ray.at(t > 0.0f ? t : 8.0f);
+    }
+    if (m_prefs.snap != io.KeyCtrl) {
+        at.x = snapTo(at.x, m_prefs.snapMove);
+        at.z = snapTo(at.z, m_prefs.snapMove);
+    }
+    // Where it will land: a ring on the spot and its grid cell.
+    glm::vec2 s;
+    if (editor::projectPoint(viewProj, rect, at, s)) {
+        dl->AddCircle(ImVec2(s.x, s.y), ImGui::GetFontSize() * 0.8f, ui::colour(ui::Colour::Neon), 24, 2.0f);
+        dl->AddCircleFilled(ImVec2(s.x, s.y), 3.0f, ui::colour(ui::Colour::Neon));
+        char text[96];
+        std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f", double(at.x), double(at.y), double(at.z));
+        dl->AddText(ImVec2(s.x + ImGui::GetFontSize(), s.y - ImGui::GetFontSize() * 0.5f), ui::colour(ui::Colour::Mist), text);
+    }
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+        const std::string asset(static_cast<const char*>(payload->Data), size_t(payload->DataSize));
+        placeAsset(asset, at);
+    }
+}
+
+// ---- the blueprint layout: three plans beside the game's view
+
+void EditorModule::blueprintPanes() {
+    if (!m_prefs.blueprint || m_tab != Tab::Scene || m_planArea.z < 16.0f || m_planArea.w < 16.0f || !m_app) return;
+    const float fs = ImGui::GetFontSize();
+    const glm::vec4 all = m_planArea;
+    const float w2 = std::floor(all.z * 0.5f), h2 = std::floor(all.w * 0.5f);
+    const glm::vec4 panes[3] = {
+        { all.x + w2, all.y, all.z - w2, h2 },
+        { all.x, all.y + h2, w2, all.w - h2 },
+        { all.x + w2, all.y + h2, all.z - w2, all.w - h2 },
+    };
+    auto* models = m_app->getModule<ModelModule>();
+    // Every model's box, again every 20 frames (a town has 30,000); the picked one every frame.
+    if (models && ++m_planBoxesAge >= 20) {
+        m_planBoxesAge = 0;
+        m_planBoxes.clear();
+        for (ModelModule::InstanceId id : models->instanceIds()) {
+            if (!models->instanceVisible(id)) continue;
+            glm::vec3 lo, hi;
+            if (models->instanceBounds(id, lo, hi)) m_planBoxes.push_back({ id, { lo, hi } });
+        }
+    }
+    const Camera& cam = m_app->camera();
+    glm::vec3 selLo(0.0f), selHi(0.0f);
+    const bool hasSel = m_hasSelection && selectionBounds(m_selected, selLo, selHi);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav |
+                                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoFocusOnAppearing;
+    // Two windows: the right half (top and side plans) and the bottom-left quarter (front).
+    for (int half = 0; half < 2; ++half) {
+        if (half == 0) {
+            ImGui::SetNextWindowPos(ImVec2(all.x + w2, all.y));
+            ImGui::SetNextWindowSize(ImVec2(all.z - w2, all.w));
+        } else {
+            ImGui::SetNextWindowPos(ImVec2(all.x, all.y + h2));
+            ImGui::SetNextWindowSize(ImVec2(w2, all.w - h2));
+        }
+        ImGui::Begin(half == 0 ? "##BlueprintRight" : "##BlueprintFront", nullptr, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        for (int k = 0; k < 3; ++k) {
+            if ((k == 1) != (half == 1)) continue;
+            const glm::vec4 r = panes[k];
+            const PlanAxes& ax = kPlans[k];
+            PlanView& pv = m_plans[k];
+            const ImVec2 lo(r.x, r.y), hi(r.x + r.z, r.y + r.w);
+            const glm::vec2 mid(r.x + r.z * 0.5f, r.y + r.w * 0.5f);
+            if (!pv.fitted) {
+                const glm::vec3 c = hasSel ? (selLo + selHi) * 0.5f : cam.target;
+                pv.centre = glm::vec2(c[ax.right], c[ax.down]);
+                pv.scale = std::max(r.z, 1.0f) / 60.0f; // 60 m across
+                pv.fitted = true;
+            }
+            auto toScreen = [&](const glm::vec3& p) {
+                return ImVec2(mid.x + (p[ax.right] - pv.centre.x) * ax.rightSign * pv.scale, mid.y + (p[ax.down] - pv.centre.y) * ax.downSign * pv.scale);
+            };
+            auto toPlane = [&](const ImVec2& s) {
+                return glm::vec2(pv.centre.x + (s.x - mid.x) / (pv.scale * ax.rightSign), pv.centre.y + (s.y - mid.y) / (pv.scale * ax.downSign));
+            };
+            auto rectOf = [&](const glm::vec3& a, const glm::vec3& b) {
+                const ImVec2 p = toScreen(a), q = toScreen(b);
+                return std::make_pair(ImVec2(std::min(p.x, q.x), std::min(p.y, q.y)), ImVec2(std::max(p.x, q.x), std::max(p.y, q.y)));
+            };
+            ImGui::SetCursorScreenPos(lo);
+            ImGui::PushID(k);
+            ImGui::InvisibleButton("##plan", ImVec2(r.z, r.w), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+            const bool hovered = ImGui::IsItemHovered();
+            ImGui::PopID();
+            dl->PushClipRect(lo, hi, true);
+            // Blueprint paper and its grid: lines at least 14 px apart, every fifth stronger.
+            dl->AddRectFilled(lo, hi, ui::srgb(0.06f, 0.11f, 0.21f));
+            static constexpr float kSteps[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 5.0f, 10.0f, 25.0f, 50.0f, 100.0f, 250.0f, 500.0f, 1000.0f };
+            float step = kSteps[std::size(kSteps) - 1];
+            for (float s : kSteps)
+                if (s * pv.scale >= 14.0f) {
+                    step = s;
+                    break;
+                }
+            const glm::vec2 a = toPlane(lo), b = toPlane(hi);
+            const glm::vec2 mn = glm::min(a, b), mx = glm::max(a, b);
+            const uint32_t minor = ui::srgb(0.35f, 0.55f, 0.85f, 0.18f), major = ui::srgb(0.45f, 0.65f, 0.95f, 0.38f);
+            for (float u = std::floor(mn.x / step) * step; u <= mx.x; u += step) {
+                glm::vec3 p(0.0f);
+                p[ax.right] = u;
+                const float x = toScreen(p).x;
+                const bool strong = std::fmod(std::abs(std::round(u / step)), 5.0f) == 0.0f;
+                dl->AddLine(ImVec2(x, lo.y), ImVec2(x, hi.y), strong ? major : minor);
+            }
+            for (float v = std::floor(mn.y / step) * step; v <= mx.y; v += step) {
+                glm::vec3 p(0.0f);
+                p[ax.down] = v;
+                const float y = toScreen(p).y;
+                const bool strong = std::fmod(std::abs(std::round(v / step)), 5.0f) == 0.0f;
+                dl->AddLine(ImVec2(lo.x, y), ImVec2(hi.x, y), strong ? major : minor);
+            }
+            // The axes through the origin, in the axis colours (x red, y green, z blue).
+            const uint32_t axisCol[3] = { ui::srgb(0.9f, 0.35f, 0.35f, 0.8f), ui::srgb(0.4f, 0.85f, 0.4f, 0.8f), ui::srgb(0.4f, 0.55f, 1.0f, 0.8f) };
+            const ImVec2 o = toScreen(glm::vec3(0.0f));
+            dl->AddLine(ImVec2(lo.x, o.y), ImVec2(hi.x, o.y), axisCol[ax.right], 1.5f);
+            dl->AddLine(ImVec2(o.x, lo.y), ImVec2(o.x, hi.y), axisCol[ax.down], 1.5f);
+            // Every model's box, as an outline (the town's buildings, props, people).
+            const uint32_t boxLine = ui::srgb(0.85f, 0.92f, 1.0f, 0.55f), boxFill = ui::srgb(0.85f, 0.92f, 1.0f, 0.06f);
+            int drawn = 0;
+            for (const auto& [id, box] : m_planBoxes) {
+                const auto [p, q] = rectOf(box.first, box.second);
+                if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y) continue;
+                if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
+                    dl->AddRectFilled(p, ImVec2(p.x + 1.5f, p.y + 1.5f), boxLine);
+                } else {
+                    dl->AddRectFilled(p, q, boxFill);
+                    dl->AddRect(p, q, boxLine);
+                }
+                if (++drawn >= 40000) break;
+            }
+            // Point lights, as small suns.
+            for (const Item& it : frameItems()) {
+                if (it.kind != Kind::Light) continue;
+                glm::vec3 llo, lhi;
+                if (!selectionBounds(it, llo, lhi)) continue;
+                const ImVec2 c = toScreen((llo + lhi) * 0.5f);
+                dl->AddCircleFilled(c, 3.5f, ui::colour(ui::Colour::Warn, 0.9f));
+            }
+            // The camera: where it stands and which way it looks.
+            {
+                const ImVec2 c = toScreen(cam.position), t = toScreen(cam.position + glm::normalize(cam.target - cam.position) * (fs * 2.0f / pv.scale));
+                dl->AddCircleFilled(c, 4.0f, ui::colour(ui::Colour::Cyan));
+                dl->AddLine(c, t, ui::colour(ui::Colour::Cyan), 2.0f);
+            }
+            // The picked one, bright.
+            if (hasSel) {
+                const auto [p, q] = rectOf(selLo, selHi);
+                dl->AddRectFilled(p, q, ui::colour(ui::Colour::Orange, 0.18f));
+                dl->AddRect(p, q, ui::colour(ui::Colour::Orange), 0.0f, 2.0f);
+            }
+            // The pane's name, and what is right and down.
+            char title[128];
+            std::snprintf(title, sizeof title, "%s   %s   grid %g m", ax.name, ax.looking, double(step));
+            dl->AddRectFilled(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y + fs * 1.5f), ui::srgb(0.03f, 0.06f, 0.13f, 0.85f));
+            dl->AddText(ImVec2(lo.x + fs * 0.5f, lo.y + fs * 0.25f), ui::colour(ui::Colour::Mist), title);
+            dl->AddLine(ImVec2(lo.x, lo.y), ImVec2(lo.x, hi.y), ui::colour(ui::Colour::Violet), 1.0f);
+            dl->AddLine(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y), ui::colour(ui::Colour::Violet), 1.0f);
+            dl->PopClipRect();
+
+            // ---- input: wheel zooms about the mouse, right or middle drag pans,
+            // a click picks, dragging the picked one moves it on this plane.
+            const ImGuiIO& io = ImGui::GetIO();
+            if (hovered && io.MouseWheel != 0.0f) {
+                const glm::vec2 before = toPlane(io.MousePos);
+                pv.scale = std::clamp(pv.scale * std::pow(1.2f, io.MouseWheel), 0.02f, 2000.0f);
+                const glm::vec2 after = toPlane(io.MousePos);
+                pv.centre += before - after;
+            }
+            if (hovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle))) m_planPan = k;
+            if (m_planPan == k) {
+                if (ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+                    pv.centre -= glm::vec2(io.MouseDelta.x / (pv.scale * ax.rightSign), io.MouseDelta.y / (pv.scale * ax.downSign));
+                else m_planPan = -1;
+            }
+            if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                const glm::vec2 at = toPlane(io.MousePos);
+                auto inside = [&](const glm::vec3& blo, const glm::vec3& bhi) {
+                    return at.x >= blo[ax.right] && at.x <= bhi[ax.right] && at.y >= blo[ax.down] && at.y <= bhi[ax.down];
+                };
+                GizmoTarget target;
+                if (hasSel && inside(selLo, selHi) && gizmoTarget(m_selected, target) && target.set && (target.allowed & kTranslate)) {
+                    // Grab the picked one: dragging moves it.
+                    m_planDrag = k;
+                    m_planDragBefore = target.matrix;
+                    m_planDragSet = target.set;
+                    m_planDragGrab = glm::vec3(at, 0.0f);
+                } else {
+                    // Pick the smallest box under the mouse (a crate on a table, not the room).
+                    uint32_t best = 0;
+                    float bestArea = FLT_MAX;
+                    for (const auto& [id, box] : m_planBoxes) {
+                        if (!inside(box.first, box.second)) continue;
+                        const glm::vec3 size = box.second - box.first;
+                        const float area = size[ax.right] * size[ax.down];
+                        if (area < bestArea) {
+                            bestArea = area;
+                            best = id;
+                        }
+                    }
+                    if (best) {
+                        for (const Item& it : frameItems())
+                            if (it.kind == Kind::Model && it.id == best) {
+                                m_selected = it;
+                                m_hasSelection = true;
+                            }
+                    } else {
+                        m_hasSelection = false;
+                    }
+                }
+            }
+            if (m_planDrag == k && m_planDragSet) {
+                const glm::vec2 at = toPlane(io.MousePos);
+                glm::vec2 delta = at - glm::vec2(m_planDragGrab);
+                glm::mat4 m = m_planDragBefore;
+                m[3][ax.right] += delta.x;
+                m[3][ax.down] += delta.y;
+                if (m_prefs.snap != io.KeyCtrl) {
+                    m[3][ax.right] = snapTo(m[3][ax.right], m_prefs.snapMove);
+                    m[3][ax.down] = snapTo(m[3][ax.down], m_prefs.snapMove);
+                }
+                m_planDragSet(m);
+                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    const glm::mat4 before = m_planDragBefore, after = m;
+                    if (before != after) {
+                        auto set = m_planDragSet;
+                        m_undo.push({ std::string(ax.name) + " plan: move " + m_selected.label, [set, before] { set(before); }, [set, after] { set(after); } });
+                    }
+                    m_planDrag = -1;
+                    m_planDragSet = nullptr;
+                }
+            }
+            if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                const glm::vec2 at = toPlane(io.MousePos);
+                char tip[320];
+                std::snprintf(tip, sizeof tip, "%s plan: %.2f, %.2f m. Wheel zooms, right or middle drag pans, click picks, drag the picked one to move it (snaps "
+                              "with the toolbar's magnet; Ctrl flips). F frames the picked one.",
+                              ax.name, double(at.x), double(at.y));
+                if (ImGui::BeginItemTooltip()) {
+                    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+                    ImGui::TextUnformatted(tip);
+                    ImGui::PopTextWrapPos();
+                    ImGui::EndTooltip();
+                }
+                if (ImGui::IsKeyPressed(ImGuiKey_F, false) && hasSel) {
+                    const glm::vec3 c = (selLo + selHi) * 0.5f, size = selHi - selLo;
+                    pv.centre = glm::vec2(c[ax.right], c[ax.down]);
+                    pv.scale = std::clamp(std::min(r.z, r.w) * 0.6f / std::max({ size[ax.right], size[ax.down], 0.5f }), 0.02f, 2000.0f);
+                }
+            }
+        }
+        ImGui::End();
+    }
+    ImGui::PopStyleVar(3);
+}
+
+} // namespace kke

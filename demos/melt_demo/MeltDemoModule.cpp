@@ -49,6 +49,10 @@ float rand01(uint32_t& s) {
 
 } // namespace
 
+MeltDemoModule::~MeltDemoModule() {
+    if (m_block) kke::editor::watch::removeMelt(m_block.get());
+}
+
 void MeltDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
@@ -118,7 +122,9 @@ void MeltDemoModule::reset() {
 
     // A 0.5 m block on the ground, 2.5 cm voxels (20^3 inside a 24^3 grid).
     const float cell = 0.025f;
+    if (m_block) kke::editor::watch::removeMelt(m_block.get());
     m_block = std::make_unique<kke::MeltVolume>(glm::ivec3(24, 24, 24), glm::vec3(-0.3f, 0.0f, -0.3f), cell);
+    kke::editor::watch::addMelt(m_block.get(), "block"); // the editor's "Soft and breakable"
     kke::MeltMaterial& mm = m_block->material();
     mm.meltingPoint = p.meltingPoint;
     mm.heatCapacity = p.heatCapacity;
