@@ -51,6 +51,9 @@ struct TownPiece {
     // A floor plan's furniture (task 156e): the footprint its rule gives it at scale 1 (width along its
     // wall, depth into the room), so the demo can say when a model's own size differs.
     glm::vec2 planSize{ 0.0f };
+    // Inside a floor plan's room (furniture, its small things, what stands on it, pictures): left out
+    // past the demo's interior distance (KKE_TOWN_INTERIOR_FAR).
+    bool interior = false;
 };
 
 // What the checks of TownValidate.h found while the town was made (task 156e): the buildings checked,
@@ -62,6 +65,9 @@ struct TownCheck {
     int planProblems = 0;
     int plansRetried = 0;
     int furnitureDropped = 0;
+    // Task 156d: the dressing placed (small things, on tops, pictures, garden things) and the rooms
+    // the WFC solver gave up on (none expected).
+    int clutterPlaced = 0, topsPlaced = 0, artHung = 0, gardenItems = 0, clutterFailed = 0;
     std::vector<std::string> notes;
 };
 
@@ -135,6 +141,9 @@ struct TownOptions {
     bool plans = true;
     // Task 156e (TownRules.h): each kind of generation's own rules (KKE_TOWN_RULES=<file> loads them).
     TownRules rules = defaultTownRules();
+    // Task 156d (RoomClutter.h): each room's small things by WFC, what stands on the furniture, the
+    // pictures, and the back gardens' things (KKE_TOWN_DRESS=0: the furniture only, as 156e).
+    bool dress = true;
 };
 
 TownLayout buildTown(const TownOptions& options);

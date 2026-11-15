@@ -247,7 +247,7 @@ std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int
         placed.push_back(b);
         // A tall piece's back to a blank wall: another room's (an inside wall) or another unit's.
         const FurnitureRule* rule = nullptr;
-        if (const RoomRule* rr = rules.room(room.kind)) {
+        if (const RoomRule* rr = rules.ruleFor(room.kind)) {
             for (const auto* list : { &rr->items, &rr->smallItems })
                 for (const FurnitureRule& x : *list)
                     if (x.model == f.model) rule = &x;

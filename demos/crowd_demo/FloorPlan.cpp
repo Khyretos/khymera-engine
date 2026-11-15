@@ -455,6 +455,11 @@ Box doorZone(const PlanWall& w, float alongHalf = 0.75f, float depth = 1.0f) {
 
 } // namespace
 
+namespace {
+// The first piece was placed (its middle is where the room's first piece went).
+bool haveFirst(const std::vector<PlanFurniture>& out, glm::vec2 firstAt) { return !out.empty() && glm::length(out[0].at - firstAt) < 1e-3f; }
+} // namespace
+
 bool footprintInRoom(const PlanRoom& room, glm::vec2 at, glm::vec2 facing, glm::vec2 size, float margin) {
     const Box b = footprint(at, facing, size);
     const glm::vec2 lo = b.lo - glm::vec2(margin), hi = b.hi + glm::vec2(margin);
@@ -479,6 +484,7 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
     for (const PlanWall& w : plan.walls)
         if (w.door) blocked.push_back(doorZone(w, rules.doorAlong, rules.doorDepth));
     for (const PlanWall& w : plan.outerDoors) blocked.push_back(doorZone(w, rules.doorAlong, rules.doorDepth));
+    const size_t doorZones = blocked.size();
     // The room's walls: each cell edge on its outline, but not a doorway; whether it is blank (another
     // room's wall inside, or a party wall) or the outside (windows).
     struct Edge {
@@ -504,7 +510,7 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
         }
     kke::Rng rng(static_cast<uint64_t>(look) * 2654435761ull + static_cast<uint64_t>(roomIndex) * 97u + 1u);
     // The room kind's rule (TownRules.h): its pieces, the small room's when it has one cell.
-    const RoomRule* rule = rules.room(room.kind);
+    const RoomRule* rule = rules.ruleFor(room.kind);
     if (!rule) return out;
     const std::vector<FurnitureRule>& items = room.cells.size() == 1 && !rule->smallItems.empty() ? rule->smallItems : rule->items;
     glm::vec2 lastAt(0.0f);
@@ -578,6 +584,26 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
             rug.size = size;
             rug.room = roomIndex;
             out.push_back(rug);
+        }
+    }
+    // Task 156d: the room's middle piece in front of the first (a coffee table before the couch), on the
+    // rug, a step's room between them, clear of the doorways and of the other pieces.
+    if (!rule->centre.model.empty() && room.cells.size() >= 2 && !out.empty() && out[0].room == roomIndex && haveFirst(out, firstAt)) {
+        const glm::vec2 size = rule->centre.size;
+        const glm::vec2 at = firstAt + firstFacing * (0.5f * out[0].size.y + 0.45f + 0.5f * size.y);
+        const Box b = footprint(at, firstFacing, size);
+        bool ok = footprintInRoom(room, at, firstFacing, size, kKitWallHalf + 0.1f);
+        for (size_t i = 0; ok && i < doorZones; ++i) ok = !overlaps(b, blocked[i]);
+        for (const PlanFurniture& f : out)
+            if (ok && f.model.find("Rug") == std::string::npos) ok = !overlaps(b, footprint(f.at, f.facing, f.size));
+        if (ok) {
+            PlanFurniture c;
+            c.model = rule->centre.model;
+            c.at = at;
+            c.facing = -firstFacing; // facing the couch
+            c.size = size;
+            c.room = roomIndex;
+            out.push_back(c);
         }
     }
     if (room.kind == RoomKind::Bath && !out.empty()) {

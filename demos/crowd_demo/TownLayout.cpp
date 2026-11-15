@@ -2,6 +2,7 @@
 
 #include "FloorPlan.h"
 #include "Interiors.h"
+#include "RoomClutter.h"
 #include "TownGrammar.h"
 #include "TownValidate.h"
 
@@ -45,9 +46,12 @@ struct Builder {
 
     int nextUnit = 0;        // the kit's units so far (TownKit.h): every block's are numbered on
     bool furnishFlats = true;
+    bool dressRooms = true; // TownOptions::dress
 
     explicit Builder(const TownOptions& o)
-        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors) {}
+        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors) {
+        dressRooms = o.dress;
+    }
 
     // Room for the engine's many lights (kke::Lighting::kMaxManyLights, 1024) with 16 to spare for the
     // cottages and a game's own: flats past it stay dark rather than steal a shop's light.
@@ -170,24 +174,165 @@ struct Builder {
             }
             if (s > 0 && !upper) continue;
             const KitRoom& kr = out.rooms[static_cast<size_t>(room)];
-            for (size_t r = 0; r < sp.rooms.size(); ++r)
-                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), look + static_cast<uint32_t>(s) * 13u, *interiors)) {
-                    kept.push_back(f);
-                    const std::vector<TownProblem> bad = validateFurniture(plan, local, static_cast<int>(s), sp, kept, *interiors);
-                    if (!bad.empty()) {
-                        kept.pop_back();
-                        ++out.check.furnitureDropped;
-                        if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("town " + std::to_string(unit) + ": left out " + describe(bad.back()));
-                        continue;
-                    }
-                    glm::vec3 at = kitToWorld(plan, { f.at.x, 0.0f, f.at.y });
-                    at.y = kr.mid.y + f.lift;
-                    // Only in the storey's lit room (a core's hall beside a shop is not the shop's).
-                    if (!insideRoom(kr, at, 0.15f)) continue;
-                    const int k = add(f.model, at, plan.yaw + kitFacing(f.facing), f.scale);
-                    out.pieces[static_cast<size_t>(k)].room = room;
-                    out.pieces[static_cast<size_t>(k)].planSize = f.size / std::max(f.scale, 0.01f);
+            // One piece into the town if the storey passes the furniture checks with it; its index.
+            auto keep = [&](const PlanFurniture& f) -> int {
+                kept.push_back(f);
+                const std::vector<TownProblem> bad = validateFurniture(plan, local, static_cast<int>(s), sp, kept, *interiors);
+                if (!bad.empty()) {
+                    kept.pop_back();
+                    ++out.check.furnitureDropped;
+                    if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("town " + std::to_string(unit) + ": left out " + describe(bad.back()));
+                    return -1;
                 }
+                glm::vec3 at = kitToWorld(plan, { f.at.x, 0.0f, f.at.y });
+                at.y = kr.mid.y + f.lift;
+                // Only in the storey's lit room (a core's hall beside a shop is not the shop's).
+                if (!insideRoom(kr, at, 0.15f)) return -1;
+                const int k = add(f.model, at, plan.yaw + kitFacing(f.facing), f.scale);
+                out.pieces[static_cast<size_t>(k)].room = room;
+                out.pieces[static_cast<size_t>(k)].planSize = f.size / std::max(f.scale, 0.01f);
+                out.pieces[static_cast<size_t>(k)].interior = true;
+                return k;
+            };
+            const uint32_t storeyLook = look + static_cast<uint32_t>(s) * 13u;
+            for (size_t r = 0; r < sp.rooms.size(); ++r) {
+                const RoomRule* rule = interiors->ruleFor(sp.rooms[r].kind);
+                std::vector<PlanFurniture> inRoom;
+                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), storeyLook, *interiors)) {
+                    const int k = keep(f);
+                    if (k < 0) continue;
+                    inRoom.push_back(f);
+                    if (rule) placeTops(*rule, f, k, plan, storeyLook + static_cast<uint32_t>(r) * 7u);
+                }
+                if (!rule || !dressRooms) continue;
+                // Task 156d: the small things (RoomClutter.h, by WFC), then pictures on its blank walls.
+                const uint64_t seed = static_cast<uint64_t>(storeyLook) * 2654435761ull + r * 977u + static_cast<uint64_t>(unit) * 131u + 7u;
+                std::string failure;
+                for (const PlanFurniture& f : clutterRoom(sp, static_cast<int>(r), inRoom, *interiors, seed, &failure))
+                    if (keep(f) >= 0) ++out.check.clutterPlaced;
+                if (!failure.empty()) {
+                    ++out.check.clutterFailed;
+                    if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("town " + std::to_string(unit) + ": no clutter in a room: " + failure);
+                }
+                hangArt(*rule, sp, static_cast<int>(r), kept, plan, kr, room, seed);
+            }
+        }
+    }
+    // Task 156d: a house's garden things (TownRules.h GardenRules), scattered by WFC (RoomClutter.h) on a
+    // 1 m grid over its lot: along the fences and hedges or on the lawn, never on the house, the front
+    // garden with its path and gate, the tree or the planter.
+    void dressGarden(const GardenRules& rules, const HouseLot& h, glm::vec3 origin, glm::vec2 tree, uint64_t seed) {
+        if (rules.items.empty() || rules.maxItems <= 0) return;
+        const float M = kKitModule;
+        const glm::vec2 lotLo = glm::vec2(h.lotCell) * M, lotHi = glm::vec2(h.lotCell + h.lotSize) * M;
+        const glm::vec2 houseLo = glm::vec2(h.cell) * M - glm::vec2(0.7f), houseHi = glm::vec2(h.cell + h.size) * M + glm::vec2(0.7f);
+        ScatterGrid g;
+        g.cell = 1.0f;
+        g.origin = lotLo + glm::vec2(0.2f);
+        g.width = static_cast<int>((lotHi.x - lotLo.x - 0.4f) / g.cell);
+        g.height = static_cast<int>((lotHi.y - lotLo.y - 0.4f) / g.cell);
+        const size_t n = static_cast<size_t>(std::max(0, g.width * g.height));
+        g.usable.assign(n, 0);
+        g.wall.assign(n, 0);
+        g.corner.assign(n, 0);
+        g.inward.assign(n, glm::vec2(0.0f, 1.0f));
+        g.away.assign(n, glm::vec2(0.0f));
+        const glm::vec2 face(h.face);
+        for (int y = 0; y < g.height; ++y)
+            for (int x = 0; x < g.width; ++x) {
+                const size_t i = static_cast<size_t>(x + y * g.width);
+                const glm::vec2 c = g.centre(static_cast<int>(i));
+                const bool inHouse = c.x > houseLo.x && c.x < houseHi.x && c.y > houseLo.y && c.y < houseHi.y;
+                // The front garden: past the house's front towards its street (the path, the gate, the mailbox).
+                const glm::vec2 houseMid = (houseLo + houseHi) * 0.5f, houseHalf = (houseHi - houseLo) * 0.5f;
+                const float front = glm::dot(c - houseMid, face) - std::fabs(glm::dot(houseHalf, face));
+                if (inHouse || front > -0.2f || glm::length(c - tree) < 2.0f) continue;
+                g.usable[i] = 1;
+                glm::vec2 in(0.0f);
+                if (x == 0) in.x += 1.0f;
+                if (x == g.width - 1) in.x -= 1.0f;
+                if (y == 0) in.y += 1.0f;
+                if (y == g.height - 1) in.y -= 1.0f;
+                if (in != glm::vec2(0.0f)) {
+                    g.wall[i] = 1;
+                    g.corner[i] = in.x != 0.0f && in.y != 0.0f ? 1 : 0;
+                    g.inward[i] = in.x != 0.0f ? glm::vec2(in.x, 0.0f) : glm::vec2(0.0f, in.y);
+                } else {
+                    // On the lawn: facing the house (a deckchair to the sun is a later rule).
+                    const glm::vec2 d = houseMid - c;
+                    g.inward[i] = std::fabs(d.x) > std::fabs(d.y) ? glm::vec2(glm::sign(d.x), 0.0f) : glm::vec2(0.0f, glm::sign(d.y));
+                }
+            }
+        std::string failure;
+        for (const Scattered& s : wfcScatter(g, rules.items, rules.emptyWeight, rules.maxItems, seed, &failure)) {
+            const ClutterRule& c = rules.items[static_cast<size_t>(s.item)];
+            add(c.model, origin + glm::vec3(s.at.x, kPavementTop, s.at.y), facing(s.facing));
+            ++out.check.gardenItems;
+        }
+        if (!failure.empty()) ++out.check.clutterFailed;
+    }
+    // Task 156d: what stands on a piece of furniture's top (TownRules.h TopRule), on that piece (stackOn:
+    // at its model's own height), spread along its width.
+    void placeTops(const RoomRule& rule, const PlanFurniture& f, int piece, const KitPlan& plan, uint32_t look) {
+        if (!dressRooms) return;
+        for (const TopRule& t : rule.tops) {
+            if (t.on != f.model || t.items.empty() || t.count <= 0) continue;
+            const glm::vec2 along(f.facing.y, -f.facing.x);
+            const glm::vec3 a3 = kitToWorld(plan, { along.x, 0.0f, along.y }) - kitToWorld(plan, glm::vec3(0.0f));
+            const glm::vec3 b3 = kitToWorld(plan, { f.facing.x, 0.0f, f.facing.y }) - kitToWorld(plan, glm::vec3(0.0f));
+            const int n = std::min(t.count, 3);
+            for (int i = 0; i < n; ++i) {
+                const std::string& model = t.items[(look + static_cast<uint32_t>(i)) % t.items.size()];
+                const float u = n == 1 ? 0.0f : (static_cast<float>(i) / static_cast<float>(n - 1) - 0.5f) * 0.55f;
+                const int k = add(model, glm::vec3(0.0f), plan.yaw + kitFacing(f.facing));
+                TownPiece& p = out.pieces[static_cast<size_t>(k)];
+                p.stackOn = piece;
+                p.pos = out.pieces[static_cast<size_t>(piece)].pos;
+                p.nudge = a3 * (u * f.size.x) - b3 * (0.08f * f.size.y);
+                p.room = out.pieces[static_cast<size_t>(piece)].room;
+                p.interior = true;
+                ++out.check.topsPlaced;
+            }
+        }
+    }
+    // Task 156d: pictures (a clock, a mirror) on the room's blank inside walls, the middle of a wall
+    // with nothing standing in front of it, at eye height.
+    void hangArt(const RoomRule& rule, const StoreyPlan& sp, int r, const std::vector<PlanFurniture>& placed, const KitPlan& plan, const KitRoom& kr, int room,
+                 uint64_t seed) {
+        if (rule.art.empty() || rule.artCount <= 0) return;
+        const PlanRoom& pr = sp.rooms[static_cast<size_t>(r)];
+        int hung = 0;
+        kke::Rng rng(seed ^ 0x9e3779b97f4a7c15ull);
+        for (const PlanWall& w : sp.walls) {
+            if (hung >= rule.artCount) break;
+            if (w.door || w.open) continue;
+            // The side of this wall that is the room's.
+            glm::ivec2 c = w.cell, n = w.dir;
+            if (std::find(pr.cells.begin(), pr.cells.end(), c) == pr.cells.end()) {
+                c = w.cell + w.dir;
+                n = -w.dir;
+                if (std::find(pr.cells.begin(), pr.cells.end(), c) == pr.cells.end()) continue;
+            }
+            const glm::vec2 mid = (glm::vec2(c) + glm::vec2(0.5f)) * kKitModule + glm::vec2(n) * (0.5f * kKitModule);
+            const glm::vec2 inward = -glm::vec2(n);
+            const glm::vec2 front = mid + inward * 0.6f;
+            bool clear = true;
+            for (const PlanFurniture& f : placed) {
+                if (f.model.find("Rug") != std::string::npos) continue;
+                const glm::vec2 half = std::fabs(f.facing.y) > 0.5f ? f.size * 0.5f : glm::vec2(f.size.y, f.size.x) * 0.5f;
+                if (std::fabs(front.x - f.at.x) < half.x + 0.55f && std::fabs(front.y - f.at.y) < half.y + 0.55f) clear = false;
+            }
+            if (!clear || rng.chance(0.25f)) continue;
+            const std::string& model = rule.art[rng.below(static_cast<uint32_t>(rule.art.size()))];
+            const bool clock = model.find("Clock") != std::string::npos;
+            glm::vec3 at = kitToWorld(plan, { mid.x + inward.x * 0.1f, 0.0f, mid.y + inward.y * 0.1f });
+            at.y = kr.mid.y + (clock ? 1.9f : 1.35f);
+            if (!insideRoom(kr, at, 0.05f)) continue;
+            const int k = add(model, at, plan.yaw + kitFacing(inward));
+            out.pieces[static_cast<size_t>(k)].room = room;
+            out.pieces[static_cast<size_t>(k)].interior = true;
+            ++hung;
+            ++out.check.artHung;
         }
     }
     TownPlace& place(kke::LifePlaceKind kind, glm::vec3 door, int block) {
@@ -551,11 +696,14 @@ TownLayout buildTown(const TownOptions& o) {
                         b.out.kit.push_back(g);
                     };
                     // The lawn over the whole lot (the house's floor stands on it), and the path on it.
-                    garden(KitRole::Lawn, origin + glm::vec3(lotLo.x, 0.0f, lotLo.y), 0.0f, glm::vec3(lotHi.x - lotLo.x, 0.012f, lotHi.y - lotLo.y), 0);
+                    // Kees's standing rule (task 162b, kke/Ground.h): a base plane sits a little under what is
+                    // placed on it, about 2 cm at street distances, or the two fight. The lawn's top at
+                    // 0.004 m: 2.4 cm over the town's ground (-0.02), 2 cm under the path and the floors.
+                    garden(KitRole::Lawn, origin + glm::vec3(lotLo.x, -0.006f, lotLo.y), 0.0f, glm::vec3(lotHi.x - lotLo.x, 0.01f, lotHi.y - lotLo.y), 0);
                     {
                         const float yaw = glm::degrees(std::atan2(face.x, face.y));
                         const glm::vec3 across(std::cos(glm::radians(yaw)), 0.0f, -std::sin(glm::radians(yaw)));
-                        garden(KitRole::Lawn, doorMid - across * 0.6f, yaw, glm::vec3(1.2f, 0.018f, kKitModule + 0.2f), 1);
+                        garden(KitRole::Lawn, doorMid - across * 0.6f + glm::vec3(0.0f, -0.002f, 0.0f), yaw, glm::vec3(1.2f, 0.026f, kKitModule + 0.2f), 1); // top 0.024
                     }
                     // The lot's edges, module by module (block-local cells): the fence along the street it
                     // faces with a gap for the gate, a hedge along its other street, and the hedges
@@ -594,6 +742,7 @@ TownLayout buildTown(const TownOptions& o) {
                     const glm::vec2 gateLocal = glm::vec2(doorMid.x - origin.x, doorMid.z - origin.z) + face * (kKitModule - 0.1f);
                     const glm::vec3 across(face.y, 0.0f, -face.x);
                     b.add("SM_Prop_Mailbox_01", origin + glm::vec3(gateLocal.x, kPavementTop, gateLocal.y) + across * 1.0f + glm::vec3(face.x, 0.0f, face.y) * 0.35f, facing(face));
+                    if (o.dress) b.dressGarden(o.rules.gardens, h, origin, innerCorner, o.seed * 6364136223846793005ull + static_cast<uint64_t>(unit) * 1442695040888963407ull);
                     // The household: its door on the pavement's walking line in front of the gate.
                     const glm::vec2 onLine = gateLocal + face * (T - kRingInset + 0.1f); // the lot's edge is a tile (5 m) in from the kerb
                     TownPlace& home = b.place(kke::LifePlaceKind::Home, origin + glm::vec3(onLine.x, 0.0f, onLine.y), bz * blocks + bx);

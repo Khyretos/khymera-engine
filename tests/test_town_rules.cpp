@@ -4,6 +4,7 @@
 // another piece (Kees 2026-11-15: "a stair in front of a wall, stores without roof").
 
 #include "../demos/crowd_demo/KitUv.h"
+#include "../demos/crowd_demo/RoomClutter.h"
 #include "../demos/crowd_demo/TownGrammar.h"
 #include "../demos/crowd_demo/TownLayout.h"
 #include "../demos/crowd_demo/TownRules.h"
@@ -234,4 +235,82 @@ TEST(KitUv, WallPatternRunsOverTheJoints) {
     const glm::vec2 top = d.meshes[0].vertices[3].uv;
     EXPECT_NEAR(top.y, std::round(top.y), 1e-4f);
     EXPECT_EQ(d.meshes[1].vertices[2].uv, atlasUv);
+}
+
+// Task 156d (RoomClutter.h): the small things by WFC on a grid: only where their spot is offered, never
+// two side by side, no more than their max, and the same seed the same result.
+TEST(RoomClutter, ScatterKeepsItsRules) {
+    ScatterGrid g;
+    g.width = 8;
+    g.height = 6;
+    const size_t n = 48;
+    g.usable.assign(n, 1);
+    g.wall.assign(n, 0);
+    g.corner.assign(n, 0);
+    g.inward.assign(n, glm::vec2(0.0f, 1.0f));
+    g.away.assign(n, glm::vec2(0.0f));
+    for (int x = 0; x < 8; ++x) g.wall[static_cast<size_t>(x)] = 1; // the row y = 0 along a wall
+    g.corner[0] = 1;
+    g.usable[20] = 0;
+    const std::vector<ClutterRule> items{ { "plant", { 0.4f, 0.4f }, ClutterSpot::Corner, 5.0f, 1 },
+                                          { "bin", { 0.4f, 0.4f }, ClutterSpot::Wall, 5.0f, 2 },
+                                          { "stool", { 0.4f, 0.4f }, ClutterSpot::Floor, 1.0f, 3 } };
+    for (uint64_t seed = 1; seed <= 50; ++seed) {
+        std::string failure;
+        const std::vector<Scattered> a = wfcScatter(g, items, 2.0f, 5, seed, &failure);
+        EXPECT_TRUE(failure.empty()) << failure;
+        EXPECT_LE(a.size(), 5u);
+        std::vector<int> count(3, 0), at(n, -1);
+        for (const Scattered& s : a) {
+            const int x = static_cast<int>(std::floor((s.at.x - g.origin.x) / g.cell)), y = static_cast<int>(std::floor((s.at.y - g.origin.y) / g.cell));
+            const size_t i = static_cast<size_t>(x + y * g.width);
+            ASSERT_LT(i, n);
+            EXPECT_TRUE(g.usable[i]);
+            if (items[static_cast<size_t>(s.item)].spot == ClutterSpot::Wall) {
+                EXPECT_TRUE(g.wall[i]);
+            }
+            if (items[static_cast<size_t>(s.item)].spot == ClutterSpot::Corner) {
+                EXPECT_TRUE(g.corner[i]);
+            }
+            ++count[static_cast<size_t>(s.item)];
+            at[i] = s.item;
+        }
+        for (size_t k = 0; k < 3; ++k) EXPECT_LE(count[k], items[k].max);
+        for (int y = 0; y < g.height; ++y)
+            for (int x = 0; x + 1 < g.width; ++x) {
+                const size_t i = static_cast<size_t>(x + y * g.width);
+                EXPECT_FALSE(at[i] >= 0 && at[i + 1] >= 0) << "two things side by side, seed " << seed;
+                if (y + 1 < g.height) {
+                    EXPECT_FALSE(at[i] >= 0 && at[i + static_cast<size_t>(g.width)] >= 0) << "seed " << seed;
+                }
+            }
+        const std::vector<Scattered> b = wfcScatter(g, items, 2.0f, 5, seed);
+        ASSERT_EQ(a.size(), b.size());
+        for (size_t k = 0; k < a.size(); ++k) EXPECT_EQ(a[k].at, b[k].at);
+    }
+}
+
+// The whole town dressed: rooms get their small things, tops and pictures, gardens their things, the
+// solver never gives up, and everything still passes the furniture checks (else it was left out).
+TEST(RoomClutter, TownIsDressedAndChecked) {
+    TownOptions o;
+    o.seed = 4;
+    const TownLayout dressed = buildTown(o);
+    const TownCheck& c = dressed.check;
+    EXPECT_EQ(c.clutterFailed, 0) << firstNotes(c);
+    EXPECT_GT(c.clutterPlaced, 50);
+    EXPECT_GT(c.topsPlaced, 50);
+    EXPECT_GT(c.artHung, 20);
+    EXPECT_GT(c.gardenItems, 10);
+    EXPECT_LT(c.furnitureDropped, c.clutterPlaced / 5 + 5) << firstNotes(c);
+    std::printf("[ town dressing ] %d small things, %d on tops, %d pictures, %d garden things, %d left out\n", c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems,
+                c.furnitureDropped);
+    o.dress = false;
+    const TownLayout bare = buildTown(o);
+    EXPECT_EQ(bare.check.clutterPlaced + bare.check.topsPlaced + bare.check.artHung + bare.check.gardenItems, 0);
+    EXPECT_LT(bare.pieces.size(), dressed.pieces.size());
+    // The buildings and their furniture are the same either way: dressing draws its own numbers.
+    EXPECT_EQ(bare.kit.size(), dressed.kit.size());
+    o.dress = true;
+    EXPECT_EQ(buildTown(o).pieces.size(), dressed.pieces.size());
 }

@@ -61,11 +61,37 @@ struct FurnitureRule {
     float front = 0.0f;
     float minScale = 1.0f;
 };
+// Task 156d: the small things that make a room lived in, placed after the furniture by Wave Function
+// Collapse (kke/Wfc.h) on a 0.5 m grid over the room's free floor (RoomClutter.h): where each may stand
+// (along a wall, in a corner, anywhere free), how likely against an empty cell, and how many at most.
+// No two touch (a free cell between), none in a doorway's or a piece's room in front.
+enum class ClutterSpot : uint8_t { Wall, Corner, Floor };
+struct ClutterRule {
+    std::string model;
+    glm::vec2 size{ 0.4f };  // footprint, metres (at most a cell of the grid: 0.5)
+    ClutterSpot spot = ClutterSpot::Wall;
+    float weight = 1.0f;     // against an empty cell's RoomRule::emptyWeight
+    int max = 1;             // in one room
+};
+// Things standing on a piece of furniture's top (a lamp on the bedside table, a microwave on the
+// counter): up to `count` of `items` (in turn, from a different one each room), spread along its width.
+struct TopRule {
+    std::string on;                 // the furniture's model, as in its FurnitureRule
+    std::vector<std::string> items;
+    int count = 1;
+};
 struct RoomRule {
     RoomKind kind = RoomKind::Living;
     std::vector<FurnitureRule> items;       // the important first (it sets the room)
     std::vector<FurnitureRule> smallItems;  // instead, in a room of one cell (empty: the same)
     bool rug = false;                       // a rug in front of the first piece
+    // Task 156d: a piece in front of the first one, on the rug (a coffee table before the couch).
+    FurnitureRule centre;                   // model "" for none
+    std::vector<ClutterRule> clutter;
+    float emptyWeight = 10.0f;              // an empty cell's weight against the clutter's (more: sparser)
+    std::vector<TopRule> tops;
+    std::vector<std::string> art;           // pictures for a blank wall (an inside one, nothing in front)
+    int artCount = 0;                       // at most this many in the room
 };
 struct InteriorRules {
     float wallGap = 0.03f;       // between a piece's back and its wall
@@ -74,7 +100,15 @@ struct InteriorRules {
     float doorDepth = 1.0f;      // and how far into each room
     float shrinkStep = 0.05f;    // a piece that fits nowhere tries again this much smaller
     std::vector<RoomRule> rooms;
-    const RoomRule* room(RoomKind kind) const;
+    const RoomRule* ruleFor(RoomKind kind) const;
+};
+
+// Task 156d: a house's back garden, scattered like a room's clutter (on a 1 m grid between the house
+// and the back fence; RoomClutter.h): a few of these, never on the path, apart from each other.
+struct GardenRules {
+    std::vector<ClutterRule> items;
+    float emptyWeight = 10.0f;
+    int maxItems = 4;
 };
 
 struct TownRules {
@@ -83,6 +117,7 @@ struct TownRules {
     ApartmentRules flats;
     HouseRules houses;
     InteriorRules interiors;
+    GardenRules gardens;
 };
 
 // The built-in rules (the same as rules/town_rules.json).
