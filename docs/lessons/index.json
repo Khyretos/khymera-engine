@@ -5284,7 +5284,7 @@
    "title": "Numbers in data files read in any spelling; a bad one names file and line",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "160"
@@ -5320,7 +5320,7 @@
     "testing/check-a-format-with-every-reader"
    ],
    "path": "testing/numbers-in-any-spelling.md",
-   "words": 281
+   "words": 320
   },
   {
    "id": "testing/rule-out-the-cheap-cause-first",
