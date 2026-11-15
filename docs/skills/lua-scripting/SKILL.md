@@ -116,6 +116,7 @@ player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way whi
 player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it
 player.gestures{squeeze = true, balance = true, slope = true, wallTouch = true}   player.gesture().squeeze   -- the body reacting to tight gaps, wall tops, hills, walls
 player.jump()   player.crouch(true)   player.gesture().posture   -- jump as the button does; crouch (under a low roof it crouches, or crawls on hands and knees, by itself: posture 0 stand, 1 crouch, 2 crawl)
+player.look(pos)   player.look(nil)   player.gesture().gazeOff   -- the eyes turn to what an action is for (picking up, reaching do it by themselves); gazeOff = degrees the view is off it
 player.skin(models.load("SK_Character_Female_Druid"))   -- that character instead of the mannequin, copying its pose
 player.superpower(0.5)   -- for half a second the body may move faster than a person can (a dash, a blink); otherwise human speed limits hold
 controls.prompts{{"interact", "light it"}}   controls.note("2 of 6")   controls.pressed("interact")   -- the demo controls bar

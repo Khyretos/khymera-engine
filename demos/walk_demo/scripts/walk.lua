@@ -402,6 +402,7 @@ local function raiseLantern()
   if not lantern.held then takeLantern() end
   player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = false })
   lantern.raising = kke.time()
+  player.look(bowlTop) -- an action with an intention brings its look (task 122d): eyes on the bowl
 end
 -- The lantern's flame sits in the middle of its glass, under the handle it hangs by: from the top
 -- the body reports, down by most of the lantern's height (it is carried upright). Moved right after
@@ -634,6 +635,7 @@ hook.Add("Think", "walk.frame", function(dt)
   if lantern.raising and fireLight and now - lantern.raising > 3.2 then
     lantern.raising = nil
     player.hold(lanternModel, { grip = 0.92, radius = 0.012, low = true }) -- back down at the side
+    player.look(nil)
   end
   if fireLight then
     local k = math.min(1, (now - fireLit) / 1.5) -- it catches and grows
@@ -677,9 +679,9 @@ hook.Add("Think", "walk.frame", function(dt)
     note = #doing > 0 and table.concat(doing, "  ·  ") or "walking"
     if tour and now >= nextLog then
       nextLog = now + 1
-      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f posture %d crawl %.2f ceiling %.2f clearance %.3f",
+      kke.log(string.format("walk: z %.1f y %.2f squeeze %.2f balance %.2f slope %.1f lean %.1f touch %.2f/%.2f reach %.2f crouch %.2f posture %d crawl %.2f ceiling %.2f clearance %.3f gaze %.2f off %.1f",
         pos.z, pos.y, g.squeeze, g.balance, g.slope, g.lean, g.touchLeft, g.touchRight, g.reach, g.crouch, g.posture or 0, g.crawl or 0,
-        math.min(g.ceiling or 99, 99), g.clearance or 1))
+        math.min(g.ceiling or 99, 99), g.clearance or 1, g.gaze or 0, g.gazeOff or 180))
     end
   end
   local list = {}

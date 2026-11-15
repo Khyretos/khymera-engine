@@ -19,7 +19,7 @@ settings:
     range: 0 or 1
     does: 0 turns the crawl off (under a low roof the body only crouches), to compare
   - name: Crawl::Settings stride / stance
-    default: 0.42 m / 0.7
+    default: 0.42 m / 0.76
     range: 0.3-0.6 m / 0.6-0.8
     does: how far the body moves per cycle of the four limbs, and the share of it each limb is down
   - name: Crawl::Settings minHipHeight / margin

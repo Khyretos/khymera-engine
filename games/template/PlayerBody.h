@@ -7,6 +7,7 @@
 #include "kke/Mantle.h"
 #include "kke/MotionLimits.h"
 #include "kke/PosePops.h"
+#include "kke/ProceduralAnim.h"
 #include "kke/RigidWorld.h"
 #include "kke/modules/ModelModule.h"
 
@@ -198,6 +199,7 @@ public:
         m_wantCrawl = crawl;
     }
     Crawl& crawl() { return m_crawl; }
+    const kke::Gaze& gaze() const { return m_gaze; }
     const Crawl& crawl() const { return m_crawl; }
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
@@ -267,6 +269,8 @@ private:
     kke::CharacterIk m_ik;
     Gestures m_gestures; // task 122
     Crawl m_crawl;       // task 122d
+    kke::Gaze m_gaze;    // task 122d: the view turns to what an action is for
+    bool m_gazeOn = true;
     kke::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)
     float m_crouchStride = 0.0f, m_crouchAt = 1.4f; // the crouch walk's own stride speed, and the controller's
     float m_wantCrouch = 0.0f, m_wantCrawl = 0.0f;
@@ -342,6 +346,7 @@ private:
     // it would be drawn, `clip`: this frame's clip pose.
     glm::vec3 hangFit(const kke::Locomotion& loco, const glm::mat4& toWorld, const kke::Pose& clip, float* insideCm, float* overReachCm) const;
     glm::vec3 m_hangShift{0.0f};  // the shift drawn, eased
+    glm::vec3 m_hangResidual{0.0f}; // task 122d: what the drawn hanging pose still lacked, fed back
     float m_hangInsideWorst = 0.0f, m_hangReachWorst = 0.0f; // cm, the drawn pose (stats)
     float m_hangInsideBefore = 0.0f, m_hangReachBefore = 0.0f; // cm, the clip's own (stats)
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist

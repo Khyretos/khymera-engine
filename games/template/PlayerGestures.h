@@ -56,6 +56,7 @@ public:
         float slopeMaxLean = 12.0f;     // degrees, at most
         float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
         float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
+        bool headLayer = true;          // turn the head here (LookAt); off when the body's kke::Gaze does it from focus() (task 122d)
         // Task 122b: a hand sent somewhere stops at what is in the way
         // (a ray from the shoulder), and its skin stays out of that surface
         // (CharacterIk::handKeepOut). True lets hands through (a ghost).
@@ -123,6 +124,10 @@ public:
     float grabGap() const { return m_grabGap; }
     // The head looks at `point` (world) until look(nullopt).
     void look(const std::optional<glm::vec3>& point) { m_lookAt = point; }
+    // What the body means to look at this frame (world): the thing it
+    // picks up, the point it reaches for, else what look() set. The
+    // intention's look (task 122d): PlayerBody's kke::Gaze turns the eyes to it.
+    const std::optional<glm::vec3>& focus() const { return m_focus; }
     // Stop everything at once (a teleport, the script reloading).
     void reset();
 
@@ -148,6 +153,7 @@ private:
     kke::LookAt m_head;
     State m_state;
     std::optional<glm::vec3> m_lookAt;
+    std::optional<glm::vec3> m_focus;
     float m_time = 0.0f;
 
     // The reach: where, which hand, how far through (seconds).

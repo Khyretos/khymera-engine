@@ -692,6 +692,9 @@ void PlayerModule::registerGesturesLua() {
         set("crawl", m_mannequin->crawl().state().weight);
         set("ceiling", m_ceiling);
         set("clearance", m_mannequin->crawl().state().clearance);
+        // ... and the gaze: how much it owns the head, how far (degrees) the view is off what the action is for.
+        set("gaze", m_mannequin->gaze().weight());
+        set("gazeOff", m_mannequin->gaze().error());
         lua_pushboolean(L, g.picking);
         lua_setfield(L, -2, "picking");
         return 1;

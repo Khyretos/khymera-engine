@@ -170,6 +170,9 @@ void PlayerBody::setWeight(const Weight& w) {
     s.feet.soleSnap = w.feetFlush ? w.feetFlushWithin : 0.0f;
     s.footLock.followDown = s.feet.slopePlane = s.feet.lookAheadUntilDown = w.feetFlush;
     s.feet.toeBackOff = w.feetFlush ? kke::FootPlacer::Settings{}.toeBackOff : 0.0f;
+    // Task 122d: the whole foot on one tread, and no jolt as the pelvis comes back up off a lower stair.
+    s.feet.heelOnTread = w.feetFlush ? kke::FootPlacer::Settings{}.heelOnTread : 0.0f;
+    s.feet.pelvisRiseAccel = w.feetFlush ? kke::FootPlacer::Settings{}.pelvisRiseAccel : 0.0f;
 }
 
 PlayerBody::Stats PlayerBody::stats() const {
@@ -561,6 +564,10 @@ bool PlayerBody::load(kke::ModelModule& models) {
     }
     m_gestures = Gestures(m_rig);
     m_crawl = Crawl(m_rig);
+    m_gaze = kke::Gaze(m_rig);
+    m_gazeOn = true; // KKE_GAZE=0: the old head turn (Gestures' LookAt), to compare (task 122d)
+    envSwitch("KKE_GAZE", m_gazeOn);
+    m_gestures.settings().headLayer = !m_gazeOn || !m_gaze.valid();
     {
         bool crawl = true; // KKE_CRAWL=0: crouch only under low roofs, to compare (task 122d)
         envSwitch("KKE_CRAWL", crawl);
@@ -928,6 +935,8 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         m_pops.skipNext();
         m_haveDrawnY = false;
         m_limiter.reset();
+        m_gaze.reset();
+        m_hangResidual = glm::vec3(0.0f);
         m_twitch.skipNext();
         m_stance.skipNext();
         m_push = glm::vec3(0.0f);
@@ -974,6 +983,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
             m_hangInsideBefore = std::max(m_hangInsideBefore, inside);
             m_hangReachBefore = std::max(m_hangReachBefore, reach);
         }
+        if (m_weight.hangFit && st == State::Hang) want += m_hangResidual; // what the drawn pose still lacked (task 122d)
         // Eased both ways: in as the hang starts, out as it ends (no pop).
         m_hangShift += (want - m_hangShift) * (1.0f - std::exp(-(st == State::Hang ? 14.0f : 8.0f) * dt));
         drawnFeet += m_hangShift;
@@ -1567,6 +1577,18 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     m_limiter.apply(m_player->pose(), pose, dt);
     if (m_limiter.settings().on && m_limiter.stats().limited > 0 && m_ik.guardHands(m_rig, pose, bodyToWorld) > 0.0f)
         m_limiter.track(m_player->pose(), pose);
+    // Task 122d: the eyes go to what the body means to do (Gestures::focus:
+    // the thing it picks up, the point it reaches for, what Lua look() set).
+    // Last, so nothing turns the view off it again.
+    if (m_gaze.valid() && m_gazeOn) {
+        const std::optional<glm::vec3>& focus = m_gestures.focus();
+        if (focus) {
+            const glm::vec3 t(glm::inverse(bodyToWorld) * glm::vec4(*focus, 1.0f));
+            m_gaze.apply(m_rig, pose, &t, dt);
+        } else {
+            m_gaze.apply(m_rig, pose, nullptr, dt);
+        }
+    }
     if (m_pickBox && (m_statsOn || m_popLog)) {
         const float d = m_ik.handDepth(m_rig, pose, bodyToWorld, kke::CharacterIk::Right, *m_pickBox, m_pickHalf);
         m_pickWorst = std::max(m_pickWorst, d);
@@ -1598,6 +1620,18 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     }
     placeFingers(pose, clipFeet && contactOn, dt); // task 121c: on the edge a hand holds
     if (m_held->model) m_held->equip.closeHand(m_rig, pose, 1, std::min(1.0f, m_held->raise * 3.0f));
+    // Task 122d (the 122c PC run: the drawn hanging body still 9.9 cm in the
+    // wall): the fit above sees the clip; the layers after it (IK, contacts,
+    // limits) move the body again. What the drawn pose still lacks is fed
+    // back into the next frame's shift, so the body as drawn obeys the fit.
+    if (m_weight.hangFit && loco.state() == kke::Locomotion::State::Hang) {
+        const glm::vec3 more = hangFit(loco, m_models->transform(m_instance), pose, nullptr, nullptr);
+        m_hangResidual += more * 0.5f;
+        const float len = glm::length(m_hangResidual);
+        if (len > 0.25f) m_hangResidual *= 0.25f / len;
+    } else {
+        m_hangResidual *= std::exp(-8.0f * dt);
+    }
     if (m_statsOn || m_popLog) m_drawn = pose;
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);

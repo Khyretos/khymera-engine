@@ -17,8 +17,8 @@ from what rays find round the body.
 | The gap in the rock | turns the shoulders sideways, tucks the arms in, slows down | rays left and right: walls closer than `squeezeStart` (1.05 m) turn the upper body by up to `squeezeTurn` |
 | The low cave (0.85 m) | ducks before its head gets there, then goes on hands and knees, the hands and knees planted while the body moves over them; up again outside | the ceiling ahead picks standing, crouching or crawling and the capsule's height (`PlayerModule::updatePosture`); the crawl is made from the crouch walk (`games/template/PlayerCrawl.h`): the trunk tipped level, the limbs walking left hand, right knee, right hand, left knee, the body's capsules fitted under the roof and off the walls |
 | The ditch | runs, jumps across | `player.jump()` |
-| The lantern on the sand | bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}`; its light sits in the glass, moved with `player.onHeld` |
-| The brazier | holds the lantern up to it and the main light catches, then lowers the lantern | `player.hold{low = false}` eases the lantern up in front; the brazier lights once the lantern's flame is near its bowl |
+| The lantern on the sand | looks at it, bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}`; its light sits in the glass, moved with `player.onHeld` |
+| The brazier | looks at the bowl and holds the lantern up to it; the main light catches, then it lowers the lantern | `player.hold{low = false}` eases the lantern up in front; the brazier lights once the lantern's flame is near its bowl |
 | Everywhere | footprints and a puff of dust in the sand, footsteps of the ground's own sound | `decal.place("footprint")`, `fx.play("dust")`; the player plays a step each time a foot comes down (`kke::CharacterFootsteps`), sand sounding like dirt (`terrain.create{material = M.Dirt}`) |
 
 Around it, the rest of the engine: the dunes are the engine's terrain with
@@ -71,6 +71,7 @@ KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KKE_HANG_FIT=0` | (starter game) the hanging body may go into the wall again |
 | `KKE_SKIN_PINS=0` | the Synty character's hands and feet not pinned where the mannequin's are |
 | `KKE_CRAWL=0` | (starter game) no crawl: under a low roof it only crouches, to compare (task 122d) |
+| `KKE_GAZE=0` | (starter game) the old head turn instead of the gaze: the eyes no longer go to what the hands are for, to compare (task 122d) |
 | `KKE_ANIM_STATS=1` | logs foot slide, pops, twitching and the standing foot's slide (`body limits` lines), twitching by joint, the walk's height, knee and sole gap (`gait`), the carried thing in the body (`carry clear`) and the hang against the wall (`hang fit`) |
 
 The assets: the ruins are Synty's `POLYGON_Dungeon` pieces and the plants,
@@ -123,9 +124,15 @@ how far the arms go out for balance, the hand on walls, footprints.
   on the floor never slides), and fits the body's capsules
   (`kke::BodyShape`) under the roof and off the walls with rays, lowering
   the hips or moving aside. `Crawl::Settings` holds its numbers.
+- `kke::Gaze` (engine/include/kke/ProceduralAnim.h) turns the eyes to what
+  an action is for (task 122d): the point between the eyes and the way it
+  looks are read off the head, and the neck and head turn until that view
+  points at `Gestures::focus()` (what it picks up, what it reaches for, or
+  `player.look(pos)`), eased, never faster than a head turns, and only
+  as far as a neck goes. It runs last, after the IK and the rate limits.
 - [games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)
   adds `player.reach`, `player.pickUp`, `player.look`, `player.gestures`,
-  `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`),
+  `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`, `gaze`, `gazeOff`),
   `player.jump`, `player.crouch` and `player.skin`, holds the feet still while picking
   up, and makes the steps careful on a wall top and between close walls.
 

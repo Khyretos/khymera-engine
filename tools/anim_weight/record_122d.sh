@@ -12,8 +12,10 @@
 #
 # BUILD_BIN_DIR: the build's bin/ (demos/walk_demo). OUT_DIR gets
 # 122d-route.mp4 (the whole tour), 122d-crawl-{before,after,side-by-side}.mp4,
-# 122d-cave.mp4, 122d-end.mp4 and their logs. PARTS (default
-# "route crawl cave end") picks what to record; KKE_WINDOW (default
+# 122d-cave.mp4, 122d-end.mp4, 122d-gaze-* (the lantern pick-up with the
+# old head turn and with the gaze, KKE_GAZE), 122d-stairs-* (KKE_FEET_FLUSH
+# off and on) and their logs. PARTS (default
+# "route crawl cave end gaze stairs") picks what to record; KKE_WINDOW (default
 # 1280x720) the size. The route is about 10 000 frames: its PNGs are made
 # into video 600 at a time while it runs, so the disk never holds more than
 # about a thousand. Needs ffmpeg.
@@ -68,7 +70,15 @@ record() {
     grep -E "walk: (station|tour|the main light)" "$out/122d-$name.log" || true
 }
 
-for part in ${PARTS:-route crawl cave end}; do
+# Two recordings side by side, labelled.
+sidebyside() {
+    local a=$1 b=$2 la=$3 lb=$4 name=$5
+    ffmpeg -y -loglevel error -i "$out/122d-$a.mp4" -i "$out/122d-$b.mp4" \
+        -filter_complex "[0:v]drawtext=text='$la':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='$lb':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
+        -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-$name.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
+}
+
+for part in ${PARTS:-route crawl cave end gaze stairs}; do
     case $part in
     route) record route dunes 11400 3 ;;              # the whole tour (about 190 s), 20 fps
     cave) record cave cave 1500 2 ;;                   # the torches' light in their flames
@@ -80,6 +90,15 @@ for part in ${PARTS:-route crawl cave end}; do
             -filter_complex "[0:v]drawtext=text='before (crouch only)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='after (122d crawl)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
             -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-crawl-side-by-side.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
         grep -E "crawl" "$out/122d-crawl-after.log" | tail -3 || true ;;
+    gaze) # Kees: "when picking something up, mostly you look at it"
+        record gaze-before lantern 900 2 KKE_GAZE=0   # the old head turn
+        record gaze-after lantern 900 2 KKE_GAZE=1
+        sidebyside gaze-before gaze-after "before (old head turn)" "after (122d gaze)" gaze-side-by-side
+        grep -E "gaze [0-9]" "$out/122d-gaze-after.log" | tail -4 || true ;;
+    stairs) # Kees: "When walking on the stairs, I can clearly see it floating"
+        record stairs-before stairs 900 2 KKE_FEET_FLUSH=0
+        record stairs-after stairs 900 2 KKE_FEET_FLUSH=1
+        sidebyside stairs-before stairs-after "before (no flush feet)" "after (122c + 122d)" stairs-side-by-side ;;
     esac
 done
 echo "videos in $out"
