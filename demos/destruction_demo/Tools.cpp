@@ -194,17 +194,27 @@ int DestructionDemoModule::heldItem() const {
     }
 }
 
+// The top of what is under the chisel's foot at `spot` (kke_destruct::chiselRest:
+// the middle and a ring round the foot, the highest wins), or `fallback` over nothing.
+float DestructionDemoModule::chiselGround(const glm::vec3& spot, float fallback) {
+    const kke_destruct::ChiselRest r = kke_destruct::chiselRest(m_rigid->world(), spot, m_arsenal.breaker().tipRadius, 0.8f, 1.8f, solidOnly());
+    if (r.hit) {
+        m_chiselMiddleY = r.middleY;
+        m_chiselSurfaceY = r.y;
+    }
+    return r.hit ? r.y : fallback;
+}
+
 glm::mat4 DestructionDemoModule::breakerPlace(const glm::vec3& feet, const glm::vec3& facingIn) {
     glm::vec3 facing(facingIn.x, 0.0f, facingIn.z);
     facing = glm::length(facing) > 1e-4f ? glm::normalize(facing) : glm::vec3(0, 0, -1);
     const glm::vec3 right = glm::normalize(glm::cross(facing, kUp));
     const glm::vec3 spot = feet + facing * m_breakerAhead;
     // The chisel stands on what is there: the road, a lump, the bottom of
-    // its hole; once held, it follows that at a person's speed (updateBreakerBody).
-    float ground = feet.y;
-    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f, solidOnly());
-    if (h.hit) ground = h.point.y;
-    if (m_breakerGroundSet && std::fabs(m_breakerGround - ground) < 0.5f) ground = m_breakerGround;
+    // its hole; once held, it drops into a hole at a person's speed
+    // (updateBreakerBody), but never sinks below what is under its foot (task 189).
+    float ground = chiselGround(spot, feet.y);
+    if (m_breakerGroundSet && std::fabs(m_breakerGround - ground) < 0.5f) ground = std::max(m_breakerGround, ground);
     const kke::BreakerFit& f = m_arsenal.breaker();
     const float turn = yawOf(right) - yawOf(f.handleAxis);
     return glm::translate(glm::mat4(1.0f), glm::vec3(spot.x, ground + m_breakerLift, spot.z)) * glm::rotate(glm::mat4(1.0f), turn, kUp) *
@@ -325,15 +335,16 @@ void DestructionDemoModule::updateBreakerBody(float dt) {
     // The ground under the chisel.
     if (holding) {
         const glm::vec3 spot = m_player->feet() + facing * m_breakerAhead;
-        float ground = m_player->feet().y;
-        const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(spot + kUp * 0.8f, -kUp, 1.8f, solidOnly());
-        if (h.hit) ground = h.point.y;
+        const float ground = chiselGround(spot, m_player->feet().y);
         if (!m_breakerGroundSet || std::fabs(ground - m_breakerGround) >= 0.5f) { // picked up, or somewhere new: no easing
             m_breakerGround = ground;
             m_breakerGroundSpeed = 0.0f;
             m_breakerGroundSet = true;
-        } else if (ground > m_breakerGround) { // up onto a lump: lifted, quickly but not at once
-            m_breakerGround = humanStep(m_breakerGround, m_breakerGroundSpeed, ground, 2.0f, 25.0f, dt);
+        } else if (ground > m_breakerGround) {
+            // Up onto a lump: at once. Eased (2 m/s, as before task 189) the
+            // chisel stood up to a few cm inside the lump for a tenth of a second.
+            m_breakerGround = ground;
+            m_breakerGroundSpeed = 0.0f;
         } else { // down into its hole: it drops, no faster than falling
             m_breakerGround = humanStep(m_breakerGround, m_breakerGroundSpeed, ground, 3.0f, 9.81f, dt);
         }
@@ -398,6 +409,16 @@ void DestructionDemoModule::placeHeld() {
             // The chisel in its socket (a pack's bit can have a pivot of its own: BreakerFit::bitOffset).
             m_models->setTransform(m_held[Arsenal::BreakerBit], glm::translate(m_breakerWorld, m_arsenal.breaker().bitOffset));
             visible[Arsenal::Breaker] = visible[Arsenal::BreakerBit] = true;
+            // Task 189's check: the drawn tip against the top of what is under its foot.
+            if (m_breakerGroundSet && std::getenv("KKE_DESTRUCT_DEBUG")) {
+                const float tipY = (m_breakerWorld * glm::vec4(m_arsenal.breaker().tip, 1.0f)).y;
+                const float sunkMm = (m_chiselSurfaceY - tipY) * 1000.0f;
+                ++m_chiselFrames;
+                if (sunkMm > 5.0f) ++m_chiselSunkFrames;
+                if (m_chiselFrames % 60 == 1 || sunkMm > 5.0f)
+                    std::printf("[destruct] chisel: tip %.3f m, under its foot %.3f m (middle ray %.3f), %+.1f mm into it; %d of %d frames more than 5 mm in\n",
+                                double(tipY), double(m_chiselSurfaceY), double(m_chiselMiddleY), double(sunkMm), m_chiselSunkFrames, m_chiselFrames);
+            }
         }
     }
     // Slow motion: the bullets themselves, along their flight.

@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 8
+   "count": 9
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 22
+   "count": 23
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 214,
+ "count": 216,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -246,10 +246,12 @@
    "destruction/tools-are-obvious-and-physical"
   ],
   "132b": [
-   "destruction/rubble-goes-quiet"
+   "destruction/rubble-goes-quiet",
+   "testing/before-after-fps-name-the-cause"
   ],
   "132c": [
-   "destruction/street-holds-60-fps"
+   "destruction/street-holds-60-fps",
+   "testing/before-after-fps-name-the-cause"
   ],
   "132d": [
    "destruction/rubble-goes-quiet",
@@ -547,6 +549,12 @@
   ],
   "187": [
    "animation/weight-means-intention-not-slowness"
+  ],
+  "189": [
+   "destruction/chisel-rests-on-top"
+  ],
+  "190": [
+   "testing/before-after-fps-name-the-cause"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1113,8 +1121,8 @@
     },
     {
      "name": "breaker ground follow",
-     "default": "up 2 m/s (25 m/s2), down 3 m/s (9.81 m/s2)",
-     "does": "the chisel rides up a lump or drops into its hole at a person's speed, not in one frame"
+     "default": "up at once (task 189, was 2 m/s), down 3 m/s (9.81 m/s2)",
+     "does": "the chisel steps up onto a lump at once, so it is never inside it, and drops into its hole no faster than falling (destruction/chisel-rests-on-top)"
     },
     {
      "name": "KKE_DESTRUCT_DEBUG",
@@ -2381,6 +2389,68 @@
    "source": "thread lesson file lessons/breakables-bonds-on-a-rigid-engine.md",
    "path": "destruction/bonds-on-a-rigid-engine.md",
    "words": 407
+  },
+  {
+   "id": "destruction/chisel-rests-on-top",
+   "title": "A tool's foot rests on the highest thing under all of it, not under one ray",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "189"
+   ],
+   "tags": [
+    "jackhammer",
+    "breaker",
+    "chisel",
+    "clipping",
+    "raycast",
+    "ground",
+    "contact",
+    "body limits"
+   ],
+   "what": "The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it.",
+   "why": "Kees hates clipping. A tool that goes into the floor reads as weightless and fake (body rule, 2026-11-14 17:31: nothing passes through objects, stop at the surface).",
+   "how": "Two causes. (1) The chisel's height came from ONE ray down the middle of its tip. Between the street's pieces there are cracks, and round a hole there is a rim: the middle ray fell through to whatever was below, and the rest of the foot was drawn inside the pieces beside it. Now kke_destruct::chiselRest casts the middle ray plus a ring of 6 round the foot's edge (BreakerFit::tipRadius, measured on the bit's lowest 3 cm) and takes the highest hit. (2) Rising onto a lump was eased at 2 m/s, so for about a tenth of a second the chisel stood a few cm inside the lump. Now it steps up at once; it still drops into its hole no faster than falling.",
+   "purpose": "Anything that stands on the ground (a tool, a foot, a prop set down) measures the ground under its whole footprint, not under its centre. A point ray is only right for a point.",
+   "kees": "the jackhammer is through the floor, and the jackhammer should make contact on top of the floor itself. It should not go through it. So I'm guessing the bounding boxes or the hitbox is not very clear there.",
+   "source": "Kees 2026-11-15 04:29 UTC (showcase review)",
+   "settings": [
+    {
+     "name": "kChiselRing",
+     "default": "6 rays",
+     "range": "0 (middle ray only) and up",
+     "does": "rays round the foot's edge, besides the middle one"
+    },
+    {
+     "name": "BreakerFit::tipRadius",
+     "default": "measured (the bit's lowest 3 cm, level distance from the tip)",
+     "does": "how wide the ring is; logged as 'its foot N mm round the tip' on the breaker: line"
+    },
+    {
+     "name": "breaker ground follow",
+     "default": "up at once, down 3 m/s (9.81 m/s2)",
+     "does": "the chisel steps up onto a lump at once (never inside it) and drops into its hole no faster than falling"
+    },
+    {
+     "name": "KKE_DESTRUCT_DEBUG",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "logs a 'chisel:' line every 60 frames and on every frame the drawn tip is more than 5 mm below the surface under its foot, with the count of such frames"
+    }
+   ],
+   "proof": [
+    "tests/test_demolition.cpp Demolition.TheChiselStandsOnTopOfTheFloorNotInACrack",
+    "showcase/physics/task189/"
+   ],
+   "related": [
+    "animation/hold-a-tool-by-its-grips",
+    "animation/hands-stop-at-surfaces",
+    "destruction/tools-are-obvious-and-physical"
+   ],
+   "path": "destruction/chisel-rests-on-top.md",
+   "words": 63
   },
   {
    "id": "destruction/cut-convex-pieces-with-planes",
@@ -6295,6 +6365,52 @@
    "source": "job sheet TEST-102-tracy.md",
    "path": "testing/a-test-you-never-saw-fail.md",
    "words": 99
+  },
+  {
+   "id": "testing/before-after-fps-name-the-cause",
+   "title": "A before/after video with a big fps gap says why next to it",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "190",
+    "132b",
+    "132c"
+   ],
+   "tags": [
+    "fps",
+    "video",
+    "before after",
+    "recording",
+    "uncapped",
+    "KKE_FIXED_DT",
+    "jackhammer"
+   ],
+   "what": "In the jackhammer street's before/after video the fps was very low on one side and very high on the other, and nothing said why.",
+   "why": "Kees reads the counter in the clip; a gap with no reason looks like a broken recording.",
+   "how": "Both numbers were true. The before clip is 132b's street run: the readout averaged 75 fps (13.4 ms) and fell to 47-56 near the end, when one blow on the soil cut the whole road loose as one body of 113 pieces (fixed in 132c). The after clip is the fixed street. Both runs are recordings (KKE_SHOTS + KKE_FIXED_DT): the game does not wait for the screen, so the counter shows what the machine can do, often 150-300 fps, not the 60 a played game shows with vsync. The counter already leaves picture saving out (task 15k): the same 132b runs logged 75, 124 and 225 fps without saving and 9-13 fps with it. The gap is the fix plus an uncapped counter, not the capture.",
+   "purpose": "Every before/after clip gets one line beside it on the showcase page naming what changed and that the counter is uncapped; when a gap surprises, read the run's 'recording:' log line before suspecting the capture.",
+   "kees": "I do not understand why the frame rate was very low by one and then very high by another.",
+   "source": "Kees 2026-11-15 04:29 UTC (showcase review)",
+   "settings": [
+    {
+     "name": "recording log line",
+     "does": "'recording: N frame(s) ...: X ms a frame without frame saving (F fps, what the readout shows), Y ms with it' at the end of every KKE_SHOTS run"
+    }
+   ],
+   "proof": [
+    "perf/task132b logs (task132c-pc-street-jackhammer-side.log 13.39 ms / 75 fps",
+    "implosion 4.45 ms / 225 fps",
+    "range 8.09 ms / 124 fps)"
+   ],
+   "related": [
+    "testing/speed-videos-show-fps",
+    "testing/measurement-must-not-include-the-measuring",
+    "destruction/street-holds-60-fps"
+   ],
+   "path": "testing/before-after-fps-name-the-cause.md",
+   "words": 142
   },
   {
    "id": "testing/check-a-format-with-every-reader",

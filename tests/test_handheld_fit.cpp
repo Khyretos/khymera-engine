@@ -119,6 +119,10 @@ TEST(HandheldFit, AChiselWithItsOwnPivotHangsUnderTheBreaker) {
     EXPECT_NEAR(f.bitOffset.x, 0.0f, 1e-4f);
     EXPECT_NEAR(f.tip.y, -1.04f, 1e-4f);
     EXPECT_NEAR(f.height, 1.16f, 1e-3f);
+    // The foot reaches the bit's corners, 5 cm from its middle (task 189); a little more where
+    // the edge points pull the tip's average off the middle.
+    EXPECT_GE(f.tipRadius, 0.049f);
+    EXPECT_LE(f.tipRadius, 0.06f);
     EXPECT_GT(f.handleLeft.y - f.tip.y, 0.95f) << "the hands must reach the handles";
     EXPECT_NEAR(f.handleRight.x, 0.27f, 0.06f);
     // Parts that already share one origin (the bit under the body) stay where they are.

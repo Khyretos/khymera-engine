@@ -170,11 +170,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 
-### destruction (8)
+### destruction (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
+| [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
 | [Rubble settles and goes quiet within seconds](destruction/rubble-goes-quiet.md) | fix | 132, 132b, 132d | After the implosion about 370 rubble bodies stayed awake and made 20 to 60 loud contacts a second for 83 s (2840 impact sounds in two idle minutes). |
 | [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
@@ -375,7 +376,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (22)
+### testing (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -392,6 +393,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [An effect that reacts needs proof that it was reached](testing/a-reactive-effect-needs-proof-it-was-reached.md) | method | 96 | The mist's tests passed but the clip showed mist ignoring the player: Lua had no player position. |
 | [A table stays true only if a machine can rebuild it](testing/a-table-stays-true-if-a-script-writes-it.md) | method | 34b | A hand-written demo audit is out of date at the next commit. |
 | [A test you have never seen fail has not proven it can](testing/a-test-you-never-saw-fail.md) | method | 102 | A Tracy update connected fine but delivered zero zones. |
+| [A before/after video with a big fps gap says why next to it](testing/before-after-fps-name-the-cause.md) | method | 190, 132b, 132c | In the jackhammer street's before/after video the fps was very low on one side and very high on the other, and nothing said why. |
 | [Check a data format against every tool that will read it](testing/check-a-format-with-every-reader.md) | method | 155 | The lessons' front matter passed our own parser, but PyYAML (which the docs site uses) read an unquoted 'on' as true. |
 | [Check the docs against the code, mechanically](testing/check-the-docs-against-the-code.md) | method | earlier | API docs for hundreds of functions can read well and be wrong. |
 | [Count a chaotic pile where the cause was, not across the whole object](testing/count-a-chaotic-pile-where-the-cause-was.md) | method | 107c | The Lua brick-wall blast test failed on the low-end (no AVX2) build: 6 bricks thrown out of 64 where it wanted an eighth of the wall (8). |

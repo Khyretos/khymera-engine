@@ -40,6 +40,7 @@ GunFit fitGun(const std::vector<glm::vec3>& points);
 struct BreakerFit {
     bool ok = false;
     glm::vec3 tip{0.0f};                 // the chisel's point, at the bottom
+    float tipRadius = 0.0f;              // m: how far the chisel's foot (its lowest 3 cm) reaches round the tip, level
     // The two grips of the T-bar at the top: the middle of each grip, on
     // its axis (measured on the grip's own vertices, task 132e), where the
     // middle of a palm goes with the handle through the palm's centre.

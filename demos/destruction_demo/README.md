@@ -44,6 +44,12 @@ each palm on top of its grip (kke::Equipment::handFor), the fingers close
 round the grips until they touch them (kke::wrapFingers), and when the
 handles are out of reach you lean over the breaker from the waist, never
 faster than a person can (task 132e, docs/lessons/animation/hold-a-tool-by-its-grips.md).
+The chisel stands on the highest thing under its whole foot (a ray down
+its middle and six round its edge, kke_destruct::chiselRest), steps up onto
+a lump at once and drops into its hole no faster than falling, so it is
+never drawn inside the street (task 189,
+docs/lessons/destruction/chisel-rests-on-top.md). `KKE_DESTRUCT_DEBUG=1`
+logs a `chisel:` line with how far the tip is from that surface.
 
 Bullets fly for real (`kke::Projectiles`, docs/BREAKABLES.md "Bullets,
 holes and dents"): they drop, go through planks and glass, stop in brick,

@@ -298,4 +298,28 @@ Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear&
     return out;
 }
 
+ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
+                      const std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)>& accept) {
+    ChiselRest out;
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    bool middle = false;
+    for (int i = 0; i <= (radius > 1e-4f ? kChiselRing : 0); ++i) {
+        glm::vec3 from = at + up * above;
+        if (i > 0) {
+            const float a = 6.2831853f * static_cast<float>(i - 1) / static_cast<float>(kChiselRing);
+            from += glm::vec3(std::cos(a), 0.0f, std::sin(a)) * radius;
+        }
+        const kke::RigidWorld::RayHit h = world.raycastWithDebris(from, -up, reach, accept);
+        if (!h.hit) continue;
+        if (i == 0) {
+            out.middleY = h.point.y;
+            middle = true;
+        }
+        out.y = out.hit ? std::max(out.y, h.point.y) : h.point.y;
+        out.hit = true;
+    }
+    if (!middle) out.middleY = out.y;
+    return out;
+}
+
 } // namespace kke_destruct

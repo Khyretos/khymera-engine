@@ -181,10 +181,11 @@ void Arsenal::load(kke::ModelModule& models) {
                   double(f.muzzle.z), double(f.grip.x), double(f.grip.y), double(f.grip.z), double(f.foregrip.x), double(f.foregrip.y), double(f.foregrip.z));
     }
     m_breaker = kke::fitBreaker(m_pieces[Breaker].points, m_pieces[BreakerBit].points);
-    log->info("breaker: {:.2f} m tall, tip ({:.3f} {:.3f} {:.3f}), handles ({:.3f} {:.3f} {:.3f}) and ({:.3f} {:.3f} {:.3f}), chisel moved by ({:.3f} {:.3f} {:.3f})",
+    log->info("breaker: {:.2f} m tall, tip ({:.3f} {:.3f} {:.3f}), handles ({:.3f} {:.3f} {:.3f}) and ({:.3f} {:.3f} {:.3f}), chisel moved by ({:.3f} {:.3f} {:.3f}), its foot {:.0f} mm round the tip",
               double(m_breaker.height), double(m_breaker.tip.x), double(m_breaker.tip.y), double(m_breaker.tip.z), double(m_breaker.handleLeft.x),
               double(m_breaker.handleLeft.y), double(m_breaker.handleLeft.z), double(m_breaker.handleRight.x), double(m_breaker.handleRight.y),
-              double(m_breaker.handleRight.z), double(m_breaker.bitOffset.x), double(m_breaker.bitOffset.y), double(m_breaker.bitOffset.z));
+              double(m_breaker.handleRight.z), double(m_breaker.bitOffset.x), double(m_breaker.bitOffset.y), double(m_breaker.bitOffset.z),
+              double(m_breaker.tipRadius * 1000.0f));
     // Task 132e: the grips as measured on their own points.
     log->info("breaker grips: {:.1f} mm thick, {:.0f} mm long, {:.2f} m above the tip; left axis ({:.2f} {:.2f} {:.2f}), right axis ({:.2f} {:.2f} {:.2f})",
               double(m_breaker.gripRadius * 2000.0f), double(m_breaker.gripHalfLength * 2000.0f), double(m_breaker.handleLeft.y - m_breaker.tip.y),

@@ -27,8 +27,8 @@ settings:
     range: 0 to 45 degrees
     does: how far the body may bend from the waist over the breaker; the lean moves at most 60 deg/s, 300 deg/s2
   - name: breaker ground follow
-    default: up 2 m/s (25 m/s2), down 3 m/s (9.81 m/s2)
-    does: the chisel rides up a lump or drops into its hole at a person's speed, not in one frame
+    default: "up at once (task 189, was 2 m/s), down 3 m/s (9.81 m/s2)"
+    does: the chisel steps up onto a lump at once, so it is never inside it, and drops into its hole no faster than falling (destruction/chisel-rests-on-top)
   - name: KKE_DESTRUCT_DEBUG
     default: 0
     range: 0 or 1
