@@ -1,0 +1,213 @@
+table: voxel
+module: ScriptModule
+tip: Voxel worlds for caves, overhangs and ground you can dig into and build on.
+doc: |
+  Voxel worlds (kke/VoxelField.h, kke/Isosurface.h, docs/VOXELS.md). The heightfield terrain
+  stays the land; a voxel world fills only the places it cannot: a hill with caves and ledges,
+  a cut-stone ruin, a diggable plot. A world is a box of points 0.5 m apart by default (0.25 m
+  for four times the detail at about four times the cost). It is made on worker threads at the
+  start and drawn and given collision chunk by chunk (32 x 32 x 32 points); the frame never
+  waits. After that it changes only where it is marked deformable. A dig or a build changes
+  the points on the main thread (a fraction of a millisecond) and meshes the touched chunks
+  again on the workers. Four meshers: smooth (marching cubes, soft ground), sharp (dual
+  contouring, cut stone keeps its corners), nets (surface nets) and blocks (greedy cubes).
+  Every setting is in the editor's Voxels view.
+page: docs/VOXELS.md
+functions:
+- name: create
+  tip: Makes a voxel world; it fills on the workers and appears a few chunks a frame.
+  doc: |
+    The ground is the terrain's heights (ground = "terrain") or noise hills (groundY, hills),
+    plus ledges (overhang) and tunnels (caves), plus solid or carved boxes (blocks). Without
+    materials it uses grass on dirt on stone. Edits made before it is ready wait for it.
+  params:
+  - name: opts
+    type: table
+    doc: "The world"
+    fields:
+    - {name: name, type: string, optional: true, doc: "Shown in the editor"}
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "The box's lowest corner"}
+    - {name: size, type: Vec, optional: true, default: "Vec(32, 16, 32)", doc: "Metres along each side"}
+    - {name: cell, type: number, optional: true, default: "0.5", doc: "Metres between points (0.1..4); 0.25 is four times the detail"}
+    - {name: seed, type: number, optional: true, default: "1", doc: "The same seed makes the same world on every machine"}
+    - {name: mesher, type: string, optional: true, default: "smooth", doc: "'smooth' (marching cubes), 'sharp' (dual contouring), 'nets' (surface nets) or 'blocks' (greedy cubes)"}
+    - {name: ground, type: string, optional: true, doc: "'terrain': the ground follows the terrain's heights; left out: noise hills"}
+    - {name: hasGround, type: boolean, optional: true, default: "true", doc: "false: only the blocks (a ruin standing on the land)"}
+    - {name: groundY, type: number, optional: true, default: "half the height", doc: "Metres above pos.y (noise hills)"}
+    - {name: hills, type: number, optional: true, default: "3", doc: "Metres up and down (noise hills)"}
+    - {name: hillScale, type: number, optional: true, default: "24", doc: "Metres across a hill"}
+    - {name: overhang, type: number, optional: true, default: "0.35", doc: "0 smooth slopes .. 1 ledges, arches and overhangs (0..2)"}
+    - {name: overhangScale, type: number, optional: true, default: "7", doc: "Metres across a ledge"}
+    - {name: caves, type: number, optional: true, default: "0.5", doc: "0 none .. 1 a maze of tunnels (0..2)"}
+    - {name: caveScale, type: number, optional: true, default: "14", doc: "Metres along a tunnel's turns"}
+    - {name: caveRadius, type: number, optional: true, default: "1.6", doc: "Metres: a tunnel's half-width"}
+    - {name: caveDepth, type: number, optional: true, default: "2.5", doc: "Metres of ground kept over a tunnel (0: they open to the sky)"}
+    - {name: edge, type: number, optional: true, default: "3", doc: "Metres at the box's sides over which ledges and caves fade out"}
+    - {name: sink, type: number, optional: true, default: "0", doc: "Metres the ground sinks at the edge, under the terrain around it"}
+    - {name: round, type: number, optional: true, default: "0", doc: "A round world of this radius (fits a terrain.hole)"}
+    - {name: topDepth, type: number, optional: true, default: "0.4", doc: "Metres of the top material (at least one cell)"}
+    - {name: soilDepth, type: number, optional: true, default: "2.5", doc: "Soil down to this depth, stone below"}
+    - {name: top, type: string, optional: true, doc: "The top material's name (the first material)"}
+    - {name: soil, type: string, optional: true, doc: "The soil material's name (the second)"}
+    - {name: stone, type: string, optional: true, doc: "The stone material's name (the third)"}
+    - {name: bias, type: number, optional: true, default: "0.05", doc: "Sharp mesher: pull to the cell's middle (0 the planes only .. 1 surface nets)"}
+    - {name: flatSharp, type: boolean, optional: true, default: "true", doc: "Sharp materials drawn with flat faces"}
+    - {name: materials, type: table, optional: true, doc: "List of {name, color = Vec, sharp, sound, physics, steep = name}; steep is drawn on steep faces"}
+    - {name: blocks, type: table, optional: true, doc: "List of {min = Vec, max = Vec, material = name, carve = true}: solid boxes, or carved rooms"}
+    - {name: deformable, type: any, optional: true, doc: "true: everywhere; a list of {min, max} boxes; left out: nowhere"}
+  returns: [{type: integer, doc: "The world"}]
+  example: local w = voxel.create{ pos = Vec(-16, 0, -16), size = Vec(32, 16, 32), caves = 0.6, deformable = true }
+- name: remove
+  tip: Takes a world away.
+  doc: Worlds also go when the script that made them is unloaded.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  returns: [{type: boolean, doc: "false if there was no such world"}]
+  example: voxel.remove(w)
+- name: ready
+  tip: Whether every chunk is drawn, and how far it is.
+  doc: Filling is the first half, meshing and drawing the second.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  returns:
+  - {type: boolean, doc: "true when every chunk is drawn"}
+  - {type: number, doc: "0..1"}
+  example: local done, f = voxel.ready(w)
+- name: info
+  tip: What the world costs and holds.
+  doc: |
+    name, mesher, state ('filling', 'meshing', 'ready'), cell, chunks, surfaceChunks,
+    mixedChunks, fieldBytes, meshBytes, triangles, edits, points, and the milliseconds fillMs
+    (wall), meshMs (worker time), readyMs, editMs (the last edit on the main thread) and
+    remeshMs (from that edit to its chunks drawn).
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  returns: [{type: table, doc: "The numbers"}]
+  example: print(voxel.info(w).triangles)
+- name: dig
+  tip: Takes the ground away in a ball (or a cube).
+  doc: Only inside the deformable zones; outside it returns false and why.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The middle"}
+  - {name: radius, type: number, doc: "Metres (half the side for a cube), 0.05..32"}
+  - {name: opts, type: table, optional: true, doc: "{shape = 'cube'}"}
+  returns:
+  - {type: boolean, doc: "true if it changed (or waits for the world to be ready)"}
+  - {type: string, doc: "Why not"}
+  example: voxel.dig(w, hit, 1.2)
+- name: build
+  tip: Adds ground of a material in a ball (or a cube).
+  doc: Only inside the deformable zones.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The middle"}
+  - {name: radius, type: number, doc: "Metres"}
+  - {name: material, type: string, doc: "A material's name"}
+  - {name: opts, type: table, optional: true, doc: "{shape = 'cube'}"}
+  returns:
+  - {type: boolean, doc: "true if it changed"}
+  - {type: string, doc: "Why not"}
+  example: voxel.build(w, hit, 1, "stone", { shape = "cube" })
+- name: paint
+  tip: Changes the material of the ground within a radius, keeping its shape.
+  doc: Only inside the deformable zones.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The middle"}
+  - {name: radius, type: number, doc: "Metres"}
+  - {name: material, type: string, doc: "A material's name"}
+  returns:
+  - {type: boolean, doc: "true if it changed"}
+  - {type: string, doc: "Why not"}
+  example: voxel.paint(w, hit, 2, "dirt")
+- name: smooth
+  tip: Rounds off the ground within a radius.
+  doc: Only inside the deformable zones.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The middle"}
+  - {name: radius, type: number, doc: "Metres"}
+  - {name: strength, type: number, optional: true, default: "1", doc: "0..1 of a pass"}
+  returns:
+  - {type: boolean, doc: "true if it changed"}
+  - {type: string, doc: "Why not"}
+  example: voxel.smooth(w, hit, 2)
+- name: ray
+  tip: Where a ray first meets the ground.
+  doc: Marches the distance field; nil when it hits nothing.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: from, type: Vec, doc: "The start"}
+  - {name: dir, type: Vec, doc: "The direction"}
+  - {name: max, type: number, optional: true, default: "100", doc: "Metres"}
+  returns:
+  - {type: Vec, doc: "Where"}
+  - {type: Vec, doc: "The surface normal"}
+  - {type: string, doc: "The material's name"}
+  - {type: number, doc: "Metres from the start"}
+  example: local p, n, m = voxel.ray(w, camera.position(), camera.forward(), 8)
+- name: material
+  tip: The material at a point, nil in the air.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The point"}
+  returns: [{type: string, doc: "The material's name, or nil"}]
+  example: local m = voxel.material(w, feet)
+- name: sound
+  tip: The sound event a material gave in voxel.create.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: material, type: string, doc: "A material's name"}
+  returns: [{type: string, doc: "The sound event"}]
+  example: audio.play(voxel.sound(w, m), p)
+- name: distance
+  tip: Metres from a point to the ground's surface; negative inside it.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The point"}
+  returns: [{type: number, doc: "Metres"}]
+  example: local inside = voxel.distance(w, p) < 0
+- name: deformable
+  tip: Whether edits may change the world at a point.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: pos, type: Vec, doc: "The point"}
+  returns: [{type: boolean, doc: "true inside a deformable zone"}]
+  example: if voxel.deformable(w, hit) then voxel.dig(w, hit, 1) end
+- name: mesher
+  tip: The mesher, or swaps it (every chunk is meshed again on the workers).
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: name, type: string, optional: true, doc: "'smooth', 'sharp', 'nets' or 'blocks'"}
+  returns: [{type: string, doc: "The mesher now"}]
+  example: voxel.mesher(w, "blocks")
+- name: show
+  tip: Shows or hides a world (it keeps colliding).
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - {name: visible, type: boolean, optional: true, default: "true", doc: "false hides it"}
+  returns: []
+  example: voxel.show(w, false)
+- name: regenerate
+  tip: Makes the world again, with another cell size, seed or cave amount; the edits replay on top.
+  params:
+  - {name: w, type: integer, doc: "The world"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "What changes"
+    fields:
+    - {name: cell, type: number, optional: true, doc: "Metres between points"}
+    - {name: seed, type: number, optional: true, doc: "Another world"}
+    - {name: caves, type: number, optional: true, doc: "0..2"}
+    - {name: overhang, type: number, optional: true, doc: "0..2"}
+    - {name: hills, type: number, optional: true, doc: "Metres"}
+    - {name: keepEdits, type: boolean, optional: true, default: "true", doc: "false starts clean"}
+  returns: []
+  example: voxel.regenerate(w, { cell = 0.25 })
+- name: list
+  tip: Every voxel world there is.
+  params: []
+  returns: [{type: table, doc: "The worlds"}]
+  example: for _, w in ipairs(voxel.list()) do print(voxel.info(w).name) end

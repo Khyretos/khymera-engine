@@ -215,3 +215,15 @@ demos:
     synty: true
     env: { KKE_OPTION_AUTO: "4", KKE_OPTION_WALK: "0", KKE_OPTION_FILL: "3", KKE_OPTION_SEED: "162" }
     quick: false
+
+  - id: voxel_demo
+    exe: voxel_demo
+    title: "Voxels: caves, a stone ruin, blocks and 0.5 m vs 0.25 m, dug while you watch"
+    # KKE_OPTION_TOUR: the camera tour (about 60 s): the five worlds made at
+    # the start on the workers, digs on the hill, its mesher swapped four
+    # times (every chunk re-meshed), the cave, the ruin, the block plot and
+    # the comparison hills dug at both cell sizes.
+    seconds: 60
+    synty: true
+    env: { KKE_OPTION_TOUR: "1" }
+    quick: false

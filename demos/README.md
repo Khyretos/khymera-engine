@@ -26,6 +26,7 @@ what you see and which keys to press; the build puts the programs in
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
 | `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
 | `walk_demo/` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
+| `voxel_demo/` | Voxel worlds you dig and build in: a hill with caves in a hole cut in the terrain, a sharp stone ruin, a block plot, and the same hill at 0.5 m and 0.25 m with what each costs |
 | `wfc_demo/` | Wave Function Collapse builds a dungeon and a town block from Synty pieces while you watch, then you walk in it |
 | `water_demo/` | Water breaking out of a tank |
 

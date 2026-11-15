@@ -1607,6 +1607,11 @@ endif()
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/wfc_demo)
 endif()
+# Voxel worlds you dig and build in: caves and ledges in a hole in the terrain, a sharp stone ruin,
+# a block plot and the same hill at 0.5 m and 0.25 m (demos/voxel_demo/README.md, task 164).
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/voxel_demo)
+endif()
 add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)

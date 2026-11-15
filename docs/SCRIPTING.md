@@ -451,6 +451,20 @@ local r = wfc.solve{ size = {20, 12}, seed = 7, border = "rock", tiles = {
 for _, row in ipairs(r.map) do print(row) end
 ```
 
+## Caves, ledges and ground you dig
+
+`voxel.create{...}` makes a voxel world (docs/VOXELS.md): ground made of
+points 0.5 m apart, so it can have caves, overhangs and cut-stone walls the
+heightfield terrain can't. It fills on worker threads and appears a few
+chunks a frame; after that it changes only where it is `deformable`.
+
+```lua
+local w = voxel.create{ pos = Vec(-16, 0, -16), size = Vec(32, 16, 32), caves = 0.6, deformable = true }
+local p, normal, material = voxel.ray(w, camera.position(), camera.forward(), 8)
+if p then voxel.dig(w, p, 1.2) end            -- or build / paint / smooth
+voxel.mesher(w, "sharp")                      -- smooth, sharp, nets or blocks
+```
+
 ## Finding the way
 
 `nav.build()` makes a navmesh (docs/AI.md "Navigation") from the level's

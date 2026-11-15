@@ -15,7 +15,6 @@
 #endif
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <chrono>
@@ -170,7 +169,6 @@ void ScriptVoxels::upload(World& w, int index, const voxel::ChunkMesh& m) {
             verts[i].position = m.positions[i];
             verts[i].normal = m.normals[i];
             verts[i].color = glm::clamp(col, glm::vec3(0.0f), glm::vec3(1.0f));
-            verts[i].uv = glm::vec2(float(mat), 0.0f);
         }
         if (!c.mesh) {
             c.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
