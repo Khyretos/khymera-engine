@@ -497,6 +497,8 @@ private:
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::shared_ptr<UiTabState> m_uiTab;
+    int m_selectTries = 0;       // KKE_EDITOR_SELECT: frames tried
+    bool m_selectGaveUp = false; // ... and said it found nothing
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;

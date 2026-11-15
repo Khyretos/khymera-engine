@@ -37,6 +37,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -378,13 +379,31 @@ void EditorModule::togglePanelArea() {
 }
 
 bool EditorModule::select(const std::string& text) {
-    const std::string want = lowerCase(text);
-    for (const Item& it : frameItems())
-        if (lowerCase(it.label).find(want) != std::string::npos) {
-            m_selected = it;
-            m_hasSelection = true;
-            return true;
+    // "a|b|c": the first choice that finds a row wins (one picture job for every
+    // asset set: the cloud's placeholder town and the PC's Synty town differ).
+    // Each choice: the row whose name has it in it, else the first whose name has
+    // all of its words, in any order ("door shop" finds "SM_Bld_Shop_Door_01").
+    const std::vector<Item>& items = frameItems();
+    auto pick = [this](const Item& it) {
+        m_selected = it;
+        m_hasSelection = true;
+        return true;
+    };
+    std::stringstream choices(lowerCase(text));
+    for (std::string want; std::getline(choices, want, '|');) {
+        while (!want.empty() && want.front() == ' ') want.erase(want.begin());
+        while (!want.empty() && want.back() == ' ') want.pop_back();
+        if (want.empty()) continue;
+        for (const Item& it : items)
+            if (lowerCase(it.label).find(want) != std::string::npos) return pick(it);
+        std::vector<std::string> words;
+        std::stringstream ws(want);
+        for (std::string w; ws >> w;) words.push_back(w);
+        for (const Item& it : items) {
+            const std::string name = lowerCase(it.label);
+            if (std::all_of(words.begin(), words.end(), [&](const std::string& w) { return name.find(w) != std::string::npos; })) return pick(it);
         }
+    }
     return false;
 }
 

@@ -139,7 +139,10 @@ Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `vi
 `KKE_EDITOR_RUN=view.settings,view.files` runs commands once, a few
 frames after the editor opens. An unknown id logs a warning.
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
-text. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
+text, else the first whose name has all its words in any order (`door
+shop`); `a|b|c` tries each choice in turn, so one picture job works with
+the cloud's placeholder art and the real packs. Finding nothing in 240
+frames logs a warning with some names that do exist. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
 it. `KKE_EDITOR_GRAPH` opens the Node Graph tab with a graph file, an
 example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
