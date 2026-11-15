@@ -1,0 +1,67 @@
+table: button
+module: ScriptModule
+tip: Buttons in the world - walk up to one and press E (Y on a controller) to start or stop something.
+doc: |
+  Buttons placed in the world (kke/WorldButtons.h), for starting and stopping things in the game
+  instead of with a key. While the player is within a button's reach the prompt "E label" shows low
+  in the middle of the screen; a press of its action runs its press function. Reach is measured from
+  the player's feet when the game says where they are (C++ ScriptModule::setPlayerFeet), else from
+  the camera's target. The button has no look of its own: build one (a physics.box post). A script's
+  buttons go when it is reloaded or unloaded; at most 32 per script.
+functions:
+- name: add
+  tip: Places a button; returns its id.
+  doc: A new button at pos. Give a running game a way out on the same button (change its label with button.label).
+  params:
+  - name: opts
+    type: table
+    doc: "The button"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where it is"}
+    - {name: label, type: string, optional: true, default: "\"Use\"", doc: "What pressing it does, shown in the prompt"}
+    - {name: reach, type: number, optional: true, default: "2.2", doc: "Metres sideways from the player's feet (and at most reach + 1 m above or below)"}
+    - {name: action, type: string, optional: true, default: "\"interact\"", doc: "The input action that presses it"}
+    - {name: press, type: function, optional: true, doc: "Runs on a press, with the button's id"}
+  returns: [{name: id, type: integer, doc: "For label, enabled, move and remove"}]
+  errors: ["this script already has 32 buttons"]
+  example: 'local start = button.add{pos = Vec(3, 0, 4), label = "Start target practice", press = function(id) button.label(id, "Stop target practice") end}'
+- name: count
+  tip: How many buttons this script has placed.
+  doc: The number of this script's buttons still in the world.
+  params: []
+  returns: [{name: n, type: integer, doc: "Its buttons"}]
+- name: enabled
+  tip: Turns a button on or off, or says whether it is on.
+  doc: A button that is off shows no prompt and can't be pressed. Without on, only reads it.
+  params:
+  - {name: id, type: integer, doc: "From button.add"}
+  - {name: "on", type: boolean, optional: true, doc: "On or off"}
+  returns: [{name: enabled, type: boolean, doc: "Whether it is on now"}]
+  errors: ["not a button this script placed"]
+- name: label
+  tip: Changes what the button's prompt says.
+  doc: Say what pressing it does now ("Stop target practice").
+  params:
+  - {name: id, type: integer, doc: "From button.add"}
+  - {name: text, type: string, doc: "The new label"}
+  returns: []
+  errors: ["not a button this script placed"]
+- name: move
+  tip: Moves a button.
+  doc: Puts the button at pos (with the thing it is on, say).
+  params:
+  - {name: id, type: integer, doc: "From button.add"}
+  - {name: pos, type: Vec, doc: "Where it goes"}
+  returns: []
+  errors: ["not a button this script placed"]
+- name: near
+  tip: The button in reach now (any script's), or nil.
+  doc: The enabled button nearest the player within its reach, whichever script placed it.
+  params: []
+  returns: [{name: id, type: integer|nil, doc: "The button in reach, or nil"}]
+- name: remove
+  tip: Removes one of this script's buttons.
+  doc: Takes the button away; its press function is let go.
+  params: [{name: id, type: integer, doc: "From button.add"}]
+  returns: []
+  errors: ["not a button this script placed"]
