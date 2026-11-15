@@ -9,6 +9,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <numeric>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -75,6 +78,7 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
         const glm::vec3 head = modelCentreAt(d, 0.9f, 1.0f);
         out.grip = glm::translate(glm::mat4(1.0f), glm::vec3(handle.x, d.boundsMin.y + g * size.y, handle.z));
         out.top = glm::vec3(head.x, d.boundsMax.y, head.z);
+        out.head = head;
         out.length = size.y;
         return out;
     }
@@ -109,9 +113,209 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio) {
     const glm::vec3 head = centreAt(0.9f, 1.0f);
     out.grip = fromUp * glm::translate(glm::mat4(1.0f), glm::vec3(handle.x, lo + g * h, handle.z));
     out.top = glm::vec3(fromUp * glm::vec4(head.x, hi, head.z, 1.0f));
+    out.head = glm::vec3(fromUp * glm::vec4(head, 1.0f));
     out.up = up;
     out.length = h;
     out.turned = true;
+    return out;
+}
+
+namespace {
+// Union-find over vertex numbers, with path halving.
+struct Islands {
+    std::vector<uint32_t> parent;
+    explicit Islands(size_t n) : parent(n) { std::iota(parent.begin(), parent.end(), 0u); }
+    uint32_t find(uint32_t a) {
+        while (parent[a] != a) a = parent[a] = parent[parent[a]];
+        return a;
+    }
+    void join(uint32_t a, uint32_t b) {
+        a = find(a);
+        b = find(b);
+        if (a != b) parent[std::max(a, b)] = std::min(a, b);
+    }
+};
+} // namespace
+
+HeldTrim modelHeldTrim(const ModelData& d, float widen) {
+    HeldTrim out;
+    // Every static vertex gets one number across the meshes.
+    std::vector<size_t> first(d.meshes.size(), 0);
+    size_t n = 0;
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        first[m] = n;
+        if (!d.meshes[m].skinned) n += d.meshes[m].vertices.size();
+    }
+    if (n == 0 || n >= UINT32_MAX) return out;
+    Islands isl(n);
+    // Vertices at the same place (to 0.1 mm) are one: a hard edge splits them in the file.
+    std::unordered_map<uint64_t, uint32_t> at;
+    at.reserve(n);
+    auto key = [](const glm::vec3& p) {
+        auto q = [](float v) { return static_cast<uint64_t>(static_cast<int64_t>(std::lround(v * 10000.0f)) & 0x1FFFFF); };
+        return q(p.x) | (q(p.y) << 21) | (q(p.z) << 42);
+    };
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        const ModelMesh& mesh = d.meshes[m];
+        if (mesh.skinned) continue;
+        for (size_t v = 0; v < mesh.vertices.size(); ++v) {
+            const auto id = static_cast<uint32_t>(first[m] + v);
+            const auto [it, added] = at.emplace(key(mesh.vertices[v].position), id);
+            if (!added) isl.join(it->second, id);
+        }
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const uint32_t a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+            if (a >= mesh.vertices.size() || b >= mesh.vertices.size() || c >= mesh.vertices.size()) continue;
+            isl.join(static_cast<uint32_t>(first[m] + a), static_cast<uint32_t>(first[m] + b));
+            isl.join(static_cast<uint32_t>(first[m] + a), static_cast<uint32_t>(first[m] + c));
+        }
+    }
+    auto pos = [&](size_t m, uint32_t v) { return d.meshes[m].vertices[v].position; };
+    // Islands, and the one with the highest vertex (the head).
+    std::unordered_map<uint32_t, size_t> islandOf;
+    uint32_t top = 0;
+    float topY = -1e30f;
+    for (size_t m = 0; m < d.meshes.size(); ++m) {
+        if (d.meshes[m].skinned) continue;
+        for (uint32_t v = 0; v < d.meshes[m].vertices.size(); ++v) {
+            const uint32_t r = isl.find(static_cast<uint32_t>(first[m] + v));
+            islandOf.emplace(r, islandOf.size());
+            if (pos(m, v).y > topY) {
+                topY = pos(m, v).y;
+                top = r;
+            }
+        }
+    }
+    out.islands = islandOf.size();
+    if (out.islands < 2) return out;
+    // A piece lying on its side (kke::modelHeldShape turns it) has no upright column: left whole.
+    if (modelHeldShape(d, 0.3f).turned) return out;
+    // The head: the middle of the top island's vertices in the top tenth of the piece.
+    const float h = std::max(d.boundsMax.y - d.boundsMin.y, 1e-6f);
+    const float y0 = d.boundsMax.y - 0.1f * h;
+    auto eachVertex = [&](auto&& fn) {
+        for (size_t m = 0; m < d.meshes.size(); ++m) {
+            if (d.meshes[m].skinned) continue;
+            for (uint32_t v = 0; v < d.meshes[m].vertices.size(); ++v) fn(pos(m, v), isl.find(static_cast<uint32_t>(first[m] + v)));
+        }
+    };
+    glm::dvec3 headSum(0.0);
+    size_t headCount = 0;
+    float topLo = 1e30f;
+    eachVertex([&](const glm::vec3& p, uint32_t r) {
+        if (r != top) return;
+        topLo = std::min(topLo, p.y);
+        if (p.y >= y0) {
+            headSum += glm::dvec3(p);
+            ++headCount;
+        }
+    });
+    if (headCount == 0) return out;
+    const glm::vec3 head(headSum / double(headCount));
+    // The torch's axis: from the head down to the foot of the top island when that island is the
+    // whole torch (basket and stick in one: the axis follows a wall torch's lean), else straight down.
+    glm::vec3 axis(0.0f, 1.0f, 0.0f);
+    if (topY - topLo >= 0.3f * h) {
+        const float foot = topLo + 0.1f * (topY - topLo);
+        glm::dvec3 footSum(0.0);
+        size_t footCount = 0;
+        eachVertex([&](const glm::vec3& p, uint32_t r) {
+            if (r == top && p.y <= foot) {
+                footSum += glm::dvec3(p);
+                ++footCount;
+            }
+        });
+        const glm::vec3 along = head - glm::vec3(footSum / double(std::max<size_t>(footCount, 1)));
+        if (footCount > 0 && glm::length(along) > 1e-4f && along.y > 0.0f) axis = glm::normalize(along);
+    }
+    auto offAxis = [&](const glm::vec3& p) {
+        const glm::vec3 r = p - head;
+        return glm::length(r - axis * glm::dot(r, axis));
+    };
+    // The column: as wide as the head (its widest vertex off the axis), x widen.
+    float radius = 0.0f;
+    eachVertex([&](const glm::vec3& p, uint32_t r) {
+        if (r == top && p.y >= y0) radius = std::max(radius, offAxis(p));
+    });
+    radius = std::max(0.03f, radius * std::max(1.0f, widen));
+    // An island stays when its middle is in the column: the stick, rings round it. A bracket arm
+    // that reaches the stick has its middle halfway to the wall; the wall plate is all outside.
+    std::vector<glm::dvec3> centre(islandOf.size(), glm::dvec3(0.0));
+    std::vector<size_t> verts(islandOf.size(), 0);
+    eachVertex([&](const glm::vec3& p, uint32_t r) {
+        const size_t i = islandOf[r];
+        centre[i] += glm::dvec3(p);
+        ++verts[i];
+    });
+    std::vector<char> keep(islandOf.size(), 0);
+    for (size_t i = 0; i < keep.size(); ++i)
+        keep[i] = verts[i] > 0 && offAxis(glm::vec3(centre[i] / double(verts[i]))) <= radius ? 1 : 0;
+    keep[islandOf[top]] = 1;
+    out.islandsDropped = static_cast<size_t>(std::count(keep.begin(), keep.end(), 0));
+    if (out.islandsDropped == 0) return out;
+    // The carried part: the same meshes with the dropped islands' triangles left out.
+    out.model = d;
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    glm::dvec3 dropped(0.0);
+    size_t droppedVerts = 0;
+    for (size_t m = 0; m < out.model.meshes.size(); ++m) {
+        ModelMesh& mesh = out.model.meshes[m];
+        if (mesh.skinned) continue;
+        std::vector<uint32_t> kept;
+        kept.reserve(mesh.indices.size());
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const uint32_t a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+            if (a >= mesh.vertices.size() || b >= mesh.vertices.size() || c >= mesh.vertices.size()) continue;
+            const bool stays = keep[islandOf[isl.find(static_cast<uint32_t>(first[m] + a))]] != 0;
+            for (const uint32_t v : { a, b, c }) {
+                const glm::vec3 p = mesh.vertices[v].position;
+                if (stays) {
+                    lo = glm::min(lo, p);
+                    hi = glm::max(hi, p);
+                } else {
+                    dropped += glm::dvec3(p);
+                    ++droppedVerts;
+                }
+            }
+            if (stays) kept.insert(kept.end(), { a, b, c });
+            else ++out.trianglesDropped;
+        }
+        // Only the vertices the kept triangles use (kke::modelCentreAt reads every vertex).
+        std::vector<uint32_t> remap(mesh.vertices.size(), UINT32_MAX);
+        std::vector<ModelVertex> verts;
+        for (uint32_t& i : kept) {
+            if (remap[i] == UINT32_MAX) {
+                remap[i] = static_cast<uint32_t>(verts.size());
+                verts.push_back(mesh.vertices[i]);
+            }
+            i = remap[i];
+        }
+        for (ModelMorphTarget& t : mesh.morphs) {
+            ModelMorphTarget kt;
+            kt.name = t.name;
+            std::vector<std::pair<uint32_t, size_t>> order; // new vertex, entry
+            for (size_t e = 0; e < t.vertices.size(); ++e)
+                if (t.vertices[e] < remap.size() && remap[t.vertices[e]] != UINT32_MAX) order.emplace_back(remap[t.vertices[e]], e);
+            std::sort(order.begin(), order.end());
+            for (const auto& [v, e] : order) {
+                kt.vertices.push_back(v);
+                kt.positions.push_back(e < t.positions.size() ? t.positions[e] : glm::vec3(0.0f));
+                if (!t.normals.empty()) kt.normals.push_back(e < t.normals.size() ? t.normals[e] : glm::vec3(0.0f));
+            }
+            t = std::move(kt);
+        }
+        mesh.vertices = std::move(verts);
+        mesh.indices = std::move(kept);
+    }
+    if (lo.x > hi.x) return HeldTrim{}; // nothing left (cannot happen: the top island stays)
+    // A mesh that was all bracket goes (an empty mesh is nothing to draw).
+    out.model.meshes.erase(std::remove_if(out.model.meshes.begin(), out.model.meshes.end(),
+                                          [](const ModelMesh& m) { return !m.skinned && m.indices.empty(); }),
+                           out.model.meshes.end());
+    out.model.boundsMin = lo;
+    out.model.boundsMax = hi;
+    out.droppedCentre = droppedVerts ? glm::vec3(dropped / double(droppedVerts)) : glm::vec3(0.0f);
+    out.trimmed = true;
     return out;
 }
 

@@ -111,3 +111,75 @@ TEST(ModelShape, AnUprightTorchIsHeldAsItStands) {
     EXPECT_NEAR(s.top.x, 0.30f, 1e-4f);
     EXPECT_NEAR(s.top.y, 0.6f, 1e-4f);
 }
+
+// Task 133k: a wall torch (SM_Prop_Torch_Ornate_02) comes with its wall plate and bracket; held,
+// they stuck out of the fist as a grey block in the hand camera's face.
+TEST(ModelShape, AWallTorchIsCarriedWithoutItsPlateAndBracket) {
+    // A stick at z = 0.36 with a basket on top, an arm from the wall reaching the stick, a wall plate at z = -0.15.
+    const kke::ModelData d = model({ { { -0.02f, 0.0f, 0.34f }, { 0.02f, 0.75f, 0.38f } },     // stick
+                                     { { -0.08f, 0.75f, 0.28f }, { 0.08f, 0.9f, 0.44f } },     // basket (the top)
+                                     { { -0.02f, 0.3f, -0.15f }, { 0.02f, 0.34f, 0.36f } },    // arm, its end in the stick
+                                     { { -0.12f, 0.15f, -0.18f }, { 0.12f, 0.5f, -0.12f } } }); // wall plate
+    const kke::HeldTrim t = kke::modelHeldTrim(d);
+    ASSERT_TRUE(t.trimmed);
+    EXPECT_EQ(t.islands, 4u);
+    EXPECT_EQ(t.islandsDropped, 2u);
+    EXPECT_EQ(t.trianglesDropped, 24u);
+    EXPECT_LT(t.droppedCentre.z, 0.2f);
+    // What is left is the stick and the basket: its box, and the grip and head found on it.
+    EXPECT_NEAR(t.model.boundsMin.z, 0.28f, 1e-5f);
+    EXPECT_NEAR(t.model.boundsMax.z, 0.44f, 1e-5f);
+    EXPECT_EQ(t.model.triangleCount(), 24u);
+    const kke::HeldShape s = kke::modelHeldShape(t.model, 0.3f);
+    EXPECT_NEAR(s.grip[3].z, 0.36f, 1e-4f);
+    EXPECT_NEAR(s.head.z, 0.36f, 1e-4f);
+    EXPECT_NEAR(s.head.y, 0.9f, 0.1f * 0.9f);
+    // The whole piece (as before) would grip between the stick and the arm's middle.
+    EXPECT_LT(kke::modelHeldShape(d, 0.3f).grip[3].z, 0.3f);
+}
+
+TEST(ModelShape, ATorchInOnePieceOrAPlainStickIsLeftWhole) {
+    EXPECT_FALSE(kke::modelHeldTrim(model({ { { -0.02f, 0.0f, -0.02f }, { 0.02f, 1.3f, 0.02f } } })).trimmed);
+    // A stick and a basket as two pieces: both on the axis, both stay.
+    const kke::HeldTrim t = kke::modelHeldTrim(model({ { { -0.02f, 0.0f, -0.02f }, { 0.02f, 0.7f, 0.02f } },
+                                                       { { -0.08f, 0.7f, -0.08f }, { 0.08f, 0.8f, 0.08f } } }));
+    EXPECT_FALSE(t.trimmed);
+    EXPECT_EQ(t.islands, 2u);
+}
+
+TEST(ModelShape, ALeaningWallTorchKeepsItsWholeStick) {
+    // One island leaning 25 degrees out from the wall (a stick of joined segments) and a wall plate:
+    // the axis follows the lean, so a stick piece far below the head stays.
+    kke::ModelData d;
+    kke::ModelMesh m;
+    const float lean = 0.466f; // tan(25 degrees)
+    // Basket + stick as one island: quads sharing vertices along the lean.
+    for (int i = 0; i <= 8; ++i) {
+        const float y = 0.1f * float(i), z = lean * y;
+        const float w = i == 8 ? 0.08f : 0.02f;
+        for (const glm::vec2 c : { glm::vec2(-w, -w), glm::vec2(w, -w), glm::vec2(w, w), glm::vec2(-w, w) }) {
+            kke::ModelVertex v;
+            v.position = { c.x, y, z + c.y };
+            m.vertices.push_back(v);
+        }
+        if (i == 0) continue;
+        const auto b = static_cast<uint32_t>(4 * (i - 1));
+        for (uint32_t k = 0; k < 4; ++k) {
+            const uint32_t a0 = b + k, a1 = b + (k + 1) % 4, c0 = a0 + 4, c1 = a1 + 4;
+            m.indices.insert(m.indices.end(), { a0, a1, c1, a0, c1, c0 });
+        }
+    }
+    const size_t stickTris = m.indices.size() / 3;
+    addBox(m, { -0.1f, 0.1f, -0.25f }, { 0.1f, 0.4f, -0.2f }); // the wall plate
+    d.meshes.push_back(std::move(m));
+    d.boundsMin = glm::vec3(1e9f);
+    d.boundsMax = glm::vec3(-1e9f);
+    for (const kke::ModelVertex& v : d.meshes[0].vertices) {
+        d.boundsMin = glm::min(d.boundsMin, v.position);
+        d.boundsMax = glm::max(d.boundsMax, v.position);
+    }
+    const kke::HeldTrim t = kke::modelHeldTrim(d);
+    ASSERT_TRUE(t.trimmed);
+    EXPECT_EQ(t.islandsDropped, 1u);
+    EXPECT_EQ(t.model.triangleCount(), stickTris);
+}

@@ -110,7 +110,8 @@ hook.Add("InputStyle", "my.prompts", function(style) end)  -- device changed: re
 -- Camera and player (starter game)
 camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0))   player.facing()   -- inside hooks only
-player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand; its top
+player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand; held() = top, head, raise (last frame)
+player.onHeld(function(top, head, raise) fx.move(f, head) end)   -- each frame after the body placed it: move a flame with it, no lag
 player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
 player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it
 player.gestures{squeeze = true, balance = true, slope = true, wallTouch = true}   player.gesture().squeeze   -- the body reacting to tight gaps, wall tops, hills, walls

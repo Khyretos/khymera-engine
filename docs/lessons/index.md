@@ -173,12 +173,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 
-### effects (12)
+### effects (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
 | [A carried flame rides with its torch; a lying piece is held by its long side](effects/carried-flames-follow-their-torch.md) | fix | 133j | In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand. |
+| [A held flame burns in the basket, moves after the hand, and the bracket stays on the wall](effects/held-flames-burn-in-the-basket.md) | fix | 133k | From 133j's soucouyant run: on the Ornate_01/_02 torches the held flame floated a head's width above or beside the basket (the wall torches looked fine), TorchStick_01 was reported 0.83 m in front of the body, the props close shot was fully black and a grey block filled the hand camera on Ornate_02. |
 | [Ground mist from 1.02 ms to 0.26 ms of GPU](effects/mist-costs-a-quarter-ms.md) | fix | 96c | The ground mist cost 1.02 ms of GPU every frame, on every lit draw. |
 | [Mist moves heavy, like air pushed by wind, not like water](effects/mist-moves-heavy-not-like-water.md) | fix | 96d | The mist reacted well but sloshed like a liquid. Kees wants a density setting and heavier motion. |
 | [Mist reacts: gusts, wakes, wind, and no rings from above](effects/mist-reacts-to-actions-and-wind.md) | fix | 96b | The ground mist was only a clear area round the player, ignored the axe swing and the wind, and showed concentric rings round the camera from above. |
