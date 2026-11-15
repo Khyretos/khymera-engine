@@ -314,3 +314,41 @@ TEST(RoomClutter, TownIsDressedAndChecked) {
     o.dress = true;
     EXPECT_EQ(buildTown(o).pieces.size(), dressed.pieces.size());
 }
+
+// Task 156g: the rooms' and gardens' things come from POLYGON Town first (by bare name SM_Prop_Rug_01
+// was POLYGON Dungeon's, the drawers Heist's), and a model bigger than the real thing is scaled to its
+// rule's footprint (ModelFit: the bath mat 1.66 m wide in the pack, 1.0 m in the room).
+TEST(TownRules, RoomThingsTakeTheirPackAndRealSize) {
+    const TownRules& r = defaultTownRules();
+    EXPECT_EQ(r.interiors.pack, "POLYGON_Town");
+    const ModelFit* mat = r.interiors.fitFor("SM_Prop_BathroomRug_01");
+    ASSERT_NE(mat, nullptr);
+    EXPECT_NEAR(1.66f * mat->scale, 1.0f, 0.12f);
+    EXPECT_EQ(r.interiors.fitFor("SM_Prop_Couch_01"), nullptr);
+    // Through the JSON and back, and a fit without a scale is refused.
+    TownRules back;
+    std::string error;
+    ASSERT_TRUE(townRulesFromJson(townRulesJson(r), back, &error)) << error;
+    ASSERT_EQ(back.interiors.models.size(), r.interiors.models.size());
+    EXPECT_FALSE(townRulesFromJson(R"({ "interiors": { "models": [ { "model": "SM_Prop_Stool_01", "scale": 0 } ] } })", back, &error));
+
+    TownOptions o;
+    o.seed = 4;
+    const TownLayout town = buildTown(o);
+    int inRooms = 0, mats = 0, gardens = 0;
+    for (const TownPiece& p : town.pieces) {
+        if (p.interior) {
+            ++inRooms;
+            EXPECT_EQ(p.preferPack, "POLYGON_Town") << p.model;
+        }
+        if (p.model == "SM_Prop_BathroomRug_01") {
+            ++mats;
+            EXPECT_FLOAT_EQ(p.fitScale, mat->scale);
+            EXPECT_NEAR(p.scale, p.fitScale, 1e-4f) << "placed at its fitted size";
+        }
+        if (!p.interior && !p.preferPack.empty()) ++gardens;
+    }
+    EXPECT_GT(inRooms, 100);
+    EXPECT_GT(mats, 0);
+    EXPECT_GT(gardens, 10);
+}

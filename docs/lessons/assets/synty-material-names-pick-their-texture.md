@@ -5,7 +5,7 @@ area: assets
 kind: fix
 status: queued
 date: 2026-11-15
-tasks: [156b, 156c, 156e]
+tasks: [156b, 156c, 156e, 156g]
 tags: [synty, textures, materials, atlas, polygon shops, walls, import]
 what: "POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's."
 why: Wrong textures read as broken geometry ("the faces seem to be wrong"); it also hid the facade styles' tints.
@@ -18,7 +18,7 @@ settings:
     default: "Shops wall bricks (A_Wall materials): N with their own image, M in a plain brick colour (no image found)"
     does: says whether the walls found their brick images (M should be 0 when PolygonShops_Building_Brick_White_01 is installed as a .png or .tga)
 proof: [showcase/3d-gameplay/task156b/faces/]
-related: [world/buildings-from-a-grammar-on-the-kit-grid]
+related: [world/buildings-from-a-grammar-on-the-kit-grid, assets/read-every-material-list-in-the-pack]
 ---
 
 156c's first fix looked for a "walls_texture" image by the material's name (A_Wall<N>) and missed;
@@ -28,3 +28,6 @@ Also checked with a data test (tests/test_town_kit.cpp `LivingTown.EveryOutsideW
 outside wall of the town shows its +z face to the street, so the fault was the texture, not the
 placement. Fix in engine/src/AssetCatalog.cpp (meshTexture) and demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor, kitModel). The
 slots of every kit piece are in the pack's Shops_MaterialList_PolygonShops.txt (task 156e read them).
+
+Task 156g: this fix never ran on POLYGON Shops: its lists are one folder down and write slots on one
+line, so the catalog had no list for the pack. See assets/read-every-material-list-in-the-pack.

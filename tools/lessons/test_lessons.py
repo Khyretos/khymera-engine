@@ -191,6 +191,24 @@ class Format(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_no_lesson_file_holds_a_merge_conflict(self):
+        self.assertEqual(L.conflict_markers(), [])
+
+    def test_merge_conflict_markers_are_found(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            root = os.path.join(tmp, "lessons")
+            os.makedirs(os.path.join(root, "lighting"))
+            with open(os.path.join(root, "lighting", "test-lamp.md"), "w", encoding="utf-8") as f:
+                f.write(GOOD + "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> claude/task1\n")
+            with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as f:
+                f.write("{}\n")
+            found = L.conflict_markers(root)
+            self.assertEqual(len(found), 3, found)
+            self.assertTrue(all(x.startswith("lighting/test-lamp.md:") for x in found), found)
+        finally:
+            shutil.rmtree(tmp)
+
 
 if __name__ == "__main__":
     unittest.main()

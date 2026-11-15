@@ -104,6 +104,29 @@
   "interiors": {
     "door_along": 0.75,
     "door_depth": 1.0,
+    "models": [
+      {
+        "model": "SM_Prop_BathroomRug_01",
+        "scale": 0.6,
+        "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_Heater_01",
+        "scale": 0.72,
+        "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_LaundryBin_01",
+        "scale": 0.45,
+        "turn": 0.0
+      },
+      {
+        "model": "SM_Prop_PetBowl_01",
+        "scale": 0.66,
+        "turn": 0.0
+      }
+    ],
+    "pack": "POLYGON_Town",
     "piece_gap": 0.03,
     "rooms": {
       "bath": {
@@ -178,7 +201,7 @@
             "model": "SM_Prop_LaundryBin_01",
             "size": [
               0.45,
-              0.45
+              0.3
             ],
             "spot": "wall",
             "weight": 1.0
@@ -187,8 +210,8 @@
             "max": 1,
             "model": "SM_Prop_PotPlant_04",
             "size": [
-              0.45,
-              0.45
+              0.3,
+              0.33
             ],
             "spot": "corner",
             "weight": 1.0
@@ -241,8 +264,8 @@
             "min_scale": 1.0,
             "model": "SM_Prop_Wardrobe_01",
             "size": [
-              1.1,
-              0.8
+              1.24,
+              0.57
             ],
             "tall": true
           },
@@ -251,8 +274,8 @@
             "min_scale": 1.0,
             "model": "SM_Prop_Dresser_01",
             "size": [
-              1.0,
-              0.5
+              0.87,
+              0.58
             ],
             "tall": false
           },
@@ -294,8 +317,8 @@
             "min_scale": 1.0,
             "model": "SM_Prop_Dresser_01",
             "size": [
-              1.0,
-              0.5
+              0.87,
+              0.58
             ],
             "tall": false
           }
@@ -582,8 +605,8 @@
             "max": 2,
             "model": "SM_Prop_Stereo_Speaker_Tall_01",
             "size": [
-              0.35,
-              0.35
+              0.2,
+              0.15
             ],
             "spot": "wall",
             "weight": 0.5

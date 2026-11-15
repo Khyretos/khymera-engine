@@ -123,13 +123,14 @@ std::string wallImageFor(const kke::CatalogPack& pack, const std::string& mesh) 
     if (!pack.materialList) return {};
     const std::vector<kke::MaterialListSlot>* slots = kke::findMaterialListMesh(*pack.materialList, mesh);
     if (!slots) return {};
+    // The list's image by file name or bare name, or a custom-shader slot's own name (task 156g).
     for (const kke::MaterialListSlot& slot : *slots) {
-        const std::string file = lower(kke::materialListTexture(slot, kke::FoliagePart::Unknown));
-        if (file.empty()) continue;
-        const auto it = pack.images.find(file);
-        if (it == pack.images.end() || it->second == pack.defaultTexture) continue;
-        const std::string ext = lower(std::filesystem::path(it->second).extension().string());
-        if (ext == ".png" || ext == ".tga" || ext == ".jpg") return it->second;
+        const std::string image = kke::materialListImage(pack, slot, kke::FoliagePart::Unknown);
+        if (image.empty() || image == pack.defaultTexture ||
+            std::find(pack.textureVariants.begin(), pack.textureVariants.end(), image) != pack.textureVariants.end())
+            continue;
+        const std::string ext = lower(std::filesystem::path(image).extension().string());
+        if (ext == ".png" || ext == ".tga" || ext == ".jpg") return image;
     }
     return {};
 }

@@ -40,11 +40,11 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 19
+   "count": 20
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 6
+   "count": 7
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 193,
+ "count": 195,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -419,6 +419,11 @@
   ],
   "156f": [
    "assets/modular-walls-continue-their-pattern"
+  ],
+  "156g": [
+   "assets/read-every-material-list-in-the-pack",
+   "assets/synty-material-names-pick-their-texture",
+   "world/room-furniture-from-one-pack-at-real-size"
   ],
   "157": [
    "world/city-feels-lived-in"
@@ -1356,6 +1361,49 @@
    "words": 261
   },
   {
+   "id": "assets/read-every-material-list-in-the-pack",
+   "title": "Read every material list of a pack, one-line slots too, before calling an image missing",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156g"
+   ],
+   "tags": [
+    "synty",
+    "textures",
+    "materials",
+    "material list",
+    "polygon shops",
+    "walls",
+    "bricks",
+    "import"
+   ],
+   "what": "The Shops walls stayed plain brick colour though their brick images were installed. The pack keeps its lists one folder down (Shops/, Generic/) and the catalog read only the root; and building packs write a slot on one line, 'Slot: Mat (ImageName)' without extension, or '(Uses custom shader)'.",
+   "why": "A missing texture reads as a broken or unfinished building; the fix before this one (156e) was right but never ran, because the list it relied on was never read.",
+   "how": "AssetCatalog::scan reads every *MaterialList*.txt at the pack root or one folder down; a mesh listed in two lists keeps the entry that names more images. parseMaterialList turns 'Name (Image)' into the slot's Albedo ('No ...' names none, 'Uses custom shader' sets customShader). materialListImage() finds the file by name, then by name without extension (CatalogPack::imageStems, so a list naming a .psd finds the .png), then for a custom-shader slot by the slot's own name.",
+   "purpose": "Any asset pack whose textures are assigned by a side file: find every copy of that file, parse each of its layouts, and match images by name without extension before falling back to a colour.",
+   "source": "PC batch 14 report (2026-11-15): the A_Wall lookup line; the lists in the project files (living-town-POLYGON_Shops_*_MaterialList_*.txt)",
+   "settings": [
+    {
+     "name": "buildings log line",
+     "default": "Shops wall bricks (A_Wall materials): N with their own image, M in a plain brick colour (no image found)",
+     "does": "M is 0 once the bricks are found"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156g/"
+   ],
+   "related": [
+    "assets/synty-material-names-pick-their-texture",
+    "assets/modular-walls-continue-their-pattern",
+    "assets/probe-before-guessing-asset-conventions"
+   ],
+   "path": "assets/read-every-material-list-in-the-pack.md",
+   "words": 122
+  },
+  {
    "id": "assets/synty-material-names-pick-their-texture",
    "title": "A Synty material that names no image must not fall back to the shared atlas",
    "area": "assets",
@@ -1365,7 +1413,8 @@
    "tasks": [
     "156b",
     "156c",
-    "156e"
+    "156e",
+    "156g"
    ],
    "tags": [
     "synty",
@@ -1393,10 +1442,11 @@
     "showcase/3d-gameplay/task156b/faces/"
    ],
    "related": [
-    "world/buildings-from-a-grammar-on-the-kit-grid"
+    "world/buildings-from-a-grammar-on-the-kit-grid",
+    "assets/read-every-material-list-in-the-pack"
    ],
    "path": "assets/synty-material-names-pick-their-texture.md",
-   "words": 77
+   "words": 109
   },
   {
    "id": "assets/test-with-the-target-asset-set",
@@ -6591,6 +6641,58 @@
    ],
    "path": "world/place-by-the-part-that-matters.md",
    "words": 135
+  },
+  {
+   "id": "world/room-furniture-from-one-pack-at-real-size",
+   "title": "Take a room's furniture from one named pack, and fit each model to its real footprint",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156g"
+   ],
+   "tags": [
+    "furniture",
+    "interiors",
+    "synty",
+    "polygon town",
+    "scale",
+    "rules",
+    "procedural city",
+    "sizes"
+   ],
+   "what": "14 town furniture models were over 12 cm off their rule (a rug 5.86 m long, a laundry bin 1 m wide). Six were another pack's model of the same name: by bare name the first pack wins, so the rugs and stool were POLYGON Dungeon's, the drawers Heist's. The rest were POLYGON Town's own, some bigger than real.",
+   "why": "Mixed packs break the room's style, and wrong sizes put a rug through the walls or a basket the size of a bed; furniture must read at the size a person knows.",
+   "how": "InteriorRules::pack (POLYGON_Town): every room's and garden's piece is looked for in that pack first (TownPiece::preferPack, CrowdDemoModule's spawn). InteriorRules::models (ModelFit: model, turn, scale) scales a model that is bigger than the real thing to its footprint (bath mat 0.6, heater 0.72, laundry bin 0.45, pet bowl 0.66) or turns one whose front is its side. Measured Town sizes became the rules' footprints (wardrobe 1.24 x 0.57, dresser 0.87 x 0.58, tall speaker 0.20 x 0.15, small pot plant 0.30 x 0.33).",
+   "purpose": "Any generator that places assets by name: say which pack, measure each model once, and keep a per-model fit (scale, turn) in the rules instead of trusting the model's own size.",
+   "source": "PC batch 14 report (2026-11-15): the demo's 'furniture size:' lines; the pack list living-town-synty-fbx-list.tsv",
+   "settings": [
+    {
+     "name": "interiors.pack (town_rules.json)",
+     "default": "POLYGON_Town",
+     "does": "the pack the rooms' and gardens' models come from first; others only when it lacks one"
+    },
+    {
+     "name": "interiors.models (town_rules.json)",
+     "default": "4 fits (bath mat, heater, laundry bin, pet bowl)",
+     "range": "turn in degrees (90 or -90 for a model facing sideways), scale > 0",
+     "does": "puts a model at its real size or facing; the size check compares the fitted size"
+    },
+    {
+     "name": "furniture sizes log line",
+     "default": "furniture sizes: N models checked against their rules, M off by more than 12 cm",
+     "does": "M should be 0; each off one prints its file, size and height"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156g/"
+   ],
+   "related": [
+    "world/buildings-from-a-grammar-on-the-kit-grid"
+   ],
+   "path": "world/room-furniture-from-one-pack-at-real-size.md",
+   "words": 89
   },
   {
    "id": "world/rules-per-kind-and-checks-that-reject",
