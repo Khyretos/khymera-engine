@@ -1,5 +1,6 @@
 #include "Interiors.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace kke_crowd {
@@ -62,38 +63,70 @@ Interior cottageInterior() {
     return r;
 }
 
-Interior shopInterior(kke::LifePlaceKind kind) {
-    // 4.74 m square inside (x and z -2.37..2.37), the shop window and its door at the front (+z):
-    // the counter across the back (0.62 m deep), its staff between it and the back wall, the
+Interior shopInterior(kke::LifePlaceKind kind, glm::vec2 half) {
+    // The room's inside, x -half.x..half.x, z -half.y..half.y, the shop window and its door at the front
+    // (+z): the counter across the back (0.62 m deep), its staff between it and the back wall, the
     // customers in front; every spot's spread (where people stand round it) inside the walls too.
+    // Task 156i: laid out from the room's own back and side walls. 133i's fixed places were for a
+    // 4.74 m square; in a deeper shop (7.24 m) the staff stood 1.7 m out from the back wall with an
+    // empty dark floor behind them ("a wall missing behind them", Kees 2026-11-15), and in a narrow one
+    // (a stair core took a column) the shelves stood in the side walls.
     Interior r;
+    const float back = -half.y;
+    const float staffZ = back + 0.42f, counterZ = back + 1.17f;
+    const bool shelves = half.x >= 1.75f;        // room for a shelf along each side wall and the aisle between
+    const float shelfX = half.x - 0.47f;         // a shelf 0.5 m deep, its back against the side wall
+    const float shelfZ = std::min(0.3f, half.y - 0.9f);
+    // The customers in front of the counter, kept off the shop window in a shallow shop (a corner lot
+    // whose stair core took a column: 2.24 m deep).
+    const float tillZ = std::min(counterZ + 0.85f, half.y - 0.55f);
+    const float queueZ = std::min(counterZ + 1.1f, half.y - 0.75f);
+    const bool tables = counterZ + 1.75f + 0.55f <= half.y;
     switch (kind) {
     case kke::LifePlaceKind::Cafe:
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { -0.6f, -1.2f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_FridgeDrinks_01", { 1.65f, -1.95f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { -0.6f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+    {
+        // The counter off to one side for the drinks fridge beside it; in a narrow cafe in the middle.
+        const bool fridge = half.x >= 1.6f;
+        const float counterX = fridge ? -0.6f : 0.0f;
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { counterX, counterZ }, 0.0f, 0.0f });
+        if (fridge) r.pieces.push_back({ "SM_Prop_FridgeDrinks_01", { std::min(1.65f, half.x - 0.72f), back + 0.42f }, 0.0f, 0.0f });
+        r.spots.push_back({ Use::Post, { counterX, staffZ }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+    }
         for (float x : { -1.05f, 1.05f }) {
-            r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Table_01", { x, 0.55f }, 0.0f, 0.0f });
-            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x - 0.7f, 0.55f }, 90.0f);
-            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x + 0.7f, 0.55f }, -90.0f);
+            if (!tables || std::fabs(x) + 1.0f > half.x) continue; // its two chairs either side must fit
+            r.pieces.push_back({ "POLYGON_Coffee_Shop/SM_Prop_Table_01", { x, counterZ + 1.75f }, 0.0f, 0.0f });
+            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x - 0.7f, counterZ + 1.75f }, 90.0f);
+            chair(r, "POLYGON_Coffee_Shop/SM_Prop_Chair_01", { x + 0.7f, counterZ + 1.75f }, -90.0f);
         }
         break;
     case kke::LifePlaceKind::Bakery:
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, -1.2f }, 0.0f, 0.97f });
-        r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, -1.2f }, 0.0f, 0.97f });
-        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
-        r.spots.push_back({ Use::Seat, { 0.0f, -0.1f }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3, 0.0f }); // the queue
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, counterZ }, 0.0f, 0.0f });
+        r.pieces.push_back({ "SM_Prop_Cake_01", { -0.8f, counterZ }, 0.0f, 0.97f });
+        r.pieces.push_back({ "SM_Prop_BreadBin_01", { 0.8f, counterZ }, 0.0f, 0.97f });
+        r.spots.push_back({ Use::Post, { 0.0f, staffZ }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+        r.spots.push_back({ Use::Seat, { 0.0f, queueZ }, 180.0f, 0.0f, CrowdAction::Idle, 0.6f, 3, 0.0f }); // the queue
         break;
     case kke::LifePlaceKind::Shop:
     case kke::LifePlaceKind::CornerShop:
-        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -1.9f, 0.3f }, 90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_ShopShelf_01", { 1.9f, 0.3f }, -90.0f, 0.0f });
-        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, -1.2f }, 0.0f, 0.0f });
-        r.spots.push_back({ Use::Post, { 0.0f, -1.95f }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
-        r.spots.push_back({ Use::Seat, { -1.2f, 0.3f }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the shelves
-        r.spots.push_back({ Use::Seat, { 1.2f, 0.3f }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f });
-        r.spots.push_back({ Use::Seat, { 0.0f, -0.35f }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the till
+        if (shelves) {
+            r.pieces.push_back({ "SM_Prop_ShopShelf_01", { -shelfX, shelfZ }, 90.0f, 0.0f });
+            r.pieces.push_back({ "SM_Prop_ShopShelf_01", { shelfX, shelfZ }, -90.0f, 0.0f });
+        }
+        r.pieces.push_back({ "SM_Prop_ShopCounter_01", { 0.0f, counterZ }, 0.0f, 0.0f });
+        r.spots.push_back({ Use::Post, { 0.0f, staffZ }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 2, kStaffApart });
+        if (shelves) {
+            r.spots.push_back({ Use::Seat, { -shelfX + 0.7f, shelfZ }, -90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the shelves
+            r.spots.push_back({ Use::Seat, { shelfX - 0.7f, shelfZ }, 90.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f });
+        }
+        r.spots.push_back({ Use::Seat, { 0.0f, tillZ }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the till
+        break;
+    case kke::LifePlaceKind::Office:
+        // Task 156i: an office building's lobby (the office district): POLYGON Office's desk as the
+        // reception across the back, its receptionist behind it, visitors waiting in front.
+        r.pieces.push_back({ "POLYGON_Office/SM_Prop_Desk_02", { 0.0f, counterZ }, 0.0f, 0.0f });
+        r.pieces.push_back({ "POLYGON_Office/SM_Prop_Sign_Receptionist_01", { 0.0f, counterZ }, 0.0f, 0.76f });
+        r.spots.push_back({ Use::Post, { 0.0f, staffZ }, 0.0f, 0.0f, CrowdAction::Idle, 0.0f, 1, kStaffApart });
+        r.spots.push_back({ Use::Seat, { 0.0f, tillZ }, 180.0f, 0.0f, CrowdAction::Idle, 0.4f, 2, 0.0f }); // at the desk
         break;
     default: break;
     }

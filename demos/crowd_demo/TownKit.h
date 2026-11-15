@@ -60,6 +60,11 @@ enum class KitRole : uint8_t {
     InnerWall,
     InnerDoor,
     Stair,
+    // Task 156i: a lift (KitUnit::elevatorCell). Its door on each storey's landing side, laid like an inside
+    // wall (pivot at the start, along +x, on the cell edge), and the car at the shaft's foot (pivot at the
+    // cell's corner, the plan's frame; variant: the door's side, as Stair's).
+    ElevatorDoor,
+    ElevatorCar,
     Count
 };
 const char* kitRoleName(KitRole role);
@@ -76,6 +81,8 @@ struct KitPiece {
     // (GableRoof, GableEnd: the footprint along x and z and the ridge's height; Lawn: x, thickness, z).
     uint8_t style = 0;
     glm::vec3 size{ 0.0f };
+    // Task 156i: its building's facade kit (KitUnit::kit): which pack the piece is drawn from.
+    uint8_t kit = 0;
 };
 
 // One room: a unit's storey, inside its walls.
@@ -90,7 +97,14 @@ struct KitRoom {
 
 // House (task 156b): a suburb's detached house, one household, a door and windows to the street,
 // a pitched roof (GableRoof) instead of the flat one.
-enum class KitUse : uint8_t { Shop, Flats, Cottage, House };
+// Office (task 156i): an office building, its lobby on the street and office floors over it.
+enum class KitUse : uint8_t { Shop, Flats, Cottage, House, Office };
+
+// Task 156i, the districts (TownLayout.cpp): which pack a building's facade comes from. Shops: POLYGON
+// Shops' brick and shop windows (the centre); Mall: the shopping district's shop windows from POLYGON
+// Shopping Plaza over Shops' brick; Office: POLYGON Office's walls, glass and lift doors.
+enum class FacadeKit : uint8_t { Shops, Mall, Office };
+const char* facadeKitName(FacadeKit kit);
 
 // The street sides of a unit, as a mask of the cell edge directions (+z, +x, -z, -x: bits 0..3).
 inline constexpr uint8_t kSidePlusZ = 1, kSidePlusX = 2, kSideMinusZ = 4, kSideMinusX = 8;
@@ -117,6 +131,11 @@ struct KitUnit {
     // The flats' own street door into their stair hall (a shop's ground floor; x < 0: none): the street
     // wall of this cell is a door, not the shop's glass.
     glm::ivec2 entryCell{ -1 };
+    // Task 156i: a lift in cell `elevatorCell` (x < 0: none) on every storey, its door on the edge to the
+    // cell in direction `elevatorOpen` (a landing). No floor over its foot: the shaft runs to the top.
+    glm::ivec2 elevatorCell{ -1 };
+    glm::ivec2 elevatorOpen{ 0, 1 };
+    FacadeKit kit = FacadeKit::Shops;
 };
 
 // The window an upper floor's outside wall gets in bay `bay` (counted along the wall's run) for a

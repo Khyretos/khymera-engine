@@ -161,12 +161,16 @@ TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
             EXPECT_TRUE(kke_crowd::insideRoom(r, sp.pos, 0.1f + sp.spread)) << kke::lifePlaceKindName(place.kind);
             ++inside;
         }
-        EXPECT_GE(place.post, 0) << kke::lifePlaceKindName(place.kind); // someone serves behind its counter
-        // Its door on the pavement, right in front of its shop door.
-        EXPECT_LT(glm::length(place.door - r.mid), 7.0f);
+        // Someone serves behind its counter (task 156i: an office's lobby has none).
+        if (place.kind != kke::LifePlaceKind::Office) {
+            EXPECT_GE(place.post, 0) << kke::lifePlaceKindName(place.kind);
+        }
+        // Its door on the pavement, right in front of its shop door (task 156i: the shop's room may be the
+        // lot's far columns, beside its stair core and lift).
+        EXPECT_LT(glm::length(place.door - r.mid), 9.0f);
     }
     EXPECT_GT(shops, 85); // task 156b: fewer, larger shops (lots 2 to 4 cells wide) and a suburb of houses
-    EXPECT_GT(inside, 330);
+    EXPECT_GT(inside, 230); // task 156i: the shops beside a stair core and lift are narrower, without the shelves' spots
     // No two rooms of one storey overlap (each building's walls are its own).
     for (size_t a = 0; a < t.rooms.size(); ++a)
         for (size_t b = a + 1; b < t.rooms.size(); ++b) {
@@ -185,20 +189,30 @@ TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
         ++n[{ p.unit, p.storey }][p.role];
         ++perUnit[p.unit][p.role];
     }
+    std::map<int, int> top; // a unit's top storey
+    std::map<int, bool> office;
+    for (const kke_crowd::KitPiece& p : t.kit) {
+        top[p.unit] = std::max(top[p.unit], p.storey);
+        if (p.kit == static_cast<uint8_t>(kke_crowd::FacadeKit::Office)) office[p.unit] = true;
+    }
     int groundCells = 0, gables = 0, houses = 0;
     for (const kke_crowd::KitRoom& r : t.rooms) {
         auto& c = n[{ r.unit, r.storey }];
-        // A floor and a ceiling tile on every cell of the room (task 156b: rooms of 2 x 2 to 3 x 4 cells).
+        // A floor and a ceiling tile on every cell of the room (task 156b: rooms of 2 x 2 to 3 x 4 cells;
+        // task 156i: a shop's room beside its flats' core and lift may be one column of 2 cells).
         const int cells = static_cast<int>(std::lround(2.0f * (r.half.x + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule)) *
                           static_cast<int>(std::lround(2.0f * (r.half.y + kke_crowd::kKitWallHalf) / kke_crowd::kKitModule));
-        EXPECT_GE(cells, 4);
+        EXPECT_GE(cells, 2);
+        // Task 156i: a lift's shaft has a floor only at its foot and a ceiling only at its top.
+        const bool lift = perUnit[r.unit][KitRole::ElevatorCar] > 0;
+        const int noFloor = lift && r.storey > 0 ? 1 : 0, noCeiling = lift && r.storey < top[r.unit] ? 1 : 0;
         // Task 156c: a stair's cell has no floor over a flight (the storey under it has a Stair piece) and
         // no ceiling under one (this storey has); every other cell has both. A shop's room leaves out its
         // flats' stair core (the core's cells are the storey's too).
         const int below = r.storey > 0 ? n[{ r.unit, r.storey - 1 }][KitRole::Stair] : 0, here = c[KitRole::Stair];
         EXPECT_LE(here + below, 2);
-        EXPECT_EQ(c[KitRole::Floor] + below, c[KitRole::Ceiling] + here);
-        EXPECT_GE(c[KitRole::Floor] + below, cells);
+        EXPECT_EQ(c[KitRole::Floor] + below + noFloor, c[KitRole::Ceiling] + here + noCeiling);
+        EXPECT_GE(c[KitRole::Floor] + below + noFloor, cells);
         const bool house = perUnit[r.unit][KitRole::GableRoof] > 0;
         if (r.storey == 0) {
             if (house) {
@@ -206,13 +220,17 @@ TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
                 ++houses;
             } else {
                 EXPECT_EQ(c[KitRole::ShopGlassDoor], 1);
-                EXPECT_GE(c[KitRole::ShopGlass], 1);
-                EXPECT_LE(c[KitRole::WallDoor], 1); // the flats' own door, by their stair
-                EXPECT_EQ(c[KitRole::WallDoor], c[KitRole::Stair]);
+                // Task 156i: a 2-cell front with a core is its shop's glass door and the flats' door.
+                EXPECT_GE(c[KitRole::ShopGlass] + c[KitRole::WallDoor], 1) << r.unit;
+                EXPECT_LE(c[KitRole::WallDoor], 1) << r.unit; // the flats' own door, by their stair
+                // An office has no flats' door: its lobby is all its ground floor, in by the glass door.
+                EXPECT_EQ(c[KitRole::WallDoor], office[r.unit] ? 0 : c[KitRole::Stair]) << r.unit;
                 groundCells += c[KitRole::Floor];
             }
         } else {
-            EXPECT_GE(c[KitRole::WallWindow] + c[KitRole::WallWindowWide], 2); // street and courtyard
+            // Street and courtyard (task 156i: on a 2-cell lot its stair, now on every lot of 2+ storeys,
+            // takes one of the courtyard's two windows).
+            EXPECT_GE(c[KitRole::WallWindow] + c[KitRole::WallWindowWide], here > 0 || below > 0 ? 1 : 2) << r.unit;
         }
     }
     // A flat roof over every ground cell of the shops (at its top, or on a setback's terrace), one
@@ -500,7 +518,9 @@ TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
         const int n = std::max(1, sp.capacity);
         for (int k = 0; k < n; ++k) places.push_back({ kke::CrowdTown::seatPoint(sp, k, n), static_cast<int>(s) });
     }
-    ASSERT_GT(places.size(), 600u); // task 156b: fewer, larger shops
+    // Task 156b: fewer, larger shops; task 156i: the office district's lobbies have no counter, and a
+    // shop beside a lift is too narrow for shelves.
+    ASSERT_GT(places.size(), 340u);
     // Each in its room (the rooms the places' shops have).
     int checked = 0;
     for (const kke_crowd::TownPlace& place : t.places) {
@@ -516,7 +536,7 @@ TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
             }
         }
     }
-    EXPECT_GT(checked, 600); // task 156b: fewer, larger shops
+    EXPECT_GT(checked, 340);
     // No two closer than kMinApart (sorted by x, then a window: the town has thousands).
     std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return a.at.x < b.at.x; });
     float closest = 1e9f;

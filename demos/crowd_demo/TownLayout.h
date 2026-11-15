@@ -25,6 +25,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -73,6 +74,12 @@ struct TownCheck {
     // Task 156d: the dressing placed (small things, on tops, pictures, garden things) and the rooms
     // the WFC solver gave up on (none expected).
     int clutterPlaced = 0, topsPlaced = 0, artHung = 0, gardenItems = 0, clutterFailed = 0;
+    // Task 156i (validateCirculation): problems getting round a building (zero: a test keeps it so), and
+    // what the buildings have: those of two storeys or more, stairs, lifts, halls and landings, corridors.
+    int circulationProblems = 0;
+    int multiStorey = 0, stairs = 0, lifts = 0, halls = 0, corridors = 0;
+    // The shops blocks of each district (FacadeKit: the centre, the shopping streets, the offices).
+    std::array<int, 3> districtBlocks{ { 0, 0, 0 } };
     std::vector<std::string> notes;
 };
 
@@ -94,6 +101,7 @@ struct TownPlace {
     bool interior = false;    // furnished (Interiors.h): its people are seen inside, at `seats` and `post`
     int block = 0;            // which block (for names: "Flats 7B")
     int room = -1;            // its room (TownLayout::rooms): a shop's ground floor
+    int desks = 0;            // Office (task 156i, the office district): the desks on its floors, its workers
 };
 
 // A light the town switches on at night (CrowdDemoModule::updateLamps): a street lamp's, a shop's

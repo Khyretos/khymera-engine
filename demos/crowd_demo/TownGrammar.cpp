@@ -123,18 +123,26 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
     return out;
 }
 
+glm::ivec2 lotStreetDir(uint8_t sides) {
+    if (sides & kSideMinusZ) return { 0, -1 };
+    if (sides & kSidePlusZ) return { 0, 1 };
+    if (sides & kSidePlusX) return { 1, 0 };
+    return { -1, 0 };
+}
+
 void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules) {
     for (ShopLot& l : lots) {
         KitUnit& u = l.unit;
         const bool alongX = (l.streetSides & (kSideMinusZ | kSidePlusZ)) != 0; // the frontage runs along x
         const int frontage = alongX ? u.size.x : u.size.y;
+        const int depth = alongX ? u.size.y : u.size.x;
         const bool atEnd = rng.chance(rules.coreAtEndChance); // drawn for every lot, so one lot's core leaves the next's alone
-        if (l.corner || frontage < std::max(2, rules.coreMinFrontage) || u.storeys < std::max(2, rules.coreMinStoreys)) continue;
-        // The street side and the way to it.
-        glm::ivec2 toStreet(0, -1);
-        if (l.streetSides & kSidePlusZ) toStreet = { 0, 1 };
-        else if (l.streetSides & kSidePlusX) toStreet = { 1, 0 };
-        else if (l.streetSides & kSideMinusX) toStreet = { -1, 0 };
+        // Task 156i: every building of two storeys or more is reached to its top (Kees 2026-11-15: "if you
+        // want to reach the last floor, you should be able to reach that, whether it's by stairs or by
+        // elevator"): corners and two-cell lots get a core too (rules: core_on_corners, core_min_frontage 2).
+        if ((l.corner && !rules.coreOnCorners) || frontage < std::max(2, rules.coreMinFrontage) || u.storeys < std::max(2, rules.coreMinStoreys)) continue;
+        // The street side (lotStreetDir: the same one planUnit and the town use) and the way to it.
+        const glm::ivec2 toStreet = lotStreetDir(l.streetSides);
         const glm::ivec2 lo = u.cell, hi = u.cell + u.size;
         glm::ivec2 c0 = lo, c1 = hi;
         if (alongX) {
@@ -151,9 +159,37 @@ void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRul
         const glm::ivec2 front = toStreet.x > 0 || toStreet.y > 0 ? c1 - glm::ivec2(1) : c0;
         u.stairCell = back;
         u.stairOpen = toStreet;
-        u.entryCell = front;
+        u.entryCell = u.use == KitUse::Office ? glm::ivec2(-1) : front; // an office is entered by its lobby's glass door
         // The shop's door among the frontage's other cells.
         u.doorCell = std::min(u.doorCell, frontage - 2);
+        // Task 156i: a lift beside the stair, against the back wall in the next column in, its door to the
+        // street side onto a lobby cell that joins the landing (Hahn, Bhatt and Bidarra 2006, as Lopes et al.
+        // 2010 tell it: what spans the floors, the lift shafts and the stairs, is placed first, then each
+        // floor is split round it). Kept to the back so the floor round it stays one piece: a lift in the
+        // middle of a small floor cut its back row off. Offices (their ground floor is all lobby) need 2
+        // cells of frontage (the core and the lift beside it) and 3 of depth, or 3 and 2; tall flats 4 of
+        // frontage (the core, the lift, two more for the shop and the flat) and 3 of depth.
+        const bool tall = u.storeys >= std::max(2, rules.elevatorFromStoreys);
+        const bool office = u.use == KitUse::Office;
+        const bool officeFits = office && ((depth >= 3 && frontage >= 2) || (depth >= 2 && frontage >= 3));
+        if (rules.elevators && (officeFits || (tall && depth >= 3 && frontage >= 4))) {
+            const glm::ivec2 inward = alongX ? glm::ivec2(c0.x == lo.x ? 1 : -1, 0) : glm::ivec2(0, c0.y == lo.y ? 1 : -1);
+            u.elevatorCell = back + inward;
+            u.elevatorOpen = toStreet;
+        }
+        // A setback (the top floor stepped back from a street) never takes the stair, the landing at its
+        // top or the lift: that side keeps its full depth, so the stair reaches the top floor.
+        if (u.setbackFrom > 0) {
+            auto takes = [&](uint8_t side, glm::ivec2 c) {
+                return c.x >= 0 && (((side & kSideMinusZ) && c.y == lo.y) || ((side & kSidePlusZ) && c.y == hi.y - 1) || ((side & kSideMinusX) && c.x == lo.x) ||
+                                    ((side & kSidePlusX) && c.x == hi.x - 1));
+            };
+            for (const uint8_t side : { kSidePlusZ, kSidePlusX, kSideMinusZ, kSideMinusX })
+                if ((u.setbackSides & side) && (takes(side, u.stairCell) || takes(side, u.stairCell + u.stairOpen) || takes(side, u.elevatorCell) ||
+                                              (u.elevatorCell.x >= 0 && takes(side, u.elevatorCell + u.elevatorOpen))))
+                    u.setbackSides = static_cast<uint8_t>(u.setbackSides & ~side);
+            if (u.setbackSides == 0) u.setbackFrom = 0;
+        }
     }
 }
 
@@ -250,6 +286,8 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
     const KitUnit& k = plan.units[u];
     std::vector<StoreyPlan> out(static_cast<size_t>(std::max(0, k.storeys)));
     const bool stair = k.stairCell.x >= 0;
+    const bool lift = k.elevatorCell.x >= 0;
+    const bool office = k.use == KitUse::Office;
     const glm::ivec2 front = lot ? glm::ivec2(0) : plan.frontOnly;
     // Another unit's cells beside this storey: the wall there is blank.
     auto blankBeyond = [&](int s) {
@@ -263,14 +301,8 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
     const auto inCore = [&](glm::ivec2 c) {
         return lot && lot->coreLo.x >= 0 && c.x >= lot->coreLo.x && c.y >= lot->coreLo.y && c.x < lot->coreHi.x && c.y < lot->coreHi.y;
     };
-    // The street side of a shop's lot (its first), and the way from the core into the lot.
-    glm::ivec2 toStreet(0, -1);
-    if (lot) {
-        if (lot->streetSides & kSideMinusZ) toStreet = { 0, -1 };
-        else if (lot->streetSides & kSidePlusX) toStreet = { 1, 0 };
-        else if (lot->streetSides & kSidePlusZ) toStreet = { 0, 1 };
-        else toStreet = { -1, 0 };
-    }
+    // The street side of a shop's lot (its first, as addStairCores'), and the way from the core into the lot.
+    const glm::ivec2 toStreet = lot ? lotStreetDir(lot->streetSides) : glm::ivec2(0, -1);
     for (int s = 0; s < k.storeys; ++s) {
         StoreyBrief brief;
         brief.cells = kitStoreyCells(k, s);
@@ -285,6 +317,15 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
             brief.fixed.push_back(stairRoom);
             brief.forcedDoors.push_back({ k.stairCell, k.stairOpen, true, true }); // the stair's open side: no wall
         }
+        // Task 156i: the lift's shaft on every storey, its door onto the landing (forced: never a wall).
+        auto addLift = [&]() {
+            if (!lift) return;
+            PlanRoom shaft;
+            shaft.kind = RoomKind::Elevator;
+            shaft.cells.push_back(k.elevatorCell);
+            brief.fixed.push_back(shaft);
+            brief.forcedDoors.push_back({ k.elevatorCell, k.elevatorOpen, true, false, true });
+        };
         if (!lot) {
             // A house: in by the front door (its module on the front row), up the stair to the landing.
             const glm::ivec2 door(std::clamp(k.doorCell, 0, k.size.x - 1) + k.cell.x, k.cell.y + k.size.y - 1);
@@ -298,34 +339,52 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
                 program = roomProgram(Program::HouseUpper, free);
             }
         } else if (lot->coreLo.x >= 0) {
-            // The core: the hall (ground) or the landing over it, then the shop or the flat beside them.
+            // The core: the hall (ground) or the landing over it, then the shop (an office's lobby) or the
+            // flat (the offices) beside them.
             PlanRoom core, rest;
             core.kind = s == 0 ? RoomKind::Hall : RoomKind::Landing;
-            rest.kind = RoomKind::Shop;
+            rest.kind = office ? RoomKind::Hall : RoomKind::Shop;
             for (const glm::ivec2 c : brief.cells) {
-                if (c == k.stairCell) continue;
-                if (inCore(c)) core.cells.push_back(c);
+                if (c == k.stairCell || (lift && c == k.elevatorCell)) continue;
+                // The core's column, and the lift's lobby cell in front of its door.
+                if (inCore(c) || (office && s == 0) || (lift && c == k.elevatorCell + k.elevatorOpen)) core.cells.push_back(c);
                 else if (s == 0) rest.cells.push_back(c);
             }
             brief.fixed.push_back(core);
+            addLift();
             if (s == 0) {
-                brief.fixed.push_back(rest);
-                brief.entryCell = k.entryCell;
-                brief.outerDoors.push_back({ k.entryCell, toStreet, true });
+                if (!office) brief.fixed.push_back(rest);
+                brief.entryCell = office ? core.cells.front() : k.entryCell;
+                if (k.entryCell.x >= 0 && !office) brief.outerDoors.push_back({ k.entryCell, toStreet, true });
             } else {
-                // The flat's door off the landing, by the stair's top.
+                // The flat's door off the landing: by the stair's top, or (with a lift there) the core's
+                // street end, so the lift's door and the flat's never share a cell of the landing.
                 const bool alongX = toStreet.y != 0; // the frontage runs along x: the core is a column of x
                 const glm::ivec2 side = alongX ? glm::ivec2(lot->coreLo.x == k.cell.x ? 1 : -1, 0) : glm::ivec2(0, lot->coreLo.y == k.cell.y ? 1 : -1);
                 glm::ivec2 landing = k.stairCell + k.stairOpen;
-                if (std::find(core.cells.begin(), core.cells.end(), landing) == core.cells.end() && !core.cells.empty()) landing = core.cells[0];
+                if (lift || std::find(core.cells.begin(), core.cells.end(), landing) == core.cells.end()) {
+                    // The landing cell nearest the street whose neighbour inwards is the flat's.
+                    float most = -1e9f;
+                    for (const glm::ivec2 c : core.cells) {
+                        const glm::ivec2 in = c + side;
+                        if (in == k.elevatorCell || std::find(core.cells.begin(), core.cells.end(), in) != core.cells.end() || std::find(brief.cells.begin(), brief.cells.end(), in) == brief.cells.end()) continue;
+                        const float d = glm::dot(glm::vec2(c), glm::vec2(toStreet));
+                        if (d > most) {
+                            most = d;
+                            landing = c;
+                        }
+                    }
+                }
                 brief.entryCell = landing + side;
                 brief.entryFrom = 1;
                 brief.forcedDoors.push_back({ landing, side, true });
-                program = roomProgram(Program::Flat, static_cast<int>(brief.cells.size() - core.cells.size()) - 1);
+                const int free = static_cast<int>(brief.cells.size() - core.cells.size()) - (stair ? 1 : 0) - (lift ? 1 : 0);
+                program = roomProgram(office ? Program::Office : Program::Flat, free);
             }
         } else {
             if (s == 0) continue; // a shop with no core: its own furniture (Interiors.h), no plan
-            // A flat over the whole floor, its door on the street side's middle.
+            // Task 156i: no core (the rules leave a lot without one): the flat over the whole floor, its
+            // door on the street side's middle; validateCirculation says it can't be reached.
             glm::ivec2 entry = brief.cells[brief.cells.size() / 2];
             float most = -1e9f;
             for (const glm::ivec2 c : brief.cells) {

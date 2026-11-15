@@ -22,6 +22,11 @@ struct CityRules {
     float densityRadius = 0.64f; // the built-up middle's radius, in blocks per side (heights fall off to the edge)
     bool courtyardTree = true;   // a tree in each shops block's courtyard
     int lampBudget = 1000;       // street, shop and flat lights at most (the engine's many lights: 1024)
+    // Task 156i: shops blocks split into districts, each its own pack and rules (TownLayout.cpp): the
+    // shopping streets round the plaza (TownRules::shopping, POLYGON Shopping Plaza's shop fronts), the
+    // office district by the towers (TownRules::offices, POLYGON Office, offices over a lobby), the
+    // centre's shops with flats over them (TownRules::shops) and the suburb (POLYGON Town's things).
+    bool districts = true;
 };
 
 // A shops block's buildings (a shop with flats over it on each lot).
@@ -38,9 +43,14 @@ struct ShopRules {
 
 // The flats over the shops.
 struct ApartmentRules {
-    int coreMinFrontage = 3; // a stair core of their own on side lots this many cells along the street
+    int coreMinFrontage = 2; // a stair core of their own on lots this many cells along the street (156c: 3)
     int coreMinStoreys = 2;
     float coreAtEndChance = 0.5f; // the core at the frontage's far end, else its near end
+    // Task 156i: corner lots get a core too (156c: none, so their flats had no way up), and a lift beside
+    // the landing from this many storeys (and in every office building).
+    bool coreOnCorners = true;
+    bool elevators = true;
+    int elevatorFromStoreys = 4;
 };
 
 // The suburb's houses.
@@ -128,6 +138,8 @@ struct GardenRules {
 struct TownRules {
     CityRules city;
     ShopRules shops;
+    ShopRules shopping; // task 156i: the shopping district's
+    ShopRules offices;  // and the office district's
     ApartmentRules flats;
     HouseRules houses;
     InteriorRules interiors;

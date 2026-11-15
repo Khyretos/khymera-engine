@@ -11,6 +11,9 @@ namespace kke_crowd {
 
 namespace {
 
+// Task 156i: the rooms a bathroom may open off as their own (an en-suite, an office's toilet).
+bool opensOffSuite(RoomKind k) { return k == RoomKind::Bedroom || k == RoomKind::Office; }
+
 constexpr std::array<glm::ivec2, 4> kDirs{ { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
 
 // The storey's cells in a little grid over their bounds: -2 not the storey's, -1 free, else a room.
@@ -59,7 +62,7 @@ bool sameEdge(const PlanWall& a, const PlanWall& b) {
     return x.cell == y.cell && x.dir == y.dir;
 }
 
-bool isPublic(RoomKind k) { return k == RoomKind::Hall || k == RoomKind::Living || k == RoomKind::Landing; }
+bool isPublic(RoomKind k) { return k == RoomKind::Hall || k == RoomKind::Living || k == RoomKind::Landing || k == RoomKind::Corridor; }
 
 // How well room kind `parent` serves as the way into `child` (Merrell et al. 2010's room graph: the
 // public rooms hand out the doors; no bathroom off the kitchen; bedrooms off a bedroom only if nothing else).
@@ -67,7 +70,8 @@ float doorScore(RoomKind parent, RoomKind child) {
     float s = 0.0f;
     switch (parent) {
     case RoomKind::Hall:
-    case RoomKind::Landing: s = 3.0f; break;
+    case RoomKind::Landing:
+    case RoomKind::Corridor: s = 3.0f; break;
     case RoomKind::Living: s = 2.0f; break;
     case RoomKind::Bedroom: s = 0.8f; break;
     case RoomKind::Kitchen: s = 0.4f; break;
@@ -77,6 +81,191 @@ float doorScore(RoomKind parent, RoomKind child) {
     if (child == RoomKind::Kitchen && parent == RoomKind::Living) s += 1.0f;
     if (child == RoomKind::Bedroom && parent == RoomKind::Bedroom) s -= 1.0f;
     return s;
+}
+
+// The room cells of `cells` still make one piece (4-neighbours).
+bool onepiece(const std::vector<glm::ivec2>& cells) {
+    if (cells.size() <= 1) return !cells.empty();
+    std::vector<glm::ivec2> todo{ cells[0] }, seen{ cells[0] };
+    while (!todo.empty()) {
+        const glm::ivec2 c = todo.back();
+        todo.pop_back();
+        for (const glm::ivec2 n : kDirs) {
+            const glm::ivec2 e = c + n;
+            if (contains(cells, e) && !contains(seen, e)) {
+                seen.push_back(e);
+                todo.push_back(e);
+            }
+        }
+    }
+    return seen.size() == cells.size();
+}
+
+// Task 156i: a corridor to every grown room that needs a way in and touches no grown circulation room
+// (Marson and Musse 2010, 3.4; see planStorey). A breadth-first search from the circulation rooms'
+// cells over the other grown rooms' cells finds the shortest run of cells to one beside the room; the
+// run becomes a corridor if every room it takes cells from keeps at least one and stays in one piece,
+// else the cell that broke a room is left out of the search and it looks again.
+void carveCorridors(StoreyPlan& plan, Grid& g, const StoreyBrief& brief, int fixedCount) {
+    const int rooms0 = static_cast<int>(plan.rooms.size());
+    for (int r = fixedCount; r < rooms0; ++r) {
+        if (!needsCirculation(plan.rooms[static_cast<size_t>(r)].kind)) continue;
+        auto grownWay = [&](int o) { return o >= fixedCount && isCirculation(plan.rooms[static_cast<size_t>(o)].kind); };
+        const bool bath = plan.rooms[static_cast<size_t>(r)].kind == RoomKind::Bath;
+        auto touchesWay = [&]() {
+            for (const glm::ivec2 c : plan.rooms[static_cast<size_t>(r)].cells)
+                for (const glm::ivec2 n : kDirs)
+                    if (const int o = g.get(c + n); o >= 0 && o != r && (grownWay(o) || (bath && o >= fixedCount && plan.rooms[static_cast<size_t>(o)].kind == RoomKind::Bedroom)))
+                        return true;
+            return false;
+        };
+        if (touchesWay()) continue;
+        std::vector<glm::ivec2> locked;
+        for (int attempt = 0; attempt < 8; ++attempt) {
+            // Breadth first from every circulation cell; `from` leads each reached cell back.
+            std::vector<glm::ivec2> frontier, from(g.owner.size(), glm::ivec2(-9999));
+            std::vector<uint8_t> seen(g.owner.size(), 0);
+            auto idx = [&](glm::ivec2 c) { return static_cast<size_t>((c.y - g.lo.y) * g.size.x + (c.x - g.lo.x)); };
+            for (const glm::ivec2 c : brief.cells)
+                if (const int o = g.get(c); o >= 0 && grownWay(o)) {
+                    frontier.push_back(c);
+                    seen[idx(c)] = 1;
+                }
+            glm::ivec2 goal(-9999);
+            for (size_t head = 0; head < frontier.size() && goal.x == -9999; ++head) {
+                const glm::ivec2 c = frontier[head];
+                for (const glm::ivec2 n : kDirs) {
+                    const glm::ivec2 e = c + n;
+                    const int o = g.get(e);
+                    if (o < fixedCount || o == r || seen[idx(e)] || contains(locked, e)) continue;
+                    seen[idx(e)] = 1;
+                    from[idx(e)] = c;
+                    bool beside = false;
+                    for (const glm::ivec2 m : kDirs) beside = beside || g.get(e + m) == r;
+                    if (beside) {
+                        goal = e;
+                        break;
+                    }
+                    frontier.push_back(e);
+                }
+            }
+            if (goal.x == -9999) break; // no way: the plan's check says so
+            std::vector<glm::ivec2> run;
+            for (glm::ivec2 c = goal; c.x != -9999 && !grownWay(g.get(c)); c = from[idx(c)]) run.push_back(c);
+            // Would a room lose its last cell or fall in two?
+            glm::ivec2 broke(-9999);
+            for (int o = fixedCount; o < static_cast<int>(plan.rooms.size()) && broke.x == -9999; ++o) {
+                std::vector<glm::ivec2> left;
+                bool gives = false;
+                for (const glm::ivec2 c : plan.rooms[static_cast<size_t>(o)].cells) {
+                    if (contains(run, c)) gives = true;
+                    else left.push_back(c);
+                }
+                if (gives && !onepiece(left))
+                    for (const glm::ivec2 c : run)
+                        if (g.get(c) == o) broke = c;
+            }
+            if (broke.x != -9999) {
+                locked.push_back(broke);
+                continue;
+            }
+            PlanRoom corridor;
+            corridor.kind = RoomKind::Corridor;
+            corridor.flat = brief.flat;
+            const int id = static_cast<int>(plan.rooms.size());
+            for (const glm::ivec2 c : run) {
+                PlanRoom& donor = plan.rooms[static_cast<size_t>(g.get(c))];
+                donor.cells.erase(std::remove(donor.cells.begin(), donor.cells.end(), c), donor.cells.end());
+                g.at(c) = id;
+                corridor.cells.push_back(c);
+            }
+            plan.rooms.push_back(corridor);
+            break;
+        }
+    }
+}
+
+// Task 156i: how many rooms that need the circulation can't get a door to it (as roomsWithoutWayIn, from
+// which rooms touch which): a bathroom may open off a bedroom that has its way in, never off a kitchen.
+std::vector<int> roomsOffCirculationList(const StoreyPlan& plan, const Grid& g) {
+    const size_t n = plan.rooms.size();
+    std::vector<std::vector<int>> next(n);
+    for (size_t r = 0; r < n; ++r)
+        for (const glm::ivec2 c : plan.rooms[r].cells)
+            for (const glm::ivec2 d : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
+                const int o = g.get(c + d);
+                if (o >= 0 && o != static_cast<int>(r) && std::find(next[r].begin(), next[r].end(), o) == next[r].end()) next[r].push_back(o);
+            }
+    auto touchesCirculation = [&](size_t r) {
+        return std::any_of(next[r].begin(), next[r].end(), [&](int o) { return isCirculation(plan.rooms[static_cast<size_t>(o)].kind); });
+    };
+    std::vector<int> bad;
+    for (size_t r = 0; r < n; ++r) {
+        const RoomKind k = plan.rooms[r].kind;
+        if (!needsCirculation(k) || touchesCirculation(r)) continue;
+        const bool enSuite = k == RoomKind::Bath && std::any_of(next[r].begin(), next[r].end(), [&](int o) {
+                                 return opensOffSuite(plan.rooms[static_cast<size_t>(o)].kind) && touchesCirculation(static_cast<size_t>(o));
+                             });
+        if (!enSuite) bad.push_back(static_cast<int>(r));
+    }
+    return bad;
+}
+int roomsOffCirculation(const StoreyPlan& plan, const Grid& g) { return static_cast<int>(roomsOffCirculationList(plan, g).size()); }
+
+// Task 156i, the last resort when no try grew a plan whose rooms all reach the circulation: a spare
+// bedroom or office (the floor keeps one) beside a room without a way in, that itself touches the
+// circulation, becomes a corridor to it. A room less, never a kitchen reached through a bedroom.
+void bedroomsToCorridors(StoreyPlan& plan, const Grid& g, int fixedCount) {
+    for (std::vector<int> bad = roomsOffCirculationList(plan, g); !bad.empty();) {
+        bool changed = false;
+        for (const int r : bad) {
+            for (size_t o = static_cast<size_t>(fixedCount); o < plan.rooms.size() && !changed; ++o) {
+                const RoomKind k = plan.rooms[o].kind;
+                const auto many = std::count_if(plan.rooms.begin(), plan.rooms.end(), [k](const PlanRoom& x) { return x.kind == k; });
+                if ((k != RoomKind::Bedroom && k != RoomKind::Office) || many < 2 || static_cast<int>(o) == r) continue;
+                bool beside = false, toCirculation = false;
+                for (const glm::ivec2 c : plan.rooms[o].cells)
+                    for (const glm::ivec2 d : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
+                        const int x = g.get(c + d);
+                        if (x == r) beside = true;
+                        if (x >= 0 && x != static_cast<int>(o) && isCirculation(plan.rooms[static_cast<size_t>(x)].kind)) toCirculation = true;
+                    }
+                if (beside && toCirculation) {
+                    plan.rooms[o].kind = RoomKind::Corridor;
+                    changed = true;
+                }
+            }
+            if (changed) break;
+        }
+        if (!changed) return;
+        bad = roomsOffCirculationList(plan, g);
+    }
+}
+
+// Task 156i: a room grown where it touches no hall, landing, corridor or living room swaps what it is
+// with a grown room of the same size that does (a bedroom for the bathroom beside the landing, which then
+// opens off it as an en-suite), while that leaves fewer rooms without a way in.
+void swapKindsToCirculation(StoreyPlan& plan, const Grid& g, int fixedCount) {
+    for (int bad = roomsOffCirculation(plan, g); bad > 0;) {
+        int bestBad = bad;
+        size_t ba = 0, bb = 0;
+        for (size_t a = static_cast<size_t>(fixedCount); a < plan.rooms.size(); ++a)
+            for (size_t b = a + 1; b < plan.rooms.size(); ++b) {
+                PlanRoom &ra = plan.rooms[a], &rb = plan.rooms[b];
+                if (ra.kind == rb.kind || !needsCirculation(ra.kind) || !needsCirculation(rb.kind) || ra.cells.size() != rb.cells.size()) continue;
+                std::swap(ra.kind, rb.kind);
+                const int now = roomsOffCirculation(plan, g);
+                std::swap(ra.kind, rb.kind);
+                if (now < bestBad) {
+                    bestBad = now;
+                    ba = a;
+                    bb = b;
+                }
+            }
+        if (bestBad == bad) return;
+        std::swap(plan.rooms[ba].kind, plan.rooms[bb].kind);
+        bad = bestBad;
+    }
 }
 
 } // namespace
@@ -91,8 +280,18 @@ const char* roomKindName(RoomKind kind) {
     case RoomKind::Landing: return "landing";
     case RoomKind::Stair: return "stair";
     case RoomKind::Shop: return "shop";
+    case RoomKind::Corridor: return "corridor";
+    case RoomKind::Elevator: return "elevator";
+    case RoomKind::Office: return "office";
     default: return "?";
     }
+}
+
+bool isCirculation(RoomKind kind) {
+    return kind == RoomKind::Hall || kind == RoomKind::Landing || kind == RoomKind::Corridor || kind == RoomKind::Living;
+}
+bool needsCirculation(RoomKind kind) {
+    return kind == RoomKind::Bedroom || kind == RoomKind::Bath || kind == RoomKind::Kitchen || kind == RoomKind::Office;
 }
 
 int StoreyPlan::roomAt(glm::ivec2 cell) const {
@@ -124,10 +323,27 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
         put(RoomKind::Kitchen, cells - (cells >= 5 ? 3 : 2));
         break;
     case Program::HouseUpper: // over them: the landing, bedrooms and the bathroom
-        if (cells >= 5) put(RoomKind::Landing, 1);
-        put(RoomKind::Bedroom, std::min(2, cells - 1));
-        if (cells >= 4) put(RoomKind::Bedroom, cells - (cells >= 5 ? 4 : 3));
-        put(RoomKind::Bath, cells >= 2 ? 1 : 0);
+        // Task 156i: a landing at the stair's top whenever there is room for it and one more room, so
+        // the bedrooms and the bathroom open onto it (not one through the other).
+        if (cells >= 3) {
+            put(RoomKind::Landing, 1);
+            const int rest = cells - 2; // less the landing and the bathroom
+            put(RoomKind::Bedroom, std::min(2, rest));
+            if (rest >= 3) put(RoomKind::Bedroom, rest - 2);
+            put(RoomKind::Bath, 1);
+        } else {
+            put(RoomKind::Bedroom, 1);
+            put(RoomKind::Bath, cells >= 2 ? 1 : 0);
+        }
+        break;
+    case Program::Office: // an office floor: the reception by the stair and lift, offices of about two cells, the toilets
+        put(RoomKind::Hall, 1);
+        if (cells >= 4) put(RoomKind::Bath, 1);
+        for (int left = cells - (cells >= 4 ? 2 : 1); left > 0;) {
+            const int n = left >= 4 ? 2 : left;
+            put(RoomKind::Office, n);
+            left -= n;
+        }
         break;
     case Program::Flat: // a flat on one floor
         if (cells <= 1) {
@@ -150,7 +366,7 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
     return p;
 }
 
-StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng) {
+static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng, bool lastResort) {
     StoreyPlan plan;
     plan.blankBeyond = brief.blankBeyond;
     plan.outerDoors = brief.outerDoors;
@@ -343,6 +559,13 @@ StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& pro
     }
     plan.entrance = g.get(brief.entryCell);
     if (plan.entrance < 0) plan.entrance = 0;
+    // The fixed rooms (still first after the renumbering) have their own doors: the forced ones.
+    const int fixedCount = static_cast<int>(std::count_if(brief.fixed.begin(), brief.fixed.end(), [&](const PlanRoom& f) {
+        return std::any_of(f.cells.begin(), f.cells.end(), [&](glm::ivec2 c) { return contains(brief.cells, c); });
+    }));
+    carveCorridors(plan, g, brief, fixedCount);
+    swapKindsToCirculation(plan, g, fixedCount);
+    if (lastResort) bedroomsToCorridors(plan, g, fixedCount);
 
     // The edges between rooms, by pair.
     struct Pair {
@@ -364,45 +587,84 @@ StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& pro
         }
     std::vector<PlanWall> doors = brief.forcedDoors;
     // The doors: a tree over the grown rooms from the entrance (Prim's, best door first), so every room
-    // is reached and no wall gets two doors to the same room.
+    // is reached and no wall gets two doors to the same room. Task 156i: first only doors out of the
+    // circulation (hall, landing, corridor, living room), so every room that touches one gets its door
+    // from it; then any door for what is left.
     std::vector<bool> reached(plan.rooms.size(), false);
-    // The fixed rooms (still first after the renumbering) have their own doors: the forced ones.
-    const int fixedCount = static_cast<int>(std::count_if(brief.fixed.begin(), brief.fixed.end(), [&](const PlanRoom& f) {
-        return std::any_of(f.cells.begin(), f.cells.end(), [&](glm::ivec2 c) { return contains(brief.cells, c); });
-    }));
     if (plan.entrance >= 0) reached[static_cast<size_t>(plan.entrance)] = true;
-    for (bool more = true; more;) {
-        more = false;
-        int best = -1;
-        float bestScore = -1e9f;
-        for (size_t p = 0; p < pairs.size(); ++p) {
-            const Pair& q = pairs[p];
-            const bool ra = reached[static_cast<size_t>(q.a)], rb = reached[static_cast<size_t>(q.b)];
-            if (ra == rb) continue;
-            const int from = ra ? q.a : q.b, to = ra ? q.b : q.a;
-            if (from < fixedCount || to < fixedCount) continue;
-            const float s = doorScore(plan.rooms[static_cast<size_t>(from)].kind, plan.rooms[static_cast<size_t>(to)].kind) + rng.range(0.0f, 0.2f);
-            if (s > bestScore) {
-                bestScore = s;
-                best = static_cast<int>(p);
+    for (int phase = 0; phase < 2; ++phase)
+        for (bool more = true; more;) {
+            more = false;
+            int best = -1;
+            float bestScore = -1e9f;
+            for (size_t p = 0; p < pairs.size(); ++p) {
+                const Pair& q = pairs[p];
+                const bool ra = reached[static_cast<size_t>(q.a)], rb = reached[static_cast<size_t>(q.b)];
+                if (ra == rb) continue;
+                const int from = ra ? q.a : q.b, to = ra ? q.b : q.a;
+                if (from < fixedCount || to < fixedCount) continue;
+                const RoomKind fromKind = plan.rooms[static_cast<size_t>(from)].kind;
+                if (phase == 0 && !isCirculation(fromKind)) continue;
+                const float s = doorScore(fromKind, plan.rooms[static_cast<size_t>(to)].kind) + rng.range(0.0f, 0.2f);
+                if (s > bestScore) {
+                    bestScore = s;
+                    best = static_cast<int>(p);
+                }
             }
+            if (best < 0) break;
+            Pair& q = pairs[static_cast<size_t>(best)];
+            reached[static_cast<size_t>(q.a)] = reached[static_cast<size_t>(q.b)] = true;
+            // The door on the pair's middle edge.
+            doors.push_back(q.edges[q.edges.size() / 2]);
+            more = true;
         }
-        if (best < 0) break;
-        Pair& q = pairs[static_cast<size_t>(best)];
-        reached[static_cast<size_t>(q.a)] = reached[static_cast<size_t>(q.b)] = true;
-        // The door on the pair's middle edge.
-        doors.push_back(q.edges[q.edges.size() / 2]);
-        more = true;
-    }
     for (const Pair& q : pairs)
         for (const PlanWall& e : q.edges) {
             PlanWall w = e;
             const auto forced = std::find_if(doors.begin(), doors.end(), [&](const PlanWall& d) { return sameEdge(d, e); });
             w.door = forced != doors.end();
             w.open = w.door && forced->open;
+            w.lift = w.door && forced->lift;
             plan.walls.push_back(w);
         }
     return plan;
+}
+
+std::vector<int> roomsWithoutWayIn(const StoreyPlan& plan) {
+    std::vector<int> out;
+    for (size_t r = 0; r < plan.rooms.size(); ++r) {
+        if (!needsCirculation(plan.rooms[r].kind)) continue;
+        bool way = false;
+        for (const PlanWall& w : plan.walls) {
+            if (!w.door) continue;
+            const int a = plan.roomAt(w.cell), b = plan.roomAt(w.cell + w.dir);
+            const int o = a == static_cast<int>(r) ? b : b == static_cast<int>(r) ? a : -1;
+            if (o < 0) continue;
+            const RoomKind other = plan.rooms[static_cast<size_t>(o)].kind;
+            // A bathroom off a bedroom is its en-suite (off an office: the office's own toilet).
+            if (isCirculation(other) || (plan.rooms[r].kind == RoomKind::Bath && opensOffSuite(other))) way = true;
+        }
+        if (!way) out.push_back(static_cast<int>(r));
+    }
+    return out;
+}
+
+StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& program, kke::Rng& rng) {
+    // Task 156i: Lopes et al. 2010 grow a plan several times and keep the best; here the first whose
+    // rooms all reach the circulation (roomsWithoutWayIn), else the one with fewest left without.
+    constexpr int kTries = 32;
+    StoreyPlan best;
+    size_t bestBad = static_cast<size_t>(-1);
+    for (int t = 0; t < 2 * kTries && bestBad > 0; ++t) {
+        // The second half of the tries may turn a spare bedroom into a corridor (bedroomsToCorridors).
+        StoreyPlan plan = planStoreyOnce(brief, program, rng, t >= kTries);
+        const size_t bad = roomsWithoutWayIn(plan).size() + (planConnected(plan) ? 0u : 100u);
+        if (bad < bestBad) {
+            bestBad = bad;
+            best = std::move(plan);
+        }
+    }
+    return best;
 }
 
 bool planConnected(const StoreyPlan& plan) {

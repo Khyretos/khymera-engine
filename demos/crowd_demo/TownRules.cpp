@@ -16,8 +16,8 @@ namespace {
 
 using nlohmann::json;
 
-constexpr std::array<RoomKind, 8> kKinds{ { RoomKind::Hall, RoomKind::Living, RoomKind::Kitchen, RoomKind::Bedroom, RoomKind::Bath, RoomKind::Landing,
-                                            RoomKind::Stair, RoomKind::Shop } };
+constexpr std::array<RoomKind, 11> kKinds{ { RoomKind::Hall, RoomKind::Living, RoomKind::Kitchen, RoomKind::Bedroom, RoomKind::Bath, RoomKind::Landing,
+                                             RoomKind::Stair, RoomKind::Shop, RoomKind::Corridor, RoomKind::Elevator, RoomKind::Office } };
 const char* kindKey(RoomKind k) {
     switch (k) {
     case RoomKind::Hall: return "hall";
@@ -28,6 +28,9 @@ const char* kindKey(RoomKind k) {
     case RoomKind::Landing: return "landing";
     case RoomKind::Stair: return "stair";
     case RoomKind::Shop: return "shop";
+    case RoomKind::Corridor: return "corridor";
+    case RoomKind::Elevator: return "elevator";
+    case RoomKind::Office: return "office";
     default: return "?";
     }
 }
@@ -82,6 +85,7 @@ void dress(RoomRule& room) {
         break;
     case RoomKind::Hall:
     case RoomKind::Landing:
+    case RoomKind::Corridor:
         room.clutter = { bit("SM_Prop_Plant_02", { 0.45f, 0.45f }, ClutterSpot::Corner, 1.0f, 1), bit("SM_Prop_PetBowl_01", { 0.35f, 0.35f }, ClutterSpot::Wall, 0.3f, 1) };
         room.art = art;
         room.artCount = 1;
@@ -96,6 +100,20 @@ TownRules makeDefaults() {
     // sizes.md): the beds, couch, bookshelf, counters, oven, bath, toilet and basin; the others estimated.
     // POLYGON Town's (packs that share a name are named). Synty's beds and bath are about a fifth over
     // life size, so they may shrink to fit a small room.
+    // Task 156i, the districts: the shopping streets low and even (two or three storeys, wide shop fronts),
+    // the office district tall (four to seven, a lift in every building).
+    r.shopping.baseStoreys = 2.5f;
+    r.shopping.densityStoreys = 1.5f;
+    r.shopping.storeyJitter = 0.6f;
+    r.shopping.cornerExtra = 0;
+    r.shopping.minStoreys = 2;
+    r.shopping.maxStoreys = 4;
+    r.offices.baseStoreys = 4.5f;
+    r.offices.densityStoreys = 1.5f;
+    r.offices.storeyJitter = 1.0f;
+    r.offices.minStoreys = 4;
+    r.offices.maxStoreys = 7;
+    r.offices.setbackFrom = 6;
     std::vector<RoomRule>& rooms = r.interiors.rooms;
     {
         RoomRule bed;
@@ -138,6 +156,25 @@ TownRules makeDefaults() {
         hall.items = { item("SM_Prop_PotPlant_03", { 0.5f, 0.5f }, false, 0.0f) };
         rooms.push_back(hall);
     }
+    {
+        // Task 156i: a corridor (FloorPlan.h carveCorridors) keeps its floor free: a plant, a picture.
+        RoomRule corridor;
+        corridor.kind = RoomKind::Corridor;
+        corridor.items = { item("SM_Prop_PotPlant_03", { 0.5f, 0.5f }, false, 0.0f) };
+        rooms.push_back(corridor);
+        // An office (POLYGON Office's things; footprints estimated until soucouyant's "furniture size:" lines).
+        RoomRule office;
+        office.kind = RoomKind::Office;
+        office.items = { item("POLYGON_Office/SM_Prop_Desk_01", { 1.40f, 0.70f }, false, 0.9f, 0.85f), item("POLYGON_Office/SM_Prop_Desk_02", { 1.40f, 0.70f }, false, 0.9f, 0.85f),
+                         item("POLYGON_Office/SM_Prop_Cabinets_01", { 0.90f, 0.50f }, true, 0.6f), item("POLYGON_Office/SM_Prop_Plant_01", { 0.50f, 0.50f }, false, 0.0f),
+                         item("POLYGON_Office/SM_Prop_WaterCooler_01", { 0.40f, 0.40f }, false, 0.5f) };
+        office.smallItems = { item("POLYGON_Office/SM_Prop_Desk_01", { 1.40f, 0.70f }, false, 0.9f, 0.85f), item("POLYGON_Office/SM_Prop_Plant_01", { 0.50f, 0.50f }, false, 0.0f) };
+        office.tops = { { "POLYGON_Office/SM_Prop_Desk_01", { "POLYGON_Office/SM_Prop_Computer_Monitor_01", "POLYGON_Office/SM_Prop_Desklamp_01" }, 2 },
+                        { "POLYGON_Office/SM_Prop_Desk_02", { "POLYGON_Office/SM_Prop_Computer_Monitor_02", "POLYGON_Office/SM_Prop_Computer_Keyboard_01" }, 2 } };
+        office.art = { "POLYGON_Office/SM_Prop_Whiteboard_01" };
+        office.artCount = 1;
+        rooms.push_back(office);
+    }
     for (RoomRule& room : rooms) dress(room);
     // Task 156g, from soucouyant's "furniture size:" lines (PC batch 14, 2026-11-15; own size w x d, m).
     // Six of the fourteen were another pack's model of the same name (the rugs and the stool from
@@ -150,6 +187,14 @@ TownRules makeDefaults() {
         { "SM_Prop_Heater_01", 0.0f, 0.72f },      // 0.63 x 0.39 -> 0.45 x 0.28 (clutter fits a 0.5 m cell)
         { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
         { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
+        // Task 156i, from PC batch 17's lines: POLYGON Town's own rugs, 2.13 x 1.76 and 2.36 x 1.54 m, to
+        // their 1.8 x 1.2 m spot in front of the couch or the bed (FloorPlan.cpp kRugSize: the smaller
+        // scale of the two sides, so neither reaches past it).
+        { "SM_Prop_Rug_01", 0.0f, 0.68f },         // 2.13 x 1.76 -> 1.45 x 1.20
+        { "SM_Prop_Rug_02", 0.0f, 0.76f },         // 2.36 x 1.54 -> 1.79 x 1.17
+        // Its drawers fit their footprint only turned: the front is along the file's x. Turned a quarter
+        // so it faces into the room (if the PC's still shows its back, the sign is -90).
+        { "SM_Prop_Drawers_01", 90.0f, 1.0f },
     };
     r.gardens.items = { bit("SM_Prop_Flowers_01", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2), bit("SM_Prop_Flowers_02", { 0.6f, 0.6f }, ClutterSpot::Wall, 1.0f, 2),
                         bit("SM_Prop_BirdBath_01", { 0.6f, 0.6f }, ClutterSpot::Floor, 0.5f, 1), bit("SM_Prop_Barbeque_01", { 0.8f, 0.6f }, ClutterSpot::Wall, 0.5f, 1),
@@ -167,6 +212,12 @@ void tidyNumbers(json& j) {
     } else if (j.is_structured()) {
         for (json& x : j) tidyNumbers(x);
     }
+}
+
+json shopsJson(const ShopRules& s) {
+    return json{ { "corner_three_chance", s.cornerThreeChance }, { "base_storeys", s.baseStoreys },  { "density_storeys", s.densityStoreys },
+                 { "storey_jitter", s.storeyJitter },            { "corner_extra", s.cornerExtra },  { "min_storeys", s.minStoreys },
+                 { "max_storeys", s.maxStoreys },                { "setback_from", s.setbackFrom }, { "setback_min_depth", s.setbackMinDepth } };
 }
 
 json itemJson(const FurnitureRule& f) {
@@ -267,11 +318,14 @@ const TownRules& defaultTownRules() {
 
 std::string townRulesJson(const TownRules& r) {
     json j;
-    j["city"] = { { "density_radius", r.city.densityRadius }, { "courtyard_tree", r.city.courtyardTree }, { "lamp_budget", r.city.lampBudget } };
-    j["shops"] = { { "corner_three_chance", r.shops.cornerThreeChance }, { "base_storeys", r.shops.baseStoreys },  { "density_storeys", r.shops.densityStoreys },
-                   { "storey_jitter", r.shops.storeyJitter },            { "corner_extra", r.shops.cornerExtra },  { "min_storeys", r.shops.minStoreys },
-                   { "max_storeys", r.shops.maxStoreys },                { "setback_from", r.shops.setbackFrom }, { "setback_min_depth", r.shops.setbackMinDepth } };
-    j["apartments"] = { { "core_min_frontage", r.flats.coreMinFrontage }, { "core_min_storeys", r.flats.coreMinStoreys }, { "core_at_end_chance", r.flats.coreAtEndChance } };
+    j["city"] = { { "density_radius", r.city.densityRadius }, { "courtyard_tree", r.city.courtyardTree }, { "lamp_budget", r.city.lampBudget }, { "districts", r.city.districts } };
+    j["shops"] = shopsJson(r.shops);
+    // Task 156i: the shopping and office districts' buildings (TownLayout.cpp).
+    j["shopping_district"] = shopsJson(r.shopping);
+    j["office_district"] = shopsJson(r.offices);
+    j["apartments"] = { { "core_min_frontage", r.flats.coreMinFrontage }, { "core_min_storeys", r.flats.coreMinStoreys }, { "core_at_end_chance", r.flats.coreAtEndChance },
+                        { "core_on_corners", r.flats.coreOnCorners },        { "elevators", r.flats.elevators },
+                        { "elevator_from_storeys", r.flats.elevatorFromStoreys } };
     j["houses"] = { { "wide_chance", r.houses.wideChance },
                     { "two_storeys_narrow", r.houses.twoStoreysNarrow },
                     { "two_storeys_wide", r.houses.twoStoreysWide },
@@ -310,7 +364,7 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
     TownRules r = defaultTownRules();
     try {
         const json j = json::parse(text);
-        if (!rd.known(j, { "city", "shops", "apartments", "houses", "interiors", "gardens" }, "rules")) throw std::runtime_error(rd.error);
+        if (!rd.known(j, { "city", "shops", "shopping_district", "office_district", "apartments", "houses", "interiors", "gardens" }, "rules")) throw std::runtime_error(rd.error);
         if (j.contains("gardens")) {
             const json& c = j["gardens"];
             if (!rd.known(c, { "items", "empty_weight", "max_items" }, "gardens")) throw std::runtime_error(rd.error);
@@ -320,31 +374,37 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         }
         if (j.contains("city")) {
             const json& c = j["city"];
-            if (!rd.known(c, { "density_radius", "courtyard_tree", "lamp_budget" }, "city")) throw std::runtime_error(rd.error);
+            if (!rd.known(c, { "density_radius", "courtyard_tree", "lamp_budget", "districts" }, "city")) throw std::runtime_error(rd.error);
+            rd.get(c, "districts", r.city.districts);
             rd.get(c, "density_radius", r.city.densityRadius);
             rd.get(c, "courtyard_tree", r.city.courtyardTree);
             rd.get(c, "lamp_budget", r.city.lampBudget);
         }
-        if (j.contains("shops")) {
-            const json& c = j["shops"];
-            if (!rd.known(c, { "corner_three_chance", "base_storeys", "density_storeys", "storey_jitter", "corner_extra", "min_storeys", "max_storeys", "setback_from", "setback_min_depth" }, "shops"))
+        for (const auto& [key, rules] : { std::pair<const char*, ShopRules*>{ "shops", &r.shops }, { "shopping_district", &r.shopping }, { "office_district", &r.offices } }) {
+            if (!j.contains(key)) continue;
+            const json& c = j[key];
+            if (!rd.known(c, { "corner_three_chance", "base_storeys", "density_storeys", "storey_jitter", "corner_extra", "min_storeys", "max_storeys", "setback_from", "setback_min_depth" }, key))
                 throw std::runtime_error(rd.error);
-            rd.get(c, "corner_three_chance", r.shops.cornerThreeChance);
-            rd.get(c, "base_storeys", r.shops.baseStoreys);
-            rd.get(c, "density_storeys", r.shops.densityStoreys);
-            rd.get(c, "storey_jitter", r.shops.storeyJitter);
-            rd.get(c, "corner_extra", r.shops.cornerExtra);
-            rd.get(c, "min_storeys", r.shops.minStoreys);
-            rd.get(c, "max_storeys", r.shops.maxStoreys);
-            rd.get(c, "setback_from", r.shops.setbackFrom);
-            rd.get(c, "setback_min_depth", r.shops.setbackMinDepth);
+            rd.get(c, "corner_three_chance", rules->cornerThreeChance);
+            rd.get(c, "base_storeys", rules->baseStoreys);
+            rd.get(c, "density_storeys", rules->densityStoreys);
+            rd.get(c, "storey_jitter", rules->storeyJitter);
+            rd.get(c, "corner_extra", rules->cornerExtra);
+            rd.get(c, "min_storeys", rules->minStoreys);
+            rd.get(c, "max_storeys", rules->maxStoreys);
+            rd.get(c, "setback_from", rules->setbackFrom);
+            rd.get(c, "setback_min_depth", rules->setbackMinDepth);
         }
         if (j.contains("apartments")) {
             const json& c = j["apartments"];
-            if (!rd.known(c, { "core_min_frontage", "core_min_storeys", "core_at_end_chance" }, "apartments")) throw std::runtime_error(rd.error);
+            if (!rd.known(c, { "core_min_frontage", "core_min_storeys", "core_at_end_chance", "core_on_corners", "elevators", "elevator_from_storeys" }, "apartments"))
+                throw std::runtime_error(rd.error);
             rd.get(c, "core_min_frontage", r.flats.coreMinFrontage);
             rd.get(c, "core_min_storeys", r.flats.coreMinStoreys);
             rd.get(c, "core_at_end_chance", r.flats.coreAtEndChance);
+            rd.get(c, "core_on_corners", r.flats.coreOnCorners);
+            rd.get(c, "elevators", r.flats.elevators);
+            rd.get(c, "elevator_from_storeys", r.flats.elevatorFromStoreys);
         }
         if (j.contains("houses")) {
             const json& c = j["houses"];

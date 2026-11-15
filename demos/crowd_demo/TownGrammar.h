@@ -61,7 +61,12 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
 // Task 156c: a stair core for the flats over each side lot 3 or more cells along its street and two or
 // more storeys high (its own generator: the town's lots stay as they were). The shop keeps the rest of
 // the ground floor and its door moves off the core's cell.
+// Task 156i: every lot of two storeys or more (corners and two-cell lots too), and a lift beside the
+// landing in the tall ones (ApartmentRules::elevatorFromStoreys) and in offices.
 void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules = defaultTownRules().flats);
+// The street side a lot's core, plan and shop room are laid out from (its first street side, -z, +z,
+// +x, -x in that order): one answer for addStairCores, planUnit and the town.
+glm::ivec2 lotStreetDir(uint8_t streetSides);
 
 struct HouseLot {
     glm::ivec2 lotCell{ 0 }, lotSize{ 4 };

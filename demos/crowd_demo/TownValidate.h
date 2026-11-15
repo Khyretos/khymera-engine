@@ -38,6 +38,13 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
 // A unit's storey plans (planUnit's result).
 std::vector<TownProblem> validatePlan(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
 
+// Task 156i, circulation (Kees 2026-11-15: "if you want to reach the last floor, you should be able to
+// reach that, whether it's by stairs or by elevator"): a building of two storeys or more has a stair or
+// a lift on every storey; every room of every storey is reached from the street through doorways, up
+// the stairs and in the lift; and no bedroom, bathroom, kitchen or office opens only onto another such
+// room (it opens onto a hall, a landing, a corridor or the living room).
+std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
+
 // One storey's furniture (furnishPlan over its rooms), against the rules' clearances.
 std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
                                            const InteriorRules& rules);

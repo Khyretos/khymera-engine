@@ -46,7 +46,7 @@ public:
     void shutdown() override;
 
     enum class Scene : uint8_t { Town, Plane };
-    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside };
 
 private:
     void findAssets();
@@ -198,6 +198,9 @@ private:
     // A house's pitched roof or its gable ends (task 156b), made to its size (no stretched normals).
     kke::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
     kke::ModelModule::ModelId kitStair(uint8_t open); // task 156c: a flight in its cell, made to the kit's storey
+    kke::ModelModule::ModelId kitLiftCar(uint8_t open); // task 156i: a lift's car at its shaft's foot
+    void placeFreeCamera(); // task 156i: KKE_CROWD_FREE_EYE / KKE_CROWD_FREE_LOOK
+    bool m_districtKits = true; // task 156i, KKE_TOWN_DISTRICT_KITS=0: every district in the centre's kit
     void spawnKit(const std::vector<KitPiece>& pieces);
     std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
@@ -239,6 +242,14 @@ private:
     int m_tourStamp = -1;          // the half hour it was picked in (picked again when one of them closes)
     void makeTour();
     bool tourCamera(kke::Camera& camera);
+    // Task 156i, KKE_CROWD_VIEW=inside: in at an office's door, across its lobby, up in its lift to the top.
+    bool insideCamera(kke::Camera& camera);
+    struct InsideStop {
+        glm::vec3 eye{ 0.0f }, look{ 0.0f };
+        float speed = 1.3f; // metres a second to here
+    };
+    std::vector<InsideStop> m_insidePath;
+    bool m_insideTried = false;
     void dropLamps();
     struct Lamp {
         TownLamp::Kind kind = TownLamp::Kind::Street;

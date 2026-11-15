@@ -124,11 +124,18 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
         if (house && !gables.count(u)) add("roof", u, k.storeys - 1, "the house has no pitched roof");
         for (int s = 0; s < k.storeys; ++s) {
             for (const glm::ivec2 c : built_[uu][static_cast<size_t>(s)]) {
-                const bool stair = k.stairCell == c;
+                const bool lift = k.elevatorCell == c;
+                const bool stair = k.stairCell == c || lift; // a lift's shaft has its floor at the foot only, as a stair
                 const bool top = s + 1 >= k.storeys || !contains(built_[uu][static_cast<size_t>(s + 1)], c);
                 if ((!stair || s == 0) && !has(u, s, c, KitRole::Floor)) add("floor", u, s, "cell " + cellText(c) + " has no floor");
+                if (lift && s == 0) {
+                    const glm::ivec2 door = c + k.elevatorOpen;
+                    for (int t = 0; t < k.storeys; ++t)
+                        if (!contains(built_[uu][static_cast<size_t>(t)], c) || !contains(built_[uu][static_cast<size_t>(t)], door))
+                            add("lift", u, t, "the lift in " + cellText(c) + " or its landing " + cellText(door) + " is not built on this storey");
+                }
                 if (top && !house && !has(u, s, c, KitRole::Roof)) add("roof", u, s, "cell " + cellText(c) + " is the top and has no roof");
-                if (stair && !top) {
+                if (stair && !lift && !top) {
                     if (!has(u, s, c, KitRole::Stair)) add("stair", u, s, "stair cell " + cellText(c) + " has no flight");
                     const glm::ivec2 foot = c + k.stairOpen;
                     if (!contains(built_[uu][static_cast<size_t>(s)], foot)) add("stair open", u, s, "the stair opens onto " + cellText(foot) + ", outside the storey");
@@ -257,6 +264,72 @@ std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int
             const glm::ivec2 c(static_cast<int>(std::floor(behind.x / kKitModule)), static_cast<int>(std::floor(behind.y / kKitModule)));
             if (sp.roomAt(c) < 0 && !contains(sp.blankBeyond, c)) add("furniture at window", f.model + " (tall) stands against an outside wall");
         }
+    }
+    return out;
+}
+
+std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys) {
+    std::vector<TownProblem> out;
+    const KitUnit& k = plan.units[unit];
+    const int u = static_cast<int>(unit);
+    auto add = [&](const char* check, int s, std::string detail) { out.push_back({ check, std::move(detail), u, s }); };
+    if (storeys.empty()) return out;
+    const int n = static_cast<int>(storeys.size());
+    // A way up: a stair or a lift, on every storey in the same cell.
+    if (n > 1 && k.stairCell.x < 0 && k.elevatorCell.x < 0) add("no way up", 1, std::to_string(n) + " storeys and neither a stair nor a lift");
+    auto roomOfKind = [&](int s, glm::ivec2 cell, RoomKind kind) {
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        const int r = sp.roomAt(cell);
+        return r >= 0 && sp.rooms[static_cast<size_t>(r)].kind == kind ? r : -1;
+    };
+    for (int s = 0; s < n; ++s) {
+        if (storeys[static_cast<size_t>(s)].rooms.empty()) continue;
+        if (k.stairCell.x >= 0 && roomOfKind(s, k.stairCell, RoomKind::Stair) < 0) add("stair missing", s, "no stair room in " + cellText(k.stairCell));
+        if (k.elevatorCell.x >= 0 && roomOfKind(s, k.elevatorCell, RoomKind::Elevator) < 0) add("lift missing", s, "no lift room in " + cellText(k.elevatorCell));
+    }
+    // Every room of every storey reached from the street: the ground's entrance (the street door's room)
+    // and its shops (their own glass door), then doorways on a storey, stairs between neighbouring
+    // storeys, the lift between all of them.
+    std::vector<std::vector<uint8_t>> seen(static_cast<size_t>(n));
+    for (int s = 0; s < n; ++s) seen[static_cast<size_t>(s)].assign(storeys[static_cast<size_t>(s)].rooms.size(), 0);
+    std::vector<std::pair<int, int>> todo;
+    auto reach = [&](int s, int r) {
+        if (s < 0 || s >= n || r < 0 || r >= static_cast<int>(seen[static_cast<size_t>(s)].size()) || seen[static_cast<size_t>(s)][static_cast<size_t>(r)]) return;
+        seen[static_cast<size_t>(s)][static_cast<size_t>(r)] = 1;
+        todo.push_back({ s, r });
+    };
+    const StoreyPlan& ground = storeys[0];
+    if (!ground.rooms.empty()) {
+        reach(0, ground.entrance);
+        for (size_t r = 0; r < ground.rooms.size(); ++r)
+            if (ground.rooms[r].kind == RoomKind::Shop) reach(0, static_cast<int>(r));
+    }
+    while (!todo.empty()) {
+        const auto [s, r] = todo.back();
+        todo.pop_back();
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        for (const PlanWall& w : sp.walls) {
+            if (!w.door) continue;
+            const int a = sp.roomAt(w.cell), b = sp.roomAt(w.cell + w.dir);
+            if (a == r) reach(s, b);
+            else if (b == r) reach(s, a);
+        }
+        const RoomKind kind = sp.rooms[static_cast<size_t>(r)].kind;
+        if (kind == RoomKind::Stair)
+            for (const int t : { s - 1, s + 1 })
+                if (t >= 0 && t < n && !storeys[static_cast<size_t>(t)].rooms.empty()) reach(t, roomOfKind(t, k.stairCell, RoomKind::Stair));
+        if (kind == RoomKind::Elevator)
+            for (int t = 0; t < n; ++t)
+                if (!storeys[static_cast<size_t>(t)].rooms.empty()) reach(t, roomOfKind(t, k.elevatorCell, RoomKind::Elevator));
+    }
+    for (int s = 0; s < n; ++s) {
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        for (size_t r = 0; r < sp.rooms.size(); ++r)
+            if (!seen[static_cast<size_t>(s)][r])
+                add("unreachable", s, std::string(roomKindName(sp.rooms[r].kind)) + " at " + cellText(sp.rooms[r].cells.front()) + " can't be reached from the street");
+        for (const int r : roomsWithoutWayIn(sp))
+            add("no hallway", s, std::string(roomKindName(sp.rooms[static_cast<size_t>(r)].kind)) + " at " + cellText(sp.rooms[static_cast<size_t>(r)].cells.front()) +
+                                     " opens only onto another bedroom, kitchen or bathroom");
     }
     return out;
 }

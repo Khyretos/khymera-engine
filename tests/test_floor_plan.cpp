@@ -140,9 +140,12 @@ TEST(FloorPlan, EveryFlatHasItsRoomsAndItsStairCore) {
             const std::vector<StoreyPlan> plans = kke_crowd::planUnit(plan, u, &l, planRng);
             const bool core = l.coreLo.x >= 0;
             cored += core ? 1 : 0;
-            // A core only off a corner, on a frontage of 3 cells or more, its stair at the column's back.
+            // Task 156i: every lot of two storeys or more has a core (corners and 2-cell fronts too), its
+            // stair at the column's back.
+            if (k.storeys >= 2) {
+                EXPECT_TRUE(core) << seed << "/" << u;
+            }
             if (core) {
-                EXPECT_FALSE(l.corner);
                 EXPECT_GE(k.stairCell.x, l.coreLo.x);
                 EXPECT_LT(k.stairCell.x, l.coreHi.x);
                 EXPECT_GE(k.stairCell.y, l.coreLo.y);
