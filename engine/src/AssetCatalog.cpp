@@ -629,9 +629,14 @@ MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::stri
     if (!p || !p->materialList) return {};
     const std::vector<MaterialListSlot>* slots = findMaterialListMesh(*p->materialList, mesh);
     // A part with several slots is split by material in the file, in an
-    // order the list doesn't give: leave those to the atlas.
-    if (!slots || slots->size() != 1) return {};
+    // order the list doesn't give: leave those to the atlas, unless every
+    // slot names the same image (POLYGON Shops' plain wall: two slots of
+    // the one brick image, task 156e; drawn from the atlas it came out dark
+    // with colour bands, its UVs being the brick's).
+    if (!slots || slots->empty()) return {};
     const std::string file = materialListTexture(slots->front(), part);
+    for (const MaterialListSlot& s : *slots)
+        if (lower(materialListTexture(s, part)) != lower(file)) return {};
     if (file.empty()) return {};
     auto it = p->images.find(lower(file));
     if (it == p->images.end()) return {};

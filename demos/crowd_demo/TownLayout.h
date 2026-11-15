@@ -21,6 +21,7 @@
 #include "kke/LifeSim.h"
 
 #include "TownKit.h"
+#include "TownRules.h"
 
 #include <glm/glm.hpp>
 
@@ -47,6 +48,21 @@ struct TownPiece {
     // In a room (TownLayout::rooms): its furniture. Hidden with the walls in the walls-off view when the
     // room is over the ground floor (the flats'), so the view from above sees the shops.
     int room = -1;
+    // A floor plan's furniture (task 156e): the footprint its rule gives it at scale 1 (width along its
+    // wall, depth into the room), so the demo can say when a model's own size differs.
+    glm::vec2 planSize{ 0.0f };
+};
+
+// What the checks of TownValidate.h found while the town was made (task 156e): the buildings checked,
+// their shell and plan problems (zero: a test keeps it so over many seeds), the plans drawn again and
+// the furniture left out because it failed a check, and the first few, said for a person.
+struct TownCheck {
+    int buildings = 0;
+    int shellProblems = 0;
+    int planProblems = 0;
+    int plansRetried = 0;
+    int furnitureDropped = 0;
+    std::vector<std::string> notes;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
@@ -100,6 +116,7 @@ struct TownLayout {
     // then back along the town's south edge. Empty without a suburb.
     std::vector<glm::vec3> suburbPath;
     glm::vec3 plaza{ 0.0f }; // the plaza's middle
+    TownCheck check;
 };
 
 struct TownOptions {
@@ -116,6 +133,8 @@ struct TownOptions {
     // stair and each room's furniture; flats over the wider shops reached by their own stair core
     // (KKE_TOWN_PLANS=0: one furnished room a storey, as before).
     bool plans = true;
+    // Task 156e (TownRules.h): each kind of generation's own rules (KKE_TOWN_RULES=<file> loads them).
+    TownRules rules = defaultTownRules();
 };
 
 TownLayout buildTown(const TownOptions& options);

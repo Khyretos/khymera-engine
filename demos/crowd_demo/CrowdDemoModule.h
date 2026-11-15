@@ -181,6 +181,7 @@ private:
     };
     std::vector<CottageRoom> m_cottageRooms;
     bool m_wallsOff = false; // KKE_CROWD_WALLS=0
+    bool m_wallsBeforePlans = false; // the walls as they were before the floor plans camera turned them off
     bool planSpotsReady();
     std::vector<glm::vec3> m_planSpots; // task 156c, KKE_CROWD_VIEW=plans: the buildings with a stair, from above
     void applyWalls();
@@ -201,10 +202,27 @@ private:
     std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
     std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
     int m_kitWallImages = 0, m_kitPlainWalls = 0; // POLYGON Shops' A_Wall bricks: their own image found / a plain colour (the log)
+    // Task 156f (KitUv.h): the kit's tiling surfaces mapped so neighbours continue each other's
+    // pattern (KKE_TOWN_SEAMLESS=0: the files' own UVs, a seam at every joint).
+    bool m_kitSeamless = true;
+    int m_kitSeamlessSurfaces = 0;
     int m_kitFromPack = 0, m_kitBoxes = 0; // roles drawn with the pack's piece / the stand-in (the log)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.
     std::vector<kke::ModelModule::InstanceId> m_wallsHide;
+    // Task 156e: the floor plans' inside walls, stairs and furniture are left out past m_interiorFar
+    // metres from the camera (KKE_TOWN_INTERIOR_FAR, 0: never), where through a window they are a few
+    // pixels: on soucouyant (156c, idle GPU) they cost 0.6 to 0.9 ms a frame.
+    struct InteriorPiece {
+        kke::ModelModule::InstanceId id = 0;
+        glm::vec2 at{ 0.0f };
+        bool wallsHide = false; // also one of m_wallsHide
+        bool shown = true;
+    };
+    std::vector<InteriorPiece> m_interior;
+    float m_interiorFar = 70.0f;
+    int m_interiorHidden = 0;
+    void cullInterior();
     // Lights at night (TownLayout::lamps, kke::Lighting::manyLights): street lamps from dusk, shops while
     // open, flats in their household's evening hours.
     void makeLamps(const std::vector<glm::mat4>& pieceAt);

@@ -3,6 +3,7 @@
 #include "FloorPlan.h"
 #include "Interiors.h"
 #include "TownGrammar.h"
+#include "TownValidate.h"
 
 #include "kke/Index.h"
 #include "kke/Random.h"
@@ -45,12 +46,42 @@ struct Builder {
     int nextUnit = 0;        // the kit's units so far (TownKit.h): every block's are numbered on
     bool furnishFlats = true;
 
-    explicit Builder(const TownOptions& o) : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats) {}
+    explicit Builder(const TownOptions& o)
+        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors) {}
 
     // Room for the engine's many lights (kke::Lighting::kMaxManyLights, 1024) with 16 to spare for the
     // cottages and a game's own: flats past it stay dark rather than steal a shop's light.
-    static constexpr size_t kLampBudget = 1000;
-    bool lampRoom() const { return out.lamps.size() < kLampBudget; }
+    size_t lampBudget = 1000; // CityRules::lampBudget
+    const InteriorRules* interiors = nullptr;
+    static constexpr size_t kNoteLimit = 40;
+    // The shell and plan checks (TownValidate.h) on one plan: their problems counted and the first noted.
+    void checkKit(const KitPlan& plan, const KitBuilt& built, int firstUnit) {
+        ++out.check.buildings;
+        for (const TownProblem& p : validateKit(plan, built, firstUnit)) {
+            ++out.check.shellProblems;
+            if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("building of town unit " + std::to_string(firstUnit) + ": " + describe(p));
+        }
+    }
+    // planUnit until its plans pass validatePlan (the same seed's next draws), at most `tries` times.
+    std::vector<StoreyPlan> checkedPlans(const KitPlan& plan, size_t u, const ShopLot* lot, kke::Rng& planRng, int townUnit) {
+        constexpr int kTries = 4;
+        std::vector<StoreyPlan> plans;
+        for (int t = 0; t < kTries; ++t) {
+            plans = planUnit(plan, u, lot, planRng);
+            const std::vector<TownProblem> bad = validatePlan(plan, u, plans);
+            if (bad.empty()) {
+                if (t > 0) ++out.check.plansRetried;
+                return plans;
+            }
+            if (t + 1 == kTries) {
+                out.check.planProblems += static_cast<int>(bad.size());
+                for (const TownProblem& p : bad)
+                    if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("plans of town unit " + std::to_string(townUnit) + ": " + describe(p));
+            }
+        }
+        return plans;
+    }
+    bool lampRoom() const { return out.lamps.size() < lampBudget; }
 
     glm::vec3 tileCentre(int i, int j) const { return { -half + (static_cast<float>(i) + 0.5f) * T, 0.0f, -half + (static_cast<float>(j) + 0.5f) * T }; }
     int add(const std::string& model, glm::vec3 pos, float yaw = 0.0f, float scale = 1.0f) {
@@ -116,13 +147,17 @@ struct Builder {
     // A unit's floor plans (planUnit) into the town: the walls between its rooms, with their doorways,
     // on each storey, and each room's furniture (upper storeys only when the flats are furnished).
     // `firstRoom`: the unit's ground floor in out.rooms, its storeys after it.
-    void placePlans(const KitPlan& plan, int unit, int firstRoom, const std::vector<StoreyPlan>& plans, uint32_t look, bool upper) {
+    // `local`: the unit's index in `plan`. Each piece of furniture is kept only when the storey still
+    // passes validateFurniture with it (TownValidate.h); one that doesn't is left out and counted.
+    void placePlans(const KitPlan& plan, size_t local, int unit, int firstRoom, const std::vector<StoreyPlan>& plans, uint32_t look, bool upper) {
         for (size_t s = 0; s < plans.size(); ++s) {
             const StoreyPlan& sp = plans[s];
+            std::vector<PlanFurniture> kept;
             const int room = firstRoom + static_cast<int>(s);
             if (sp.rooms.empty() || room >= static_cast<int>(out.rooms.size())) continue;
             const float y = static_cast<float>(s) * kKitStorey;
             for (const PlanWall& w : sp.walls) {
+                if (w.open) continue; // a stair's open side
                 KitPiece p;
                 p.role = w.door ? KitRole::InnerDoor : KitRole::InnerWall;
                 const glm::vec2 pivot = kitWallPivot(w.cell, w.dir);
@@ -136,13 +171,22 @@ struct Builder {
             if (s > 0 && !upper) continue;
             const KitRoom& kr = out.rooms[static_cast<size_t>(room)];
             for (size_t r = 0; r < sp.rooms.size(); ++r)
-                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), look + static_cast<uint32_t>(s) * 13u)) {
+                for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), look + static_cast<uint32_t>(s) * 13u, *interiors)) {
+                    kept.push_back(f);
+                    const std::vector<TownProblem> bad = validateFurniture(plan, local, static_cast<int>(s), sp, kept, *interiors);
+                    if (!bad.empty()) {
+                        kept.pop_back();
+                        ++out.check.furnitureDropped;
+                        if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("town " + std::to_string(unit) + ": left out " + describe(bad.back()));
+                        continue;
+                    }
                     glm::vec3 at = kitToWorld(plan, { f.at.x, 0.0f, f.at.y });
                     at.y = kr.mid.y + f.lift;
                     // Only in the storey's lit room (a core's hall beside a shop is not the shop's).
                     if (!insideRoom(kr, at, 0.15f)) continue;
-                    const int k = add(f.model, at, plan.yaw + kitFacing(f.facing));
+                    const int k = add(f.model, at, plan.yaw + kitFacing(f.facing), f.scale);
                     out.pieces[static_cast<size_t>(k)].room = room;
+                    out.pieces[static_cast<size_t>(k)].planSize = f.size / std::max(f.scale, 0.01f);
                 }
         }
     }
@@ -193,7 +237,7 @@ TownLayout buildTown(const TownOptions& o) {
     }
     // How built-up each block is (TownGrammar.h, Parish and Müller's density map): the plaza's middle 1.
     const glm::vec2 densityCentre(static_cast<float>(blocks / 2), static_cast<float>(blocks / 2));
-    const float densityRadius = 0.64f * static_cast<float>(blocks);
+    const float densityRadius = o.rules.city.densityRadius * static_cast<float>(blocks);
 
     // ---- the ground: roads and pavements, tile by tile
     auto roadPos = [&](int i) { return i < kRoadTiles || (i - kRoadTiles) % pitch >= kBlockTiles; };
@@ -327,10 +371,10 @@ TownLayout buildTown(const TownOptions& o) {
                 // KKE_TOWN_VARIED=0: task 133's ring of twelve 2 x 2 shops, one roofline a block.
                 const int floors = b.rng.range(1, 4);
                 const float density = blockDensity(glm::vec2(static_cast<float>(bx), static_cast<float>(bz)), densityCentre, densityRadius);
-                std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors);
+                std::vector<ShopLot> lots = shopsBlockLots(b.rng, density, o.varied, floors, o.rules.shops);
                 if (o.plans && o.varied) { // stair cores (task 156c), from their own generator
                     kke::Rng cores(o.seed * 6364136223846793005ull + static_cast<uint64_t>(bz * blocks + bx) * 1442695040888963407ull + 1u);
-                    addStairCores(lots, cores);
+                    addStairCores(lots, cores, o.rules.flats);
                 }
                 // What each shop sells: its own generator, so the town's buildings stay as they were.
                 kke::Rng trade(o.seed * 7919u + static_cast<uint64_t>(bz * blocks + bx));
@@ -380,6 +424,7 @@ TownLayout buildTown(const TownOptions& o) {
                 const int firstUnit = b.nextUnit;
                 b.nextUnit += static_cast<int>(plan.units.size());
                 KitBuilt built = buildKit(plan, firstUnit);
+                b.checkKit(plan, built, firstUnit);
                 const int firstRoom = static_cast<int>(b.out.rooms.size());
                 b.out.kit.insert(b.out.kit.end(), built.pieces.begin(), built.pieces.end());
                 b.out.rooms.insert(b.out.rooms.end(), built.rooms.begin(), built.rooms.end());
@@ -402,7 +447,7 @@ TownLayout buildTown(const TownOptions& o) {
                     std::vector<StoreyPlan> plans;
                     if (o.plans) {
                         kke::Rng planRng(o.seed * 104729u + static_cast<uint64_t>(firstUnit + static_cast<int>(u)) * 7919u + 3u);
-                        plans = planUnit(plan, u, &lots[u], planRng);
+                        plans = b.checkedPlans(plan, u, &lots[u], planRng, firstUnit + static_cast<int>(u));
                         if (lots[u].coreLo.x >= 0) {
                             glm::ivec2 c0 = ku.cell, c1 = ku.cell + ku.size;
                             const bool alongX = (lots[u].streetSides & (kSideMinusZ | kSidePlusZ)) != 0;
@@ -447,7 +492,7 @@ TownLayout buildTown(const TownOptions& o) {
                         b.out.lamps.push_back(flat);
                     }
                     if (!plans.empty()) {
-                        b.placePlans(plan, firstUnit + static_cast<int>(u), shopRoom, plans, static_cast<uint32_t>(ku.look) * 31u + static_cast<uint32_t>(u), b.furnishFlats);
+                        b.placePlans(plan, u, firstUnit + static_cast<int>(u), shopRoom, plans, static_cast<uint32_t>(ku.look) * 31u + static_cast<uint32_t>(u), b.furnishFlats);
                         // The flats' own street door, when they have a core: their household comes and goes by it.
                         for (const KitPiece& kp : built.pieces)
                             if (kp.unit == firstUnit + static_cast<int>(u) && kp.role == KitRole::WallDoor && kp.storey == 0) {
@@ -461,7 +506,12 @@ TownLayout buildTown(const TownOptions& o) {
                 }
                 // The courtyard: a tree in its middle (the lots leave at least 2 x 2 cells there), out of the
                 // walkers' way (nobody goes in). The old ring's courtyard has room for two, in its corners.
-                if (o.varied) b.add(trees[b.rng.below(3)], at(bx, bz, side * 0.5f, side * 0.5f), b.rng.range(0.0f, 360.0f));
+                if (o.varied) {
+                    // Drawn either way, so turning the tree off leaves the rest of the town as it was.
+                    const std::string& tree = trees[b.rng.below(3)];
+                    const float turn = b.rng.range(0.0f, 360.0f);
+                    if (o.rules.city.courtyardTree) b.add(tree, at(bx, bz, side * 0.5f, side * 0.5f), turn);
+                }
                 else
                     for (const glm::vec2& c : { glm::vec2(12.0f, 12.0f), glm::vec2(18.0f, 18.0f) }) b.add(trees[b.rng.below(3)], at(bx, bz, c.x, c.y), b.rng.range(0.0f, 360.0f));
                 break;
@@ -472,11 +522,12 @@ TownLayout buildTown(const TownOptions& o) {
                 // round the house, hedges between the gardens, a tree at the back. Built from the kit
                 // (TownKit.h) like the shops: every room whole, a pitched roof over the top floor.
                 const glm::vec3 origin = at(bx, bz, 0.0f, 0.0f);
-                for (const HouseLot& h : suburbBlockLots(b.rng)) {
-                    KitPlan plan = housePlan(h, origin);
+                for (const HouseLot& h : suburbBlockLots(b.rng, o.rules.houses)) {
+                    KitPlan plan = housePlan(h, origin, o.rules.houses);
                     if (!o.plans) plan.units[0].stairCell = glm::ivec2(-1); // task 156b's houses: no stair
                     const int unit = b.nextUnit++;
                     const KitBuilt built = buildKit(plan, unit);
+                    b.checkKit(plan, built, unit);
                     const int firstRoom = static_cast<int>(b.out.rooms.size());
                     b.out.kit.insert(b.out.kit.end(), built.pieces.begin(), built.pieces.end());
                     b.out.rooms.insert(b.out.rooms.end(), built.rooms.begin(), built.rooms.end());
@@ -551,7 +602,7 @@ TownLayout buildTown(const TownOptions& o) {
                     // a flat's room upstairs; each lit in the evening.
                     if (o.plans) {
                         kke::Rng planRng(o.seed * 104729u + static_cast<uint64_t>(unit) * 7919u + 3u);
-                        b.placePlans(plan, unit, firstRoom, planUnit(plan, 0, nullptr, planRng), h.look, b.furnishFlats);
+                        b.placePlans(plan, 0, unit, firstRoom, b.checkedPlans(plan, 0, nullptr, planRng, unit), h.look, b.furnishFlats);
                     }
                     for (int f = 0; f < h.storeys; ++f) {
                         const int room = firstRoom + f;

@@ -228,9 +228,11 @@ piece: POLYGON Town's `SM_Bld_House_InteriorWall_01..03` and
   rectangles first, then L shapes. The doors are a tree from the entrance
   (Merrell et al. 2010's rules: the hall, landing and living room give out
   the doors, a bathroom never opens off the kitchen).
-- **Stairs**: one cell a storey. Each flight climbs half the cell away from
-  the room it opens to and lands on the other half; the flights are a storey
-  apart all along, so they never cut each other's headroom.
+- **Stairs**: one cell a storey, a U (task 156e): up the near half away from
+  the room it opens to, round on a half landing along the back wall, up the
+  far half towards that room again, so one steps off the top into the room
+  above. The side it opens on has no wall at all, its outside walls no
+  windows, and the last flight is railed off upstairs.
 - **Furniture**: per room kind (bed, bedside table, wardrobe; couch,
   bookshelf, lamp; sink, oven, counters, fridge; bath, toilet, basin), each
   against a wall facing in, clear of every doorway and of each other; tall
@@ -240,6 +242,52 @@ piece: POLYGON Town's `SM_Bld_House_InteriorWall_01..03` and
 buildings. `KKE_CROWD_VIEW=plans` looks down on each house and stair core
 in turn, five seconds each, with the walls off. tests/test_floor_plan.cpp
 checks 600 houses and over 1000 flats.
+
+## Rules per kind (task 156e)
+
+Each kind of generation has its own rules, on the same base algorithms (the
+kit grid, the grammar, the grown plans): demos/crowd_demo/TownRules.h, with
+the defaults written out in demos/crowd_demo/rules/town_rules.json.
+
+| Kind | Its rules |
+|---|---|
+| City | the built-up middle's radius, a tree in each block's courtyard, the lights' budget |
+| Shops | corner widths, storeys at the edge and in the middle, a storey either way, corners taller, the least and most storeys, setbacks from which storey and lot depth |
+| Apartments | a stair core from which frontage and storeys, at the frontage's far or near end |
+| Houses | how often wide, how often two storeys (narrow and wide), the stair behind the door or in the back corner |
+| Interiors | each room kind's furniture list (model, size, tall, room in front, how far it may shrink), the small room's list, a rug; the gaps to walls and pieces, a doorway's clear zone, the shrink step |
+
+`KKE_TOWN_RULES=<file>` loads another set (a missing key keeps the default,
+a misspelt one is an error and the defaults stay).
+
+What every result must then pass is demos/crowd_demo/TownValidate.h's,
+whatever the rules: every built cell has its floor (but a stair's hole) and
+every top cell its roof; every outside edge has a wall and a stair's no
+window; every cell is in one room and every room can be reached; the
+stair's open side is open onto a room and no doorway is beside a flight;
+furniture is inside its room, out of the doorways and the stair, not on
+another piece, and tall pieces only stand against blank walls. The town runs
+the checks as it is made: a plan that fails is drawn again, a piece of
+furniture that fails is left out, and the log says how many ("town checks:
+... buildings, 0 shell problems, 0 plan problems"). tests/test_town_rules.cpp
+runs them over 24 whole towns and 200 seeds of houses, and breaks good
+results on purpose to prove each check fires.
+
+The floor plans' inside walls, stairs and furniture are left out past 70 m
+from the camera (`KKE_TOWN_INTERIOR_FAR=<m>`, 0: never), where they are a few
+pixels behind a window.
+
+## Walls without seams (task 156f)
+
+Each kit wall maps its tiling brick or plaster on its own, so the pattern
+started again at every 2.5 m joint and 3 m storey and the joins showed (Kees
+2026-11-15). demos/crowd_demo/KitUv.h maps the tiling surfaces of walls,
+pillars, floors and ceilings again from where they are in the piece (a box
+mapping by each face's direction) at the image's own scale, rounded so a
+whole number of repeats fits 2.5 m along and 3 m up: pieces placed edge to
+edge on the grid continue each other's pattern. Window frames, doors and
+trims (on the atlas) keep their UVs. `KKE_TOWN_SEAMLESS=0` shows the old
+mapping for a before and after.
 
 ## Lights at night
 

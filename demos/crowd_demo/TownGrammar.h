@@ -19,6 +19,7 @@
 // courtyard. A suburb block holds four detached houses, one in each quarter, each facing a street.
 
 #include "TownKit.h"
+#include "TownRules.h"
 
 #include "kke/Random.h"
 
@@ -53,14 +54,14 @@ float blockDensity(glm::vec2 block, glm::vec2 centre, float radius);
 // The lots of a shops block: varied widths, depths and heights, taller corners, setbacks over five
 // storeys, a facade style and window pattern each. `varied` false: the old ring of twelve 2 x 2
 // shops, all `floors` + 1 storeys (task 133's town, for A/B runs: KKE_TOWN_VARIED=0).
-std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors);
+std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors, const ShopRules& rules = defaultTownRules().shops);
 
 // A suburb house: its lot's quarter of the block (block-local cells), the way it faces (one of the
 // four axes, block-local), and the house's own rectangle inside the lot.
 // Task 156c: a stair core for the flats over each side lot 3 or more cells along its street and two or
 // more storeys high (its own generator: the town's lots stay as they were). The shop keeps the rest of
 // the ground floor and its door moves off the core's cell.
-void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng);
+void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules = defaultTownRules().flats);
 
 struct HouseLot {
     glm::ivec2 lotCell{ 0 }, lotSize{ 4 };
@@ -73,11 +74,11 @@ struct HouseLot {
 
 // The four houses of a suburb block, each hugging its lot's corner of the block so that the gaps
 // between neighbours face the block's middle: houses never touch (detached), a garden all round.
-std::vector<HouseLot> suburbBlockLots(kke::Rng& rng);
+std::vector<HouseLot> suburbBlockLots(kke::Rng& rng, const HouseRules& rules = defaultTownRules().houses);
 
 // The kit plan of one house: its own grid, turned so its front (the plan's +z) faces `lot.face`, at
 // `blockOrigin` (the block's corner, world). Its one unit is lot's house.
-KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin);
+KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& rules = defaultTownRules().houses);
 
 // Task 156c (FloorPlan.h): each storey's floor plan for unit `u` of `plan` (empty for a storey with
 // none). A house (`lot` null): the hall, living room and kitchen under the bedrooms and bathroom, the

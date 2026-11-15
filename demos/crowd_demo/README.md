@@ -159,6 +159,9 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](Crowd
 | `KKE_CROWD_VIEW=fly\|street\|plaza\|free\|drone\|follow\|shops\|suburb` | the camera: fly (the flight over the town, the default), street, plaza, free (yours, stays put until you move it), drone, follow, shops (into the open shops), suburb (along the suburb's streets), plans (from above over each house and stair core, walls off; task 156c) (the plane starts with the drone) |
 | `KKE_TOWN_SEED=<n>`, `KKE_TOWN_VARIED=0`, `KKE_TOWN_SUBURB=0` | the town (task 156b): another seed gives another town (the same seed, the same town); 0 builds the old ring of alike shops / no suburb |
 | `KKE_TOWN_PLANS=0` | one furnished room a storey instead of the floor plans (task 156c: rooms, inside walls, doors, stairs, stair cores for the flats) |
+| `KKE_TOWN_RULES=<file>` | each kind of generation's rules from a JSON file (task 156e; the defaults: `rules/town_rules.json`); a bad file logs its error and keeps the defaults |
+| `KKE_TOWN_INTERIOR_FAR=<m>` | the floor plans' inside walls, stairs and furniture are left out past this many metres from the camera (default 70, 0: never) |
+| `KKE_TOWN_SEAMLESS=0` | the kit's walls, pillars and floors with their files' own UVs (task 156f: by default their brick and plaster run on over the joints, no seams) |
 | `KKE_TOWN_OFFICE_WALLS=0`, `KKE_TOWN_OFFICE_FLIP=1` | every building in the Shops brick (by default four of the six styles use POLYGON Office's plaster and trim walls); flip turns the Office walls round (wrong on the real pack: kept for checks) |
 | `KKE_LIFE=0` | no life: people wander the pavements as before |
 | `KKE_LIFE_HOUR=<h>` | the town's clock starts at this hour (Monday; default 7.5) |

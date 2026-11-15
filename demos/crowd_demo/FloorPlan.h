@@ -43,6 +43,9 @@ struct PlanWall {
     glm::ivec2 cell{ 0 };
     glm::ivec2 dir{ 1, 0 };
     bool door = false;
+    // Task 156e: no wall at all, the edge open from floor to ceiling (a stair's open side: the whole
+    // flight is reached from the room it opens to, not through a doorway half in front of it).
+    bool open = false;
 };
 
 // One storey's plan.
@@ -100,6 +103,7 @@ struct PlanFurniture {
     glm::vec2 facing{ 0.0f, 1.0f };
     glm::vec2 size{ 0.0f }; // width, depth
     float lift = 0.0f;
+    float scale = 1.0f;     // its model's own size times this (a bed shrunk to fit a small room)
     int room = -1;          // its room in the StoreyPlan
 };
 
@@ -107,6 +111,9 @@ struct PlanFurniture {
 // room, the counters, oven and fridge in the kitchen, a bath, toilet and sink in the bathroom), each
 // against a wall, inside the room, 0.9 m clear of every doorway and of the other pieces.
 std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look);
+// The same by another rule set's furniture lists and clearances (TownRules.h).
+struct InteriorRules;
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int room, uint32_t look, const InteriorRules& rules);
 
 // A footprint (middle, width along `facing`'s side, depth along `facing`) is inside the plan room's
 // cells, `margin` metres in from its walls.
