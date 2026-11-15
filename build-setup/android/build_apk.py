@@ -100,7 +100,7 @@ def looks_like_paid_art(rel):
     low = rel.lower()
     if low == "assets/animations/ual1_standard.fbx":
         return False  # Quaternius' CC0 mannequin, in the repository: characters without art are that, not blocks
-    if any(s in low for s in ("synty", "polygon", "/sourcefiles/")) and not low.startswith("marketplace/synty_demo/"):
+    if any(s in low for s in ("synty", "polygon", "/sourcefiles/")):
         return True
     return low.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
 

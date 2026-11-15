@@ -197,8 +197,7 @@ calls `touchButtons({ ... })` (physics_demo). `Layout::Own` demos keep
 
 Each button says what its prompt on the bar says (task 131c,
 `demo_controls::touchLabels`): the dungeon's scene.next reads "Shadows:
-ray-traced", not "Next scene", and the Synty demo's use and interact read
-"Throw through glass" and "Drop on a crate". The words follow the
+ray-traced", not "Next scene". The words follow the
 prompts every frame, C++ (`prompt()`, `onPress()`) and Lua
 (`controls.prompts{...}`) alike, through `TouchControls::setButtonLabels`,
 which changes only the words: a finger on a button or the stick keeps

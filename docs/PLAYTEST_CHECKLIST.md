@@ -273,11 +273,11 @@ check: HW-008.
 
 **Fix:**
 
-## 16. Synty demo — `./demos/synty_demo` *(Synty)*
+## 16. Synty ragdolls — `./games/sandbox` *(Synty)*
 
-*Thread: Physics bridge leftovers (ragdolls).* Full check: HW-009.
+*The Synty demo was removed on 2026-11-15 (task 192); its ragdoll check moved here.*
 
-- [ ] Ragdolls (R, Shift+R, T, G) fall believably, joints stay in human and animal ranges.
+- [ ] Select a person and press K: the ragdoll falls believably, joints stay in human ranges; animals stand up again after 5 seconds.
 
 **Fix:**
 

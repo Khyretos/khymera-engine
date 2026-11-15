@@ -47,11 +47,11 @@ Run any demo from `build/bin/` (building: [BUILDING.md](../BUILDING.md)).
 | Lava, melting and pouring | [melt_demo](../../demos/melt_demo/README.md) | |
 | Water to splash in: pools, floods, dam breaks, crates that float | [water_demo](../../demos/water_demo/README.md) | [optimization #46](../OPTIMIZATION.md) |
 | Fire, smoke, explosions, sparks, weather, confetti, magic | [particles_demo](../../demos/particles_demo/README.md) | [particle effects](../PARTICLE_EFFECTS.md) |
-| Props that bend and break (any model pack) | [synty_demo](../../demos/synty_demo/README.md), [Sandbox](../../games/sandbox/README.md) | [breakables](../BREAKABLES.md) |
+| Props that bend and break (any model pack) | [Sandbox](../../games/sandbox/README.md), [destruction_demo](../../demos/destruction_demo/README.md) | [breakables](../BREAKABLES.md) |
 | Ships, naval battles, water, floating and sinking | [sea_demo](../../demos/sea_demo/README.md) | [lobby](../LOBBY.md), [networking](../NETWORKING.md) |
 | A character creator: players make their own realistic person | [character_creator](../../games/character_creator/README.md) | [humans](../HUMANS.md) |
 | Soft bodies, jelly, jiggling characters | [jiggle_demo](../../demos/jiggle_demo/README.md) | [jiggle physics](../JIGGLE.md) |
 | Capes, flags, nets, curtains and blankets | [cloth_demo](../../demos/cloth_demo/README.md) | [cloth](../CLOTH.md) |
 | Sound that fills a place: rooms, walls, doors, footsteps | [audio_demo](../../demos/audio_demo/README.md) | [audio](../AUDIO.md) |
-| Store-bought characters: load, skin, pose and ragdoll them | [synty_demo](../../demos/synty_demo/README.md) | [scenes](../SCENES.md), [ragdolls](../RAGDOLLS.md) |
+| Store-bought characters: load, skin, pose and ragdoll them | [Sandbox](../../games/sandbox/README.md), [goblin_horde](../../games/goblin_horde/README.md) | [scenes](../SCENES.md), [ragdolls](../RAGDOLLS.md) |
 | A small tech demo with a settings panel a controller can drive | any of the six above, or procedural_demo | [the demo panel](../DEMO_PANEL.md) |

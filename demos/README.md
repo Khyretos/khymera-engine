@@ -22,7 +22,6 @@ what you see and which keys to press; the build puts the programs in
 | `procedural_demo/` | Creatures with no animation clips |
 | `rmlui_demo/` | Real game screens in RmlUi |
 | `sea_demo/` | Ships on an open sea |
-| `synty_demo/` | A room built from a Synty pack |
 | `two_d_demo/` | The 2D toolkit (Lua only: `starter_game` runs it, see its README) |
 | `unity_import_demo/` | Unity Asset Store packs as the engine reads them |
 | `walk_demo/` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |

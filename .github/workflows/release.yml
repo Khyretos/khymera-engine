@@ -98,7 +98,7 @@ jobs:
           sleep 2
           cd "$RUNNER_TEMP"
           failed=0
-          for demo in kke_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox synty_demo audio_demo; do
+          for demo in kke_demo physics_demo melt_demo jiggle_demo sea_demo imgui_demo rmlui_demo sandbox audio_demo; do
             exe="$pkg/games/$demo"; [ -x "$exe" ] || exe="$pkg/demos/$demo"
             [ -x "$exe" ] || { echo "== $demo: missing from the package"; failed=1; continue; }
             set +e

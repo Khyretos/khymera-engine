@@ -96,8 +96,8 @@ runtime; the full list is [DEPENDENCIES.md](DEPENDENCIES.md)).
 **Paid art packs are never shipped.** Synty packs are found at run time from
 `assets/synty/` or `KKE_ASSETS_DIR` and are never copied into `bin/`;
 `package.sh` also refuses to package if any FBX, Unity file or Synty/Polygon
-folder is found in `bin/`. The asset-pack demos (`sandbox`, `synty_demo`)
-show their "assets not found" screen in a download.
+folder is found in `bin/`. The asset-pack demo (`sandbox`)
+shows its "assets not found" screen in a download.
 
 ## Running from any folder
 

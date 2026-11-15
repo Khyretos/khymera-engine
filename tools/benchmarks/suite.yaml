@@ -79,12 +79,6 @@ demos:
     synty: true
     env: { KKE_SANDBOX_MODE: "play" }
 
-  - id: synty_demo
-    exe: synty_demo
-    title: "Synty scene"
-    synty: true
-    quick: false
-
   - id: climb_race
     exe: climb_race
     title: "Climb Race: a race with 3 CPU climbers"

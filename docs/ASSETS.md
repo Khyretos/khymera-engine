@@ -390,7 +390,6 @@ the game says which pack it missed. With the packs:
 | jiggle_demo | POLYGON_Prototype, POLYGON_City_Characters, POLYGON_Fantasy_Characters |
 | kke_demo | POLYGON_Town, POLYGON_Nature, Universal Animation Library 2 |
 | sandbox | POLYGON_Town |
-| synty_demo | POLYGON_Town, POLYGON_Nature, POLYGON_Prototype, Farm Animals Animated by Quaternius |
 
 `kke_assets needs` prints this list from the engine itself, so it is
 never out of date. Games not listed use only what ships in the

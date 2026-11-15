@@ -503,8 +503,6 @@ The destruction demo (demos/destruction_demo/README.md) uses all of it.
 
 ## Where it's used
 
-- `demos/synty_demo`: crates, barrels, chest (wood), barrier and flag
-  pole (metal). "Drop onto a crate" (C, pad B) drops a ragdoll onto them.
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,
   pack props break by themselves ("Props break in Play"). Without FEMFX
   they break on Jolt: the gun and the bat crack them where they land

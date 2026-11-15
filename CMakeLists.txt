@@ -1585,7 +1585,6 @@ add_subdirectory(demos/imgui_demo)
 # A dedicated demo for RmlUi — see demos/rmlui_demo/main.cpp for
 # details. Always built, same reasoning as imgui_demo above.
 add_subdirectory(demos/rmlui_demo)
-add_subdirectory(demos/synty_demo)
 add_subdirectory(games/sandbox)
 add_subdirectory(demos/melt_demo)
 # Breaking walls with a steel ball and bullets (needs Jolt: walls, bullets and chips are rigid bodies).

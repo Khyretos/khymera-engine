@@ -79,13 +79,12 @@ can do. A desc built by hand works too: joints without a name, with
 
 ## Trying it
 
-`synty_demo` with the POLYGON Prototype pack (and, if it's in the same asset
-folder, Quaternius' *Farm Animals Animated*): **Shift+R** ragdolls everyone,
-including a horse and a pug, and **T** stands them back up.
+`games/sandbox` with the POLYGON Town pack: select a person (or an animal)
+and press **K** to ragdoll it; animals become quadruped ragdolls and stand
+up after 5 seconds (games/sandbox/README.md). `games/duel` shows knockdown
+ragdolls on the mannequin, with no packs needed.
 
-Assets used by that scene: POLYGON Prototype (characters, floor, walls, props),
-Quaternius Farm Animals Animated (`Horse.fbx`, `Pug.fbx`). Neither is in the
-repository: see `assets/README.md`.
+The packs are not in the repository: see `assets/README.md`.
 
 ## Tests
 

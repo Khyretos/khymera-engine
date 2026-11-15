@@ -286,24 +286,6 @@ one found is the fallback, then the UAL mannequin.
   (`Shoulder_L`, `Elbow_L`, `UpperLeg_L`); `kke::canonicalBoneName` pairs
   them with UAL's.
 
-## Synty demo (`demos/synty_demo`)
-
-Not a scene file: the room is placed in code.
-
-- Level and props: **POLYGON Prototype**, `SM_Buildings_Floor_5x5_01`,
-  `SM_Buildings_Wall_5x3_01`, `SM_Buildings_WallDoor_5x3_01`,
-  `SM_Buildings_Stairs_1x3_01`, `SM_Buildings_Column_1x3_01`,
-  `SM_Prop_Crate_01`, `SM_Prop_Crate_02`, `SM_Prop_Crate_Question_01`,
-  `SM_Prop_Barrel_01`, `SM_Prop_Barrier_01`, `SM_Prop_Chest_Wood_01`,
-  `SM_Prop_Cone_01`, `SM_Prop_FlagPole_01`, `SM_Generic_Tree_01` to `_03`,
-  `SM_Generic_Small_Rocks_01`, and the pack's grid overlay texture.
-- Characters: **POLYGON Prototype**, `SK_Character_Dummy_Male_01`,
-  `SK_Character_Dummy_Female_01`, `SK_Character_Male_Face_01`,
-  `SK_Character_Female_Face_01`.
-- Optional animals: **Quaternius Farm Animals** (CC0), `Horse`, `Pug`.
-
-Without the Prototype pack the demo shows its "pack not found" message.
-
 ## Pet Companion (`games/pet_companion`)
 
 Not a scene file: the garden is placed in code, and built from blocks when
@@ -490,7 +472,6 @@ with `KKE_MOOD=<name>`.
 | `platoon` | `clear_day` | Kloofendal 48d Partly Cloudy | `meadow_day` |
 | `climb_race` | each mountain's own (`games/climb_race/mountains/`): `morning`, `clear_day`, `golden_hour` (Granite Tower, Random), `sunset`, `overcast`, `misty_morning` | as the mood | as the mood |
 | `party` | each minigame's own: `sunset` (the lobby and podium), `clear_day`, `dusk`, `arena_night`, `noon`, `golden_hour`, `playful` | as the mood | as the mood |
-| `synty_demo` | `morning` | Qwantani Mid Morning | `meadow_day` |
 | `racing` | each track's own (`games/racing/tracks/`): `golden_hour` (Kompas Speedway), `dusk` (Harbour Run), `noon` (The Quarter Mile), `sunset` (Scrapyard Bowl), `morning` (Pinewood Stage) | as the mood | as the mood |
 | `flying_demo` | `clear_day`; the start menu's Sky row: `morning`, `golden_hour`, `sunset`, `stormy` | as the mood | as the mood |
 | `goblin_horde` | `sunset` | Qwantani Sunset | `wind_soft` |

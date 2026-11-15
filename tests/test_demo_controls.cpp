@@ -461,7 +461,7 @@ TEST(DemoControls, TouchLabelsAreThePromptLabelsNotTheActionNames) {
 }
 
 TEST(DemoControls, TouchLabelsNameTheItemListAndLeaveTheRestAlone) {
-    // The Synty demo: its character list has no prompt of its own.
+    // A character list with no prompt of its own (as the removed Synty demo had).
     const auto labels = dc::touchLabels({ "fire", dc::kUse, dc::kItemNext, dc::kReset },
                                         { { "fire", "ragdoll it" }, { dc::kUse, "throw through glass" }, { dc::kReset, "" } }, "Character");
     EXPECT_EQ(labels, (std::vector<std::pair<std::string, std::string>>{
