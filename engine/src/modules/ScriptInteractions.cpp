@@ -1,4 +1,6 @@
-// Interactions at run time (task 158-6, kke/Interactions.h, docs/SCRIPTING.md "interact.*").
+// Interactions at run time (task 158-6, kke/Interactions.h, docs/SCRIPTING.md "interact.*"),
+// and things a script makes usable in the shared interaction system
+// (task 208, interact.add, kke/modules/InteractionModule.h).
 //
 // One file per game, <game>/interactions.json: per asset, its tags and its
 // grab, sit and use shapes in the model's own space. Scripts ask per
@@ -11,7 +13,10 @@
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/ModelModule.h"
+
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -175,6 +180,230 @@ void ScriptModule::bindInteractions() {
             lua_pushinteger(L, lua_Integer(found[i].second));
             lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
+        return 1;
+    });
+}
+
+// ---------------------------------------------------------------- interact.add (task 208)
+
+namespace {
+// actions = { "Sit", { id = "pickup", label = "Pick up", input = "pickup", enabled = true }, ... }
+bool readActions(lua_State* L, int table, std::vector<InteractAction>& out) {
+    lua_getfield(L, table, "actions");
+    if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        return false;
+    }
+    if (!lua_istable(L, -1)) {
+        lua_pop(L, 1);
+        kke::luaError(L, "interact: actions must be a list of labels or {id, label, input} tables");
+    }
+    out.clear();
+    const int list = lua_gettop(L);
+    for (lua_Integer i = 1;; ++i) {
+        lua_rawgeti(L, list, i);
+        if (lua_isnil(L, -1)) {
+            lua_pop(L, 1);
+            break;
+        }
+        InteractAction a;
+        if (lua_type(L, -1) == LUA_TSTRING) {
+            a.label = lua_tostring(L, -1);
+        } else if (lua_istable(L, -1)) {
+            const int t = lua_gettop(L);
+            a.label = ScriptVM::fieldString(L, t, "label", "");
+            a.id = ScriptVM::fieldString(L, t, "id", "");
+            a.input = ScriptVM::fieldString(L, t, "input", a.input);
+            a.enabled = ScriptVM::fieldBool(L, t, "enabled", true);
+        }
+        lua_pop(L, 1);
+        if (a.label.empty() && a.id.empty()) kke::luaError(L, "interact: action %d has no label", int(i));
+        if (a.label.empty()) a.label = a.id;
+        if (a.id.empty()) {
+            // "Light the brazier" -> "light_the_brazier": the label as an id.
+            for (char c : a.label) a.id += c == ' ' ? '_' : (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
+        }
+        out.push_back(std::move(a));
+    }
+    lua_pop(L, 1);
+    return true;
+}
+} // namespace
+
+void ScriptModule::updateThings() {
+    if (m_scriptThings.empty()) return;
+    auto* im = m_app->getModule<InteractionModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!im || !models) return;
+    for (const ScriptThing& st : m_scriptThings) {
+        if (!st.inst) continue;
+        Interactable* t = im->things().find(st.id);
+        glm::vec3 lo, hi;
+        if (!t || !models->instanceBounds(st.inst, lo, hi)) continue;
+        // The model's box where it is now (world axes: a turned lantern's
+        // box is a little bigger, never smaller).
+        t->world = glm::mat4(1.0f);
+        t->center = (lo + hi) * 0.5f;
+        t->half = (hi - lo) * 0.5f + glm::vec3(st.grow);
+    }
+}
+
+void ScriptModule::releaseThings(const std::string* source) {
+    auto* im = m_app ? m_app->getModule<InteractionModule>() : nullptr;
+    for (const ScriptThing& st : m_scriptThings) {
+        if (source && st.source != *source) continue;
+        if (im) im->things().remove(st.id);
+        if (st.ref && m_vm) m_vm->unref(st.ref);
+    }
+    std::erase_if(m_scriptThings, [&](const ScriptThing& st) { return !source || st.source == *source; });
+}
+
+void ScriptModule::bindInteractables() {
+    ScriptVM& vm = *m_vm;
+    auto* models = m_app->getModule<ModelModule>();
+    // Fill a thing from a table (add, and set's changes).
+    auto read = [this, models](lua_State* L, int table, Interactable& t, ScriptThing& st, bool adding) {
+        lua_getfield(L, table, "inst");
+        if (!lua_isnil(L, -1)) {
+            const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, -1));
+            if (!models || !models->instanceModel(inst)) kke::luaError(L, "interact: inst %d is not a model instance", int(inst));
+            st.inst = inst;
+        }
+        lua_pop(L, 1);
+        st.grow = ScriptVM::fieldNumber(L, table, "grow", adding ? 0.03f : st.grow);
+        lua_getfield(L, table, "pos");
+        const bool hasPos = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        if (hasPos) {
+            t.world = glm::translate(glm::mat4(1.0f), ScriptVM::fieldVec3(L, table, "pos", glm::vec3(0.0f)));
+            st.inst = 0; // put somewhere: it no longer follows a model
+        }
+        lua_getfield(L, table, "size");
+        if (!lua_isnil(L, -1)) t.half = ScriptVM::fieldVec3(L, table, "size", t.half * 2.0f) * 0.5f;
+        lua_pop(L, 1);
+        t.center = ScriptVM::fieldVec3(L, table, "center", t.center);
+        t.name = ScriptVM::fieldString(L, table, "name", t.name);
+        t.reach = ScriptVM::fieldNumber(L, table, "reach", t.reach);
+        t.above = ScriptVM::fieldNumber(L, table, "above", t.above);
+        t.below = ScriptVM::fieldNumber(L, table, "below", t.below);
+        t.priority = int(ScriptVM::fieldNumber(L, table, "priority", float(t.priority)));
+        t.enabled = ScriptVM::fieldBool(L, table, "enabled", t.enabled);
+        t.outline = ScriptVM::fieldBool(L, table, "outline", t.outline);
+        if (!readActions(L, table, t.actions) && adding && st.inst) {
+            // No list: the model's tags in interactions.json say what it is for (158-6).
+            if (const interact::Entry* e = interactionsOf(st.inst)) {
+                t.tags = e->tags;
+                t.actions = actionsForTags(e->tags);
+            }
+        }
+        lua_getfield(L, table, "on");
+        if (lua_isfunction(L, -1)) {
+            if (st.ref) m_vm->unref(st.ref);
+            st.ref = m_vm->ref(L, -1);
+        }
+        lua_pop(L, 1);
+    };
+    // interact.add{ pos = Vec | inst = model, size = Vec, name = "lantern", actions = { "Pick up" }, reach = 1.8,
+    //               on = function(id, action) end } -> id
+    vm.registerFunction("interact", "add", [this, read](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        auto* im = m_app->getModule<InteractionModule>();
+        if (!im) {
+            lua_pushnil(L);
+            lua_pushstring(L, "this game has no InteractionModule (add it in main.cpp)");
+            return 2;
+        }
+        const std::string source = m_vm->currentSource();
+        if (std::count_if(m_scriptThings.begin(), m_scriptThings.end(), [&](const ScriptThing& s) { return s.source == source; }) >= 256)
+            return luaL_error(L, "interact.add: this script already has 256 things");
+        Interactable t;
+        t.owner = source;
+        ScriptThing st;
+        st.source = source;
+        read(L, 1, t, st, true);
+        if (t.actions.empty()) {
+            if (st.ref) m_vm->unref(st.ref);
+            return luaL_error(L, "interact.add: give it actions = { \"Pick up\", ... } (or a model with tags in interactions.json)");
+        }
+        t.onAction = [this](const Interactable& thing, const InteractAction& action) {
+            const auto it = std::find_if(m_scriptThings.begin(), m_scriptThings.end(), [&](const ScriptThing& s) { return s.id == thing.id; });
+            if (it == m_scriptThings.end() || !it->ref) return;
+            const int id = thing.id, ref = it->ref;
+            const std::string what = action.id, owner = it->source;
+            m_vm->callRef(ref, owner, [id, what](lua_State* S) {
+                lua_pushinteger(S, id);
+                lua_pushstring(S, what.c_str());
+                return 2;
+            });
+        };
+        st.id = im->things().add(std::move(t));
+        m_scriptThings.push_back(st);
+        updateThings();
+        lua_pushinteger(L, st.id);
+        return 1;
+    });
+    auto own = [this](lua_State* L, const char* what) -> ScriptThing& {
+        const int id = int(luaL_checkinteger(L, 1));
+        const auto it = std::find_if(m_scriptThings.begin(), m_scriptThings.end(), [&](const ScriptThing& s) { return s.id == id; });
+        if (it == m_scriptThings.end() || it->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a thing this script added", what, id);
+        return *it;
+    };
+    // interact.set(id, { any of add's fields }): a new label, place, list or on/off.
+    vm.registerFunction("interact", "set", [this, read, own](lua_State* L) {
+        ScriptThing& st = own(L, "interact.set");
+        luaL_checktype(L, 2, LUA_TTABLE);
+        auto* im = m_app->getModule<InteractionModule>();
+        Interactable* t = im ? im->things().find(st.id) : nullptr;
+        if (!t) return 0;
+        read(L, 2, *t, st, false);
+        return 0;
+    });
+    vm.registerFunction("interact", "remove", [this, own](lua_State* L) {
+        const int id = own(L, "interact.remove").id;
+        if (auto* im = m_app->getModule<InteractionModule>()) im->things().remove(id);
+        for (const ScriptThing& st : m_scriptThings)
+            if (st.id == id && st.ref) m_vm->unref(st.ref);
+        std::erase_if(m_scriptThings, [id](const ScriptThing& s) { return s.id == id; });
+        return 0;
+    });
+    // interact.focus() -> id, the chosen action's id, the thing's name: what the player would use now (any game's), or nil.
+    vm.registerFunction("interact", "focus", [this](lua_State* L) {
+        auto* im = m_app->getModule<InteractionModule>();
+        const Interactable* f = im ? im->focused() : nullptr;
+        if (!f) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const InteractAction* a = im->things().chosen();
+        lua_pushinteger(L, f->id);
+        lua_pushstring(L, a ? a->id.c_str() : "");
+        lua_pushstring(L, f->name.c_str());
+        return 3;
+    });
+    // interact.look{ color = Vec, alpha, width, glow, glowAlpha, pulse, pad, bottom, rows, outline, prompt, debug }:
+    // the outline and the prompt, tuned (every number of InteractionModule::Settings).
+    vm.registerFunction("interact", "look", [this](lua_State* L) {
+        auto* im = m_app->getModule<InteractionModule>();
+        if (!im) return 0;
+        InteractionModule::Settings& s = im->settings();
+        if (lua_istable(L, 1)) {
+            const glm::vec3 c = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(s.color));
+            s.color = glm::vec4(c, ScriptVM::fieldNumber(L, 1, "alpha", s.color.a));
+            s.width = ScriptVM::fieldNumber(L, 1, "width", s.width);
+            s.glow = ScriptVM::fieldNumber(L, 1, "glow", s.glow);
+            s.glowAlpha = ScriptVM::fieldNumber(L, 1, "glowAlpha", s.glowAlpha);
+            s.pulse = ScriptVM::fieldNumber(L, 1, "pulse", s.pulse);
+            s.pulseSpeed = ScriptVM::fieldNumber(L, 1, "pulseSpeed", s.pulseSpeed);
+            s.pad = ScriptVM::fieldNumber(L, 1, "pad", s.pad);
+            s.promptBottom = ScriptVM::fieldNumber(L, 1, "bottom", s.promptBottom);
+            s.listRows = int(ScriptVM::fieldNumber(L, 1, "rows", float(s.listRows)));
+            s.outline = ScriptVM::fieldBool(L, 1, "outline", s.outline);
+            s.prompt = ScriptVM::fieldBool(L, 1, "prompt", s.prompt);
+            s.promptFollows = ScriptVM::fieldBool(L, 1, "follow", s.promptFollows);
+            s.debug = ScriptVM::fieldBool(L, 1, "debug", s.debug);
+            s.debugRadius = ScriptVM::fieldNumber(L, 1, "debugRadius", s.debugRadius);
+        }
+        lua_pushboolean(L, s.debug);
         return 1;
     });
 }

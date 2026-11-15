@@ -7,6 +7,7 @@
 #include "kke/Log.h"
 #include "kke/SdlMouseIds.h"
 
+#include <imgui.h>
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -105,6 +106,10 @@ void InputModule::defineUiActions(InputMap& m) {
         { "ui.accept", "Accept" }, { "ui.back", "Back" }, { "ui.prev", "Previous tab" }, { "ui.next", "Next tab" },
     };
     for (auto& a : ui) m.defineAction({ a.id, a.label, "Menus", "ui" });
+    // Every game: the mouse back on screen (setCursorFree), in a context of
+    // its own that no menu or game turns off.
+    m.defineAction({ kCursorFree, "Free the mouse (menus, panels)", "Menus", "cursor" });
+    m.addBinding(bind(kCursorFree, key(SDL_SCANCODE_F6)));
     m.addBinding(bind("ui.up", pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
     m.addBinding(bind("ui.down", pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
     m.addBinding(bind("ui.left", pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
@@ -795,11 +800,53 @@ void InputModule::frameStart(const UpdateContext& ctx) {
         const TouchControls& m_touch;
     };
     const WithTouch withTouch(m_devices, m_touch);
-    for (size_t i = 0; i < m_maps.size(); ++i) m_maps[i]->update(i == 0 && touchEnabled() ? static_cast<const InputState&>(withTouch) : m_devices, m_now);
+    // The mouse let go of (cursor.free): its buttons and motion reach no
+    // action, so the camera stays and nothing fires while the player uses a
+    // menu; still masked until the click that took it back is let go.
+    class WithoutMouse : public InputState {
+    public:
+        explicit WithoutMouse(const InputState& base) : m_base(base) {}
+        float value(const InputSource& s, const std::vector<uint32_t>* allowed) const override {
+            if (s.kind == SourceKind::MouseButton || s.kind == SourceKind::MouseMotion || s.kind == SourceKind::MouseWheel) return 0.0f;
+            return m_base.value(s, allowed);
+        }
+
+    private:
+        const InputState& m_base;
+    };
+    if (m_mouseMasked && !m_cursorFree && SDL_GetMouseState(nullptr, nullptr) == 0) m_mouseMasked = false;
+    for (size_t i = 0; i < m_maps.size(); ++i) {
+        const InputState& base = i == 0 && touchEnabled() ? static_cast<const InputState&>(withTouch) : m_devices;
+        const WithoutMouse masked(base);
+        m_maps[i]->update(m_mouseMasked ? static_cast<const InputState&>(masked) : base, m_now);
+    }
+    if (!m_maps.empty() && m_maps[0]->pressed(kCursorFree)) setCursorFree(!m_cursorFree);
+    // The game took the mouse itself (its bag closed and it grabbed again): it has it back.
+    if (m_cursorFree && m_app && SDL_GetWindowRelativeMouseMode(m_app->window().handle())) {
+        m_cursorFree = false;
+        m_cursorWasGrabbed = false;
+        log::get(name())->info("mouse: the game took it back");
+    }
     m_sanity.update(static_cast<double>(SDL_GetTicksNS()) * 1e-9); // same clock as event timestamps
 }
 
 void InputModule::frameEnd() { m_devices.endFrame(); }
+
+void InputModule::setCursorFree(bool free) {
+    if (!m_app || free == m_cursorFree) return;
+    SDL_Window* w = m_app->window().handle();
+    m_cursorFree = free;
+    if (free) {
+        m_cursorWasGrabbed = SDL_GetWindowRelativeMouseMode(w);
+        SDL_SetWindowRelativeMouseMode(w, false);
+        m_mouseMasked = true;
+        log::get(name())->info("mouse: free (F6, a click in the game or a controller button takes it back)");
+    } else {
+        if (m_cursorWasGrabbed) SDL_SetWindowRelativeMouseMode(w, true);
+        m_cursorWasGrabbed = false;
+        log::get(name())->info("mouse: back to the game");
+    }
+}
 
 uint32_t InputModule::sanityControl(const SDL_Event& e) {
     switch (e.type) {
@@ -873,6 +920,20 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
 }
 
 void InputModule::onEvent(const SDL_Event& event) {
+    // A free mouse goes back to the game on a click in its view (not on a
+    // menu, a panel or the HUD's buttons), or as soon as a controller is used:
+    // a pad player has no use for the cursor.
+    if (m_cursorFree) {
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which != kke::kTouchMouseId && m_app && !m_app->uiCapturesMouse() &&
+            !(ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(m_app->window().handle(), &ww, &wh);
+            const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.button.x / float(ww), event.button.y / float(wh));
+            if (!onUi) setCursorFree(false);
+        } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+            setCursorFree(false);
+        }
+    }
     // A press on an on-screen button is the button's, not a click in the game.
     if (!screenButtonEvent(event)) m_devices.handleEvent(event);
     // OS timestamps (ns), not frame times: frames would make every human

@@ -215,6 +215,7 @@ set(ENGINE_SOURCES
     src/ButtonPrompts.cpp
     src/DemoControls.cpp
     src/WorldButtons.cpp
+    src/Interactables.cpp
     src/InputDevices.cpp
     src/PadReader.cpp
     src/modules/InputModule.cpp
@@ -398,6 +399,7 @@ set(ENGINE_SOURCES
     src/modules/LobbyModule.cpp
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
+    src/modules/InteractionModule.cpp
     src/modules/GameShellDetail.cpp
     src/modules/MaterialGridModule.cpp
     src/modules/DebugControlModule.cpp

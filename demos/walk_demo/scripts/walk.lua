@@ -27,6 +27,8 @@
 --                 SKIN=0 keeps the mannequin
 --   GESTURES=0    the procedural layer off, to compare (the plain clips)
 --   HOUR=<h>      the hour the tour starts at (default 16.5)
+--   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
+--                 is beside the vases on the wall top)
 
 local opt = kke.option or function() return nil end
 if player then
@@ -687,6 +689,8 @@ local function setAutoplay(on)
 end
 hook.Add("Init", "walk.start", function()
   local at = tour and tour.teleport or Vec(0, 0, 18)
+  local ax, ay, az = (opt("at") or ""):match("^(-?[%d.]+),(-?[%d.]+),(-?[%d.]+)$")
+  if ax then at = Vec(tonumber(ax), tonumber(ay), tonumber(az)) end
   if at.y < 0.5 then at = Vec(at.x, terrain.height(at.x, at.z) or 0, at.z) end
   player.teleport(at + Vec(0, 0.1, 0))
   store.add("walk.visits", 1)
@@ -726,6 +730,38 @@ local function resetRoute()
   player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
   if tour then startTour("dunes", false) end
   kke.log("walk: reset (stones, vases, lantern, brazier)")
+end
+
+-- ------------------------------------------------------------------ what you can use (task 208)
+-- The shared interaction system: walk up to the bell, the lantern or the brazier and it is outlined in
+-- white, with "E Ring the bell" low in the middle of the screen; E (Y on a controller) does it.
+local ringNow, takeNow, lightNow = false, false, false
+local things = {}
+if interact.add then
+  things.bell = interact.add { pos = physics.position(bellBody), size = Vec(0.42, 0.5, 0.42), name = "bell", reach = 1.4, above = 2.6,
+                               actions = { { id = "ring", label = "Ring the bell" } }, on = function() ringNow = true end }
+  things.lantern = interact.add { inst = lantern.inst, pos = lantern.inst == nil and lanternGround() or nil, size = Vec(0.3, 0.4, 0.3),
+                                  name = "lantern", reach = 1.6, actions = { { id = "pickup", label = "Pick up" } },
+                                  on = function() takeNow = true end }
+  things.brazier = interact.add { pos = bowlTop - Vec(0, 0.2, 0), size = Vec(0.9, 0.6, 0.9), name = "brazier", reach = 2.0, enabled = false,
+                                  actions = { { id = "light", label = "Light the brazier" } }, on = function() lightNow = true end }
+  -- The vases on the wall top: two things to do with each, so the prompt is a short list
+  -- (the wheel or the d-pad up / down picks, E does it).
+  things.vases = {}
+  for i, id in ipairs(vases) do
+    local at = ({ Vec(1.6, TOP + 0.35, -24.5), Vec(2.2, TOP + 0.35, -25.2), Vec(1.9, TOP + 0.35, -26.0) })[i]
+    things.vases[i] = interact.add { pos = at, size = Vec(0.4, 0.7, 0.4), name = "vase", reach = 1.3,
+      actions = { { id = "break", label = "Break the vase" }, { id = "throw", label = "Throw a stone at it" } },
+      on = function(_, action)
+        local pos = player.position()
+        if action == "break" then
+          player.reach(at + Vec(0, 0.25, 0), { hold = 0.2 }) -- the hand goes to it, then it breaks
+          timer.Simple(0.3, function() breakable.blast(at + Vec(0, 0.2, 0), 0.45, 260, 1.5) end)
+        else
+          throwStone(pos, (at - (pos + Vec(0, 1.5, 0))):normalized())
+        end
+      end }
+  end
 end
 
 local nextLog = 0
@@ -776,10 +812,22 @@ hook.Add("Think", "walk.frame", function(dt)
 
   directCamera(pos, dt)
 
-  -- What is in reach: the bell above, the lantern at your feet.
+  -- What is in reach: the bell above, the lantern at your feet. With the shared interaction system
+  -- (task 208) its press says which; without it (an older engine) the old reach tests.
   local nearBell = (Vec(bell.x - pos.x, 0, bell.z - pos.z)):length() < 1.4 and math.abs(bell.y - pos.y - 1.9) < 0.8
   local nearLantern = not lantern.held and (Vec(lantern.pos.x - pos.x, 0, lantern.pos.z - pos.z)):length() < 1.8
-  if controls.pressed("interact") or act == "reach" or act == "pick" then
+  local pressed = not things.bell and controls.pressed("interact")
+  if things.bell then
+    interact.set(things.bell, { pos = bell })
+    interact.set(things.lantern, { enabled = not lantern.held and not lantern.approach })
+    interact.set(things.brazier, { enabled = lantern.held and not fireLight and not lantern.raising })
+    for i, t in ipairs(things.vases) do interact.set(t, { enabled = not breakable.broken(vases[i]) }) end
+  end
+  if ringNow or takeNow then pressed = true end
+  if ringNow then nearBell, nearLantern = true, false end
+  if takeNow then nearBell, nearLantern = false, true end
+  ringNow, takeNow = false, false
+  if pressed or act == "reach" or act == "pick" then
     if nearBell and act ~= "pick" then
       if player.reach(bell, { hold = 0.25 }) then
         timer.Simple(0.32, function() ringBell(player.position() + Vec(0, 1.5, 0)) end)
@@ -813,7 +861,9 @@ hook.Add("Think", "walk.frame", function(dt)
     end
   end
   if act == "jump" then player.jump() end
-  if act == "light" or (controls.pressed("interact") and lantern.held and not fireLight and (bowlTop - pos):length() < 2.2) then raiseLantern() end
+  local lightPressed = lightNow or (not things.brazier and controls.pressed("interact") and lantern.held and not fireLight and (bowlTop - pos):length() < 2.2)
+  lightNow = false
+  if act == "light" or lightPressed then raiseLantern() end
   if controls.pressed("fire") or act == "fire" then
     -- Where you look (the camera), the body turning to it; the tour aims at the vases.
     local dir = facing
@@ -901,9 +951,12 @@ hook.Add("Think", "walk.frame", function(dt)
     end
   end
   local list = {}
-  if nearBell then table.insert(list, { "interact", "ring the bell" }) end
-  if nearLantern then table.insert(list, { "interact", "pick up the lantern" }) end
-  if lantern.held and not fireLight and (bowlTop - pos):length() < 2.2 then table.insert(list, { "interact", "light the brazier" }) end
+  -- What you can use shows by itself where it is (the shared prompt, task 208); the bar keeps the rest.
+  if not things.bell then
+    if nearBell then table.insert(list, { "interact", "ring the bell" }) end
+    if nearLantern then table.insert(list, { "interact", "pick up the lantern" }) end
+    if lantern.held and not fireLight and (bowlTop - pos):length() < 2.2 then table.insert(list, { "interact", "light the brazier" }) end
+  end
   table.insert(list, { "fire", "throw a stone" })
   table.insert(list, { "walk.autoplay", tour and "autoplay off (walk yourself)" or "autoplay" })
   table.insert(list, { "reset", "start again" })

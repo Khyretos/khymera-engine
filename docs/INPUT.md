@@ -86,6 +86,17 @@ you'll see "Steam Virtual Gamepad" instead (the real device is hidden by
 Steam): turn Steam Input off for the game to use the gyro and paddles
 directly.
 
+## Free the mouse
+
+Every game: `F6` (the `cursor.free` action, context `cursor`, under Menus in
+the controls screen) brings the mouse cursor back while a game has grabbed
+it, so menus, panels and the editor are reachable. While it is free, the
+mouse's buttons, motion and wheel reach no action (the camera stays still,
+nothing fires). `F6` again, a click in the game view that is not on a menu
+or the HUD's buttons, any controller button, or the game grabbing the mouse
+itself takes it back; the click that takes it back is not a shot
+(`InputModule::cursorFree()` / `setCursorFree()`, task 208).
+
 ## Rebinding (capture)
 
 Click **+ Add** (or press A on it). Hold any modifiers first, press the

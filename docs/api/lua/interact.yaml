@@ -51,3 +51,43 @@ functions:
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: [{name: tags, type: table, doc: "Tag names"}]
   errors: ["not a model instance"]
+- name: add
+  tip: Makes something usable - outlined, with "E Pick up the lantern" when you walk up to it.
+  doc: |
+    The shared interaction system (docs/INTERACTION.md): walk within reach and it is outlined in white and
+    prompted low in the middle of the screen; several actions show as a list (wheel / d-pad up-down);
+    the press calls on(id, action). Fields: inst (a model: the box follows it) or pos, size (m), center,
+    grow, name, actions (labels or {id, label, input, enabled}; with an inst and none given, its tags in
+    interactions.json), reach (1.8), above, below, priority, enabled, outline, on. nil and why when the
+    game has no InteractionModule.
+  params:
+  - {name: thing, type: table, doc: "{inst = model or pos = Vec, size = Vec, name = \"lantern\", actions = {\"Pick up\"}, on = function(id, action) end}"}
+  returns: [{name: id, type: integer, doc: "The thing (interact.set, interact.remove)"}]
+  errors: ["give it actions", "not a model instance", "this script already has 256 things"]
+- name: set
+  tip: Changes a thing interact.add made - its place, words, actions or on/off.
+  doc: Any of interact.add's fields; the rest stay. enabled = false hides it (a picked-up lantern).
+  params:
+  - {name: id, type: integer, doc: "From interact.add"}
+  - {name: changes, type: table, doc: "{enabled = false}, {pos = Vec}, {actions = {...}}"}
+  errors: ["not a thing this script added"]
+- name: remove
+  tip: Takes a thing interact.add made away.
+  doc: The thing is no longer usable; its on function is let go.
+  params:
+  - {name: id, type: integer, doc: "From interact.add"}
+  errors: ["not a thing this script added"]
+- name: focus
+  tip: What the player would use now - its id, the chosen action and its name, or nil.
+  doc: Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
+  returns: [{name: id, type: integer, doc: "The thing, or nil"}, {name: action, type: string, doc: "The chosen action's id"}, {name: name, type: string, doc: "Its name"}]
+- name: look
+  tip: Tunes the outline and the prompt (width, glow, colour, pulse, place, the debug view).
+  doc: |
+    Fields: color (Vec), alpha, width (px at 1080p), glow, glowAlpha, pulse, pulseSpeed (Hz), pad, bottom
+    (the prompt's place with no outline, a fraction of the screen from the bottom), follow (the prompt
+    just under the outline, default true), rows, outline, prompt, debug,
+    debugRadius. Every field is optional; returns whether the debug view is on.
+  params:
+  - {name: settings, type: table, optional: true, doc: "{width = 3, glow = 0, debug = true}"}
+  returns: [{name: debug, type: boolean, doc: "The debug view is on"}]

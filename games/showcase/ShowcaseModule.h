@@ -51,7 +51,7 @@
 #include <memory>
 #include <vector>
 
-namespace kke { class RigidBodyModule; class PhysicsModule; class InputModule; class InputMap; class NetModule; class UiModule; class GameShellModule; }
+namespace kke { class RigidBodyModule; class PhysicsModule; class InputModule; class InputMap; class NetModule; class UiModule; class GameShellModule; class InteractionModule; }
 namespace Rml { class ElementDocument; }
 
 namespace kke_showcase {
@@ -773,6 +773,11 @@ private:
     Rml::DataModelHandle m_hudModel;
     bool m_menuOpen = false;        // the shared pause menu is up (kke::GameShellModule)
     kke::GameShellModule* m_shell = nullptr;
+    // The shared interaction system (task 208, Hud.cpp offerInteractions):
+    // what pickup would do here is outlined and prompted by it.
+    kke::InteractionModule* m_inter = nullptr;
+    void offerInteractions();
+    bool interactionFocused() const; // one of this game's offers has the focus: its press is the system's
     int m_playersChoice = 0;        // the pause menu's Players row (0 = one player)
     float m_shoulder = 0.45f;   // camera shoulder offset (m, + = right); moves off a wall being run along
     float m_demoTricks = -1.0f; // KKE_DEMO_TRICKS: wall run, ledge leaps (same)

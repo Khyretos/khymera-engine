@@ -16,6 +16,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
 #if KKE_ENABLE_NET
@@ -82,6 +83,17 @@ void ShowcaseModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_input = app.getModule<kke::InputModule>();
     m_ui = app.getModule<kke::UiModule>();
+    m_inter = app.getModule<kke::InteractionModule>();
+    if (m_inter) {
+        m_inter->setPlayerSource([this](kke::Interactables::Player& p) {
+            if (!m_loco || !m_rigid) return false;
+            p.feet = m_rigid->world().characterPosition(m_player);
+            p.facing = m_loco->facing();
+            return true;
+        });
+        // The bag, the spawn menu, the map or a car or the plane: nothing to use.
+        m_inter->addBlocker([this] { return m_invOpen || m_spawnOpen || m_mapOpen || m_ride != Ride::None; });
+    }
 #if KKE_ENABLE_NET
     m_net = app.getModule<kke::NetModule>();
     if (m_net) {
@@ -937,7 +949,7 @@ void ShowcaseModule::readActions(float dt) {
     }
     const glm::vec2 rate = in.axis2("look.rate"); // stick / gyro: 1 = full speed
     m_rig.addLook(rate.x * m_stickSpeed * dt, rate.y * m_stickSpeed * 0.7f * dt);
-    if (in.axis("camera.zoom") != 0.0f && m_captured)
+    if (in.axis("camera.zoom") != 0.0f && m_captured && !(m_inter && m_inter->listOpen())) // the wheel picks in a list
         m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - in.axis("camera.zoom") * 0.4f, 1.5f, 10.0f);
     if (const float z = in.axis("zoom.pad"); z != 0.0f) m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - z * 4.0f * dt, 1.5f, 10.0f);
     if (m_ride != Ride::None) {
@@ -996,7 +1008,9 @@ void ShowcaseModule::readActions(float dt) {
     // Interact pushes, unless a button in the world (a script's button.add:
     // break-the-targets' stand) is in reach: then the press is the button's.
     if (in.pressed("interact") && !buttonInReach()) forcePush(m_app->camera());
-    if (in.pressed("pickup") && !useVehicle()) { // a car or the plane next to you: get in
+    // An item, a car, the plane or a flower in focus: the interaction
+    // system's press (offerInteractions) picks it up or gets in.
+    if (in.pressed("pickup") && !interactionFocused() && !useVehicle()) { // a car or the plane next to you: get in
         const bool handFree = m_held.body == kke::RigidWorld::kNoBody && itemInReach() < 0;
         if (const int flower = handFree ? flowerInReach() : -1; flower >= 0) pickFlower(flower);
         else if (handFree && gunInHand()) reloadGun(); // a gun in hand, nothing to pick up: reload

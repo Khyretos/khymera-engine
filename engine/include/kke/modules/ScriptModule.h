@@ -450,6 +450,7 @@ private:
     std::string findAssetKey(const std::string& path);
     void updateInteractions(float dt);
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
     void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)
     void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)
     bool m_surfacesApplied = false;
@@ -531,6 +532,18 @@ private:
     std::string m_buttonCoveredBy;            // the panel over it now, logged once (task 166c)
     void drawButtonOverPanels();              // the prompt again over a developer panel that covers it (task 166b)
     void updateButtons();
+    // interact.add (task 208): things a script made usable, in the shared
+    // InteractionModule; a model's ones follow it (ScriptInteractions.cpp).
+    struct ScriptThing {
+        int id = 0;
+        std::string source;
+        int ref = 0;                     // its `on` function
+        ModelModule::InstanceId inst{};  // 0: it stays where it was put
+        float grow = 0.0f;               // m added round the model's box
+    };
+    std::vector<ScriptThing> m_scriptThings;
+    void updateThings();
+    void releaseThings(const std::string* source); // null: every script's
     struct Portal { int id; std::string source; };
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;

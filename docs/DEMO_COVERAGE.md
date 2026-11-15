@@ -123,7 +123,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | two_d_demo (runs inside template) | 8 of 40 | 1 | 0 | 31 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
 | unity_import_demo | 6 of 40 | 0 | 0 | 34 | UnityImportDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | voxel_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
-| walk_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
+| walk_demo | 25 of 40 | 0 | 0 | 15 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | water_demo | 6 of 40 | 0 | 0 | 34 | WaterDemo, RigidBodies, OrbitCamera, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | wfc_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | worlds_demo | 29 of 40 | 0 | 0 | 11 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, WorldsCity, Player, DebugControl, Stats |
@@ -134,7 +134,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 |---|---|---|
 | Animated characters (`anim`) | 23 of 38 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
 | Volumetric clouds (`clouds`) | 7 of 38 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
-| Destruction (`destruction`) | 10 of 38 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
+| Destruction (`destruction`) | 11 of 38 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 32 of 38 | the Audio module: physics impacts, the mood's background sound, 3D sound |
 | Music (`music`) | 5 of 38 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
 | Weather (`weather`) | 8 of 38 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
@@ -300,7 +300,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | two_d_demo | no | no | yes | yes | no | no |
 | unity_import_demo | no | yes | no | no | no | no |
 | voxel_demo | no | yes | yes | no | no | no |
-| walk_demo | no | yes | yes | no | yes | no |
+| walk_demo | yes | yes | yes | no | yes | no |
 | water_demo | no | no | yes | no | no | no |
 | wfc_demo | yes | yes | yes | no | yes | no |
 | worlds_demo | yes | yes | yes | no | yes | no |
@@ -629,7 +629,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### walk_demo
 
-- Missing: Destruction, Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Bounce light, Vehicles, Combat, Voice chat, Split screen and lobby, Online play.
+- Missing: Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Bounce light, Vehicles, Combat, Voice chat, Split screen and lobby, Online play.
 
 ### water_demo
 

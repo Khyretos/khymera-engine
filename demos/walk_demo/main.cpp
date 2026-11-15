@@ -13,6 +13,7 @@
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -37,6 +38,7 @@ int main() {
         app.addModule<kke::RigidBodyModule>();                    // Jolt: the character, the stone, the bell, the vases
         app.addModule<kke::ModelModule>();                        // the Synty pieces and the character (models.* in Lua)
         app.addModule<kke::UiModule>();                           // HUD and menus
+        app.addModule<kke::InteractionModule>();                  // walk up to the bell, the lantern, the brazier: outline + "E Ring the bell" (task 208)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Walking Tour", "Over the dunes, through the ruins, to the fire");
         app.addModule<kke::AudioModule>().setUiVisible(false);
