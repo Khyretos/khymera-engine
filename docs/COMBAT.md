@@ -81,6 +81,83 @@ the attack's start:
 - `Cancel`: `attack()` may start the next attack before this one ends
   (combos). `canAttack()` says whether it would.
 
+## Movesets: weapons, combos, directions, builds (task 175)
+
+`kke/Moveset.h` sits on top of the rules above and turns presses into
+moves. Kees's direction: **weight means intention, not slowness**. Every
+move has a wind-up (clear anticipation, you can still take it back), an
+active part (committed) and a recovery that is short when you chain the
+next move. Movement stays free outside the active part.
+
+- **Weapons** are data: `assets/combat/<name>.combo.json` (or a game's own
+  `combat/` folder). Five ship: `sword_shield`, `greatsword`, `hammer`
+  (blunt), `dual_blades`, `bow`. A file has the weapon (grip, shield,
+  length, mass, parry window, block angle, model candidates) and its
+  moves. Each move: `id`, `input` (light/heavy), `clip` (names to try,
+  `"Sword_Regular_A|Sword_Attack"`), `from` (the sides it can swing from;
+  the first is the clip's own), `opener`, `next` (what it chains into, in
+  order), `chainFrom` (from this fraction of the move the next may start),
+  `rate`, the attack's numbers (`windup`, `active`, `recovery`, `damage`,
+  `stamina`, `poise`, `knockback`, `hitStun`, `hitStop`, `superArmor`
+  `[from, to]`, `sweep`, `feintUntil`, `feintCost`, `momentum`) and for a
+  bow `shotSpeed`. `defaults` holds what every move shares. Loading checks
+  the table (links to moves that don't exist, no light or heavy opener).
+- **Combos**: light x3 (`L1 L2 L3`) and heavy x2 (`H1 H2`), and mixes:
+  `L1 L2` then heavy is the finisher `H2_from_L`, `H1` then light goes on
+  with `L2`. A press waits 0.3 s (`ComboRunner::buffer`) for the chain
+  window, so mashing chains cleanly; standing still for `grace` (0.2 s)
+  after a move ends starts over.
+- **Directions** (the For Honor / Chivalry 2 idea, not their moves): a press
+  says where the swing starts, as the attacker sees it: left, right, top
+  (overhead) or thrust. A swing from the attacker's right arrives on the
+  target's left. With `CombatStats::directionalGuard` a block only holds a
+  swing that arrives on the side the guard is held to
+  (`Combatant::setGuard`); a thrust is blocked by any side. The event
+  says `wrongGuard` when the guard was up on the other side. Combos read
+  the direction too: a move lists the sides it allows, so `L3` of the
+  sword is an overhead or a sweep, never a thrust.
+- **Handedness**: `Hand::Left` mirrors every side and every clip.
+- **Feints**: `Combatant::feint()` (or `ComboRunner::feint`) takes back a
+  swing during the first `feintUntil` of its wind-up for `feintCost`
+  stamina; once active it is committed.
+- **Parry return**: a parry throws `CombatStats::parryReturn` (1.5,
+  Kees's number; 1 to 2) times the swing's momentum back at the attacker
+  (`HitEvent::returned`, kg m/s toward the attacker). A move without a
+  `momentum` gets weapon mass x tip speed (a 1.5 rad arc of arm + blade
+  over the active part). Task 177 feeds it into the arm.
+- **Builds** (`kke::Build`): mass, strength and agility. Speed
+  (agility x (75 / mass)^0.3) shortens wind-ups and recoveries (the active
+  part only by its square root, so a quick hit still reads); power
+  (strength x (mass / 75)^0.3) scales damage, poise damage, knockback and
+  momentum; mass scales poise and how far a blow moves you
+  (`CombatStats::mass`). `Build::light()` 60 kg is about 1.18x as fast
+  and hits at about 0.8x; `Build::heavy()` 95 kg is about 0.86x as fast
+  and hits at about 1.4x.
+- **Bow**: the wind-up is the draw; `ComboRunner::shot()` gives the arrow's
+  speed the step it lets go (task 187 flies it).
+
+```cpp
+kke::Weapon sword;
+kke::loadWeaponFile("assets/combat/sword_shield.combo.json", sword);
+kke::ComboRunner combo(sword, kke::Build::light(), kke::Hand::Right);
+combo.press(kke::MoveInput::Light, kke::SwingFrom::Left);
+combo.update(world.get(hero), dt);   // before world.step(dt)
+if (const kke::MoveStart* m = combo.started()) play(m->clip, m->mirror, m->rate);
+```
+
+Lua: `combat.*` ([docs/api/lua/combat.yaml](api/lua/combat.yaml)) wraps the
+same: `combat.add{weapon, build, hand}`, `combat.press(id, "light", "left")`,
+`combat.block(id, on, side)`, `combat.feint`, `combat.step(dt)` (what landed),
+`combat.started(id)` (the clip to play), `combat.wield` (a weapon model on a
+hand bone; its blade can be what hits). The starter game's player plays a
+swing with `player.strike(clips, {rate, mirror})` on its arms' layer while
+the legs keep walking. The dungeon demo's sparring hall
+(`KKE_OPTION_SPAR=1`, `=auto` for a fight that plays by itself) uses all of it.
+
+Not yet: bodies that react (active ragdoll, 176), blades that slow in what
+they cut and limbs that come off (177), stick-direction targeting (184),
+enemy AI (185), vital points (186), arrows in flight (187).
+
 ## Where it lands
 
 A fighter with hurt boxes ([HITBOXES.md](HITBOXES.md)) takes a hit on

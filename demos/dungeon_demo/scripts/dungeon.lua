@@ -24,10 +24,13 @@
 --                    gem, walltorch, walltorch_side, props
 --   LAYOUT=wfc       the layout made by Wave Function Collapse instead of the drawn map (task 162);
 --                    SEED=<n> for another one
+--   SPAR=1|auto      a sparring partner in the hall, swords drawn (scripts/sparring.lua, task 175):
+--                    starts in the hall with every light lit and leaves the torch on the wall
 --   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
 --                    frames of each ("dungeon: close shot ..."), for KKE_SHOTS stills
 
 local opt = kke.option or function() return nil end
+local spar = opt("spar") ~= nil and opt("spar") ~= "0" -- scripts/sparring.lua runs the fight (task 175)
 mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
 -- Saved while it runs, the script loads again: let go of what the last copy left on the C++ side
 -- (the tour's walk, the torch in the hand; the bar is set again every frame).
@@ -944,10 +947,11 @@ hook.Add("Init", "dungeon.start", function()
   store.add("dungeon.visits", 1)
   -- AT=hall: start in the hall, the torch in hand and every light lit, looking north: one fixed
   -- view to weigh costs against each other (task 133h); not with the tour.
-  if (opt("at") == "hall" or closeRun) and not tour then
+  if (opt("at") == "hall" or closeRun or spar) and not tour then
     local mid = (hallMin + hallMax) * 0.5
+    -- (Sparring too: the partner stands 1.7 m north of you, the brazier 6 m beyond it.)
     player.teleport(Vec(mid.x, 0.1, hallMax.z - C * 0.5))
-    takeTorch()
+    if not spar then takeTorch() end -- sparring: the weapon goes in the hand instead
     for _, t in ipairs(things) do if t.kind ~= "torch" then lightUp(t) end end
   end
 end)
@@ -1031,7 +1035,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     end
   end
   if controls.pressed("use") and torch.held then stow(not torch.out) end
-  if (controls.pressed("fire") or act == "fire") and torch.held and torch.out then strike(pos, facing) end
+  if (controls.pressed("fire") or act == "fire") and torch.held and torch.out and not spar then strike(pos, facing) end
   if controls.pressed("scene.next") or controls.pressed("scene.prev") then
     local i = 1
     for k, m in ipairs(MODES) do if m == mode then i = k end end
@@ -1043,7 +1047,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     applyShadows()
     nextShadowPick = 0
   end
-  if controls.pressed("reset") then reset() end
+  if controls.pressed("reset") and not spar then reset() end
 
   -- The torch: in the hand, on the wall, or put away.
   local reach, bright = settings.get("dungeon.reach"), settings.get("dungeon.torch")
@@ -1112,5 +1116,5 @@ hook.Add("Think", "dungeon.frame", function(dt)
   end
 
   closeShot(pos, facing)
-  prompts()
+  if not spar then prompts() end -- sparring.lua shows the fight's controls
 end)

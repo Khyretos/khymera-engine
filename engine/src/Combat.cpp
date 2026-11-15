@@ -75,6 +75,35 @@ const char* toString(HitOutcome o) {
     return "?";
 }
 
+const char* toString(SwingFrom s) {
+    switch (s) {
+    case SwingFrom::Any: return "any";
+    case SwingFrom::Left: return "left";
+    case SwingFrom::Right: return "right";
+    case SwingFrom::Top: return "top";
+    case SwingFrom::Thrust: return "thrust";
+    }
+    return "?";
+}
+
+const char* toString(GuardSide s) {
+    switch (s) {
+    case GuardSide::Left: return "left";
+    case GuardSide::Right: return "right";
+    case GuardSide::Top: return "top";
+    }
+    return "?";
+}
+
+SwingFrom mirrored(SwingFrom from) {
+    if (from == SwingFrom::Left) return SwingFrom::Right;
+    if (from == SwingFrom::Right) return SwingFrom::Left;
+    return from;
+}
+
+// Face to face, the attacker's right is the target's left.
+SwingFrom arrivesOn(SwingFrom from) { return mirrored(from); }
+
 AttackDesc timeAttack(AttackDesc a, float activeFrom, float activeTo, float total) {
     if (!(total > 0.0f)) return a;
     const float oldTotal = a.windup + a.active + a.recovery;
@@ -156,6 +185,19 @@ bool Combatant::attack(const AttackDesc& a) {
 void Combatant::setBlocking(bool on) {
     if (on && !m_blocking) m_blockTime = 0.0f;
     m_blocking = on;
+}
+
+bool Combatant::canFeint() const {
+    return m_state == State::Windup && m_hold <= 0.0f && m_attack.feintUntil > 0.0f && m_stateTime <= m_attack.windup * m_attack.feintUntil &&
+           m_stamina >= m_attack.feintCost * 0.5f;
+}
+
+bool Combatant::feint() {
+    if (!canFeint()) return false;
+    spend(m_attack.feintCost);
+    m_attackTime = 0.0f;
+    enter(State::Idle);
+    return true;
 }
 
 bool Combatant::dodge() {
@@ -306,17 +348,30 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     away.y = 0.0f;
     away = glm::dot(away, away) > 1e-8f ? glm::normalize(away) : -m_facing;
 
+    e.from = a.from;
+    // A heavier body is moved less by the same blow.
+    const float pushScale = m_stats.mass > 1.0f ? 75.0f / m_stats.mass : 1.0f;
     // Is the hit in front of the block? The attacker is where it comes from.
     const bool facingIt = glm::dot(m_facing, -away) >= std::cos(glm::radians(m_stats.blockAngle));
-    if (blocking() && facingIt && !a.unblockable) {
+    // A directional guard holds only the side it is held to (a thrust: any).
+    bool sideOk = true;
+    if (m_stats.directionalGuard && a.from != SwingFrom::Any && a.from != SwingFrom::Thrust) {
+        const SwingFrom on = arrivesOn(a.from);
+        const GuardSide need = on == SwingFrom::Left ? GuardSide::Left : (on == SwingFrom::Right ? GuardSide::Right : GuardSide::Top);
+        sideOk = m_guard == need;
+    }
+    if (blocking() && facingIt && !sideOk && !a.unblockable) e.wrongGuard = true;
+    if (blocking() && facingIt && sideOk && !a.unblockable) {
         if (m_blockTime <= m_stats.parryWindow) {
             e.outcome = HitOutcome::Parried;
+            // The swing's own momentum, parryReturn times, back at the attacker.
+            e.returned = -away * (a.momentum * m_stats.parryReturn);
             return e; // the world stuns the attacker
         }
         e.damage = a.damage * a.chip;
         m_health = std::max(0.0f, m_health - e.damage);
         spend(a.guardDamage);
-        e.push = away * a.knockback * 0.5f;
+        e.push = away * a.knockback * 0.5f * pushScale;
         if (m_health <= 0.0f) {
             e.outcome = HitOutcome::Killed;
             m_blocking = false;
@@ -346,7 +401,7 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
         }
     }
     m_sinceHit = 0.0f;
-    e.push = away * a.knockback + glm::vec3(0.0f, a.knockback * 0.25f, 0.0f);
+    e.push = (away * a.knockback + glm::vec3(0.0f, a.knockback * 0.25f, 0.0f)) * pushScale;
     m_blocking = false;
     if (m_health <= 0.0f) {
         e.outcome = HitOutcome::Killed;

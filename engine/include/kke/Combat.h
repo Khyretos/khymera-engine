@@ -62,8 +62,36 @@ struct AttackWindow {
     float from = 0.0f, to = 0.0f;
 };
 
+// Where a swing comes from, as the attacker sees it (task 175, the For
+// Honor / Chivalry 2 idea): a swing that starts on the attacker's right
+// arrives on the target's left. A thrust comes straight in. Any = no side
+// (fists, a monster's slam: every block that faces it holds).
+enum class SwingFrom : uint8_t { Any, Left, Right, Top, Thrust };
+const char* toString(SwingFrom s);
+// The side of the target it arrives on (Any and Thrust stay as they are).
+SwingFrom arrivesOn(SwingFrom from);
+// Left and right swapped (a left-handed fighter's swings).
+SwingFrom mirrored(SwingFrom from);
+
+// A directional guard: the side the blocker holds the weapon or shield to,
+// as the blocker sees it. With CombatStats::directionalGuard a block only
+// holds a swing that arrives on that side (a thrust: any side).
+enum class GuardSide : uint8_t { Left, Right, Top };
+const char* toString(GuardSide s);
+
 struct AttackDesc {
     std::string name = "attack";
+    // Where the swing comes from (directional guards read it).
+    SwingFrom from = SwingFrom::Any;
+    // Feints (task 175): during the first `feintUntil` of the wind-up
+    // (a fraction, 0 = can't feint) Combatant::feint() takes it back for
+    // `feintCost` stamina: the commitment is the active part, not the press.
+    float feintUntil = 0.8f;
+    float feintCost = 8.0f;
+    // The swing's momentum at the blade (kg m/s, about weapon mass x tip
+    // speed). A parry throws CombatStats::parryReturn x this back at the
+    // attacker's weapon (HitEvent::returned); task 177 feeds it to the arm.
+    float momentum = 0.0f;
     float windup = 0.28f, active = 0.12f, recovery = 0.32f; // seconds
     float damage = 10.0f;
     float staminaCost = 12.0f;
@@ -115,6 +143,14 @@ struct CombatStats {
     float blockAngle = 75.0f;      // degrees either side of facing a block covers
     float parryWindow = 0.15f;     // s
     float parryStun = 0.8f;        // s the parried attacker is stunned
+    // A parry throws this many times the swing's momentum back at the
+    // attacker (task 175/177; Kees: 1.5, tunable 1-2).
+    float parryReturn = 1.5f;
+    // Blocks only hold on the guarded side (GuardSide, Combatant::setGuard).
+    bool directionalGuard = false;
+    // Body mass (kg): a heavier body is pushed less by the same blow
+    // (knockback x 75 / mass). Builds set it (kke/Moveset.h).
+    float mass = 75.0f;
     float guardBreakStun = 1.1f;   // s
     float dodgeTime = 0.3f, dodgeCost = 18.0f;
     float knockdownTime = 2.2f;    // s on the ground before getting up
@@ -153,6 +189,13 @@ struct HitEvent {
     // The part's break health ran out with this hit (Combatant::setParts):
     // drop the tail, crack the horn. Once per part.
     bool partBroken = false;
+    // Where the swing came from, and (directional guard) whether the block
+    // was held to the wrong side: then it landed as a clean hit.
+    SwingFrom from = SwingFrom::Any;
+    bool wrongGuard = false;
+    // Parried: the impulse (kg m/s, world) thrown back at the attacker's
+    // weapon, parryReturn x the swing's momentum, toward the attacker.
+    glm::vec3 returned{0.0f};
     // How long both fighters hold still for it (AttackDesc::hitStop):
     // freeze their animation as long, shake the camera, flash the hit.
     float hitStop = 0.0f;
@@ -199,6 +242,14 @@ public:
     // ---- actions (false = not now: busy, stunned, down or tired)
     bool attack(const AttackDesc& a);
     void setBlocking(bool on);
+    // The side the guard is held to (directional guards; default Right).
+    void setGuard(GuardSide side) { m_guard = side; }
+    GuardSide guard() const { return m_guard; }
+    // Takes back an attack still early in its wind-up (AttackDesc::
+    // feintUntil) for its feintCost stamina: back to idle at once, free to
+    // block, dodge or swing again. False once it is committed.
+    bool feint();
+    bool canFeint() const;
     bool dodge();
     // Back up early from a knockdown (e.g. once a ragdoll has settled).
     void getUp();
@@ -268,6 +319,7 @@ private:
     float m_health, m_stamina, m_poise;
     float m_sinceSpend = 10.0f, m_sinceHit = 10.0f;
     bool m_blocking = false;
+    GuardSide m_guard = GuardSide::Right;
     float m_blockTime = 10.0f; // since the block went up
     float m_blockHold = 0.0f;  // block stun left: can't attack or dodge
     float m_hold = 0.0f;       // hit stop left: everything waits

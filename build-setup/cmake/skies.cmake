@@ -73,6 +73,12 @@ function(kke_add_moods TARGET)
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/moods/${n})
     endforeach()
+    # The weapons and their combo tables (kke/Moveset.h, combat.* in Lua; task 175).
+    file(GLOB combat_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/combat/*.combo.json)
+    foreach(f ${combat_files})
+        get_filename_component(n ${f} NAME)
+        engine_copy_runtime_file(${TARGET} ${f} assets/combat/${n})
+    endforeach()
     # The moods' colour LUTs (ENG-F10; made by tools/luts/make_luts.py).
     file(GLOB lut_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/luts/*.cube)
     foreach(f ${lut_files})

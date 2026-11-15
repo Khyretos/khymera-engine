@@ -32,7 +32,11 @@ namespace {
 // is there: climbs and the vault from the root-motion export (UAL2_RM.fbx:
 // the in-place UAL2.fbx has their rise taken out), wall runs from UAL2.fbx.
 constexpr const char* kUal2RootMotionClips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault" };
-constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop" };
+constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop",
+                                              // Task 175: the sword swings (Sword_Regular_A/B/C, Sword_Heavy_*), played by strike().
+                                              "Sword_" };
+// Task 175: the clips strike() can play from the other side: a mirrored copy of each is made at load.
+constexpr const char* kStrikeClips[] = { "Sword_", "Punch_", "Spell_Simple_Shoot", "Bow_" };
 
 // A file name reduced to letters and digits, lower case: "Hanging Idle.fbx"
 // and "Hanging_Idle.fbx" are both "hangingidle". A " (1)" at the end is what a
@@ -366,6 +370,19 @@ bool PlayerBody::load(kke::ModelModule& models) {
             break;
         }
 
+    // Task 175: every swing also from the other side (a left swing is the right one mirrored, and a
+    // left-handed fighter plays them all mirrored): "<clip>_Mirrored".
+    {
+        const size_t count = m_rig.animations.size();
+        for (size_t i = 0; i < count; ++i) {
+            const std::string name = m_rig.animations[i].name;
+            if (std::none_of(std::begin(kStrikeClips), std::end(kStrikeClips), [&](const char* k) { return name.find(k) != std::string::npos; })) continue;
+            kke::ModelAnimation m = kke::mirrorAnimation(m_rig, m_rig.animations[i]);
+            m.name = name + "_Mirrored";
+            m_rig.animations.push_back(std::move(m));
+        }
+    }
+
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
     // Before the player exists: these edit the clips.
     alignHangClips();
@@ -495,6 +512,9 @@ bool PlayerBody::load(kke::ModelModule& models) {
         now.fade = 0.0f;
         p.play(*m_move, now);
     }
+    // Task 175: the arms' layer for swings, from the spine up, so the legs keep their footwork.
+    p.layer(1).mask = kke::boneMask(m_rig, { "spine_01" });
+    p.layer(1).setWeight(0.0f);
 
     m_ik = kke::CharacterIk(m_rig, data);
     // Weight (task 121): on unless the environment says otherwise.
@@ -599,6 +619,31 @@ int PlayerBody::leadFoot(const kke::Pose& pose) const {
         ahead[i] = glm::dot(glm::vec3(m[3]), fwd);
     }
     return ahead[0] >= ahead[1] ? 0 : 1;
+}
+
+bool PlayerBody::strike(const std::string& name, float rate, bool mirror, float fade) {
+    if (!m_player || name.empty()) return false;
+    const int c = m_player->findClip(mirror ? name + "_Mirrored" : name);
+    if (c < 0) return false;
+    kke::AnimState* s = m_player->clipState(c);
+    if (!s) return false;
+    s->loop = false;
+    kke::AnimPlay how;
+    how.layer = 1;
+    how.fade = std::max(0.0f, fade);
+    how.mode = kke::FadeMode::FromStart;
+    how.speed = std::clamp(rate, 0.1f, 4.0f);
+    how.inertialize = false;
+    m_player->play(*s, how);
+    m_player->layer(1).fadeTo(1.0f, std::max(0.02f, fade));
+    m_strike = s;
+    return true;
+}
+
+void PlayerBody::endStrike(float fade) {
+    if (!m_player) return;
+    m_player->layer(1).fadeTo(0.0f, std::max(0.02f, fade));
+    m_strike = nullptr;
 }
 
 kke::AnimState* PlayerBody::clip(const char* name, bool loop) {
@@ -969,6 +1014,8 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     // The clip first (task 122b): where its standing foot pushes the body
     // decides where the body is drawn (stancePush), before the IK sees it.
     animate(loco, world, dt);
+    // Task 175: a swing that has played out hands the arms back to the walk.
+    if (m_strike && m_strike->isFinished()) endStrike(0.15f);
     m_player->update(dt);
     m_pushMoved = capsuleMoved;
     stancePush(loco, dt);

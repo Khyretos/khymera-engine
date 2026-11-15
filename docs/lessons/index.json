@@ -1563,7 +1563,7 @@
    "title": "Weight in combat means intention, not slowness",
    "area": "animation",
    "kind": "direction",
-   "status": "open",
+   "status": "queued",
    "date": "2026-11-15",
    "tasks": [
     "175",
@@ -1587,12 +1587,48 @@
    "how": "Every attack has a windup, an active part and a recovery (feints cancel the windup); attacks and guards have directions; mass, strength and agility trade speed for power; targets switch by stick direction; vital points and wounds change the fight.",
    "purpose": "Tuning any attack, move or enemy: make it committed and readable, never sluggish.",
    "kees": "I don't want my combat to be slow, I want it to be interesting, but I want it to feel weighty. So weight does not mean slow. Weight just means intention.",
-   "source": "Kees 2026-11-15 03:55 UTC; plan research section 5b",
+   "source": "Kees 2026-11-15 03:55 UTC; plan research section 5b; built in task 175 (kke/Moveset.h, assets/combat/*.combo.json)",
+   "settings": [
+    {
+     "name": "windup",
+     "default": "0.13-0.45 s (light 0.13-0.36, heavy 0.26-0.45; the bow's draw 0.35 / 0.9)",
+     "range": "no melee wind-up over 0.5 s (tests/test_moveset.cpp checks)",
+     "does": "the anticipation; feintable for its first feintUntil (0.7-0.85)"
+    },
+    {
+     "name": "chainFrom",
+     "default": "0.5-0.78 of the move",
+     "range": "0..1",
+     "does": "where the next move may start, so a chained recovery is short and only a lone swing recovers fully"
+    },
+    {
+     "name": "ComboRunner::buffer",
+     "default": "0.3 s",
+     "range": "0.1-0.5",
+     "does": "a press waits for the chain window, so mashing chains cleanly"
+    },
+    {
+     "name": "CombatStats::parryReturn",
+     "default": "1.5",
+     "range": "1.0-2.0",
+     "does": "how much of the parried swing's momentum goes back at the swinger"
+    },
+    {
+     "name": "Build (mass, strength, agility)",
+     "default": "light 60 kg 0.85/1.1, medium 75 kg 1/1, heavy 95 kg 1.2/0.92",
+     "range": "mass 20-400 kg",
+     "does": "speed = agility x (75/mass)^0.3 (light ~1.18, heavy ~0.86); power = strength x (mass/75)^0.3 (light ~0.8, heavy ~1.4)"
+    }
+   ],
+   "proof": [
+    "tests/test_moveset.cpp",
+    "showcase/3d-gameplay/task175/"
+   ],
    "related": [
     "animation/hits-push-bodies-and-parries-push-back"
    ],
    "path": "animation/weight-means-intention-not-slowness.md",
-   "words": 11
+   "words": 151
   },
   {
    "id": "assets/city-offices-are-quarter-pieces",

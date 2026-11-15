@@ -624,6 +624,39 @@ void PlayerModule::registerGesturesLua() {
         lua_pushboolean(L, ok);
         return 1;
     });
+    // player.strike(clip or {clips...}, {rate = 1, mirror = false}) -> true: a swing on the arms (task 175,
+    // combat.started gives the clip, rate and mirror). The first name that is a clip plays; false if none is.
+    vm.registerFunction("player", "strike", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        std::vector<std::string> names;
+        if (lua_istable(L, 1)) {
+            const lua_Integer n = luaL_len(L, 1);
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (const char* c = lua_tostring(L, -1)) names.emplace_back(c);
+                lua_pop(L, 1);
+            }
+        } else {
+            names.emplace_back(luaL_checkstring(L, 1));
+        }
+        float rate = 1.0f;
+        bool mirror = false;
+        if (lua_istable(L, 2)) {
+            rate = kke::ScriptVM::fieldNumber(L, 2, "rate", rate);
+            mirror = kke::ScriptVM::fieldBool(L, 2, "mirror", false);
+        }
+        if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
+        bool ok = false;
+        for (const std::string& n : names)
+            if ((ok = m_mannequin->strike(n, rate, mirror))) break;
+        lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    });
+    // player.endStrike(): the swing stops and the arms go back to the walk (a feint, a hit taken).
+    vm.registerFunction("player", "endStrike", [this](lua_State*) {
+        if (m_mannequin) m_mannequin->endStrike(0.1f);
+        return 0;
+    });
     // player.superpower(seconds): no human speed limits on the body for that long (a dash, a blink; task 122b).
     vm.registerFunction("player", "superpower", [this](lua_State* L) {
         if (!m_mannequin) return 0;

@@ -1,0 +1,41 @@
+// Sword and shield (task 175): the all-rounder. Quick lights that chain left -> right -> overhead,
+// heavies that break poise, a shield that makes blocks cheap. Times are seconds at an average
+// build (kke::Build scales them); docs/COMBAT.md "Movesets" explains every field.
+{
+  "name": "sword_shield",
+  "title": "Sword and shield",
+  "grip": "one_hand",
+  "shield": true,
+  "length": 0.85,
+  "mass": 1.3,
+  "radius": 0.05,
+  "parryWindow": 0.18,
+  "blockAngle": 90,
+  "guardScale": 0.6,
+  "moveSpeed": 1.0,
+  "shieldModel": "POLYGON_Dungeon_Pack/SM_Wep_Shield_01|POLYGON_Goblin_War_Camp/SM_Wep_Shield_01|POLYGON_Dungeon/SM_Wep_Shield_01",
+  "model": "POLYGON_Goblin_War_Camp/SM_Wep_Sword_01|POLYGON_Dungeon_Pack/SM_Wep_Sword_01|POLYGON_Dungeon/SM_Wep_Sword_01",
+  "defaults": { "reach": 1.15, "height": 1.3, "radius": 0.4, "chip": 0.1, "feintUntil": 0.8, "feintCost": 8 },
+  "moves": [
+    { "id": "L1", "input": "light", "opener": true, "clip": "Sword_Regular_A|Sword_Attack", "from": ["right", "left", "top", "thrust"],
+      "windup": 0.2, "active": 0.1, "recovery": 0.28, "chainFrom": 0.55, "damage": 12, "stamina": 10, "poise": 14,
+      "knockback": 1.2, "hitStun": 0.3, "hitStop": 0.06, "next": ["L2", "H1"] },
+    { "id": "L2", "input": "light", "clip": "Sword_Regular_B|Sword_Attack", "from": ["left", "right", "top", "thrust"],
+      "windup": 0.18, "active": 0.1, "recovery": 0.28, "chainFrom": 0.55, "damage": 13, "stamina": 10, "poise": 15,
+      "knockback": 1.3, "hitStun": 0.3, "hitStop": 0.06, "next": ["L3", "H2_from_L"] },
+    { "id": "L3", "input": "light", "clip": "Sword_Regular_C|Sword_Attack", "from": ["top", "right", "left"],
+      "windup": 0.26, "active": 0.12, "recovery": 0.38, "chainFrom": 0.7, "damage": 18, "stamina": 13, "poise": 24,
+      "knockback": 2.2, "hitStun": 0.45, "hitStop": 0.09, "next": ["H1"] },
+    { "id": "H1", "input": "heavy", "opener": true, "clip": "Sword_Heavy_A|Sword_Attack", "rate": 0.8, "from": ["top", "right", "left", "thrust"],
+      "windup": 0.4, "active": 0.14, "recovery": 0.4, "chainFrom": 0.62, "damage": 26, "stamina": 22, "poise": 38,
+      "knockback": 3.2, "hitStun": 0.55, "blockStun": 0.32, "guardDamage": 28, "hitStop": 0.13, "superArmor": [0.12, 0.54],
+      "next": ["H2", "L2"] },
+    { "id": "H2", "input": "heavy", "clip": "Sword_Heavy_B|Sword_Attack", "rate": 0.8, "from": ["right", "left", "top"],
+      "windup": 0.36, "active": 0.16, "recovery": 0.46, "chainFrom": 0.7, "damage": 30, "stamina": 24, "poise": 45,
+      "knockback": 4.0, "hitStun": 0.6, "blockStun": 0.36, "guardDamage": 32, "hitStop": 0.15, "sweep": true, "superArmor": [0.1, 0.52],
+      "next": ["L1"] },
+    { "id": "H2_from_L", "input": "heavy", "clip": "Sword_Heavy_B|Sword_Attack", "rate": 0.85, "from": ["top", "right", "left"],
+      "windup": 0.3, "active": 0.14, "recovery": 0.44, "chainFrom": 0.75, "damage": 28, "stamina": 22, "poise": 42,
+      "knockback": 3.8, "hitStun": 0.6, "blockStun": 0.34, "guardDamage": 30, "hitStop": 0.14, "next": [] }
+  ]
+}

@@ -1,0 +1,33 @@
+// Dual blades (task 175): two short blades, the fastest weapon. Little poise damage, long light
+// chains, thrusts that find the gaps. Light builds love it.
+{
+  "name": "dual_blades",
+  "title": "Dual blades",
+  "grip": "dual",
+  "length": 0.6,
+  "mass": 0.8,
+  "radius": 0.04,
+  "parryWindow": 0.2,
+  "blockAngle": 70,
+  "guardScale": 1.2,
+  "moveSpeed": 1.08,
+  "model": "POLYGON_Goblin_War_Camp/SM_Wep_Dagger_01|POLYGON_Dungeon_Pack/SM_Wep_Dagger_01",
+  "defaults": { "reach": 0.95, "height": 1.3, "radius": 0.35, "chip": 0.2, "feintUntil": 0.85, "feintCost": 6 },
+  "moves": [
+    { "id": "L1", "input": "light", "opener": true, "clip": "Sword_Regular_A|Punch_Jab|Sword_Attack", "rate": 1.25, "from": ["right", "left", "thrust"],
+      "windup": 0.14, "active": 0.08, "recovery": 0.22, "chainFrom": 0.5, "damage": 8, "stamina": 7, "poise": 8,
+      "knockback": 0.8, "hitStun": 0.25, "hitStop": 0.04, "next": ["L2", "H1"] },
+    { "id": "L2", "input": "light", "clip": "Sword_Regular_B|Punch_Cross|Sword_Attack", "rate": 1.25, "from": ["left", "right", "thrust"],
+      "windup": 0.13, "active": 0.08, "recovery": 0.22, "chainFrom": 0.5, "damage": 8, "stamina": 7, "poise": 8,
+      "knockback": 0.8, "hitStun": 0.25, "hitStop": 0.04, "next": ["L3", "H2"] },
+    { "id": "L3", "input": "light", "clip": "Sword_Regular_C|Sword_Attack", "rate": 1.15, "from": ["thrust", "top", "right", "left"],
+      "windup": 0.18, "active": 0.1, "recovery": 0.3, "chainFrom": 0.6, "damage": 12, "stamina": 9, "poise": 12,
+      "knockback": 1.2, "hitStun": 0.35, "hitStop": 0.06, "next": ["L1", "H1"] },
+    { "id": "H1", "input": "heavy", "opener": true, "clip": "Sword_Heavy_A|Sword_Attack", "rate": 1.0, "from": ["thrust", "top", "right", "left"],
+      "windup": 0.28, "active": 0.12, "recovery": 0.32, "chainFrom": 0.62, "damage": 18, "stamina": 14, "poise": 18,
+      "knockback": 1.6, "hitStun": 0.45, "hitStop": 0.09, "next": ["H2", "L2"] },
+    { "id": "H2", "input": "heavy", "clip": "Sword_Heavy_B|Sword_Attack", "rate": 1.0, "from": ["right", "left", "top"],
+      "windup": 0.26, "active": 0.14, "recovery": 0.38, "chainFrom": 0.7, "damage": 22, "stamina": 16, "poise": 22,
+      "knockback": 2.0, "hitStun": 0.5, "hitStop": 0.1, "sweep": true, "next": ["L1"] }
+  ]
+}
