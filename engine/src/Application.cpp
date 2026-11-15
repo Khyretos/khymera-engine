@@ -3463,8 +3463,10 @@ void Application::drawGlFrame(float time) {
 
     // The UIs' frame (ImGui's panels, RmlUi's layout), as on Vulkan.
     m_debugUi->beginFrame(uiSafeRect(), static_cast<float>(width), static_cast<float>(height));
-    for (Module* m : m_initOrder)
+    for (Module* m : m_initOrder) {
         if (m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
+        if constexpr (dev::kEnabled) safeInvoke(m, "renderUiOverlay", [&] { m->renderUiOverlay(); }); // as on Vulkan
+    }
 
     m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
     m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);

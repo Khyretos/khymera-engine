@@ -501,6 +501,7 @@ private:
     size_t m_trailIndices = 0, m_roundIndices = 0;
     kke::ShotGate m_shotGate;              // a shot waits for the barrel to be on the crosshair
     float m_bulletPush = 3.0f;             // x the bullet's momentum handed to what it hits (panel)
+    float m_bulletWear = 1.0f;             // x the energy a round leaves as wear in a FEMFX breakable (panel; 0 = none, task 188b)
     bool m_bulletHoles = true, m_bulletsStick = true; // panel
     float m_flash = 0.0f, m_flashStrength = 0.0f;
     glm::vec3 m_flashAt{0.0f}, m_flashColor{1.0f};
@@ -531,6 +532,10 @@ private:
     size_t m_rangeBatchIndices = 0, m_rangeMetalIndices = 0;
     float m_demoGuns = -1.0f; // KKE_DEMO_GUNS: seconds into the script, -1 = off
     bool m_demoAim = false;   // the script aims (m_aimPoint), not the camera
+    // KKE_DEMO_GUNS close look (task 166c): rounds into one crate, then the
+    // camera 0.8 m from its face, following it, for a still of the stuck rounds.
+    kke::RigidWorld::BodyId m_closeCrate = kke::RigidWorld::kNoBody;
+    bool m_closeLook = false;
     void updateGunsDemo(float dt, bool& fire, bool& aim);
 
     // Cars and the plane (Vehicles.cpp). Cars on Jolt's vehicle physics

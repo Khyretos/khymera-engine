@@ -288,10 +288,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (1)
+### ui (2)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
 ### performance (15)
@@ -314,12 +315,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (7)
+### physics (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Cut wood stays the same model; each piece is classed by its volume](physics/cut-pieces-are-classed-by-volume.md) | direction | 180, 144 | A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume. |
 | [Bullets fly, hit both physics worlds, push with their momentum and stay stuck](physics/bullets-hit-push-and-stick.md) | fix | 188, 166b | kke_demo's bullets were a ray with a cosmetic spark beside it: they left the gun but never landed on the wall. FEMFX objects were hit by a 23 kg iron ball at 30 m/s (~90x a rifle round's momentum). One-sided surfaces (ground, open meshes) let every bullet through. |
+| [Hits add up on FEMFX breakables, so several rounds break a plank](physics/hits-add-up-on-femfx-breakables.md) | fix | 188b | One rifle round pushed the FEMFX plank and stone walls on the range but never broke them, and neither did the tenth: FEMFX only breaks a border while its stress is over the threshold, and keeps no memory of earlier hits. Jolt breakables already wore (kke::PieceWear). |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |

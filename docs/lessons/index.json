@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 1
+   "count": 2
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 7
+   "count": 8
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 222,
+ "count": 224,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -511,6 +511,9 @@
    "animation/a-teleport-lets-go-of-the-old-spot",
    "physics/bullets-hit-push-and-stick"
   ],
+  "166c": [
+   "ui/prompts-stay-clear-of-dev-panels"
+  ],
   "170": [
    "world/generators-emit-markers-not-meshes",
    "world/one-command-makes-a-world"
@@ -562,6 +565,9 @@
   "188": [
    "feel/a-gun-shoots-along-its-barrel",
    "physics/bullets-hit-push-and-stick"
+  ],
+  "188b": [
+   "physics/hits-add-up-on-femfx-breakables"
   ],
   "189": [
    "destruction/chisel-rests-on-top"
@@ -5738,6 +5744,53 @@
    "words": 392
   },
   {
+   "id": "physics/hits-add-up-on-femfx-breakables",
+   "title": "Hits add up on FEMFX breakables, so several rounds break a plank",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "188b"
+   ],
+   "tags": [
+    "bullets",
+    "wear",
+    "damage",
+    "femfx",
+    "breakable",
+    "fracture",
+    "plank",
+    "stone",
+    "accumulate"
+   ],
+   "what": "One rifle round pushed the FEMFX plank and stone walls on the range but never broke them, and neither did the tenth: FEMFX only breaks a border while its stress is over the threshold, and keeps no memory of earlier hits. Jolt breakables already wore (kke::PieceWear).",
+   "why": "Task 188 left it open: several rifle rounds should break a plank or a stone wall.",
+   "how": "kke::BreakGraph keeps a wear share (0..1) per border tet. report() compares the stress with threshold x (1 - wear), so a worn spot gives to a smaller load; at full wear its borders break with no stress at all. IPhysicsWorld::physicsWear(body, point, energy, radius) adds energy / Material::wearEnergy to every border tet of the piece the hit landed in (the piece of the tet nearest the spot), and a part worn through splits even if it sleeps. A first try wore tets by distance from the spot: five rounds a few cm apart each wore a different tet and nothing broke; the piece is the right unit, like kke::PieceWear on Jolt. kke_demo's guns call it with each round's energy when it stops in FEMFX.",
+   "purpose": "Anything that hits a FEMFX breakable again and again (bullets, a pick, a hammer) calls physicsWear with the hit's energy; tune how many hits it takes with Material::wearEnergy, not by lowering the fracture threshold (that makes it break under its own weight).",
+   "kees": "one rifle round does not break the FEMFX plank or stone walls (188 hand-off; list item 188b)",
+   "source": "188 hand-off, 2026-11-15 08:34",
+   "settings": [
+    {
+     "name": "Material::wearEnergy",
+     "does": "J one piece takes before it comes loose. 0 = fractureStressThreshold x 0.1 m^3. Range plank 6500 J (the 2nd rifle round into one piece, ~11 pistol rounds), stone walls 16000 J (the 4th or 5th: once worn, the round's own stress finishes it). A rifle round carries ~3.4 kJ, a pistol round ~0.6 kJ."
+    },
+    {
+     "name": "kke_demo panel Guns > Bullet wear",
+     "does": "x the energy a round leaves as wear; 1 default, 0 = every round on its own (the old way)"
+    }
+   ],
+   "proof": [
+    "tests/test_break_graph.cpp",
+    "KKE_DEMO_GUNS=1 log: plank 5 pieces after its 2nd round, near stone wall 2 pieces after its 4th"
+   ],
+   "related": [
+    "physics/bullets-hit-push-and-stick"
+   ],
+   "path": "physics/hits-add-up-on-femfx-breakables.md",
+   "words": 82
+  },
+  {
    "id": "physics/nan-slips-through-range-checks",
    "title": "A NaN slips through every float range check",
    "area": "physics",
@@ -7294,6 +7347,55 @@
    "source": "thread lesson file lessons/settings-menu-one-list.md",
    "path": "ui/one-list-drives-the-settings-menu.md",
    "words": 205
+  },
+  {
+   "id": "ui/prompts-stay-clear-of-dev-panels",
+   "title": "Game prompts stay readable over developer panels, and panels start out of the middle",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166c"
+   ],
+   "tags": [
+    "ui",
+    "prompt",
+    "imgui",
+    "panel",
+    "dock",
+    "imgui.ini",
+    "layout",
+    "rmlui",
+    "hud",
+    "readable"
+   ],
+   "what": "On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels.",
+   "why": "Kees's PC batch 22: the prompt is still behind the info panel.",
+   "how": "Cause: desktop builds keep the ImGui layout in imgui.ini, and FirstUseEver honours it; the saved layout had the panel docked, 1900 px wide, in the middle. And the 166b 'draw the prompt again over a covering panel' ran from ScriptModule::renderUi(), which only runs while the Scripts panel is open (F1 engine panels), so it never ran in a normal session; its cover check also skipped docked panels (a docked panel is a child window of a see-through dock host). Now it runs from renderUiOverlay() every frame (the GL tier calls renderUiOverlay too), counts docked panels (not the dock hosts) and logs once 'world button prompt under the panel ...: drawn on top'. kke_demo's panel takes its place again every run (ImGuiCond_Once, undocked): top left, a quarter of the width at most (300 px at 1x), its height capped at 60%.",
+   "purpose": "A developer panel placed with FirstUseEver can come back anywhere from imgui.ini. Place game panels with Once (or clamp them) and keep them off the middle and the bottom centre where prompts are; any cover check must count docked windows.",
+   "kees": "the E Start target practice prompt is still behind the info panel (PC batch 22)",
+   "source": "PC batch 22, 2026-11-15 09:13",
+   "settings": [
+    {
+     "name": "kke_demo KKE Showcase panel",
+     "does": "each run: top left, width min(300, max(220, 25% of the screen)) x UI scale, auto height up to 60% of the screen, undocked; folded on narrow screens"
+    },
+    {
+     "name": "World-button prompt",
+     "does": "bottom 31% centre (RmlUi); drawn again on top as text when any panel, docked or floating, covers it"
+    }
+   ],
+   "proof": [
+    "engine/src/modules/ScriptModule.cpp",
+    "games/showcase/ShowcaseModule.cpp"
+   ],
+   "related": [
+    "animation/a-teleport-lets-go-of-the-old-spot",
+    "controls/start-stop-in-the-world"
+   ],
+   "path": "ui/prompts-stay-clear-of-dev-panels.md",
+   "words": 111
   },
   {
    "id": "world/a-living-town-is-a-schedule",

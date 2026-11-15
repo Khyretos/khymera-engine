@@ -44,6 +44,13 @@ public:
     // Returns true if a border broke that wasn't broken before.
     bool report(uint32_t tet, float stress, const std::function<bool(uint32_t)>& sameBody);
 
+    // Wear (task 188b: rounds add up): `amount` (a share of what the spot
+    // takes, 1 = all) onto a border tet. Its threshold is x (1 - worn) in
+    // report(); fully worn, its borders in the same body break now (true
+    // if one broke that wasn't). Arming again keeps the wear.
+    bool wear(uint32_t tet, float amount, const std::function<bool(uint32_t)>& sameBody);
+    float worn(uint32_t tet) const { return tet < m_wear.size() ? m_wear[tet] : 0.0f; }
+
     bool isBroken(uint32_t chunkA, uint32_t chunkB) const;
     size_t brokenBorderCount() const { return m_broken.size(); }
     // Every broken border as (smaller, larger) piece ids, sorted: what a
@@ -61,10 +68,11 @@ public:
 
 private:
     static uint64_t key(uint32_t a, uint32_t b);
+    bool breakAround(uint32_t tet, const std::function<bool(uint32_t)>& sameBody);
     std::vector<uint32_t> m_chunk;
     std::vector<std::array<uint32_t, 4>> m_neighbour;
     std::vector<uint8_t> m_border, m_exterior;
-    std::vector<float> m_strength, m_threshold;
+    std::vector<float> m_strength, m_threshold, m_wear; // m_wear: 0..1 per tet
     std::unordered_set<uint64_t> m_broken;
     std::unordered_set<uint64_t> m_borders; // every pair of pieces that touch
 };

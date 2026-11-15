@@ -30,6 +30,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -172,6 +173,10 @@ void ShowcaseModule::spawnRange() {
         kke::Material wood;
         wood.density = 600.0f; wood.stiffness = 1.0e7f; wood.poissonsRatio = 0.3f;
         wood.fractureStressThreshold = 1.5e5f; wood.roughness = 0.75f; wood.textureId = 0;
+        // Rounds add up (task 188b, Kees: several rifle rounds break it): a
+        // rifle round puts ~3.4 kJ into a spot, a pistol round ~0.6 kJ.
+        wood.wearEnergy = 6500.0f;   // the plank: the 2nd rifle round into one piece
+        stone.wearEnergy = 16000.0f; // the walls: the 4th-5th (stress helps once it is worn)
         kke::Material support = stone;
         support.fractureStressThreshold = 1.0e12f;
         // Unbreakable blocks (FEMFX, so the breakables rest on them; a Jolt
@@ -265,8 +270,12 @@ void ShowcaseModule::updateGunsDemo(float dt, bool& fire, bool& aim) {
     static const Shot kShots[] = {
         { 2.6f, { 155.0f, 0.95f, -164.4f }, "plate 1" }, { 3.1f, { 155.0f, 0.95f, -162.8f }, "plate 2" },
         { 3.6f, { 155.0f, 0.95f, -161.2f }, "plate 3" }, { 4.1f, { 155.0f, 0.95f, -159.6f }, "plate 4" },
-        { 5.0f, { 152.0f, 0.6f, -154.0f }, "glass" },   { 5.6f, { 151.85f, 1.05f, -150.0f }, "plank" },
-        { 6.2f, { 154.0f, 0.6f, -147.0f }, "stone wall" }, { 6.5f, { 154.0f, 0.4f, -147.2f }, "stone wall" },
+        { 5.0f, { 152.0f, 0.6f, -154.0f }, "glass" },
+        // Three on one spot of the plank, five on one of the near stone wall:
+        // hits add up (task 188b), the last one breaks it.
+        { 5.5f, { 151.85f, 1.05f, -150.0f }, "plank" }, { 5.75f, { 151.85f, 1.05f, -150.0f }, "plank" }, { 6.0f, { 151.85f, 1.05f, -150.0f }, "plank" },
+        { 6.3f, { 154.0f, 0.5f, -147.1f }, "stone wall" }, { 6.55f, { 154.0f, 0.5f, -147.1f }, "stone wall" }, { 6.8f, { 154.0f, 0.5f, -147.1f }, "stone wall" },
+        { 7.05f, { 154.0f, 0.5f, -147.1f }, "stone wall" }, { 7.3f, { 154.0f, 0.5f, -147.1f }, "stone wall" },
         { 8.5f, { 160.0f, barrelY, -141.0f }, "red barrel" },
         { 13.3f, { 168.0f, 1.0f, -164.0f }, "plate 5" }, { 13.8f, { 168.0f, 1.0f, -162.0f }, "plate 6" },
         { 14.3f, { 168.0f, 1.0f, -160.0f }, "plate 7" },
@@ -344,6 +353,58 @@ void ShowcaseModule::updateGunsDemo(float dt, bool& fire, bool& aim) {
         if (at(15.8f)) fire = true;
     }
     if (at(16.4f)) m_demoAim = false;
+    // A close look at stuck rounds (task 166c: the still was taken from the
+    // bench, 25 m away). The rifle again, four rounds into the front crate
+    // of the pile, then the camera on that crate's face while it holds.
+    if (at(16.8f)) {
+        for (const kke::InventoryItem& it : m_inv.items())
+            if (it.id == "rifle") {
+                m_inv.equip(m_items, it.uid, kke::EquipSlot::RightHand);
+                syncEquipment();
+            }
+        // The crate nearest the bench that still stands low in the pile.
+        float best = FLT_MAX;
+        m_closeCrate = kke::RigidWorld::kNoBody;
+        for (const RangeThing& r : m_range) {
+            if (r.kind != RangeKind::Crate || r.half.x <= 0.0f || r.body == kke::RigidWorld::kNoBody || w.mass(r.body) <= 0.0f) continue;
+            const glm::vec3 c = w.position(r.body);
+            const float d = glm::length(c - eye) + 4.0f * std::abs(c.y - 0.31f);
+            if (d < best) {
+                best = d;
+                m_closeCrate = r.body;
+            }
+        }
+        if (m_closeCrate != kke::RigidWorld::kNoBody) {
+            const glm::vec3 c = w.position(m_closeCrate);
+            log->info("guns demo: close look at the crate at {:.1f} {:.1f} {:.1f}", c.x, c.y, c.z);
+        }
+    }
+    static const glm::vec2 kCrateSpots[] = { { -0.12f, 0.1f }, { 0.1f, 0.12f }, { -0.08f, -0.1f }, { 0.12f, -0.06f } };
+    const bool crateOk = m_closeCrate != kke::RigidWorld::kNoBody && w.exists(m_closeCrate);
+    if (crateOk && t > 17.2f && t < 19.0f) {
+        const glm::vec3 c = w.position(m_closeCrate);
+        const glm::vec3 toEye = glm::normalize(glm::vec3(eye.x - c.x, 0.0f, eye.z - c.z));
+        const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), toEye));
+        const int k = std::clamp(static_cast<int>((t - 17.4f) / 0.35f), 0, 3);
+        const glm::vec3 target = c + side * kCrateSpots[k].x + glm::vec3(0, kCrateSpots[k].y, 0);
+        m_demoAim = true;
+        m_aimPoint = target;
+        aim = true;
+        const glm::vec3 a = aimAngles(eye, target);
+        m_rig.yaw = a.x;
+        m_rig.pitch = a.y;
+        for (int n = 0; n < 4; ++n)
+            if (at(17.6f + 0.35f * static_cast<float>(n))) {
+                fire = true;
+                log->info("guns demo: crate round {} at {:.1f} s", n + 1, t);
+            }
+    }
+    if (at(19.0f)) {
+        m_demoAim = false;
+        m_closeLook = crateOk;
+        log->info("guns demo: close look on, {} rounds stuck", m_rounds.count());
+    }
+    if (at(24.0f)) m_closeLook = false;
     if (at(32.0f)) {
         log->info("guns demo: done; {} rifle and {} pistol rounds left in the bag, {} grenades", m_inv.count("ammo_rifle"), m_inv.count("ammo_pistol"),
                   m_inv.count("grenade"));

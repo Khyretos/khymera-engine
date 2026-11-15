@@ -121,3 +121,52 @@ TEST(BreakGraph, BordersThatDontExistCantBeBroken) {
     EXPECT_TRUE(g.breakBorder(0, 1));
     EXPECT_EQ(g.brokenBorderCount(), 1u);
 }
+
+// Task 188b: hits add up. A round that doesn't overload a border still
+// leaves it weaker; enough rounds on the spot break it on their own.
+TEST(BreakGraph, WearAddsUpBetweenHits) {
+    std::vector<uint32_t> chunk;
+    kke::TetMeshData m = bar(chunk);
+    kke::BreakGraph g(m, chunk, {});
+    g.arm(100.0f);
+    uint32_t hit = UINT32_MAX, inner = UINT32_MAX;
+    for (uint32_t t = 0; t < g.tetCount(); ++t) {
+        if (chunk[t] == 0 && g.isBorderTet(t) && hit == UINT32_MAX) hit = t;
+        if (!g.isBorderTet(t) && inner == UINT32_MAX) inner = t;
+    }
+    ASSERT_NE(hit, UINT32_MAX);
+    // A stress under the threshold: nothing, as new.
+    EXPECT_FALSE(g.report(hit, 70.0f, all));
+    // Two hits of 0.35 each: worn 0.7, the same stress now breaks it.
+    EXPECT_FALSE(g.wear(hit, 0.35f, all));
+    EXPECT_FALSE(g.wear(hit, 0.35f, all));
+    EXPECT_NEAR(g.worn(hit), 0.7f, 1e-6f);
+    EXPECT_FALSE(g.isBroken(0, 1));
+    EXPECT_TRUE(g.report(hit, 70.0f, all));
+    EXPECT_TRUE(g.isBroken(0, 1));
+    EXPECT_FALSE(g.isBroken(1, 2));
+    // Arming again (settle-then-arm) keeps the wear.
+    g.arm(100.0f);
+    EXPECT_NEAR(g.worn(hit), 0.7f, 1e-6f);
+    // A tet inside a piece has no border to wear.
+    if (inner != UINT32_MAX) {
+        EXPECT_FALSE(g.wear(inner, 1.0f, all));
+        EXPECT_EQ(g.worn(inner), 0.0f);
+    }
+}
+
+TEST(BreakGraph, FullyWornBreaksWithNoStressAtAll) {
+    std::vector<uint32_t> chunk;
+    kke::TetMeshData m = bar(chunk);
+    kke::BreakGraph g(m, chunk, {});
+    g.arm(1e9f); // nothing a load could reach
+    uint32_t hit = UINT32_MAX;
+    for (uint32_t t = 0; t < g.tetCount(); ++t)
+        if (chunk[t] == 2 && g.isBorderTet(t)) { hit = t; break; }
+    ASSERT_NE(hit, UINT32_MAX);
+    EXPECT_FALSE(g.wear(hit, 0.6f, all));
+    EXPECT_TRUE(g.wear(hit, 0.6f, all)); // the 2nd round wears it through
+    EXPECT_EQ(g.worn(hit), 1.0f);        // capped
+    EXPECT_TRUE(g.isBroken(1, 2));
+    EXPECT_FALSE(g.wear(hit, 0.6f, all)); // already broken: nothing new
+}

@@ -1423,27 +1423,47 @@ void ScriptModule::drawButtonOverPanels() {
     const glm::vec2 lo0 = ui->fromContext(glm::vec2(at.x, at.y)), hi0 = ui->fromContext(glm::vec2(at.x + size.x, at.y + size.y));
     const ImRect prompt(ImVec2(lo0.x, lo0.y), ImVec2(hi0.x, hi0.y));
     const ImGuiContext& g = *ImGui::GetCurrentContext();
-    bool covered = false;
+    const ImGuiWindow* cover = nullptr;
     for (const ImGuiWindow* w : g.Windows) {
-        if (!w->WasActive || w->Hidden || (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_NoBackground))) continue;
+        if (!w->WasActive || w->Hidden || (w->Flags & ImGuiWindowFlags_Tooltip)) continue;
+        // A docked panel is a child of its dock node's host window, and the
+        // host has no background of its own (task 166c: a panel docked from
+        // imgui.ini covered the prompt and neither counted). Count docked
+        // panels; skip other children, other see-through windows, and a
+        // dock space over the whole view (the editor's: it covers all).
+        const bool docked = w->DockIsActive;
+        if (!docked && (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_NoBackground))) continue;
+        if (w->DockNodeAsHost) continue;
         if (w->Rect().Overlaps(prompt)) {
-            covered = true;
+            cover = w;
             break;
         }
     }
-    if (!covered) return;
+    if (!cover) {
+        m_buttonCoveredBy.clear();
+        return;
+    }
+    if (m_buttonCoveredBy != cover->Name) {
+        // Once per panel: says why the prompt is drawn twice (checks read it).
+        m_buttonCoveredBy = cover->Name;
+        log::get(name())->info("world button prompt under the panel '{}': drawn on top", m_buttonCoveredBy);
+    }
     ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     const float fs = ImGui::GetFontSize() * 1.35f;
     const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, m_buttonPlain.c_str());
     const ImVec2 mid((prompt.Min.x + prompt.Max.x) * 0.5f, (prompt.Min.y + prompt.Max.y) * 0.5f);
     const ImVec2 pad(fs * 0.8f, fs * 0.35f);
     const ImVec2 lo(mid.x - text.x * 0.5f - pad.x, mid.y - text.y * 0.5f - pad.y), hi(mid.x + text.x * 0.5f + pad.x, mid.y + text.y * 0.5f + pad.y);
-    dl->AddRectFilled(lo, hi, IM_COL32(16, 19, 30, 236), fs * 0.4f);
+    dl->AddRectFilled(lo, hi, ui::srgb(16.0f / 255.0f, 19.0f / 255.0f, 30.0f / 255.0f, 236.0f / 255.0f), fs * 0.4f); // the RmlUi box's #10131ee0, as the screen shows it
     dl->AddText(ImGui::GetFont(), fs, ImVec2(lo.x + pad.x, lo.y + pad.y), IM_COL32(255, 255, 255, 255), m_buttonPlain.c_str());
 }
 
+// Every frame in dev builds, even with the Scripts panel hidden (task 166c:
+// called from renderUi() it ran only while that panel was open, so the
+// prompt was never drawn over the showcase's panel on soucouyant).
+void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
+
 void ScriptModule::renderUi() {
-    drawButtonOverPanels();
     const float s = ImGui::GetFontSize() / 13.0f;
     ImGui::SetNextWindowSize(ImVec2(420 * s, 320 * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { ImGui::End(); return; }
