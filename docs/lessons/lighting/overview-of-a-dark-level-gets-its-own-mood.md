@@ -3,7 +3,7 @@ id: lighting/overview-of-a-dark-level-gets-its-own-mood
 title: A dark level seen from above gets its own mood
 area: lighting
 kind: fix
-status: queued
+status: open
 date: 2026-11-15
 tasks: [162]
 tags: [mood, ambient, dungeon, overview, camera, torches]
@@ -62,3 +62,8 @@ fills; walking, the corridor ahead is lit by the torch beside you.
 A black sky means no ambient light, whatever the strength says. A level that
 is shown both from above and from inside needs two looks: one that shows the
 layout, one for the mood, switched with the camera.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 87603da2, but on soucouyant the dungeon overview is still near
+black: the fix is not enough yet, so this lesson stays open.

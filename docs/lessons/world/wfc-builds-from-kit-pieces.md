@@ -3,7 +3,7 @@ id: world/wfc-builds-from-kit-pieces
 title: Wave Function Collapse builds worlds from kit pieces
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [162]
 tags: [wfc, procedural, dungeon, town, kit, worker]
@@ -73,3 +73,9 @@ Describe pieces by their sides, not by lists of neighbours, keep the border
 closed, and say what must be reachable with real exits: then any seed gives
 a place that fits together and can be walked, and it runs on a worker so the
 frame never waits.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 87603da2 (GCC 16 strict, 2966 pass, 0 fail). Generation bench:
+dungeon 0.76 ms median, town block 0.12 ms. Still open: a 0-2 fps hitch when
+reseeding, and the dungeon overview is near black.

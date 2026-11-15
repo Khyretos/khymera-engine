@@ -3,7 +3,7 @@ id: platforms/a-closed-dialog-was-still-shown
 title: "A dialog tool's exit code says which button, not whether it showed"
 area: platforms
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [107d]
 tags: [avx2, cpu, zenity, kdialog, dialog, exit-code, fallback]
@@ -36,3 +36,8 @@ kdialog). Before the fix the first test saw `zenity\nkdialog\n`.
 Sources: zenity manual, "Exit codes" (help.gnome.org/users/zenity);
 POSIX shell, "Command Search and Execution" (126/127).
 See also [preinit-has-no-environment](preinit-has-no-environment.md).
+
+## Soucouyant result (2026-11-15)
+
+Merged at 87603da2 (GCC 16 strict, 2966 pass, 0 fail). Closing the old-CPU
+window with X now leaves 0 windows and the program exits with code 86.
