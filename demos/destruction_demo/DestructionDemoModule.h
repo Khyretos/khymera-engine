@@ -12,6 +12,7 @@
 #include "kke/Decals.h"
 #include "kke/Dents.h"
 #include "kke/Equipment.h"
+#include "kke/Magazine.h"
 #include "kke/Module.h"
 #include "kke/Projectiles.h"
 #include "kke/Random.h"
@@ -388,6 +389,14 @@ private:
     bool m_marksOn = true;
     float m_holeScale = 1.0f;      // x a bullet hole's size
     float m_cooldown = 0.0f;
+    // Each gun's magazine (kke::Magazine, the same as the showcase's guns):
+    // the rounds never run out here, but a magazine does: it reloads by
+    // itself when empty, or with the second action (F, X on a controller).
+    // Headless autofire runs skip it (their shot counts stay the same).
+    std::array<kke::Magazine, 3> m_mags{ kke::Magazine(15, 1.2f), kke::Magazine(30, 1.8f), kke::Magazine(10, 2.6f) };
+    kke::Magazine* gunMag(); // the gun in hand's, nullptr for other tools
+    void reloadGun();
+    void updateMags(float dt);
     size_t m_hits = 0;
     double m_ms = 0.0;
     // rebuildMeshes this frame (KKE_DESTRUCT_PROFILE): the pieces' triangles, sending them to the GPU, how many vertices.

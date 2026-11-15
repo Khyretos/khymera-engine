@@ -104,22 +104,25 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 <!-- LESSONS-INDEX-START -->
 <!-- Written by tools/lessons/lessons.py index. -->
 
-### feel (6)
+### feel (7)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Every visual effect has a game knob and a player setting](feel/every-effect-is-tunable.md) | direction | rule | Nothing visual is set in stone: each effect has a float the game can set (a Lua call) and a player setting (settings.json graphics.* plus a row in the Settings menu) that turns it down or off. |
 | [What the games are: cozy survival crafting with an anime cel look](feel/game-vision.md) | direction | rule, M2, M3 | The long goal is a cozy survival crafting game (Terraria/Valheim spirit, everything discovered, no visible voxels) with an anime cel-shaded look of Guilty Gear quality. The first game after the gaps is tennis. A city sim with an overview, walking around to interact, and live citizen profiles is planned. |
+| [A demo improvement goes into every demo, as shared engine code](feel/improve-every-demo.md) | direction | 166 | kke_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature. |
 | [A new technique is added as a mode, the old one stays](feel/new-technique-is-a-mode.md) | direction | rule, PF10 | Never replace a working feature with a new technique unless the gain is clearly noticeable. Add it as another mode the game picks (and the player can lower). A technique becomes the default only if it is better in both looks and performance. |
 | [Nothing passes through anything: Kees hates clipping](feel/no-clipping.md) | direction | rule, 122b, 133h, 134, 137 | Bodies, hands, feet, cloth and props never visibly pass through each other. A tiny gap is fine; a visible overlap is a bug. |
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 
-### animation (17)
+### animation (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back](animation/hits-push-bodies-and-parries-push-back.md) | direction | 175, 176, 177, 179, 182 | Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
+| [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |
 | [Too low to crouch: crawl on hands and knees, fitted under the roof](animation/crawl-through-low-spaces.md) | fix | 122d | Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only). |
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h | The walking character looked like it floated above the surface instead of standing on it. |
@@ -156,11 +159,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
 | [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
 
-### controls (3)
+### controls (4)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Every demo uses the same third-person controls, shown on screen](controls/one-shared-layout.md) | direction | 131 | All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed. |
+| [Mini-games start and stop at a button in the world, never with a hidden key](controls/start-stop-in-the-world.md) | direction | 166 | Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing. |
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 
@@ -216,12 +220,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (19)
+### world (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A city feels lived in: varied buildings, a suburb, physical items](world/city-feels-lived-in.md) | direction | 156, 157, 31b | Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style. |
 | [Each world technique in its place, one world made of layers](world/each-technique-in-its-place.md) | direction | 163, 164, 165, 162, 156 | Many world algorithms (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX) each do one thing well; used side by side they give seams and a world that does not hang together. |
+| [Generators run from one command and output markers; a theme picks the meshes](world/generators-emit-markers-not-meshes.md) | direction | 170, 171, 172, 173, 174 | Kees wants cities, dungeons and levels made by sending one command that runs a generator script, shown live in a World Blueprint editor view. |
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
@@ -283,7 +288,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |
 | [Threads may look, one thread decides](performance/threads-may-look-one-thread-decides.md) | technique | PF3 | Untangling cloth cannot simply be split over threads because each step changes what the next sees. |
-| [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06 | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
+| [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06, 148d | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
 | [Virtual texturing a layered terrain](performance/virtual-texturing-terrain.md) | technique | F09 | A layered terrain drawn through a virtual texture. |
 | [Work out what changed, not everything again](performance/work-out-what-changed.md) | technique | PF2b | The tennis arms asked for all 66 bones after every small IK step. |
 | [Find a frame-time gap with the profiler, not by guessing](performance/find-a-frame-gap-with-the-profiler.md) | method | earlier | Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms. |
@@ -291,10 +296,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (5)
+### physics (6)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Cut wood stays the same model; each piece is classed by its volume](physics/cut-pieces-are-classed-by-volume.md) | direction | 180, 144 | A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |

@@ -42,12 +42,17 @@ the frame budget.
   grown from kit pieces with adjacency rules, fixed cells and backtracking,
   in square, hex and 3D grids; a dungeon takes under a millisecond to make
   ([WFC](/docs/WFC/), `wfc_demo`).
+- **A town from one seed** with rules for each kind of building and checks
+  that reject a house without a roof or a door, walls that carry their
+  pattern across joins, and rooms and gardens dressed with WFC.
 - **A lessons database** that records why each setting is what it is, for
   people and for AI helpers ([Lessons](/docs/lessons/)).
 
 ## Next
 
 Walking tall on straight knees with the feet on the ground, stairs climbed
-foot over foot, a walking route with a crawl and a balance beam, and a city
-built procedurally from one seed: varied buildings, a suburb, rooms with
-furniture and shelves you can take things from.
+foot over foot, and a walking route with a crawl and a balance beam. Then the
+procedural worlds toolkit: voxels, smooth and sharp surfaces, terrain detail
+far away and WFC, each in its place and working as one
+([the plan](/docs/PROCEDURAL_WORLDS/)), with a voxels demo and one showcase
+demo for every algorithm.

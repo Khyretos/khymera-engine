@@ -4,11 +4,11 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 6
+   "count": 7
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 17
+   "count": 19
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 3
+   "count": 4
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 19
+   "count": 20
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 5
+   "count": 6
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 196,
+ "count": 202,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -351,7 +351,8 @@
   ],
   "144": [
    "destruction/feels-detailed-not-is-detailed",
-   "destruction/real-fracture-where-hit"
+   "destruction/real-fracture-where-hit",
+   "physics/cut-pieces-are-classed-by-volume"
   ],
   "144b": [
    "destruction/real-fracture-where-hit"
@@ -385,6 +386,7 @@
    "testing/vsync-p95-is-not-what-the-screen-shows"
   ],
   "148d": [
+   "performance/variable-rate-shading",
    "testing/vsync-p95-is-not-what-the-screen-shows"
   ],
   "149": [
@@ -467,6 +469,57 @@
   ],
   "165": [
    "world/each-technique-in-its-place"
+  ],
+  "166": [
+   "controls/start-stop-in-the-world",
+   "feel/improve-every-demo"
+  ],
+  "170": [
+   "world/generators-emit-markers-not-meshes"
+  ],
+  "171": [
+   "world/generators-emit-markers-not-meshes"
+  ],
+  "172": [
+   "world/generators-emit-markers-not-meshes"
+  ],
+  "173": [
+   "world/generators-emit-markers-not-meshes"
+  ],
+  "174": [
+   "world/generators-emit-markers-not-meshes"
+  ],
+  "175": [
+   "animation/hits-push-bodies-and-parries-push-back",
+   "animation/weight-means-intention-not-slowness"
+  ],
+  "176": [
+   "animation/hits-push-bodies-and-parries-push-back"
+  ],
+  "177": [
+   "animation/hits-push-bodies-and-parries-push-back"
+  ],
+  "179": [
+   "animation/hits-push-bodies-and-parries-push-back",
+   "animation/weight-means-intention-not-slowness"
+  ],
+  "180": [
+   "physics/cut-pieces-are-classed-by-volume"
+  ],
+  "182": [
+   "animation/hits-push-bodies-and-parries-push-back"
+  ],
+  "184": [
+   "animation/weight-means-intention-not-slowness"
+  ],
+  "185": [
+   "animation/weight-means-intention-not-slowness"
+  ],
+  "186": [
+   "animation/weight-means-intention-not-slowness"
+  ],
+  "187": [
+   "animation/weight-means-intention-not-slowness"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -947,6 +1000,42 @@
    "words": 90
   },
   {
+   "id": "animation/hits-push-bodies-and-parries-push-back",
+   "title": "Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back",
+   "area": "animation",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "175",
+    "176",
+    "177",
+    "179",
+    "182"
+   ],
+   "tags": [
+    "combat",
+    "active-ragdoll",
+    "hit-reaction",
+    "parry",
+    "shield",
+    "slicing",
+    "weight"
+   ],
+   "what": "Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back.",
+   "why": "Static clips that ignore the other body feel weightless; impact is what Kees misses most.",
+   "how": "Authored clips drive an active ragdoll whose strength drops on impact and recovers (stumble steps); the shield side absorbs; hit stop by energy; the blade loses speed in the cut; a parry returns 1.5x the swing force (tunable 1-2). Body limits and no clipping apply.",
+   "purpose": "Every melee hit: check that both bodies react, and that the force adds up.",
+   "kees": "when somebody makes a swing with a certain amount of force, when it's parried, the same amount of force doubled is thrown back at them ... or 1.5 amounts of force",
+   "source": "Kees 2026-11-15 03:44 UTC; the souls-like devlog videos he uploaded",
+   "related": [
+    "animation/human-joint-limits",
+    "feel/no-clipping"
+   ],
+   "path": "animation/hits-push-bodies-and-parries-push-back.md",
+   "words": 16
+  },
+  {
    "id": "animation/hold-a-tool-by-its-grips",
    "title": "Hold a tool by its grips, wrist placed so the palm lands on them",
    "area": "animation",
@@ -1381,6 +1470,42 @@
    "words": 272
   },
   {
+   "id": "animation/weight-means-intention-not-slowness",
+   "title": "Weight in combat means intention, not slowness",
+   "area": "animation",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "175",
+    "184",
+    "185",
+    "186",
+    "187",
+    "179"
+   ],
+   "tags": [
+    "combat",
+    "weight",
+    "intention",
+    "directions",
+    "targeting",
+    "speed",
+    "builds"
+   ],
+   "what": "Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points.",
+   "why": "Slow is not the same as heavy; what sells weight is commitment to an action and real consequences, while the player stays free to move. Spamming one button at a health bar is what Kees wants to avoid.",
+   "how": "Every attack has a windup, an active part and a recovery (feints cancel the windup); attacks and guards have directions; mass, strength and agility trade speed for power; targets switch by stick direction; vital points and wounds change the fight.",
+   "purpose": "Tuning any attack, move or enemy: make it committed and readable, never sluggish.",
+   "kees": "I don't want my combat to be slow, I want it to be interesting, but I want it to feel weighty. So weight does not mean slow. Weight just means intention.",
+   "source": "Kees 2026-11-15 03:55 UTC; plan research section 5b",
+   "related": [
+    "animation/hits-push-bodies-and-parries-push-back"
+   ],
+   "path": "animation/weight-means-intention-not-slowness.md",
+   "words": 11
+  },
+  {
    "id": "assets/follow-the-source-engines-rules",
    "title": "Draw imported assets by the source engine's rules",
    "area": "assets",
@@ -1448,7 +1573,7 @@
    "title": "Modular wall pieces map their tiling texture so the pattern runs on over the joints",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156f"
@@ -1491,7 +1616,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/modular-walls-continue-their-pattern.md",
-   "words": 38
+   "words": 61
   },
   {
    "id": "assets/probe-before-guessing-asset-conventions",
@@ -1521,7 +1646,7 @@
    "title": "A Synty material that names no image must not fall back to the shared atlas",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156b",
@@ -1557,7 +1682,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/synty-material-names-pick-their-texture.md",
-   "words": 77
+   "words": 99
   },
   {
    "id": "assets/test-with-the-target-asset-set",
@@ -1928,6 +2053,55 @@
    ],
    "path": "controls/press-and-hold-clash.md",
    "words": 28
+  },
+  {
+   "id": "controls/start-stop-in-the-world",
+   "title": "Mini-games start and stop at a button in the world, never with a hidden key",
+   "area": "controls",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166"
+   ],
+   "tags": [
+    "minigame",
+    "button",
+    "interact",
+    "prompt",
+    "overlay",
+    "quit",
+    "way-out"
+   ],
+   "what": "Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing.",
+   "why": "A key that starts a game from anywhere is hidden and easy to hit by accident, and a screen without a way out traps the player.",
+   "how": "A stand in the world (a post with a green cap) and Lua button.add: next to it the prompt 'E Start target practice' shows; E starts, the cap turns red and E stops. Walking 40 m off ends the round, the results close by themselves after 8 s or with Close.",
+   "purpose": "Every mini-game or activity in a demo or game starts and stops at a button in the world, says what the button does now, and always has a way out on the same button.",
+   "kees": "id like to remove or make it an action in the world where you start and stop it by pressing a button in the game, not triggering it with a keypress because that screen cannot be removed and it does not have a quit or cancel button",
+   "source": "Kees 2026-11-15 02:37",
+   "settings": [
+    {
+     "name": "button.add reach",
+     "does": "m from the player's feet; 2.2 by default"
+    },
+    {
+     "name": "LEAVE_METRES (targets.lua)",
+     "does": "40: walking further off ends the round"
+    },
+    {
+     "name": "RESULTS_SECONDS (targets.lua)",
+     "does": "8: the results close by themselves"
+    }
+   ],
+   "proof": [
+    "tests/test_world_buttons.cpp"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "feel/improve-every-demo"
+   ],
+   "path": "controls/start-stop-in-the-world.md",
+   "words": 54
   },
   {
    "id": "controls/touch-buttons-from-prompts",
@@ -2401,7 +2575,7 @@
    "title": "The inspector shows what drives a thing",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2431,7 +2605,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/inspector-shows-what-drives-it.md",
-   "words": 160
+   "words": 178
   },
   {
    "id": "editor/layout-as-shares",
@@ -2515,7 +2689,7 @@
    "title": "Play means the editor steps aside",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2550,7 +2724,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/play-means-the-editor-steps-aside.md",
-   "words": 164
+   "words": 182
   },
   {
    "id": "editor/problems-panel-from-spdlog",
@@ -2652,7 +2826,7 @@
    "title": "The scene tree shows where the picked thing is, in groups",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2700,7 +2874,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/tree-shows-where-it-is.md",
-   "words": 217
+   "words": 235
   },
   {
    "id": "effects/carried-flames-follow-their-torch",
@@ -2792,7 +2966,7 @@
    "title": "A held flame burns in the basket, moves after the hand, and the bracket stays on the wall",
    "area": "effects",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "133k"
@@ -2844,7 +3018,7 @@
     "world/place-by-the-part-that-matters"
    ],
    "path": "effects/held-flames-burn-in-the-basket.md",
-   "words": 314
+   "words": 332
   },
   {
    "id": "effects/living-sky-twinkle-and-cloud-light",
@@ -3264,6 +3438,57 @@
    ],
    "path": "feel/game-vision.md",
    "words": 87
+  },
+  {
+   "id": "feel/improve-every-demo",
+   "title": "A demo improvement goes into every demo, as shared engine code",
+   "area": "feel",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "166"
+   ],
+   "tags": [
+    "demos",
+    "shared",
+    "guns",
+    "reload",
+    "destruction",
+    "buttons",
+    "minigame",
+    "consistency"
+   ],
+   "what": "kke_demo's guns did not reload by hand, showed no buttons and did not break anything on a build without FEMFX, while the destruction demo had all of it. Each demo had grown its own copy of the same feature.",
+   "why": "Kees plays the demos as one product: a fix that lives in one demo looks like a missing feature in every other one.",
+   "how": "The destruction demo's bullet wear moved to the engine (kke/BulletDamage.h: bulletIntoBreakable, PieceWear, pieceToughness), magazines became kke::Magazine (both demos' guns use it, reload on the second action F / X), and starting things in the world became Lua button.* (kke/WorldButtons.h) for every game with scripts.",
+   "purpose": "Before adding a feature to one demo, look for the same feature in another demo and lift it into engine/ or a shared module first; then every demo calls it.",
+   "kees": "general improvements to demos should go into other demos as well. these are improvements for all not just 1 demo",
+   "source": "Kees 2026-11-15 02:37",
+   "settings": [
+    {
+     "name": "kke::BulletDamage",
+     "does": "jointShare 0.35 (x momentum on the joints), strikeRadius 0.2 m, damage 1"
+    },
+    {
+     "name": "kke::pieceToughness",
+     "does": "J per m^3 before a piece crumbles: stone 9e5, concrete 8e5, brick 5.5e5, wood 3e5, glass 1.5e5, ice 1.2e5, iron/steel never"
+    },
+    {
+     "name": "kke::Magazine",
+     "does": "capacity, reloadSeconds, autoReload (empty with rounds to spare reloads by itself); kEndless reserve for demos"
+    }
+   ],
+   "proof": [
+    "tests/test_bullet_damage.cpp",
+    "tests/test_world_buttons.cpp"
+   ],
+   "related": [
+    "controls/one-shared-layout",
+    "controls/start-stop-in-the-world"
+   ],
+   "path": "feel/improve-every-demo.md",
+   "words": 91
   },
   {
    "id": "feel/new-technique-is-a-mode",
@@ -4136,7 +4361,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 307
+   "words": 338
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -4482,7 +4707,8 @@
    "status": "merged",
    "date": "2026-11-01",
    "tasks": [
-    "F06"
+    "F06",
+    "148d"
    ],
    "tags": [
     "vrs",
@@ -4494,7 +4720,7 @@
    "how": "See the body.",
    "source": "thread lesson file lessons/variable-rate-shading-attachment.md",
    "path": "performance/variable-rate-shading.md",
-   "words": 280
+   "words": 353
   },
   {
    "id": "performance/virtual-texturing-terrain",
@@ -4635,6 +4861,38 @@
    ],
    "path": "physics/count-what-the-player-notices.md",
    "words": 54
+  },
+  {
+   "id": "physics/cut-pieces-are-classed-by-volume",
+   "title": "Cut wood stays the same model; each piece is classed by its volume",
+   "area": "physics",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "180",
+    "144"
+   ],
+   "tags": [
+    "felling",
+    "slicing",
+    "volume",
+    "pieces",
+    "wood",
+    "debris",
+    "rules"
+   ],
+   "what": "A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume.",
+   "why": "Swapping the tree for ready-made logs breaks the feel; health bars instead of real cuts feel fake. Rules by volume give items without hand-made pieces.",
+   "how": "Notch cuts and a hinge on clipSolid (144); branches break off on landing; bucking cuts the same mesh. A data file (wood.pieces.json) gives each class a minimum volume and shape: log, block, plank, splinter, debris; debris fades after a while.",
+   "purpose": "Any cuttable material that turns into items: define the classes by volume in data, measure each piece.",
+   "kees": "instead of it falling and then being replaced by other pieces or logs, what should happen is that same model stays ... each is just a determined amount of volume, a minimum amount of volume ... we just defined rules for what is each piece and how much volume it should have.",
+   "source": "Kees 2026-11-15 03:44 UTC",
+   "related": [
+    "destruction/feels-detailed-not-is-detailed"
+   ],
+   "path": "physics/cut-pieces-are-classed-by-volume.md",
+   "words": 16
   },
   {
    "id": "physics/determinism-and-baked-data",
@@ -6078,7 +6336,7 @@
    "title": "Under vsync, the p95 of frame intervals is not what the screen shows",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "148d",
@@ -6114,7 +6372,7 @@
     "performance/rank-against-the-budget"
    ],
    "path": "testing/vsync-p95-is-not-what-the-screen-shows.md",
-   "words": 68
+   "words": 124
   },
   {
    "id": "testing/wfc-prove-backtracking-with-a-trap",
@@ -6394,7 +6652,7 @@
    "title": "Dress rooms and gardens with WFC on the floor the furniture left free",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156d"
@@ -6443,7 +6701,7 @@
     "world/floor-plans-grown-on-the-kit-grid"
    ],
    "path": "world/dress-rooms-with-wfc-on-the-free-floor.md",
-   "words": 60
+   "words": 80
   },
   {
    "id": "world/each-technique-in-its-place",
@@ -6566,11 +6824,48 @@
    "words": 241
   },
   {
+   "id": "world/generators-emit-markers-not-meshes",
+   "title": "Generators run from one command and output markers; a theme picks the meshes",
+   "area": "world",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "170",
+    "171",
+    "172",
+    "173",
+    "174"
+   ],
+   "tags": [
+    "procedural",
+    "generator",
+    "command",
+    "layout",
+    "markers",
+    "kits",
+    "themes",
+    "editor"
+   ],
+   "what": "Kees wants cities, dungeons and levels made by sending one command that runs a generator script, shown live in a World Blueprint editor view.",
+   "why": "A command is repeatable and cheap for Kees and for AI helpers; a layout of abstract markers lets one recipe work with any art pack and lets the editor show the plan before any mesh loads.",
+   "how": "Each generator is a brick: a parameter schema in, stages on a worker, a Layout of markers out (./kke gen <name> --seed N, Lua gen.run). A theme maps markers to tagged kit pieces (.kit.json). The editor shows graph, grid and 3D with colliders, a stage slider, Rebuild, Playtest and Copy as command.",
+   "purpose": "Any new generator: register it, give it a schema and stages, output markers, never meshes directly.",
+   "kees": "it's easier to send just a command that executes a script instead of you needing to procedurally generate or think about these things. This would make everything easier for me as well as for you",
+   "source": "Kees 2026-11-15 03:44 UTC; the two Godot dungeon tools in his videos split it this way; plan research/souls-dungeon-tools.md",
+   "related": [
+    "world/rules-per-kind-of-generation",
+    "world/each-technique-in-its-place"
+   ],
+   "path": "world/generators-emit-markers-not-meshes.md",
+   "words": 14
+  },
+  {
    "id": "world/ground-sits-under-placed-pieces",
    "title": "The ground sits a little under the pieces placed on it",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162",
@@ -6614,7 +6909,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "world/ground-sits-under-placed-pieces.md",
-   "words": 254
+   "words": 272
   },
   {
    "id": "world/interiors-inside-their-rooms",
@@ -6676,7 +6971,7 @@
    "title": "Placed kit pieces read as one surface, with no visible seams",
    "area": "world",
    "kind": "direction",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156",
@@ -6701,7 +6996,7 @@
     "world/rules-per-kind-of-generation"
    ],
    "path": "world/no-seams-between-placed-pieces.md",
-   "words": 25
+   "words": 51
   },
   {
    "id": "world/place-by-the-part-that-matters",
@@ -6758,7 +7053,7 @@
    "title": "Own rules per kind of generation as data, hard checks that reject bad results",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156e"
@@ -6811,14 +7106,14 @@
     "assets/synty-material-names-pick-their-texture"
    ],
    "path": "world/rules-per-kind-and-checks-that-reject.md",
-   "words": 146
+   "words": 171
   },
   {
    "id": "world/rules-per-kind-of-generation",
    "title": "Each kind of generated place has its own rule set on the same algorithm",
    "area": "world",
    "kind": "direction",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156",
@@ -6846,7 +7141,7 @@
     "world/city-feels-lived-in"
    ],
    "path": "world/rules-per-kind-of-generation.md",
-   "words": 32
+   "words": 60
   },
   {
    "id": "world/terrain-holes-and-control-maps",

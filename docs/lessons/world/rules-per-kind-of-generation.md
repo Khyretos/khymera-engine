@@ -3,7 +3,7 @@ id: world/rules-per-kind-of-generation
 title: "Each kind of generated place has its own rule set on the same algorithm"
 area: world
 kind: direction
-status: open
+status: merged
 date: 2026-11-15
 tasks: [156, 162]
 tags: [procedural, city, buildings, interiors, rules, placement, wfc, grammar]
@@ -21,3 +21,7 @@ related: [world/buildings-from-a-grammar-on-the-kit-grid, world/floor-plans-grow
 Same engine, different rules: every kind of generated place gets its own
 rule set and a checker that refuses a result missing a roof, a door or a way
 through.
+
+## Soucouyant result (2026-11-15)
+
+The rule sets and checks merged with 156e on soucouyant (PC batch 14, at a3ef56c7). Kees's look at the town is still to come.

@@ -187,7 +187,7 @@ public:
     // shading-rate image (and KKE_VRS isn't 0). The game's request (Lua
     // render.shadingRate) and the player's setting (graphics.shadingRate,
     // shadingRateStrength) combine as effectiveShadingRate says; takes
-    // effect on the next frame. Off by default.
+    // effect on the next frame. Adaptive by default (task 148d); a game turns it off with render.shadingRate.
     bool shadingRateAvailable() const { return m_device->shadingRateImage(); }
     void setShadingRate(const ShadingRateParams& game) { m_shadingRateGame = game; }
     const ShadingRateParams& shadingRateRequest() const { return m_shadingRateGame; }
@@ -513,7 +513,10 @@ private:
     std::unique_ptr<ShadingRatePass> m_shadingRatePass; // made with the first scene target, when the GPU has it (ENG-F06)
     ShadingRatePass& shadingRatePass();
     void recordShadingRate(VkCommandBuffer cmd);
-    ShadingRateParams m_shadingRateGame;
+    // Task 148d (Kees 2026-11-15: "vrs can stay on as a default, I barely see the difference"): adaptive at the
+    // default strength unless the game asks otherwise (render.shadingRate) or the player picks another mode
+    // (graphics.shadingRate "off", "foveated", "both"). The night street gained 2.7-3.4 ms of GPU.
+    ShadingRateParams m_shadingRateGame{ ShadingRateMode::Adaptive, 0.5f, glm::vec2(0.5f) };
     std::string m_shadingRatePlayerMode = "game";
     float m_shadingRatePlayerStrength = 1.0f;
     bool m_shadingRateKeepStats = false, m_shadingRatePanelStats = false;

@@ -3,7 +3,7 @@ id: world/rules-per-kind-and-checks-that-reject
 title: Own rules per kind of generation as data, hard checks that reject bad results
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156e]
 tags: [city, procedural, rules, validation, floor plan, stairs, roofs, furniture, data, json, seeds, tests]
@@ -43,3 +43,7 @@ a wall or on another piece, each caught.
 The plan-level furniture checks pass, so pieces seen "half outside the floor" on soucouyant are the
 model's own size or its front not being +z. The demo now compares each furniture model's footprint
 with its rule once ("furniture size:" warnings) so the PC run says which.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156e on soucouyant (PC batch 14, at a3ef56c7). Office glass panels still need work (sent to the 156 thread).

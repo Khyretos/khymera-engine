@@ -110,6 +110,9 @@ public:
     size_t count() const { return m_items.size(); }
     std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
     RigidBreakables& rigid() { return m_rigid; }
+    // What a breakable.box (or its crumbs) is made of ("glass", "stone",
+    // "wood", "ice", "iron"); "" for a structure (its pieces say) or an unknown id.
+    std::string materialOf(uint32_t id) const;
     size_t maxPerScript = 64;
 
 private:
@@ -123,6 +126,7 @@ private:
         uint16_t netId = 0;
         std::vector<glm::vec3> chunkColors; // breakable.structure: per piece (its material's)
         bool crumbs = false;                 // made by crumble(): goes when its last piece has
+        std::string material;                // breakable.box's look name (materialOf)
     };
     void offer(Item& item);
     RigidBreakables m_rigid;

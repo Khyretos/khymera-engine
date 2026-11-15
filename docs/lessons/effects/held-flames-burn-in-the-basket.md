@@ -3,7 +3,7 @@ id: effects/held-flames-burn-in-the-basket
 title: A held flame burns in the basket, moves after the hand, and the bracket stays on the wall
 area: effects
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [133k]
 tags: [dungeon, torch, flame, held item, frame lag, update order, bracket, islands, close-up, camera, fill light, inverse square]
@@ -61,3 +61,7 @@ into the hand with it, a grey block in front of the hand camera, and pulled the 
 Move what rides on a thing after the thing has moved: find out which update runs first instead of
 assuming. Measure where something ended up only once it has arrived. A light-accurate scene has dark
 corners: a close-up for checking needs its own light.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 133k on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).

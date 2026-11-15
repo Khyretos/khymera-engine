@@ -3,7 +3,7 @@ id: world/no-seams-between-placed-pieces
 title: "Placed kit pieces read as one surface, with no visible seams"
 area: world
 kind: direction
-status: open
+status: merged
 date: 2026-11-15
 tasks: [156, 162]
 tags: [procedural, wfc, seams, uv, trim, kit, walls]
@@ -20,3 +20,7 @@ related: [world/rules-per-kind-of-generation]
 
 A generated wall is one wall: the texture runs on across joins, corners get
 trim, and neighbours are chosen so their edges match.
+
+## Soucouyant result (2026-11-15)
+
+The seamless walls merged with 156f on soucouyant (PC batch 14, at a3ef56c7). Kees's look at the joins is still to come.

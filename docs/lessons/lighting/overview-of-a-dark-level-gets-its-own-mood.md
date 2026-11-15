@@ -72,3 +72,7 @@ layout, one for the mood, switched with the camera.
 
 Merged at 87603da2, but on soucouyant the dungeon overview is still near
 black: the fix is not enough yet, so this lesson stays open.
+
+## Soucouyant result (2026-11-15)
+
+162c (hidden ceilings until you walk in) merged at 679a709d, but the dungeon from above is still being worked on in 162d, so this lesson stays open.
