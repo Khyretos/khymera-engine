@@ -76,6 +76,20 @@ void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees
     focus = std::clamp(distance, 0.5f, kMaxFocus);
 }
 
+void FlyCamera::lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect) {
+    yaw = 0.0f;
+    pitch = -kMaxPitch;
+    const glm::vec3 size = glm::max(hi - lo, glm::vec3(0.1f));
+    // The height (z on the ground) fits the vertical angle, the width (x) the horizontal one.
+    const float halfV = glm::radians(std::clamp(fovDegrees, 5.0f, 170.0f)) * 0.5f;
+    const float halfH = std::atan(std::tan(halfV) * (aspect > 0.0f ? aspect : 1.0f));
+    const float above = std::max(size.z * 0.5f / std::tan(halfV), size.x * 0.5f / std::tan(halfH)) * 1.1f;
+    const glm::vec3 centre = (lo + hi) * 0.5f;
+    // Over the box's top; the ground plan (its bottom) is `above` away plus the box's height.
+    focus = std::clamp(above + size.y, 0.5f, kMaxFocus);
+    position = glm::vec3(centre.x, lo.y, centre.z) - forward() * focus;
+}
+
 void FlyCamera::applyTo(Camera& c) const {
     c.position = position;
     c.target = position + forward() * focus;

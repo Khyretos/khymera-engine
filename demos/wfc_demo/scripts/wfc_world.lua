@@ -84,6 +84,12 @@ local T = {
   busstop = load(CITY, "SM_Prop_BusStop_01"),
 }
 
+-- What the pieces use the first time is made now, while the demo loads: the decal textures (the
+-- torches' soot) and the effects (their flames). Made on first use, both waited for the GPU inside
+-- the first fill's frame: 53 ms in 'wfc place' on the PC (task 162f).
+if decal and decal.prepare then decal.prepare("scorch") end
+if fx and fx.prepare then fx.prepare("torch", "campfire") end
+
 -- Places a model so its box's middle is at x, z and its bottom at y (whatever its pivot), turned by
 -- yaw degrees and scaled per axis (the same as the dungeon demo's).
 local function put(id, x, y, z, yaw, scale)

@@ -38,6 +38,14 @@ functions:
   - {name: id, type: integer|nil, doc: "For decal.remove"}
   - {name: reason, type: string|nil, doc: "When the texture doesn't exist"}
   example: decal.place("scorch", hit.pos, {normal = hit.normal, size = 1.5, life = 20})
+- name: prepare
+  tip: Makes decal textures now (while loading), so the first decal of each costs no frame.
+  doc: "The decal textures, and each named one's layer, are made on first use otherwise: each waits for the GPU inside that frame (the world builder's first fill took 53 ms with its first scorch mark). Call it at the start with the textures the game will place."
+  params:
+  - {name: "...", type: string, doc: "Built-in names or assets/decals/<name>.png names, as decal.place takes"}
+  returns:
+  - {name: ready, type: integer, doc: "How many of them exist and are ready"}
+  example: decal.prepare("scorch", "crack")
 - name: remove
   tip: Removes one decal; true if it was there.
   doc: Takes one decal away.

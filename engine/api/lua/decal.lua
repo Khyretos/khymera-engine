@@ -21,6 +21,11 @@ function decal.count() end
 ---@return string|nil reason When the texture doesn't exist
 function decal.place(texture, pos, opts) end
 
+--- The decal textures, and each named one's layer, are made on first use otherwise: each waits for the GPU inside that frame (the world builder's first fill took 53 ms with its first scorch mark). Call it at the start with the textures the game will place.
+---@param ... string Built-in names or assets/decals/<name>.png names, as decal.place takes
+---@return integer ready How many of them exist and are ready
+function decal.prepare(...) end
+
 --- Takes one decal away.
 ---@param id integer From decal.place
 ---@return boolean removed False if there was no such decal

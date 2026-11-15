@@ -95,6 +95,35 @@ TEST(EditorView, FrameFitsTheBox) {
     EXPECT_GT(tall.focus, f.focus);
 }
 
+TEST(EditorView, LookDownSeesTheWholeGroundPlan) {
+    // A level 40 m wide (x) and 20 m deep (z), walls 4 m high, off the origin.
+    const glm::vec3 lo{ 10.0f, 0.0f, -30.0f }, hi{ 50.0f, 4.0f, -10.0f };
+    FlyCamera f;
+    f.yaw = 1.0f;
+    f.lookDown(lo, hi, 60.0f, 16.0f / 9.0f);
+    EXPECT_NEAR(f.yaw, 0.0f, 1e-6f);    // north at the top of the picture
+    EXPECT_LT(f.forward().y, -0.999f);  // straight down, as near as the pitch goes
+    Camera c;
+    f.applyTo(c);
+    // It aims at the middle of the plan, from above the walls.
+    EXPECT_NEAR(c.target.x, 30.0f, 1e-3f);
+    EXPECT_NEAR(c.target.z, -20.0f, 1e-3f);
+    EXPECT_NEAR(c.target.y, 0.0f, 1e-3f);
+    EXPECT_GT(c.position.y, hi.y);
+    // Every corner of the plan, at the top of the walls (the nearest it gets), is inside the view.
+    const float halfV = glm::radians(30.0f), halfH = std::atan(std::tan(halfV) * 16.0f / 9.0f);
+    for (float x : { lo.x, hi.x })
+        for (float z : { lo.z, hi.z }) {
+            const float down = c.position.y - hi.y;
+            EXPECT_LE(std::fabs(x - c.position.x), down * std::tan(halfH) + 1e-3f);
+            EXPECT_LE(std::fabs(z - c.position.z), down * std::tan(halfV) + 0.05f * down); // the 1 degree short of straight down
+        }
+    // A narrow view (a phone held upright) goes higher for the same plan.
+    FlyCamera tall;
+    tall.lookDown(lo, hi, 60.0f, 0.5f);
+    EXPECT_GT(tall.focus, f.focus);
+}
+
 TEST(EditorView, PickTakesTheFirstBoxAndInsideOnesLast) {
     const Ray ray{ { 0.0f, 0.5f, 10.0f }, { 0.0f, 0.0f, -1.0f } };
     std::vector<std::pair<glm::vec3, glm::vec3>> boxes = {

@@ -31,6 +31,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -84,6 +85,12 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
             m_tool = tool == "select" ? Tool::Select : tool == "rotate" ? Tool::Rotate : tool == "scale" ? Tool::Scale : Tool::Move;
         }
         if (const char* f = dev::env("KKE_EDITOR_FREECAM"); f && *f == '1') m_wantFreeCam = true;
+        // KKE_EDITOR_VIEW=top[:frame]: the free camera looks straight down on everything shown, at that frame
+        // (30 by default, once the game has placed its level), for pictures of a level's plan (task 162f).
+        if (const char* v = dev::env("KKE_EDITOR_VIEW"); v && std::strncmp(v, "top", 3) == 0) {
+            m_topViewAt = 30;
+            if (v[3] == ':' && v[4] >= '0' && v[4] <= '9') m_topViewAt = std::atoi(v + 4);
+        }
         // A graph file, an example's block id ("bat") or "new": opens the Node Graph tab with it.
         if (const char* g = dev::env("KKE_EDITOR_GRAPH"); g && *g) openGraph(g);
         // A player or state machine by (part of) its name: the Animation / State Machine panel shows it once it exists.
@@ -99,6 +106,11 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         m_wantFreeCam = false;
         setFreeCamera(true);
         if (const char* f = dev::env("KKE_EDITOR_FRAME"); f && *f == '1') frameSelection();
+    }
+    if (m_topViewAt > 0) --m_topViewAt; // counts down the frames
+    else if (m_topViewAt == 0 && m_app) {
+        m_topViewAt = -1;
+        if (!topView()) log::get(name())->warn("KKE_EDITOR_VIEW=top: nothing shown to look down on yet (a later frame: top:<frame>)");
     }
     updateFlight(ctx.dt);
     // KKE_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).

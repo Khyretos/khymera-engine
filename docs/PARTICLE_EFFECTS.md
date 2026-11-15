@@ -35,7 +35,9 @@ For a fountain of tens of thousands of GPU particles, see
 From Lua, every effect in the library is `fx.play(name, pos)` or
 `fx.start(name, pos)` away, and `fx.define` adds your own
 ([docs/SCRIPTING.md](SCRIPTING.md), the cookbook's
-[effects.lua](cookbook/recipes/effects.lua)). From C++:
+[effects.lua](cookbook/recipes/effects.lua)). The first fx.* call makes the particle
+pool and the library, inside that frame; `fx.prepare("torch", ...)` makes them while the
+game loads instead. From C++:
 
 ```cpp
 #include "kke/ParticleEffects.h"

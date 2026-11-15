@@ -598,6 +598,27 @@ void ScriptModule::bindAll() {
         lua_pushinteger(L, static_cast<lua_Integer>(id));
         return 1;
     });
+    // decal.prepare(name, ...) -> how many are ready: the decal textures, and each named one's layer, made now
+    // (while the game loads). Both are made on first use otherwise, each waiting for the GPU inside that frame:
+    // the world builder's first fill was 53 ms with its first scorch mark (task 162f). Making a layer is what
+    // placing its first decal does, so one is placed out of sight and taken away again.
+    vm.registerFunction("decal", "prepare", [this](lua_State* L) {
+        m_app->prepareDecals();
+        int ready = 0;
+        for (int i = 1, n = lua_gettop(L); i <= n; ++i) {
+            Decal d;
+            d.texture = luaL_checkstring(L, i);
+            d.position = glm::vec3(0.0f, -1.0e6f, 0.0f);
+            d.opacity = 0.0f;
+            if (m_app->decalCount() >= DecalSet::kMax) break; // a full set would drop its oldest real decal for this
+            if (const DecalId id = m_app->placeDecal(d)) {
+                m_app->removeDecal(id);
+                ++ready;
+            }
+        }
+        lua_pushinteger(L, ready);
+        return 1;
+    });
     vm.registerFunction("decal", "remove", [this](lua_State* L) {
         lua_pushboolean(L, m_app->removeDecal(static_cast<DecalId>(luaL_checkinteger(L, 1))));
         return 1;
@@ -668,6 +689,15 @@ void ScriptModule::bindAll() {
     });
     vm.registerFunction("fx", "count", [this](lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(m_fx.count(m_vm->currentSource())));
+        return 1;
+    });
+    // fx.prepare(name, ...) -> how many of them exist: the effects (their particle pool and the built-in
+    // library) are made on the first fx.* call; this makes them now, while the game loads (task 162f).
+    vm.registerFunction("fx", "prepare", [this](lua_State* L) {
+        ParticleLibrary& lib = fxLibrary();
+        int known = 0;
+        for (int i = 1, n = lua_gettop(L); i <= n; ++i) known += lib.has(luaL_checkstring(L, i)) ? 1 : 0;
+        lua_pushinteger(L, known);
         return 1;
     });
     vm.registerFunction("fx", "names", [this](lua_State* L) {
