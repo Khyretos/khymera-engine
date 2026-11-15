@@ -14,6 +14,7 @@
 #include <system_error>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <mutex>
 #include <unordered_set>
@@ -370,6 +371,21 @@ std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std:
     }
     std::stable_sort(plan.begin(), plan.end(), [](const ShotPlan& a, const ShotPlan& b) { return a.frame < b.frame; });
     return plan;
+}
+
+std::optional<std::string> shotSpecFrom(const std::string& value, std::string* error) {
+    if (value.empty() || value[0] != '@') return value;
+    const std::string path = value.substr(1);
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        if (error) *error = "cannot read the shot list '" + path + "'";
+        return std::nullopt;
+    }
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    // One list over several lines is fine too: line ends count as commas.
+    for (char& c : text)
+        if (c == '\n' || c == '\r') c = ',';
+    return text;
 }
 
 ShotWriter::ShotWriter(int threads) : m_threadCount(std::clamp(threads, 0, 16)) {}

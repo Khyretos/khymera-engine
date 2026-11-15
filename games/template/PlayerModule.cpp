@@ -441,9 +441,15 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     // Lower at once; up only where the taller capsule fits.
     const float heights[3] = { kStand, kCrouch, kCrawl };
     if (want != m_posture && world.setCharacterHeight(m_player, heights[want])) m_posture = want;
-    li.crouch = li.crouch || m_posture > 0;
-    m_loco->settings().crouchSpeed = m_posture == 2 ? 0.6f : 1.4f;
-    if (m_posture > 0) li.fast = false;
+    // Task 122e: crawling at 0.42 m/s (was 0.6). With three limbs down at a time a swinging hand
+    // covers its step in a quarter of the time the body does: at 0.6 m/s it swung at 3.4 m/s,
+    // past a person's limits (2.5); at 0.42 it peaks near 2.3. Adults crawl at about 0.4-0.7 m/s.
+    // And no faster while still getting up off the hands and knees (the body walked off at
+    // 1.4 m/s at once and the crawling knee swung at 6.7 m/s to keep up).
+    const float crawlDrawn = m_mannequin ? m_mannequin->crawl().state().weight : 0.0f;
+    li.crouch = li.crouch || m_posture > 0 || crawlDrawn > 0.05f;
+    m_loco->settings().crouchSpeed = m_posture == 2 ? 0.42f : 1.4f + (0.42f - 1.4f) * std::clamp(crawlDrawn, 0.0f, 1.0f);
+    if (m_posture > 0 || crawlDrawn > 0.05f) li.fast = false;
     const float k = 1.0f - std::exp(-8.0f * std::max(0.0f, dt));
     m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
     m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;

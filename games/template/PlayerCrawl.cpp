@@ -76,7 +76,10 @@ LimbPhase limbAt(float phase, float stance, float stride) {
     } else {
         const float u = (phase - stance) / std::max(1e-3f, 1.0f - stance);
         l.ahead = onGround * (smooth01(u) - 0.5f);
-        l.lift = std::sin(glm::pi<float>() * u);
+        // Task 122e: sin squared, not sin: it ends with no downward speed, so the hand or knee
+        // sets down instead of hitting the floor at about 1.3 m/s and stopping in one frame.
+        const float sn = std::sin(glm::pi<float>() * u);
+        l.lift = sn * sn;
         l.down = false;
     }
     return l;
@@ -135,6 +138,8 @@ Crawl::Crawl(const kke::ModelData& rig) {
 
 void Crawl::reset() {
     m_state = State{};
+    m_haveBase = false;
+    m_haveRel = false;
     m_lowered = 0.0f;
     m_shift = glm::vec3(0.0f);
     m_lift = 0.0f;
@@ -183,7 +188,7 @@ void Crawl::posture(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4&
     const float hipY = std::max(m_s.minHipHeight, thigh + m_s.kneeRadius - drop);
     const float jointY = hipY; // the hip joints' height over the floor
     const float jointDrop = thigh + m_s.kneeRadius - jointY; // how far under a thigh's length they are
-    const float shoulderY = std::max(m_s.minHipHeight + 0.05f, arm * 0.88f + m_s.handRadius - drop);
+    const float shoulderY = std::max(m_s.minHipHeight + 0.05f, arm * m_s.shoulderReach + m_s.handRadius - drop);
     const glm::vec3 hip = feet - fwd * m_s.hipBack + kUp * hipY;
     const glm::vec3 shoulders = feet + fwd * m_s.shoulderAhead + kUp * shoulderY;
     std::vector<glm::mat4> w = kke::poseToModel(rig, pose);
@@ -307,7 +312,10 @@ float Crawl::clearance(const kke::ModelData& rig, const kke::Pose& pose, const g
         for (int k = 0; k < 3; ++k) {
             const glm::vec3 pm = k == 0 ? c.a : k == 1 ? c.b : (c.a + c.b) * 0.5f;
             const glm::vec3 p(toWorld * glm::vec4(pm, 1.0f));
-            if (const Ray up = ray(p, kUp, 1.5f); up.hit) {
+            // Task 122e: a roof is above the floor. A leg's capsule point a little under the floor
+            // (a knee down on it) sees the floor's underside straight over it: taken for a roof, the
+            // fit pressed the whole body down to its lowest and the knees rode along 9.6 cm a step.
+            if (const Ray up = ray(p, kUp, 1.5f); up.hit && up.point.y > m_groundY + 0.05f) {
                 const float gap = up.distance - r;
                 least = std::min(least, gap);
                 ceil = std::max(ceil, m_s.margin - gap);
@@ -333,9 +341,12 @@ float Crawl::clearance(const kke::ModelData& rig, const kke::Pose& pose, const g
 void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& toWorld, const glm::vec3& facing, float speed, float want,
                   const kke::BodyShape& body, const RayQuery& ray, float dt) {
     const float target = m_s.on && m_ok ? std::clamp(want, 0.0f, 1.0f) : 0.0f;
-    m_state.weight += (target - m_state.weight) * fade(dt, m_s.blendRate);
+    const float step = std::max(0.0f, dt) * m_s.blendRate; // steady; smooth01 below eases both ends
+    m_state.weight += std::clamp(target - m_state.weight, -step, step);
     if (target <= 0.0f && m_state.weight < 0.002f) m_state.weight = 0.0f;
     if (m_state.weight <= 0.0f || !m_ok || pose.size() != rig.bones.size()) {
+        m_haveBase = false; // the next crawl takes its still frame afresh
+        m_haveRel = false;
         m_state.lowered = m_state.shifted = 0.0f;
         m_state.clearance = 1.0f;
         return;
@@ -350,8 +361,29 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     if (ray) {
         if (const Ray g = ray(glm::vec3(toWorld[3]) + kUp * 0.5f, -kUp, 1.2f); g.hit) groundY = g.point.y;
     }
+    m_groundY = groundY;
 
+    // Task 122e (the 122d PC run: 155 pose pops crawling against 62 crouching): the crawl was
+    // made over the live crouch walk each frame. Each limb was aimed by the shortest turn from
+    // where the clip had it, so the twist round the bone came from the clip: as the clip's calf
+    // swung through its step, the crawl's calf rolled about itself 25-30 degrees in a frame, once
+    // a cycle, and an arm the clip swung across turned the long way round (100-160 degrees). Now
+    // the crawl is made over one still frame of the clip, taken as the crawl begins and kept
+    // until it has faded out: the body's look is the clip's, its motion only the crawl's.
+    // Taken afresh until the crawl is half in: entered from walking, the first frame is still the
+    // upright walk (the crouch blends in with the crawl), and over it the crawl stood 7.7 cm into
+    // the cave's roof at its lowest, the knees riding along with the body 9.6 cm a step.
+    if (!m_haveBase || m_base.size() != pose.size() || m_state.weight < m_s.baseUntil) {
+        m_base = pose;
+        m_haveBase = true;
+    }
     const kke::Pose clip = pose;
+    kke::Pose base = m_base;
+    // The root and the pelvis's place stay the live clip's (posture() moves the pelvis to where
+    // it belongs anyway; the root carries the body).
+    if (m_pelvis >= 0) base[static_cast<size_t>(m_pelvis)].t = clip[static_cast<size_t>(m_pelvis)].t;
+    for (size_t b = 0; b < base.size(); ++b)
+        if (rig.bones[b].parent < 0) base[b] = clip[b];
     // The fit: lower and move aside until the body clears the ceiling and the walls (twice, so the
     // second try sees what the first one did). It goes down at once and comes back up eased.
     float drop = m_lowered;
@@ -359,7 +391,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     const float maxDrop = std::max(0.0f, m_thigh * glm::length(glm::vec3(toWorld[0])) + m_s.kneeRadius - m_s.minHipHeight);
     kke::Pose tryPose;
     for (int it = 0; it < 3; ++it) {
-        tryPose = clip;
+        tryPose = base;
         posture(rig, tryPose, toWorld, fwd, groundY, drop, shift, moving);
         float ceilOver = 0.0f, wallOver = 0.0f;
         glm::vec3 push(0.0f);
@@ -373,7 +405,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     // Rise back slowly where there is room again (a test with less drop).
     {
         const float less = std::max(0.0f, drop - 0.02f);
-        kke::Pose probe = clip;
+        kke::Pose probe = base;
         posture(rig, probe, toWorld, fwd, groundY, less, shift * 0.95f, moving);
         float ceilOver = 0.0f, wallOver = 0.0f;
         clearance(rig, probe, toWorld, body, ray, &ceilOver, &wallOver);
@@ -384,7 +416,7 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     }
     m_lowered = drop;
     m_shift = shift;
-    kke::Pose crawl = clip;
+    kke::Pose crawl = base;
     posture(rig, crawl, toWorld, fwd, groundY, drop, shift, moving);
     m_state.lowered = drop;
     m_state.shifted = glm::dot(shift, glm::normalize(glm::cross(fwd, kUp)));
@@ -397,11 +429,28 @@ void Crawl::apply(const kke::ModelData& rig, kke::Pose& pose, const glm::mat4& t
     }
 
     const float w = smooth01(m_state.weight);
+    // Task 122e: blended along a path that stays continuous. A plain slerp takes the shorter
+    // way from the clip's turn to the crawl's; when the two drift through 180 degrees apart (an
+    // arm as the body stands up from the crawl), the shorter way swaps sides and the bone
+    // jumped 140 degrees in a frame. The turn from the clip to the crawl is kept on the same
+    // side of the quaternion sphere as last frame's, and that much of it (w) is applied.
+    if (m_rel.size() != pose.size()) {
+        m_rel.assign(pose.size(), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+        m_haveRel = false;
+    }
     for (size_t b = 0; b < pose.size(); ++b) {
         pose[b].t = glm::mix(clip[b].t, crawl[b].t, w);
-        pose[b].r = glm::normalize(glm::slerp(clip[b].r, crawl[b].r, w));
+        glm::quat rel = glm::normalize(crawl[b].r * glm::inverse(clip[b].r));
+        if (m_haveRel ? glm::dot(rel, m_rel[b]) < 0.0f : rel.w < 0.0f) rel = -rel;
+        m_rel[b] = rel;
+        const float angle = 2.0f * std::acos(std::clamp(rel.w, -1.0f, 1.0f)); // 0..2 pi
+        const glm::vec3 axis(rel.x, rel.y, rel.z);
+        const float len = glm::length(axis);
+        const glm::quat part = len > 1e-6f ? glm::angleAxis(angle * w, axis / len) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        pose[b].r = glm::normalize(part * clip[b].r);
         pose[b].s = glm::mix(clip[b].s, crawl[b].s, w);
     }
+    m_haveRel = true;
 }
 
 } // namespace starter

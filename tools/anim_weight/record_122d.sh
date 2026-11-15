@@ -18,18 +18,22 @@
 # "route crawl cave end gaze stairs") picks what to record; KKE_WINDOW (default
 # 1280x720) the size. The route is about 10 000 frames: its PNGs are made
 # into video 600 at a time while it runs, so the disk never holds more than
-# about a thousand. Needs ffmpeg.
+# about a thousand. The shot list goes in a file (KKE_SHOTS=@file): 3800 paths
+# are more than one variable may hold ("Argument list too long", task 122e).
+# TAG (default 122d) is the files' prefix: TAG=122e for a later round in its own folder.
+# Needs ffmpeg.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
 out=$(mkdir -p "$2" && cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+tag=${TAG:-122d}
 common="KKE_ANIM_STATS=1 KKE_POSE_POPS=1 KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1280x720} KKE_FPS=1 KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1"
 status=0
 
 # Records walk_demo's tour from `start` for `frames` frames, a shot every `step` frames, into
-# $out/122d-$name.mp4 (at 60/step fps: real time). Extra environment after the name.
+# $out/${tag}-$name.mp4 (at 60/step fps: real time). Extra environment after the name.
 record() {
     local name=$1 start=$2 frames=$3 step=$4
     shift 4
@@ -38,8 +42,8 @@ record() {
     local shots=""
     for ((f = step; f < frames; f += step)); do shots+="${f}:$dir/png/$(printf %06d $f).png,"; done
     printf '%s' "${shots%,}" > "$dir/shots.txt"
-    ( cd "$bin" && env $common KKE_QUIT_AT_FRAME=$frames KKE_OPTION_TOUR=1 KKE_OPTION_START=$start KKE_SHOTS="$(cat "$dir/shots.txt")" "$@" ./demos/walk_demo ) \
-        > "$out/122d-$name.log" 2>&1 &
+    ( cd "$bin" && env $common KKE_QUIT_AT_FRAME=$frames KKE_OPTION_TOUR=1 KKE_OPTION_START=$start KKE_SHOTS="@$dir/shots.txt" "$@" ./demos/walk_demo ) \
+        > "$out/${tag}-$name.log" 2>&1 &
     local pid=$! n=0
     # Encode finished PNGs in batches while it runs (the newest few may still be written).
     encode() {
@@ -64,18 +68,18 @@ record() {
         rest=("${rest[@]:600}")
     done
     ls "$dir"/seg/*.mp4 | sed "s#.*#file '&'#" > "$dir/list.txt"
-    ffmpeg -y -loglevel error -f concat -safe 0 -i "$dir/list.txt" -c copy "$out/122d-$name.mp4"
-    echo "== $name: $out/122d-$name.mp4"
-    python3 "$here/check_log.py" "$out/122d-$name.log" --max-twitch-frames 1000000 || status=1
-    grep -E "walk: (station|tour|the main light)" "$out/122d-$name.log" || true
+    ffmpeg -y -loglevel error -f concat -safe 0 -i "$dir/list.txt" -c copy "$out/${tag}-$name.mp4"
+    echo "== $name: $out/${tag}-$name.mp4"
+    python3 "$here/check_log.py" "$out/${tag}-$name.log" --max-twitch-frames 1000000 || status=1
+    grep -E "walk: (station|tour|the main light)" "$out/${tag}-$name.log" || true
 }
 
 # Two recordings side by side, labelled.
 sidebyside() {
     local a=$1 b=$2 la=$3 lb=$4 name=$5
-    ffmpeg -y -loglevel error -i "$out/122d-$a.mp4" -i "$out/122d-$b.mp4" \
+    ffmpeg -y -loglevel error -i "$out/${tag}-$a.mp4" -i "$out/${tag}-$b.mp4" \
         -filter_complex "[0:v]drawtext=text='$la':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='$lb':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
-        -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-$name.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
+        -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/${tag}-$name.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
 }
 
 for part in ${PARTS:-route crawl cave end gaze stairs}; do
@@ -86,15 +90,15 @@ for part in ${PARTS:-route crawl cave end gaze stairs}; do
     crawl)
         record crawl-before crawl 1200 2 KKE_CRAWL=0   # crouching only, under a 0.85 m roof
         record crawl-after crawl 1200 2 KKE_CRAWL=1
-        ffmpeg -y -loglevel error -i "$out/122d-crawl-before.mp4" -i "$out/122d-crawl-after.mp4" \
+        ffmpeg -y -loglevel error -i "$out/${tag}-crawl-before.mp4" -i "$out/${tag}-crawl-after.mp4" \
             -filter_complex "[0:v]drawtext=text='before (crouch only)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[a];[1:v]drawtext=text='after (122d crawl)':x=20:y=h-50:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.5[b];[a][b]hstack" \
-            -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/122d-crawl-side-by-side.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
-        grep -E "crawl" "$out/122d-crawl-after.log" | tail -3 || true ;;
+            -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/${tag}-crawl-side-by-side.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
+        grep -E "crawl" "$out/${tag}-crawl-after.log" | tail -3 || true ;;
     gaze) # Kees: "when picking something up, mostly you look at it"
         record gaze-before lantern 900 2 KKE_GAZE=0   # the old head turn
         record gaze-after lantern 900 2 KKE_GAZE=1
         sidebyside gaze-before gaze-after "before (old head turn)" "after (122d gaze)" gaze-side-by-side
-        grep -E "gaze [0-9]" "$out/122d-gaze-after.log" | tail -4 || true ;;
+        grep -E "gaze [0-9]" "$out/${tag}-gaze-after.log" | tail -4 || true ;;
     stairs) # Kees: "When walking on the stairs, I can clearly see it floating"
         record stairs-before stairs 900 2 KKE_FEET_FLUSH=0
         record stairs-after stairs 900 2 KKE_FEET_FLUSH=1

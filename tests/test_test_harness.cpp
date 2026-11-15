@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 #include "TestOptional.h"
@@ -192,6 +193,31 @@ TEST(TestHarness, ShotPlans) {
     EXPECT_FALSE(parseShotPlan("12x:a.png", &error));
     EXPECT_FALSE(parseShotPlan("12:", &error));
     EXPECT_TRUE(kke::test::must(parseShotPlan("")).empty());
+}
+
+// Task 122e: a long tour's 3800 shot paths are more than one environment variable may hold
+// (128 KiB on Linux, "Argument list too long"): KKE_SHOTS=@<file> reads the list from a file.
+TEST(TestHarness, ShotPlansFromAFile) {
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "kke_shot_list_test.txt";
+    std::string list;
+    for (int f = 3; f < 11400; f += 3) list += std::to_string(f) + ":/media/development/Software/kk-engine/showcase/route/png/" + std::to_string(f) + ".png,";
+    ASSERT_GT(list.size(), 131072u); // past MAX_ARG_STRLEN: it could not go in the variable
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << list << "\n";
+    }
+    std::string error;
+    const std::optional<std::string> spec = shotSpecFrom("@" + path.string(), &error);
+    KKE_ASSERT_HAS_VALUE(spec) << error;
+    auto plan = parseShotPlan(*spec, &error);
+    KKE_ASSERT_HAS_VALUE(plan) << error;
+    EXPECT_EQ(plan->size(), 3799u);
+    EXPECT_EQ(plan->front().frame, 3u);
+    EXPECT_EQ(plan->back().frame, 11397u);
+    // Not a file: the value itself is the list.
+    EXPECT_EQ(kke::test::must(shotSpecFrom("12:a.png")), "12:a.png");
+    std::filesystem::remove(path);
+    EXPECT_FALSE(shotSpecFrom("@" + path.string(), &error));
 }
 
 // The PNG writer of a recording (KKE_SHOTS): pictures are packed on its own threads.
