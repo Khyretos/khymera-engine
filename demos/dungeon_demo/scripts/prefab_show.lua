@@ -20,6 +20,7 @@ hook.Add("Think", "prefab_show", function()
       if placed then
         editor.select(placed)
         editor.part("glow")
+        editor.run("scene.workLight") -- the dungeon is dark: a lamp at the camera (task 158-11)
       else
         print("prefab_show: " .. tostring(why))
       end

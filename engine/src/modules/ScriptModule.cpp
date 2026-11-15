@@ -1474,8 +1474,10 @@ void ScriptModule::renderUi() {
     ImGui::SetNextItemWidth(-1);
     // The Lua console: compiled out of shipping builds (kke/DevTools.h).
     if constexpr (dev::kEnabled) {
-    if (ImGui::InputTextWithHint("##lua", "Lua, e.g. print(camera.position())  (Enter runs)", m_consoleInput, sizeof(m_consoleInput),
-                                 ImGuiInputTextFlags_EnterReturnsTrue)) {
+    const bool runIt = ImGui::InputTextWithHint("##lua", "Lua, e.g. print(camera.position())  (Enter runs)", m_consoleInput, sizeof(m_consoleInput),
+                                                ImGuiInputTextFlags_EnterReturnsTrue);
+    ui::tip("Type Lua and press Enter: it runs in the game now, and what it prints shows above.");
+    if (runIt) {
         m_console.push_back("> " + std::string(m_consoleInput));
         m_vm->runString(m_consoleInput, m_consoleTarget);
         m_consoleInput[0] = 0;

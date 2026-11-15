@@ -300,11 +300,13 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp # the GL tier's developer UI (kke/DebugUi.h)
     ${imgui_SOURCE_DIR}/backends/imgui_impl_null.cpp    # no window, no GPU: the unit tests' ImGui (tests/test_editor_ui.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/src/imgui_hooks/TooltipAudit.cpp # the item hooks: the editor's tooltip audit (kke/TooltipAudit.h)
 )
 target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}
     ${imgui_SOURCE_DIR}/backends
 )
+target_include_directories(imgui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/include) # kke/TooltipAudit.h
 target_link_libraries(imgui PUBLIC volk SDL3::SDL3)
 if(ANDROID)
     # imgui_impl_opengl3 calls GLES 3 directly on Android (<GLES3/gl3.h>, no loader there).
@@ -316,6 +318,9 @@ target_compile_definitions(imgui PUBLIC
     # Calls ImGui has renamed or replaced do not compile at all, so the next
     # ImGui update shows every one of them instead of quietly redirecting.
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+    # The item hooks (one branch per item while off): the editor's tooltip
+    # audit listens to them (kke/TooltipAudit.h, task 158-11).
+    IMGUI_ENABLE_TEST_ENGINE
 )
 
 # ---------------------------------------------------------------------------

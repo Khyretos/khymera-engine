@@ -195,6 +195,7 @@ bool tileTable(WfcViewState& v) {
         ImGui::Dummy(ImVec2(hgt + 4, hgt));
         ImGui::SameLine();
         if (ImGui::Selectable(t.def.name.c_str(), v.tile == static_cast<int>(i))) v.tile = static_cast<int>(i);
+        ui::tip("Click to pick this piece: the list below shows which pieces may stand next to it.");
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(t.glyph.empty() ? t.def.name.substr(0, 1).c_str() : t.glyph.c_str());
         ImGui::TableNextColumn();
@@ -204,6 +205,7 @@ bool tileTable(WfcViewState& v) {
             t.def.weight = std::max(0.0f, w);
             changed = true;
         }
+        ui::tip("How often this piece is chosen against the others: 2 is twice as often as 1, 0 never.");
         ImGui::TableNextColumn();
         int sym = static_cast<int>(t.def.symmetry);
         ImGui::SetNextItemWidth(-1);
@@ -211,6 +213,7 @@ bool tileTable(WfcViewState& v) {
             t.def.symmetry = static_cast<wfc::Symmetry>(sym);
             changed = true;
         }
+        ui::tip("Which turns of the piece are different pieces: none (looks the same every way), two, four, or all eight with mirrors.");
         ImGui::TableNextColumn();
         char buf[256];
         std::snprintf(buf, sizeof buf, "%s", joined(t.def.sides).c_str());
@@ -219,6 +222,7 @@ bool tileTable(WfcViewState& v) {
             t.def.sides = split(buf);
             changed = true;
         }
+        ui::tip("Its sides' names (north, east, south, west...): two pieces fit where the touching sides have the same name. Enter applies.");
         ImGui::PopID();
     }
     ImGui::EndTable();
@@ -285,7 +289,9 @@ void EditorModule::wfcPanel() {
         if (kept[i].recipe.name == v.pickedName) pick = static_cast<int>(i);
     if (pick < 0) pick = static_cast<int>(kept.size()) - 1;
     ImGui::SetNextItemWidth(220.0f);
-    if (ImGui::BeginCombo("Problem", kept[static_cast<size_t>(pick)].recipe.name.c_str())) {
+    const bool problemsOpen = ImGui::BeginCombo("Problem", kept[static_cast<size_t>(pick)].recipe.name.c_str());
+    ui::tip("Which of the scripts' WFC levels this panel shows (every wfc.run made so far).");
+    if (problemsOpen) {
         for (size_t i = 0; i < kept.size(); ++i)
             if (ImGui::Selectable(kept[i].recipe.name.c_str(), static_cast<int>(i) == pick)) pick = static_cast<int>(i);
         ImGui::EndCombo();
@@ -313,12 +319,14 @@ void EditorModule::wfcPanel() {
         v.edited = true;
         rebuild(v);
     }
+    ui::tip("The same seed makes the same level; - and + try the ones beside it.");
     ImGui::SameLine();
     if (ImGui::Button("New seed")) {
         v.recipe.options.seed = splitmix64(v.recipe.options.seed) & 0x7fffffffull;
         v.edited = true;
         rebuild(v);
     }
+    ui::tip("A random new seed: another level from the same pieces.");
     ImGui::SameLine();
     static const char* const kPick[] = { "lowest entropy", "fewest left", "scanline" };
     int how = static_cast<int>(v.recipe.options.pick);
@@ -328,32 +336,39 @@ void EditorModule::wfcPanel() {
         v.edited = true;
         rebuild(v);
     }
+    ui::tip("Which cell is decided next: the one with the fewest choices weighed (lowest entropy), the fewest left, or row by row.");
     ImGui::SameLine();
     if (ImGui::Checkbox("Backtrack", &v.recipe.options.backtrack)) {
         v.edited = true;
         rebuild(v);
     }
+    ui::tip("On: when a cell has no piece left, undo the last choices and try others. Off: start again from the top.");
 
     // Step, play, run, reset.
     if (ImGui::Button(v.playing ? "Pause" : "Play")) v.playing = !v.playing;
+    ui::tip("Watch it decide cell by cell, at the speed set on the right; again to pause.");
     ImGui::SameLine();
     if (ImGui::Button("Step") && v.solver) {
         v.playing = false;
         v.solver->step();
     }
+    ui::tip("Decide one more cell, and see what it took away from its neighbours.");
     ImGui::SameLine();
     if (ImGui::Button("Run to the end") && v.solver) {
         v.playing = false;
         v.solver->runFor(250.0); // a quarter second at most; press again for more
     }
+    ui::tip("Decide every cell now (a quarter second at most; press again for more).");
     ImGui::SameLine();
     if (ImGui::Button("Reset")) {
         v.playing = false;
         rebuild(v);
     }
+    ui::tip("Back to the start: every cell open again, same seed.");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(140.0f);
     ImGui::SliderFloat("choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    ui::tip("How fast Play goes: cells decided each frame (under 1: one every few frames).");
     if (v.solver && v.playing) {
         // Whole steps (and a fraction carried by frames), at most ~2 ms of a frame.
         float& carry = v.carry;
@@ -379,33 +394,42 @@ void EditorModule::wfcPanel() {
         if (v.solver->topology().depth() > 1) {
             ImGui::SetNextItemWidth(200.0f);
             ImGui::SliderInt("Layer", &v.layer, 0, v.solver->topology().depth() - 1);
+            ui::tip("Which layer of the 3D grid the map shows.");
         }
         drawGrid(v);
     }
 
     // The pieces (the tiled model) or the sample (the overlapping model).
     if (!v.recipe.overlap()) {
-        if (ImGui::CollapsingHeader("Pieces", ImGuiTreeNodeFlags_DefaultOpen)) {
+        const bool piecesOpen = ImGui::CollapsingHeader("Pieces", ImGuiTreeNodeFlags_DefaultOpen);
+        ui::tip("The pieces: how often each is chosen, its turns, its sides, and what may stand next to it.");
+        if (piecesOpen) {
             if (tileTable(v)) {
                 v.edited = true;
                 rebuild(v);
             }
             neighbours(v);
         }
-    } else if (ImGui::CollapsingHeader("Sample", ImGuiTreeNodeFlags_DefaultOpen)) {
-        for (const std::string& row : v.recipe.sample) ImGui::TextUnformatted(row.c_str());
-        ImGui::Text("%d patterns of %d x %d", v.built && v.built->overlap ? v.built->overlap->patternCount() : 0, v.recipe.n, v.recipe.n);
+    } else {
+        const bool sampleOpen = ImGui::CollapsingHeader("Sample", ImGuiTreeNodeFlags_DefaultOpen);
+        ui::tip("The small picture the level copies its patterns from.");
+        if (sampleOpen) {
+            for (const std::string& row : v.recipe.sample) ImGui::TextUnformatted(row.c_str());
+            ImGui::Text("%d patterns of %d x %d", v.built && v.built->overlap ? v.built->overlap->patternCount() : 0, v.recipe.n, v.recipe.n);
+        }
     }
     if (ImGui::Button("Copy as Lua")) {
         ImGui::SetClipboardText(wfc::toLua(v.recipe).c_str());
         v.copiedFor = 3.0f;
     }
+    ui::tip("Copy the Lua that makes this level (wfc.run) with these pieces and settings, to paste into a script.");
     ImGui::SameLine();
     if (v.edited && ImGui::Button("Back to the script's")) {
         v.recipe = source;
         v.edited = false;
         rebuild(v);
     }
+    if (v.edited) ui::tip("Forget the changes made here: back to the recipe the script gave.");
     if (v.copiedFor > 0.0f) {
         v.copiedFor -= ImGui::GetIO().DeltaTime;
         ImGui::SameLine();

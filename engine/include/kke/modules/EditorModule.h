@@ -468,7 +468,7 @@ private:
     // generator placed (generator, seed, stage, rule, WFC tile, room), its cell
     // and room outlined in the scene view, the command to make the world again.
     void generatedInspector(const Item& item);
-    bool frameGenerated(); // look down on the selected generated piece's room (or its cell and neighbours)
+    bool frameGenerated(bool wholeWorld = false); // look down on the picked generated piece's room (or its cell and neighbours), or its whole world
     void generatedOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void blueprintPanes();
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
@@ -513,6 +513,12 @@ private:
     char m_search[96] = {};
     std::string m_fileSelected;
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran
+    std::string m_tipAuditPath;           // KKE_EDITOR_TIP_AUDIT: where the tooltip audit's report goes (158-11)
+    int m_tipAuditStep = -1, m_tipAuditFrames = 0;
+    void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
+    bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
+    int m_workLightSlot = -1;             // its many-lights slot, while on
+    void updateWorkLight();
     // The scene view.
     Tool m_tool = Tool::Move;
     bool m_local = false;                 // handles along the selection's own axes (T), else the world's

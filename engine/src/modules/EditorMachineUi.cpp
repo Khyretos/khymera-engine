@@ -221,7 +221,7 @@ void EditorModule::machinePanel() {
                 v.transition = -1;
                 v.fitPending = true;
             }
-            ImGui::SetItemTooltip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (kke/LiveWatch.h).");
+            ui::itemTip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (kke/LiveWatch.h).");
         }
         if (v.sources.empty()) ImGui::TextDisabled("No state machines run now.");
         ImGui::EndCombo();
@@ -636,7 +636,7 @@ bool EditorModule::machineInspector() {
         ImGui::TableSetColumnIndex(0);
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(name);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ui::itemTip("%s", tip);
         ImGui::TableSetColumnIndex(1);
     };
     auto table = [&](const char* id) {

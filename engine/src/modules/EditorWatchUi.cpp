@@ -1414,8 +1414,15 @@ void EditorModule::demoSettingsPanel() {
     const float fs = ImGui::GetFontSize();
     using RowKind = DemoPanelModule::ViewRow::Kind;
     for (const DemoPanelModule::ViewSection& s : sections) {
-        if (!ImGui::CollapsingHeader(s.title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) continue;
-        for (const DemoPanelModule::ViewRow& r : s.rows) {
+        const bool sectionOpen = ImGui::CollapsingHeader(s.title.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        ui::tip("Click to fold or open this group of the demo's settings.");
+        if (!sectionOpen) continue;
+        for (size_t at = 0; at < s.rows.size(); ++at) {
+            const DemoPanelModule::ViewRow& r = s.rows[at];
+            // Its tooltip (158-11): the demo's own (Section::tip), else the notes right under it, else what kind of control it is.
+            std::string why = r.tip;
+            for (size_t n = at + 1; why.empty() && n < s.rows.size() && s.rows[n].kind == RowKind::Note; ++n) why = s.rows[n].label;
+            auto rowTip = [&](const char* fallback) { ui::explain(r.label.c_str(), why.empty() ? fallback : why.c_str()); };
             ImGui::PushID(int(r.index));
             switch (r.kind) {
             case RowKind::Heading: ImGui::SeparatorText(r.label.c_str()); break;
@@ -1434,12 +1441,14 @@ void EditorModule::demoSettingsPanel() {
                     for (char c : shown) safe += c == '%' ? std::string("%%") : std::string(1, c);
                     ImGui::SetNextItemWidth(-fs * 9.0f);
                     if (ImGui::SliderFloat(r.label.c_str(), r.f, r.min, r.max, safe.c_str())) panel->changed(r.index);
+                    rowTip("Drag to set it (Ctrl+click to type a number); the demo takes it at once, as its panel in the game does.");
                 }
                 break;
             case RowKind::SliderI:
                 if (r.i) {
                     ImGui::SetNextItemWidth(-fs * 9.0f);
                     if (ImGui::SliderInt(r.label.c_str(), r.i, int(r.min), int(r.max))) panel->changed(r.index);
+                    rowTip("Drag to set it (Ctrl+click to type a number); the demo takes it at once, as its panel in the game does.");
                 }
                 break;
             case RowKind::Choice:
@@ -1447,7 +1456,9 @@ void EditorModule::demoSettingsPanel() {
                     const int at = *r.i;
                     const char* now = at >= 0 && size_t(at) < r.options.size() ? r.options[size_t(at)].c_str() : "-";
                     ImGui::SetNextItemWidth(-fs * 9.0f);
-                    if (ImGui::BeginCombo(r.label.c_str(), now)) {
+                    const bool listOpen = ImGui::BeginCombo(r.label.c_str(), now);
+                    rowTip("Click to pick one of the demo's options for it.");
+                    if (listOpen) {
                         for (size_t k = 0; k < r.options.size(); ++k)
                             if (ImGui::Selectable(r.options[k].c_str(), int(k) == at) && int(k) != at) {
                                 *r.i = int(k);
@@ -1459,9 +1470,11 @@ void EditorModule::demoSettingsPanel() {
                 break;
             case RowKind::Toggle:
                 if (r.b && ImGui::Checkbox(r.label.c_str(), r.b)) panel->changed(r.index);
+                if (r.b) rowTip("Click to switch it on or off; the demo takes it at once, as its panel in the game does.");
                 break;
             case RowKind::Button:
                 if (ImGui::Button(r.label.c_str())) panel->pressed(r.index);
+                rowTip("Click to do it now, as its button in the game's panel does.");
                 break;
             }
             ImGui::PopID();

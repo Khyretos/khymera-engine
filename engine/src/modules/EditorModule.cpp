@@ -1,4 +1,6 @@
 #include "kke/modules/EditorModule.h"
+
+#include "kke/TooltipAudit.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/Profiler.h"
@@ -102,6 +104,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* f = dev::env("KKE_EDITOR_FRAME"); f && *f == '1') frameSelection();
     }
     updateFlight(ctx.dt);
+    updateWorkLight();
     // KKE_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).
     if (m_dumpAt == -1) {
         m_dumpAt = -2;
@@ -810,6 +813,12 @@ void EditorModule::renderUi() {
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
+        if (const char* w = dev::env("KKE_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
+        if (const char* audit = dev::env("KKE_EDITOR_TIP_AUDIT"); audit && *audit) {
+            m_tipAuditPath = audit;
+            m_tipAuditStep = 0;
+            tipaudit::start();
+        }
         if (const char* run = dev::env("KKE_EDITOR_RUN"); run && *run) {
             std::string list = run;
             size_t at = 0;
@@ -821,6 +830,7 @@ void EditorModule::renderUi() {
             }
         }
     }
+    if (m_tipAuditStep >= 0) tipAuditStep();
     if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3])) {
         const char* ids[] = { kAnimation, kMachine, kClips, kLook };
         ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
@@ -929,6 +939,28 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
     m_frameItems.insert(m_frameItems.begin(), std::make_move_iterator(rest.begin()), std::make_move_iterator(rest.begin() + std::ptrdiff_t(at)));
     m.prefix = at;
     return m_frameItems;
+}
+
+// KKE_EDITOR_TIP_AUDIT=file (task 158-11): show every view in turn for a few
+// frames while the tooltip audit listens, then write which controls drawn had
+// no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
+void EditorModule::tipAuditStep() {
+    static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
+                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels",
+                                              "view.wfc", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
+                                              "view.ui", "view.sceneTab", "palette.open" };
+    static constexpr int kFramesPerView = 12;
+    constexpr int views = int(sizeof kViews / sizeof kViews[0]);
+    if (m_tipAuditFrames++ % kFramesPerView != 0) return;
+    if (m_tipAuditStep < views) {
+        runCommand(kViews[m_tipAuditStep++]);
+        return;
+    }
+    m_tipAuditStep = -1;
+    tipaudit::stop();
+    std::string summary;
+    if (tipaudit::writeReport(m_tipAuditPath, &summary)) log::get(name())->info("Tooltip audit written to {}: {}", m_tipAuditPath, summary);
+    else log::get(name())->error("KKE_EDITOR_TIP_AUDIT: could not write {}", m_tipAuditPath);
 }
 
 } // namespace kke

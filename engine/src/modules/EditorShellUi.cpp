@@ -552,12 +552,18 @@ void EditorModule::registerCommands() {
     add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", nf::CodSparkle,
         "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
         [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
+    add("scene.workLight", "Scene", "Toggle Work Light", "", nf::CodLightbulb,
+        "A lamp at the camera that goes where it goes: see the pieces of a dark level while editing (the game's lights stay as they are).",
+        [this] { m_workLight = !m_workLight; });
     add("scene.freeCamera", "Scene", "Toggle Free Camera", "", nf::CodDeviceCamera,
         "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
     add("scene.frame", "Scene", "Frame Selection", "F", nf::CodTarget, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
         [this] { return m_hasSelection; });
     add("scene.generatedRoom", "Scene", "Show Its Room", "", nf::CodWand,
         "Look down on the room (or cells) a generated piece belongs to, its cell and room outlined.", [this] { frameGenerated(); },
+        [this] { return m_hasSelection; });
+    add("scene.generatedWorld", "Scene", "Show Its Whole World", "", nf::CodWand,
+        "Look down on the whole level a generated piece belongs to, its cell outlined.", [this] { frameGenerated(true); },
         [this] { return m_hasSelection; });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
@@ -1430,6 +1436,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool selected = item && selectable(*item);
         const bool clicked = ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, rowH));
         const bool rowHovered = ImGui::IsItemHovered();
+        ui::hasTip(); // what the row is, below once its parts are drawn
         const ImVec2 rowLo = ImGui::GetItemRectMin(), rowHi = ImGui::GetItemRectMax();
         if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
@@ -2179,6 +2186,7 @@ void EditorModule::palette(const std::vector<Item>& items) {
         ImGui::SetNextItemWidth(-1.0f);
         const bool enter = ImGui::InputTextWithHint("##q", m_quickOpen ? "Go to a scene node by name (type > for commands)" : "> Type a command",
                                                     m_paletteText, sizeof m_paletteText, ImGuiInputTextFlags_EnterReturnsTrue);
+        ui::tip("Type a scene node's name to go to it, or > and a command's name to run it; Up/Down pick, Enter runs, Esc closes.");
         if (ImGui::IsItemEdited()) m_paletteRow = 0;
         const bool commandsMode = m_paletteText[0] == '>';
         std::string q = commandsMode ? std::string(m_paletteText + 1) : std::string(m_paletteText);

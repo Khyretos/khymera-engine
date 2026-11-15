@@ -59,13 +59,16 @@ void EditorModule::generatedOverlay(ImDrawList* dl, const glm::mat4& viewProj, c
     }
 }
 
-bool EditorModule::frameGenerated() {
+bool EditorModule::frameGenerated(bool wholeWorld) {
     if (!m_hasSelection || m_selected.kind != Kind::Model || !m_app) return false;
     auto* scripts = m_app->getModule<ScriptModule>();
     const ScriptModule::GenOrigin* o = scripts ? scripts->generatedBy(m_selected.id) : nullptr;
-    if (!o || !(o->hasNode || o->hasCell)) return false;
+    if (!o || !(o->hasNode || o->hasCell || (wholeWorld && o->hasWorld))) return false;
     glm::vec3 lo, hi;
-    if (o->hasNode) {
+    if (wholeWorld && o->hasWorld) {
+        lo = o->worldLo;
+        hi = o->worldHi;
+    } else if (o->hasNode) {
         lo = o->nodeLo;
         hi = o->nodeHi;
     } else { // no room: the cell and two around it
@@ -115,8 +118,11 @@ void EditorModule::generatedInspector(const Item& item) {
     if ((o->hasNode || o->hasCell) && ui::button(nf::CodEye, o->hasNode ? "Show its room" : "Show its cell", "Look down on its room (teal) and its cell "
                                                                                                          "(orange) from above, the way the generator laid them out."))
         frameGenerated();
+    if (o->hasWorld) {
+        ImGui::SameLine();
+        if (ui::button(nf::CodGlobe, "Whole world", "Look down on the whole level this piece belongs to, from above at an angle.")) frameGenerated(true);
+    }
     if (!o->command.empty()) {
-        if (o->hasNode || o->hasCell) ImGui::SameLine();
         if (ui::button(nf::CodCopy, "Copy command", "Copy the command that makes this same world (./kke gen ...): run it in the play folder to see the map, "
                                                     "or change a parameter and compare."))
             ImGui::SetClipboardText(o->command.c_str());

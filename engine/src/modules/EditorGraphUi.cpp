@@ -1302,6 +1302,7 @@ void EditorModule::graphCanvas() {
         }
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::InputTextWithHint("##q", "Search nodes (name, section or function)", g.query, sizeof g.query)) g.addRow = 0;
+        ui::tip("Type part of a node's name, its section or the Lua function it calls; Up/Down pick, Enter adds it.");
         // With a wire hanging: only the nodes it can plug into.
         const std::string fromType = g.addLinks ? pinType(graph, g.library, g.addFromNode, g.addFromPin, g.addFromInput) : std::string();
         std::vector<NodeDef> extra = graph.variableDefs();
@@ -1328,7 +1329,7 @@ void EditorModule::graphCanvas() {
             if (int(i) == g.addRow && ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)) ImGui::SetScrollHereY();
             if (ImGui::IsItemHovered()) {
                 g.addRow = int(i);
-                if (!d->doc.empty()) ImGui::SetItemTooltip("%s", d->doc.c_str());
+                if (!d->doc.empty()) ui::itemTip("%s", d->doc.c_str());
             }
             ImDrawList* pl = ImGui::GetWindowDrawList();
             const float ty = rowStart.y + (fs * 1.3f - fs) * 0.5f;
@@ -1517,7 +1518,7 @@ void EditorModule::graphIssueStrip() {
             std::string tip = d.tip.empty() ? d.message : d.message + "\n\n" + d.tip;
             for (const DiagnosticRelated& r : d.related) tip += "\n" + r.message + " (line " + std::to_string(r.line) + ")";
             if (n) tip += "\n\nClick to go to the node.";
-            ImGui::SetItemTooltip("%s", tip.c_str());
+            ui::itemTip("%s", tip.c_str());
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float ty = at.y + (fs * 1.3f - fs) * 0.5f;
@@ -1552,7 +1553,7 @@ bool EditorModule::graphInspector() {
         ImGui::TableSetColumnIndex(0);
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(name);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ui::itemTip("%s", tip);
         ImGui::TableSetColumnIndex(1);
     };
     auto table = [&](const char* id) {
@@ -1622,7 +1623,7 @@ bool EditorModule::graphInspector() {
         ui::pushFont(ui::font(ui::Font::Code));
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
         ImGui::PopFont();
-        ImGui::SetItemTooltip("The Lua function this node calls.");
+        ui::itemTip("The Lua function this node calls.");
     }
     if (!def) return true;
     auto pinIcon = [&](const PinDef& p) {
@@ -1645,7 +1646,7 @@ bool EditorModule::graphInspector() {
                 ImGui::AlignTextToFramePadding();
                 pinIcon(p);
                 ImGui::TextUnformatted(p.flow() && p.name == ">" ? "Runs after" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
-                ImGui::SetItemTooltip("%s (%s)", typeExplained(p.type), p.type.c_str());
+                ui::itemTip("%s (%s)", typeExplained(p.type), p.type.c_str());
                 ImGui::TableSetColumnIndex(1);
                 if (p.flow()) {
                     int count = 0;
@@ -1660,7 +1661,7 @@ bool EditorModule::graphInspector() {
                         g.selected = { k->fromNode };
                         g.focusNode = k->fromNode;
                     }
-                    ImGui::SetItemTooltip("Wired from this node: click to go to it.");
+                    ui::itemTip("Wired from this node: click to go to it.");
                 } else {
                     char buf[160];
                     const auto v = n->values.find(p.name);
@@ -1671,7 +1672,7 @@ bool EditorModule::graphInspector() {
                     ImGui::PopFont();
                     std::string lua;
                     const bool valid = buf[0] == 0 || valueToLua(p.type, buf, lua);
-                    ImGui::SetItemTooltip("%s\n%s", typeExplained(p.type), p.fallback.empty() ? "Needed: type one or wire one in." : ("Left empty, it is " + p.fallback + ".").c_str());
+                    ui::itemTip("%s\n%s", typeExplained(p.type), p.fallback.empty() ? "Needed: type one or wire one in." : ("Left empty, it is " + p.fallback + ".").c_str());
                     if ((edited || ImGui::IsItemDeactivatedAfterEdit()) && valid && (v == n->values.end() ? std::string() : v->second) != buf) {
                         const std::string before = graph.toJson();
                         if (buf[0]) n->values[p.name] = buf;
@@ -1697,7 +1698,7 @@ bool EditorModule::graphInspector() {
                 ImGui::AlignTextToFramePadding();
                 pinIcon(p);
                 ImGui::TextUnformatted(p.flow() && p.name == ">" ? "Then" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
-                ImGui::SetItemTooltip("%s (%s)", typeExplained(p.type), p.type.c_str());
+                ui::itemTip("%s (%s)", typeExplained(p.type), p.type.c_str());
                 ImGui::TableSetColumnIndex(1);
                 std::vector<int> to;
                 for (const GraphLink& k : graph.links)

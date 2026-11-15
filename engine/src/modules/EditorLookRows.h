@@ -25,6 +25,10 @@ struct EditTrack {
     }
 };
 
+// The row being filled: its widget shows the same explanation as its name (rowTip).
+inline const char* g_rowWhat = nullptr;
+inline const char* g_rowWhy = nullptr;
+
 // A table row: the name (with its explanation) on the left, the widget filling the right.
 inline void rowName(const char* name, const char* what, const char* why) {
     ImGui::TableNextRow();
@@ -32,6 +36,8 @@ inline void rowName(const char* name, const char* what, const char* why) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(name);
     ui::explain(what, why);
+    g_rowWhat = what && *what ? what : name;
+    g_rowWhy = why;
     ImGui::TableSetColumnIndex(1);
     ImGui::SetNextItemWidth(-FLT_MIN);
 }
@@ -43,8 +49,14 @@ inline bool beginRows(const char* id) {
     return true;
 }
 
+// The row's explanation on the widget just drawn in it (a slider, a box, a combo): the mouse finds it on either side.
+inline void rowTip() {
+    if (g_rowWhat && *g_rowWhat) ui::explain(g_rowWhat, g_rowWhy);
+}
+
 inline bool slider(const char* id, float& v, float lo, float hi, const char* format, EditTrack& t, ImGuiSliderFlags flags = 0) {
     const bool c = ImGui::SliderFloat(id, &v, lo, hi, format, flags);
+    rowTip();
     t.note();
     t.changed |= c;
     return c;
@@ -55,6 +67,7 @@ inline ImRect plotFrame(const char* id, float height, const char* tip) {
     const float w = ImGui::GetContentRegionAvail().x;
     const ImVec2 at = ImGui::GetCursorScreenPos();
     ImGui::InvisibleButton(id, ImVec2(std::max(w, 10.0f), height));
+    if (tip) ui::hasTip();
     if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", tip);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(at, ImVec2(at.x + w, at.y + height), ui::colour(ui::Colour::Night, 0.85f), 4.0f);

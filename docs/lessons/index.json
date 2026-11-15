@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 19
+   "count": 20
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 224,
+ "count": 225,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -446,6 +446,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "editor/every-control-has-a-tooltip",
    "editor/every-demo-opens-in-the-editor",
    "editor/generated-pieces-tell-their-story",
    "editor/inspector-shows-what-drives-it",
@@ -2893,6 +2894,57 @@
    "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
    "path": "editor/data-driven-picture-blocks.md",
    "words": 312
+  },
+  {
+   "id": "editor/every-control-has-a-tooltip",
+   "title": "Tooltips everywhere - ImGui's item hooks list every control drawn without one",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "tooltips",
+    "imgui",
+    "audit",
+    "ci",
+    "test engine hooks",
+    "item hooks",
+    "work light",
+    "dark level"
+   ],
+   "what": "Nothing checked that every editor control had a tooltip; a grep for SetTooltip cannot tell which widget a tip belongs to, and new panels kept adding bare sliders, fields and tabs.",
+   "why": "Kees (editor vision, 158-11): an audit tool lists every control without a tooltip; zero left. Runs in CI like the warnings check.",
+   "how": "IMGUI_ENABLE_TEST_ENGINE turns on ImGui's item hooks (one branch per item while off). kke/TooltipAudit.h implements ImGuiTestEngineHook_ItemInfo inside the imgui library: every button, box, slider, field, tab, tree row and menu entry drawn is recorded by id; ui::tip, ui::explain, ui::itemTip and ui::hasTip mark the item they follow whether hovered or not. KKE_EDITOR_TIP_AUDIT=file walks every view (palette commands, 12 frames each) and writes the unmarked ones; tools/editor/tip_audit.sh runs it per program and pick and fails on any gap (CI step). Dock tabs, open combo entries and table headers are skipped.",
+   "purpose": "Keep every editor control self-explaining as panels grow, without reading every file.",
+   "settings": [
+    {
+     "name": "frames per view",
+     "default": "12",
+     "range": "kFramesPerView",
+     "does": "how long the audit shows each view before the next (EditorModule::tipAuditStep)"
+    },
+    {
+     "name": "KKE_TIP_PICKS",
+     "default": "torch;light;sound",
+     "range": "names separated by ;",
+     "does": "what tip_audit.sh picks in turn so the inspector's sections are drawn too"
+    },
+    {
+     "name": "work light range",
+     "default": "max(60 m, 2.5 x camera focus)",
+     "range": "EditorViewport.cpp",
+     "does": "how far the editor's work light reaches (a whole level seen from above stays lit)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-11/"
+   ],
+   "path": "editor/every-control-has-a-tooltip.md",
+   "words": 311
   },
   {
    "id": "editor/every-demo-opens-in-the-editor",

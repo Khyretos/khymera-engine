@@ -22,6 +22,7 @@ hook.Add("Think", "interact_show", function()
   editor.select(torch)
   editor.shape("grip")
   editor.run("scene.frame") -- the camera close enough to see the hand
+  editor.run("scene.workLight") -- the dungeon is dark: a lamp at the camera (task 158-11)
   for _, s in ipairs(interact.points(torch)) do
     print(string.format("interact_show: %s %s at %.2f %.2f %.2f hand %s, pickup %s", s.name, s.kind, s.pos.x, s.pos.y, s.pos.z,
       tostring(s.hand), tostring(interact.has(torch, "pickup"))))

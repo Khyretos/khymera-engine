@@ -366,6 +366,7 @@ void EditorModule::assetsView() {
                 ImGui::TextDisabled("Let go over the scene view");
                 ImGui::EndDragDropSource();
             }
+            ui::hasTip(); // what it is and how to place it (built when hovered)
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
                 char tip[512];
                 std::snprintf(tip, sizeof tip, "%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",

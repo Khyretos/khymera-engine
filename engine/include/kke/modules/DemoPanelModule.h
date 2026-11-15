@@ -107,6 +107,9 @@ public:
         Section& button(std::string label, std::function<void()> onPress);
         // The row added last shows only while `visible` says so.
         Section& showIf(std::function<bool()> visible);
+        // What the row added last does, for its tooltip in the editor (task 158-11). Without one the
+        // editor uses the note right under it, or says what kind of control it is.
+        Section& tip(std::string text);
         // The row added last is named by `label` every frame instead of
         // its fixed label (a slot whose player changes: "Mute Sam").
         Section& labelLive(std::function<std::string()> label);
@@ -186,6 +189,7 @@ public:
         float min = 0.0f, max = 1.0f;
         std::string format;
         std::vector<std::string> options;
+        std::string tip;    // Section::tip, or empty
     };
     struct ViewSection {
         std::string title;
@@ -226,6 +230,7 @@ private:
         std::function<void()> onChange;
         std::function<bool()> visible;
         std::function<std::string()> liveLabel;
+        std::string tip; // Section::tip
         // Built document: the row, its value text and a slider's fill.
         Rml::Element* el = nullptr;
         Rml::Element* value = nullptr;
