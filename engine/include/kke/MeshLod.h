@@ -47,4 +47,15 @@ ModelData simplifyModel(const ModelData& model, float ratio, const SimplifyOptio
 // small pieces may go. Parts under 64 triangles come back whole.
 std::vector<uint32_t> simplifyIndices(const ModelMesh& mesh, float ratio, float maxError = 0.05f);
 
+// The same, for a level of detail that is DRAWN (kke::buildLodChain): every
+// triangle left keeps corners whose normal and UV belong to it, because
+// collapses never cross a normal or UV seam (corners identical in every
+// attribute count as one vertex, so an unwelded FBX part still simplifies).
+// Flat-shaded low-poly art (Synty: every face its own normals) hardly
+// simplifies this way, and that is right: simplifyIndices' shape-only
+// collapse would hand a face the normals and palette UVs of its neighbours,
+// the faceted "triangle look" and odd shadows of task 194. Normals and UVs
+// also weigh in on where it collapses. Parts under 64 triangles come back whole.
+std::vector<uint32_t> simplifyIndicesKeepSeams(const ModelMesh& mesh, float ratio, float maxError = 0.05f);
+
 } // namespace kke

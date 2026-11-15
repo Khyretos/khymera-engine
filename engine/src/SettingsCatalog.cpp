@@ -264,7 +264,7 @@ std::vector<SettingInfo> build() {
     b.group("DETAIL");
     b.toggle("graphics.autoLod", "Simpler far models", "Small, far objects use simpler shapes. Much faster in big scenes.", KKE_FIELD(graphics.autoLod));
     b.slider("graphics.lodBias", "Detail distance", "More keeps the full shapes further away; less drops them sooner.", KKE_FIELD(graphics.lodBias), 0.25f,
-             2.0f, 0.25f, "%.2fx");
+             4.0f, 0.25f, "%.2fx");
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.autoLod; };
     b.slider("graphics.lodFade", "Detail fade", "Seconds an object takes to blend into its simpler shape (0 = switch at once).", KKE_FIELD(graphics.lodFade),
              0.0f, 1.0f, 0.05f, "%.2f s");
@@ -517,7 +517,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.contactShadows = false;
         g.bloom = false;
         g.probeVisibility = false;
-        g.lodBias = 0.5f;
+        g.lodBias = 1.0f;
         g.textureDetail = 0.5f;
         g.cloudVolume = 0.0f; // flat clouds
         g.cloudDetail = 0.5f;
@@ -526,7 +526,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     case QualityPreset::Medium:
         g.shadowResolution = 1024;
         g.msaa = 2;
-        g.lodBias = 0.75f;
+        g.lodBias = 1.5f;
         g.textureDetail = 0.75f;
         g.cloudVolume = 0.5f;
         g.cloudDetail = 0.75f;
@@ -538,7 +538,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.reflections = "kke";
         g.volumetricFog = true;
         g.shadowRays = "kke";
-        g.lodBias = 1.5f;
+        g.lodBias = 3.0f;
         break;
     }
 }

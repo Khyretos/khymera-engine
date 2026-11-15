@@ -253,3 +253,65 @@ TEST(LodChain, PossibleLevelsOfANearAndAFarCopy) {
     // The eye inside a copy: every level (the fixed sizes).
     EXPECT_EQ(lodLevelsPossible(limits, glm::vec3(0, 0, 0.5f), glm::vec3(0, 0, 0.5f), 1.0f, 1.0f, eye, 3), 15u);
 }
+
+namespace {
+
+// grid(n) as flat-shaded low-poly art stores it (Synty): every triangle its own three corners with the face's normal
+// and a palette UV of its own, so every edge is a hard edge.
+ModelMesh faceted(int n) {
+    const ModelMesh smooth = grid(n);
+    ModelMesh m;
+    for (size_t t = 0; t + 2 < smooth.indices.size(); t += 3) {
+        const glm::vec3 a = smooth.vertices[smooth.indices[t]].position, b = smooth.vertices[smooth.indices[t + 1]].position,
+                        c = smooth.vertices[smooth.indices[t + 2]].position;
+        const glm::vec3 normal = glm::normalize(glm::cross(b - a, c - a));
+        const glm::vec2 palette{ static_cast<float>((t / 3) % 7) / 8.0f + 0.06f, 0.5f };
+        for (const glm::vec3& p : { a, b, c }) {
+            kke::ModelVertex v;
+            v.position = p;
+            v.normal = normal;
+            v.uv = palette;
+            m.indices.push_back(static_cast<uint32_t>(m.vertices.size()));
+            m.vertices.push_back(v);
+        }
+    }
+    return m;
+}
+
+} // namespace
+
+// Task 194 (Synty's "triangle look"): a level must never hand a triangle the normals or palette UVs of another face.
+// The shape-only collapse did: every corner at a position became the first corner there, whatever face it belonged to.
+TEST(LodChain, FlatShadedPartKeepsEveryFacesOwnNormalsAndUvs) {
+    const ModelMesh m = faceted(30); // 1800 triangles, every one its own island
+    const auto chain = kke::buildLodChain(m);
+    for (const kke::LodLevel& level : chain) {
+        ASSERT_EQ(level.indices.size() % 3, 0u);
+        for (size_t t = 0; t < level.indices.size(); t += 3) {
+            const kke::ModelVertex& a = m.vertices[level.indices[t]];
+            const kke::ModelVertex& b = m.vertices[level.indices[t + 1]];
+            const kke::ModelVertex& c = m.vertices[level.indices[t + 2]];
+            const glm::vec3 cross = glm::cross(b.position - a.position, c.position - a.position);
+            if (glm::length(cross) < 1e-9f) continue;
+            const glm::vec3 face = glm::normalize(cross);
+            for (const kke::ModelVertex* v : { &a, &b, &c }) {
+                EXPECT_GT(glm::dot(face, v->normal), 0.999f) << "level " << level.ratio << ": a corner with another face's normal";
+                EXPECT_EQ(v->uv, a.uv) << "level " << level.ratio << ": a corner with another face's colour";
+            }
+        }
+    }
+}
+
+// The same grid stored unwelded but smooth (one corner per triangle, identical attributes at a position, as FBX files
+// do): corners that match in everything are one vertex, so it still gets its levels.
+TEST(LodChain, UnweldedSmoothPartStillSimplifies) {
+    const ModelMesh smooth = grid(40);
+    ModelMesh m;
+    for (uint32_t i : smooth.indices) {
+        m.indices.push_back(static_cast<uint32_t>(m.vertices.size()));
+        m.vertices.push_back(smooth.vertices[i]);
+    }
+    const auto chain = kke::buildLodChain(m);
+    ASSERT_FALSE(chain.empty());
+    EXPECT_LT(chain.front().ratio, 0.75f);
+}

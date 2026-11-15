@@ -501,6 +501,12 @@ void ScriptModule::bindModels() {
         lua_pushnumber(L, static_cast<lua_Number>(models->lodFade()));
         return 1;
     });
+    // models.lodBias([bias]) -> how far full detail reaches (graphics.lodBias, docs/LOD.md; 2 = default, > 1 farther, 0.25..4)
+    vm.registerFunction("models", "lodBias", [models](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) models->setLodBias(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.25f, 4.0f));
+        lua_pushnumber(L, static_cast<lua_Number>(models->lodBias()));
+        return 1;
+    });
     // ---- face.*: facial animation on a skinned model's blend shapes (docs/FACIAL_ANIMATION.md)
     // face.expressions(instance) -> {"happy", "blink", "aa", ...}: what this model can do.
     vm.registerFunction("face", "expressions", [models, owned](lua_State* L) {

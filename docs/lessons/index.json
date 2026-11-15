@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 15
+   "count": 16
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 224,
+ "count": 225,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -574,6 +574,9 @@
   ],
   "190": [
    "testing/before-after-fps-name-the-cause"
+  ],
+  "194": [
+   "performance/lod-never-collapses-across-hard-edges"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -5279,6 +5282,55 @@
    "source": "thread lesson file perf/pf4/lesson.md",
    "path": "performance/find-out-what-runs-first.md",
    "words": 352
+  },
+  {
+   "id": "performance/lod-never-collapses-across-hard-edges",
+   "title": "Levels of detail never collapse across a hard edge",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "194"
+   ],
+   "tags": [
+    "lod",
+    "synty",
+    "low-poly",
+    "flat shading",
+    "normals",
+    "shadows",
+    "meshoptimizer",
+    "detail distance"
+   ],
+   "what": "Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face.",
+   "why": "Flat-shaded low-poly art stores every face with its own normals and its own palette colour. Handing a face its neighbour's normal lights it wrongly (big lit or dark triangles) and its neighbour's UV paints it the wrong colour; the shadow passes draw the same level, so the shadows changed shape too. It reads as broken models, not as an optimisation.",
+   "how": "kke::buildLodChain now uses simplifyIndicesKeepSeams (engine/src/MeshLod.cpp): corners equal in EVERY attribute become one vertex, everything else stays a seam that meshoptimizer never collapses across, and normals and UVs weigh in on where it collapses (meshopt_simplifyWithAttributes, no Permissive, no Prune). Flat-shaded parts hardly simplify any more, so they keep their full mesh: right for low-poly art, which is cheap anyway. Smooth parts (characters, dense scans) still get their levels, also when stored unwelded. The level files carry their own version (kLodVersion in ModelCache.cpp), so old levels are rebuilt and loaded models stay cached. The shape-only simplifyIndices stays for ray tracing and the big crowds, where nobody sees the shading. graphics.lodBias's default went from 1.0 to 2.0 (full detail out to twice the distance; presets Low 1.0, Medium 1.5, High 2.0, Ultra 3.0), the Settings slider reaches 4, and games can set it with models.lodBias().",
+   "purpose": "Any automatic simplification of art with hard edges or texture islands (low-poly packs, hard-surface props): keep the seams, or the far copy looks like a different, broken model. Check a pack's levels with a flat-shaded test mesh, not a smooth sphere.",
+   "kees": "i see a lot of clipping and lod changes for example the top view of the dungeon genrator has this weerd triangle look and weird shadows, this is true for all synty assets btw ... we need to support the higher detailed lod from higher distances as a default and make it changeable",
+   "source": "Kees 2026-11-15 11:20",
+   "settings": [
+    {
+     "name": "graphics.lodBias (Settings > Graphics > Detail distance; models.lodBias in Lua)",
+     "default": "2.0",
+     "range": "0.25 to 4",
+     "does": "how far full detail reaches before a simpler level takes over; above 1 farther, below 1 sooner"
+    },
+    {
+     "name": "graphics.autoLod (Simpler far models; KKE_LOD=0 for a comparison)",
+     "default": "true",
+     "range": "true or false",
+     "does": "automatic levels of detail on or off"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task194/"
+   ],
+   "related": [
+    "assets/probe-before-guessing-asset-conventions"
+   ],
+   "path": "performance/lod-never-collapses-across-hard-edges.md",
+   "words": 252
   },
   {
    "id": "performance/make-first-use-things-while-loading",

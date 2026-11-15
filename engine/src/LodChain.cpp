@@ -8,7 +8,7 @@
 namespace kke {
 
 // kke::modelcache::lodChain keeps what this makes on disk: a change to it (or
-// to simplifyIndices) needs kVersion in ModelCache.cpp bumped.
+// to simplifyIndicesKeepSeams) needs kVersion in ModelCache.cpp bumped.
 std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& settings) {
     std::vector<LodLevel> chain;
     const size_t full = mesh.indices.size() / 3;
@@ -17,7 +17,7 @@ std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& se
     float lastSwitch = 1.0f;
     const size_t levels = std::min(settings.ratios.size(), settings.errors.size());
     for (size_t i = 0; i < levels; ++i) {
-        std::vector<uint32_t> indices = simplifyIndices(mesh, settings.ratios[i], settings.errors[i]);
+        std::vector<uint32_t> indices = simplifyIndicesKeepSeams(mesh, settings.ratios[i], settings.errors[i]); // task 194: never across a seam
         const size_t triangles = indices.size() / 3;
         // Worth having only if it is clearly cheaper than the level before it.
         if (triangles == 0 || static_cast<float>(triangles) > static_cast<float>(before) * (1.0f - settings.minReduction)) continue;

@@ -671,7 +671,7 @@ private:
     static const GpuLod* lodIndices(const GpuMesh& gm, int lod);
     void drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod, uint32_t instances) const;
     bool m_autoLod = true;
-    float m_lodBias = 1.0f;
+    float m_lodBias = 2.0f; // graphics.lodBias's default
     float m_lodFade = 0.25f;
     float m_gpuFadeStep = 0.0f;   // GPU culling: this frame's fade step (update), consumed by recordGpuCulling
     uint32_t m_gpuFadePass = ~0u; // GPU culling: the cross-fade pass (view 0's fading copies), ~0u when fades are off

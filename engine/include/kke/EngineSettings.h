@@ -60,7 +60,7 @@ struct EngineSettings {
         // lodBias > 1 keeps detail to greater distances, < 1 drops it sooner. lodFade: seconds an object takes to
         // cross-fade from one level to the next (0 = switch at once; 0..1).
         bool autoLod = true;
-        float lodBias = 1.0f;
+        float lodBias = 2.0f; // task 194: full detail out to twice the distance by default (was 1.0)
         float lodFade = 0.25f;
         // Texture streaming (kke/TextureStreaming.h, docs/ASSETS.md): models' textures load only the mips the
         // screen needs. textureDetail scales the resolution asked for (0.25..1; 0.5 = half as sharp, a quarter
