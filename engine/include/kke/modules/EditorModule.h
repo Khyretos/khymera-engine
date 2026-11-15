@@ -36,6 +36,7 @@ struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
 struct WfcViewState;     // its Wave Function Collapse view's (EditorWfcUi.cpp)
 struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
+struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
@@ -108,7 +109,7 @@ public:
     // What the activity bar can show in the side bar.
     enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Count };
     // The tabs over the middle of the screen. Scene is the running game.
-    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Count };
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
     Tab tab() const { return m_tab; }
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
@@ -238,6 +239,16 @@ private:
     void welcomePage();
     void settingsPage();
     void codePage();
+    // The UI tab (task 158-12, EditorUiTab.cpp): the game's RmlUi pages in a
+    // viewport outline, their elements, styles and files; add, move, size, save.
+    glm::vec4 uiTabViewport(const glm::vec4& area) const; // where the game draws in it
+    void uiTabPage(const glm::vec4& area);
+    void uiToolbar();
+public:
+    bool saveUi(std::string* message = nullptr); // the UI tab's changes into their .rml files
+    void setGameUiShown(bool shown);             // "Show game UI" (UiModule::setHidden)
+    bool gameUiShown() const;
+private:
     void graphPage();
     void graphToolbar();
     void graphCanvas();
@@ -412,11 +423,13 @@ private:
     std::vector<int> m_assetRows;       // catalog indices passing the filter
     std::string m_assetRowsFor = "\x01"; // the filter m_assetRows was made for
     size_t m_assetRowsCount = 0;
+    size_t m_assetCount = 0;            // models in m_assetRows (the rest are pack rows)
     struct PlanView {
         glm::vec2 centre{0.0f};
         float scale = 12.0f; // pixels per metre
         bool fitted = false;
     };
+    float m_planSlab = 12.0f;           // front and side plans: half the depth of the slice shown, m
     PlanView m_plans[3];                // top, front, side
     int m_planDrag = -1;                // the plan whose selection is being dragged (-1: none)
     int m_planPan = -1;
@@ -478,6 +491,7 @@ private:
     bool m_showWfc = false, m_wfcSeen = false;
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
+    std::shared_ptr<UiTabState> m_uiTab;
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;

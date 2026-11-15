@@ -6,6 +6,7 @@
 // status bar, and the command palette.
 
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/UiModule.h"
 
 #include "EditorWindows.h"
 
@@ -439,6 +440,10 @@ void EditorModule::registerCommands() {
     add("view.code", "View", "Code Editor", "", nf::CodCode, "Where the Lua and C++ editor with autocomplete will open. Not built yet.", tab(Tab::Code));
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
     add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
+    add("view.ui", "View", "UI", "Ctrl+Shift+U", nf::CodBrowser,
+        "The UI tab: the game's RmlUi pages on a real screen shape (phone, monitor), their elements, styles and files; move, size, add and Save.", tab(Tab::Ui));
+    add("ui.toggle", "View", "Show or Hide Game UI", "", nf::CodEye, "Draw the game's RmlUi pages over the game, or hide them to see the game alone.",
+        [this] { setGameUiShown(!gameUiShown()); });
     add("view.animation", "View", "Animation", "", nf::CodPerson,
         "The Animation panel: a character's layers, clips, blends, mixers and events, live, with freeze, scrub and slow motion.", [this] { showAnimation(); });
     add("view.machine", "View", "State Machine", "", nf::CodTypeHierarchySub,
@@ -494,7 +499,7 @@ void EditorModule::registerCommands() {
         "The scene view split in four: the game's view and top, front and side plans of every model's outline.",
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
     add("file.save", "File", "Save", "Ctrl+S", nf::CodSave, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
-        [this] { m_tab == Tab::Graph ? (void)saveGraph() : (void)save(); });
+        [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : (void)save(); });
     add("run.toggle", "Run", "Play or Pause", "", nf::CodDebugPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
     add("run.step", "Run", "Step One Frame", "", nf::CodDebugStepOver, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
         [this] { return m_app->isPaused(); });
@@ -559,7 +564,8 @@ void EditorModule::shortcuts() {
     auto chord = [](ImGuiKeyChord c) { return ImGui::Shortcut(c, ImGuiInputFlags_RouteGlobal); };
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Z)) undo();
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) redo();
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : (void)save();
+    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : (void)save();
+    if (chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U)) m_tab = Tab::Ui;
     struct Key {
         ImGuiKeyChord chord;
         const char* command;
@@ -1813,6 +1819,9 @@ void EditorModule::centre() {
             { Tab::Graph, nf::CodRepoForked, "Node Graph",
               "Scripts drawn as blocks and wires: a level's graph, a palette block's recipe or a graph file. The checker marks problems on the nodes; "
               "Show Lua has what the game runs." },
+            { Tab::Ui, nf::CodBrowser, "UI",
+              "The game's RmlUi pages (menus, HUD, cards) on a real screen shape: pick an element to see its styles and the file line behind it, drag to "
+              "move or size it, add elements, Save into the .rml files." },
             { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
             { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
             { Tab::Code, nf::CodCode, "Code", "Room for the Lua and C++ editor with autocomplete. Not built yet: it needs the API index first." },
@@ -1837,6 +1846,18 @@ void EditorModule::centre() {
             playControls();
             ImGui::SameLine();
             ImGui::TextColored(colourVec(m_app->isPaused() ? ui::Colour::Warn : ui::Colour::Good), m_app->isPaused() ? "paused" : "running");
+            ImGui::SameLine();
+            ImGui::TextDisabled("|");
+            ImGui::SameLine();
+            bool shown = gameUiShown();
+            if (ui::toggle(nf::CodEye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI tab edits them."))
+                setGameUiShown(shown);
+        } else if (m_tab == Tab::Ui) {
+            uiToolbar();
+            ImGui::SameLine();
+            ImGui::TextDisabled("|");
+            ImGui::SameLine();
+            playControls();
         }
     }
     ImGui::End();
@@ -1851,9 +1872,10 @@ void EditorModule::centre() {
     {
         const ImGuiIO& io = ImGui::GetIO();
         const glm::uvec2 frame = m_app->frameSize();
-        if (m_prefs.sceneView && io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f) {
+        if ((m_prefs.sceneView || m_tab == Tab::Ui) && io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f) {
             const float sx = float(frame.x) / io.DisplaySize.x, sy = float(frame.y) / io.DisplaySize.y;
-            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH);
+            const glm::vec4 page(pos.x, pos.y + stripH, size.x, size.y - stripH);
+            const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : page;
             m_sceneRect = ScreenRect{ std::round(area.x * sx), std::round(area.y * sy), std::round(area.z * sx), std::round(area.w * sy) };
             m_app->setGameArea(m_sceneRect);
         } else {
@@ -1861,7 +1883,12 @@ void EditorModule::centre() {
             m_app->setGameArea(std::nullopt);
         }
     }
+    if (auto* ui = m_app->getModule<UiModule>()) ui->setExactScale(m_tab == Tab::Ui);
     if (m_tab == Tab::Scene) return;
+    if (m_tab == Tab::Ui) {
+        uiTabPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
+        return;
+    }
     // A page over the rest of the middle (the game keeps running under it).
     ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y + stripH));
     ImGui::SetNextWindowSize(ImVec2(size.x, size.y - stripH));

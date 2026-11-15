@@ -1,4 +1,5 @@
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/UiModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/Profiler.h"
 #include "kke/LuaAux.h"
@@ -320,6 +321,7 @@ void EditorModule::setOpen(bool open) {
         if (auto* panel = m_app->getModule<DemoPanelModule>()) panel->setEditorOpen(false); // the demo's own panel is back
         m_app->debugUi().setFpsCorner(-1.0f, 0.0f);                                          // and the frame rate in the window's corner
         m_app->setGameArea(std::nullopt); // the game has the whole window again
+        if (auto* ui = m_app->getModule<UiModule>()) ui->setExactScale(false);
         m_app->setCameraOverride(std::nullopt);
         stopFlying();
         m_panning = false;

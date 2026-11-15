@@ -276,9 +276,17 @@ void EditorModule::assetsView() {
         m_assetRowsFor = filter;
         m_assetRowsCount = cat.assets.size();
         m_assetRows.clear();
+        m_assetCount = 0;
+        const std::string* lastPack = nullptr;
         for (size_t i = 0; i < cat.assets.size(); ++i) {
             const CatalogAsset& a = cat.assets[i];
-            if (filter.empty() || lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) != std::string::npos) m_assetRows.push_back(int(i));
+            if (!filter.empty() && lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) == std::string::npos) continue;
+            // A pack's name gets a row of its own above its models (-1 - index): on the
+            // model's row it ran into the model's name (158-4 PC picture).
+            if (!lastPack || *lastPack != a.pack) m_assetRows.push_back(-1 - int(i));
+            lastPack = &a.pack;
+            m_assetRows.push_back(int(i));
+            ++m_assetCount;
         }
     }
     // Place where the middle of the scene view looks: on the surface there
@@ -298,7 +306,7 @@ void EditorModule::assetsView() {
         }
         placeAsset(asset, at);
     };
-    ImGui::TextDisabled("%zu of %zu models", m_assetRows.size(), cat.assets.size());
+    ImGui::TextDisabled("%zu of %zu models", m_assetCount, cat.assets.size());
     ImGui::SameLine();
     {
         ImGui::BeginDisabled(m_assetPicked.empty());
@@ -324,15 +332,28 @@ void EditorModule::assetsView() {
     clip.Begin(int(m_assetRows.size()));
     while (clip.Step())
         for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r) {
-            const CatalogAsset& a = cat.assets[size_t(m_assetRows[size_t(r)])];
-            const bool newPack = r == 0 || cat.assets[size_t(m_assetRows[size_t(r - 1)])].pack != a.pack;
+            const int row = m_assetRows[size_t(r)];
+            if (row < 0) {
+                const CatalogAsset& first = cat.assets[size_t(-1 - row)];
+                ui::icon(nf::CodPackage, ui::colour(ui::Colour::Orange));
+                ImGui::SameLine();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Orange)), "%s", first.pack.empty() ? "(game)" : first.pack.c_str());
+                continue;
+            }
+            const CatalogAsset& a = cat.assets[size_t(row)];
             const std::string q = qualified(a);
             ImGui::PushID(r);
             char label[256];
             std::snprintf(label, sizeof label, "%s%s", a.name.c_str(), a.skinned ? "  (character)" : "");
-            if (newPack) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Orange)), "%s", a.pack.empty() ? "(game)" : a.pack.c_str());
-            else ImGui::TextDisabled("  %s", a.category.c_str());
-            ImGui::SameLine(fs * 9.0f);
+            // The kind in a narrow column, cut to it, then the name.
+            {
+                const ImVec2 at = ImGui::GetCursorScreenPos();
+                const float kindW = fs * 6.5f;
+                ImGui::PushClipRect(at, ImVec2(at.x + kindW - fs * 0.4f, at.y + ImGui::GetTextLineHeightWithSpacing()), true);
+                ImGui::TextDisabled("  %s", a.category.c_str());
+                ImGui::PopClipRect();
+                ImGui::SameLine(kindW + ImGui::GetStyle().WindowPadding.x);
+            }
             if (ImGui::Selectable(label, m_assetPicked == q, ImGuiSelectableFlags_AllowDoubleClick)) {
                 m_assetPicked = q;
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) placeAtCentre(q);
@@ -455,6 +476,14 @@ void EditorModule::blueprintPanes() {
                 const ImVec2 p = toScreen(a), q = toScreen(b);
                 return std::make_pair(ImVec2(std::min(p.x, q.x), std::min(p.y, q.y)), ImVec2(std::max(p.x, q.x), std::max(p.y, q.y)));
             };
+            // Front and side are sections: only what lies within m_planSlab of the pick (or
+            // the camera's target) along the view, or a town's 50,000 boxes pile into one
+            // white smear (158-4 PC picture). The top plan shows everything.
+            const int depthAxis = 3 - ax.right - ax.down;
+            const float slabMid = hasSel ? (selLo[depthAxis] + selHi[depthAxis]) * 0.5f : cam.target[depthAxis];
+            auto inSlab = [&](const glm::vec3& blo, const glm::vec3& bhi) {
+                return k == 0 || (bhi[depthAxis] >= slabMid - m_planSlab && blo[depthAxis] <= slabMid + m_planSlab);
+            };
             ImGui::SetCursorScreenPos(lo);
             ImGui::PushID(k);
             ImGui::InvisibleButton("##plan", ImVec2(r.z, r.w), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
@@ -497,7 +526,7 @@ void EditorModule::blueprintPanes() {
             int drawn = 0;
             for (const auto& [id, box] : m_planBoxes) {
                 const auto [p, q] = rectOf(box.first, box.second);
-                if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y) continue;
+                if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(box.first, box.second)) continue;
                 if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
                     dl->AddRectFilled(p, ImVec2(p.x + 1.5f, p.y + 1.5f), boxLine);
                 } else {
@@ -521,14 +550,34 @@ void EditorModule::blueprintPanes() {
                 dl->AddLine(c, t, ui::colour(ui::Colour::Cyan), 2.0f);
             }
             // The picked one, bright.
+            // The picked one, bright, with guide lines to the pane's edges so it is found
+            // even when small or behind others, and its name.
             if (hasSel) {
-                const auto [p, q] = rectOf(selLo, selHi);
-                dl->AddRectFilled(p, q, ui::colour(ui::Colour::Orange, 0.18f));
-                dl->AddRect(p, q, ui::colour(ui::Colour::Orange), 0.0f, 2.0f);
+                auto [p, q] = rectOf(selLo, selHi);
+                if (q.x - p.x < 6.0f) {
+                    const float c = (p.x + q.x) * 0.5f;
+                    p.x = c - 3.0f;
+                    q.x = c + 3.0f;
+                }
+                if (q.y - p.y < 6.0f) {
+                    const float c = (p.y + q.y) * 0.5f;
+                    p.y = c - 3.0f;
+                    q.y = c + 3.0f;
+                }
+                const ImVec2 c((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f);
+                const uint32_t guide = ui::colour(ui::Colour::Orange, 0.45f);
+                dl->AddLine(ImVec2(lo.x, c.y), ImVec2(p.x, c.y), guide);
+                dl->AddLine(ImVec2(q.x, c.y), ImVec2(hi.x, c.y), guide);
+                dl->AddLine(ImVec2(c.x, lo.y), ImVec2(c.x, p.y), guide);
+                dl->AddLine(ImVec2(c.x, q.y), ImVec2(c.x, hi.y), guide);
+                dl->AddRectFilled(p, q, ui::colour(ui::Colour::Orange, 0.3f));
+                dl->AddRect(ImVec2(p.x - 1.0f, p.y - 1.0f), ImVec2(q.x + 1.0f, q.y + 1.0f), ui::colour(ui::Colour::Orange), 0.0f, 2.5f);
+                dl->AddText(ImVec2(q.x + fs * 0.3f, p.y - fs * 1.1f), ui::colour(ui::Colour::Orange), m_selected.label.c_str());
             }
             // The pane's name, and what is right and down.
             char title[128];
-            std::snprintf(title, sizeof title, "%s   %s   grid %g m", ax.name, ax.looking, double(step));
+            if (k == 0) std::snprintf(title, sizeof title, "%s   %s   grid %g m", ax.name, ax.looking, double(step));
+            else std::snprintf(title, sizeof title, "%s   %s   grid %g m   slice %g m deep (Shift+wheel)", ax.name, ax.looking, double(step), double(m_planSlab * 2.0f));
             dl->AddRectFilled(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y + fs * 1.5f), ui::srgb(0.03f, 0.06f, 0.13f, 0.85f));
             dl->AddText(ImVec2(lo.x + fs * 0.5f, lo.y + fs * 0.25f), ui::colour(ui::Colour::Mist), title);
             dl->AddLine(ImVec2(lo.x, lo.y), ImVec2(lo.x, hi.y), ui::colour(ui::Colour::Violet), 1.0f);
@@ -538,7 +587,9 @@ void EditorModule::blueprintPanes() {
             // ---- input: wheel zooms about the mouse, right or middle drag pans,
             // a click picks, dragging the picked one moves it on this plane.
             const ImGuiIO& io = ImGui::GetIO();
-            if (hovered && io.MouseWheel != 0.0f) {
+            if (hovered && io.MouseWheel != 0.0f && io.KeyShift && k != 0) {
+                m_planSlab = std::clamp(m_planSlab * std::pow(1.25f, io.MouseWheel), 0.5f, 5000.0f);
+            } else if (hovered && io.MouseWheel != 0.0f) {
                 const glm::vec2 before = toPlane(io.MousePos);
                 pv.scale = std::clamp(pv.scale * std::pow(1.2f, io.MouseWheel), 0.02f, 2000.0f);
                 const glm::vec2 after = toPlane(io.MousePos);
@@ -567,7 +618,7 @@ void EditorModule::blueprintPanes() {
                     uint32_t best = 0;
                     float bestArea = FLT_MAX;
                     for (const auto& [id, box] : m_planBoxes) {
-                        if (!inside(box.first, box.second)) continue;
+                        if (!inside(box.first, box.second) || !inSlab(box.first, box.second)) continue;
                         const glm::vec3 size = box.second - box.first;
                         const float area = size[ax.right] * size[ax.down];
                         if (area < bestArea) {

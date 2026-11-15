@@ -35,6 +35,8 @@ set(ENGINE_SOURCES
     src/EditorGraph.cpp
     src/EditorMachine.cpp
     src/LiveWatch.cpp
+    src/UiPages.cpp
+    src/RmlPatch.cpp
     src/AnimEdits.cpp
     src/EditorClip.cpp
     src/EditorLook.cpp
@@ -372,6 +374,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
     src/modules/EditorBuilderUi.cpp
+    src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
@@ -522,6 +525,31 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp
     "namespace kke { extern const unsigned char kEngineIconPng[] = { ${KKE_ICON_BYTES} };\n"
     "extern const std::size_t kEngineIconPngSize = sizeof(kEngineIconPng); }\n")
 target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/EngineIcon.cpp)
+# The engine's own UI pages (task 158-12): the menus every game gets
+# (GameShellModule) and the demo panel (DemoPanelModule) are .rml files in
+# engine/ui/, so the editor's UI tab and any text editor can show and change
+# them. They are built into the engine here too (bytes, re-run when a file
+# changes), so a game that ships without the source folder still has them;
+# developer builds read the file itself (kke/UiPages.h).
+set(KKE_UI_PAGES game_shell demo_panel)
+set(_kke_ui_arrays "")
+set(_kke_ui_lookup "")
+foreach(_page ${KKE_UI_PAGES})
+    set(_file ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_file})
+    file(READ ${_file} _hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _bytes "${_hex}")
+    string(APPEND _kke_ui_arrays "const unsigned char k_${_page}[] = { ${_bytes} 0x00 };\n")
+    string(APPEND _kke_ui_lookup "    if (name == \"${_page}\") return reinterpret_cast<const char*>(k_${_page});\n")
+endforeach()
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new
+    "// Generated from engine/ui/*.rml by engine/CMakeLists.txt.\n"
+    "#include <string_view>\n"
+    "namespace kke::uipages {\nnamespace {\n${_kke_ui_arrays}} // namespace\n"
+    "const char* embedded(std::string_view name) {\n${_kke_ui_lookup}    return nullptr;\n}\n} // namespace kke::uipages\n")
+configure_file(${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp COPYONLY)
+target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp)
+target_compile_definitions(kke_engine PRIVATE KKE_UI_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
 # On Windows the .exe files carry the icon too: kke_add_game adds
 # assets/branding/kk-engine.rc to each game (not an INTERFACE source here,
 # which would also land in a game that brings its own .rc: two icon sets,

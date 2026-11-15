@@ -346,13 +346,42 @@ level from above and the sides.
 | Copy | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. |
 | Delete | **Del**: a model the editor placed goes; a script's model is hidden (Save keeps that); a C++ model is hidden for now. Ctrl+Z brings it back. |
 | Land on the surface | **End** (Edit > Drop to Surface): the picked model drops onto what is under it. The toolbar's down-arrow button **Land on surfaces** (on by default) decides whether placed models land on what is under the mouse or on the ground plane. |
-| Plans | The toolbar's layout button **Blueprint layout** (Ctrl+Shift+4): the scene view takes the top left quarter, beside three flat plans: **Top** (x and z), **Front** (x and y) and **Side** (z and y). Each shows the grid, the axes, every model's box, the lights, the camera and the pick. Wheel zooms, right or middle drag pans, click picks the smallest box under the mouse, dragging the picked one moves it in that plan's two axes (snapped, one undo step), F frames the pick. |
+| Plans | The toolbar's layout button **Blueprint layout** (Ctrl+Shift+4): the scene view takes the top left quarter, beside three flat plans: **Top** (x and z), **Front** (x and y) and **Side** (z and y). Each shows the grid, the axes, every model's box, the lights, the camera and the pick (orange, with guide lines to the edges and its name). Front and Side are slices: only what lies within 12 m of the pick (or the camera's target) along the view, so a town does not pile into one smear; **Shift+wheel** makes the slice deeper or thinner. Wheel zooms, right or middle drag pans, click picks the smallest box under the mouse, dragging the picked one moves it in that plan's two axes (snapped, one undo step), F frames the pick. |
 
 Placed models are kept by Save in `editor_placed.json` under `added`
 (`"editor#3": "POLYGON_Dungeon/SM_Prop_Barrel_01"`) with their place in
 `models`; the game loads them after its scripts' `Init`. Scripts do the
 same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
 `editor.delete(inst)` and `editor.drop(inst)`.
+
+## The UI tab (task 158-12)
+
+The game's on-screen pages (menus, HUD, a script's card) are RmlUi
+documents: **RML** says what is there (like HTML), **RCSS** how it looks
+and where it sits (like CSS), and the game's Lua (`ui.text`, `ui.set`,
+`hook.Add("UiClick", ...)`) or C++ fills and answers them. The **UI** tab
+(Ctrl+Shift+U, beside Scene) shows all of it on the running game.
+
+| Part | What it does |
+|---|---|
+| Screen | The toolbar's list: the frame takes the shape of a real screen (1920x1080 monitor, 1280x720, phone sideways 2400x1080 or upright 1080x2400, tablet, ultrawide, or fill the space) and the game lays its UI out for it at once, as on that screen. |
+| Pages (left) | Every page open and its elements as a tree (`div#card.panel "Starter game"`); hidden pages and elements greyed. A page made by `ui.open` says which script opened it. |
+| Frame (middle) | The game draws in the frame. Every visible element's box is outlined (toolbar ruler button), the one under the mouse lit with its name. Click picks the smallest element under the mouse. Drag the picked element to move it (it becomes `position: absolute`), its orange corner to size it; values are in dp (scale with the screen), snapped to 4 dp with the toolbar magnet (Ctrl flips). One undo step per drag. |
+| Style (right) | The picked element's place, size, colours, font and more. Bright names are set on the element itself, grey ones come from the style sheet. Type a value and press Enter; empty takes the element's own value out. |
+| Text | For an element that holds only text: what it says. |
+| Add | Panel, Label, Button, Bar, Image, List: a new element inside the picked one (beside it when it can't hold others), with an id (`new-button-1`) so Save and scripts can reach it. |
+| Source | The page's file with the element's line lit (found by its id), or the script that opened it. |
+| Save (Ctrl+S) | Writes the changes into the `.rml` files as small edits (`kke/RmlPatch.h`): a style property in the element's `style=""`, its text, a new child before its parent's closing tag. The rest of the file stays as written. Changes to an element without an id, or to a page made in code or by `ui.open`, show at once but are not saved (the tab says so). |
+| Reload styles / scripts | Read every style sheet again (F5 in the game), or run the scripts again so their pages are opened again from the files. |
+| Show game UI | The eye button (also in the Scene toolbar, and View > Show or Hide Game UI): draw the pages or hide them to see the game alone. |
+
+The engine's own pages are files now: `engine/ui/game_shell.rml` (the
+title, settings and pause menus every game shares) and
+`engine/ui/demo_panel.rml` (a demo's settings panel). A dev build reads
+them from `engine/ui/`, so Save and Reload work on them; a shipped game
+carries a copy built into the program (`kke::uipages`, generated at
+build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
+(pictures and tests); `KKE_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).
 
 ## The node graph view (phase 3)
 

@@ -260,7 +260,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (14)
+### editor (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -277,6 +277,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Name colours by their job; a theme is a table](editor/name-colours-by-their-job.md) | technique | themes | Four editor themes needed no change in any of the 12 panel files. |
 | [A node graph editor in Dear ImGui without a node library](editor/node-graph-without-a-library.md) | technique | earlier | Graphs on a canvas with pan, zoom, undo and the checker's findings. |
 | [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
+| [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
 ### ui (1)

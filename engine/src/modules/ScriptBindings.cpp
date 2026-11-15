@@ -796,6 +796,7 @@ void ScriptModule::bindUi() {
         if (!doc) return luaL_error(L, "%s: RmlUi couldn't load the document (see the log for why)", what.c_str());
         const int id = m_nextId++;
         doc->SetAttribute("data-kke-script-doc", id);
+        doc->SetAttribute("data-kke-script", src); // the editor's UI tab: which script opened it
         doc->AddEventListener(Rml::EventId::Click, m_clickListener.get());
         doc->AddEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
         doc->Show();

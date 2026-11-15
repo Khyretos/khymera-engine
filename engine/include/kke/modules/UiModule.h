@@ -129,6 +129,15 @@ public:
     // split screen. Needs an InputModule; without one it shows the label.
     class PromptInstancer;
 
+    // The editor's "Show game UI" (task 158-12): hidden, the context is still
+    // laid out (scripts and the editor can read it) but not drawn and it
+    // takes no input.
+    // The editor's UI tab draws a whole screen scaled down: lay the UI out at
+    // exactly that scale, without the readable-size floor a small window gets.
+    void setExactScale(bool exact) { m_exactScale = exact; }
+    void setHidden(bool hidden) { m_hidden = hidden; }
+    bool hidden() const { return m_hidden; }
+
     // Reloads every open document's stylesheet from disk — bound to F5
     // (and Ctrl+R) so .rcss edits show up without restarting.
     void reloadStyleSheets();
@@ -166,6 +175,8 @@ private:
     std::unique_ptr<RmlVulkanRenderInterface> m_renderInterface;
     std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
     Rml::Context* m_context = nullptr;
+    bool m_exactScale = false;
+    bool m_hidden = false; // setHidden
     // UI sounds (docs/AUDIO.md "Accessibility"): focus, click and change
     // in any document of the context play an AudioModule earcon.
     std::unique_ptr<Rml::EventListener> m_earcons;

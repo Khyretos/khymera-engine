@@ -5,6 +5,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/UiPages.h"
 #include "kke/UiProfile.h"
 #include "kke/Concat.h"
 #include "kke/modules/GameShellModule.h"
@@ -32,91 +33,12 @@ constexpr float kCollapsedWidth = 200.0f;
 // The panel draws itself (no theme file): it has to look the same in
 // every game that adds it. Only the panel takes the mouse; the rest of
 // the screen stays the game's.
-const char* kPanelRml = R"(
-<rml>
-<head>
-    <title>Panel</title>
-    <style>
-        body { font-family: Noto Sans; color: #e8ecf4; pointer-events: none; width: 100%; height: 100%; }
-        div { display: block; }
-        #panel { position: absolute; top: 12dp; max-height: 94%; max-width: 92%; overflow-y: auto; pointer-events: auto;
-                 padding: 8dp 10dp 8dp 10dp; border-radius: 10dp; background-color: #0e1322e6; border: 1dp #2f3a5c; }
-        #panel.active { border-color: #7a9bff; }
-        /* A phone (task 131c): open, it keeps the lower part of the screen
-           (the game and the touch buttons) free and scrolls instead. */
-        #panel.phone { max-height: 55%; }
-        #title { font-size: 14dp; font-weight: bold; letter-spacing: 1dp; color: #ffffff; padding: 2dp 4dp; cursor: pointer; }
-        #hint { font-size: 12dp; color: #aab3cc; padding: 2dp 4dp 4dp 4dp; }
-        #hint img { font-size: 12dp; }
-        .row { font-size: 13dp; padding: 3dp 6dp 3dp 4dp; margin-top: 1dp; border-radius: 5dp; color: #cfd6e6; border-left: 3dp #00000000; }
-        /* The row the arrow keys or d-pad act on: lit, with a bar down its left side. */
-        .row.focused { background-color: #2a3a66; color: #ffffff; border-left-color: #9fb8ff; }
-        .row .label { display: inline-block; width: 48%; }
-        .row .value { display: inline-block; width: 52%; text-align: right; color: #ffffff; }
-        .row img { font-size: 13dp; }
-        .heading { font-size: 12dp; letter-spacing: 2dp; color: #9fb4e0; margin-top: 8dp; }
-        .note { font-size: 12dp; color: #8b93aa; }
-        .separator { height: 1dp; padding: 0; margin: 5dp 4dp; background-color: #2f3a5c; }
-        .slider, .choice, .toggle, .button { cursor: pointer; }
-        .slider:hover, .choice:hover, .toggle:hover, .button:hover { background-color: #1d2742; }
-        .slider.focused:hover, .choice.focused:hover, .toggle.focused:hover, .button.focused:hover { background-color: #2a3a66; }
-        .bar { height: 6dp; margin: 3dp 0 2dp 0; border-radius: 3dp; background-color: #0b0f1c; border: 1dp #3a4670; }
-        .fill { height: 100%; border-radius: 3dp; background-color: #7a9bff; }
-        /* A choice: its name, then two real buttons around the picked option and
-           where that option is in the list ("2/4"). Next to the name when both
-           fit, else on a line of their own under it (flex-wrap); a long option
-           wraps inside its box, so the panel never needs to be wider. */
-        .row.choice { display: flex; flex-wrap: wrap; align-items: center; }
-        .row.choice .label { display: block; flex: 1 1 auto; width: auto; margin-right: 8dp; }
-        /* After .row.choice: both have two classes, so the later rule wins. Before it, a hidden
-           choice row stayed display: flex (the crowd demo's Plane-only rows showed in Town). */
-        .row.hidden { display: none; }
-        .stepper { display: flex; flex: 0 1 auto; align-items: center; margin-left: auto; max-width: 100%; }
-        .step { display: block; flex: 0 0 auto; width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer;
-                background-color: #28314f; border: 1dp #4a5888; }
-        .step:hover { background-color: #3a4a86; border-color: #9fb8ff; }
-        .step:active { background-color: #4f7cff; }
-        .row.focused .step { background-color: #3d55a8; border-color: #cfd9ff; }
-        .row.focused .step:hover { background-color: #4f7cff; }
-        /* The arrow in a button: a triangle drawn with borders (no font has to have it). */
-        .tri { display: block; width: 0; height: 0; margin: 3dp 0 0 5dp; border-top: 6dp #00000000; border-bottom: 6dp #00000000; }
-        .tri.prev { border-right: 8dp #dfe6ff; }
-        .tri.next { border-left: 8dp #dfe6ff; }
-        .pick { display: block; flex: 0 1 auto; padding: 0 6dp; text-align: center; color: #ffffff; }
-        .count { display: block; flex: 0 0 auto; margin-right: 6dp; font-size: 11dp; color: #8b93aa; }
-        .row.focused .count { color: #cfd9ff; }
-        .box { display: inline-block; width: 11dp; height: 11dp; margin-right: 6dp; vertical-align: -1dp; border-radius: 3dp;
-               border: 2dp #4a5888; background-color: #0b0f1c; }
-        .box.on { background-color: #4f7cff; border-color: #cfd9ff; }
-        .button { text-align: center; background-color: #28314f; margin-top: 3dp; }
-        .hide { color: #8b93aa; }
-        /* The panel scrolls when it is taller than the screen; RmlUi has no
-           default scrollbar, and without a size the rows beside it are laid
-           out a word per line. */
-        scrollbarvertical { width: 8dp; }
-        scrollbarvertical slidertrack { background-color: #00000000; }
-        scrollbarvertical sliderbar { background-color: #3a4670; border-radius: 4dp; min-height: 24dp; }
-        scrollbarvertical sliderbar:hover { background-color: #5b6ca8; }
-        scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { height: 0; }
-        #crosshair { position: absolute; left: 50%; top: 50%; width: 10dp; height: 10dp; margin-left: -7dp; margin-top: -7dp;
-                     border: 2dp #ffffffd0; border-radius: 7dp; display: none; }
-    </style>
-</head>
-<body>
-    <div id="crosshair"></div>
-    <div id="panel">
-        <div id="title"></div>
-        <div id="hint"></div>
-        <div id="rows"></div>
-    </div>
-</body>
-</rml>
-)";
+// The document itself: engine/ui/demo_panel.rml (kke/UiPages.h, task 158-12).
 
 } // namespace
 
 const char* DemoPanelModule::panelRml() {
-    return kPanelRml;
+    return uipages::embedded("demo_panel");
 }
 
 std::string DemoPanelModule::stepperRml(const std::string& id) {
@@ -351,7 +273,7 @@ void DemoPanelModule::init(Application& app) {
 
     auto* ui = app.getModule<UiModule>();
     if (!ui || !ui->context()) return;
-    m_doc = ui->context()->LoadDocumentFromMemory(kPanelRml, "demo_panel");
+    m_doc = ui->context()->LoadDocumentFromMemory(uipages::text("demo_panel"), uipages::url("demo_panel"));
     if (!m_doc) {
         log::get(name())->error("could not build the panel document");
         return;
