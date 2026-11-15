@@ -335,13 +335,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (18)
+### testing (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
 | [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A fixed-step benchmark counts game seconds, so it measures the part of the game play does](testing/harness-measures-the-same-game.md) | fix | 159b | After 159, walk_demo under profile.sh (KKE_FIXED_DT=60) still ran about 20% slower than in play (307.8 against 384.1 fps; record 2.68 against 2.12 ms, simulate 0.16 against 0.06 ms). |
 | [Test-harness shortcuts must cost what play costs](testing/harness-work-matches-play.md) | fix | 159 | Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play. |
 | [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |

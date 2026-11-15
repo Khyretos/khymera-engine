@@ -81,7 +81,14 @@ public:
     // A frame runs from one pass of the main loop to the next. tSeconds:
     // time since the main loop started. epochMs: wall-clock time now, in
     // ms since 1970 (to line hitches up with the log's time stamps).
-    void beginFrame(double tSeconds, double epochMs);
+    // gameSeconds/gameStep (task 159b): with a fixed time step (KKE_FIXED_DT)
+    // the game's clock, where this frame starts and how far it moves it.
+    // Given (gameStep > 0), the warm-up, the measured length and the three
+    // views count GAME seconds, so a harness run covers the same stretch of
+    // the game as a played one (a 90 s tour at 300 fps under KKE_FIXED_DT=60
+    // is 18 s of wall time; counted in wall time it ran 460 s of the game).
+    // Frame times, fps, hitches and the per-second rows stay wall time.
+    void beginFrame(double tSeconds, double epochMs, double gameSeconds = 0.0, double gameStep = 0.0);
     void addStage(Stage s, double ms) { m_frame.stageMs[static_cast<size_t>(s)] += ms; }
     // One module lifecycle call ("update", "render", ...; a string literal).
     void addModule(int module, const char* stage, double ms);
@@ -150,7 +157,12 @@ public:
     // True while measuring (after the warm-up), and once the measured
     // time is over (the game should quit then).
     bool measuring() const { return m_measureStart >= 0.0 && !done(); }
-    bool done() const { return m_measureStart >= 0.0 && m_lastT - m_measureStart >= m_options.seconds; }
+    bool done() const {
+        if (m_measureStart < 0.0) return false;
+        return m_gameClock ? m_lastGame - m_measureStartGame >= m_options.seconds - 1e-9 : m_lastT - m_measureStart >= m_options.seconds;
+    }
+    // True once a frame came with the game's clock (beginFrame's gameStep > 0).
+    bool countsGameTime() const { return m_gameClock; }
 
     // --- Results -----------------------------------------------------------
     struct Hitch {
@@ -201,6 +213,11 @@ private:
     Frame m_frame;
     double m_lastT = 0.0;
     double m_measureStart = -1.0;
+    // The game's clock (fixed time step): see beginFrame.
+    bool m_gameClock = false;
+    double m_frameGame = 0.0, m_frameGameStep = 0.0;
+    double m_lastGame = 0.0;
+    double m_measureStartGame = -1.0;
     double m_lastResidentMb = 0.0;
     std::vector<double> m_recent; // last frames' wall ms, for the rolling median (ring)
     size_t m_recentNext = 0;

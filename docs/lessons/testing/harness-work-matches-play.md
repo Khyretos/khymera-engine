@@ -60,4 +60,7 @@ Merged at 1c6f4808: the probe step went from 18.7 ms to 0.04 ms, and
 walk_demo under the harness from 46.8 to 307.8 fps, with byte-identical
 frames. The harness is still about 20% slower than play (record 2.68 vs
 2.12 ms, simulate 0.16 vs 0.06 ms; shadows and the fixed step are the
-suspects): task 159b.
+suspects): task 159b. It was the run length, not the work: the benchmark
+counted wall seconds, so the harness run played 460 s of the 95 s tour and
+stood at the campfire most of the time. See
+[harness-measures-the-same-game](harness-measures-the-same-game.md).

@@ -1433,6 +1433,8 @@ void Application::run() {
     BenchClock::time_point benchFrameStart{}, benchIdleEnd{}, benchLastRss{};
     bool benchCopyThisFrame = false;
     bool benchFrameOpen = false;
+    // Task 159b: with a fixed time step the benchmark counts the game's seconds (BenchRecorder::beginFrame).
+    double benchGameTime = 0.0;
     // The end of every frame, after either backend drew it: modules' frameEnd,
     // the frame-rate cap, the benchmark's stages, the replay and test harness.
     struct FrameEnd {
@@ -1617,8 +1619,13 @@ void Application::run() {
             } else {
                 m_bench->setLoadSeconds(std::chrono::duration<double>(benchNow - m_createdAt).count());
             }
+            // KKE_FIXED_DT: every frame moves the game by the same step, so the warm-up and the measured
+            // length count game seconds; a played run's clock is the wall's own (dt is the wall's step).
+            const double gameStep = m_harness && m_harness->fixedDt ? static_cast<double>(dt) : 0.0;
             m_bench->beginFrame(std::chrono::duration<double>(benchNow - benchLoopStart).count(),
-                                std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count());
+                                std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count(),
+                                benchGameTime, gameStep);
+            benchGameTime += gameStep;
             benchFrameOpen = true;
             benchFrameStart = benchNow;
             // This frame copies a screenshot: not a measure of the game.

@@ -32,6 +32,7 @@
 #include "kke/RuntimeFolder.h"
 #include "kke/Bytes.h"
 #include "kke/DataFile.h"
+#include "kke/TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -52,6 +53,7 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -441,7 +443,17 @@ RunResult runDemo(const Demo& d, const fs::path& filesDir, const fs::path& repor
         return r;
     }
 
-    const double limit = d.warmup + d.seconds + loadTimeout;
+    // KKE_FIXED_DT (profile.sh, or the demo's own env): the warm-up and the measured time are seconds of
+    // the GAME (task 159b), so a demo slower than the step takes longer than that on the wall; allow down
+    // to 15 frames a second before calling it hung.
+    std::string fixedDt;
+    if (const char* v = SDL_getenv("KKE_FIXED_DT")) fixedDt = v;
+    for (const auto& [k, v] : d.env)
+        if (k == "KKE_FIXED_DT") fixedDt = v;
+    double slowdown = 1.0;
+    if (const std::optional<float> step = fixedDt.empty() ? std::nullopt : kke::harness::parseFixedDt(fixedDt))
+        slowdown = std::max(1.0, 1.0 / (15.0 * static_cast<double>(*step))); // 1/60 s: 4x
+    const double limit = (d.warmup + d.seconds) * slowdown + loadTimeout;
     bool exited = false, killed = false;
     int code = 0;
     int lastShown = -1;

@@ -291,3 +291,69 @@ TEST(BenchRecorder, WarmupSectionsAreNotCounted) {
     EXPECT_NEAR(j["sections"][0]["worst_frame_ms"].get<double>(), 1.0, 1e-9);
     EXPECT_NEAR(j["gpu_passes"][0]["avg_ms_per_frame"].get<double>(), 1.0, 1e-9);
 }
+
+// Task 159b: under a fixed time step (KKE_FIXED_DT=60) a frame moves the game 1/60 s however fast it
+// draws. Counted in wall seconds, a 300 fps harness run of a 90 s tour played 460 s of the game (the
+// tour ended after 18 s and the rest sat at its last station), so it measured another part of the game
+// than play did. With the game's clock it measures the same stretch: here 2 s of game = 120 frames
+// after a 1 s (60 frame) warm-up, at any wall pace.
+TEST(BenchRecorder, AFixedTimeStepRunMeasuresGameSecondsNotWallSeconds) {
+    for (const double wallMs : { 3.0, 40.0 }) { // faster and slower than the 16.7 ms the game moves
+        BenchRecorder r = make(2.0, 1.0);
+        double t = 0.0, game = 0.0;
+        int frames = 0;
+        while (!r.done() && frames < 10000) {
+            r.beginFrame(t, 1.7e12 + t * 1000.0, game, 1.0 / 60.0);
+            r.addStage(BenchRecorder::Record, wallMs);
+            r.endFrame(wallMs, 100.0);
+            t += wallMs / 1000.0;
+            game += 1.0 / 60.0;
+            ++frames;
+        }
+        EXPECT_TRUE(r.countsGameTime());
+        EXPECT_EQ(frames, 60 + 120) << wallMs;
+        EXPECT_EQ(r.measuredFrames(), 120) << wallMs;
+        const nlohmann::json j = r.toJson({}, {}, {});
+        EXPECT_EQ(j["config"]["clock"], "game");
+        EXPECT_NEAR(j["summary"]["game_seconds"].get<double>(), 2.0, 1e-6);
+        // fps and the measured seconds stay wall time: what the machine did.
+        EXPECT_NEAR(j["summary"]["fps_avg"].get<double>(), 1000.0 / wallMs, 1e-3) << wallMs; // rounded to 3 places
+        EXPECT_NEAR(j["summary"]["seconds"].get<double>(), 120 * wallMs / 1000.0, 0.002) << wallMs;
+    }
+}
+
+// Played runs keep the wall clock: no game clock given, nothing changes.
+TEST(BenchRecorder, APlayedRunStillCountsWallSeconds) {
+    BenchRecorder r = make(2.0, 1.0);
+    feed(r, 310, 10.0, 0.0);
+    EXPECT_FALSE(r.countsGameTime());
+    EXPECT_TRUE(r.done());
+    EXPECT_NEAR(r.measuredFrames(), 200, 1);
+    const nlohmann::json j = r.toJson({}, {}, {});
+    EXPECT_EQ(j["config"]["clock"], "wall");
+    EXPECT_FALSE(j["summary"].contains("game_seconds"));
+}
+
+// The three views are spread over the game's measured seconds: at 10%, 50% and 90% of the game.
+TEST(BenchRecorder, FixedTimeStepViewsAreSpreadOverTheGame) {
+    BenchRecorder r = make(10.0, 0.0);
+    double t = 0.0, game = 0.0;
+    std::vector<BenchRecorder::ShotRequest> shots;
+    while (!r.done()) {
+        r.beginFrame(t, 1.7e12 + t * 1000.0, game, 1.0 / 60.0);
+        r.endFrame(10.0, 100.0); // 100 fps: 10 s of game in 6 s of wall time
+        for (auto& s : r.takeShotRequests()) shots.push_back(s);
+        t += 0.01;
+        game += 1.0 / 60.0;
+    }
+    std::vector<double> viewsAtWall;
+    for (const auto& s : shots)
+        if (s.kind.rfind("view-", 0) == 0) viewsAtWall.push_back(s.tSeconds);
+    ASSERT_EQ(viewsAtWall.size(), 3u);
+    // 50% and 90% of the game = 3.0 s and 5.4 s of wall time (counted in wall time they would be 5 s and 9 s,
+    // past the run's end). The one-picture-a-second rule (wall time, shared with the other kinds) may hold one back.
+    EXPECT_GE(viewsAtWall[1], 3.0 - 0.011);
+    EXPECT_LE(viewsAtWall[1], 4.5);
+    EXPECT_GE(viewsAtWall[2], 5.4 - 0.011);
+    EXPECT_LT(viewsAtWall[2], 6.0);
+}
