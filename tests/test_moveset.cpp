@@ -169,15 +169,26 @@ TEST(Moveset, AFeintTakesBackTheWindupNotTheSwing) {
 }
 
 TEST(Moveset, DirectionsAndHandedness) {
-    const Weapon sword = weapon("sword_shield");
+    // Two hands on the hilt: a side the clip isn't authored from plays it mirrored.
+    const Weapon great = weapon("greatsword");
     Bout bout;
-    ComboRunner r(sword);
+    ComboRunner r(great);
     r.press(MoveInput::Light, SwingFrom::Left);
     bout.run(&r, kDt);
     ASSERT_TRUE(r.started());
     EXPECT_EQ(r.started()->from, SwingFrom::Left);
     EXPECT_TRUE(r.started()->mirror); // L1 is authored from the right
     EXPECT_EQ(bout.world.get(bout.a).currentAttack().from, SwingFrom::Left);
+
+    // One hand (task 175b): mirroring would swing the empty hand, so the clip keeps its own side.
+    const Weapon sword = weapon("sword_shield");
+    Bout one;
+    ComboRunner o(sword);
+    o.press(MoveInput::Light, SwingFrom::Left);
+    one.run(&o, kDt);
+    ASSERT_TRUE(o.started());
+    EXPECT_EQ(o.started()->from, SwingFrom::Right);
+    EXPECT_FALSE(o.started()->mirror);
 
     Bout lefty;
     ComboRunner l(sword, Build::medium(), kke::Hand::Left);
@@ -336,7 +347,9 @@ TEST(ScriptCombat, AFightFromLua) {
       build = combat.info(a).build
     )")) << f.error();
     EXPECT_EQ(f.str("weapons"), "bow,dual_blades,greatsword,hammer,sword_shield");
-    EXPECT_EQ(f.str("chain"), "L1:right,L2:rightm,L3:right");
+    // One hand (task 175b): each swing keeps its clip's own side; mirroring it onto "right" swung the
+    // empty hand.
+    EXPECT_EQ(f.str("chain"), "L1:right,L2:left,L3:top");
     EXPECT_NE(f.str("landed").find("hit!"), std::string::npos) << f.str("landed");
     EXPECT_EQ(f.str("hurt"), "true");
     EXPECT_EQ(f.str("build"), "light");

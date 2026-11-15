@@ -2,6 +2,7 @@
 
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
+#include "kke/Equipment.h"
 #include "kke/LiveWatch.h"
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
@@ -73,6 +74,12 @@ public:
     // low at the side with the arm hanging (a lantern), not held up.
     void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
               const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
+    // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
+    // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
+    void holdHand(int side);
+    int heldHand() const { return m_holdSide; }
+    // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
+    kke::ModelModule::InstanceId heldInstance() const;
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.
@@ -191,7 +198,7 @@ public:
     // Task 175: a swing on the arms' layer (spine up; the legs keep walking): the clip whose name
     // holds `clip`, at `rate`, mirrored (the other side, or a left hand). False without that clip.
     // It hands the arms back by itself when it has played; endStrike() stops it early (a feint, a hit).
-    bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f);
+    bool strike(const std::string& clip, float rate = 1.0f, bool mirror = false, float fade = 0.06f, float hitAt = 0.0f);
     void endStrike(float fade = 0.1f);
     bool striking() const { return m_strike != nullptr; }
     // The human speed limits on the layers (task 122b): unlimited(seconds) for a superpower move.
@@ -286,6 +293,8 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
+    kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
     int m_limb[4] = { -2, -2, -2, -2 };      // hand_l, hand_r, foot_l, foot_r (-2: not looked up yet)
     int m_elbow[2] = { -1, -1 };             // lowerarm_l, lowerarm_r

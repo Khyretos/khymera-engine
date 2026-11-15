@@ -11,7 +11,7 @@
   "blockAngle": 65,
   "guardScale": 1.0,
   "moveSpeed": 0.88,
-  "model": "POLYGON_Dungeon_Pack/SM_Wep_Hammer_Large_Stone_01|POLYGON_Dungeon/SM_Wep_Hammer_Large_Stone_01",
+  "model": "unity:Low Poly Medieval Weapons/PT_WarHammer|unity:Low Poly Medieval Weapons/WarHammer|unity:Low Poly Medieval Weapons/PT_Mace|POLYGON_Dungeon_Pack/SM_Wep_Hammer_Large_Stone_01|POLYGON_Dungeon/SM_Wep_Hammer_Large_Stone_01",
   "defaults": { "reach": 1.35, "height": 1.2, "radius": 0.45, "chip": 0.2, "feintUntil": 0.7, "feintCost": 14 },
   "moves": [
     { "id": "L1", "input": "light", "opener": true, "clip": "Sword_Regular_A|Sword_Attack", "rate": 0.8, "from": ["right", "left", "top"],

@@ -185,5 +185,59 @@ class TheRealRules(unittest.TestCase):
         self.assertEqual(m.pack_licence(self.doc, "Shapeforms Audio Free Sound Effects", {})["ship"], "packed")
 
 
+class CombatSounds(unittest.TestCase):
+    """Task 175b: the odd picks of 175's PC run (a truck for a sword hit, a blocked arrow for a bow
+    shot, no shield sound at all) with the real rules, on the files Kees's library has."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, "sound_rules.json"), encoding="utf-8") as f:
+            cls.doc = json.load(f)
+        tom = "Free Fantasy SFX Pack By TomMusic/WAV Files/SFX/Attacks/"
+        cls.packs = {
+            "Free Fantasy SFX Pack By TomMusic": pack(
+                (tom + "Sword Attacks Hits and Blocks/Sword Attack 1.wav", 0.5),
+                (tom + "Sword Attacks Hits and Blocks/Sword Blocked 1.wav", 0.5),
+                (tom + "Sword Attacks Hits and Blocks/Sword Impact Hit 1.wav", 0.5),
+                (tom + "Sword Attacks Hits and Blocks/Sword Parry 1.wav", 0.25),
+                (tom + "Bow Attacks Hits and Blocks/Bow Attack 1.wav", 0.6),
+                (tom + "Bow Attacks Hits and Blocks/Bow Blocked 1.wav", 0.9),
+                (tom + "Bow Attacks Hits and Blocks/Bow Impact Hit 1.wav", 1.0)),
+            "Essentials_Series_NOX_SOUND": pack(("Vehicle_Essentials_NOX_SOUND/Vehicle_Essential_Truck/Truck Body Movement Interior.wav", 1.2),
+                                                ("Voices_Essentials_NOX_SOUND/Voice_Essential_Male/Voice_Male_Hit/Voice_Male_V1_Hit_Mono_01.wav", 1.0)),
+            "RPG_Essentials_Free": pack(("10_Battle_SFX/15_Impact_flesh_02.wav", 0.7), ("10_Battle_SFX/39_Block_03.wav", 1.3)),
+            "Shapeforms Audio Free Sound Effects": pack(
+                ("Hack and Slash Melee Combat Preview/Blade Metal Impact Recoil 01.wav", 1.4),
+                ("Hack and Slash Melee Combat Preview/Blade Swing Noise Slice 02.wav", 0.3),
+                ("Sci Fi Weapons Cyberpunk Arsenal Preview/AUDIO/SCIEnrg_Shield Activate Deactivate_02.wav", 2.0)),
+        }
+        _r, cls.events, _u, _m = m.build_mapping(cls.doc, cls.packs)
+
+    def files(self, event):
+        return self.events.get(event, {}).get("files", [])
+
+    def test_a_sword_hit_is_never_a_truck_or_a_voice(self):
+        hit = self.files("weapon.hit")
+        self.assertTrue(any("Sword Impact Hit" in f for f in hit), hit)
+        self.assertTrue(any("Impact_flesh" in f for f in hit), hit)
+        self.assertFalse(any("Truck" in f or "Voice" in f or "Bow" in f for f in hit), hit)
+
+    def test_a_bow_shot_is_never_a_blocked_arrow(self):
+        shot = self.files("bow.shot")
+        self.assertTrue(any("Bow Attack" in f for f in shot), shot)
+        self.assertFalse(any("Blocked" in f or "Impact" in f for f in shot), shot)
+
+    def test_the_shield_has_its_blocks_not_an_energy_shield(self):
+        shield = self.files("weapon.shield")
+        self.assertTrue(any("Sword Blocked" in f for f in shield), shield)
+        self.assertTrue(any("39_Block" in f for f in shield), shield)
+        self.assertFalse(any("SCIEnrg" in f or "Parry" in f or "Bow" in f for f in shield), shield)
+
+    def test_a_swing_is_not_a_clash_and_a_clash_is_not_a_swing(self):
+        self.assertFalse(any("Impact" in f or "Recoil" in f for f in self.files("weapon.swing")), self.files("weapon.swing"))
+        self.assertTrue(any("Swing Noise" in f for f in self.files("weapon.swing")))
+        self.assertFalse(any("Sword Attack 1" in f for f in self.files("weapon.clash")), self.files("weapon.clash"))
+
+
 if __name__ == "__main__":
     unittest.main()

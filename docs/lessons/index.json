@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 21
+   "count": 22
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 220,
+ "count": 221,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -526,6 +526,10 @@
   "175": [
    "animation/hits-push-bodies-and-parries-push-back",
    "animation/weight-means-intention-not-slowness"
+  ],
+  "175b": [
+   "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor",
+   "sound/match-sound-names-by-whole-words"
   ],
   "176": [
    "animation/hits-push-bodies-and-parries-push-back"
@@ -1093,6 +1097,84 @@
    ],
    "path": "animation/hang-rest-pose-stays-out-of-the-wall.md",
    "words": 172
+  },
+  {
+   "id": "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor",
+   "title": "A held weapon sits in the palm, stays out of the floor, and its blade touches what it hits",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "175b"
+   ],
+   "tags": [
+    "combat",
+    "weapons",
+    "grip",
+    "clipping",
+    "floor",
+    "handedness",
+    "knockdown",
+    "get-up",
+    "hitboxes",
+    "timing",
+    "facing"
+   ],
+   "what": "In the 175 sparring video the partner's sword stood through the floor at rest, the partner sat on the floor for good after a knockdown, a left-handed fighter still held the sword in the right hand, the blade never touched the body it hit, the arms flailed and the partner had its back to you.",
+   "why": "Kees hates clipping, and a weapon in the floor or a body that never gets up breaks the fight at a glance; a left-handed fighter has to look left-handed.",
+   "how": "Hold the weapon by its handle in the measured palm (kke::weaponGrip), blade out past the thumb; every frame turn it about the handle just far enough that neither end is under the feet (kke::liftHeldOffFloor); carry in the hand the fighter uses (player.hold{hand}) and let the swing clip drive that arm; play a get-up clip the moment combat has the body up again; hurt boxes on the bones and the blade as the hit capsule; time the clip so its strike (hand furthest forward while moving) is mid active window; stand at blade reach; never mirror a one-hand clip onto the empty hand; turn a model by its own front (models.front).",
+   "purpose": "Any game that puts a sword, axe, torch or tool in a character's hand: grip from the hand, guard against the floor, and hand the arm to the swing clip while it plays.",
+   "kees": "the partner's weapon goes through the floor at rest (175 PC run, 2026-11-15)",
+   "source": "Task 175's PC run (batch 23, showcase/3d-gameplay/task175/); fixed in task 175b (ScriptCombat.cpp, PlayerBody.cpp, sparring.lua)",
+   "settings": [
+    {
+     "name": "combat.wield grip",
+     "default": "0.12",
+     "range": "0..1",
+     "does": "where on the weapon's long side the palm holds it (0 = the pommel end); 0.12 is a one-hand sword's handle"
+    },
+    {
+     "name": "combat.wield handle",
+     "default": "0.02 m",
+     "range": "0.005-0.06 m",
+     "does": "how thick the handle is, so the palm sits on its skin, not inside it"
+    },
+    {
+     "name": "kHeldFloorClearance",
+     "default": "0.02 m",
+     "range": "0-0.05 m",
+     "does": "how far above the fighter's feet the tip and the pommel stay; the item turns about the handle only as far as that needs"
+    },
+    {
+     "name": "player.strike hitAt / anim.strikeAt",
+     "default": "windup + active / 2",
+     "range": "rate clamped 0.4-3",
+     "does": "the clip's strike (kke::boneStrikeAt, measured on the hips for an arms layer) lands at this time, in the middle of combat's active window"
+    },
+    {
+     "name": "sparring spacing",
+     "default": "0.35 m + 0.7 x blade length (0.95 m for the 0.85 m sword)",
+     "range": "0.8-1.4 m",
+     "does": "how far apart the fighters stand; at 1.4 m the tip passed 0.5 m short of the body"
+    },
+    {
+     "name": "player.hold hand",
+     "default": "right",
+     "range": "left or right",
+     "does": "which hand carries; the sparring hall's HAND=left uses left"
+    }
+   ],
+   "proof": [
+    "tests/test_weapon_grip.cpp",
+    "showcase/3d-gameplay/task175b/"
+   ],
+   "related": [
+    "animation/weight-means-intention-not-slowness",
+    "effects/held-flames-burn-in-the-basket"
+   ],
+   "path": "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor.md",
+   "words": 764
   },
   {
    "id": "animation/hits-push-bodies-and-parries-push-back",
@@ -6402,7 +6484,8 @@
    "status": "merged",
    "date": "2026-11-13",
    "tasks": [
-    "145b"
+    "145b",
+    "175b"
    ],
    "tags": [
     "sound",
@@ -6424,14 +6507,15 @@
     }
    ],
    "proof": [
-    "showcase/sound/task145b/board/"
+    "showcase/sound/task145b/board/",
+    "tools/sounds/test_map_sounds.py"
    ],
    "related": [
     "sound/real-recordings-not-generated",
     "sound/route-sounds-through-events"
    ],
    "path": "sound/match-sound-names-by-whole-words.md",
-   "words": 93
+   "words": 228
   },
   {
    "id": "sound/real-recordings-not-generated",

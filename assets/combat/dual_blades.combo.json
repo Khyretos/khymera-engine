@@ -11,7 +11,7 @@
   "blockAngle": 70,
   "guardScale": 1.2,
   "moveSpeed": 1.08,
-  "model": "POLYGON_Goblin_War_Camp/SM_Wep_Dagger_01|POLYGON_Dungeon_Pack/SM_Wep_Dagger_01",
+  "model": "unity:Low Poly Medieval Weapons/PT_Dagger|unity:Low Poly Medieval Weapons/Dagger|POLYGON_Goblin_War_Camp/SM_Wep_Dagger_01|POLYGON_Dungeon_Pack/SM_Wep_Dagger_01",
   "defaults": { "reach": 0.95, "height": 1.3, "radius": 0.35, "chip": 0.2, "feintUntil": 0.85, "feintCost": 6 },
   "moves": [
     { "id": "L1", "input": "light", "opener": true, "clip": "Sword_Regular_A|Punch_Jab|Sword_Attack", "rate": 1.25, "from": ["right", "left", "thrust"],

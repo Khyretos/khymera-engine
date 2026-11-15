@@ -110,7 +110,9 @@ hook.Add("InputStyle", "my.prompts", function(style) end)  -- device changed: re
 -- Camera and player (starter game)
 camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0))   player.facing()   -- inside hooks only
-player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand; held() = top, head, raise (last frame)
+player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand ({hand = "left"}: the left); held() = top, head, raise (last frame)
+player.strike(s.clips, {rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active / 2})   player.endStrike()   -- a combat swing on the arms; hitAt times it so the blade is in the target while the hit counts
+player.body()   player.heldItem()   -- the body's and the carried item's model instances (for combat.body / combat.wield)
 player.onHeld(function(top, head, raise) fx.move(f, head) end)   -- each frame after the body placed it: move a flame with it, no lag
 player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
 player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it

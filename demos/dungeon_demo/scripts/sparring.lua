@@ -16,7 +16,8 @@
 --   BUILD=light|medium|heavy   your body (default medium); FOE_BUILD the partner's (default heavy)
 --   HAND=left       you are left-handed: every swing mirrored
 --   SPAR_CAM=follow the usual camera behind you in SPAR=auto (default: from the side, both bodies in view)
---   BLADE=1         the partner's blade (combat.wield) is what hits, not a sphere in front of it
+--   BLADE=0         a sphere in front of the swinger hits, as in 175 (default since 175b: the blade is
+--                   what hits, on the body's own hurt boxes: head, torso, arms, hands, legs)
 --
 -- Controls (the shared demo layout): main action (left click / R2) light, second action
 -- (F / X) heavy, aim (right mouse / L2) guard, interact (E / Y) feint, crouch (C / B) dodge,
@@ -30,7 +31,7 @@ local opt = kke.option or function() return nil end
 local mode = opt("spar")
 if not mode or mode == "0" then return end
 local auto = mode == "auto"
-local blade = opt("blade") == "1"
+local blade = opt("blade") ~= "0"
 
 local SIDES = { "left", "right", "top", "thrust" }
 local mine = { weapon = opt("weapon") or "sword_shield", build = opt("build") or "medium", hand = opt("hand") == "left" and "left" or "right" }
@@ -39,6 +40,13 @@ local theirs = { weapon = opt("foe") or "sword_shield", build = opt("foe_build")
 -- ------------------------------------------------------------------ the weapons' models
 local weaponInfo = {}
 for _, w in ipairs(combat.weapons()) do weaponInfo[w.name] = w end
+-- How far apart to stand so the blade reaches the other's chest (task 175b, measured in the cloud
+-- run: at 1.4 m the sword's tip passed 0.5 m short of the body): the swinging hand comes about
+-- 0.35 m forward of the feet, the blade's outer two thirds sweep the body.
+local function spacing(weaponName)
+  local w = weaponInfo[weaponName]
+  return 0.35 + 0.7 * ((w and w.length and w.length > 0) and w.length or 0.85)
+end
 local function firstModel(list)
   for name in string.gmatch(list or "", "[^|]+") do
     local id = models.load(name)
@@ -50,6 +58,9 @@ end
 
 -- ------------------------------------------------------------------ the partner's body
 local man = models.load("assets/animations/UAL1_Standard.fbx")
+-- Its face's yaw (task 175b, Kees: "why is the opponent not facing the attacker"): UAL's mannequin
+-- faces -Z in its file, so a heading's yaw alone turned its back to you.
+local FRONT = man and models.front(man) or 0
 local clipSet = {}
 local function addClips()
   clipSet = {}
@@ -90,6 +101,11 @@ local foeSide, foeGuard = "right", "right"
 local plan, planAt, planWait = nil, 0, 1.0
 local t0 = nil   -- when the fight began (kke.time)
 local bodyLoop = nil
+-- Task 175b (the 175 PC run: after a knockdown the partner sat on the floor for good): the fall
+-- plays while it is down; the moment combat has it up again (knockdownTime, about 2 s) it gets up
+-- with a clip (UAL 2's LayToIdle or KipUp; UAL 1 alone: a crouch) and only then walks again.
+local foeDown, upUntil = false, 0
+local GET_UP = { "LayToIdle", "KipUp" }
 local log = {}
 local function say(text)
   kke.log("spar: " .. text)
@@ -102,7 +118,14 @@ local function playFoe(clipList, opts)
   if not body then return false end
   local c = clipFor(clipList, opts and opts.mirror)
   if not c then return false end
-  anim.play(body, c, { layer = opts.layer or 1, fade = opts.fade or 0.06, mode = "fromStart", loop = false, speed = opts.rate or 1 })
+  local speed = opts.rate or 1
+  -- Task 175b (Kees: the blade didn't touch the body it hit): a swing's fastest moment of the sword
+  -- hand lands in the middle of combat's active window, so the blade is in you while the hit counts.
+  if opts.hitAt then
+    local peak = anim.strikeAt(body, c, "hand_r", "pelvis")
+    if peak then speed = math.max(0.4, math.min(3, peak / opts.hitAt)) end
+  end
+  anim.play(body, c, { layer = opts.layer or 1, fade = opts.fade or 0.06, mode = "fromStart", loop = false, speed = speed })
   return true
 end
 
@@ -111,25 +134,41 @@ local function begin()
   planAt = kke.time() + 2.5   -- a breath before the partner's first swing
   local pos, facing = player.position(), player.facing()
   me = combat.add({ team = 0, weapon = mine.weapon, build = mine.build, hand = mine.hand, pos = pos, facing = facing })
-  foePos = pos + facing * 1.7
-  foeYaw = math.deg(math.atan(-facing.x, -facing.z))
+  foePos = pos + facing * (spacing(mine.weapon) + 0.2)
+  foeYaw = math.deg(math.atan(-facing.x, -facing.z)) + FRONT
   foe = combat.add({ team = 1, weapon = theirs.weapon, build = theirs.build, pos = foePos, facing = facing * -1, health = 160 })
   -- Your weapon in your hand.
   local w = weaponInfo[mine.weapon]
   local wid, wn = nil, nil
   if w then wid, wn = firstModel(w.model) end
-  if wid then player.hold(wid, { grip = 0.12 }) end
-  if w and wn == "torch" then kke.log("spar: no model for " .. mine.weapon .. " (" .. tostring(w.model) .. "): the plain stick stands in") end
+  -- In the hand you fight with (HAND=left: the left one, task 175b), the blade out past the thumb.
+  if wid then player.hold(wid, { grip = 0.12, hand = mine.hand }) end
+  -- Task 175b (Kees: the blade didn't touch the body it hit; the duel's exact hitboxes weren't used):
+  -- your body's hurt boxes ride its bones, and the blade in your hand is what hits.
+  local myBody = player.body and player.body()
+  if myBody then combat.body(me, myBody) end
+  local item = player.heldItem and player.heldItem()
+  if blade and myBody and item and w then
+    combat.wield(me, myBody, item, { bone = mine.hand == "left" and "hand_l" or "hand_r", placed = true, grip = 0.12, length = w.length })
+  end
+  if w and wn == "torch" then kke.log("spar: no model for " .. mine.weapon .. " (" .. tostring(w.model) .. "): the plain stick stands in")
+  elseif wn then say("your " .. mine.weapon .. ": " .. wn) end
   -- The partner, with its weapon.
   if man then
     body = models.spawn(man, { pos = foePos, yaw = foeYaw, tint = Vec(0.35, 0.45, 0.85) })
     anim.layer(body, 1, { mask = { "spine_01" } })
-    anim.play(body, hasClip("Sword_Idle") and "Sword_Idle" or "Idle_Loop", 0.2)
+    -- Idle_Loop, not Sword_Idle (UAL's sword stance stands side-on); the partner faces you through
+    -- FRONT above (Kees, 175 video: it had its back to you). Its hurt boxes ride its bones (combat.body).
+    anim.play(body, "Idle_Loop", 0.2)
+    combat.body(foe, body)
     local fw = weaponInfo[theirs.weapon]
-    local fid = fw and firstModel(fw.model)
+    local fid, fn = nil, nil
+    if fw then fid, fn = firstModel(fw.model) end
+    if fn and fn ~= "torch" then say("the partner's " .. theirs.weapon .. ": " .. fn) end
     if fid then
       foeWeapon = models.spawn(fid, { pos = foePos })
-      combat.wield(foe, body, foeWeapon, { bone = "hand_r", length = blade and fw.length or 0 })
+      -- Held by its handle in the palm, the blade out past the thumb; never through the floor (175b).
+      combat.wield(foe, body, foeWeapon, { bone = "hand_r", grip = 0.12, length = blade and fw.length or 0 })
     end
   else
     kke.log("spar: assets/animations/UAL1_Standard.fbx not found: the partner has no body")
@@ -201,17 +240,20 @@ local function partner(dt, now, pos)
   local dir = dist > 0.01 and to * (1 / dist) or Vec(0, 0, 1)
   local free = f.state == "idle" and not f.blocking
   local step = 0
-  -- Sword reach is about 1.5 m (1.15 m in front, a 0.4 m swing): it walks up to that.
-  -- Never into you: back off inside 1.3 m (two bodies' width and a little), whatever it is doing.
-  if free and dist > 1.5 then step = 1.4 * f.speed elseif dist < 1.3 then step = -1.0 end
+  -- Its blade's reach, now that the blade itself hits (175b, spacing above). Never into you: it backs
+  -- off when closer than that by a quarter metre.
+  local near = spacing(theirs.weapon)
+  if free and dist > near + 0.1 then step = 1.4 * f.speed elseif dist < near - 0.25 then step = -1.0 end
+  if f.state == "knockdown" or foeDown or now < upUntil then step = 0 end -- a body on the floor doesn't slide
   foeVel = foeVel * math.max(0, 1 - dt * 6)
   foePos = foePos + (dir * step + foeVel) * dt
-  foeYaw = math.deg(math.atan(dir.x, dir.z))
+  foeYaw = math.deg(math.atan(dir.x, dir.z)) + FRONT
   combat.place(foe, foePos, dir)
   if body then
     models.move(body, foePos, foeYaw)
-    local want = step ~= 0 and "Walk_Loop" or (hasClip("Sword_Idle") and "Sword_Idle" or "Idle_Loop")
-    if want ~= bodyLoop then anim.play(body, want, 0.2) bodyLoop = want end
+    -- On the ground or getting up, its own clip plays (not the walk or the stance).
+    local want = step ~= 0 and "Walk_Loop" or "Idle_Loop"
+    if not foeDown and now >= upUntil and want ~= bodyLoop then anim.play(body, want, 0.2) bodyLoop = want end
   end
   -- Your swing coming: guard toward where it lands (on its left when you swing from your right).
   if auto then
@@ -267,13 +309,14 @@ local function feel(e)
   camera.shake(e.outcome == "parried" and 0.35 or (heavy and 0.25 or 0.12), 0.25)
   input.rumble(heavy and 0.7 or 0.4, 0.3, 0.15)
   local who = e.attacker == me and "you" or "partner"
-  say(string.format("%s %s from %s: %s, %.0f damage%s%s", who, e.attack, e.from, e.outcome, e.damage,
+  say(string.format("%s %s from %s: %s%s, %.0f damage%s%s", who, e.attack, e.from, e.outcome, (e.zone or "") ~= "" and (" on the " .. e.zone) or "", e.damage,
     e.wrongGuard and " (guard on the wrong side)" or "", e.outcome == "parried" and string.format(", %.0f kg m/s back", e.returned:length()) or ""))
   if e.target == foe then
     -- The blow moves it (heavier bodies less: push already says how much).
     foeVel = foeVel + Vec(e.push.x, 0, e.push.z)
     if e.outcome == "killed" or e.outcome == "knockdown" then
-      playFoe({ "Death01" }, { layer = 0, fade = 0.1 })
+      playFoe({ "Hit_Knockback", "Death01" }, { layer = 0, fade = 0.1 })
+      foeDown, bodyLoop = true, nil
     elseif e.outcome == "hit" then
       playFoe({ "Hit_Chest", "Hit_Head" }, { fade = 0.04 })
     end
@@ -309,7 +352,7 @@ hook.Add("Think", "sparring.frame", function(dt)
     local to = Vec(foePos.x - pos.x, 0, foePos.z - pos.z)
     local d = to:length()
     local m = stateOf(me)
-    if d > 1.6 and m.state == "idle" then
+    if d > spacing(mine.weapon) + 0.1 and m.state == "idle" then
       player.steer(to * (1 / d), { slow = true })
     elseif d > 0.01 and facing:dot(to * (1 / d)) < 0.94 and m.state == "idle" then
       player.steer(to * (0.15 / d))
@@ -355,7 +398,7 @@ hook.Add("Think", "sparring.frame", function(dt)
 
   local s = combat.started(me)
   if s then
-    local played = player.strike(s.clips, { rate = s.rate, mirror = s.mirror })
+    local played = player.strike(s.clips, { rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 })
     local sound = audio.event("weapon.swing", { pos = pos + Vec(0, 1.2, 0), volume = 0.7, intensity = s.input == "heavy" and 1 or 0.4 })
     if not sound then audio.event("cloth.rustle", { pos = pos, volume = 0.4 }) end
     say(string.format("you %s (%s, step %d) from %s%s", s.move, s.input, s.step, s.from, played and "" or " (no clip for it)"))
@@ -366,23 +409,33 @@ hook.Add("Think", "sparring.frame", function(dt)
   end
   local fs = combat.started(foe)
   if fs then
-    playFoe(fs.clips, { rate = fs.rate, mirror = fs.mirror })
+    playFoe(fs.clips, { rate = fs.rate, mirror = fs.mirror, hitAt = fs.windup + fs.active * 0.5 })
     audio.event("weapon.swing", { pos = foePos + Vec(0, 1.2, 0), volume = 0.6, intensity = fs.input == "heavy" and 1 or 0.4 })
     say(string.format("partner %s (%s) from %s", fs.move, fs.input, fs.from))
   end
 
-  -- Down or out: back up after a breath.
+  -- Down or out: up again. A knockdown ends by itself (combat's knockdownTime); a defeat after a breath.
   local f = stateOf(foe)
-  if not f.alive or f.state == "knockdown" then
+  if not f.alive then
     downFor = downFor + dt
     if downFor > 2.5 then
       downFor = 0
       combat.reset(foe)
-      if body then anim.play(body, "Idle_Loop", 0.3) bodyLoop = nil end
-      say("the partner gets up")
+      f = stateOf(foe)
     end
   else
     downFor = 0
+  end
+  if foeDown and f.alive and f.state ~= "knockdown" then
+    foeDown, bodyLoop = false, nil
+    if playFoe(GET_UP, { layer = 0, fade = 0.15 }) then
+      upUntil = now + 1.4
+    else
+      -- UAL 1 has no get-up clip: up through a crouch, not in one frame from lying to standing.
+      if body and hasClip("Crouch_Idle_Loop") then anim.play(body, "Crouch_Idle_Loop", 0.35) end
+      upUntil = now + 0.5
+    end
+    say("the partner gets up")
   end
   -- You too: up from a knockdown after a breath, a new round after a defeat (or press reset).
   local mine_ = stateOf(me)

@@ -148,11 +148,55 @@ if (const kke::MoveStart* m = combo.started()) play(m->clip, m->mirror, m->rate)
 Lua: `combat.*` ([docs/api/lua/combat.yaml](api/lua/combat.yaml)) wraps the
 same: `combat.add{weapon, build, hand}`, `combat.press(id, "light", "left")`,
 `combat.block(id, on, side)`, `combat.feint`, `combat.step(dt)` (what landed),
-`combat.started(id)` (the clip to play), `combat.wield` (a weapon model on a
-hand bone; its blade can be what hits). The starter game's player plays a
+`combat.started(id)` (the clip to play), `combat.wield` (a weapon model in a
+hand; its blade can be what hits). The starter game's player plays a
 swing with `player.strike(clips, {rate, mirror})` on its arms' layer while
 the legs keep walking. The dungeon demo's sparring hall
 (`KKE_OPTION_SPAR=1`, `=auto` for a fight that plays by itself) uses all of it.
+
+Holding the weapon (task 175b):
+
+- **In the palm, not on the bone.** `combat.wield` without an offset puts
+  the handle (`grip` of the way up the model's long side, 0.12 by default)
+  in the palm the way `kke::Equipment` measures it on the body's skin, the
+  blade out past the thumb (`kke::weaponGrip`). Hung from the wrist bone by
+  its origin, the 175 partner's sword stood straight down through the floor
+  whenever the arm hung.
+- **Never through the floor.** Every frame `kke::liftHeldOffFloor` turns the
+  item about its handle just far enough that neither the tip nor the
+  pommel is under the fighter's feet (2 cm clearance), keeping its heading:
+  a sword at rest or in a fallen fighter's hand lies on the floor, not in
+  it. `combat.info(id).weaponLifted` counts the frames it did.
+- **Left-handed.** `player.hold(model, {hand = "left"})` carries in the left
+  hand; the sparring hall does it for `HAND=left`. While `player.strike`
+  plays, the carry's arm IK lets go (it fades out and back in), so the
+  swing moves the arm with the weapon in its hand: before, the hand stayed
+  up where a torch is carried and the other, empty arm swung.
+- **Polytope's weapons.** The five weapon files try Polytope Studio's Low
+  Poly Medieval Weapons first (`unity:Low Poly Medieval Weapons/PT_Sword`,
+  `PT_Longsword` as the greatsword, `PT_WarHammer`, `PT_Dagger`, `PT_Bow`),
+  then the Synty stand-ins. `models.load("unity:<pack>/<name>")` finds a
+  model in an unpacked Unity pack (`kke/UnityModelFind.h`); the pack stays
+  on your PC (`tools/unity_store/unpack_unitypackage.py`, docs/ASSETS.md).
+- **After a knockdown** the sparring partner plays its fall (`Hit_Knockback`
+  or `Death01`) while it is down and a get-up (UAL 2's `LayToIdle` or
+  `KipUp`; UAL 1 alone: through `Crouch_Idle_Loop`) the moment combat has it
+  up again, then walks again. Before, its stance loop never replaced the
+  fall, so it sat on the floor for good.
+- **The blade touches what it hits.** Each fighter's hurt boxes ride its
+  bones (`combat.body`, the duel's fitted capsules) and the blade in the hand
+  is the swept capsule. The swing clip is timed so its strike (the weapon hand
+  furthest forward while it moves, `anim.strikeAt` / `kke::boneStrikeAt`,
+  measured on the hips the arms' layer rides) lands in the middle of the
+  active window: `player.strike(..., {hitAt = windup + active / 2})`. The
+  fighters stand at the blade's reach (0.35 m + 0.7 x its length). Before,
+  the clip's strike came after the window and the bodies stood 1.4 m apart,
+  so the blade passed through the body when nothing was tested.
+- **One hand, one side.** A one-handed weapon's clip is no longer mirrored to
+  swing from the other side (that swung the empty hand while the weapon hand
+  did the off hand's part); two hands, dual blades and the bow still mirror.
+- **Facing.** UAL's mannequin faces -Z in its file; `models.front(model)` is
+  the yaw to add so it faces a heading. The 175 partner had its back to you.
 
 Not yet: bodies that react (active ragdoll, 176), blades that slow in what
 they cut and limbs that come off (177), stick-direction targeting (184),

@@ -192,6 +192,14 @@ which writes, next to each source:
   (docs/STATE_MACHINES.md) driving an AnimPlayer
   (docs/ANIMATION_PLAYER.md); nothing loads it on its own.
 
+A script loads a model from an unpacked pack by name, like a Synty asset
+(task 175b): `models.load("unity:Low Poly Medieval Weapons/PT_Longsword")`
+is the first file named `PT_Longsword` (or `PT_Longsword_01`...) in any
+folder of the pack whose folder name holds "Low Poly Medieval Weapons",
+with the textures its `kke-materials.json` gives and the import scale its
+`.meta` asks for. The engine looks in `assets/unity-store` up from the
+runtime folder, or `KKE_UNITY_STORE_DIR`.
+
 Two more tools turn the rest into our formats, one file per pack:
 
     python3 tools/unity_store/unity_materials.py assets/unity-store

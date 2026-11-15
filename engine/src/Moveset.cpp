@@ -369,7 +369,11 @@ void ComboRunner::update(Combatant& c, float dt) {
         return;
     }
     SwingFrom side = mv->from.empty() ? SwingFrom::Any : mv->from.front();
-    if (asked != SwingFrom::Any && std::find(mv->from.begin(), mv->from.end(), asked) != mv->from.end()) side = asked;
+    // Task 175b (Kees: arms flailing): a one-handed weapon's clip mirrored onto the other side swings
+    // the empty hand while the weapon hand does the off hand's part, so it keeps the clip's own side
+    // (mirrored only for a left-hander, below). Two hands, dual blades and the bow mirror freely.
+    const bool oneHand = m_weapon.grip == "one_hand";
+    if (!oneHand && asked != SwingFrom::Any && std::find(mv->from.begin(), mv->from.end(), asked) != mv->from.end()) side = asked;
     const SwingFrom authored = mv->from.empty() ? SwingFrom::Any : mv->from.front();
     bool mirror = side != authored && side == mirrored(authored);
     // A left-hander plays every clip mirrored (the weapon in the left
