@@ -3,15 +3,9 @@ id: assets/synty-material-names-pick-their-texture
 title: A Synty material that names no image must not fall back to the shared atlas
 area: assets
 kind: fix
-<<<<<<< HEAD
-status: merged
-date: 2026-11-14
-tasks: [156b, 156c]
-=======
 status: queued
 date: 2026-11-15
 tasks: [156b, 156c, 156e]
->>>>>>> claude/task156e
 tags: [synty, textures, materials, atlas, polygon shops, walls, import]
 what: "POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's."
 why: Wrong textures read as broken geometry ("the faces seem to be wrong"); it also hid the facade styles' tints.
@@ -32,14 +26,5 @@ soucouyant still saw the bands on the 156c build.
 
 Also checked with a data test (tests/test_town_kit.cpp `LivingTown.EveryOutsideWallFacesOut`): every
 outside wall of the town shows its +z face to the street, so the fault was the texture, not the
-<<<<<<< HEAD
-placement. Fix in demos/crowd_demo/CrowdDemoTown.cpp (wallNumber, wallTexture, kitModel).
-
-## Soucouyant result (2026-11-15)
-
-Merged with 156b and 156c. Some walls are still partly dark after 156c;
-the 156 thread is on it.
-=======
 placement. Fix in engine/src/AssetCatalog.cpp (meshTexture) and demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor, kitModel). The
 slots of every kit piece are in the pack's Shops_MaterialList_PolygonShops.txt (task 156e read them).
->>>>>>> claude/task156e
