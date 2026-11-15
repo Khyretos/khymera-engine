@@ -3,7 +3,7 @@ id: testing/before-after-fps-name-the-cause
 title: A before/after video with a big fps gap says why next to it
 area: testing
 kind: method
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [190, 132b, 132c]
 tags: [fps, video, before after, recording, uncapped, KKE_FIXED_DT, jackhammer]
@@ -35,3 +35,7 @@ The street's drop was the 132c bug (the whole road as one body); 132c's
 on stops at the screen's rate, so the high side of a recording is headroom,
 not what a player sees. To check a number outside a recording, run the
 scene under the benchmark (KKE_BENCHMARK, docs/TEST_HARNESS.md).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 190 (PC batch 21, HEAD 0156d3f1, 3042 pass). The showcase page now shows a one-line note under a video from a <file>.note.txt next to it, used here to name the cause.

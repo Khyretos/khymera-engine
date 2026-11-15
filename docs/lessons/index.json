@@ -2453,7 +2453,7 @@
    "title": "A tool's foot rests on the highest thing under all of it, not under one ray",
    "area": "destruction",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "189"
@@ -2508,7 +2508,7 @@
     "destruction/tools-are-obvious-and-physical"
    ],
    "path": "destruction/chisel-rests-on-top.md",
-   "words": 63
+   "words": 107
   },
   {
    "id": "destruction/cut-convex-pieces-with-planes",
@@ -6538,7 +6538,7 @@
    "title": "A before/after video with a big fps gap says why next to it",
    "area": "testing",
    "kind": "method",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "190",
@@ -6577,7 +6577,7 @@
     "destruction/street-holds-60-fps"
    ],
    "path": "testing/before-after-fps-name-the-cause.md",
-   "words": 142
+   "words": 179
   },
   {
    "id": "testing/check-a-format-with-every-reader",
