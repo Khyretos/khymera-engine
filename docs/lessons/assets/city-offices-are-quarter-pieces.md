@@ -3,7 +3,7 @@ id: assets/city-offices-are-quarter-pieces
 title: POLYGON City's office files are a quarter of the tower; four turned copies make it
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156h, 162b]
 tags: [synty, polygon city, offices, modular, pivot, buildings, world builder, town]
@@ -27,3 +27,7 @@ keepPivot pieces, roofs stackOn their quarter), demos/wfc_demo/scripts/wfc_world
 `models.spawn` by pivot four times). The Base and Floor quarters (4 m and 3 m high) are not used yet:
 they would let a tower be built storey by storey (Base, n x Floor, Roof) for varied heights.
 Check: a still of each kind of tower from the street and from above shows four walls and a roof.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156h (PC batch 17, HEAD 3e7b40c5, 3002 pass): the offices are closed towers. Still open (156i): the old-office roofs read as four tiles with four pyramid peaks in a pinwheel, and the glass walls show dark blotches.

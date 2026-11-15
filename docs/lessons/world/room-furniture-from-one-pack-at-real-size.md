@@ -3,7 +3,7 @@ id: world/room-furniture-from-one-pack-at-real-size
 title: Take a room's furniture from one named pack, and fit each model to its real footprint
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156g]
 tags: [furniture, interiors, synty, polygon town, scale, rules, procedural city, sizes]
@@ -34,3 +34,7 @@ the model's file so a wrong pack shows at once. The rugs, stool, drawers, counte
 their estimated footprints until the PC measures POLYGON Town's own copies; a size still off then goes
 into `interiors.models` (or the footprint), never a guess. Test: tests/test_town_rules.cpp
 `TownRules.RoomThingsTakeTheirPackAndRealSize`.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156g (PC batch 17, HEAD 3e7b40c5, 3002 pass). Still open (156i): rug_01 is 2.13 x 1.76 m and rug_02 2.36 x 1.54 m against the 1.80 x 1.20 m rule; drawers fit only when turned, and their front does not face +z.
