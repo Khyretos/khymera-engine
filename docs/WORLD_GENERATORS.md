@@ -95,6 +95,15 @@ a floor cell.
 When a change makes the same parameters give another layout, bump the generator's `version`: saved
 commands then say which version they were made with.
 
+## Rule books: every dungeon can be finished
+
+`dungeon` and `wfc` run a `rules` stage (task 195): staged keys and locked doors, a cracked wall with
+a fallback, then a check of every state a player can be in; a layout that breaks the book is made
+again with the next try's seed (`--attempts`). `--rules static|zelda|diggable|none` picks the book.
+`./kke gen` prints the report and the traced way as `*`. A new grid generator adds the same with
+`gen::addRuleParams(g)` and `gen::rulesStage()` after its map stage (it sets `startCell` and `endCell`).
+See [RULE_BOOKS.md](RULE_BOOKS.md).
+
 ## Adding a generator: the brick
 
 ```cpp

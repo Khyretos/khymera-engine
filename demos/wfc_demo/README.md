@@ -64,6 +64,17 @@ longest (run it without `KKE_FIXED_DT`, which bakes the bounce light in one
 go for screenshots).
 The last seed you looked at is kept and the demo opens on it again.
 
+Every dungeon keeps a rule book (task 195, [docs/RULE_BOOKS.md](../../docs/RULE_BOOKS.md)): it has a
+start (the entrance) and an end (the far room with the chest), and the engine checks every state a
+player can be in before the dungeon is built; a seed that breaks the book is skipped (the log says
+why). Footprints on the floor trace the way from the entrance to the end, seen from above. Barred
+doors glow in their key's colour; walk over the key (a glowing gem) and its door opens. Cracked rock
+with cracks on it needs a bomb: walk over a bag of bombs, press fire to throw one; the red bomb
+flower gives you three again every time you come back, so a bomb thrown at the wrong wall never
+strands you. The player stands at the entrance as soon as the map is known, also in the top view.
+Options: `RULES=static|zelda|diggable|none`, `KEYS=<n>`, `CRACKED=<n>`, `SHORTCUTS=<n>`,
+`FALLBACK=refill|spares|crawl`, `ROUTE=0` (no footprints).
+
 The dungeon demo can use the same generator: `KKE_OPTION_LAYOUT=wfc ./kke
 demo dungeon` (with `KKE_OPTION_SEED=<n>`).
 

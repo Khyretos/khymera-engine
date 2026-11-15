@@ -1,0 +1,80 @@
+# Rule books: every generated place can be finished
+
+Task 195. Kees: "a good dungeon will always be able to be finalized ... you should always be able to
+start a dungeon and end by either going to the exit or going back to the entrance". Like BPMN:
+everything that starts must end.
+
+A rule book is a list of rules a generated place must keep. The engine checks them on the real cells
+of the map (not on what the generator meant) and a generator makes another layout when one breaks its
+book. Code: `engine/include/kke/RuleBook.h`, `engine/src/RuleBook.cpp`; generators: `gen::rulesStage()`
+in `kke/Gen.h`; Lua: `rulebook.*` (`docs/api/lua/rulebook.yaml`); tests: `tests/test_rulebook.cpp`.
+
+## Try it
+
+    ./kke gen dungeon --seed 42                 # the report, and the traced way as '*' on the map
+    ./kke gen dungeon --seed 42 --rules zelda   # the last gate needs a hookshot from outside
+    ./kke gen wfc --seed 162 --fallback crawl   # a crawl hole round the cracked wall instead of a bomb flower
+    ./kke demo wfc                              # seed 162: footprints from the entrance to the far room, keys, doors, bombs
+    RULES=none ./kke demo wfc                   # the old dungeon, nothing added or checked
+
+## How it works
+
+1. **The map becomes a small graph.** Every open area between gates is one place; doors (`1`-`9`, the
+   key level), cracked walls (`=`, a bomb opens it and is used up) and outside gates (`%`, an item from
+   outside) are the ways; keys (`K`), bombs (`b`) and bomb flowers (`f`, bombs again every visit) are
+   the things. A crawl hole (`o`) is open floor.
+2. **Every state is walked.** A state is where you stand, which cracked walls you opened, what you
+   picked up and how many bombs you carry. From each one: walk through what you can pass, or throw a
+   bomb at a cracked wall next to you (also the wrong one). Then, backwards, every state that can still
+   reach the end (and the exit) is marked.
+3. **The rules read that.**
+
+| Rule | Holds when |
+|---|---|
+| start-and-end | there is a start and an end |
+| end-reachable | a way leads from the start to the end (the traced way) |
+| never-stuck | from every state you can reach, you can still finish (a wasted bomb included) |
+| can-leave | from every state you can still walk back out the entrance, or finish (also without outside items) |
+| keys-before-locks | each door's key lies in the dungeon and can be reached before that door |
+| gates-look-different | a gate that needs a key or an item looks different from the walls |
+
+## Books
+
+| Book | Rules | Adds by default |
+|---|---|---|
+| static (default) | all six | 3 staged keys, 1 cracked wall on the way, 1 shortcut wall, a bomb flower as the fallback |
+| zelda | all six; the last gate may need an outside item (hookshot) | as static, the gate before the end needs the item |
+| diggable | start-and-end, end-reachable, can-leave (the player digs anywhere: dead ends are fine) | 2 shortcut walls, no keys |
+| none | nothing | nothing |
+
+`rulebook::addRule` and `rulebook::addBook` plug in more (task 204's buildings: every apartment and
+the roof reachable from the street).
+
+## What plan() adds
+
+- **Staged keys.** Gates only go on narrow cells the end can't be reached without (so no loop walks
+  round a lock), spread along the shortest way. Each door's key lies in the stage before it, as far off
+  the main way as that stage allows (keys reward exploring). A map with fewer narrow places gets fewer
+  keys; the note says how many fit. WFC dungeons (big open room clusters) usually have 1-3.
+- **A cracked wall** in the middle of the run: it looks different (cracked rock, crack decals) and
+  needs a bomb. Its fallback (`--fallback`): `refill` a bomb flower before it, `spares` enough bombs for
+  every cracked wall you can reach before it plus one, `crawl` a crawl hole round it.
+- **Shortcut walls**: a cracked wall between two places of the same stage that are a long walk apart.
+  Never needed; it is where a player wastes a bomb, which never-stuck proves harmless.
+
+## Generators
+
+`dungeon` and `wfc` run the `rules` stage after their map stage, with the parameters `--rules`,
+`--keys`, `--cracked`, `--shortcuts`, `--fallback` and `--attempts` (24). When a layout breaks the
+book, `Context::reject()` starts over with the next try's seed; the layout's notes say which try and
+why, `stats.attempts` how many it took, and the command still names the seed you asked for. The layout
+carries `startCell`, `endCell`, `route` (the traced walk, through every key, bomb and gate in order),
+`rules` and `rulesReport`; markers `key` and `locked-door` carry their `level`; gate colliders say
+which gate they are (`door:2`, `cracked`, `outside:hookshot`) so a game removes them when it opens.
+
+## Sources
+
+Learned from, written anew: Joris Dormans 2010, "Adventures in level design: generating missions and
+spaces for action adventure games" (lock-and-key missions); tcoxon/metazelda (key levels, a key in the
+stage before its lock); the reachability "logic" checkers of game randomizers (walk the states a
+player can be in). Task 172 builds the full lock-and-key graph on this; task 204 the buildings.

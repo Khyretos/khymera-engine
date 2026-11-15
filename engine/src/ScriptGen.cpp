@@ -2,10 +2,12 @@
 #include "kke/ScriptGen.h"
 
 #include "kke/LuaAux.h"
+#include "kke/RuleBook.h"
 #include "kke/ScriptVM.h"
 
 #include <lua.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <utility>
@@ -160,6 +162,199 @@ void setVec(lua_State* L, const char* key, const glm::vec3& v) {
     lua_setfield(L, -2, key);
 }
 
+// A grid cell as {x, y}, 1-based.
+void pushCell(lua_State* L, glm::ivec2 c) {
+    lua_createtable(L, 2, 0);
+    lua_pushinteger(L, c.x + 1);
+    lua_rawseti(L, -2, 1);
+    lua_pushinteger(L, c.y + 1);
+    lua_rawseti(L, -2, 2);
+}
+
+void pushCells(lua_State* L, const std::vector<glm::ivec2>& cells) {
+    lua_createtable(L, static_cast<int>(cells.size()), 0);
+    for (size_t i = 0; i < cells.size(); ++i) {
+        pushCell(L, cells[i]);
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+    }
+}
+
+// ---------------------------------------------------------------- rulebook.* (task 195)
+
+// {x, y} (1-based) at index or field; false when missing.
+bool readCell(lua_State* L, int index, glm::ivec2& out) {
+    index = lua_absindex(L, index);
+    if (!lua_istable(L, index)) return false;
+    lua_rawgeti(L, index, 1);
+    lua_rawgeti(L, index, 2);
+    const bool ok = lua_isnumber(L, -2) && lua_isnumber(L, -1);
+    if (ok) out = { static_cast<int>(lua_tointeger(L, -2)) - 1, static_cast<int>(lua_tointeger(L, -1)) - 1 };
+    lua_pop(L, 2);
+    return ok;
+}
+
+int optField(lua_State* L, int t, const char* key, int def) {
+    lua_getfield(L, t, key);
+    const int v = lua_isnumber(L, -1) ? static_cast<int>(lua_tointeger(L, -1)) : def;
+    lua_pop(L, 1);
+    return v;
+}
+
+std::string optText(lua_State* L, int t, const char* key, const std::string& def) {
+    lua_getfield(L, t, key);
+    std::string v = lua_isstring(L, -1) ? std::string(lua_tostring(L, -1)) : def;
+    lua_pop(L, 1);
+    return v;
+}
+
+// rows (strings) + options -> a Grid and its book; raises a Lua error on bad input.
+const rulebook::Book& readGrid(lua_State* L, rulebook::Grid& grid) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const int n = static_cast<int>(lua_rawlen(L, 1));
+    for (int i = 1; i <= n; ++i) {
+        lua_rawgeti(L, 1, i);
+        size_t len = 0;
+        const char* row = lua_tolstring(L, -1, &len);
+        if (!row) luaL_error(L, "row %d is not a string", i);
+        grid.rows.emplace_back(row, len);
+        lua_pop(L, 1);
+    }
+    if (grid.rows.empty()) luaL_error(L, "no rows");
+    const int opts = lua_gettop(L) >= 2 && lua_istable(L, 2) ? 2 : 0;
+    if (opts) {
+        lua_getfield(L, opts, "start");
+        readCell(L, -1, grid.start);
+        lua_pop(L, 1);
+        lua_getfield(L, opts, "finish");
+        readCell(L, -1, grid.end);
+        lua_pop(L, 1);
+        lua_getfield(L, opts, "keys");
+        if (lua_istable(L, -1)) {
+            const int k = static_cast<int>(lua_rawlen(L, -1));
+            for (int i = 1; i <= k; ++i) {
+                lua_rawgeti(L, -1, i);
+                rulebook::GridKey key;
+                if (readCell(L, -1, key.cell)) {
+                    key.level = optField(L, lua_gettop(L), "level", 1);
+                    grid.keys.push_back(key);
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+    }
+    const std::string name = opts ? optText(L, opts, "book", "static") : "static";
+    const rulebook::Book* book = rulebook::findBook(name);
+    if (!book) luaL_error(L, "no rule book '%s'", name.c_str());
+    return *book;
+}
+
+void pushPlan(lua_State* L, const rulebook::Grid& grid, const rulebook::PlanResult& r) {
+    lua_newtable(L);
+    lua_pushboolean(L, r.ok);
+    lua_setfield(L, -2, "ok");
+    if (!r.ok) setString(L, "why", r.why);
+    lua_createtable(L, static_cast<int>(grid.rows.size()), 0);
+    for (size_t i = 0; i < grid.rows.size(); ++i) {
+        lua_pushlstring(L, grid.rows[i].data(), grid.rows[i].size());
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+    }
+    lua_setfield(L, -2, "rows");
+    lua_newtable(L); // keys
+    lua_newtable(L); // gates
+    lua_newtable(L); // items
+    int keys = 0, gates = 0, items = 0;
+    for (int y = 0; y < grid.height(); ++y)
+        for (int x = 0; x < grid.width(); ++x) {
+            const char c = grid.at({ x, y });
+            const char* kind = nullptr;
+            int level = 0, table = 0;
+            if (c >= '1' && c <= '9') kind = "door", level = c - '0', table = -2;
+            else if (c == grid.glyphs.cracked) kind = "cracked", table = -2;
+            else if (c == grid.glyphs.outside) kind = "outside", table = -2;
+            else if (c == grid.glyphs.key) {
+                kind = "key";
+                level = 1;
+                for (const rulebook::GridKey& k : grid.keys)
+                    if (k.cell == glm::ivec2(x, y)) level = k.level;
+                table = -3;
+            } else if (c == grid.glyphs.bomb) kind = "bombs", table = -1;
+            else if (c == grid.glyphs.flower) kind = "flower", table = -1;
+            else if (c == grid.glyphs.crawl) kind = "crawl", table = -1;
+            if (!kind) continue;
+            lua_newtable(L);
+            setInt(L, "x", x + 1);
+            setInt(L, "y", y + 1);
+            setString(L, "kind", kind);
+            if (level) setInt(L, "level", level);
+            const int at = table == -3 ? ++keys : (table == -2 ? ++gates : ++items);
+            lua_rawseti(L, table - 1, at);
+        }
+    lua_setfield(L, -4, "items");
+    lua_setfield(L, -3, "gates");
+    lua_setfield(L, -2, "keys");
+    pushCells(L, r.route);
+    lua_setfield(L, -2, "route");
+    setString(L, "report", r.report.text());
+    setInt(L, "states", static_cast<long long>(r.report.states));
+    lua_createtable(L, static_cast<int>(r.notes.size()), 0);
+    for (size_t i = 0; i < r.notes.size(); ++i) {
+        lua_pushstring(L, r.notes[i].c_str());
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+    }
+    lua_setfield(L, -2, "notes");
+}
+
+void bindRuleBook(ScriptVM& vm) {
+    // rulebook.books() -> {{name, title, tip, rules = {...}}}
+    vm.registerFunction("rulebook", "books", [](lua_State* L) {
+        const auto all = rulebook::books();
+        lua_createtable(L, static_cast<int>(all.size()), 0);
+        for (size_t i = 0; i < all.size(); ++i) {
+            lua_newtable(L);
+            setString(L, "name", all[i]->name);
+            setString(L, "title", all[i]->title);
+            setString(L, "tip", all[i]->tip);
+            lua_createtable(L, static_cast<int>(all[i]->rules.size()), 0);
+            for (size_t k = 0; k < all[i]->rules.size(); ++k) {
+                lua_pushstring(L, all[i]->rules[k].c_str());
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
+            }
+            lua_setfield(L, -2, "rules");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return 1;
+    });
+    // rulebook.plan(rows, {start, finish, book, keys, cracked, shortcuts, fallback, seed, free})
+    vm.registerFunction("rulebook", "plan", [](lua_State* L) {
+        rulebook::Grid grid;
+        const rulebook::Book& book = readGrid(L, grid);
+        rulebook::PlanOptions o;
+        if (lua_istable(L, 2)) {
+            o.seed = static_cast<uint64_t>(std::max(0, optField(L, 2, "seed", 1)));
+            lua_getfield(L, 2, "keys");
+            o.keys = lua_isnumber(L, -1) ? static_cast<int>(lua_tointeger(L, -1)) : -1;
+            lua_pop(L, 1);
+            o.cracked = optField(L, 2, "cracked", -1);
+            o.shortcuts = optField(L, 2, "shortcuts", -1);
+            o.fallback = optText(L, 2, "fallback", "");
+            o.freeGlyphs = optText(L, 2, "free", o.freeGlyphs);
+            o.minShortcutWalk = optField(L, 2, "shortcutWalk", o.minShortcutWalk);
+        }
+        const rulebook::PlanResult r = rulebook::plan(grid, book, o);
+        pushPlan(L, grid, r);
+        return 1;
+    });
+    // rulebook.check(rows, {start, finish, book, keys = {{x, y, level = n}}})
+    vm.registerFunction("rulebook", "check", [](lua_State* L) {
+        rulebook::Grid grid;
+        const rulebook::Book& book = readGrid(L, grid);
+        const rulebook::PlanResult r = rulebook::checkGrid(grid, book);
+        pushPlan(L, grid, r);
+        return 1;
+    });
+}
+
 } // namespace
 
 ScriptGen::ScriptGen() = default;
@@ -238,6 +433,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         setVec(L, "pos", m.pos);
         setNumber(L, "yaw", m.yaw);
         setInt(L, "node", m.node + 1); // 0: none
+        if (m.level != 0) setInt(L, "level", m.level);
         lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "markers");
@@ -269,6 +465,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         lua_newtable(L);
         setVec(L, "pos", l.colliders[i].centre);
         setVec(L, "size", l.colliders[i].half * 2.0f);
+        if (!l.colliders[i].gate.empty()) setString(L, "gate", l.colliders[i].gate);
         lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "colliders");
@@ -288,6 +485,24 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         setVec(L, "spawn", l.spawn);
         setNumber(L, "spawnYaw", l.spawnYaw);
     }
+    // The rule book (task 195): its name and report, and the traced walk as 1-based cells and
+    // as positions in metres (route, path).
+    if (!l.rules.empty()) {
+        setString(L, "rules", l.rules);
+        setString(L, "rulesReport", l.rulesReport);
+        pushCells(L, l.route);
+        lua_setfield(L, -2, "route");
+        lua_createtable(L, static_cast<int>(l.route.size()), 0);
+        for (size_t i = 0; i < l.route.size(); ++i) {
+            ScriptVM::pushVec3(L, l.cellPos(l.route[i].x, l.route[i].y));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        lua_setfield(L, -2, "path");
+        pushCell(L, l.startCell);
+        lua_setfield(L, -2, "startCell");
+        pushCell(L, l.endCell);
+        lua_setfield(L, -2, "endCell");
+    }
 }
 
 void ScriptGen::keep(const Job& job, gen::Result result) {
@@ -297,6 +512,7 @@ void ScriptGen::keep(const Job& job, gen::Result result) {
 
 void ScriptGen::bind(ScriptVM& vm) {
     m_vm = &vm;
+    bindRuleBook(vm);
     // gen.list() -> every generator: {name, title, tip, version, stages, params}
     vm.registerFunction("gen", "list", [](lua_State* L) {
         const auto all = gen::registry().all();

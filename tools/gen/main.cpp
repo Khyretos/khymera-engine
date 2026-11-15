@@ -82,6 +82,14 @@ void summary(const gen::Generator& g, const gen::Params& params, const gen::Resu
     }
     std::printf("  stats: %s\n", line.c_str());
     for (const std::string& n : l.notes) std::printf("  note: %s\n", n.c_str());
+    if (!l.rulesReport.empty()) {
+        // The rule book (task 195): every rule it checked, and the traced way's length.
+        std::printf("  %s", l.rulesReport.c_str());
+        std::printf("  traced way: %zu cells from the entrance (%d,%d) to the end (%d,%d), '*' on the map\n", l.route.size(), l.startCell.x, l.startCell.y, l.endCell.x,
+                    l.endCell.y);
+    } else if (l.rules == "none") {
+        std::printf("  rule book: none (nothing checked)\n");
+    }
     std::printf("  again: %s\n", gen::toCommand(g, params).c_str());
     std::printf("  Lua:   %s\n", gen::toLua(g, params).c_str());
     if (map && !l.rows.empty()) {
@@ -89,8 +97,13 @@ void summary(const gen::Generator& g, const gen::Params& params, const gen::Resu
             std::printf("  (map %d cells wide: --out writes it)\n", l.width);
         } else {
             std::printf("\n");
-            for (const std::string& row : l.rows) std::printf("  %s\n", row.c_str());
-            if (!l.legend.empty()) std::printf("\n  %s\n", l.legend.c_str());
+            std::vector<std::string> rows = l.rows;
+            for (const glm::ivec2& c : l.route) {
+                char& ch = rows[static_cast<size_t>(c.y)][static_cast<size_t>(c.x)];
+                if (ch == '.' || ch == ',' || ch == '+') ch = '*';
+            }
+            for (const std::string& row : rows) std::printf("  %s\n", row.c_str());
+            if (!l.legend.empty()) std::printf("\n  %s%s\n", l.legend.c_str(), l.route.empty() ? "" : "  * the traced way");
         }
     }
 }

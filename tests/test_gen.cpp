@@ -144,6 +144,7 @@ TEST(Gen, DungeonIsWholeOverManySeeds) {
         EXPECT_GE(l.count("torch"), l.nodes.size()) << seed;
         EXPECT_GE(l.links.size() + 1, l.nodes.size()) << seed; // at least a tree
         for (const gen::Collider& c : l.colliders) {
+            if (!c.gate.empty()) continue; // a door or cracked wall stands on its own cell (task 195)
             for (int y = 0; y < l.height; ++y)
                 for (int x = 0; x < l.width; ++x) {
                     if (l.at(x, y) == '#') continue;

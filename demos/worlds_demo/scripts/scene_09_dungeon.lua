@@ -14,6 +14,11 @@ local MAP = {
   [","] = { color = Vec(0.48, 0.42, 0.34), height = 0.1 }, ["+"] = { color = Vec(0.70, 0.45, 0.22), height = 0.15 },
   S = { color = Vec(0.3, 0.8, 0.4), height = 0.3 }, B = { color = Vec(0.85, 0.2, 0.18), height = 0.3 }, C = { color = Vec(0.95, 0.8, 0.2), height = 0.3 },
   t = { color = Vec(0.62, 0.55, 0.44), height = 0.1 },
+  -- The rule book's gates and things (task 195, docs/RULE_BOOKS.md): doors in their key's colour.
+  ["1"] = { color = Vec(1.0, 0.8, 0.2), height = 1.6 }, ["2"] = { color = Vec(0.3, 0.6, 1.0), height = 1.6 }, ["3"] = { color = Vec(1.0, 0.3, 0.25), height = 1.6 },
+  K = { color = Vec(1.0, 0.95, 0.6), height = 0.5 }, ["="] = { color = Vec(0.55, 0.42, 0.3), height = 1.8 },
+  b = { color = Vec(0.12, 0.12, 0.14), height = 0.35 }, f = { color = Vec(0.9, 0.25, 0.15), height = 0.4 },
+  o = { color = Vec(0.4, 0.36, 0.3), height = 0.6 }, ["%"] = { color = Vec(0.35, 0.35, 0.4), height = 2.0 },
 }
 
 local function where(layout, x, y) -- 1-based cell to metres (the layout's grid is centred on 0)
@@ -45,18 +50,21 @@ end
 -- is missing. Walls collide through the layout's colliders (one per run of wall cells).
 local function pieces(ctx, layout)
   local missingPiece = {}
+  local GATES = { SM_Env_Door_Bars_01 = true, SM_Env_CrackedRock_01 = true, SM_Env_Door_Large_Stone_01 = true }
   for _, p in ipairs(layout.placements or {}) do
-    ctx.later(function()
+    if not GATES[p.asset] then ctx.later(function()
       local id = ctx.load(p.pack, p.asset)
       if id then
         ctx.put(id, p.pos, p.yaw, p.scale)
       elseif not missingPiece[p.asset] then
         missingPiece[p.asset] = true
       end
-    end)
+    end) end
   end
   for _, c in ipairs(layout.colliders or {}) do
-    ctx.box { pos = c.pos, size = c.size, static = true, visible = not ctx.load("POLYGON_Dungeon", "SM_Env_Wall_01"), color = Vec(0.3, 0.28, 0.26), material = ctx.M.Stone or 0 }
+    -- Gates (doors, cracked walls) stay open here: this scene shows the generator; the keys,
+    -- doors and bombs are played in ./kke demo wfc (task 195).
+    if not c.gate then ctx.box { pos = c.pos, size = c.size, static = true, visible = not ctx.load("POLYGON_Dungeon", "SM_Env_Wall_01"), color = Vec(0.3, 0.28, 0.26), material = ctx.M.Stone or 0 } end
   end
   -- The floor under it all, a little under the tiles.
   ctx.floor(layout.width * layout.cell + 8, layout.height * layout.cell + 8, Vec(0.2, 0.19, 0.18), layout.width * layout.cell)

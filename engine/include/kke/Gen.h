@@ -119,6 +119,7 @@ struct Marker {
     glm::vec3 pos{ 0.0f }; // metres
     float yaw = 0.0f;      // degrees around +Y, as SceneObject
     int node = -1;         // its room (-1: none)
+    int level = 0;         // a key's or a locked door's key level (task 195), else 0
 };
 
 // A kit piece placed by name (as SceneObject: centred on pos in x/z, bottom at pos.y).
@@ -140,6 +141,8 @@ struct Placement {
 
 struct Collider {
     glm::vec3 centre{ 0.0f }, half{ 0.5f };
+    // "" a wall; a gate a game opens (removes): "door:<level>", "cracked" (a bomb), "outside:<item>"
+    std::string gate;
 };
 
 struct StageTime {
@@ -171,6 +174,12 @@ struct Layout {
     bool hasSpawn = false;
     glm::vec3 spawn{ 0.0f };
     float spawnYaw = 0.0f;
+    // The rule book (task 195, kke/RuleBook.h): where it starts and ends on the grid, the walk the
+    // check traced from one to the other (through keys, bombs and gates), and its report.
+    glm::ivec2 startCell{ -1 }, endCell{ -1 };
+    std::vector<glm::ivec2> route;
+    std::string rules;       // the book's name ("" none ran)
+    std::string rulesReport; // Report::text()
 
     // How long each stage took: not part of the result (left out of the fingerprint).
     std::vector<StageTime> timings;
@@ -202,6 +211,10 @@ class Context {
 public:
     Context(const Params& params, Layout& layout) : m_params(params), m_layout(layout) {}
     const Params& params() const { return m_params; }
+    // The seed this try runs on: the given seed on the first try, a seed made from it and the try
+    // after a reject() (so `--seed 42` is still the command that makes this layout again).
+    uint64_t seed() const;
+    int attempt() const { return m_attempt; }
     Layout& layout() { return m_layout; }
     // The seed tree: a generator for this stage (and, with salt, this cell or room). The same
     // seed, stage and salt always give the same numbers, whatever ran before.
@@ -213,6 +226,10 @@ public:
     // A stage that can't go on: the run stops and reports it.
     void fail(std::string why) { m_failure = std::move(why); }
     bool failed() const { return !m_failure.empty(); }
+    // The result breaks its rule book (task 195): the run starts over from the first stage with
+    // the next try's seed, up to the generator's `attempts` parameter (1 without one).
+    void reject(std::string why) { m_rejected = std::move(why); }
+    bool rejected() const { return !m_rejected.empty(); }
     const std::string& failure() const { return m_failure; }
 
     // Scratch data stages hand each other (one generator's own type).
@@ -222,7 +239,8 @@ private:
     friend struct Runner;
     const Params& m_params;
     Layout& m_layout;
-    std::string m_stage, m_failure;
+    std::string m_stage, m_failure, m_rejected;
+    int m_attempt = 0;
 };
 
 struct Stage {
@@ -270,6 +288,17 @@ std::string toCommand(const Generator& generator, const Params& params);
 std::string toLua(const Generator& generator, const Params& params);
 // Every parameter, one a line, for --help.
 std::string describe(const Generator& generator);
+
+// ---------------------------------------------------------------- rule books (task 195)
+
+// The rule-book parameters a grid generator takes: rules (the book: static, zelda, diggable,
+// none), keys, cracked, shortcuts, fallback, attempts. -1 for keys/cracked/shortcuts: the book's.
+void addRuleParams(Generator& generator, const std::string& book = "static");
+// The stage that runs the book over the layout's grid (kke/RuleBook.h plan()): needs rows,
+// startCell and endCell; adds keys, doors, cracked walls and their fallback as glyphs, markers
+// and gate colliders' cells; writes route, rules, rulesReport, node key levels and stats; and
+// reject()s a layout that breaks the book, so the generator makes another.
+Stage rulesStage();
 
 // ---------------------------------------------------------------- the registry
 

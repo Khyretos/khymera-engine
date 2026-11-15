@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 666,
+  "functions": 669,
   "tables_shown": 52,
-  "tables": 60
+  "tables": 61
  },
  "chapters": [
   {
@@ -2580,6 +2580,7 @@
   "replay": [
    "example:cookbook/recipes/replay"
   ],
+  "rulebook": [],
   "rules": [
    "example:cookbook/recipes/rules"
   ],
@@ -3744,6 +3745,7 @@
   "gen",
   "interact",
   "prefab",
+  "rulebook",
   "voxel",
   "wfc"
  ]

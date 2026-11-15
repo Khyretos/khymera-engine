@@ -2,6 +2,7 @@
 #include "kke/Gen.h"
 
 #include "kke/Hash.h"
+#include "kke/RuleBook.h"
 #include "kke/SceneFile.h"
 
 #include <algorithm>
@@ -370,7 +371,9 @@ std::string toJson(const Layout& l, bool withTimings) {
         jsonString(o, m.kind);
         o += ", \"pos\": ";
         vec(o, m.pos);
-        o += ", \"yaw\": " + number(m.yaw) + ", \"node\": " + number(m.node) + " }";
+        o += ", \"yaw\": " + number(m.yaw) + ", \"node\": " + number(m.node);
+        if (m.level != 0) o += ", \"level\": " + number(m.level);
+        o += " }";
     }
     o += l.markers.empty() ? "],\n" : "\n  ],\n";
     o += "  \"placements\": [";
@@ -397,6 +400,10 @@ std::string toJson(const Layout& l, bool withTimings) {
         vec(o, l.colliders[i].centre);
         o += ", \"half\": ";
         vec(o, l.colliders[i].half);
+        if (!l.colliders[i].gate.empty()) {
+            o += ", \"gate\": ";
+            jsonString(o, l.colliders[i].gate);
+        }
         o += " }";
     }
     o += l.colliders.empty() ? "],\n" : "\n  ],\n";
@@ -412,6 +419,15 @@ std::string toJson(const Layout& l, bool withTimings) {
         o += ", \"yaw\": " + number(l.spawnYaw) + " }";
     } else {
         o += "null";
+    }
+    if (!l.rules.empty()) {
+        o += ",\n  \"rules\": { \"book\": ";
+        jsonString(o, l.rules);
+        o += ", \"start\": [" + number(l.startCell.x) + ", " + number(l.startCell.y) + "], \"end\": [" + number(l.endCell.x) + ", " + number(l.endCell.y) + "], \"report\": ";
+        jsonString(o, l.rulesReport);
+        o += ", \"route\": [";
+        for (size_t r = 0; r < l.route.size(); ++r) o += (r ? ", [" : "[") + number(l.route[r].x) + ", " + number(l.route[r].y) + "]";
+        o += "] }";
     }
     o += ",\n  \"stats\": {";
     size_t i = 0;
@@ -482,8 +498,13 @@ SceneFile toScene(const Layout& l) {
 
 // ---------------------------------------------------------------- running
 
+uint64_t Context::seed() const {
+    if (m_attempt == 0) return m_params.seed();
+    return splitmix64(m_params.seed() ^ splitmix64(0x7472792dull + static_cast<uint64_t>(m_attempt))) & 0x7fffffffull;
+}
+
 Rng Context::rng(const std::string& stage, uint64_t salt) const {
-    const uint64_t s = splitmix64(hash64(stage, m_params.seed()) ^ splitmix64(salt + 0x9e3779b97f4a7c15ull));
+    const uint64_t s = splitmix64(hash64(stage, seed()) ^ splitmix64(salt + 0x9e3779b97f4a7c15ull));
     return Rng(s, hash64(m_layout.generator, salt));
 }
 
@@ -505,6 +526,22 @@ struct Runner {
             return r;
         }
         const auto all = clock::now();
+        const int attempts = g.param("attempts") ? std::max(1, params.integer("attempts")) : 1;
+        std::vector<std::string> rejects;
+        for (int attempt = 0;; ++attempt) {
+        if (attempt > 0) {
+            // Start over: a fresh layout, the next try's seed.
+            Layout fresh;
+            fresh.generator = r.layout.generator;
+            fresh.version = r.layout.version;
+            fresh.seed = r.layout.seed;
+            fresh.params = r.layout.params;
+            r.layout = std::move(fresh);
+            ctx.scratch.reset();
+            ctx.m_rejected.clear();
+            ctx.m_attempt = attempt;
+        }
+        bool again = false;
         for (const Stage& stage : g.stages) {
             if (options.cancel && options.cancel->load(std::memory_order_acquire)) {
                 r.error = "cancelled";
@@ -522,7 +559,23 @@ struct Runner {
                 r.error = g.name + " (" + stage.name + "): " + ctx.failure();
                 return r;
             }
+            if (ctx.rejected()) {
+                rejects.push_back("try " + std::to_string(attempt + 1) + " (seed " + std::to_string(ctx.seed()) + "): " + ctx.m_rejected);
+                if (attempt + 1 >= attempts) {
+                    r.error = g.name + " (" + stage.name + "): no layout keeps the rule book after " + std::to_string(attempts) + " tries; last: " + ctx.m_rejected;
+                    return r;
+                }
+                again = true;
+                break;
+            }
             if (stage.name == options.stopAfter) break;
+        }
+        if (!again) {
+            r.layout.stats["attempts"] = attempt + 1;
+            if (attempt > 0) r.layout.stats["seed-used"] = static_cast<double>(ctx.seed());
+            for (const std::string& why : rejects) r.layout.notes.push_back("made again: " + why);
+            break;
+        }
         }
         r.ms = std::chrono::duration<double, std::milli>(clock::now() - all).count();
         r.ok = true;
@@ -584,6 +637,108 @@ std::string describe(const Generator& g) {
     for (const Stage& st : g.stages) s += " " + st.name;
     s += "\n";
     return s;
+}
+
+// ---------------------------------------------------------------- rule books (task 195)
+
+void addRuleParams(Generator& g, const std::string& book) {
+    std::vector<std::string> names;
+    for (const rulebook::Book* b : rulebook::books()) names.push_back(b->name);
+    g.params.push_back(Param::choice("rules", names, book, "the rule book: static (strict, never stuck), zelda (an outside item, always a way out), diggable (digging is the fallback), none"));
+    g.params.push_back(Param::integer("keys", -1, -1, 9, "staged keys: a locked door at a narrow place on the way for each (-1: the book's, 3)"));
+    g.params.push_back(Param::integer("cracked", -1, -1, 8, "cracked walls on the way to the end, opened with a bomb (-1: the book's)"));
+    g.params.push_back(Param::integer("shortcuts", -1, -1, 8, "cracked walls that are only a shortcut (-1: the book's)"));
+    g.params.push_back(Param::choice("fallback", { "book", "refill", "spares", "crawl" }, "book", "when a bomb was wasted: a bomb flower (refill), spare bombs, or a crawl hole round the wall"));
+    g.params.push_back(Param::integer("attempts", 24, 1, 400, "tries with a new seed before it gives up, when a layout breaks the rule book"));
+}
+
+namespace {
+
+void runRules(Context& ctx) {
+    const Params& p = ctx.params();
+    Layout& l = ctx.layout();
+    const rulebook::Book* book = rulebook::findBook(p.text("rules"));
+    if (!book) {
+        ctx.fail("no rule book '" + p.text("rules") + "'");
+        return;
+    }
+    l.rules = book->name;
+    if (book->name == "none") return;
+    rulebook::Grid grid;
+    grid.rows = l.rows;
+    grid.start = l.startCell;
+    grid.end = l.endCell;
+    rulebook::PlanOptions opt;
+    opt.seed = ctx.seed();
+    opt.keys = p.integer("keys");
+    opt.cracked = p.integer("cracked");
+    opt.shortcuts = p.integer("shortcuts");
+    if (p.text("fallback") != "book") opt.fallback = p.text("fallback");
+    const rulebook::PlanResult r = rulebook::plan(grid, *book, opt);
+    l.stats["rule-states"] = static_cast<double>(r.report.states);
+    if (!r.ok) {
+        ctx.reject(r.why);
+        return;
+    }
+    l.rows = grid.rows;
+    l.route = r.route;
+    l.rulesReport = r.report.text();
+    for (const std::string& n : r.notes) ctx.note(n);
+    // Markers a game dresses and plays with; a gate is a door, a cracked wall or an outside gate.
+    for (int y = 0; y < l.height; ++y)
+        for (int x = 0; x < l.width; ++x) {
+            const char c = l.at(x, y);
+            Marker m;
+            m.pos = l.cellPos(x, y);
+            m.yaw = (l.at(x - 1, y) != '#' && l.at(x + 1, y) != '#') ? 90.0f : 0.0f; // across the corridor
+            if (c >= '1' && c <= '9') {
+                m.kind = "locked-door";
+                m.level = c - '0';
+            } else if (c == grid.glyphs.cracked) {
+                m.kind = "cracked-wall";
+            } else if (c == grid.glyphs.outside) {
+                m.kind = "outside-gate";
+            } else if (c == grid.glyphs.key) {
+                m.kind = "key";
+                for (const rulebook::GridKey& k : grid.keys)
+                    if (k.cell == glm::ivec2(x, y)) m.level = k.level;
+            } else if (c == grid.glyphs.bomb) {
+                m.kind = "bombs";
+            } else if (c == grid.glyphs.flower) {
+                m.kind = "bomb-flower";
+            } else if (c == grid.glyphs.crawl) {
+                m.kind = "crawl-hole";
+            } else {
+                continue;
+            }
+            l.markers.push_back(m);
+        }
+    // Each room's key level: the gates between the entrance and its first cell.
+    std::vector<int> cellPlace;
+    const rulebook::Map map = rulebook::mapOf(grid, *book, &cellPlace);
+    std::vector<int> level(static_cast<size_t>(std::max(map.places, 1)), 0);
+    for (const rulebook::Way& w : map.ways)
+        if (w.lock > 0) level[static_cast<size_t>(w.b)] = std::max(level[static_cast<size_t>(w.b)], w.lock);
+    for (Node& n : l.nodes) {
+        const glm::ivec2 c = n.cell + n.size / 2;
+        if (c.x < 0 || c.y < 0 || c.x >= l.width || c.y >= l.height) continue;
+        const int pl = cellPlace[static_cast<size_t>(c.y) * static_cast<size_t>(l.width) + static_cast<size_t>(c.x)];
+        if (pl >= 0) n.keyLevel = level[static_cast<size_t>(pl)];
+    }
+    l.stats["keys"] = r.keys;
+    l.stats["cracked-walls"] = r.cracked;
+    l.stats["shortcut-walls"] = r.shortcuts;
+    l.stats["bomb-pickups"] = r.pickups;
+    l.stats["bomb-flowers"] = r.flowers;
+    l.stats["crawl-holes"] = r.crawls;
+    l.stats["outside-gates"] = r.outside;
+    l.stats["route-cells"] = static_cast<double>(r.route.size());
+}
+
+} // namespace
+
+Stage rulesStage() {
+    return { "rules", "the rule book: start, end, staged keys and doors, cracked walls with a fallback; checked, made again when it breaks", runRules };
 }
 
 // ---------------------------------------------------------------- the registry

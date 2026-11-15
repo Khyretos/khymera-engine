@@ -1,0 +1,222 @@
+#pragma once
+
+// Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a
+// level is only good when it can be finished. "Everything that starts must end" (Kees, as in
+// BPMN): every place has a start and an end, there is a traced way from one to the other, and
+// no choice the player makes (a bomb thrown at the wrong wall, a key used, a one-way drop)
+// leaves them stuck. When a generator's result breaks its book, the generator makes another.
+//
+// Two layers, both pure CPU, no GPU, no window:
+//
+// 1. The graph every rule reads (Map): places, the ways between them, and the things lying in
+//    them. A way can be locked (a key level), need an item (kept, like a hookshot, or used up,
+//    like a bomb on a cracked wall), be one-way, or be dug through (diggable worlds). A thing
+//    is a key, a pickup (2 bombs) or a refill (a bomb flower that tops you up each visit).
+//    analyse() walks every state a player can be in (where they stand, what they opened, what
+//    they picked up, how many bombs they carry) and check() runs a Book's rules over that.
+//
+// 2. Glyph grids (Grid): the map every generator in kke/Gen.h already writes ('#' rock, the
+//    rest open). plan() adds a progression to a grid that has a start and an end: staged keys
+//    with a locked door at each narrow place on the way, a cracked wall (bomb) with its
+//    fallback, optional shortcut walls; mapOf() turns a grid into a Map (one place per open
+//    area between gates), so the rules check the real cells, not what the generator meant;
+//    route() traces the walk the check found, cell by cell.
+//
+// Books (books()): "static" (the default: strict, never stuck), "zelda" (a gate may need an
+// item from outside the dungeon; you can always walk back out), "diggable" (Deep Rock
+// Galactic, Valheim: digging is the fallback, dead ends are fine), "none". A book is a list of
+// rule names; addRule() plugs in a new rule, addBook() a new book (task 204's buildings use the
+// same engine with their own rules). Learned from the lock-and-key graphs of Dormans 2010
+// ("Adventures in level design") and tcoxon/metazelda (key levels), and from reachability
+// state search as speedrun and randomizer logic checkers do it; written anew.
+//
+// Glyphs plan() writes and mapOf() reads (GridGlyphs can rename them):
+//   '1'..'9' a door locked with that key level      'K' a key (level in Grid::keys)
+//   '='      a cracked wall: a bomb opens it         'b' bombs to pick up
+//   'o'      a crawl hole (open, you crouch)         'f' a bomb flower: bombs again every visit
+//   '%'      a gate that needs an item from outside  '#' rock; anything else is open floor
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace kke::rulebook {
+
+// ---------------------------------------------------------------- the graph
+
+struct Way {
+    int a = 0, b = 0;      // places
+    bool oneWay = false;   // only from a to b (a drop, a ledge)
+    int lock = 0;          // > 0: needs the key of this level (keys are kept: one opens every door of its level)
+    std::string needs;     // an item: "bomb", "hookshot", "dig"; "" none
+    bool usesUp = false;   // the item is used up opening it (a bomb); it then stays open
+    bool looksDifferent = true; // a player can tell it apart (a cracked wall, a keyhole): rule "gates-look-different"
+    std::string kind;      // for people: "door", "cracked-wall", "crawl", "outside", "dig"
+    int cell = -1;         // the grid cell it stands on (Grid layer), -1 none
+};
+
+enum class ThingKind : uint8_t { Key, Pickup, Refill };
+
+struct Thing {
+    ThingKind kind = ThingKind::Key;
+    int place = 0;
+    int level = 0;     // Key: its level
+    std::string item;  // Pickup, Refill: "bomb"
+    int count = 1;     // Pickup: how many
+    int cell = -1;     // the grid cell (Grid layer)
+};
+
+struct Map {
+    int places = 0;
+    std::vector<Way> ways;
+    std::vector<Thing> things;
+    int start = -1; // where the player comes in
+    int end = -1;   // where the place is finished (the boss, the exit, the roof)
+    int exit = -1;  // the way back out (-1: the start)
+    std::vector<std::string> names; // optional, a name a place: messages use them
+    std::string placeName(int place) const;
+};
+
+// ---------------------------------------------------------------- books and rules
+
+struct Book {
+    std::string name, title, tip;
+    std::vector<std::string> rules;     // run in this order
+    std::vector<std::string> outside;   // items a player may bring in from outside (zelda)
+    bool dig = false;                   // the player can dig from any place to any other
+    int carry = 9;                      // most of one used-up item a player carries
+    int refill = 3;                     // what a refill tops up to
+    // What plan() puts in a grid by default (a generator's parameters override them).
+    int keys = 3;          // staged keys: each stage ends at the next locked door
+    int cracked = 1;       // cracked walls on the way to the end (each needs a bomb)
+    int shortcuts = 1;     // cracked walls that are only a shortcut (a place to waste a bomb)
+    std::string fallback = "refill"; // for a cracked wall on the way: refill | spares | crawl
+};
+
+// Every state a player can be in, for one loadout (what they bring in), and what follows.
+struct Analysis {
+    struct State {
+        int place = 0;
+        uint64_t opened = 0; // used-up ways opened (bit = index among them)
+        uint64_t picked = 0; // things picked up (bit = thing index)
+        uint8_t count = 0;   // used-up items carried (one kind of used-up item a map; see usedUpItem)
+    };
+    enum class StepKind : uint8_t { Walk, Open };
+    struct Step {
+        StepKind kind = StepKind::Walk;
+        int way = -1;   // the way walked through or opened
+        int place = 0;  // where the player stands after it
+        uint64_t picked = 0; // things picked up on arriving
+    };
+    std::vector<std::string> loadout; // the items brought in
+    std::vector<State> states;        // every reachable state; [0] the start
+    std::vector<uint8_t> canFinish;   // a state from which the end can still be reached
+    std::vector<uint8_t> canLeave;    // ... from which the exit can still be reached
+    std::vector<Step> solution;       // the shortest way to finish (empty: none)
+    bool complete = true;             // false: more states than maxStates (nothing proved)
+    std::string usedUpItem;           // "bomb" (or "" when no way uses anything up)
+};
+
+Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates = 2000000);
+
+struct Finding {
+    std::string rule;
+    bool ok = true;
+    std::string why; // what is wrong, for a person ("from area 3 after a bomb on the cracked wall ...")
+};
+
+struct Report {
+    bool ok = true;
+    std::string book;
+    std::vector<Finding> findings;
+    size_t states = 0;             // states walked, every loadout
+    Analysis full;                 // with every outside item (and digging): the solution's
+    std::string text() const;      // one line a rule
+    std::string firstFailure() const;
+};
+
+struct Rule {
+    std::string name, tip;
+    // Writes ok/why. `withOutside` is `full`; `alone` the analysis without outside items
+    // (the same as full for a book without them).
+    std::function<void(const Map&, const Book&, const Analysis& withOutside, const Analysis& alone, Finding&)> check;
+};
+
+void addRule(Rule rule); // the same name replaces it
+const Rule* findRule(const std::string& name);
+std::vector<std::string> ruleNames();
+
+void addBook(Book book); // the same name replaces it
+const Book* findBook(const std::string& name);
+std::vector<const Book*> books();
+
+// Runs the book's rules over the map (unknown rule names are a failed finding).
+Report check(const Map& map, const Book& book);
+
+// ---------------------------------------------------------------- glyph grids
+
+struct GridGlyphs {
+    char rock = '#', key = 'K', bomb = 'b', flower = 'f', cracked = '=', crawl = 'o', outside = '%';
+    // Doors are '1'..'9' (their key level).
+};
+
+struct GridKey {
+    glm::ivec2 cell{ 0 };
+    int level = 1;
+};
+
+struct Grid {
+    std::vector<std::string> rows; // rows[y][x]
+    glm::ivec2 start{ -1 }, end{ -1 };
+    std::vector<GridKey> keys;     // the 'K' cells and their levels
+    std::vector<std::string> outsideItems{ "hookshot" }; // what '%' gates need, by order of appearance
+    GridGlyphs glyphs;
+    int bombsAPickup = 2;
+
+    int width() const { return rows.empty() ? 0 : static_cast<int>(rows[0].size()); }
+    int height() const { return static_cast<int>(rows.size()); }
+    char at(glm::ivec2 c) const; // rock off the grid
+    void set(glm::ivec2 c, char g);
+    bool isGate(char g) const;   // a door, a cracked wall or an outside gate
+    bool walkable(char g) const; // open floor (not rock, not a gate)
+};
+
+struct PlanOptions {
+    uint64_t seed = 1;
+    int keys = -1, cracked = -1, shortcuts = -1; // -1: the book's
+    std::string fallback;                        // "": the book's
+    int minShortcutWalk = 10;                    // a shortcut wall saves at least this many cells of walking
+    // Cells plan() may put a key, bombs or a flower on (plain floor); others are left alone.
+    std::string freeGlyphs = ".,";
+};
+
+struct PlanResult {
+    bool ok = false;
+    std::string why;            // why not (the start is in rock, no way to the end, a rule failed)
+    int keys = 0, cracked = 0, shortcuts = 0, pickups = 0, flowers = 0, crawls = 0, outside = 0;
+    std::vector<std::string> notes;
+    Map map;
+    Report report;
+    std::vector<glm::ivec2> route; // the traced walk: start, keys, doors, bombs, walls, end
+};
+
+// Adds a progression to the grid (keys, doors, cracked walls with their fallback) and checks it.
+// The grid must have a start and an end on open cells joined by open cells. Same grid, book
+// and options: the same result.
+PlanResult plan(Grid& grid, const Book& book, const PlanOptions& options = {});
+
+// The grid as a Map: one place a connected open area between gates; the gates as ways. With
+// `cellPlace`, which place each cell is in (-1 rock or gate), rows first.
+Map mapOf(const Grid& grid, const Book& book, std::vector<int>* cellPlace = nullptr);
+
+// Checks a grid as it is (plan() included this); fills report and route.
+PlanResult checkGrid(const Grid& grid, const Book& book);
+
+// The analysis's solution as cells: every cell walked from the start to the end, through the
+// keys, the bombs and the gates in the order the check found.
+std::vector<glm::ivec2> route(const Grid& grid, const Map& map, const Analysis& analysis);
+
+} // namespace kke::rulebook

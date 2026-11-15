@@ -28,6 +28,7 @@
 --   BENCH=<n>            at the start, solve n seeds of both scenes and log how long they take
 
 local opt = kke.option or function() return nil end
+local player = rawget(_G, "player") -- the walking character (the demo's own module; nil in a bare VM)
 if player then pcall(player.steer, nil) end
 local M = audio and audio.materials() or {}
 
@@ -40,6 +41,18 @@ local WALK = opt("walk") ~= "0"
 local BENCH = tonumber(opt("bench") or "") or 0
 local AUTO = tonumber(opt("auto") or "") or 0
 local HITCHES = opt("hitches") == "1"
+-- The rule book (task 195, docs/RULE_BOOKS.md): every dungeon has a start (S) and an end (the far
+-- room), a traced way between them, staged keys with a locked door each, a cracked wall a bomb
+-- opens (with a bomb flower as the fallback), and is made again when it breaks the book.
+--   RULES=static|zelda|diggable|none   the book (default static)
+--   KEYS=<n> CRACKED=<n> SHORTCUTS=<n> FALLBACK=refill|spares|crawl   what it adds
+--   ROUTE=0                              no footprints along the traced way in the top view
+local RULES = opt("rules") or "static"
+local ROUTE = opt("route") ~= "0"
+--   PLAY=1                               walks the traced way by itself (keys, doors, a bomb at the cracked wall) for videos
+local PLAY = opt("play") == "1"
+local KEY_COLOURS = { Vec(1.0, 0.8, 0.2), Vec(0.3, 0.6, 1.0), Vec(1.0, 0.3, 0.25), Vec(0.4, 1.0, 0.45), Vec(0.9, 0.4, 1.0) }
+local function keyColour(level) return KEY_COLOURS[((level or 1) - 1) % #KEY_COLOURS + 1] end
 local doneAt, autoCount = 0, 0
 
 -- ------------------------------------------------------------------ pieces
@@ -66,6 +79,13 @@ local P = {
   bones = load(DUNGEON, "SM_Env_BonePile_01"),
   gem = load(DUNGEON, "SM_Env_Gem_Large_01"),
   stalagmite = load(DUNGEON, "SM_Env_Stalagmite_01"),
+  -- The rule book's pieces (task 195): barred doors with a key, a cracked rock a bomb opens.
+  door = load(DUNGEON, "SM_Env_Door_Bars_01"),
+  cracked = load(DUNGEON, "SM_Env_CrackedRock_01"),
+  gate = load(DUNGEON, "SM_Env_Door_Large_Stone_01"),
+  bombs = load(DUNGEON, "SM_Item_Chr_Bags_01"),
+  flower = load(DUNGEON, "SM_Env_Flowers_01"),
+  rubble = load(DUNGEON, "SM_Env_Rubble_01"),
 }
 local CITY = "POLYGON_City"
 local T = {
@@ -87,7 +107,7 @@ local T = {
 -- What the pieces use the first time is made now, while the demo loads: the decal textures (the
 -- torches' soot) and the effects (their flames). Made on first use, both waited for the GPU inside
 -- the first fill's frame: 53 ms in 'wfc place' on the PC (task 162f).
-if decal and decal.prepare then decal.prepare("scorch") end
+if decal and decal.prepare then decal.prepare("scorch", "crack", "footprint") end
 if fx and fx.prepare then fx.prepare("torch", "campfire") end
 
 -- Places a model so its box's middle is at x, z and its bottom at y (whatever its pivot), turned by
@@ -105,6 +125,9 @@ end
 -- ------------------------------------------------------------------ what is built, to take away
 local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
 local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order position, fn}
+-- What the rule book put in the dungeon, to play with: keys, gates (doors, cracked walls) and bombs.
+local things, carried, fuses = {}, { keys = {}, bombs = 0 }, {} -- fuses: bombs thrown {pos, at}
+local gateAt, cellCentre, auto = {}, nil, nil -- gates by cell (r * 1000 + c); cell -> metres; PLAY=1's progress
 local baked = false -- the bounce light baked for what stands now
 -- Costly things (a breakable works out its pieces when made): one a frame, after the filling placed them.
 local later1 = {}
@@ -117,6 +140,9 @@ local function zone(name, fn, ...)
   if not ok then error(err, 2) end
 end
 local function clear()
+  things, carried, fuses = {}, { keys = {}, bombs = 0 }, {}
+  gateAt, auto = {}, nil
+  if player then pcall(player.steer, nil) end
   zone("clear probes", function() if probes then probes.clear() end end)
   baked = false
   -- Hundreds of models and bodies: removed as lists, one pass each (one call per piece took a
@@ -284,19 +310,36 @@ local function dungeonMap(r)
   return rows, blockOf
 end
 
+-- The rule book over the map: keys, doors, cracked walls and bombs as glyphs, the traced way, and
+-- whether it keeps the book. nil plan with RULES=none.
+local function applyRules(rows, W, H, s)
+  if RULES == "none" or not rulebook then return { ok = true, rows = rows, keys = {}, gates = {}, items = {}, route = {} } end
+  local mid = math.floor(W / 2) + 1
+  local sx, sy = (mid - 1) * 3 + 2, (H - 2) * 3 + 2
+  local far = (mid - 1) * 3 + 2
+  return rulebook.plan(rows, {
+    start = { sx, sy }, finish = { far, 5 }, book = RULES, seed = s, free = ".",
+    keys = tonumber(opt("keys") or ""), cracked = tonumber(opt("cracked") or ""), shortcuts = tonumber(opt("shortcuts") or ""),
+    fallback = opt("fallback"),
+  })
+end
+
 -- ------------------------------------------------------------------ building the dungeon
 local C, WALL_H = 4.0, 4.0
 if P.tile then local s = size(P.tile) C = math.max(2.0, math.min(6.0, math.max(s.x, s.z))) end
 if P.wall then WALL_H = math.max(2.5, math.min(6.0, size(P.wall).y)) end
 local SIDES = { { dc = 0, dr = -1, yaw = 0 }, { dc = 0, dr = 1, yaw = 180 }, { dc = -1, dr = 0, yaw = 90 }, { dc = 1, dr = 0, yaw = 270 } }
 local spawnAt, overview = Vec(0, 0.1, 0), { pos = Vec(0, 60, 1), look = Vec(0, 0, 0) }
+
 local dungeonBox -- the dungeon's inside, for the bounce light's probes
 
+local plan -- the rule book's result for the dungeon being built
 local function buildDungeon(rows, blockOf)
   local R, Cn = #rows, #rows[1]
   local function at(c, r) if r < 1 or r > R or c < 1 or c > Cn then return "#" end return rows[r]:sub(c, c) end
   local function open(c, r) return at(c, r) ~= "#" end
   local function centre(c, r) return Vec((c - (Cn + 1) / 2) * C, 0, (r - (R + 1) / 2) * C) end
+  cellCentre = centre
   local plain = P.tile == nil or P.wall == nil
   local tileSink = 0
   if P.tile then local lo = models.bounds(P.tile) tileSink = models.walkTop(P.tile) - lo.y end
@@ -305,6 +348,10 @@ local function buildDungeon(rows, blockOf)
   local wallLen = wallSize and math.max(wallSize.x, wallSize.z) or C
   local wallThick = wallSize and math.min(wallSize.x, wallSize.z) or 0.3
   solid(Vec(0, -0.25, 0), Vec(Cn * C, 0.5, R * C), plain, Vec(0.22, 0.21, 0.2))
+  -- The entrance is known now: the player stands there at once, also while you look from above
+  -- (it stood where the last place left it: in the middle, walled in, in Kees's seed 162 picture).
+  for r = 1, R do local c = rows[r]:find("S", 1, true) if c then spawnAt = centre(c, r) + Vec(0, 0.1, 0) end end
+  if player then pcall(player.teleport, spawnAt) end
   for r = 1, R do
     for c = 1, Cn do
       local ch, p = at(c, r), centre(c, r)
@@ -336,7 +383,51 @@ local function buildDungeon(rows, blockOf)
             end
           end
           -- What stands here.
-          if ch == "S" then spawnAt = p + Vec(0, 0.1, 0) end
+          if ch:match("%d") or ch == "=" or ch == "%" then
+            -- A gate across the corridor: a barred door (its key's colour), a cracked rock (a
+            -- bomb opens it, the crack decal tells it apart from the walls) or the outside item's door.
+            local acrossX = open(c - 1, r) and open(c + 1, r)
+            local yaw = acrossX and 90 or 0
+            local g = { kind = ch == "=" and "cracked" or (ch == "%" and "outside" or "door"), level = tonumber(ch), pos = p, models = {} }
+            local colour = ch == "=" and Vec(0.55, 0.42, 0.3) or (ch == "%" and Vec(0.35, 0.35, 0.4) or keyColour(g.level))
+            local id = ch == "=" and P.cracked or (ch == "%" and P.gate or P.door)
+            if id then
+              local s = size(id)
+              local k = C / math.max(0.5, math.max(s.x, s.z))
+              local inst = model(id, p.x, 0, p.z, yaw, Vec(k, WALL_H / math.max(0.5, s.y), k))
+              if inst then g.models[#g.models + 1] = inst end
+              if inst and g.kind == "door" then models.glow(inst, "", colour * 0.35, true) end
+            end
+            g.body = solid(Vec(p.x, WALL_H / 2, p.z), acrossX and Vec(0.6, WALL_H, C) or Vec(C, WALL_H, 0.6), id == nil, colour)
+            if g.kind == "cracked" then
+              for _, sgn in ipairs({ -1, 1 }) do
+                local n = acrossX and Vec(sgn, 0, 0) or Vec(0, 0, sgn)
+                keep(made.decals, decal.place("crack", p + n * 0.32 + Vec(0, 1.6, 0), { normal = n, size = 2.6, opacity = 0.9 }))
+              end
+            end
+            things[#things + 1] = g
+            gateAt[r * 1000 + c] = g
+          elseif ch == "K" or ch == "b" or ch == "f" then
+            local t = { kind = ch == "K" and "key" or (ch == "b" and "bombs" or "flower"), pos = p, models = {} }
+            if ch == "K" then
+              t.level = 1
+              for _, k in ipairs(plan and plan.keys or {}) do if k.x == c and k.y == r then t.level = k.level end end
+              local inst = model(P.gem, p.x, 0.3, p.z, 30, Vec(0.6, 0.6, 0.6))
+              if inst then models.glow(inst, "", keyColour(t.level), true) t.models[1] = inst
+              else t.body = solid(Vec(p.x, 0.5, p.z), Vec(0.4, 0.6, 0.4), true, keyColour(t.level)) end
+              t.light = keep(made.lights, light.point({ pos = p + Vec(0, 1.0, 0), color = keyColour(t.level), intensity = 2, range = 4, inverseSquare = true }))
+            elseif ch == "b" then
+              local inst = model(P.bombs, p.x, 0, p.z, 0)
+              if inst then t.models[1] = inst else t.body = solid(Vec(p.x, 0.25, p.z), Vec(0.5, 0.5, 0.5), true, Vec(0.12, 0.12, 0.14)) end
+            else
+              local inst = model(P.flower, p.x, 0, p.z, 0)
+              if inst then models.glow(inst, "", Vec(0.9, 0.25, 0.15), true) t.models[1] = inst
+              else t.body = solid(Vec(p.x, 0.3, p.z), Vec(0.6, 0.6, 0.6), true, Vec(0.9, 0.25, 0.15)) end
+            end
+            things[#things + 1] = t
+          elseif ch == "o" then
+            model(P.rubble, p.x, 0, p.z, 0)
+          end
           local function wallSide()
             -- The entrance torch goes on a side wall (lighting the way in), the others on any wall.
             if ch == "T" then for k = 3, 4 do local side = SIDES[k] if not open(c + side.dc, r + side.dr) then return side end end end
@@ -389,6 +480,19 @@ local function buildDungeon(rows, blockOf)
       end
     end
     pause(r)
+  end
+  -- The traced way from the entrance to the far room, as footprints on the floor (seen from above):
+  -- the proof that this dungeon can be finished, through every key, door and wall in order.
+  if ROUTE and plan and plan.route then
+    local route = plan.route
+    for k = 1, #route - 1, 1 do
+      local a, b = route[k], route[k + 1]
+      local pa, pb = centre(a[1], a[2]), centre(b[1], b[2])
+      local dir = pb - pa
+      later(blockOf[a[2] * 1000 + a[1]], function()
+        keep(made.decals, decal.place("footprint", pa + Vec(0, 0.05, 0), { size = 1.4, angle = math.atan(dir.x, dir.z), color = Vec(1.0, 0.75, 0.3), opacity = 0.85 }))
+      end)
+    end
   end
   dungeonBox = { min = Vec(-Cn * C / 2 + 0.3, 0.3, -R * C / 2 + 0.3), max = Vec(Cn * C / 2 - 0.3, WALL_H - 0.3, R * C / 2 - 0.3) }
   local span = math.max(Cn, R) * C
@@ -558,7 +662,9 @@ local function build(r)
     buildTown(r)
   else
     profile.push("wfc map")
-    local rows, blockOf = dungeonMap(r) -- no pause() inside: a zone never stays open over a yield
+    local rows, blockOf = r.plan and r.plan.rows or r.rows, r.blockOf
+    if not rows then rows, blockOf = dungeonMap(r) end -- no pause() inside: a zone never stays open over a yield
+    plan = r.plan
     profile.pop()
     if opt("map") == "1" then for _, row in ipairs(rows) do kke.log("wfc: " .. row) end end
     buildDungeon(rows, blockOf)
@@ -591,6 +697,20 @@ local function generate()
       generate()
       return
     end
+    if scene ~= "town" then
+      -- The rule book: a dungeon you can't finish is never shown; the next seed is made instead.
+      r.rows, r.blockOf = dungeonMap(r)
+      r.plan = applyRules(r.rows, r.width, r.height, seed)
+      if not r.plan.ok then
+        kke.log(string.format("wfc: dungeon seed %d breaks the rule book (%s) - trying the next seed", seed, tostring(r.plan.why)))
+        seed = seed + 1
+        generate()
+        return
+      end
+      kke.log(string.format("wfc: dungeon seed %d keeps the '%s' rule book: %d keys, %d gates, %d things, a %d-cell traced way (%d states checked)",
+        seed, RULES, #(r.plan.keys or {}), #(r.plan.gates or {}), #(r.plan.items or {}), #(r.plan.route or {}), r.plan.states or 0))
+      for _, n in ipairs(r.plan.notes or {}) do kke.log("wfc: rule book: " .. n) end
+    end
     -- Laid out a few rows a frame (pause), then the filling starts.
     builder = coroutine.create(function()
       inBuild = true
@@ -598,6 +718,124 @@ local function generate()
       inBuild = false
     end)
   end)
+end
+
+-- ------------------------------------------------------------------ keys, doors and bombs
+local BOMB_CARRY, FLOWER_BOMBS, FUSE = 9, 3, 1.6
+local function takeAway(t)
+  if #t.models > 0 then pcall(models.remove, t.models) t.models = {} end
+  if t.body then pcall(physics.remove, { t.body }) t.body = nil end
+  if t.light then pcall(light.remove, t.light) t.light = nil end
+end
+local function flat(a, b) local d = a - b return math.sqrt(d.x * d.x + d.z * d.z) end
+local function throwBomb(pos, dir, now)
+  if carried.bombs <= 0 then return end
+  carried.bombs = carried.bombs - 1
+  local d = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, -1)
+  local at = Vec(pos.x + d.x * 1.2, 0.3, pos.z + d.z * 1.2)
+  fuses[#fuses + 1] = { pos = at, at = now, body = solid(at, Vec(0.35, 0.35, 0.35), true, Vec(0.08, 0.08, 0.1)) }
+end
+local function openGate(g, why)
+  if g.opened then return end
+  g.opened = true
+  takeAway(g)
+  if g.kind == "cracked" then
+    model(P.rubble, g.pos.x, 0, g.pos.z, 0)
+    fx.play("dust", g.pos + Vec(0, 1, 0))
+  end
+  audio.event(g.kind == "cracked" and "impact.stone" or "ui.activate", { pos = g.pos, volume = 0.8 })
+  kke.log("wfc: " .. g.kind .. (g.level and (" " .. g.level) or "") .. " opened (" .. why .. ")")
+end
+-- Walking: pick up what you reach, open a door whose key you carry, throw bombs (fire) at a
+-- cracked wall. A bomb flower gives bombs again each time you come back with fewer than three.
+local function playRules(now)
+  local pos = player and player.position and player.position()
+  if not pos then return end
+  for _, t in ipairs(things) do
+    if t.kind == "key" and not t.taken and flat(pos, t.pos) < 1.6 then
+      t.taken = true
+      carried.keys[t.level] = true
+      takeAway(t)
+      audio.event("item.pickup", { volume = 0.8 })
+      kke.log("wfc: key " .. t.level .. " picked up")
+    elseif t.kind == "bombs" and not t.taken and flat(pos, t.pos) < 1.6 then
+      t.taken = true
+      carried.bombs = math.min(BOMB_CARRY, carried.bombs + 2)
+      takeAway(t)
+      audio.event("item.pickup", { volume = 0.8 })
+    elseif t.kind == "flower" and carried.bombs < FLOWER_BOMBS and flat(pos, t.pos) < 1.8 and now - (t.at or -10) > 1 then
+      t.at = now
+      carried.bombs = FLOWER_BOMBS
+      audio.event("item.pickup", { volume = 0.6 })
+    elseif t.kind == "door" and not t.opened and carried.keys[t.level] and flat(pos, t.pos) < C * 1.15 then
+      openGate(t, "key " .. t.level)
+    end
+  end
+  if controls.pressed("fire") and carried.bombs > 0 then
+    local fwd = camera and camera.forward and camera.forward() or Vec(0, 0, -1)
+    throwBomb(pos, Vec(fwd.x, 0, fwd.z), now)
+  end
+  for k = #fuses, 1, -1 do
+    local f = fuses[k]
+    if now - f.at > FUSE then
+      table.remove(fuses, k)
+      pcall(physics.remove, { f.body })
+      fx.play("explosion", f.pos)
+      audio.event("explosion", { pos = f.pos, volume = 1.0 })
+      breakable.blast(f.pos, 3, 400, 6)
+      input.rumble(0.6, 0.5, 0.3)
+      for _, g in ipairs(things) do
+        if g.kind == "cracked" and not g.opened and flat(f.pos, g.pos) < C * 0.9 then openGate(g, "a bomb") end
+      end
+    end
+  end
+end
+
+-- PLAY=1: the character walks the traced way by itself, through every key, bomb and gate in the
+-- order the rule book found (a video of the proof that this dungeon can be finished).
+local function autoplay(now, dt)
+  if not plan or not plan.route or #plan.route == 0 or not cellCentre then return end
+  local pos = player.position()
+  if not pos then return end
+  auto = auto or { k = 1, wait = 0, still = 0, from = pos, started = now }
+  if auto.k > #plan.route then
+    if not auto.done then
+      auto.done = true
+      player.steer(nil)
+      kke.log(string.format("wfc: play reached the end of the traced way in %.1f s (keys picked: %d, bombs left %d)", now - auto.started,
+        (function() local n = 0 for _ in pairs(carried.keys) do n = n + 1 end return n end)(), carried.bombs))
+    end
+    return
+  end
+  local cell = plan.route[auto.k]
+  local gate = gateAt[cell[2] * 1000 + cell[1]]
+  if gate and not gate.opened then
+    -- Stand still in front of it: a door opens with its key; a cracked wall gets a bomb.
+    if gate.kind == "cracked" and #fuses == 0 then throwBomb(pos, gate.pos - pos, now) end
+    player.steer(Vec(gate.pos.x - pos.x, 0, gate.pos.z - pos.z):normalized() * 0.1)
+    auto.wait = auto.wait + dt
+    if auto.wait > 10 then kke.log("wfc: play waited 10 s at a closed " .. gate.kind) auto.wait = 0 auto.k = auto.k + 1 end
+    return
+  end
+  auto.wait = 0
+  local goal = cellCentre(cell[1], cell[2])
+  local to = Vec(goal.x - pos.x, 0, goal.z - pos.z)
+  auto.still = auto.still + dt
+  if flat(pos, auto.from) > 0.3 then auto.still, auto.from = 0, pos end
+  if to:length() < 1.0 or auto.still > 2.0 then
+    if auto.still > 2.0 then kke.log(string.format("wfc: play stuck at cell %d,%d, on to the next", cell[1], cell[2])) end
+    auto.k, auto.still = auto.k + 1, 0
+  else
+    player.steer(to:normalized())
+  end
+end
+
+local function carriedText()
+  local keys = {}
+  for level in pairs(carried.keys) do keys[#keys + 1] = tostring(level) end
+  table.sort(keys)
+  if #things == 0 then return "" end
+  return string.format(" - keys %s, bombs %d", #keys > 0 and table.concat(keys, " ") or "none", carried.bombs)
 end
 
 -- ------------------------------------------------------------------ controls
@@ -609,9 +847,10 @@ local function prompts()
   }
   if state == "walking" then list[#list + 1] = { "use", "look from above" } end
   if state == "overview" then list[#list + 1] = { "use", "walk in it" } end
+  if state == "walking" and carried.bombs > 0 then list[#list + 1] = { "fire", "throw a bomb" } end
   controls.prompts(list)
   local what = state == "generating" and "solving on a worker..." or (state == "filling" and string.format("placing %d / %d", shown, #queue) or "")
-  controls.note(string.format("Wave Function Collapse: %s, seed %d %s", scene, seed, what))
+  controls.note(string.format("Wave Function Collapse: %s, seed %d %s%s", scene, seed, what, scene == "town" and "" or carriedText()))
 end
 
 local function showCeilings(on)
@@ -731,6 +970,10 @@ hook.Add("Think", "wfc.frame", function(dt)
       holdOverview()
       state = "overview"
     elseif state == "overview" then walk() end
+  end
+  if state == "walking" and scene ~= "town" then
+    if PLAY then autoplay(kke.time(), dt) end
+    playRules(kke.time())
   end
   prompts()
   if HITCHES then
