@@ -704,6 +704,8 @@ void EditorModule::sceneOverlay() {
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
+    surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
+    generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
 
     // The handles.
     bool overHandle = false;

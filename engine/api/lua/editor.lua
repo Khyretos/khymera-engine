@@ -34,6 +34,10 @@ function editor.drop(inst) end
 ---@return string why Why not (only with nil)
 function editor.duplicate(inst) end
 
+--- As Surfaces > Show faces in the inspector. Its biggest triangles get a green line along the way they face and a red one behind.
+---@param on boolean Show (true) or hide
+function editor.faces(on) end
+
 --- Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json "groups"). "" takes it out.
 ---@param inst InstanceId Any model instance
 ---@param name string The group; slashes nest
@@ -93,6 +97,13 @@ function editor.select(inst) end
 ---@param name string The shape's name ("grip", "seat")
 ---@return boolean ok The selected model's asset has that shape
 function editor.shape(name) end
+
+--- As Surfaces > Texture in the inspector (one undo step). A path in the game's or the packs' folder, or a full path; "" puts its own back. A model the game's C++ made can only take one for every copy.
+---@param file string The texture ("" for its own)
+---@param everyCopy? boolean Every copy of its asset (default false)
+---@return boolean ok Done
+---@return string why Why not (only with false)
+function editor.texture(file, everyCopy) end
 
 --- Undoes the last edit.
 ---@return boolean done False when there was nothing to undo

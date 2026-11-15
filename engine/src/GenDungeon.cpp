@@ -117,6 +117,11 @@ void dress(Context& ctx, const Theme& theme) {
             f.asset = "SM_Env_Tiles_01";
             f.pack = kDungeonPack;
             f.pos = l.cellPos(x, y);
+            f.stage = ctx.stage();
+            f.rule = "floor: an open cell gets a floor tile";
+            f.cell = { x, y };
+            f.node = l.nodeAt(x, y);
+            f.source = l.sourceAt(x, y);
             l.placements.push_back(f);
             for (const Side& s : kSides) {
                 if (open(l.at(x + s.dx, y + s.dy))) continue;
@@ -126,6 +131,11 @@ void dress(Context& ctx, const Theme& theme) {
                 w.pos = l.cellPos(x, y) + glm::vec3(static_cast<float>(s.dx), 0.0f, static_cast<float>(s.dy)) * (l.cell * 0.5f);
                 w.yaw = s.yaw;
                 w.collide = false; // the run colliders above hold the walls
+                w.stage = ctx.stage();
+                w.rule = std::string("wall: rock on the ") + (s.dx > 0 ? "east" : s.dx < 0 ? "west" : s.dy > 0 ? "south" : "north") + " side of an open cell";
+                w.cell = { x, y };
+                w.node = f.node;
+                w.source = f.source;
                 l.placements.push_back(w);
                 ++walls;
             }
@@ -144,6 +154,12 @@ void dress(Context& ctx, const Theme& theme) {
             p.pos = m.pos;
             p.yaw = m.yaw;
             p.collide = m.kind != "torch";
+            p.stage = ctx.stage();
+            p.rule = "a " + m.kind + " marker gets its kit piece";
+            p.node = m.node;
+            p.cell = { std::clamp(static_cast<int>(std::floor(m.pos.x / l.cell + static_cast<float>(l.width) * 0.5f)), 0, l.width - 1),
+                       std::clamp(static_cast<int>(std::floor(m.pos.z / l.cell + static_cast<float>(l.height) * 0.5f)), 0, l.height - 1) };
+            p.source = l.sourceAt(p.cell.x, p.cell.y);
             l.placements.push_back(p);
         }
         l.packs = { kDungeonPack };
@@ -512,6 +528,7 @@ void wfcMap(Context& ctx) {
     WfcScratch& s = wfcOf(ctx);
     Layout& l = ctx.layout();
     l.fill(s.W * 3, s.H * 3, '#');
+    l.cellSource.assign(static_cast<size_t>(l.width) * static_cast<size_t>(l.height), std::string()); // which tile made each cell (158-8)
     const wfc::TileSet& set = *s.built.tiles;
     const auto& pieces = wfcPieces();
     int rooms = 0;
@@ -532,10 +549,13 @@ void wfcMap(Context& ctx) {
                     for (size_t x = 0; x < 3; ++x) n[x][2 - y] = b[y][x];
                 b = n;
             }
+            const std::string source = std::string("WFC tile '") + piece.name + "'" + (var.turn % 4 ? ", turned " + std::to_string(var.turn % 4 * 90) + " deg" : std::string()) +
+                                       " at block (" + std::to_string(bx) + ", " + std::to_string(by) + ")";
             for (int y = 0; y < 3; ++y)
                 for (int x = 0; x < 3; ++x) {
                     const char c = b[static_cast<size_t>(y)][static_cast<size_t>(x)];
                     l.set(bx * 3 + x, by * 3 + y, c == '#' ? '#' : (room ? '.' : ','));
+                    l.cellSource[static_cast<size_t>(bx * 3 + x) + static_cast<size_t>(by * 3 + y) * static_cast<size_t>(l.width)] = source;
                 }
             if (room) ++rooms;
         }

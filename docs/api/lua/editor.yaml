@@ -38,6 +38,11 @@ functions:
   - {name: inst, type: InstanceId, doc: "The model"}
   returns: [{name: copy, type: InstanceId, doc: "The copy (nil when it can't be copied)"}, {name: why, type: string, doc: "Why not (only with nil)"}]
   errors: ["not a model"]
+- name: faces
+  tip: Marks the selected model's faces in the scene view - fronts green, backs red.
+  doc: As Surfaces > Show faces in the inspector. Its biggest triangles get a green line along the way they face and a red one behind.
+  params: [{name: on, type: boolean, doc: "Show (true) or hide"}]
+  returns: []
 - name: group
   tip: Puts a model in a scene tree group, as the editor's Put in group does (one undo step).
   doc: Files the model under that group in the scene tree; Save keeps it for models a script placed (editor_placed.json "groups"). "" takes it out.
@@ -137,6 +142,13 @@ functions:
   doc: The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.
   params: [{name: name, type: string, doc: "The shape's name (\"grip\", \"seat\")"}]
   returns: [{name: ok, type: boolean, doc: "The selected model's asset has that shape"}]
+- name: texture
+  tip: Paints the selected model with another texture, for this copy or every copy; kept by Save.
+  doc: As Surfaces > Texture in the inspector (one undo step). A path in the game's or the packs' folder, or a full path; "" puts its own back. A model the game's C++ made can only take one for every copy.
+  params:
+  - {name: file, type: string, doc: "The texture (\"\" for its own)"}
+  - {name: everyCopy, type: boolean, optional: true, default: "false", doc: "Every copy of its asset"}
+  returns: [{name: ok, type: boolean, doc: "Done"}, {name: why, type: string, doc: "Why not (only with false)"}]
 - name: undo
   tip: Undoes the last edit; true if there was one.
   doc: Undoes the last edit.

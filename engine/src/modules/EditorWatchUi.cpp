@@ -1157,8 +1157,10 @@ const kke::watch::AnimatorEntry* animatorFor(uint32_t instance) {
 void EditorModule::characterExtras(const Item& item) {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
+    generatedInspector(item); // what generator, rule and tile placed it (EditorGeneratedUi.cpp)
     prefabInspector(item); // its prefab and parts, or Make prefab (EditorPrefabUi.cpp)
     interactInspector(item); // its tags, grab points, sit areas, use zones (EditorInteractUi.cpp)
+    surfaceInspector(item); // its materials, textures, faces (EditorSurfaceUi.cpp)
     const uint32_t id = item.id;
     auto* scripts = m_app->getModule<ScriptModule>();
     const WatchViewState& w = *m_watchView;

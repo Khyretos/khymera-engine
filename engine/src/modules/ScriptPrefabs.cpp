@@ -255,6 +255,7 @@ void ScriptModule::bindPrefabs() {
             models->setVisible(inst, edit->second.visible);
         }
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+        applySurface(inst, key); // a texture chosen in the editor (task 158-7)
         m_models.push_back({ inst, src, key });
         lua_pushinteger(L, lua_Integer(inst));
         return 1;

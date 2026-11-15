@@ -254,6 +254,20 @@ void EditorModule::bindLua() {
         lua_pushboolean(L, runCommand(luaL_checkstring(L, 1)));
         return 1;
     });
+    // editor.texture(file [, everyCopy]) -> true, or false + why: the selected model's texture (Surfaces); "" its own.
+    vm.registerFunction("editor", "texture", [this](lua_State* L) {
+        std::string why;
+        const bool ok = setSelectedTexture(luaL_checkstring(L, 1), lua_toboolean(L, 2) != 0, &why);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // editor.faces(on): marks the selected model's faces, front and back, as Surfaces > Show faces.
+    vm.registerFunction("editor", "faces", [this](lua_State* L) {
+        showFaces(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
     // editor.shape(name) -> true when the picked model's interactions have that shape: the gizmo moves it ("" the model again).
     vm.registerFunction("editor", "shape", [this](lua_State* L) {
         lua_pushboolean(L, pickInteractShape(luaL_checkstring(L, 1)));

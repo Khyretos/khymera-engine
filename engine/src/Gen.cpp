@@ -277,6 +277,20 @@ size_t Layout::count(const std::string& kind) const {
     return static_cast<size_t>(std::count_if(markers.begin(), markers.end(), [&](const Marker& m) { return m.kind == kind; }));
 }
 
+int Layout::nodeAt(int x, int y) const {
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        const Node& n = nodes[i];
+        if (x >= n.cell.x && y >= n.cell.y && x < n.cell.x + n.size.x && y < n.cell.y + n.size.y) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+std::string Layout::sourceAt(int x, int y) const {
+    if (x < 0 || y < 0 || x >= width || y >= height) return {};
+    const size_t i = static_cast<size_t>(x) + static_cast<size_t>(y) * static_cast<size_t>(width);
+    return i < cellSource.size() ? cellSource[i] : std::string();
+}
+
 namespace {
 
 void jsonString(std::string& o, const std::string& s) {
