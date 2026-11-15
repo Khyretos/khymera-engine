@@ -3,7 +3,7 @@ id: assets/read-every-material-list-in-the-pack
 title: Read every material list of a pack, one-line slots too, before calling an image missing
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156g]
 tags: [synty, textures, materials, material list, polygon shops, walls, bricks, import]
@@ -33,3 +33,7 @@ meshTexture), demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor). Tests: tests/te
 `MaterialList.ReadsTheBuildingPacksOneLineSlots`, `AssetCatalog.ShopsWallsFindTheirBrickImages`.
 Check on a machine with the packs: the buildings log line says 0 in a plain colour, and a close still
 of a shop wall shows brick courses.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156g (PC batch 17, HEAD 3e7b40c5, 3002 pass): 0 plain bricks left in the town, 60 fps.

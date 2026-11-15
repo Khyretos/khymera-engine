@@ -3,7 +3,7 @@ id: performance/take-a-level-down-in-one-call
 title: Take a level down in one call, build it up over frames
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [162d]
 tags: [hitch, lua, remove, physics, models, breakable, frame budget, coroutine]
@@ -58,3 +58,7 @@ Removing many things one call at a time is n squared when each call
 searches a list: give the API a list. Building many things is fine spread
 over frames: put a cap on each frame's share, and give the expensive ones
 (fracture, shadows, physics shapes) a queue of their own.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162d (PC batch 17, HEAD 3e7b40c5, 3002 pass). The remaining hitches (Scripts.update 62-106 ms, Audio 73 ms) go on in 162e.

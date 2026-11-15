@@ -3,7 +3,7 @@ id: lighting/overview-of-a-dark-level-gets-its-own-mood
 title: A dark level seen from above gets its own mood
 area: lighting
 kind: fix
-status: open
+status: merged
 date: 2026-11-15
 tasks: [162, 162c, 162d]
 tags: [mood, ambient, dungeon, overview, camera, torches]
@@ -82,3 +82,7 @@ black: the fix is not enough yet, so this lesson stays open.
 ## Soucouyant result (2026-11-15)
 
 162c (hidden ceilings until you walk in) merged at 679a709d, but the dungeon from above is still being worked on in 162d, so this lesson stays open.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162d (PC batch 17, HEAD 3e7b40c5, 3002 pass): the dungeon now shows from above. Solved.

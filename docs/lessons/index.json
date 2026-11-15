@@ -1463,7 +1463,7 @@
    "title": "POLYGON City's office files are a quarter of the tower; four turned copies make it",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156h",
@@ -1500,7 +1500,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/city-offices-are-quarter-pieces.md",
-   "words": 95
+   "words": 138
   },
   {
    "id": "assets/follow-the-source-engines-rules",
@@ -1643,7 +1643,7 @@
    "title": "Read every material list of a pack, one-line slots too, before calling an image missing",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156g"
@@ -1679,7 +1679,7 @@
     "assets/probe-before-guessing-asset-conventions"
    ],
    "path": "assets/read-every-material-list-in-the-pack.md",
-   "words": 122
+   "words": 145
   },
   {
    "id": "assets/synty-material-names-pick-their-texture",
@@ -1795,7 +1795,7 @@
    "title": "A camera far above sets its own draw distance",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162d"
@@ -1830,7 +1830,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "camera/overview-sets-its-draw-distance.md",
-   "words": 178
+   "words": 203
   },
   {
    "id": "cloth/a-cache-costs-to-fill",
@@ -4507,7 +4507,7 @@
    "title": "A dark level seen from above gets its own mood",
    "area": "lighting",
    "kind": "fix",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162",
@@ -4558,7 +4558,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 392
+   "words": 413
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -4833,7 +4833,7 @@
    "title": "Take a level down in one call, build it up over frames",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162d"
@@ -4877,7 +4877,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "performance/take-a-level-down-in-one-call.md",
-   "words": 202
+   "words": 229
   },
   {
    "id": "performance/texture-streaming-with-shader-feedback",
@@ -7335,7 +7335,7 @@
    "title": "Take a room's furniture from one named pack, and fit each model to its real footprint",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156g"
@@ -7380,7 +7380,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "world/room-furniture-from-one-pack-at-real-size.md",
-   "words": 89
+   "words": 137
   },
   {
    "id": "world/rules-per-kind-and-checks-that-reject",

@@ -3,7 +3,7 @@ id: camera/overview-sets-its-draw-distance
 title: A camera far above sets its own draw distance
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [162d]
 tags: [camera, far plane, range, overview, black screen, map view]
@@ -49,3 +49,7 @@ When something is black only on the machine with the real assets, measure
 the distances first: a bigger asset moves the camera, and the far plane
 clips without a word. A camera that goes far up sets its own draw distance
 and gives it back afterwards.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162d (PC batch 17, HEAD 3e7b40c5, 3002 pass): the dungeon shows from above and the sky spike is gone.
