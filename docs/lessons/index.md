@@ -268,7 +268,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |
 | [Threads may look, one thread decides](performance/threads-may-look-one-thread-decides.md) | technique | PF3 | Untangling cloth cannot simply be split over threads because each step changes what the next sees. |
-| [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06 | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
+| [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06, 148d | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
 | [Virtual texturing a layered terrain](performance/virtual-texturing-terrain.md) | technique | F09 | A layered terrain drawn through a virtual texture. |
 | [Work out what changed, not everything again](performance/work-out-what-changed.md) | technique | PF2b | The tennis arms asked for all 66 bones after every small IK step. |
 | [Find a frame-time gap with the profiler, not by guessing](performance/find-a-frame-gap-with-the-profiler.md) | method | earlier | Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms. |

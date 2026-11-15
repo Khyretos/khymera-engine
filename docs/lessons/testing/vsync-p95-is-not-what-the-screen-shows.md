@@ -26,3 +26,7 @@ Three rounds treated "p95 19.4 ms" as slow frames. The fix that halved the CPU t
 the GPU trace never went over 14.6 ms. The interval list told the story at once: 13.8 then 19.5, again
 and again. Print the intervals before trusting a percentile of them, and count missed refreshes for any
 vsync run.
+
+GPU headroom: adaptive VRS is now on by default (Kees OK'd the look, 2026-11-15), which took 2.7-3.4 ms off
+the night street's 14.2 ms GPU frame ([[performance/variable-rate-shading]]).
+
