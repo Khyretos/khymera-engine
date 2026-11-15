@@ -3,7 +3,7 @@ id: controls/one-interaction-system
 title: "One interaction system: a white outline, the prompt where you are, a list for several"
 area: controls
 kind: direction
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [208]
 tags: [interact, prompt, outline, pickup, focus, list, cursor, mouse, menus]
@@ -46,3 +46,7 @@ related: [controls/start-stop-in-the-world, controls/one-shared-layout, feel/imp
 The outline is ImGui drawing: shipping builds (KKE_SHIPPING) hide ImGui, so there it needs a 3D
 pass (an inverted-hull or a stencil outline of the mesh). The other 3D demos still need wiring
 (TEST-208.md lists them).
+
+## Soucouyant result (2026-11-15)
+
+Merged at 263daca5 (0 warnings, 3131 pass). The build thread added the Interaction brick to walk_demo and the games/showcase game.json. kke_demo 237 fps average at 1440p. Proof: showcase/3d-gameplay/task208/ (walk-lantern-brazier.mp4, walk-vase-list.png). Open: KKE_INTERACT_DEBUG=1 draws nothing (no grey outlines, no reach labels).

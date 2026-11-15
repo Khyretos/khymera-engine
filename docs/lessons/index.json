@@ -2772,7 +2772,7 @@
    "title": "One interaction system: a white outline, the prompt where you are, a list for several",
    "area": "controls",
    "kind": "direction",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "208"
@@ -2825,7 +2825,7 @@
     "feel/improve-every-demo"
    ],
    "path": "controls/one-interaction-system.md",
-   "words": 162
+   "words": 206
   },
   {
    "id": "controls/one-shared-layout",
