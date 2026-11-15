@@ -3314,7 +3314,7 @@
    "title": "Events graph - who runs each hook event and who listens, as wires",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3352,7 +3352,7 @@
    "title": "Tooltips everywhere - ImGui's item hooks list every control drawn without one",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3703,7 +3703,7 @@
    "title": "LOD panel - the levels of detail live, with each copy's level written over it",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "125",

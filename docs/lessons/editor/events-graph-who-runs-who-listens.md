@@ -3,7 +3,7 @@ id: editor/events-graph-who-runs-who-listens
 title: Events graph - who runs each hook event and who listens, as wires
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, events, hooks, hook.Run, hook.Add, graph, scripts, debugging]

@@ -3,7 +3,7 @@ id: editor/every-control-has-a-tooltip
 title: Tooltips everywhere - ImGui's item hooks list every control drawn without one
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, tooltips, imgui, audit, ci, test engine hooks, item hooks, work light, dark level]

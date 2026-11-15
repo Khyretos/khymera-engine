@@ -3,7 +3,7 @@ id: editor/lod-panel-shows-levels-live
 title: LOD panel - the levels of detail live, with each copy's level written over it
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [125, 158]
 tags: [editor, lod, levels of detail, impostors, bias, cross-fade, performance]
