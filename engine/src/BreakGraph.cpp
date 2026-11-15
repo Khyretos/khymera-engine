@@ -1,6 +1,7 @@
 #include "kke/BreakGraph.h"
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <unordered_map>
 
@@ -37,6 +38,7 @@ BreakGraph::BreakGraph(const TetMeshData& mesh, std::vector<uint32_t> chunkOfTet
             }
         }
     m_threshold.assign(nt, 0.0f);
+    m_wear.assign(nt, 0.0f);
 }
 
 uint64_t BreakGraph::key(uint32_t a, uint32_t b) {
@@ -49,7 +51,17 @@ void BreakGraph::arm(float baseThreshold, const std::vector<float>& rest, float 
 }
 
 bool BreakGraph::report(uint32_t tet, float stress, const std::function<bool(uint32_t)>& sameBody) {
-    if (!m_border[tet] || !(stress > m_threshold[tet])) return false;
+    if (!m_border[tet] || !(stress > m_threshold[tet] * (1.0f - m_wear[tet]))) return false;
+    return breakAround(tet, sameBody);
+}
+
+bool BreakGraph::wear(uint32_t tet, float amount, const std::function<bool(uint32_t)>& sameBody) {
+    if (tet >= m_wear.size() || !m_border[tet] || !(amount > 0.0f)) return false;
+    m_wear[tet] = std::min(1.0f, m_wear[tet] + amount);
+    return m_wear[tet] >= 1.0f && breakAround(tet, sameBody);
+}
+
+bool BreakGraph::breakAround(uint32_t tet, const std::function<bool(uint32_t)>& sameBody) {
     bool fresh = false;
     for (int f = 0; f < 4; ++f) {
         uint32_t n = m_neighbour[tet][static_cast<size_t>(f)];

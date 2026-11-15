@@ -199,7 +199,9 @@ camera's far plane is 1500 m and the mood's fog hides the edge.
 The pause menu (Esc / Start) has Resume, World map, Reset the world, 1 to
 4 players, Engine panels (developer builds), Settings, Controls, Main
 menu and Quit. Offline it pauses the game; online the
-others keep playing. The **KKE Showcase** ImGui window (always shown)
+others keep playing. The **KKE Showcase** ImGui window (always shown;
+each run it starts at the top left under the fps readout, at most a
+quarter of the width and 60% of the height, whatever imgui.ini saved)
 has the controls, a Scenes list to visit the Synty levels, and panels for
 movement, performance and the stress test, character, lighting, lava,
 split screen and camera. F1 shows the other modules' panels too.
@@ -227,7 +229,11 @@ drops and slows, and each step a ray along its flight finds the nearer of
 Jolt and FEMFX. What it hits takes its momentum there (x "Bullet push" in
 the panel's Guns section, 3 by default; 1 is the round's own): a crate or
 a dummy's limb jumps, a FEMFX pane takes it on its corners within 6 cm and
-cracks (`IPhysicsWorld::physicsImpulse`). Glass and thin wood let it
+cracks (`IPhysicsWorld::physicsImpulse`). Hits add up on FEMFX
+breakables (`IPhysicsWorld::physicsWear`, `Material::wearEnergy`): the
+plank gives on the 2nd rifle round into one piece, a stone wall on the
+4th or 5th ("Bullet wear" in the panel, 0 = every round on its own).
+Glass and thin wood let it
 through, steel glances it off. Where it stops it stays (`kke::StuckRounds`:
 a copper stub that rides along with a crate it is in), and static things
 get a hole. Each bullet draws a streak along its real flight

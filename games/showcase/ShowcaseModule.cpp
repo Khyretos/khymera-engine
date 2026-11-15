@@ -1414,6 +1414,16 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         cam.position += j;
         cam.target += j * 0.5f;
     }
+    if (m_closeLook && m_closeCrate != kke::RigidWorld::kNoBody && w.exists(m_closeCrate)) {
+        // KKE_DEMO_GUNS close look (Range.cpp): 0.8 m from the face the
+        // rounds went into, a little above, following the crate.
+        kke::Camera& cam = m_app->camera();
+        const glm::vec3 c = w.position(m_closeCrate);
+        const glm::vec3 feet = w.characterPosition(m_player);
+        const glm::vec3 toShooter = glm::normalize(glm::vec3(feet.x - c.x, 0.0f, feet.z - c.z));
+        cam.position = c + toShooter * 0.8f + glm::vec3(0.0f, 0.2f, 0.0f);
+        cam.target = c;
+    }
     KKE_SHOWCASE_PART(m_app, "local players");
     updateLocalPlayers(dt);
     applyLighting();
@@ -1700,9 +1710,19 @@ void ShowcaseModule::renderUi() {
     const ImVec2 origin = ImGui::GetMainViewport()->WorkPos; // the safe area
     const ImVec2 view = ImGui::GetMainViewport()->WorkSize;
     const bool narrow = view.x < 1100.0f * s;
-    const float y = !narrow ? 10.0f * s : view.y > view.x ? view.y * 0.15f : 80.0f * s;
-    ImGui::SetNextWindowPos(ImVec2(origin.x + 10 * s, origin.y + y), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(300 * s, 0), ImGuiCond_FirstUseEver);
+    // Wide: under the corner the fps readout uses (KKE_FPS, F3), not over it.
+    const float y = !narrow ? 70.0f * s : view.y > view.x ? view.y * 0.15f : 80.0f * s;
+    // Task 166c: a layout saved in imgui.ini had this panel docked across
+    // the middle of soucouyant's screen, over the range prompt in every
+    // still. Each run it starts in its own place again (Once, not
+    // FirstUseEver): a column at the top left, at most a quarter of the
+    // width and 60% of the height, out of the middle where the game's
+    // prompts are. Moved or folded during a run, it stays where it was put.
+    const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
+    ImGui::SetNextWindowDockID(0, ImGuiCond_Once);
+    ImGui::SetNextWindowPos(ImVec2(origin.x + 10 * s, origin.y + y), ImGuiCond_Once);
+    ImGui::SetNextWindowSize(ImVec2(width, 0), ImGuiCond_Once);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(160.0f * s, 0.0f), ImVec2(std::max(160.0f * s, view.x * 0.4f), view.y * 0.6f));
     ImGui::SetNextWindowCollapsed(narrow, ImGuiCond_FirstUseEver);
     ImGui::Begin("KKE Showcase");
     ImGui::TextWrapped("%s", m_status.c_str());
@@ -1810,6 +1830,8 @@ void ShowcaseModule::renderUi() {
     if (ImGui::CollapsingHeader("Guns")) {
         ImGui::SliderFloat("Bullet push (x its momentum)", &m_bulletPush, 0.0f, 10.0f, "%.1f");
         ImGui::SetItemTooltip("What a bullet hands to what it hits: 1 is the round's own momentum (a rifle round ~8 N s), more feels bigger.");
+        ImGui::SliderFloat("Bullet wear (x its energy)", &m_bulletWear, 0.0f, 5.0f, "%.1f");
+        ImGui::SetItemTooltip("Hits add up on FEMFX breakables: a piece of the plank comes loose on the 3rd rifle round into it, of a stone wall on the 5th. 0 = each round on its own.");
         ImGui::Checkbox("Bullet holes", &m_bulletHoles);
         ImGui::SameLine();
         ImGui::Checkbox("Bullets stay stuck", &m_bulletsStick);

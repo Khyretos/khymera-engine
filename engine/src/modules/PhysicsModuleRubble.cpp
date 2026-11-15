@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
+#include <vector>
 
 namespace kke {
 
@@ -359,6 +360,54 @@ bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const 
         AMD::FmSetVertVelocity(m_scene, k.piece, k.vert, toF(toG(AMD::FmGetVertVelocity(*k.piece, k.vert)) + dv)); // wakes it
     }
     return true;
+}
+
+// Wear (task 188b): FEMFX keeps no memory of a hit, so one rifle round
+// that doesn't overload a plank's border left it as new and no number of
+// rounds broke it. The piece the hit landed in keeps the energy, on every
+// border it has (a stress threshold per tet would need every round on the
+// same tet): its borders give to less and less stress, and when it has
+// taken Material::wearEnergy it comes loose, like a Jolt piece crumbling
+// (kke::PieceWear). `radius` is unused: the piece is the spot.
+bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float energy, float /*radius*/) {
+    if (!m_scene || !(energy > 0.0f)) return false;
+    const auto it = m_objects.find(static_cast<ObjectHandle>(body));
+    if (it == m_objects.end() || !it->second->tetMesh) return false;
+    const ObjectHandle ph = static_cast<ObjectHandle>(body);
+    Breakable* owner = nullptr;
+    for (auto& [bh, b] : m_breakables)
+        if (std::find(b.parts.begin(), b.parts.end(), ph) != b.parts.end()) { owner = &b; break; }
+    if (!owner || owner->follower || owner->armPending) return false; // not breakable, its host breaks it, or still settling
+    Breakable& b = *owner;
+    SpawnedTet& part = *it->second;
+    const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
+    const glm::vec3 c = point / s;
+    const float spot = b.material.wearEnergy > 0.0f ? b.material.wearEnergy : b.material.fractureStressThreshold * 0.1f;
+    if (!(spot > 0.0f) || part.bakedTetOf.empty()) return false;
+    // The piece hit: that of the tet whose centre is nearest the spot.
+    uint32_t chunk = 0;
+    float nearest = FLT_MAX;
+    for (uint32_t t = 0; t < part.bakedTetOf.size(); ++t) {
+        const AMD::FmTetVertIds ids = AMD::FmGetTetVertIds(*part.tetMesh, t);
+        glm::vec3 mid(0.0f);
+        for (int k = 0; k < 4; ++k) mid += toG(AMD::FmGetVertPosition(*part.tetMesh, ids.ids[k]));
+        const glm::vec3 d = mid * 0.25f - c;
+        if (const float d2 = glm::dot(d, d); d2 < nearest) {
+            nearest = d2;
+            chunk = b.graph.chunkOf(part.bakedTetOf[t]);
+        }
+    }
+    const float share = energy / spot;
+    auto same = [&](uint32_t t) { return b.partOfTet[t] == ph; };
+    bool broke = false, any = false;
+    for (uint32_t bt : part.bakedTetOf) {
+        if (b.graph.chunkOf(bt) != chunk || !b.graph.isBorderTet(bt)) continue;
+        broke |= b.graph.wear(bt, share, same);
+        any = true;
+    }
+    // Worn through: it splits like an overloaded part, even asleep.
+    if (broke && part.breakPending < 0) part.breakPending = 2;
+    return any;
 }
 
 void PhysicsModule::physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const {

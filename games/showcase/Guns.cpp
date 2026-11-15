@@ -352,9 +352,18 @@ void ShowcaseModule::onBulletHit(const kke::Projectiles::Hit& h) {
     if (h.other) {
         // A FEMFX object: it took the momentum on its corners round the spot
         // (cracks show as its pieces break, updateEffects makes their dust).
+        // It wears there too (task 188b): FEMFX forgets a hit, so the
+        // piece it landed in keeps its energy and enough rounds break it.
+#if KKE_ENABLE_FEMFX
+        const bool wore = m_femfx && m_bulletWear > 0.0f && m_femfx->physicsWear(h.otherBody, p, h.energy * m_bulletWear, 0.12f);
+#else
+        const bool wore = false;
+#endif
         m_fxLib->play("stone_chips", { p, h.normal, glm::vec3(0.0f), 0.5f * size, floor });
         if (kke::AudioModule* audio = m_app->getModule<kke::AudioModule>()) audio->playImpact(p, kStone, 0.6f, nextRandom(m_shotSeed), 1.0f);
-        if (m_demoGuns >= 0.0f) kke::log::get(name())->info("guns: hit a FEMFX object at {:.2f} {:.2f} {:.2f}, {:.1f} N s into it", p.x, p.y, p.z, h.mass * speed * m_bulletPush);
+        if (m_demoGuns >= 0.0f)
+            kke::log::get(name())->info("guns: hit a FEMFX object at {:.2f} {:.2f} {:.2f}, {:.1f} N s into it, {:.0f} J{}", p.x, p.y, p.z, h.mass * speed * m_bulletPush,
+                                        h.energy, wore ? " of wear" : "");
         return;
     }
     if (h.body == kke::RigidWorld::kNoBody) return;

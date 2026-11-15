@@ -129,6 +129,7 @@ public:
     void renderShadow(const ShadowRenderContext& ctx) override;
     void renderOverlay(const RenderContext& ctx) override;
     void renderOverDisplay(const RenderContext& ctx) override;
+    void renderUiOverlay() override; // the world-button prompt over a covering panel (task 166c)
     void renderUi() override;
     void shutdown() override;
 
@@ -434,6 +435,7 @@ private:
     Rml::ElementDocument* m_buttonDoc = nullptr; // its prompt
     std::string m_buttonShown;                // the prompt's text shown now
     std::string m_buttonPlain;                // the same as plain text ("E  Start target practice")
+    std::string m_buttonCoveredBy;            // the panel over it now, logged once (task 166c)
     void drawButtonOverPanels();              // the prompt again over a developer panel that covers it (task 166b)
     void updateButtons();
     struct Portal { int id; std::string source; };

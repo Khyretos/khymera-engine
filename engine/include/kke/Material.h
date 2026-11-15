@@ -33,6 +33,15 @@ struct Material {
     // high = tough (rubber, most metals bending long before breaking).
     float fractureStressThreshold = 1.0e5f;
 
+    // Wear (task 188b): the energy (J) hits must put into one piece of a
+    // breakable before it comes loose. Each hit (IPhysicsWorld::
+    // physicsWear: a bullet, a pick) adds its energy to the piece it
+    // landed in; the piece's borders give to less stress as it adds up
+    // (threshold x (1 - worn share)) and break when it reaches this.
+    // 0 = fractureStressThreshold x 0.1 m^3 (a 1e5 stone: 10 kJ, about
+    // 3 rifle rounds).
+    float wearEnergy = 0.0f;
+
     // Stress level at which the material stops being purely elastic and
     // starts permanently deforming (denting) rather than springing back.
     // Low relative to fractureStressThreshold = a material that dents
