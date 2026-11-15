@@ -201,6 +201,10 @@ BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm:
         }
     fit.tip = tipN ? tipSum / static_cast<float>(tipN) : glm::vec3((lo.x + hi.x) * 0.5f, lowest, (lo.z + hi.z) * 0.5f);
     fit.tip.y = lowest;
+    // The foot's reach round the tip: what stands on the ground when the
+    // chisel does (task 189: one ray down the middle misses a lump beside it).
+    for (const glm::vec3& p : tipPoints)
+        if (p.y < lowest + 0.03f) fit.tipRadius = std::max(fit.tipRadius, glm::length(glm::vec2(p.x - fit.tip.x, p.z - fit.tip.z)));
     // The handles: the top fifth of the body; the bar runs along its wider level axis.
     const float top = hi.y - 0.2f * bodyHeight;
     glm::vec3 tlo(std::numeric_limits<float>::max()), thi(-std::numeric_limits<float>::max());

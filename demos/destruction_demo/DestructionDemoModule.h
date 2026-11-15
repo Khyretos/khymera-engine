@@ -205,6 +205,9 @@ private:
     float m_gripClose = 0.0f;              // 0 open .. 1 closed round the grips
     float m_breakerGround = 0.0f, m_breakerGroundSpeed = 0.0f; // m, m/s: where the chisel stands, following the ground at human speed
     bool m_breakerGroundSet = false;
+    float chiselGround(const glm::vec3& spot, float fallback); // task 189: the top of what is under the chisel's foot
+    float m_chiselMiddleY = 0.0f, m_chiselSurfaceY = 0.0f;     // the last look under the foot: middle ray, highest of the ring
+    int m_chiselSunkFrames = 0, m_chiselFrames = 0;           // KKE_DESTRUCT_DEBUG: frames the drawn tip was more than 5 mm under that surface
     glm::vec3 m_wristGoal[2]{ glm::vec3(0.0f), glm::vec3(0.0f) }; // world, this frame
     float m_gripGapMm[2] = { 0.0f, 0.0f }; // each palm's distance off its grip's surface (- = pressed in), measured after the IK
     float m_gripAlongMm[2] = { 0.0f, 0.0f }; // and along the grip from its middle

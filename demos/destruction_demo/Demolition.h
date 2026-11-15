@@ -18,6 +18,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -111,5 +112,20 @@ struct Blow {
 };
 Blow hammerBlow(kke::RigidWorld& world, kke::ScriptBreakables& breakables, Wear& wear, const glm::vec3& from, const glm::vec3& dir, float reach,
                 float power);
+
+// Where a chisel standing at `at` (x, z) rests (task 189, Kees: "it should
+// make contact on top of the floor itself"): on the highest thing under its
+// foot. One ray down the middle and kChiselRing round the foot's edge
+// (`radius`, BreakerFit::tipRadius), from `above` m over at.y and `reach` m
+// down, loose pieces included. With only the middle ray the foot sank into
+// whatever lay beside a crack or the rim of its hole.
+constexpr int kChiselRing = 6;
+struct ChiselRest {
+    bool hit = false;
+    float y = 0.0f;       // world: the surface the foot stands on
+    float middleY = 0.0f; // what the middle ray alone found (the old rule); y when it missed
+};
+ChiselRest chiselRest(const kke::RigidWorld& world, const glm::vec3& at, float radius, float above, float reach,
+                      const std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)>& accept = {});
 
 } // namespace kke_destruct

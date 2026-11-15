@@ -503,3 +503,43 @@ TEST(Demolition, AnExactBuildingStandsAndItsWeightSolverGoesIdle) {
             EXPECT_LT(lastBusy, 300) << "exact " << exact << ", threads " << threads;
         }
 }
+
+// Task 189 (Kees: "the jackhammer is through the floor"): the chisel stood
+// where one ray down its middle landed. Over a crack between two slabs that
+// ray falls to the floor below, and the foot was drawn inside both slabs.
+// The ring round the foot finds their top; with nothing in the way all
+// rays agree, and a lump beside the middle lifts the foot onto it.
+TEST(Demolition, TheChiselStandsOnTopOfTheFloorNotInACrack) {
+    kke::RigidWorld::Settings ws;
+    ws.threads = 0;
+    kke::RigidWorld world(ws);
+    auto slab = [&](glm::vec3 centre, glm::vec3 half) {
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Box;
+        d.motion = kke::RigidWorld::Motion::Static;
+        d.halfExtents = half;
+        d.position = centre;
+        return world.add(d);
+    };
+    slab({ 0.0f, -0.5f, 0.0f }, { 5.0f, 0.5f, 5.0f });                 // the floor, top at 0
+    slab({ -0.51f, 0.15f, 0.0f }, { 0.5f, 0.15f, 0.5f });              // two slabs, top at 0.3,
+    slab({ 0.51f, 0.15f, 0.0f }, { 0.5f, 0.15f, 0.5f });               // a 2 cm crack between them
+    const auto lump = slab({ 3.04f, 0.05f, 0.0f }, { 0.02f, 0.05f, 0.02f }); // a 10 cm lump on the floor, 4 cm off the middle
+    world.step(1.0f / 60.0f);
+    const float foot = 0.05f;
+    const kke_destruct::ChiselRest crack = kke_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, foot, 0.8f, 1.8f);
+    ASSERT_TRUE(crack.hit);
+    EXPECT_NEAR(crack.middleY, 0.0f, 0.01f) << "the middle ray alone falls down the crack (the old rule)";
+    EXPECT_NEAR(crack.y, 0.3f, 0.01f) << "the foot rests on top of the slabs";
+    const kke_destruct::ChiselRest flat = kke_destruct::chiselRest(world, { 2.0f, 0.0f, 2.0f }, foot, 0.8f, 1.8f);
+    ASSERT_TRUE(flat.hit);
+    EXPECT_NEAR(flat.y, 0.0f, 0.01f);
+    EXPECT_NEAR(flat.middleY, flat.y, 1e-4f);
+    const kke_destruct::ChiselRest beside = kke_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f);
+    EXPECT_NEAR(beside.y, 0.1f, 0.01f) << "a lump under the edge of the foot holds it up";
+    // Leaving the lump out (the accept filter) finds the floor again; a foot of no size is the middle ray.
+    EXPECT_NEAR(kke_destruct::chiselRest(world, { 3.0f, 0.0f, 0.0f }, foot, 0.8f, 1.8f,
+                                         [lump](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != lump; }).y, 0.0f, 0.01f);
+    EXPECT_NEAR(kke_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, 0.0f, 0.8f, 1.8f).y, 0.0f, 0.01f);
+    EXPECT_FALSE(kke_destruct::chiselRest(world, { 0.0f, -5.0f, 0.0f }, foot, 0.1f, 0.5f).hit);
+}
