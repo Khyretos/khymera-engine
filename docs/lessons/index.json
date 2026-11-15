@@ -3652,7 +3652,7 @@
    "title": "A dark level seen from above gets its own mood",
    "area": "lighting",
    "kind": "fix",
-   "status": "queued",
+   "status": "open",
    "date": "2026-11-15",
    "tasks": [
     "162"
@@ -3701,7 +3701,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 234
+   "words": 262
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -4278,7 +4278,7 @@
    "title": "A dialog tool's exit code says which button, not whether it showed",
    "area": "platforms",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "107d"
@@ -4298,7 +4298,7 @@
    "purpose": "A player on an old PC closes the message once and is done, however they close it.",
    "source": "job sheet TEST-107d.md",
    "path": "platforms/a-closed-dialog-was-still-shown.md",
-   "words": 177
+   "words": 208
   },
   {
    "id": "platforms/a-probe-process-still-writes-to-the-terminal",
@@ -5246,7 +5246,7 @@
    "title": "A fixed-step benchmark counts game seconds, so it measures the part of the game play does",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "159b"
@@ -5288,7 +5288,7 @@
    ],
    "proof": [],
    "path": "testing/harness-measures-the-same-game.md",
-   "words": 312
+   "words": 381
   },
   {
    "id": "testing/harness-work-matches-play",
@@ -5642,7 +5642,7 @@
    "title": "Prove backtracking with a tile set that traps plain WFC",
    "area": "testing",
    "kind": "method",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "162"
@@ -5668,7 +5668,7 @@
     "tests/test_wfc.cpp"
    ],
    "path": "testing/wfc-prove-backtracking-with-a-trap.md",
-   "words": 118
+   "words": 157
   },
   {
    "id": "ui/one-list-drives-the-settings-menu",
@@ -6214,7 +6214,7 @@
    "title": "Wave Function Collapse builds worlds from kit pieces",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "162"
@@ -6263,7 +6263,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "world/wfc-builds-from-kit-pieces.md",
-   "words": 330
+   "words": 369
   },
   {
    "id": "world/wild-animals-that-read-as-alive",

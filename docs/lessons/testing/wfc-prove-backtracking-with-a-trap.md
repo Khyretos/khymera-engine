@@ -3,7 +3,7 @@ id: testing/wfc-prove-backtracking-with-a-trap
 title: Prove backtracking with a tile set that traps plain WFC
 area: testing
 kind: method
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [162]
 tags: [wfc, testing, backtracking]
@@ -40,3 +40,9 @@ least 15, backtracking none, and every result is checked tile by tile).
 
 To test an undo, first find the case that needs it, and assert that the
 version without it fails there.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 87603da2 (GCC 16 strict, 2966 pass, 0 fail). Generation bench:
+dungeon 0.76 ms median, town block 0.12 ms. Still open: a 0-2 fps hitch when
+reseeding, and the dungeon overview is near black.

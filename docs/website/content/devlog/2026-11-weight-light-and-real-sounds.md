@@ -38,6 +38,10 @@ the frame budget.
 
 - **Every demo and game opens in the editor,** with its effects, sounds,
   scripts and events listed and editable.
+- **Wave Function Collapse in the engine.** Dungeons, town blocks and rooms
+  grown from kit pieces with adjacency rules, fixed cells and backtracking,
+  in square, hex and 3D grids; a dungeon takes under a millisecond to make
+  ([WFC](/docs/WFC/), `wfc_demo`).
 - **A lessons database** that records why each setting is what it is, for
   people and for AI helpers ([Lessons](/docs/lessons/)).
 

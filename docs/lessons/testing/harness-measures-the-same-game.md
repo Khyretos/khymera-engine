@@ -3,7 +3,7 @@ id: testing/harness-measures-the-same-game
 title: A fixed-step benchmark counts game seconds, so it measures the part of the game play does
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [159b]
 tags: [harness, benchmark, profile, fps, KKE_FIXED_DT, KKE_BENCHMARK, profile.sh, walk_demo, shadows]
@@ -63,3 +63,11 @@ harness runs with byte-identical frames.
 When a test mode fixes the game's clock, everything that says "how long" (warm-up, run length,
 when to take pictures) must count that clock too; otherwise a fast machine measures a different,
 later part of the game than a player does.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 87603da2. The game clock is correct, shadow rendering matches play
+and the frames are identical. The harness still shows 34% fewer fps than play,
+by design: each harness frame runs a full 60 Hz simulation tick (simulate
+0.90 ms against 0.06 ms in play). Compare harness numbers with harness numbers.
+The two tours still differ in game length (68.1 s against 83.2 s).
