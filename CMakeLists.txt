@@ -1518,6 +1518,7 @@ add_subdirectory(engine)
 # here — this tool is what lets that be measured honestly on whatever
 # hardware actually has more than one.
 add_subdirectory(tools/model_info)
+add_subdirectory(tools/gen) # kke_gen: ./kke gen dungeon --seed 42 (docs/WORLD_GENERATORS.md)
 if(ENGINE_ENABLE_LUA)
     add_subdirectory(tools/lua_check)
 endif()

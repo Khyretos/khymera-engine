@@ -1,0 +1,285 @@
+#pragma once
+
+// World generators as bricks of one shape (task 170, docs/WORLD_GENERATORS.md; plan
+// research/souls-dungeon-tools.md section 3): one command makes a dungeon, a city or a level.
+//
+//   ./kke gen list                          every generator and its parameters
+//   ./kke gen dungeon --seed 42             a dungeon, printed as a map
+//   ./kke gen dungeon --seed 42 --rooms 12 --scene play/levels/dungeon_42.scene.json
+//   ./kke gen city --seed 7 --blocks 6 --out city_7.json
+//
+//   local job = gen.start("dungeon", { seed = 42, rooms = 12 })   -- Lua, on a worker
+//   local r = gen.poll(job)                                       -- nil while it runs
+//
+// Every generator is the same brick:
+// - a parameter schema (name, type, range, default, tooltip). Every generator has `seed`.
+//   The command line, Lua and the editor's World Blueprint view (task 174) all read the same
+//   schema, so a new generator gets its flags, its Lua table and its editor panel for free.
+// - stages run in order (layout, rooms, corridors, dress, props, spawns, ...), timed one by
+//   one. A run can stop after any stage (the editor's stage slider) or be cancelled between two.
+// - one Layout out: graph (nodes, links, locks), a grid of glyphs, markers, placements of
+//   kit pieces, colliders, room tags and counts. toJson() writes it, toScene() makes a level
+//   file the editor and every game open (kke/SceneFile.h).
+//
+// Same generator version + same parameters = the same bytes (fingerprint()), on every
+// platform and thread: every random number comes from Context::rng(stage[, salt]), a seed
+// tree hash(seed, stage, salt) (as task 163 plans for the voxel world), never from the clock
+// or a shared generator. tests/test_gen.cpp holds every registered generator to it.
+//
+// A generator lives where its code lives: the engine registers its own (registerBuiltins:
+// "dungeon", "wfc"); a demo or game adds its own with registry().add() (the crowd demo's town:
+// demos/crowd_demo/CityGen.h, "city"). Pure CPU, no GPU, no window.
+
+#include "kke/Random.h"
+
+#include <glm/glm.hpp>
+
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+struct SceneFile;
+}
+
+namespace kke::gen {
+
+// ---------------------------------------------------------------- parameters
+
+enum class ParamType : uint8_t { Int, Float, Bool, Text, Choice };
+const char* paramTypeName(ParamType type);
+
+struct Param {
+    std::string name; // the flag (--rooms) and the Lua field (rooms =)
+    ParamType type = ParamType::Int;
+    std::string tip;  // one line for --help and the editor's tooltip
+    double def = 0.0, lo = 0.0, hi = 0.0; // Int, Float (lo == hi: no range); Bool: def 0 or 1
+    std::string defText;                  // Text, Choice
+    std::vector<std::string> choices;     // Choice
+
+    static Param integer(std::string name, int def, int lo, int hi, std::string tip);
+    static Param real(std::string name, double def, double lo, double hi, std::string tip);
+    static Param flag(std::string name, bool def, std::string tip);
+    static Param text(std::string name, std::string def, std::string tip);
+    static Param choice(std::string name, std::vector<std::string> choices, std::string def, std::string tip);
+
+    // The default as it is written on a command line ("42", "0.5", "true", "dense").
+    std::string defaultText() const;
+};
+
+// Resolved parameter values: every schema entry present, checked against its range.
+class Params {
+public:
+    int integer(const std::string& name) const;
+    double real(const std::string& name) const;
+    bool flag(const std::string& name) const;
+    const std::string& text(const std::string& name) const; // Text and Choice
+    uint64_t seed() const { return static_cast<uint64_t>(integer("seed")); }
+
+    // As written on a command line, in schema order ("seed" first).
+    const std::vector<std::pair<std::string, std::string>>& written() const { return m_written; }
+
+private:
+    friend bool resolve(const struct Generator&, const std::map<std::string, std::string>&, Params&, std::string&);
+    struct Value {
+        double number = 0.0;
+        std::string text;
+    };
+    std::map<std::string, Value> m_values;
+    std::vector<std::pair<std::string, std::string>> m_written;
+};
+
+// ---------------------------------------------------------------- the layout
+
+// A room, area or place in the generator's graph (the dungeon's rooms, the town's blocks).
+struct Node {
+    std::string kind;              // "entrance", "room", "boss", "block", ...
+    glm::ivec2 cell{ 0 }, size{ 1 }; // its rectangle on the grid
+    int depth = 0;                 // steps from the entrance
+    int keyLevel = 0;              // keys needed to reach it (task 172's lock-and-key graph)
+    float intensity = 0.0f;        // 0 calm .. 1 the hardest room
+    std::vector<std::string> tags; // "torch-room", "chest", "kill-quota", "mist", ...
+};
+
+struct Link {
+    int a = 0, b = 0;   // node indices
+    int lock = 0;       // > 0: the key level that opens it
+    bool oneWay = false; // only from a to b
+    bool loop = false;   // an extra link over the tree (a second way round)
+};
+
+// What stands somewhere, for a theme or a game to dress: a torch, a door, a chest, the spawn.
+struct Marker {
+    std::string kind;
+    glm::vec3 pos{ 0.0f }; // metres
+    float yaw = 0.0f;      // degrees around +Y, as SceneObject
+    int node = -1;         // its room (-1: none)
+};
+
+// A kit piece placed by name (as SceneObject: centred on pos in x/z, bottom at pos.y).
+struct Placement {
+    std::string asset; // file stem, e.g. "SM_Env_Wall_01"
+    std::string pack;  // "" any pack
+    glm::vec3 pos{ 0.0f };
+    float yaw = 0.0f;
+    glm::vec3 scale{ 1.0f };
+    bool collide = true;
+};
+
+struct Collider {
+    glm::vec3 centre{ 0.0f }, half{ 0.5f };
+};
+
+struct StageTime {
+    std::string stage;
+    double ms = 0.0;
+};
+
+struct Layout {
+    std::string generator;
+    int version = 1;
+    uint64_t seed = 0;
+    std::vector<std::pair<std::string, std::string>> params; // as written (Params::written)
+
+    std::vector<Node> nodes;
+    std::vector<Link> links;
+    int width = 0, height = 0; // the grid, in cells
+    float cell = 1.0f;         // metres a cell
+    std::vector<std::string> rows; // glyphs, one string a row ('#' rock, '.' floor, ...)
+    std::string legend;            // what the glyphs mean, for a person ("# rock  . floor ...")
+    std::vector<Marker> markers;
+    std::vector<Placement> placements;
+    std::vector<Collider> colliders;
+    std::vector<std::string> packs;      // the packs its placements come from
+    std::map<std::string, double> stats; // counts and measures ("rooms", "corridor-cells", ...)
+    std::vector<std::string> notes;      // what a person should know ("WFC took 3 tries")
+    bool hasSpawn = false;
+    glm::vec3 spawn{ 0.0f };
+    float spawnYaw = 0.0f;
+
+    // How long each stage took: not part of the result (left out of the fingerprint).
+    std::vector<StageTime> timings;
+
+    char at(int x, int y) const; // '#' off the grid
+    void fill(int w, int h, char c);
+    void set(int x, int y, char c);
+    // A cell's middle in metres: the grid centred on the origin, rows along +z.
+    glm::vec3 cellPos(int x, int y, float yUp = 0.0f) const;
+    size_t count(const std::string& markerKind) const;
+};
+
+// The layout as JSON (format "kke.layout" v1), keys and numbers written the same way every time.
+std::string toJson(const Layout& layout, bool withTimings = false);
+// hash64 of toJson without timings: the same parameters give the same number.
+uint64_t fingerprint(const Layout& layout);
+std::string fingerprintHex(const Layout& layout);
+// A level file: placements as objects, colliders as invisible boxes are left to the game,
+// markers named in the description, the spawn, a ground under the grid (kke/Ground.h's rule:
+// placed pieces sit on it, it never shows through them).
+SceneFile toScene(const Layout& layout);
+
+// ---------------------------------------------------------------- the brick
+
+class Context {
+public:
+    Context(const Params& params, Layout& layout) : m_params(params), m_layout(layout) {}
+    const Params& params() const { return m_params; }
+    Layout& layout() { return m_layout; }
+    // The seed tree: a generator for this stage (and, with salt, this cell or room). The same
+    // seed, stage and salt always give the same numbers, whatever ran before.
+    Rng rng(const std::string& stage, uint64_t salt = 0) const;
+    // The stage running now (for rng() without a name).
+    const std::string& stage() const { return m_stage; }
+    Rng rng(uint64_t salt = 0) const { return rng(m_stage, salt); }
+    void note(std::string text) { m_layout.notes.push_back(std::move(text)); }
+    // A stage that can't go on: the run stops and reports it.
+    void fail(std::string why) { m_failure = std::move(why); }
+    bool failed() const { return !m_failure.empty(); }
+    const std::string& failure() const { return m_failure; }
+
+    // Scratch data stages hand each other (one generator's own type).
+    std::shared_ptr<void> scratch;
+
+private:
+    friend struct Runner;
+    const Params& m_params;
+    Layout& m_layout;
+    std::string m_stage, m_failure;
+};
+
+struct Stage {
+    std::string name;
+    std::string tip;
+    std::function<void(Context&)> run;
+};
+
+struct Generator {
+    std::string name;  // what follows `./kke gen`
+    std::string title; // for a person ("Rooms and corridors dungeon")
+    std::string tip;   // one line
+    int version = 1;   // bump when the same parameters give another layout
+    std::vector<Param> params; // "seed" is added by Registry::add when missing
+    std::vector<Stage> stages;
+
+    const Param* param(const std::string& name) const;
+};
+
+// The given values (as text: from the command line, Lua or the editor) checked against the
+// schema, defaults filled in. False with a reason a person can act on (an unknown name with
+// the names it has, a number out of range with the range, a choice with its choices).
+bool resolve(const Generator& generator, const std::map<std::string, std::string>& given, Params& out, std::string& error);
+
+struct RunOptions {
+    std::string stopAfter;                 // "" every stage; else the last one to run
+    const std::atomic<bool>* cancel = nullptr; // checked between stages
+};
+
+struct Result {
+    bool ok = false;
+    std::string error; // why not
+    Layout layout;
+    double ms = 0.0;   // every stage
+};
+
+Result run(const Generator& generator, const Params& params, const RunOptions& options = {});
+// resolve + run in one call (false ok + the reason when the parameters are wrong).
+Result run(const Generator& generator, const std::map<std::string, std::string>& given, const RunOptions& options = {});
+
+// The command that makes this layout again (the editor's "Copy as command"): only the
+// parameters that differ from their defaults, and always the seed.
+std::string toCommand(const Generator& generator, const Params& params);
+// The same as Lua: gen.run("dungeon", { seed = 42, rooms = 12 })
+std::string toLua(const Generator& generator, const Params& params);
+// Every parameter, one a line, for --help.
+std::string describe(const Generator& generator);
+
+// ---------------------------------------------------------------- the registry
+
+class Registry {
+public:
+    // Adds (or replaces) a generator; adds `seed` when it has none.
+    void add(Generator generator);
+    const Generator* find(const std::string& name) const;
+    std::vector<const Generator*> all() const; // by name
+    // A close name for a typo ("dungen" -> "dungeon"), "" when none.
+    std::string closest(const std::string& name) const;
+
+private:
+    std::map<std::string, Generator> m_generators;
+};
+
+// The process's registry, with the engine's own generators already in it.
+Registry& registry();
+void registerBuiltins(Registry& registry);
+
+// The engine's own (GenDungeon.cpp): "dungeon" rooms and corridors with a graph, "wfc" the
+// Wave Function Collapse corridors of task 162 as a level.
+Generator dungeonGenerator();
+Generator wfcDungeonGenerator();
+
+} // namespace kke::gen

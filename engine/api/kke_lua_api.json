@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 588,
-  "documented": 588,
+  "functions": 595,
+  "documented": 595,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:411",
+      "engine/src/modules/ScriptModule.cpp:413",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -272,7 +272,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:400",
+      "engine/src/modules/ScriptModule.cpp:402",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -327,7 +327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:382"
+      "engine/src/modules/ScriptModule.cpp:384"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:410",
+      "engine/src/modules/ScriptModule.cpp:412",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2599,7 +2599,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:775"
+      "engine/src/modules/ScriptModule.cpp:777"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2635,7 +2635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:788"
+      "engine/src/modules/ScriptModule.cpp:790"
      ],
      "stability": "stable",
      "examples": [
@@ -5594,7 +5594,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:531"
+      "engine/src/modules/ScriptModule.cpp:533"
      ],
      "stability": "stable"
     },
@@ -5615,7 +5615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:535"
+      "engine/src/modules/ScriptModule.cpp:537"
      ],
      "stability": "stable"
     },
@@ -5723,7 +5723,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:505"
+      "engine/src/modules/ScriptModule.cpp:507"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -5769,7 +5769,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:527"
+      "engine/src/modules/ScriptModule.cpp:529"
      ],
      "stability": "stable"
     },
@@ -5790,7 +5790,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:539"
+      "engine/src/modules/ScriptModule.cpp:541"
      ],
      "stability": "stable",
      "examples": [
@@ -7140,7 +7140,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:595"
+      "engine/src/modules/ScriptModule.cpp:597"
      ],
      "stability": "stable"
     },
@@ -7177,7 +7177,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:608"
+      "engine/src/modules/ScriptModule.cpp:610"
      ],
      "stability": "stable",
      "examples": [
@@ -7215,7 +7215,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:584"
+      "engine/src/modules/ScriptModule.cpp:586"
      ],
      "stability": "stable",
      "errors": [
@@ -7253,7 +7253,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:599"
+      "engine/src/modules/ScriptModule.cpp:601"
      ],
      "stability": "stable"
     },
@@ -7326,7 +7326,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:565"
+      "engine/src/modules/ScriptModule.cpp:567"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -7384,7 +7384,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:571"
+      "engine/src/modules/ScriptModule.cpp:573"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -7424,7 +7424,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:589"
+      "engine/src/modules/ScriptModule.cpp:591"
      ],
      "stability": "stable",
      "errors": [
@@ -7454,7 +7454,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:622"
+      "engine/src/modules/ScriptModule.cpp:624"
      ],
      "stability": "stable",
      "examples": [
@@ -7466,6 +7466,236 @@
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 229
       }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:gen",
+   "name": "gen",
+   "module": "ScriptGen",
+   "tip": "World generators - one call makes a dungeon, a WFC level or (in the crowd demo's tools) a town.",
+   "doc": "World generators (kke/Gen.h, docs/WORLD_GENERATORS.md): every generator has a parameter schema\n(gen.params), runs in stages and returns one layout: a grid map, a graph of rooms and links,\nmarkers (spawn, torches, doors, chests, enemies), kit pieces to place and wall colliders. The same\ngenerator, parameters and seed always give the same layout (its fingerprint), on every platform.\nThe same generators run from the command line: ./kke gen dungeon --seed 42. gen.run works here and\nnow (a dungeon takes about a millisecond); gen.start runs it on a worker thread so a frame never\nwaits. Cells and nodes are numbered from 1 like Lua tables.\n",
+   "page": "docs/WORLD_GENERATORS.md",
+   "functions": [
+    {
+     "id": "lua:gen.cancel",
+     "name": "cancel",
+     "qualified": "gen.cancel",
+     "signature": "gen.cancel(job)",
+     "tip": "Stops a started job between two of its stages.",
+     "doc": "Its callback is not called.",
+     "params": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "From gen.start"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:360"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:gen.command",
+     "name": "command",
+     "qualified": "gen.command",
+     "signature": "gen.command(name, params?) -> command",
+     "tip": "The ./kke gen command that makes this world again.",
+     "doc": "Only the parameters that differ from their defaults, and always the seed (the editor's Copy as command).",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The generator"
+      },
+      {
+       "name": "params",
+       "type": "table",
+       "optional": true,
+       "doc": "As gen.run"
+      }
+     ],
+     "returns": [
+      {
+       "name": "command",
+       "type": "string",
+       "doc": "e.g. ./kke gen dungeon --seed 42 --rooms 12"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:372"
+     ],
+     "stability": "stable",
+     "errors": [
+      "as gen.run"
+     ]
+    },
+    {
+     "id": "lua:gen.list",
+     "name": "list",
+     "qualified": "gen.list",
+     "signature": "gen.list() -> generators",
+     "tip": "Every generator there is, with its title, stages and parameters.",
+     "doc": "The engine's own are dungeon and wfc; a game or demo can add its own (the crowd demo's tools add city).",
+     "params": [],
+     "returns": [
+      {
+       "name": "generators",
+       "type": "table",
+       "doc": "{{name, title, tip, version, stages = {...}, params = (as gen.params)}, ...}, by name"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:292"
+     ],
+     "stability": "stable",
+     "example": "for _, g in ipairs(gen.list()) do print(g.name, g.title) end\n"
+    },
+    {
+     "id": "lua:gen.params",
+     "name": "params",
+     "qualified": "gen.params",
+     "signature": "gen.params(name) -> params",
+     "tip": "A generator's parameters - name, type, default, range - for a menu or the editor.",
+     "doc": "The same schema the command line's ./kke gen help NAME prints. seed comes first.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The generator, e.g. \"dungeon\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "params",
+       "type": "table",
+       "doc": "{{name, type = int|float|bool|text|choice, tip, default, min, max, choices}, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:302"
+     ],
+     "stability": "stable",
+     "errors": [
+      "no generator of that name (the message names the closest)"
+     ]
+    },
+    {
+     "id": "lua:gen.poll",
+     "name": "poll",
+     "qualified": "gen.poll",
+     "signature": "gen.poll(job) -> layout",
+     "tip": "A started job's layout once it is made, nil while it runs.",
+     "doc": "The job is forgotten once its layout was given.",
+     "params": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "From gen.start"
+      }
+     ],
+     "returns": [
+      {
+       "name": "layout",
+       "type": "table|nil",
+       "doc": "As gen.run's, or nil while running"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:343"
+     ],
+     "stability": "stable",
+     "errors": [
+      "a job that is not running or waiting to be read"
+     ]
+    },
+    {
+     "id": "lua:gen.run",
+     "name": "run",
+     "qualified": "gen.run",
+     "signature": "gen.run(name, params?) -> layout",
+     "tip": "Makes a world here and now and returns its layout.",
+     "doc": "Parameters not given take their defaults; a name the generator doesn't have, a value outside\nits range or a choice it doesn't offer is an error that says what is allowed. stopAfter = \"rooms\"\nstops after that stage (watch it build). The result keeps how to make it again: command (for\n./kke gen) and lua.\n",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The generator: dungeon, wfc, ..."
+      },
+      {
+       "name": "params",
+       "type": "table",
+       "optional": true,
+       "doc": "{seed = 42, rooms = 12, ...}, plus stopAfter = stage name"
+      }
+     ],
+     "returns": [
+      {
+       "name": "layout",
+       "type": "table",
+       "doc": "{ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size}}, stats, notes, timings, spawn, spawnYaw}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:308"
+     ],
+     "stability": "stable",
+     "example": "local d = gen.run(\"dungeon\", { seed = 42, rooms = 12 })\nfor _, row in ipairs(d.map) do print(row) end\nfor _, m in ipairs(d.markers) do\n  if m.kind == \"torch\" then light.point({ pos = m.pos + Vec(0, 0.5, 0), color = Vec(1, 0.6, 0.3), intensity = 8, range = 10 }) end\nend\n",
+     "errors": [
+      "no generator of that name",
+      "a parameter it doesn't have, out of range or of the wrong type"
+     ]
+    },
+    {
+     "id": "lua:gen.start",
+     "name": "start",
+     "qualified": "gen.start",
+     "signature": "gen.start(name, params?, done?) -> job",
+     "tip": "Makes a world on a worker thread; done(layout) runs on a later frame.",
+     "doc": "Takes the same arguments as gen.run. Without a callback, read the result with gen.poll.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The generator"
+      },
+      {
+       "name": "params",
+       "type": "table",
+       "optional": true,
+       "doc": "As gen.run"
+      },
+      {
+       "name": "done",
+       "type": "function",
+       "optional": true,
+       "doc": "Called with the layout once it is made"
+      }
+     ],
+     "returns": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "For gen.poll and gen.cancel"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:322"
+     ],
+     "stability": "stable",
+     "example": "gen.start(\"wfc\", { seed = 7 }, function(level)\n  if level.ok then build(level) end\nend)\n",
+     "errors": [
+      "as gen.run"
      ]
     }
    ]
@@ -7513,7 +7743,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:629"
+      "engine/src/modules/ScriptModule.cpp:631"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -7570,7 +7800,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:694"
+      "engine/src/modules/ScriptModule.cpp:696"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -7595,7 +7825,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:702"
+      "engine/src/modules/ScriptModule.cpp:704"
      ],
      "stability": "stable"
     },
@@ -7633,7 +7863,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:740"
+      "engine/src/modules/ScriptModule.cpp:742"
      ],
      "stability": "stable",
      "errors": [
@@ -7675,7 +7905,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:717"
+      "engine/src/modules/ScriptModule.cpp:719"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -7711,7 +7941,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:721"
+      "engine/src/modules/ScriptModule.cpp:723"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -7742,7 +7972,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:655"
+      "engine/src/modules/ScriptModule.cpp:657"
      ],
      "stability": "stable",
      "examples": [
@@ -7795,7 +8025,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:654"
+      "engine/src/modules/ScriptModule.cpp:656"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -7861,7 +8091,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:761"
+      "engine/src/modules/ScriptModule.cpp:763"
      ],
      "stability": "stable"
     },
@@ -7894,7 +8124,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:767"
+      "engine/src/modules/ScriptModule.cpp:769"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -7940,7 +8170,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:665"
+      "engine/src/modules/ScriptModule.cpp:667"
      ],
      "stability": "stable",
      "examples": [
@@ -7993,7 +8223,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:674"
+      "engine/src/modules/ScriptModule.cpp:676"
      ],
      "stability": "stable"
     },
@@ -8015,7 +8245,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:726"
+      "engine/src/modules/ScriptModule.cpp:728"
      ],
      "stability": "stable"
     },
@@ -8043,7 +8273,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:736"
+      "engine/src/modules/ScriptModule.cpp:738"
      ],
      "stability": "stable",
      "errors": [
@@ -8079,7 +8309,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:656"
+      "engine/src/modules/ScriptModule.cpp:658"
      ],
      "stability": "stable"
     },
@@ -8113,7 +8343,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:730"
+      "engine/src/modules/ScriptModule.cpp:732"
      ],
      "stability": "stable"
     }
@@ -8144,7 +8374,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:499"
+      "engine/src/modules/ScriptModule.cpp:501"
      ],
      "stability": "stable"
     },
@@ -8170,7 +8400,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:477"
+      "engine/src/modules/ScriptModule.cpp:479"
      ],
      "stability": "stable",
      "errors": [
@@ -8274,7 +8504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:442"
+      "engine/src/modules/ScriptModule.cpp:444"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -8322,7 +8552,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:493"
+      "engine/src/modules/ScriptModule.cpp:495"
      ],
      "stability": "stable",
      "errors": [
@@ -8395,7 +8625,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:481"
+      "engine/src/modules/ScriptModule.cpp:483"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -10456,7 +10686,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:430"
+      "engine/src/modules/ScriptModule.cpp:432"
      ],
      "stability": "stable",
      "examples": [
@@ -10483,7 +10713,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:431"
+      "engine/src/modules/ScriptModule.cpp:433"
      ],
      "stability": "stable",
      "examples": [
@@ -10521,7 +10751,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:420"
+      "engine/src/modules/ScriptModule.cpp:422"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -12686,7 +12916,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:849",
+      "engine/src/modules/ScriptModule.cpp:851",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -12739,7 +12969,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:923",
+      "engine/src/modules/ScriptModule.cpp:925",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -12823,7 +13053,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:854"
+      "engine/src/modules/ScriptModule.cpp:856"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -12866,7 +13096,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:902",
+      "engine/src/modules/ScriptModule.cpp:904",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -12981,7 +13211,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:927"
+      "engine/src/modules/ScriptModule.cpp:929"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -13021,7 +13251,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1007"
+      "engine/src/modules/ScriptModule.cpp:1009"
      ],
      "stability": "stable",
      "errors": [
@@ -13062,7 +13292,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:996"
+      "engine/src/modules/ScriptModule.cpp:998"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -13095,7 +13325,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:899",
+      "engine/src/modules/ScriptModule.cpp:901",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -13160,7 +13390,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:907",
+      "engine/src/modules/ScriptModule.cpp:909",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -13205,7 +13435,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:890",
+      "engine/src/modules/ScriptModule.cpp:892",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -13256,7 +13486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1011"
+      "engine/src/modules/ScriptModule.cpp:1013"
      ],
      "stability": "stable"
     },
@@ -13282,7 +13512,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:901",
+      "engine/src/modules/ScriptModule.cpp:903",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -13340,7 +13570,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:885"
+      "engine/src/modules/ScriptModule.cpp:887"
      ],
      "stability": "stable",
      "examples": [
@@ -13466,7 +13696,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:850",
+      "engine/src/modules/ScriptModule.cpp:852",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -13525,7 +13755,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:900",
+      "engine/src/modules/ScriptModule.cpp:902",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",

@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 588,
+  "functions": 595,
   "tables_shown": 52,
-  "tables": 54
+  "tables": 55
  },
  "chapters": [
   {
@@ -2351,6 +2351,7 @@
   "fx": [
    "example:cookbook/recipes/effects"
   ],
+  "gen": [],
   "hook": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
@@ -3733,6 +3734,7 @@
  },
  "tablesWithoutExamples": [
   "controls",
+  "gen",
   "wfc"
  ]
 }

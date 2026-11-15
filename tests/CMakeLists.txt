@@ -105,6 +105,8 @@ add_executable(kke_tests
     test_town_grammar.cpp
     test_floor_plan.cpp
     test_town_rules.cpp
+    test_gen.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp

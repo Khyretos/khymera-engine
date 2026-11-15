@@ -17,6 +17,7 @@
 #include "kke/ScriptTables.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptWeather.h"
+#include "kke/ScriptGen.h"
 #include "kke/ScriptWfc.h"
 #include "kke/ScriptWorld.h"
 #include "kke/RulesScript.h"
@@ -240,6 +241,8 @@ public:
     ScriptWeather& weather() { return m_weather; }
     // wfc.* (kke/ScriptWfc.h): Wave Function Collapse, and the problems scripts solved (the editor's view).
     ScriptWfc& wfc() { return m_wfc; }
+    // gen.* (kke/ScriptGen.h): the world generators, and the runs scripts made (the World Blueprint view).
+    ScriptGen& gen() { return m_gen; }
 
     // Whether a script file runs on this machine right now (realms above).
     static bool runsHere(const std::string& path, bool authority);
@@ -413,6 +416,7 @@ private:
     ScriptWorld m_world;                      // world.* (kke/ScriptWorld.h)
     ScriptWeather m_weather;                  // weather.* (kke/ScriptWeather.h)
     ScriptWfc m_wfc;                          // wfc.* (kke/ScriptWfc.h)
+    ScriptGen m_gen;                          // gen.* (kke/ScriptGen.h)
     struct WeatherStream {                    // the rain or snow emitters the weather keeps running
         std::string effect;
         std::vector<uint32_t> ids;
