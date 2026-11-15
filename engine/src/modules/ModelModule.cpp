@@ -2296,6 +2296,35 @@ void ModelModule::advanceFades(float dt) {
     m_fading.resize(kept);
 }
 
+ModelModule::LodReport ModelModule::lodReport() const {
+    LodReport r;
+    r.biasNow = m_lodBiasNow;
+    for (const auto& group : m_drawGroups.groups()) {
+        const LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
+        uint64_t full = 0, coarse = 0;
+        for (const GpuMesh& gm : lm.meshes) {
+            const uint64_t t = lm.data.meshes[gm.meshIndex].indices.size() / 3;
+            full += t;
+            coarse += gm.lods.empty() ? t : gm.lods.back().count / 3;
+        }
+        const uint64_t n = group.members.size();
+        r.copies += n;
+        r.fullTriangles += full * n;
+        r.coarsestTriangles += coarse * n;
+        if (lm.anyLod) r.copiesWithLevels += n;
+    }
+    for (const auto& [id, model] : m_models) {
+        const LoadedModel& lm = *model;
+        ++r.models;
+        bool big = false;
+        for (const GpuMesh& gm : lm.meshes) big = big || lm.data.meshes[gm.meshIndex].indices.size() / 3 >= m_lodSettings.minTriangles;
+        if (lm.anyLod) ++r.modelsWithLevels;
+        else if (!big) ++r.modelsSmall;
+        else if (lm.lodsBuilt) ++r.modelsKeptFull;
+    }
+    return r;
+}
+
 int ModelModule::lodOf(InstanceId id) const {
     const auto it = m_instances.find(id);
     return it == m_instances.end() ? 0 : it->second.lod;

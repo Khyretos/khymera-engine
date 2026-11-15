@@ -314,6 +314,17 @@ public:
     size_t lodTrianglesSavedLastFrame() const { return m_lodSaved; }
     // The level of an instance now (0 = full detail).
     int lodOf(InstanceId instance) const;
+    // Task 194b round 2: what the levels can do for the scene, for benches (GPU culling picks levels on the GPU, so
+    // the per-frame counts above miss those copies). Copies and their triangles at full detail; at the coarsest level
+    // their model has (built so far); how many models got levels, how many tried and kept their full mesh, and the
+    // bias levels are picked with now. Walks every copy: call it for a report, not every frame.
+    struct LodReport {
+        size_t copies = 0, copiesWithLevels = 0;
+        uint64_t fullTriangles = 0, coarsestTriangles = 0;
+        size_t models = 0, modelsWithLevels = 0, modelsKeptFull = 0, modelsSmall = 0;
+        float biasNow = 1.0f;
+    };
+    LodReport lodReport() const;
 
     // Draws every skinned instance's skeleton on top (depth test off).
     void setShowBones(bool show) { m_showBones = show; }

@@ -18,14 +18,18 @@ std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& se
     const size_t levels = std::min(settings.ratios.size(), settings.errors.size());
     for (size_t i = 0; i < levels; ++i) {
         std::vector<uint32_t> indices = simplifyIndicesKeepSeams(mesh, settings.ratios[i], settings.errors[i]); // task 194: never across a seam
-        // Task 194b: flat-shaded art hardly simplifies that way (every edge a hard edge), so it tries the faceted
-        // simplification (MeshLod.h), which keeps colour borders and gives each merged face its own normal. A level
-        // whose faces it cannot light as themselves (curved art, too far) is not used.
-        if (settings.faceted && static_cast<float>(indices.size() / 3) > static_cast<float>(before) * (1.0f - settings.minReduction)) {
+        // Task 194b: art with hard edges hardly simplifies that way (flat shading: every edge; auto-smoothed Synty:
+        // many), so when the seam-keeping level falls well short of its target the faceted simplification
+        // (MeshLod.h) is tried, which keeps colour borders and gives each merged face the closest normal at each
+        // corner. It is used when it is clearly cheaper and lights its faces as themselves (curved art taken too
+        // far is not).
+        const float wanted = static_cast<float>(full) * settings.ratios[i];
+        if (settings.faceted && static_cast<float>(indices.size() / 3) > wanted * 1.5f) {
             float bad = 0.0f;
             const float degrees = settings.facetedDegrees.empty() ? 20.0f : settings.facetedDegrees[std::min(i, settings.facetedDegrees.size() - 1)];
             std::vector<uint32_t> faceted = simplifyIndicesFaceted(mesh, settings.ratios[i], settings.errors[i], &bad, degrees);
-            if (bad <= settings.maxBadShare && faceted.size() < indices.size()) indices = std::move(faceted);
+            const float badLimit = settings.maxBadShare.empty() ? 0.03f : settings.maxBadShare[std::min(i, settings.maxBadShare.size() - 1)];
+            if (bad <= badLimit && static_cast<float>(faceted.size()) < static_cast<float>(indices.size()) * 0.8f) indices = std::move(faceted);
         }
         const size_t triangles = indices.size() / 3;
         // Worth having only if it is clearly cheaper than the level before it.

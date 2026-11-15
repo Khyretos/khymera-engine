@@ -301,7 +301,8 @@ constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
 // The level files' own version on top of kVersion (bump it when buildLodChain changes, so loaded models stay cached):
 // 1: task 194, levels never collapse across a normal or UV seam (simplifyIndicesKeepSeams).
 // 2: task 194b, flat-shaded parts get faceted levels (simplifyIndicesFaceted) again.
-constexpr uint32_t kLodVersion = 2;
+// 3: task 194b round 2, auto-smoothed parts too (faceted tried whenever the seam-keeping level falls short).
+constexpr uint32_t kLodVersion = 3;
 
 bool readLods(const std::vector<uint8_t>& bytes, size_t vertexCount, std::vector<LodLevel>& out) {
     Reader r{ bytes.data(), bytes.data() + bytes.size() };
@@ -338,7 +339,7 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
     key.pod(settings.pixelTolerance);
     key.pod(settings.referenceHeight);
     key.pod(settings.faceted);
-    key.pod(settings.maxBadShare);
+    key.array(settings.maxBadShare);
     key.array(settings.facetedDegrees);
     uint64_t h = hash64(key.b.data(), key.b.size());
     h = hash64(mesh.vertices.data(), mesh.vertices.size() * sizeof(ModelVertex), h);
