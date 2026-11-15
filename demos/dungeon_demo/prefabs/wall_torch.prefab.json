@@ -1,0 +1,11 @@
+{
+  "model": "models/torch.obj",
+  "about": "A torch that burns on its own: its light, flame and crackle come with every copy; grip is where a hand holds it, fire where a flame starts",
+  "parts": [
+    { "name": "glow", "kind": "light", "pos": [0, 0.68, 0], "color": [1.0, 0.62, 0.3], "intensity": 3.0, "range": 6.0 },
+    { "name": "flame", "kind": "effect", "pos": [0, 0.6, 0], "asset": "torch" },
+    { "name": "crackle", "kind": "sound", "pos": [0, 0.6, 0], "asset": "fire.torch", "volume": 0.45 },
+    { "name": "fire", "kind": "origin", "pos": [0, 0.62, 0] },
+    { "name": "grip", "kind": "socket", "pos": [0, 0.2, 0], "rot": [90, 0, 0] }
+  ]
+}

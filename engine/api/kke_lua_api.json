@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 643,
-  "documented": 643,
+  "functions": 651,
+  "documented": 651,
   "draft": 0,
   "missing": 0
  },
@@ -6908,7 +6908,13 @@
      "sources": [
       "engine/src/modules/EditorModule.cpp:230"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 19
+      }
+     ]
     },
     {
      "id": "lua:editor.delete",
@@ -6933,7 +6939,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:262"
+      "engine/src/modules/EditorModule.cpp:284"
      ],
      "stability": "stable",
      "errors": [
@@ -6957,7 +6963,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:274"
+      "engine/src/modules/EditorModule.cpp:296"
      ],
      "stability": "stable",
      "examples": [
@@ -6990,7 +6996,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:267"
+      "engine/src/modules/EditorModule.cpp:289"
      ],
      "stability": "stable",
      "errors": [
@@ -7025,7 +7031,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:252"
+      "engine/src/modules/EditorModule.cpp:274"
      ],
      "stability": "stable",
      "errors": [
@@ -7191,6 +7197,38 @@
      ]
     },
     {
+     "id": "lua:editor.makePrefab",
+     "name": "makePrefab",
+     "qualified": "editor.makePrefab",
+     "signature": "editor.makePrefab(inst) -> ok, msg",
+     "tip": "Makes a prefab of a placed model and the lights around it (inspector: Make prefab).",
+     "doc": "Saves <game>/prefabs/<name>.prefab.json, named after the model's file, with every light inside its bounds (plus half a metre) as a light part. The model becomes a copy of the new prefab. docs/EDITOR.md \"Prefabs\".",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Made and saved"
+      },
+      {
+       "name": "msg",
+       "type": "string",
+       "doc": "The prefab's name, or why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:252"
+     ],
+     "stability": "stable"
+    },
+    {
      "id": "lua:editor.open",
      "name": "open",
      "qualified": "editor.open",
@@ -7217,6 +7255,39 @@
       "engine/src/modules/EditorModule.cpp:153"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:editor.part",
+     "name": "part",
+     "qualified": "editor.part",
+     "signature": "editor.part(name) -> ok",
+     "tip": "Picks one part of the selected prefab copy, as clicking it in the inspector does.",
+     "doc": "The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The part's name (\"glow\", \"grip\")"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The selected model is a prefab copy with that part"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:243"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:editor.place",
@@ -7309,7 +7380,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:273"
+      "engine/src/modules/EditorModule.cpp:295"
      ],
      "stability": "stable",
      "examples": [
@@ -7341,13 +7412,43 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:276"
+      "engine/src/modules/EditorModule.cpp:298"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "docs/cookbook/recipes/editing.lua",
        "line": 27
+      }
+     ]
+    },
+    {
+     "id": "lua:editor.select",
+     "name": "select",
+     "qualified": "editor.select",
+     "signature": "editor.select(inst)",
+     "tip": "Picks a model as a click does; the inspector and the gizmo follow.",
+     "doc": "The model becomes the selection (the scene tree, the inspector, the gizmo). Pictures and tests use it to show one thing.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:270"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a model"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 21
       }
      ]
     },
@@ -7368,7 +7469,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:272"
+      "engine/src/modules/EditorModule.cpp:294"
      ],
      "stability": "stable",
      "examples": [
@@ -11511,6 +11612,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 42
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 30
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -16062,6 +16167,209 @@
      "stability": "stable",
      "errors": [
       "not a portal this script placed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:prefab",
+   "name": "prefab",
+   "module": "ScriptModule",
+   "tip": "Prefabs - a model with its own lights, effects, sounds and named points, placed as one.",
+   "doc": "Prefabs (kke/Prefab.h, docs/EDITOR.md \"Prefabs\"): one file per prefab in the game's prefabs/\nfolder (<name>.prefab.json). A copy is the model plus its parts: lights, effects and sounds start\nwith it and move with it; sockets and origins are named places for scripts (a hand on a grip,\nwhere the fire starts). Edit the parts in the editor; every copy follows the file. A script's\ncopies go when it reloads.\n",
+   "page": "docs/EDITOR.md",
+   "functions": [
+    {
+     "id": "lua:prefab.list",
+     "name": "list",
+     "qualified": "prefab.list",
+     "signature": "prefab.list() -> names",
+     "tip": "The names of the game's prefabs.",
+     "doc": "Every prefab file in the game's prefabs/ folder that loaded, sorted.",
+     "params": [],
+     "returns": [
+      {
+       "name": "names",
+       "type": "table",
+       "doc": "Prefab names"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabs.cpp:301"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:prefab.of",
+     "name": "of",
+     "qualified": "prefab.of",
+     "signature": "prefab.of(inst) -> name",
+     "tip": "Which prefab a model is a copy of, or nil.",
+     "doc": "The prefab name of a copy placed by prefab.spawn or from the editor.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "name",
+       "type": "string|nil",
+       "doc": "The prefab, or nil when it is not a copy"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabs.cpp:311"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:prefab.parts",
+     "name": "parts",
+     "qualified": "prefab.parts",
+     "signature": "prefab.parts(what) -> parts",
+     "tip": "The parts of a prefab or of a copy - name and kind of each.",
+     "doc": "A list of {name, kind} tables in the file's order; kind is light, effect, sound, model, socket or origin.",
+     "params": [
+      {
+       "name": "what",
+       "type": "string|InstanceId",
+       "doc": "A prefab name or a copy"
+      }
+     ],
+     "returns": [
+      {
+       "name": "parts",
+       "type": "table",
+       "doc": "The parts"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabs.cpp:278"
+     ],
+     "stability": "stable",
+     "errors": [
+      "no prefab",
+      "not a prefab copy"
+     ]
+    },
+    {
+     "id": "lua:prefab.point",
+     "name": "point",
+     "qualified": "prefab.point",
+     "signature": "prefab.point(inst, part) -> pos, forward",
+     "tip": "Where one part of a copy is in the world now, and which way it faces.",
+     "doc": "For sockets and origins most of all - where to start a muzzle flash, where a hand holds the grip. Follows the copy's place, turn and scale.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A copy"
+      },
+      {
+       "name": "part",
+       "type": "string",
+       "doc": "The part's name"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "World position"
+      },
+      {
+       "name": "forward",
+       "type": "Vec",
+       "doc": "The part's forward (+z), in the world"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabs.cpp:263"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a prefab copy",
+      "no such part"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 29
+      }
+     ]
+    },
+    {
+     "id": "lua:prefab.spawn",
+     "name": "spawn",
+     "qualified": "prefab.spawn",
+     "signature": "prefab.spawn(name, opts?) -> inst, why",
+     "tip": "Places a copy of a prefab - the model and all its parts; returns the model.",
+     "doc": "Like models.spawn, with the prefab's parts started and following it. Its bottom is not moved; pos is where the model's origin goes.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The prefab (prefab.list)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Where it goes",
+       "fields": [
+        {
+         "name": "pos",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0, 0, 0)",
+         "doc": "Where the model's origin goes"
+        },
+        {
+         "name": "yaw",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Turn about up, degrees"
+        },
+        {
+         "name": "scale",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Uniform scale"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "inst",
+       "type": "InstanceId|nil",
+       "doc": "The model"
+      },
+      {
+       "name": "why",
+       "type": "string|nil",
+       "doc": "Why not (only with nil)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabs.cpp:236"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/prefab_show.lua",
+       "line": 27
+      }
      ]
     }
    ]

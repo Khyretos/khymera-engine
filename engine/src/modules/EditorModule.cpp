@@ -238,6 +238,23 @@ void EditorModule::bindLua() {
         lua_pushinteger(L, lua_Integer(inst));
         return 1;
     });
+    // Prefabs (task 158-5): editor.part(name) picks a part of the picked copy (the gizmo moves it; "" the copy again);
+    // editor.makePrefab(inst) -> true, message: a prefab file from that model, as the inspector's Make prefab.
+    vm.registerFunction("editor", "part", [this](lua_State* L) {
+        m_prefabPart = luaL_checkstring(L, 1);
+        m_prefabPartOf = m_hasSelection ? m_selected.id : 0;
+        auto* scripts = m_app->getModule<ScriptModule>();
+        const std::string* name = scripts && m_hasSelection ? scripts->prefabOf(m_selected.id) : nullptr;
+        const prefab::Prefab* p = name ? scripts->prefabs().get(*name) : nullptr;
+        lua_pushboolean(L, p && p->find(m_prefabPart) >= 0);
+        return 1;
+    });
+    vm.registerFunction("editor", "makePrefab", [this](lua_State* L) {
+        std::string msg;
+        lua_pushboolean(L, makePrefabFrom(uint32_t(luaL_checkinteger(L, 1)), &msg));
+        lua_pushstring(L, msg.c_str());
+        return 2;
+    });
     auto pickModel = [this](lua_State* L, const char* what) {
         const auto inst = uint32_t(luaL_checkinteger(L, 1));
         for (const Item& it : outline())
@@ -249,6 +266,11 @@ void EditorModule::bindLua() {
         kke::luaError(L, "%s: %d is not a model", what, int(inst));
         return false;
     };
+    // editor.select(inst): picks a model as a click does (the inspector and gizmo follow).
+    vm.registerFunction("editor", "select", [pickModel](lua_State* L) {
+        pickModel(L, "editor.select");
+        return 0;
+    });
     vm.registerFunction("editor", "duplicate", [this, pickModel](lua_State* L) {
         pickModel(L, "editor.duplicate");
         if (!duplicateSelection()) {
@@ -681,6 +703,12 @@ bool EditorModule::save(std::string* message) {
             std::string moodMsg;
             ok = saveMood(&moodMsg) && ok;
             msg += "; " + moodMsg;
+        }
+        // Prefabs changed in the inspector (EditorPrefabUi.cpp).
+        for (const std::string& p : std::vector<std::string>(m_prefabsDirty.begin(), m_prefabsDirty.end())) {
+            std::string prefabMsg;
+            ok = savePrefab(p, &prefabMsg) && ok;
+            msg += "; " + prefabMsg;
         }
         if (ok && clipEditsDirty()) {
             std::string clipMsg;

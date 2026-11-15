@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 15
+   "count": 16
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 226,
+ "count": 227,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -455,6 +455,7 @@
    "editor/inspector-shows-what-drives-it",
    "editor/level-builder-places-and-keeps",
    "editor/play-means-the-editor-steps-aside",
+   "editor/prefabs-carry-their-parts",
    "editor/systems-list-themselves",
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
@@ -3353,6 +3354,65 @@
    ],
    "path": "editor/play-means-the-editor-steps-aside.md",
    "words": 182
+  },
+  {
+   "id": "editor/prefabs-carry-their-parts",
+   "title": "Prefabs - a model that brings its own light, flame, sound and handles",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "prefab",
+    "parts",
+    "socket",
+    "origin",
+    "grab point",
+    "light",
+    "effect",
+    "sound",
+    "inspector",
+    "gizmo"
+   ],
+   "what": "Every torch in a level needed its light, flame and sound placed by hand next to it, and scripts guessed where a hand holds a sword or a muzzle flash starts.",
+   "why": "Kees (editor vision, 158-5): prefabs - mini scenes per item with lights, grab points, effect origins, shown in the inspector.",
+   "how": "One plain JSON file per prefab (<game>/prefabs/<name>.prefab.json): a model plus named parts (light, effect, sound, model, socket, origin), each with a place and turn in the model's own space. At spawn every part becomes the real light, emitter, sound or model; each frame a copy that moved moves its parts (part world = copy matrix x part local). The inspector lists the parts, picks one for the gizmo (converted back into the model's space), adds and removes them; Save writes the file and every copy follows at once. Make prefab turns a placed model and the lights in its box into a prefab. Lua: prefab.spawn, prefab.point (where a socket or origin is now), prefab.parts, prefab.list, prefab.of.",
+   "purpose": "Dress a level with things that work as soon as they are dropped, and give scripts named points instead of numbers.",
+   "settings": [
+    {
+     "name": "re-read interval (dev builds)",
+     "default": "0.5 s",
+     "range": "seconds",
+     "does": "how often the prefabs folder is checked for changed files; a hand edit shows in the running game"
+    },
+    {
+     "name": "prefabs per script",
+     "default": "4096",
+     "range": "kMaxPrefabsPerScript",
+     "does": "a runaway loop of prefab.spawn stops with an error instead of filling the scene"
+    },
+    {
+     "name": "Make prefab light reach",
+     "default": "0.5 m",
+     "range": "metres beyond the model's box",
+     "does": "which lights around a model become its light parts"
+    },
+    {
+     "name": "KKE_OPTION_PREFAB",
+     "default": "unset",
+     "range": "1",
+     "does": "dungeon demo only, puts a wall_torch copy in front of the camera and picks its glow (pictures)"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-5/"
+   ],
+   "path": "editor/prefabs-carry-their-parts.md",
+   "words": 318
   },
   {
    "id": "editor/problems-panel-from-spdlog",

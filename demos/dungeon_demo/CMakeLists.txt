@@ -23,7 +23,7 @@ foreach(f ${GAME_SCRIPT_FILES})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/scripts/${fname})
 endforeach()
 # The demo's own mood (moods/dungeon.yaml), found by name like the scripts.
-file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/*)
+file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/* ${CMAKE_CURRENT_SOURCE_DIR}/prefabs/*)
 foreach(f ${GAME_DATA_FILES})
     file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})

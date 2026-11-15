@@ -1,0 +1,49 @@
+table: prefab
+module: ScriptModule
+tip: Prefabs - a model with its own lights, effects, sounds and named points, placed as one.
+doc: |
+  Prefabs (kke/Prefab.h, docs/EDITOR.md "Prefabs"): one file per prefab in the game's prefabs/
+  folder (<name>.prefab.json). A copy is the model plus its parts: lights, effects and sounds start
+  with it and move with it; sockets and origins are named places for scripts (a hand on a grip,
+  where the fire starts). Edit the parts in the editor; every copy follows the file. A script's
+  copies go when it reloads.
+page: docs/EDITOR.md
+functions:
+- name: list
+  tip: The names of the game's prefabs.
+  doc: Every prefab file in the game's prefabs/ folder that loaded, sorted.
+  params: []
+  returns: [{name: names, type: table, doc: "Prefab names"}]
+- name: of
+  tip: Which prefab a model is a copy of, or nil.
+  doc: The prefab name of a copy placed by prefab.spawn or from the editor.
+  params: [{name: inst, type: InstanceId, doc: "The model"}]
+  returns: [{name: name, type: string|nil, doc: "The prefab, or nil when it is not a copy"}]
+- name: parts
+  tip: The parts of a prefab or of a copy - name and kind of each.
+  doc: A list of {name, kind} tables in the file's order; kind is light, effect, sound, model, socket or origin.
+  params: [{name: what, type: string|InstanceId, doc: "A prefab name or a copy"}]
+  returns: [{name: parts, type: table, doc: "The parts"}]
+  errors: ["no prefab", "not a prefab copy"]
+- name: point
+  tip: Where one part of a copy is in the world now, and which way it faces.
+  doc: For sockets and origins most of all - where to start a muzzle flash, where a hand holds the grip. Follows the copy's place, turn and scale.
+  params:
+  - {name: inst, type: InstanceId, doc: "A copy"}
+  - {name: part, type: string, doc: "The part's name"}
+  returns: [{name: pos, type: Vec, doc: "World position"}, {name: forward, type: Vec, doc: "The part's forward (+z), in the world"}]
+  errors: ["not a prefab copy", "no such part"]
+- name: spawn
+  tip: Places a copy of a prefab - the model and all its parts; returns the model.
+  doc: Like models.spawn, with the prefab's parts started and following it. Its bottom is not moved; pos is where the model's origin goes.
+  params:
+  - {name: name, type: string, doc: "The prefab (prefab.list)"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Where it goes"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where the model's origin goes"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees"}
+    - {name: scale, type: number, optional: true, default: "1", doc: "Uniform scale"}
+  returns: [{name: inst, type: InstanceId|nil, doc: "The model"}, {name: why, type: string|nil, doc: "Why not (only with nil)"}]

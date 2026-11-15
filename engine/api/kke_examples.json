@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 643,
+  "functions": 651,
   "tables_shown": 52,
-  "tables": 58
+  "tables": 59
  },
  "chapters": [
   {
@@ -2564,6 +2564,7 @@
   "portal": [
    "example:cookbook/recipes/window_light"
   ],
+  "prefab": [],
   "probes": [
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/natural_light"
@@ -3740,6 +3741,7 @@
   "combat",
   "controls",
   "gen",
+  "prefab",
   "voxel",
   "wfc"
  ]

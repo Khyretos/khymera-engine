@@ -49,10 +49,21 @@ function editor.light(light, edit) end
 ---@param edit {exposure?: number, sunFrom?: number, sunHeight?: number, sun?: number, fill?: number, fog?: number} What to change
 function editor.look(edit) end
 
+--- Saves <game>/prefabs/<name>.prefab.json, named after the model's file, with every light inside its bounds (plus half a metre) as a light part. The model becomes a copy of the new prefab. docs/EDITOR.md "Prefabs".
+---@param inst InstanceId The model
+---@return boolean ok Made and saved
+---@return string msg The prefab's name, or why not
+function editor.makePrefab(inst) end
+
 --- Opens or closes the editor and returns whether it is open.
 ---@param on? boolean Open (true) or close
 ---@return boolean open Open now
 function editor.open(on) end
+
+--- The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.
+---@param name string The part's name ("glow", "grip")
+---@return boolean ok The selected model is a prefab copy with that part
+function editor.part(name) end
 
 --- Edits a script-placed model's placement; what is left out stays.
 ---@param instance InstanceId From models.spawn
@@ -68,6 +79,10 @@ function editor.redo() end
 ---@return boolean ok True when saved
 ---@return string message What happened
 function editor.save() end
+
+--- The model becomes the selection (the scene tree, the inspector, the gizmo). Pictures and tests use it to show one thing.
+---@param inst InstanceId The model
+function editor.select(inst) end
 
 --- Undoes the last edit.
 ---@return boolean done False when there was nothing to undo

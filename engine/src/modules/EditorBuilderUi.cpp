@@ -320,6 +320,7 @@ void EditorModule::assetsView() {
         ImGui::PopTextWrapPos();
     }
     ImGui::Separator();
+    prefabAssets(); // the game's prefabs first (EditorPrefabUi.cpp)
     if (cat.assets.empty()) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
