@@ -3,7 +3,7 @@ id: animation/look-at-what-you-act-on
 title: "An action with an intention brings its look: the eyes turn to it"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122d]
 tags: [gaze, look-at, head, intention, pick-up, procedural, starter-player]
@@ -70,3 +70,7 @@ the yaw limit. In walk_demo the log line's `gaze` and `off` show it live
 Give every action a target point and let one gaze layer, applied last and
 measured from where the eyes actually look, turn the head to it; that one
 rule covers picking up, reaching, pressing and aiming.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122d (PC batch 20, HEAD 1ae813f2, 3041 pass): the gaze check passes.

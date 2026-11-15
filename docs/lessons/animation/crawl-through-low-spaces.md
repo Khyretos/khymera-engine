@@ -3,7 +3,7 @@ id: animation/crawl-through-low-spaces
 title: "Too low to crouch: crawl on hands and knees, fitted under the roof"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122d]
 tags: [crawl, crouch, low-ceiling, cave, clipping, gait, procedural, walk-demo]
@@ -72,3 +72,7 @@ Under a roof lower than a crouch, crawl: tip the trunk level, walk the limbs
 in the lateral sequence on the distance covered, and fit the body's capsules
 under the roof and off the walls with rays, lowering the hips before anything
 goes through.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122d (PC batch 20, HEAD 1ae813f2, 3041 pass), but the crawl still fails its pose-pop check: 155 pops against 62, and the crawling limbs are probably counted as standing steps (14 cm per step). Goes on in 122e.

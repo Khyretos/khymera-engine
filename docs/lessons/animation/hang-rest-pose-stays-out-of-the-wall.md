@@ -38,3 +38,7 @@ side (`KKE_OPTION_FINGERS_CAM=wall`) and saves stills of the rest pose.
 ## Soucouyant result (2026-11-15)
 
 Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.
+
+## Soucouyant result, 122d (2026-11-15)
+
+Better but still failing after 122d (PC batch 20, HEAD 1ae813f2, 3041 pass): the hang is 7.2 cm in the wall (was 9.9), and the knees and feet still touch the wall. Goes on in 122e.

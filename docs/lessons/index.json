@@ -754,7 +754,7 @@
    "title": "Too low to crouch: crawl on hands and knees, fitted under the roof",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122d"
@@ -811,7 +811,7 @@
     "effects/held-flames-burn-in-the-basket"
    ],
    "path": "animation/crawl-through-low-spaces.md",
-   "words": 289
+   "words": 333
   },
   {
    "id": "animation/feet-touch-the-ground",
@@ -1033,7 +1033,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/hang-rest-pose-stays-out-of-the-wall.md",
-   "words": 131
+   "words": 172
   },
   {
    "id": "animation/hits-push-bodies-and-parries-push-back",
@@ -1255,7 +1255,7 @@
    "title": "An action with an intention brings its look: the eyes turn to it",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122d"
@@ -1309,7 +1309,7 @@
     "animation/crawl-through-low-spaces"
    ],
    "path": "animation/look-at-what-you-act-on.md",
-   "words": 268
+   "words": 286
   },
   {
    "id": "animation/porting-a-locomotion-system",
@@ -4972,7 +4972,7 @@
    "title": "Decode sounds off the frame, and name every part of a long frame",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162e"
@@ -5018,7 +5018,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "performance/decode-sounds-off-the-frame.md",
-   "words": 298
+   "words": 333
   },
   {
    "id": "performance/find-a-frame-gap-with-the-profiler",
@@ -7590,7 +7590,7 @@
    "title": "One command makes a world: generators are bricks of one shape",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "170"
@@ -7648,7 +7648,7 @@
     "world/rules-per-kind-and-checks-that-reject"
    ],
    "path": "world/one-command-makes-a-world.md",
-   "words": 309
+   "words": 353
   },
   {
    "id": "world/place-by-the-part-that-matters",

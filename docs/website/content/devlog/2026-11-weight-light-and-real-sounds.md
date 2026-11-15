@@ -45,6 +45,11 @@ the frame budget.
 - **A town from one seed** with rules for each kind of building and checks
   that reject a house without a roof or a door, walls that carry their
   pattern across joins, and rooms and gardens dressed with WFC.
+- **One command makes a world.** `./kke gen dungeon --seed 42`, or `gen.run`
+  in Lua, runs a generator in stages and gives the same layout for the same
+  seed; a dungeon takes under a millisecond ([World generators](/docs/WORLD_GENERATORS/)).
+- **A first voxel world** you can dig and build in (`voxel_demo`,
+  [Voxels](/docs/VOXELS/)).
 - **A lessons database** that records why each setting is what it is, for
   people and for AI helpers ([Lessons](/docs/lessons/)).
 

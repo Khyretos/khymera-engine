@@ -3,7 +3,7 @@ id: performance/decode-sounds-off-the-frame
 title: Decode sounds off the frame, and name every part of a long frame
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [162e]
 tags: [hitch, audio, decode, music, ambience, worker, profile, lua zones, frame budget]
@@ -66,3 +66,7 @@ Never decode a whole file in the frame that asks for it: start it silent,
 decode beside the frame, play it from the start when ready. And when one
 frame is long, list its parts by that frame's own time, not by the
 average: the average hides exactly the part that spiked.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162e (PC batch 20, HEAD 1ae813f2, 3041 pass): one hitch left in 60 s (was 8), 53 ms on the first fill in 'wfc place'; goes on in 162f.
