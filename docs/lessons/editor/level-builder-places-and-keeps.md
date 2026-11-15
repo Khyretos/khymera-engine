@@ -3,7 +3,7 @@ id: editor/level-builder-places-and-keeps
 title: Building a level - drag in, land on surfaces, see it from above
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, level builder, asset browser, drag and drop, snapping, duplicate, delete, blueprint, plans, top view]
@@ -60,3 +60,7 @@ Placing is three questions answered on screen before the mouse is let go:
 what (the list), where (a ring on the real surface) and how it lines up (the
 grid). Plans from above and the sides answer what a perspective view hides:
 whether things are in line.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-4 (PC batch 18, HEAD d206162e, 3004 pass); editor audit 37 of 37 OK. Gaps sent back to the editor thread: smeared blueprint front and side plans, no pick highlight.

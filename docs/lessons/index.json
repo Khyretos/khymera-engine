@@ -2726,7 +2726,7 @@
    "title": "Building a level - drag in, land on surfaces, see it from above",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -2777,7 +2777,7 @@
     "showcase/editor/task158-4/"
    ],
    "path": "editor/level-builder-places-and-keeps.md",
-   "words": 182
+   "words": 218
   },
   {
    "id": "editor/name-colours-by-their-job",
@@ -3023,7 +3023,7 @@
    "title": "The editor camera zooms by the real distance, and F works anywhere",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "158"
@@ -3070,7 +3070,7 @@
     "showcase/editor/task158-4/"
    ],
    "path": "editor/zoom-follows-what-you-look-at.md",
-   "words": 240
+   "words": 260
   },
   {
    "id": "effects/carried-flames-follow-their-torch",
