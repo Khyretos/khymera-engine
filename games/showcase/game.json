@@ -23,6 +23,7 @@
     "Settings",
     "SoundVisualizer",
     "UI",
+    "Interaction",
     "Voice"
   ],
   "requirements": {
