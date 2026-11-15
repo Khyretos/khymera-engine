@@ -259,11 +259,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (8)
+### assets (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
+| [Find a pack's model by its name, numbers and variant letters included](assets/find-pack-models-by-name-with-their-variant-letters.md) | fix | 202 | After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name. |
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
 | [Modular wall pieces map their tiling texture so the pattern runs on over the joints](assets/modular-walls-continue-their-pattern.md) | fix | 156f | The procedural town's walls showed a seam at every placed piece: each kit wall (2.5 m wide, 3 m high) maps its tiling brick or plaster on its own, so the pattern restarts at every joint and storey. |
 | [Read every material list of a pack, one-line slots too, before calling an image missing](assets/read-every-material-list-in-the-pack.md) | fix | 156g | The Shops walls stayed plain brick colour though their brick images were installed. The pack keeps its lists one folder down (Shops/, Generic/) and the catalog read only the root; and building packs write a slot on one line, 'Slot: Mat (ImageName)' without extension, or '(Uses custom shader)'. |
@@ -394,7 +395,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (23)
+### testing (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -405,6 +406,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Test-harness shortcuts must cost what play costs](testing/harness-work-matches-play.md) | fix | 159, 162c | Under the test harness the live light probes relit 64 probes a frame on the main thread, every frame; walk_demo showed 46.8 fps in harness profiles and videos against 423 fps in play. |
 | [A measurement must not include the measuring](testing/measurement-must-not-include-the-measuring.md) | fix | 15k | The fps counter in recordings measured the camera, not the game: a frame also saved its picture. |
 | [Numbers in data files read in any spelling; a bad one names file and line](testing/numbers-in-any-spelling.md) | fix | 160 | An effect file with opacity 0.900000 got opacity 0: the YAML reader keeps a number that would not write back with the same spelling as text (so version 1.10 stays '1.10'), and the reader tested is_number() and quietly used its default. Ten other readers did the same. |
+| [Test a run the way the person starts it: an automatic mode skips the title menu](testing/run-it-the-way-the-person-runs-it.md) | fix | 201 | Kees ran `KKE_OPTION_SPAR=auto ./kke demo dungeon` and waited 2-3 minutes for a fight that started in under a second in every test run. |
 | [Under vsync, the p95 of frame intervals is not what the screen shows](testing/vsync-p95-is-not-what-the-screen-shows.md) | fix | 148d, 148c | The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames). |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
 | [A local copy in place of a download hides the steps after it](testing/a-local-shortcut-hides-later-steps.md) | method | 102h | The cloud used a local model copy, so the packaging step's folder never existed there. |

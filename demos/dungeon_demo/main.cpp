@@ -7,6 +7,7 @@
 // light are Lua (scripts/dungeon.lua); the player is the starter game's
 // (games/template/PlayerModule), built from that folder, not copied.
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -23,6 +24,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <string_view>
 
 int main() {
     try {
@@ -38,7 +40,14 @@ int main() {
         app.addModule<kke::ModelModule>();                        // the Synty pieces (models.* in Lua)
         app.addModule<kke::UiModule>();                           // HUD and menus
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Dungeon by Torchlight", "Take the torch and find your way through the dark");
+        // KKE_OPTION_SPAR=auto plays a fight by itself (scripts/sparring.lua): it starts at once, not on
+        // the title menu, which waited for a click with nothing to say so (task 201, Kees: "it takes 2 to 3
+        // minutes"). Like the flying demo's autopilot and the goblin horde's bot.
+        const char* spar = kke::dev::env("KKE_OPTION_SPAR");
+        const bool autoFight = spar && std::string_view(spar) == "auto";
+        auto& shell = app.addModule<kke::GameShellModule>("Dungeon by Torchlight", "Take the torch and find your way through the dark");
+        shell.setStartOnTitle(!autoFight);
+        app.setIntroEnabled(!autoFight); // and no logo first: a fight that films itself starts on frame one
         app.addModule<kke::AudioModule>().setUiVisible(false);
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
