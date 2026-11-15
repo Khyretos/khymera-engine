@@ -217,7 +217,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A city feels lived in: varied buildings, a suburb, physical items](world/city-feels-lived-in.md) | direction | 156, 157, 31b | Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style. |
-| [Each world technique in its place, working as one; fixed during play](world/each-technique-in-its-place.md) | direction | 163, 164, 165, 162, 156 | Kees wants grand worlds from several techniques, each used where it is strongest, combined so the result is one cohesive world. |
+| [Each world technique in its place, one world made of layers](world/each-technique-in-its-place.md) | direction | 163, 164, 165, 162, 156 | Many world algorithms (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX) each do one thing well; used side by side they give seams and a world that does not hang together. |
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |

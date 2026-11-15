@@ -196,6 +196,7 @@ nav:
       - Baked data (.kkb): BAKING_DATA.md
       - Optimization: OPTIMIZATION.md
       - Terrain: TERRAIN.md
+      - Procedural worlds: PROCEDURAL_WORLDS.md
       - Timelines and cutscenes: TIMELINE.md
       - Facial animation: FACIAL_ANIMATION.md
       - Levels of detail: LOD.md
