@@ -3,7 +3,7 @@ id: effects/fire-is-tongues-not-dots
 title: Fire is a few soft tongues with a hot core, not many dots
 area: effects
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [203]
 tags: [fire, flame, torch, campfire, particles, glow, noise, heat haze, refraction, additive, look]
@@ -105,3 +105,7 @@ Look: `./kke demo particles` (campfire first), Flames panel, "Round glows instea
 
 For fire, shape beats count: a few large soft tongues with a white-yellow core, red edges and noise
 moving up inside them read as fire; many small uniform glows read as dots however many you add.
+
+## Soucouyant result (2026-11-15)
+
+Merged at aaa07198 (0 warnings, 3133 pass). The campfire shows tall torn tongues with no dots; dungeon GPU +0.07 ms. Proof: showcase/3d-gameplay/task203/ (BEFORE, AFTER, side by side). Open (203b): the wall torch is smaller and paler than before, the heat haze is not visible, and the 1% low in the dungeon hall dropped from 320 to 228 fps (CPU side).
