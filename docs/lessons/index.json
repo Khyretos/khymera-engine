@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 13
+   "count": 15
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 177,
+ "count": 179,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -387,6 +387,8 @@
   ],
   "156": [
    "world/city-feels-lived-in",
+   "world/each-technique-in-its-place",
+   "world/no-seams-between-placed-pieces",
    "world/rules-per-kind-of-generation"
   ],
   "156b": [
@@ -411,7 +413,18 @@
    "testing/numbers-in-any-spelling"
   ],
   "162": [
+   "world/each-technique-in-its-place",
+   "world/no-seams-between-placed-pieces",
    "world/rules-per-kind-of-generation"
+  ],
+  "163": [
+   "world/each-technique-in-its-place"
+  ],
+  "164": [
+   "world/each-technique-in-its-place"
+  ],
+  "165": [
+   "world/each-technique-in-its-place"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -5724,6 +5737,45 @@
    "words": 341
   },
   {
+   "id": "world/each-technique-in-its-place",
+   "title": "Each world technique in its place, working as one; fixed during play",
+   "area": "world",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "163",
+    "164",
+    "165",
+    "162",
+    "156"
+   ],
+   "tags": [
+    "procedural",
+    "voxels",
+    "marching-cubes",
+    "dual-contouring",
+    "clipmaps",
+    "wfc",
+    "dungeons",
+    "femfx",
+    "deformation",
+    "performance"
+   ],
+   "what": "Kees wants grand worlds from several techniques, each used where it is strongest, combined so the result is one cohesive world.",
+   "why": "Every technique has its strength (voxels for creating land, marching cubes or dual contouring for smooth or sharp surfaces, clipmaps for terrain detail far away, WFC for seamless buildings and cavern walls, FEMFX for breaking), but mixed carelessly they give seams, two material systems and frame hitches.",
+   "how": "Generate the world at start or ahead of time on workers. During play the world is fixed and only deforms where it is marked deformable, in the way that part was made: voxel cells edit, a marching-cubes chunk re-meshes, a FEMFX patch breaks. Share one material system and matching edges between the parts. Performance first: every technique has a cost budget and its settings. ML papers inform the research only; no runtime ML by default.",
+   "purpose": "Planning any world feature: pick the technique for that part, say how it hands data to its neighbours, and keep play-time work to the deformable parts.",
+   "kees": "all these algoritms have an x factor i want but they need to be used in specific parts and locaitons ... but the thing is making it cohesive. ... generating worlds at start is not a problem but during gameplay the world should be set and done and only accept deformation depending on how it is made of course",
+   "source": "Kees 2026-11-15 01:41 UTC",
+   "related": [
+    "world/rules-per-kind-of-generation",
+    "world/no-seams-between-placed-pieces"
+   ],
+   "path": "world/each-technique-in-its-place.md",
+   "words": 29
+  },
+  {
    "id": "world/floor-plans-grown-on-the-kit-grid",
    "title": "Split houses and flats into rooms by growing them on the kit's grid, doors as a tree",
    "area": "world",
@@ -5842,6 +5894,38 @@
    "source": "thread lesson file lessons/nav-links-and-own-blocks.md",
    "path": "world/nav-links-and-own-blocks.md",
    "words": 652
+  },
+  {
+   "id": "world/no-seams-between-placed-pieces",
+   "title": "Placed kit pieces read as one surface, with no visible seams",
+   "area": "world",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "156",
+    "162"
+   ],
+   "tags": [
+    "procedural",
+    "wfc",
+    "seams",
+    "uv",
+    "trim",
+    "kit",
+    "walls"
+   ],
+   "what": "In the generated town the joins between placed wall pieces showed as seams.",
+   "why": "A wall built from pieces must look like one wall; visible seams give away the generator and break the natural look Kees wants.",
+   "how": "Map textures in world space (or with UVs shared across pieces) so the pattern carries on across a join, place trim and corner pieces where pieces meet, and let WFC edge matching pick neighbours whose edges agree in shape and material.",
+   "purpose": "Any generated building or cavern made of kit pieces: look at the joins close up before calling it done.",
+   "kees": "wave function colapse is looking good, and procedural generation, my only gripe with it is that you can see seems between placed walls, i know waavefunction and other algorithms can make them seem naturally streched or belonging togehter i understand this is possible with texturees",
+   "source": "Kees 2026-11-15 01:41 UTC",
+   "related": [
+    "world/rules-per-kind-of-generation"
+   ],
+   "path": "world/no-seams-between-placed-pieces.md",
+   "words": 25
   },
   {
    "id": "world/place-by-the-part-that-matters",
