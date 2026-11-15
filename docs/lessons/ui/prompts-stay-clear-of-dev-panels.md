@@ -3,7 +3,7 @@ id: ui/prompts-stay-clear-of-dev-panels
 title: Game prompts stay readable over developer panels, and panels start out of the middle
 area: ui
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [166c]
 tags: [ui, prompt, imgui, panel, dock, imgui.ini, layout, rmlui, hud, readable]
@@ -34,3 +34,7 @@ The 2560x1440 stills showed the panel's top at 54% of the height and its
 right edge at 75% of the width: no code puts it there, only a saved
 layout. Players never see the panel (shipping builds have no ImGui), but
 every developer still and video does.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 26 at 3afe9aa5: the info panel docks top left and the start prompt is drawn over it and stays readable. Pictures in /media/development/Software/kk-engine/showcase/3d-gameplay/task166c/ (stand-prompt-clear, stuck-rounds-close).
