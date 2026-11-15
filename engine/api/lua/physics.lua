@@ -22,6 +22,17 @@ function physics.box(opts) end
 ---@return integer n Bodies
 function physics.count() end
 
+--- A static box for the ground under kit pieces (road and floor tiles, paving): its top goes a
+--- small gap under `top`, so a piece lying at `top` doesn't fight it in depth (striped,
+--- crawling triangles). The gap grows with `viewDistance`, because depth is coarser far from
+--- the camera: 0.02 m up to about 60 m, about 0.06 m at 110 m (kke/Ground.h). The player
+--- stands on it that much lower; pieces that should be walked on at exactly `top` can have an
+--- invisible physics.box floor of their own. Takes physics.box's other fields (color,
+--- visible, material, friction, group).
+---@param opts? {top?: number, size?: Vec, width?: number, depth?: number, center?: Vec, viewDistance?: number, gap?: number} Where and how big
+---@return BodyId body For the other physics functions
+function physics.ground(opts) end
+
 --- Adds an impulse: the body's speed changes by v divided by its mass. At its centre it only
 --- moves; at another point it also starts to spin.
 ---@param body BodyId A body this script made

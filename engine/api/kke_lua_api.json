@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 587,
-  "documented": 587,
+  "functions": 588,
+  "documented": 588,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:410",
+      "engine/src/modules/ScriptModule.cpp:411",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -272,7 +272,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:399",
+      "engine/src/modules/ScriptModule.cpp:400",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -327,7 +327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:381"
+      "engine/src/modules/ScriptModule.cpp:382"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:409",
+      "engine/src/modules/ScriptModule.cpp:410",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2599,7 +2599,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:774"
+      "engine/src/modules/ScriptModule.cpp:775"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2635,7 +2635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:787"
+      "engine/src/modules/ScriptModule.cpp:788"
      ],
      "stability": "stable",
      "examples": [
@@ -3154,7 +3154,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 460
+       "line": 466
       }
      ]
     },
@@ -4488,7 +4488,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 528
+       "line": 534
       }
      ]
     },
@@ -5064,7 +5064,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 523
+       "line": 529
       }
      ]
     },
@@ -5105,7 +5105,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 591
+       "line": 597
       }
      ]
     },
@@ -5144,7 +5144,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 521
+       "line": 527
       }
      ]
     }
@@ -5594,7 +5594,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:530"
+      "engine/src/modules/ScriptModule.cpp:531"
      ],
      "stability": "stable"
     },
@@ -5615,7 +5615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:534"
+      "engine/src/modules/ScriptModule.cpp:535"
      ],
      "stability": "stable"
     },
@@ -5723,7 +5723,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:504"
+      "engine/src/modules/ScriptModule.cpp:505"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -5769,7 +5769,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:526"
+      "engine/src/modules/ScriptModule.cpp:527"
      ],
      "stability": "stable"
     },
@@ -5790,7 +5790,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:538"
+      "engine/src/modules/ScriptModule.cpp:539"
      ],
      "stability": "stable",
      "examples": [
@@ -7140,7 +7140,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:594"
+      "engine/src/modules/ScriptModule.cpp:595"
      ],
      "stability": "stable"
     },
@@ -7177,7 +7177,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:607"
+      "engine/src/modules/ScriptModule.cpp:608"
      ],
      "stability": "stable",
      "examples": [
@@ -7215,7 +7215,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:583"
+      "engine/src/modules/ScriptModule.cpp:584"
      ],
      "stability": "stable",
      "errors": [
@@ -7253,7 +7253,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:598"
+      "engine/src/modules/ScriptModule.cpp:599"
      ],
      "stability": "stable"
     },
@@ -7326,7 +7326,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:564"
+      "engine/src/modules/ScriptModule.cpp:565"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -7384,7 +7384,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:570"
+      "engine/src/modules/ScriptModule.cpp:571"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -7424,7 +7424,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:588"
+      "engine/src/modules/ScriptModule.cpp:589"
      ],
      "stability": "stable",
      "errors": [
@@ -7454,7 +7454,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:621"
+      "engine/src/modules/ScriptModule.cpp:622"
      ],
      "stability": "stable",
      "examples": [
@@ -7513,7 +7513,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:628"
+      "engine/src/modules/ScriptModule.cpp:629"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -7570,7 +7570,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:693"
+      "engine/src/modules/ScriptModule.cpp:694"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -7595,7 +7595,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:701"
+      "engine/src/modules/ScriptModule.cpp:702"
      ],
      "stability": "stable"
     },
@@ -7633,7 +7633,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:739"
+      "engine/src/modules/ScriptModule.cpp:740"
      ],
      "stability": "stable",
      "errors": [
@@ -7675,7 +7675,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:716"
+      "engine/src/modules/ScriptModule.cpp:717"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -7711,7 +7711,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:720"
+      "engine/src/modules/ScriptModule.cpp:721"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -7742,7 +7742,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:654"
+      "engine/src/modules/ScriptModule.cpp:655"
      ],
      "stability": "stable",
      "examples": [
@@ -7795,7 +7795,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:653"
+      "engine/src/modules/ScriptModule.cpp:654"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -7861,7 +7861,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:760"
+      "engine/src/modules/ScriptModule.cpp:761"
      ],
      "stability": "stable"
     },
@@ -7894,7 +7894,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:766"
+      "engine/src/modules/ScriptModule.cpp:767"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -7940,7 +7940,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:664"
+      "engine/src/modules/ScriptModule.cpp:665"
      ],
      "stability": "stable",
      "examples": [
@@ -7954,7 +7954,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 570
+       "line": 576
       }
      ]
     },
@@ -7993,7 +7993,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:673"
+      "engine/src/modules/ScriptModule.cpp:674"
      ],
      "stability": "stable"
     },
@@ -8015,7 +8015,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:725"
+      "engine/src/modules/ScriptModule.cpp:726"
      ],
      "stability": "stable"
     },
@@ -8043,7 +8043,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:735"
+      "engine/src/modules/ScriptModule.cpp:736"
      ],
      "stability": "stable",
      "errors": [
@@ -8079,7 +8079,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:655"
+      "engine/src/modules/ScriptModule.cpp:656"
      ],
      "stability": "stable"
     },
@@ -8113,7 +8113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:729"
+      "engine/src/modules/ScriptModule.cpp:730"
      ],
      "stability": "stable"
     }
@@ -8144,7 +8144,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:498"
+      "engine/src/modules/ScriptModule.cpp:499"
      ],
      "stability": "stable"
     },
@@ -8170,7 +8170,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:476"
+      "engine/src/modules/ScriptModule.cpp:477"
      ],
      "stability": "stable",
      "errors": [
@@ -8274,7 +8274,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:441"
+      "engine/src/modules/ScriptModule.cpp:442"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -8322,7 +8322,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:492"
+      "engine/src/modules/ScriptModule.cpp:493"
      ],
      "stability": "stable",
      "errors": [
@@ -8395,7 +8395,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:480"
+      "engine/src/modules/ScriptModule.cpp:481"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -9044,7 +9044,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 466
+       "line": 472
       }
      ]
     },
@@ -9281,7 +9281,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 466
+       "line": 472
       }
      ]
     },
@@ -10450,7 +10450,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:429"
+      "engine/src/modules/ScriptModule.cpp:430"
      ],
      "stability": "stable",
      "examples": [
@@ -10477,7 +10477,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:430"
+      "engine/src/modules/ScriptModule.cpp:431"
      ],
      "stability": "stable",
      "examples": [
@@ -10515,7 +10515,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:419"
+      "engine/src/modules/ScriptModule.cpp:420"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -10538,7 +10538,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 453
+       "line": 459
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -12680,7 +12680,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:848",
+      "engine/src/modules/ScriptModule.cpp:849",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -12733,7 +12733,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:889",
+      "engine/src/modules/ScriptModule.cpp:923",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -12741,6 +12741,94 @@
       {
        "path": "games/showcase/scripts/toys.lua",
        "line": 43
+      }
+     ]
+    },
+    {
+     "id": "lua:physics.ground",
+     "name": "ground",
+     "qualified": "physics.ground",
+     "signature": "physics.ground(opts?) -> body",
+     "tip": "A static floor that sits a little under the pieces placed on it, so they never flicker.",
+     "doc": "A static box for the ground under kit pieces (road and floor tiles, paving): its top goes a\nsmall gap under `top`, so a piece lying at `top` doesn't fight it in depth (striped,\ncrawling triangles). The gap grows with `viewDistance`, because depth is coarser far from\nthe camera: 0.02 m up to about 60 m, about 0.06 m at 110 m (kke/Ground.h). The player\nstands on it that much lower; pieces that should be walked on at exactly `top` can have an\ninvisible physics.box floor of their own. Takes physics.box's other fields (color,\nvisible, material, friction, group).\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Where and how big",
+       "fields": [
+        {
+         "name": "top",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Where the pieces lie; the floor's top goes just under it"
+        },
+        {
+         "name": "size",
+         "type": "Vec",
+         "optional": true,
+         "doc": "Width, thickness, depth (thickness 0.5 when 0)"
+        },
+        {
+         "name": "width",
+         "type": "number",
+         "optional": true,
+         "default": "200",
+         "doc": "Without size: the width in metres"
+        },
+        {
+         "name": "depth",
+         "type": "number",
+         "optional": true,
+         "default": "width",
+         "doc": "Without size: the depth in metres"
+        },
+        {
+         "name": "center",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(0, 0, 0)",
+         "doc": "Its middle (x and z are used)"
+        },
+        {
+         "name": "viewDistance",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "The farthest the camera sees it from, in metres"
+        },
+        {
+         "name": "gap",
+         "type": "number",
+         "optional": true,
+         "doc": "The gap itself, in metres, instead of working it out"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "For the other physics functions"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:854"
+     ],
+     "stability": "stable",
+     "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
+     "errors": [
+      "this script already has 2000 bodies (maxBodiesPerScript)",
+      "body limit reached"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 381
       }
      ]
     },
@@ -12772,7 +12860,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:868",
+      "engine/src/modules/ScriptModule.cpp:902",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -12887,7 +12975,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:893"
+      "engine/src/modules/ScriptModule.cpp:927"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -12927,7 +13015,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:973"
+      "engine/src/modules/ScriptModule.cpp:1007"
      ],
      "stability": "stable",
      "errors": [
@@ -12968,7 +13056,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:962"
+      "engine/src/modules/ScriptModule.cpp:996"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -13001,7 +13089,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:865",
+      "engine/src/modules/ScriptModule.cpp:899",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -13066,7 +13154,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:873",
+      "engine/src/modules/ScriptModule.cpp:907",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -13111,7 +13199,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:856",
+      "engine/src/modules/ScriptModule.cpp:890",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -13162,7 +13250,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:977"
+      "engine/src/modules/ScriptModule.cpp:1011"
      ],
      "stability": "stable"
     },
@@ -13188,7 +13276,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:867",
+      "engine/src/modules/ScriptModule.cpp:901",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -13246,7 +13334,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:851"
+      "engine/src/modules/ScriptModule.cpp:885"
      ],
      "stability": "stable",
      "examples": [
@@ -13372,7 +13460,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:849",
+      "engine/src/modules/ScriptModule.cpp:850",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -13431,7 +13519,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:866",
+      "engine/src/modules/ScriptModule.cpp:900",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -14523,7 +14611,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 577
+       "line": 583
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17044,7 +17132,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 454
+       "line": 460
       }
      ]
     },
@@ -17423,7 +17511,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 593
+       "line": 599
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -23517,7 +23605,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 455
+       "line": 461
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -23711,7 +23799,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 494
+       "line": 500
       }
      ]
     },
@@ -23962,7 +24050,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 539
+       "line": 545
       }
      ]
     },
@@ -24005,7 +24093,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 499
+       "line": 505
       }
      ]
     }

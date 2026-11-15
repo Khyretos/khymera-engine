@@ -38,6 +38,34 @@ functions:
   errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
   example: |
     local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}
+- name: ground
+  tip: A static floor that sits a little under the pieces placed on it, so they never flicker.
+  doc: |
+    A static box for the ground under kit pieces (road and floor tiles, paving): its top goes a
+    small gap under `top`, so a piece lying at `top` doesn't fight it in depth (striped,
+    crawling triangles). The gap grows with `viewDistance`, because depth is coarser far from
+    the camera: 0.02 m up to about 60 m, about 0.06 m at 110 m (kke/Ground.h). The player
+    stands on it that much lower; pieces that should be walked on at exactly `top` can have an
+    invisible physics.box floor of their own. Takes physics.box's other fields (color,
+    visible, material, friction, group).
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: "Where and how big"
+    fields:
+    - {name: top, type: number, optional: true, default: "0", doc: "Where the pieces lie; the floor's top goes just under it"}
+    - {name: size, type: Vec, optional: true, doc: "Width, thickness, depth (thickness 0.5 when 0)"}
+    - {name: width, type: number, optional: true, default: "200", doc: "Without size: the width in metres"}
+    - {name: depth, type: number, optional: true, default: "width", doc: "Without size: the depth in metres"}
+    - {name: center, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Its middle (x and z are used)"}
+    - {name: viewDistance, type: number, optional: true, default: "0", doc: "The farthest the camera sees it from, in metres"}
+    - {name: gap, type: number, optional: true, doc: "The gap itself, in metres, instead of working it out"}
+  returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
+  errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
+  example: |
+    -- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.
+    physics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}
 - name: sphere
   tip: Makes a ball that falls, rolls and bounces; returns its id.
   doc: A sphere-shaped rigid body. Takes the same fields as physics.box, with radius in place of size.
