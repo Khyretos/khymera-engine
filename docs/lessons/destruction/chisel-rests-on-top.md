@@ -3,7 +3,7 @@ id: destruction/chisel-rests-on-top
 title: "A tool's foot rests on the highest thing under all of it, not under one ray"
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [189]
 tags: [jackhammer, breaker, chisel, clipping, raycast, ground, contact, body limits]
@@ -39,3 +39,7 @@ related: [animation/hold-a-tool-by-its-grips, animation/hands-stop-at-surfaces, 
 what the middle ray alone found. Where those last two differ, the old rule
 put the foot inside the street. The line ends with how many frames the tip
 was more than 5 mm in; that should stay 0.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 189 (PC batch 21, HEAD 0156d3f1, 3042 pass): 0 of 2341 frames with the chisel more than 5 mm into the ground; the old middle ray was up to 225 mm low. Kees's look is still to come.

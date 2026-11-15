@@ -3,7 +3,7 @@ id: feel/a-gun-shoots-along-its-barrel
 title: "A gun shoots along its barrel: turn it onto the crosshair, let the shot wait"
 area: feel
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [188]
 tags: [guns, aim, barrel, hip fire, ik, hands, shot, crosshair, direction]
@@ -26,3 +26,7 @@ related: [physics/bullets-hit-push-and-stick, animation/hold-a-tool-by-its-grips
 
 Headless autofire runs (KKE_DESTRUCT_AUTOFIRE) don't wait, so older
 destruction sheets keep their shot counts and timings.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 188 (PC batch 22, HEAD 02f518ce, 3055 pass, 60 fps): the rifle aims at the crosshair.
