@@ -206,6 +206,9 @@ public:
     // The Wave Function Collapse view (task 162, docs/WFC.md "In the editor"): the problems the
     // game's scripts solved, run again step by step, their pieces editable.
     bool showWfc();
+    // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
+    // scripts made, their costs and every setting, changed live.
+    bool showVoxels();
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -284,6 +287,7 @@ private:
     void lookMoodView();
     void weatherPanel();
     void wfcPanel(); // EditorWfcUi.cpp
+    void voxelsPanel(); // EditorVoxelUi.cpp
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
@@ -435,6 +439,7 @@ private:
     mutable std::shared_ptr<WeatherViewState> m_weatherView;
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
+    bool m_showVoxels = false, m_voxelsSeen = false;
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)

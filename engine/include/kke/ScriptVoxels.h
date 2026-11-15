@@ -1,0 +1,145 @@
+#pragma once
+// ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164).
+//
+//   local w = voxel.create{ pos = Vec(-32, -8, -32), size = Vec(64, 32, 64), cell = 0.5,
+//                           ground = "terrain", caves = 0.6, deformable = true }
+//   if voxel.ready(w) then voxel.dig(w, hitPoint, 1.2) end
+//
+// Each world is a kke::voxel::Field (kke/VoxelField.h) meshed chunk by chunk
+// with one of the meshers in kke/Isosurface.h. Generating and meshing run on
+// worker threads (BackgroundJobs): the frame never waits for them. Finished
+// chunks are drawn (one DynamicMeshRenderer each, lit and shadowed) and
+// collide (one static Jolt mesh each), a few a frame within uploadsPerFrame.
+// A dig or a build changes the field on the main thread (a fraction of a
+// millisecond) and re-meshes only the chunks it touched, on the workers.
+//
+// The editor's Voxels view (EditorVoxelUi.cpp) lists the worlds with their
+// costs and changes every setting live: the mesher, the cell size, the
+// recipe (regenerated, the edits replayed on top), the upload budget.
+#include "kke/BackgroundJobs.h"
+#include "kke/Isosurface.h"
+#include "kke/VoxelField.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct lua_State;
+
+namespace kke {
+
+class Application;
+class DynamicMeshRenderer;
+class RigidWorld;
+class ScriptVM;
+struct RenderContext;
+struct ShadowRenderContext;
+
+class ScriptVoxels {
+public:
+    // Without an app (tests) nothing is drawn; without a world nothing collides.
+    ScriptVoxels(Application* app, RigidWorld* world);
+    ~ScriptVoxels();
+    ScriptVoxels(const ScriptVoxels&) = delete;
+    ScriptVoxels& operator=(const ScriptVoxels&) = delete;
+
+    void bind(ScriptVM& vm);
+    // Takes finished jobs, uploads chunks within the budget, applies edits that waited.
+    void update(float dt);
+    void render(const RenderContext& ctx);
+    void renderShadow(const ShadowRenderContext& ctx);
+    void release(const std::string& source);
+    void clear();
+    // Waits for every job (tests and headless runs): the worlds are ready after it.
+    void finish();
+
+    // ground = "terrain": the height of the heightfield at (x, z); false off it.
+    using Ground = std::function<bool(float x, float z, float& height)>;
+    void setGround(Ground ground) { m_ground = std::move(ground); }
+
+    struct Settings {
+        int uploadsPerFrame = 6;    // chunks drawn and collided each frame, at most
+        float tint = 0.06f;         // colour wobble per vertex (0 flat .. 0.2 patchy)
+        float steepSlope = 0.62f;   // faces whose up is below this show the steep material
+        float roughness = 0.9f;
+        bool collision = true;
+        int threads = 0;            // workers; 0 = cores - 2 (at least 1)
+        size_t maxPoints = size_t(96) << 20; // per world (2 bytes each when every chunk holds samples)
+    };
+    Settings settings;
+
+    struct Stats {
+        double fillMs = 0.0;        // filling the field: wall time, all workers
+        double meshMs = 0.0;        // meshing every chunk once: sum of worker time
+        double readyMs = 0.0;       // from voxel.create to every chunk drawn
+        double lastEditMs = 0.0;    // main thread: the edit and gathering the chunks it touched
+        double lastRemeshMs = 0.0;  // wall time from that edit to its chunks drawn
+        size_t triangles = 0, meshBytes = 0, surfaceChunks = 0, uploads = 0;
+    };
+    struct MeshResult {
+        std::shared_ptr<voxel::ChunkMesh> mesh;
+        double ms = 0.0; // worker time
+    };
+    struct Chunk {
+        std::unique_ptr<DynamicMeshRenderer> mesh;
+        uint32_t body = 0xffffffffu; // RigidWorld::kNoBody
+        size_t triangles = 0, vertices = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        uint64_t version = 0;        // the newest change asked for
+        std::shared_ptr<BackgroundJobs::TypedTicket<MeshResult>> ticket;
+        uint64_t ticketVersion = 0;
+        std::shared_ptr<voxel::ChunkMesh> ready; // made, waiting for an upload slot
+        uint64_t readyVersion = 0;
+    };
+    enum class State : uint8_t { Filling, Meshing, Ready };
+    struct World {
+        int id = 0;
+        std::string source, name;
+        voxel::Recipe recipe;
+        voxel::MeshOptions mesh;
+        bool groundFromTerrain = false;
+        std::unique_ptr<voxel::Field> field;
+        std::vector<Chunk> chunks;
+        State state = State::Filling;
+        size_t pending = 0;         // jobs still running in this state
+        std::vector<std::shared_ptr<BackgroundJobs::Ticket>> fills;
+        std::vector<voxel::Edit> waiting; // edits made before it was ready (applied then)
+        bool visible = true;
+        Stats stats;
+        double startedAt = 0.0, editAt = 0.0, fillStart = 0.0;
+        bool editInFlight = false;
+    };
+    const std::vector<std::unique_ptr<World>>& worlds() const { return m_worlds; }
+    World* find(int id);
+
+    // Editor and Lua: the same world made again from `recipe` (another cell
+    // size, seed or cave amount); its edits so far are replayed on top.
+    void regenerate(World& w, const voxel::Recipe& recipe, bool keepEdits = true);
+    // Every chunk meshed again with these options (the mesher, the dual contouring bias).
+    void remesh(World& w, const voxel::MeshOptions& options);
+    // An edit as voxel.dig does it: applied now when the world is ready, else when it is.
+    bool edit(World& w, const voxel::Edit& e, std::string* why = nullptr);
+    // The Lua table that makes this world (the editor's Copy as Lua).
+    static std::string toLua(const World& w);
+
+private:
+    BackgroundJobs& jobs();
+    void startFill(World& w);
+    void startMesh(World& w, int chunk, bool gatherHere);
+    void upload(World& w, int index, const voxel::ChunkMesh& m);
+    void dropChunk(Chunk& c);
+    void readRecipe(lua_State* L, int index, World& w);
+    Application* m_app;
+    RigidWorld* m_world;
+    Ground m_ground;
+    std::unique_ptr<BackgroundJobs> m_jobs;
+    std::vector<std::unique_ptr<World>> m_worlds;
+    int m_nextId = 1;
+    double m_clock = 0.0; // seconds since made (update's dt summed; the wall clock for stats)
+};
+
+} // namespace kke
