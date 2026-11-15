@@ -13,6 +13,7 @@
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
+#include <vector>
 
 namespace kke {
 
@@ -48,6 +49,21 @@ struct HeldShape {
     bool turned = false;    // it lay on its side and was turned up
 };
 HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio = 1.5f);
+
+// Which end of a long thing the hand holds, along model axis `axis` (0 x, 1 y, 2 z), task 202b:
+// -1 the low end, +1 the high end, 0 can't tell. A cross guard (a slice much wider than the
+// rest, with narrow slices on both sides: grip and blade) is near the handle's end; a head (a
+// hammer's, an axe's, a torch's basket) at one end puts the handle at the other. The points
+// version reads what it is given; the model version samples the triangles' edges (a low-poly grip
+// has vertices only at its two ends). modelHeldShape uses it: a sword standing point down in its
+// file is held by the hilt, not the blade.
+int modelHandleEnd(const ModelData& d, int axis);
+int modelHandleEnd(const std::vector<glm::vec3>& points, int axis);
+
+// `grip` (item space, +Y along the blade) turned about its +Y so that its +Z is the blade's thin
+// side: the palm faces the flat, the edge leads (task 202b). A round or square item (its spread
+// across the length under `flatRatio` x its thinnest) comes back as it was.
+glm::mat4 bladeFacedGrip(const ModelData& item, const glm::mat4& grip, float flatRatio = 2.0f);
 
 // What of a wall piece is the thing a hand carries, task 133k. A wall torch
 // (POLYGON_Dungeon SM_Prop_Torch_Ornate_02) comes with its bracket and wall

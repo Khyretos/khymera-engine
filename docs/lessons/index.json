@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 23
+   "count": 24
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 9
+   "count": 10
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 237,
+ "count": 239,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -608,6 +608,10 @@
   ],
   "202": [
    "assets/find-pack-models-by-name-with-their-variant-letters"
+  ],
+  "202b": [
+   "animation/hold-a-weapon-by-its-hilt-found-from-the-guard",
+   "assets/bake-id-mask-materials-and-find-renamed-textures"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1327,6 +1331,71 @@
    "words": 448
   },
   {
+   "id": "animation/hold-a-weapon-by-its-hilt-found-from-the-guard",
+   "title": "A weapon is held by its hilt, found from its cross guard or its head, never by the point",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "202b"
+   ],
+   "tags": [
+    "combat",
+    "weapons",
+    "grip",
+    "handle",
+    "grab-points",
+    "interactions",
+    "polytope",
+    "rest-pose",
+    "clipping"
+   ],
+   "what": "In the dungeon spar and the duel, the Polytope swords were held upside down: the hand closed on the blade near the point, the hilt stuck out past the little finger. At rest the partner's blade lay across its own body.",
+   "why": "A sword held by the blade reads as wrong at a glance, and a blade through the body is clipping, which Kees hates. Every store pack stands its models differently, so the grip can't assume the handle is at the bottom.",
+   "how": "Find the handle's end from the shape (kke::modelHandleEnd): a cross guard (one slice much wider than the rest with narrow slices on both sides) is near the hilt; a head at one end (hammer, axe, torch basket) puts the hilt at the other. modelHeldShape turns the model so that end is down, then grips `grip` of the way up. The palm faces the blade's flat (kke::bladeFacedGrip) so the edge leads. The editor's grab point (interactions.json, asset key unity:<pack>/<file>) wins when there is one: combat.wield uses it by default, player.hold with grab = true. Standing idle, the blade eases into a low guard at the hand's side (kke::restHeld).",
+   "purpose": "Any game that puts a store-pack weapon or tool in a hand: hold it by the right end without hand-tuning every model, and let the editor override it per asset.",
+   "kees": "the swords you're using are being held upside down and not by the handle (2026-11-15 16:04 UTC)",
+   "source": "Kees's screenshot kees-feedback/2026-11-15-sword-upside-down.png and the 202 PC video showcase/3d-gameplay/task202/spar-polytope.mp4; fixed in task 202b (ModelShape.cpp, ScriptCombat.cpp, PlayerModule.cpp, sparring.lua)",
+   "settings": [
+    {
+     "name": "modelHandleEnd guard test",
+     "default": "widest slice >= 1.6 x the median, <= 4 slices long, slices 3 out on both sides < half as wide",
+     "range": "32 slices along the length",
+     "does": "what counts as a cross guard; a part wider for longer at an end counts as a head (outer 15%)"
+    },
+    {
+     "name": "bladeFacedGrip flatRatio",
+     "default": "2.0",
+     "range": "1.5-4",
+     "does": "how much wider than thick the blade must be before the palm is turned onto its flat; rounder things keep their grip"
+    },
+    {
+     "name": "kHeldRestDown",
+     "default": "0.6 rad (~35 degrees)",
+     "range": "0.3-1.0 rad",
+     "does": "how far below level the resting blade points; the tip clears the floor from a hip-high hand"
+    },
+    {
+     "name": "kHeldRestOut",
+     "default": "0.35",
+     "range": "0-0.6",
+     "does": "how far the resting blade points out to the holding hand's side, away from the legs"
+    },
+    {
+     "name": "kHeldRestRate / kHeldRestLeave",
+     "default": "3 /s in, 12 /s out",
+     "range": "1-6 /s in, 8-20 /s out",
+     "does": "how quickly the blade eases into the rest guard (~0.3 s) and back out when a swing starts (~0.08 s, no one-frame snap)"
+    }
+   ],
+   "proof": [
+    "tests/test_weapon_grip.cpp"
+   ],
+   "path": "animation/hold-a-weapon-by-its-hilt-found-from-the-guard.md",
+   "words": 398
+  },
+  {
    "id": "animation/human-joint-limits",
    "title": "Body parts move with human speed and acceleration limits",
    "area": "animation",
@@ -1906,6 +1975,50 @@
    ],
    "path": "animation/weight-means-intention-not-slowness.md",
    "words": 209
+  },
+  {
+   "id": "assets/bake-id-mask-materials-and-find-renamed-textures",
+   "title": "Store weapons render grey: find renamed textures by their words, bake ID-mask colours",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "202b"
+   ],
+   "tags": [
+    "unity-store",
+    "polytope",
+    "textures",
+    "materials",
+    "id-mask",
+    "import"
+   ],
+   "what": "The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material.",
+   "why": "A store pack that looks grey looks broken, and many packs (Polytope's whole line) colour by mask + material colours instead of a painted texture.",
+   "how": "The model loader's last fallback finds an image whose name's words are all in the wanted name (or the other way round) with the same last word and three or more shared (ModelAsset.cpp closestByWords). tools/unity_store/unity_materials.py bakes an ID-mask material (mask texture + slot colours like _METAL1COLOR) into kke-baked/<material>.png: each mask pixel's key colour picks a slot, albedo = base texture x the .mat's slot colour in linear light, unused space grown from its neighbours. Models in the same product line that nothing else dresses get that bake as their whole look ('*'), which models.load('unity:...') now honours.",
+   "purpose": "Any game using Unity-store packs: textures renamed since export are still found, and mask-coloured packs show their colours without a custom shader.",
+   "kees": "the swords render plain grey (202 PC run, 2026-11-15)",
+   "source": "202 PC run (spar-polytope.log: texture not found); pack and shader facts read on the PC (pack-info.txt, polytope-weapons-shader-notes.txt); fixed in task 202b",
+   "settings": [
+    {
+     "name": "closestByWords",
+     "default": "same last word, >= 3 shared words, all words of one name in the other",
+     "range": "fixed",
+     "does": "how far a renamed texture may differ; a different last word (mask vs base) is never taken"
+    },
+    {
+     "name": "ID_MASK_SLOTS tolerance",
+     "default": "0.1 (0 for a few slots), as RGB distance 0..1",
+     "range": "per slot, from the pack's shader",
+     "does": "how close a mask pixel must be to a slot's key colour"
+    }
+   ],
+   "proof": [
+    "tests/test_model_asset.cpp"
+   ],
+   "path": "assets/bake-id-mask-materials-and-find-renamed-textures.md",
+   "words": 211
   },
   {
    "id": "assets/city-offices-are-quarter-pieces",

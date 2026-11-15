@@ -8,6 +8,7 @@
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"
 #include "kke/Equipment.h"
+#include "kke/ModelShape.h"
 #include "kke/ModelAsset.h"
 #include "kke/ScriptCombat.h"
 #include "kke/UnityModelFind.h"
@@ -15,9 +16,13 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -260,4 +265,127 @@ TEST(WeaponGrip, ASwingsStrikeIsWithTheHandOutInFront) {
     EXPECT_FLOAT_EQ(kke::rateToReachAt(0.38f, 0.25f, 1.0f), 1.52f);
     EXPECT_FLOAT_EQ(kke::rateToReachAt(0.38f, 0.0f, 1.0f), 1.0f);
     EXPECT_FLOAT_EQ(kke::rateToReachAt(3.0f, 0.1f, 1.0f), 3.0f);
+}
+
+// Task 202b (Kees: the swords are held upside down, not by the handle). Polytope's swords stand on
+// their point in the file; the grip took "12% of the way up" from the bottom, so the hand closed on
+// the blade near the point. The hand now finds the hilt by the cross guard (kke::modelHandleEnd).
+namespace {
+
+ModelData moved(const ModelData& in, const std::function<glm::vec3(glm::vec3)>& f) {
+    ModelData m = in;
+    m.boundsMin = glm::vec3(1e9f);
+    m.boundsMax = glm::vec3(-1e9f);
+    for (kke::ModelMesh& mesh : m.meshes)
+        for (kke::ModelVertex& v : mesh.vertices) {
+            v.position = f(v.position);
+            m.boundsMin = glm::min(m.boundsMin, v.position);
+            m.boundsMax = glm::max(m.boundsMax, v.position);
+        }
+    return m;
+}
+
+ModelData boxes(std::initializer_list<std::pair<glm::vec3, glm::vec3>> list) {
+    ModelData m;
+    kke::ModelMesh mesh;
+    for (const auto& [lo, hi] : list) {
+        const auto base = static_cast<uint32_t>(mesh.vertices.size());
+        for (int i = 0; i < 8; ++i) {
+            kke::ModelVertex v;
+            v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
+            mesh.vertices.push_back(v);
+        }
+        // The twelve edges as thin triangles are enough for the shape's slices.
+        const uint32_t q[6][4] = { { 0, 2, 6, 4 }, { 1, 5, 7, 3 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 }, { 0, 1, 3, 2 }, { 4, 6, 7, 5 } };
+        for (const auto& f : q)
+            for (const uint32_t k : { f[0], f[1], f[2], f[0], f[2], f[3] }) mesh.indices.push_back(base + k);
+    }
+    m.meshes.push_back(std::move(mesh));
+    m = moved(m, [](glm::vec3 p) { return p; });
+    return m;
+}
+
+} // namespace
+
+TEST(WeaponGrip, TheHandleEndIsFoundByTheCrossGuardOrTheHead) {
+    const ModelData up = sword();
+    EXPECT_EQ(kke::modelHandleEnd(up, 1), -1) << "pommel at y = 0: the hilt is the low end";
+    const ModelData onPoint = moved(up, [](glm::vec3 p) { return glm::vec3(p.x, 0.85f - p.y, p.z); });
+    EXPECT_EQ(kke::modelHandleEnd(onPoint, 1), 1) << "standing on its point: the hilt is the high end";
+    // A hammer: a 50 cm shaft, a 16 cm head at the top. Upside down, the hand goes to the other end.
+    const ModelData hammer = boxes({ { { -0.015f, 0.0f, -0.015f }, { 0.015f, 0.5f, 0.015f } }, { { -0.08f, 0.45f, -0.03f }, { 0.08f, 0.55f, 0.03f } } });
+    EXPECT_EQ(kke::modelHandleEnd(hammer, 1), -1);
+    const ModelData onHead = moved(hammer, [](glm::vec3 p) { return glm::vec3(p.x, 0.55f - p.y, p.z); });
+    EXPECT_EQ(kke::modelHandleEnd(onHead, 1), 1);
+    // A plain stick says nothing: the old rule (the low end, or the thin end lying) stays.
+    const ModelData stick = boxes({ { { -0.02f, 0.0f, -0.02f }, { 0.02f, 0.8f, 0.02f } } });
+    EXPECT_EQ(kke::modelHandleEnd(stick, 1), 0);
+}
+
+TEST(WeaponGrip, ASwordOnItsPointOrLyingIsHeldByTheHiltBladeOut) {
+    const ModelData onPoint = moved(sword(), [](glm::vec3 p) { return glm::vec3(p.x, 0.85f - p.y, p.z); });
+    const kke::HeldShape s = kke::modelHeldShape(onPoint, 0.12f);
+    EXPECT_TRUE(s.turned);
+    EXPECT_NEAR(s.up.y, -1.0f, 1e-5f);
+    EXPECT_NEAR(s.grip[3].y, 0.85f - 0.12f * 0.85f, 0.01f) << "the hand on the handle, not near the point";
+    EXPECT_LT(glm::normalize(glm::vec3(s.grip[1])).y, -0.99f) << "the grip's +Y (toward the blade) points down the file: to the point";
+    // Lying along x with its point at +x: the hilt is at -x, the blade along +x.
+    const ModelData lying = moved(sword(), [](glm::vec3 p) { return glm::vec3(p.y, -p.x, p.z); });
+    const kke::HeldShape l = kke::modelHeldShape(lying, 0.12f);
+    EXPECT_TRUE(l.turned);
+    EXPECT_NEAR(l.up.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(l.grip[3].x, 0.12f * 0.85f, 0.01f);
+    // In the hand (the mannequin): the handle in the palm, the blade's length past it.
+    if (ual().bones.empty() || ual().meshes.empty()) return;
+    const kke::WeaponGrip g = kke::weaponGrip(ual(), bone(ual(), "hand_r"), false, onPoint, 0.12f);
+    EXPECT_NEAR(g.handle.y, 0.85f - 0.12f * 0.85f, 0.01f);
+    EXPECT_LT(g.along.y, -0.99f);
+    EXPECT_NEAR(g.toTip, 0.88f * 0.85f, 0.01f);
+}
+
+TEST(WeaponGrip, ThePalmFacesTheBladesFlatSoTheEdgeLeads) {
+    // The sword turned a quarter about its length: the blade's flat now faces x.
+    const ModelData turned = moved(sword(), [](glm::vec3 p) { return glm::vec3(p.z, p.y, -p.x); });
+    const kke::HeldShape s = kke::modelHeldShape(turned, 0.12f);
+    const glm::mat4 g = kke::bladeFacedGrip(turned, s.grip);
+    EXPECT_GT(std::abs(glm::normalize(glm::vec3(g[2])).x), 0.99f) << "+Z (the palm's facing) across the flat";
+    EXPECT_NEAR(glm::normalize(glm::vec3(g[1])).y, 1.0f, 1e-4f) << "still along the length";
+    EXPECT_NEAR(glm::length(glm::vec3(g[3]) - glm::vec3(s.grip[3])), 0.0f, 1e-6f) << "the same place on the handle";
+    // A round shaft has no flat: left as it was.
+    const ModelData stick = boxes({ { { -0.02f, 0.0f, -0.02f }, { 0.02f, 0.8f, 0.02f } } });
+    const glm::mat4 sg = kke::modelHeldShape(stick, 0.3f).grip;
+    EXPECT_EQ(kke::bladeFacedGrip(stick, sg), sg);
+}
+
+// At rest the partner's blade lay across its own body (202 PC video): standing idle it eases into
+// a low guard at the hand's side, forward and down.
+TEST(WeaponGrip, AtRestTheBladeIsForwardDownAndOutAtTheHandsSide) {
+    kke::WeaponGrip g;
+    g.toTip = 0.75f;
+    g.toEnd = 0.1f;
+    // The hand at the right hip (facing +z, the right side is -x), the blade across the body to the left.
+    glm::mat4 held(1.0f);
+    held[0] = glm::vec4(0, 1, 0, 0);
+    held[1] = glm::vec4(1, 0, 0, 0); // +Y (the blade) toward +x: across the front of the body
+    held[2] = glm::vec4(0, 0, -1, 0);
+    held[3] = glm::vec4(-0.2f, 0.9f, 0.1f, 1);
+    const glm::vec3 facing(0, 0, 1);
+    glm::mat4 half = held;
+    ASSERT_TRUE(kke::restHeld(half, g, facing, false, 0.5f));
+    ASSERT_TRUE(kke::restHeld(held, g, facing, false, 1.0f));
+    const glm::vec3 d = glm::normalize(glm::mat3(held) * g.along);
+    EXPECT_GT(d.z, 0.7f) << "forward";
+    EXPECT_LT(d.y, -0.4f) << "down";
+    EXPECT_LT(d.x, -0.2f) << "out to the right hand's side, away from the legs";
+    EXPECT_NEAR(glm::length(glm::vec3(held[3]) - glm::vec3(-0.2f, 0.9f, 0.1f)), 0.0f, 1e-5f) << "turned about the handle";
+    const glm::vec3 dh = glm::normalize(glm::mat3(half) * g.along);
+    EXPECT_GT(glm::dot(dh, d), 0.0f);
+    EXPECT_LT(glm::dot(dh, d), 0.999f) << "half way is half way";
+    // Left-handed: out to the left.
+    glm::mat4 left(1.0f);
+    left[3] = glm::vec4(0.2f, 0.9f, 0.1f, 1);
+    kke::restHeld(left, g, facing, true, 1.0f);
+    EXPECT_GT((glm::mat3(left) * g.along).x, 0.2f);
+    // Tip above the floor from a hip-high hand.
+    EXPECT_GT(0.9f + d.y * g.toTip, kke::kHeldFloorClearance);
 }

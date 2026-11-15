@@ -142,7 +142,9 @@ local function begin()
   local wid, wn = nil, nil
   if w then wid, wn = firstModel(w.model) end
   -- In the hand you fight with (HAND=left: the left one, task 175b), the blade out past the thumb.
-  if wid then player.hold(wid, { grip = 0.12, hand = mine.hand }) end
+  -- Task 202b: at its grab point when the editor gave it one (interactions.json), else by the handle
+  -- found from its shape (the cross guard's side: a Polytope sword stands on its point in the file).
+  if wid then player.hold(wid, { grip = 0.12, hand = mine.hand, grab = true }) end
   -- Task 175b (Kees: the blade didn't touch the body it hit; the duel's exact hitboxes weren't used):
   -- your body's hurt boxes ride its bones, and the blade in your hand is what hits.
   local myBody = player.body and player.body()
@@ -168,7 +170,8 @@ local function begin()
     if fid then
       foeWeapon = models.spawn(fid, { pos = foePos })
       -- Held by its handle in the palm, the blade out past the thumb; never through the floor (175b).
-      combat.wield(foe, body, foeWeapon, { bone = "hand_r", grip = 0.12, length = blade and fw.length or 0 })
+      local how = combat.wield(foe, body, foeWeapon, { bone = "hand_r", grip = 0.12, length = blade and fw.length or 0 })
+      say("the partner holds its " .. theirs.weapon .. " by its " .. tostring(how))
     end
   else
     kke.log("spar: assets/animations/UAL1_Standard.fbx not found: the partner has no body")

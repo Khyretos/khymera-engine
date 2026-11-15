@@ -117,7 +117,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
 
-### animation (23)
+### animation (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -133,6 +133,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Hanging: the body stays out of the wall and the arms within reach](animation/hang-rest-pose-stays-out-of-the-wall.md) | fix | 122c, 122e | In the hanging rest pose the body went through the wall and the shoulders looked dislocated: the hands were on the edge, but the arms were stretched past their length to reach it. |
 | [A held weapon sits in the palm, stays out of the floor, and its blade touches what it hits](animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor.md) | fix | 175b | In the 175 sparring video the partner's sword stood through the floor at rest, the partner sat on the floor for good after a knockdown, a left-handed fighter still held the sword in the right hand, the blade never touched the body it hit, the arms flailed and the partner had its back to you. |
 | [Hold a tool by its grips, wrist placed so the palm lands on them](animation/hold-a-tool-by-its-grips.md) | fix | 132e | Both hands sat wrong on the Synty jackhammer. Now each palm lies on top of its grip with a small squeeze, the fingers close round it, and the body leans over the breaker when the handles are lower or further than the arms reach. |
+| [A weapon is held by its hilt, found from its cross guard or its head, never by the point](animation/hold-a-weapon-by-its-hilt-found-from-the-guard.md) | fix | 202b | In the dungeon spar and the duel, the Polytope swords were held upside down: the hand closed on the blade near the point, the hilt stuck out past the little finger. At rest the partner's blade lay across its own body. |
 | [Layers on a clip must not pop the pose or push it through things](animation/layers-must-not-pop-the-pose.md) | fix | 122e | After 122d the PC still showed the hanging knees 7.2 cm in the wall, shoulders 23.3 cm past reach, 155 pose pops crawling (62 crouching), legs whipping 100-160 degrees a frame at the jump, 14 cm slide per crawling step, and the lantern 43 mm in the body. |
 | [Ledge hang: hands on the edge, not in the corner](animation/ledge-hang-hands-on-the-edge.md) | fix | 121b, 121c | On the PC the hands sank into the ledge corner (455 frames), the feet slid 18.9 cm and there were 212 pose pops. |
 | [An action with an intention brings its look: the eyes turn to it](animation/look-at-what-you-act-on.md) | fix | 122d | Picking up the lantern, the character did not look at it: Gestures added a head turn from the model's forward on top of the clip, so with the body bent down the view ended 27.5 degrees off the lantern. |
@@ -259,10 +260,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (9)
+### assets (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
 | [Find a pack's model by its name, numbers and variant letters included](assets/find-pack-models-by-name-with-their-variant-letters.md) | fix | 202 | After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name. |
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |

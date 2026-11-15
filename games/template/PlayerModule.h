@@ -102,6 +102,7 @@ private:
     int m_onHeldRef = 0;
     std::string m_onHeldSource;
     kke::ModelModule::ModelId m_heldModel = 0; // what hold() was last given (0 = nothing)
+    std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
     kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
     struct Skin;

@@ -66,6 +66,58 @@ std::string findInDirs(const std::string& fileName, const std::vector<fs::path>&
     return {};
 }
 
+// The words of a file name: lower-case letters and digits, split at anything else.
+std::vector<std::string> nameWords(const std::string& stem) {
+    std::vector<std::string> words;
+    std::string w;
+    for (const char c : stem) {
+        if (std::isalnum(static_cast<unsigned char>(c))) {
+            w += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        } else if (!w.empty()) {
+            words.push_back(std::move(w));
+            w.clear();
+        }
+    }
+    if (!w.empty()) words.push_back(std::move(w));
+    return words;
+}
+
+// Task 202b: a texture renamed since the model was exported. Polytope's swords name
+// "PT_Medieval_Weapons_Texture_01_mask.png" (the author's old folder); the pack ships
+// "PT_Weapons_Texture_01_mask.png". An image in `dirs` whose words are all in the wanted name, or
+// the wanted name's all in its, with the same last word (mask, base, normal, 01) and at least
+// three words shared. The most words shared wins, then the fewest left over, then the first folder.
+std::string closestByWords(const std::string& stem, const std::vector<fs::path>& dirs) {
+    const std::vector<std::string> want = nameWords(stem);
+    if (want.size() < 3) return {};
+    std::string best;
+    size_t bestShared = 0, bestExtra = 0;
+    for (const fs::path& dir : dirs) {
+        std::error_code ec;
+        if (!fs::is_directory(dir, ec)) continue;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (!entry.is_regular_file(ec)) continue;
+            const std::string ext = toLower(entry.path().extension().string());
+            if (ext != ".png" && ext != ".tga" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp") continue;
+            const std::vector<std::string> have = nameWords(entry.path().stem().string());
+            if (have.empty() || have.back() != want.back()) continue;
+            const auto in = [](const std::vector<std::string>& word, const std::vector<std::string>& all) {
+                return std::all_of(word.begin(), word.end(), [&all](const std::string& x) { return std::find(all.begin(), all.end(), x) != all.end(); });
+            };
+            if (!in(have, want) && !in(want, have)) continue;
+            const size_t shared = std::min(have.size(), want.size());
+            const size_t extra = std::max(have.size(), want.size()) - shared;
+            if (shared < 3) continue;
+            if (best.empty() || shared > bestShared || (shared == bestShared && extra < bestExtra)) {
+                best = entry.path().string();
+                bestShared = shared;
+                bestExtra = extra;
+            }
+        }
+    }
+    return best;
+}
+
 // Resolves a texture the file refers to: the path as written if it exists
 // here, else its file name in `dirs`, else the same name as .png/.tga/...
 std::string resolveTexture(const modelcache::TextureRef& tex, const std::vector<fs::path>& dirs) {
@@ -143,7 +195,8 @@ std::string findTextureFile(const std::string& fileName, const std::vector<fs::p
     if (ext == ".tif" || ext == ".tiff")
         if (std::string found = sameStem(); !found.empty()) return found;
     if (std::string found = findInDirs(name, dirs); !found.empty()) return found;
-    return sameStem();
+    if (std::string found = sameStem(); !found.empty()) return found;
+    return closestByWords(stem, dirs);
 }
 
 void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadOptions& options) {
