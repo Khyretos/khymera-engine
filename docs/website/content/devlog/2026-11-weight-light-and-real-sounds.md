@@ -50,6 +50,9 @@ the frame budget.
   seed; a dungeon takes under a millisecond ([World generators](/docs/WORLD_GENERATORS/)).
 - **A first voxel world** you can dig and build in (`voxel_demo`,
   [Voxels](/docs/VOXELS/)).
+- **One demo for every world algorithm** (`worlds_demo`): 11 scenes with 37
+  small demos, from noise hills and voxels to WFC towns, each scene one file
+  that doubles as the example.
 - **A lessons database** that records why each setting is what it is, for
   people and for AI helpers ([Lessons](/docs/lessons/)).
 

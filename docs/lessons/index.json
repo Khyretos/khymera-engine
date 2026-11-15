@@ -7971,7 +7971,7 @@
    "title": "One scene file per algorithm, built through a context that takes it all away again",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "165"
@@ -8019,7 +8019,7 @@
     "tools/benchmarks/suite.yaml"
    ],
    "path": "world/one-scene-per-algorithm-one-file.md",
-   "words": 376
+   "words": 425
   },
   {
    "id": "world/place-by-the-part-that-matters",
