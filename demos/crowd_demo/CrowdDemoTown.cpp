@@ -44,8 +44,10 @@ void CrowdDemoModule::addBox(kke::ModelMesh& m, glm::vec3 lo, glm::vec3 hi) { To
 void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
     m_dresser.attach(m_models, &m_catalog, name(), m_city);
     TownDresser::Piece d;
-    std::vector<kke::Vertex> glassVertices;
-    std::vector<uint32_t> glassIndices;
+    // The glass of every kit spawned since the scene was made (the town, then each cottage) as one mesh.
+    std::vector<kke::Vertex>& glassVertices = m_glassVertices;
+    std::vector<uint32_t>& glassIndices = m_glassIndices;
+    const size_t glassBefore = glassIndices.size();
     for (const KitPiece& p : pieces) {
         if (!m_dresser.piece(p, d)) continue;
         if (m_glassOn) m_dresser.glassOf(p, glassVertices, glassIndices);
@@ -83,11 +85,11 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
         }
     }
     m_glassTriangles = glassIndices.size() / 3;
-    if (m_glassTriangles > 0) {
+    if (glassIndices.size() > glassBefore) {
         if (!m_glass) m_glass = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
         m_glass->upload(glassVertices, glassIndices);
     }
-    kke::log::get(name())->info("town glass: {} triangles, see-through", m_glassTriangles);
+    if (glassIndices.size() > glassBefore) kke::log::get(name())->info("town glass: {} triangles, see-through", m_glassTriangles);
     // Each storey's doors to their shaft's car (same building, same cell).
     for (LiftDoor& door : m_liftDoors)
         for (size_t c = 0; c < m_liftCars.size(); ++c) {
@@ -108,8 +110,10 @@ void CrowdDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
 void CrowdDemoModule::updateLifts(float dt) {
     if (m_liftCars.empty()) return;
     m_liftClock += dt;
-    const glm::vec3 eye = m_app->camera().position;
-    constexpr float kEye = 1.6f, kCarHigh = 2.3f, kOpenSpeed = 1.25f, kDwell = 2.0f, kNear = 3.0f;
+    // Where this frame was seen from: the camera director's eye (the app's camera can stay put while a
+    // director moves the view, as in the interior walk).
+    const glm::vec3 eye = m_shotEyeSet ? m_shotEye : m_app->camera().position;
+    constexpr float kEye = 1.6f, kCarHigh = 2.3f, kOpenSpeed = 1.25f, kDwell = 2.0f, kArrived = 4.0f, kNear = 3.0f, kRest = 0.5f;
     // The cars: where the rider is, and whether they want to go elsewhere.
     std::vector<float> want(m_liftCars.size(), 0.0f);
     for (size_t c = 0; c < m_liftCars.size(); ++c) {
@@ -121,6 +125,8 @@ void CrowdDemoModule::updateLifts(float dt) {
         if (inside && !car.inside) car.enteredAt = m_liftClock;
         car.inside = inside;
         want[c] = column ? std::clamp(local.y - kEye, 0.0f, car.top) : car.y;
+        // Close to a storey is at it: the car stops level with the landing, so its doors open there.
+        if (const float level = std::round(want[c] / kKitStorey) * kKitStorey; std::fabs(level - want[c]) < 0.08f) want[c] = level;
         car.waiting = std::fabs(want[c] - car.y) > 0.02f;
     }
     // The doors: open while the car stands at their storey and someone is in front, or just after it
@@ -141,11 +147,17 @@ void CrowdDemoModule::updateLifts(float dt) {
             if (glm::dot(mid - shaft, out) < 0.0f) out = -out;
             const glm::vec3 d = eye - mid;
             const bool inFront = glm::dot(d, out) > 0.0f && glm::length(glm::vec2(d.x, d.z)) < kNear && std::fabs(d.y - kEye) < 1.5f;
-            const float since = std::max(car.stoppedAt, car.inside ? car.enteredAt : -100.0f);
-            open = here && !car.waiting && (inFront || m_liftClock - since < kDwell);
+            // Only once the car has stood still a moment: riding past a storey opens nothing.
+            const bool atRest = m_liftClock - car.stoppedAt > kRest;
+            // Open a while after it came (time to step out), shorter after someone stepped in (they ride soon).
+            const bool justCame = m_liftClock - car.stoppedAt < kArrived;
+            const bool justIn = car.inside && m_liftClock - car.enteredAt < kDwell;
+            open = here && !car.waiting && atRest && (inFront || justCame || justIn);
         }
         const float before = door.open;
         door.open = std::clamp(door.open + (open ? 1.0f : -1.0f) * kOpenSpeed * dt, 0.0f, 1.0f);
+        if ((before == 0.0f && door.open > 0.0f) || (before > 0.0f && door.open == 0.0f))
+            kke::log::get(name())->info("lift: unit {} storey {} doors {} at {:.1f} s", door.piece.unit, door.piece.storey, door.open > 0.0f ? "opening" : "shut", m_liftClock);
         if (door.open > 0.0f && door.car >= 0) shut[static_cast<size_t>(door.car)] = 0;
         if (door.open == before) continue;
         TownDresser::Piece left, right;
@@ -157,6 +169,8 @@ void CrowdDemoModule::updateLifts(float dt) {
     for (size_t c = 0; c < m_liftCars.size(); ++c) {
         LiftCar& car = m_liftCars[c];
         if (!car.waiting || !shut[c]) continue;
+        const bool starts = car.stoppedAt < m_liftClock - 2.0f * dt;
+        if (starts) kke::log::get(name())->info("lift: unit {} car leaves {:.1f} m at {:.1f} s (rider {})", car.piece.unit, car.y, m_liftClock, car.inside ? "in it" : "outside");
         car.y = want[c];
         car.stoppedAt = m_liftClock;
         m_models->setTransform(car.id, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, car.y, 0.0f)) * car.at);

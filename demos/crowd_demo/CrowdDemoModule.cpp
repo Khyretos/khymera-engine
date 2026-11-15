@@ -398,6 +398,8 @@ void CrowdDemoModule::clearScene() {
     m_liftDoors.clear();
     m_liftCars.clear();
     m_glassTriangles = 0;
+    m_glassVertices.clear();
+    m_glassIndices.clear();
     m_kitPieces = 0;
     dropLamps();
     m_cottageRooms.clear();
@@ -1319,7 +1321,8 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
                              { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
                              { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
                              { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } };
-            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m)", lift.unit, top->storey, storey * static_cast<float>(top->storey));
+            kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
+                                        top->storey, storey * static_cast<float>(top->storey), l0.x, l0.y, l0.z, lo.x, lo.z);
             break;
         }
     }

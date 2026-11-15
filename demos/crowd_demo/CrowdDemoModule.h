@@ -231,6 +231,8 @@ private:
     // Task 156j: the town's window and shop glass, see-through (TownDresser::glassOf), one mesh;
     // KKE_TOWN_GLASS=0 leaves the panes out (open frames, as before).
     std::unique_ptr<kke::DynamicMeshRenderer> m_glass;
+    std::vector<kke::Vertex> m_glassVertices;
+    std::vector<uint32_t> m_glassIndices;
     size_t m_glassTriangles = 0;
     bool m_glassOn = true;
     float m_interiorFar = 70.0f;
