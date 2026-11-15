@@ -100,6 +100,15 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             added[key] = a.get<std::string>();
         }
     }
+    for (auto [name, dst] : { std::pair<const char*, std::map<std::string, std::string>*>{ "textures", &textures }, { "assetTextures", &assetTextures } }) {
+        dst->clear();
+        if (!j.contains(name)) continue;
+        if (!j[name].is_object()) return fail(std::string("\"") + name + "\" is not an object");
+        for (const auto& [key, t] : j[name].items()) {
+            if (!t.is_string()) return fail(std::string(name) + "." + key + " is not a texture path");
+            if (!t.get<std::string>().empty()) (*dst)[key] = t.get<std::string>();
+        }
+    }
     groups.clear();
     if (j.contains("groups")) {
         if (!j["groups"].is_object()) return fail("\"groups\" is not an object");
@@ -141,6 +150,8 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!ls.empty()) j["lights"] = ls;
     if (!groups.empty()) j["groups"] = groups;
     if (!added.empty()) j["added"] = added;
+    if (!textures.empty()) j["textures"] = textures;
+    if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     // Written next to it and moved over it: a crash mid-write leaves the old file whole.

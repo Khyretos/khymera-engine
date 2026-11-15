@@ -321,6 +321,7 @@ void EditorModule::assetsView() {
     }
     ImGui::Separator();
     prefabAssets(); // the game's prefabs first (EditorPrefabUi.cpp)
+    surfaceAssets(); // textures to drag onto a model (EditorSurfaceUi.cpp)
     if (cat.assets.empty()) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");

@@ -450,6 +450,20 @@ private:
     std::string m_interShape;    // the shape the gizmo moves ("" : the model)
     uint32_t m_interShapeOf = 0; // ... on this model
     bool m_interactDirty = false; // interactions.json changed here, not saved yet
+    // Surfaces (task 158-7, EditorSurfaceUi.cpp): the Surfaces section of a
+    // model (its meshes' materials and textures, another texture for this copy
+    // or every copy), its faces' fronts and backs in the scene view, the
+    // textures in Assets to drag onto it.
+    void surfaceInspector(const Item& item);
+    void surfaceOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void surfaceAssets();
+public:
+    // Lua editor.texture(file [, everyCopy]): the selected model's texture, as the Surfaces section sets it.
+    bool setSelectedTexture(const std::string& file, bool everyCopy, std::string* why = nullptr);
+    void showFaces(bool on) { m_showFaces = on; }
+private:
+    bool m_showFaces = false;         // the picked model's faces: front (green) and back (red)
+    bool m_textureEveryCopy = false;  // the Surfaces section's "every copy" choice
     void blueprintPanes();
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};

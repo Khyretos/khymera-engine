@@ -1,0 +1,140 @@
+// Surfaces (task 158-7, docs/EDITOR.md "Surfaces"): another texture in place
+// of a model's albedo textures, chosen in the editor for one copy or for
+// every copy of an asset, kept in editor_placed.json ("textures",
+// "assetTextures") and put back whenever such a model is placed. Synty packs
+// ship recoloured versions of one atlas (Texture_01_A, _B, _C): swapping the
+// atlas recolours a wall without touching its file. The swap is
+// ModelModule::setTextureOverride, one descriptor set per texture, so many
+// copies with the same texture still draw together.
+#include "kke/modules/ScriptModule.h"
+
+#include "kke/Application.h"
+#include "kke/AssetCatalog.h"
+#include "kke/LuaAux.h"
+#include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
+#include "kke/ScriptVM.h"
+#include "kke/modules/ModelModule.h"
+
+#include <filesystem>
+#include <string>
+#include <system_error>
+
+namespace kke {
+
+namespace {
+std::string runtimeBase() {
+    const char* base = kke::runtimeBasePath();
+    return base ? base : "";
+}
+
+// `file` relative to `root` as a forward-slash path, or "" when it is not inside.
+std::string inside(const std::string& root, const std::filesystem::path& file) {
+    if (root.empty()) return {};
+    std::error_code ec;
+    const std::filesystem::path rel = std::filesystem::weakly_canonical(file, ec).lexically_relative(std::filesystem::weakly_canonical(root, ec));
+    if (ec || rel.empty() || rel.native().rfind("..", 0) == 0 || rel.is_absolute()) return {};
+    return rel.generic_string();
+}
+} // namespace
+
+std::string ScriptModule::packsFolder() {
+    return findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, runtimeBase());
+}
+
+std::string ScriptModule::storedTexturePath(const std::string& file) {
+    if (file.empty()) return {};
+    if (std::string rel = inside(gameFolder(), file); !rel.empty()) return rel;
+    if (std::string rel = inside(packsFolder(), file); !rel.empty()) return rel;
+    return file;
+}
+
+std::string ScriptModule::resolveTexture(const std::string& stored) {
+    if (stored.empty()) return {};
+    std::error_code ec;
+    const std::filesystem::path p(stored);
+    if (p.is_absolute()) return std::filesystem::is_regular_file(p, ec) ? stored : std::string();
+    for (const std::string& root : { gameFolder(), packsFolder() }) {
+        if (root.empty()) continue;
+        const std::filesystem::path f = std::filesystem::path(root) / p;
+        if (std::filesystem::is_regular_file(f, ec)) return f.string();
+    }
+    return {};
+}
+
+void ScriptModule::applySurface(ModelModule::InstanceId instance, const std::string& key) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !instance) return;
+    std::string stored;
+    if (auto t = key.empty() ? m_placed.textures.end() : m_placed.textures.find(key); t != m_placed.textures.end()) stored = t->second;
+    else if (!m_placed.assetTextures.empty())
+        if (auto a = m_placed.assetTextures.find(assetOfModel(models->instanceModel(instance))); a != m_placed.assetTextures.end()) stored = a->second;
+    if (stored.empty()) return;
+    const std::string file = resolveTexture(stored);
+    if (file.empty()) {
+        log::get(name())->warn("texture {} for {} not found (editor_placed.json): the model keeps its own", stored, key.empty() ? std::string("a model") : key);
+        return;
+    }
+    models->setTextureOverride(instance, file);
+}
+
+void ScriptModule::applyAssetSurfaces() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || m_placed.assetTextures.empty()) return;
+    for (ModelModule::InstanceId id : models->instanceIds())
+        if (models->textureOverride(id).empty()) applySurface(id, placedKey(id));
+}
+
+bool ScriptModule::setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        return false;
+    };
+    if (!models || !models->instanceModel(instance)) return fail("not a model");
+    const std::string stored = storedTexturePath(file);
+    const std::string resolved = file.empty() ? std::string() : resolveTexture(stored);
+    if (!file.empty() && resolved.empty()) return fail("no such texture: " + file);
+    const ModelModule::ModelId model = models->instanceModel(instance);
+    if (everyCopy) {
+        const std::string asset = assetOfModel(model);
+        if (asset.empty()) return fail("this model's file is in neither a pack nor the game's folder: a texture for every copy could not be kept");
+        if (stored.empty()) m_placed.assetTextures.erase(asset);
+        else m_placed.assetTextures[asset] = stored;
+        // Every copy without a texture of its own follows.
+        for (ModelModule::InstanceId id : models->instanceIds()) {
+            if (models->instanceModel(id) != model) continue;
+            const std::string key = placedKey(id);
+            if (!key.empty() && m_placed.textures.count(key)) continue;
+            models->setTextureOverride(id, resolved);
+        }
+        return true;
+    }
+    const std::string key = placedKey(instance);
+    if (key.empty()) return fail("this model is made by the game's C++ code, so one copy's texture can't be kept: use every copy");
+    if (stored.empty()) {
+        m_placed.textures.erase(key);
+        models->setTextureOverride(instance, {});
+        applySurface(instance, key); // back to its asset's texture, if it has one
+    } else {
+        m_placed.textures[key] = stored;
+        models->setTextureOverride(instance, resolved);
+    }
+    return true;
+}
+
+std::string ScriptModule::surfaceTexture(ModelModule::InstanceId instance, bool* everyCopy) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (everyCopy) *everyCopy = false;
+    if (!models) return {};
+    if (const std::string key = placedKey(instance); !key.empty())
+        if (auto t = m_placed.textures.find(key); t != m_placed.textures.end()) return t->second;
+    if (m_placed.assetTextures.empty()) return {};
+    if (auto a = m_placed.assetTextures.find(assetOfModel(models->instanceModel(instance))); a != m_placed.assetTextures.end()) {
+        if (everyCopy) *everyCopy = true;
+        return a->second;
+    }
+    return {};
+}
+
+} // namespace kke

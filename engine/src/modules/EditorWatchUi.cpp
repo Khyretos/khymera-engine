@@ -1159,6 +1159,7 @@ void EditorModule::characterExtras(const Item& item) {
     if (!models) return;
     prefabInspector(item); // its prefab and parts, or Make prefab (EditorPrefabUi.cpp)
     interactInspector(item); // its tags, grab points, sit areas, use zones (EditorInteractUi.cpp)
+    surfaceInspector(item); // its materials, textures, faces (EditorSurfaceUi.cpp)
     const uint32_t id = item.id;
     auto* scripts = m_app->getModule<ScriptModule>();
     const WatchViewState& w = *m_watchView;

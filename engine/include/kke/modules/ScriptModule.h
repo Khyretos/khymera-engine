@@ -159,6 +159,15 @@ public:
     void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
     const EditorOverrides& placedOverrides() const { return m_placed; }
+    // Surfaces (task 158-7, ScriptSurfaces.cpp): another texture in place of a
+    // model's albedo textures, for one copy (a script's or the editor's model,
+    // by its saved key) or every copy of its asset; kept by Save in
+    // editor_placed.json and applied whenever such a model is placed. "" = its own.
+    bool setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why = nullptr);
+    std::string surfaceTexture(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored ("" = none)
+    std::string resolveTexture(const std::string& stored);     // the file on this machine ("" = not found)
+    std::string storedTexturePath(const std::string& file);    // relative to the game's or the packs' folder when in one
+    std::string packsFolder();                                 // where the packs are ("" = none installed)
     bool savePlacedOverrides(std::string* where, std::string* error);
     // The level builder (task 158-4): models placed in the editor itself,
     // saved in editor_placed.json ("added" + their placement under "models")
@@ -412,6 +421,9 @@ private:
     std::string findAssetKey(const std::string& path);
     void updateInteractions(float dt);
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
+    void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)
+    void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)
+    bool m_surfacesApplied = false;
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

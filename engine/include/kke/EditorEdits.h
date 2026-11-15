@@ -76,6 +76,12 @@ struct EditorOverrides {
     // "editor#3" -> the asset ("POLYGON_Town/SM_Prop_Crate_01", or a path in
     // the game's folder). Where each stands is in `models` under the same key.
     std::map<std::string, std::string> added;
+    // Surfaces (task 158-7): another texture in place of a model's albedo
+    // textures (Synty's recoloured atlases), for one copy by the keys above, or
+    // for every copy of an asset by its asset name. The path is relative to the
+    // game's folder or the packs' folder when it is in one.
+    std::map<std::string, std::string> textures;      // "level.lua#3" -> "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"
+    std::map<std::string, std::string> assetTextures; // "POLYGON_Dungeon/SM_Env_Wall_01" -> the same
 
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }

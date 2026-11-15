@@ -344,6 +344,7 @@ void ScriptModule::bindModels() {
             models->setVisible(inst, edit->second.visible);
         }
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+        applySurface(inst, key); // a texture chosen in the editor (task 158-7)
         m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
         return 1;
@@ -400,6 +401,22 @@ void ScriptModule::bindModels() {
     vm.registerFunction("models", "tint", [models, owned](lua_State* L) {
         models->setTint(owned(L, 1, "models.tint"), ScriptVM::toVec3(L, 2, glm::vec3(1.0f)));
         return 0;
+    });
+    // models.texture(inst [, file]) -> true, or false + why: another texture in place of the instance's
+    // albedo textures (a pack's recoloured atlas, a file in the game's folder); nil or "" = its own.
+    // For this run only: the editor's Surfaces section keeps one (task 158-7).
+    vm.registerFunction("models", "texture", [this, models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.texture");
+        const std::string file = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
+        const std::string resolved = file.empty() ? std::string() : resolveTexture(file);
+        if (!file.empty() && resolved.empty()) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, ("models.texture: no texture '" + file + "' in the game's folder or the packs").c_str());
+            return 2;
+        }
+        models->setTextureOverride(inst, resolved);
+        lua_pushboolean(L, 1);
+        return 1;
     });
     // models.glow(inst, material, {r,g,b}[, texture | true]): that material of the instance's model
     // glows (linear colour times strength, {0,0,0} = off; "" = every material). Every copy of
@@ -2799,6 +2816,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     models->setTint(inst, at.tint);
     models->setVisible(inst, at.visible);
     if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    applySurface(inst, key); // a texture chosen in the editor (task 158-7)
     m_models.push_back({ inst, "editor", key });
     m_placed.added[key] = asset;
     m_placed.models[key] = at;
@@ -2864,7 +2882,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     return m_placed.save(file, error);
 }

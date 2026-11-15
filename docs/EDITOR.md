@@ -436,6 +436,30 @@ picture. Not in yet: the reach and grab animation using the hand shape
 for the finger pose (the IK takes the grip height and radius today), and
 tags per copy (158-10).
 
+## Surfaces (task 158-7)
+
+What a model is painted with, and which way its faces point. Click any
+model: the inspector has a **Surfaces** section.
+
+| Part | What it does |
+|---|---|
+| Materials | Each material of the model with its colour swatch, how many meshes and triangles use it, and its images: albedo, normal, roughness, metallic, glow. A texture the file names but this machine lacks shows in orange with the name the file gave. The tooltip has the numbers (metallic, roughness, cut-out, opaque). |
+| Show faces | Marks the model's biggest triangles in the scene view: a green line along the way each faces (its front, the side that is drawn and lit) and a red one behind (its back). A wall showing red toward the room is built the wrong way round. |
+| Texture | Paints the model with another image in place of its albedo textures (materials with no albedo keep their colour). Synty packs ship recoloured versions of one atlas (Texture_01_A, _B, _C). Pick one under **Beside its textures**, or drag one from **Assets > Textures** onto it. **Every copy** on: every copy of that asset takes it; off: only this copy (a model a script or the editor placed). A copy's own wins over its asset's. **Its own** puts the model's textures back. One undo step each. |
+| Save | Ctrl+S keeps them in `editor_placed.json` (`textures` per copy, `assetTextures` per asset), as paths in the game's or the packs' folder; they are put back whenever such a model is placed, and at start for the game's C++ models. |
+
+Scripts: `models.texture(inst, file)` paints a model the script spawned for
+this run (`nil` puts its own back). From Lua the editor takes
+`editor.texture(file [, everyCopy])` and `editor.faces(on)` on the selected
+model. The swap is the renderer's per-instance texture override, one
+texture set per image, so many copies with the same texture still draw
+together. Not in yet: a different texture per material of one model, and
+picture thumbnails of the textures (the list shows file names).
+
+The dungeon demo's `KKE_OPTION_SURFACE=1` (scripts/surface_show.lua) puts a
+wall piece in front of the camera with Show faces on;
+`KKE_OPTION_SURFACE_TEXTURE=<file>` also paints it.
+
 ## The UI tab (task 158-12)
 
 The game's on-screen pages (menus, HUD, a script's card) are RmlUi

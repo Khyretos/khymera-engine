@@ -84,6 +84,17 @@ functions:
   - {name: color, type: Color, optional: true, doc: "Default Vec(1, 1, 1): no tint"}
   returns: []
   errors: ["not a model spawned by a script"]
+- name: texture
+  tip: Draws an instance with another texture (a recoloured atlas); nil puts its own back.
+  doc: |
+    The file replaces every albedo texture of the instance's materials that had one (Synty packs ship recoloured
+    versions of one atlas: Texture_01_A, _B, _C). A path in the game's folder or the packs' folder, or a full path.
+    For this run only; the editor's Surfaces section keeps one for a copy or every copy (docs/EDITOR.md "Surfaces").
+  params:
+  - {name: inst, type: InstanceId, doc: "An instance this script spawned"}
+  - {name: file, type: string, optional: true, doc: "The texture; nil or \"\": its own again"}
+  returns: [{name: ok, type: boolean, doc: "Done"}, {name: why, type: string, doc: "Why not (only with false)"}]
+  errors: ["not a model spawned by a script"]
 - name: glow
   tip: Makes a material of the model glow (every copy of the model changes).
   doc: |

@@ -225,6 +225,10 @@ made in the editor. `interact.points(inst [, kind])` gives each shape where it i
 hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.inside(inst, shape, pos)`,
 `interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
 
+Textures: `models.texture(inst, file)` draws a model the script spawned with another texture in place of its albedo textures
+(a pack's recoloured atlas; `nil` puts its own back). The editor's Surfaces section keeps one per copy or per asset
+(docs/EDITOR.md "Surfaces").
+
 ## Motion capture and other rigs' clips
 
 `models.retarget(target, source [, {inPlace = true, smooth = 0.03, loop = 0.2, feet = true}])` makes the source model's clips for

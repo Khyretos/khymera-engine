@@ -97,6 +97,8 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     out.groups["level.lua#3"] = "Town/Shop 3"; // task 158-3: the editor's Put in group
     out.added["editor#1"] = "POLYGON_Town/SM_Prop_Crate_01"; // task 158-4: placed from the asset browser
     out.models["editor#1"] = p;
+    out.textures["level.lua#3"] = "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"; // task 158-7: one copy's texture
+    out.assetTextures["POLYGON_Town/SM_Prop_Crate_01"] = "textures/crate_red.png";       // ... every copy of an asset
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
@@ -115,6 +117,8 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     ASSERT_EQ(in.added.count("editor#1"), 1u);
     EXPECT_EQ(in.added["editor#1"], "POLYGON_Town/SM_Prop_Crate_01");
     EXPECT_FLOAT_EQ(in.models["editor#1"].position.x, 4.0f);
+    EXPECT_EQ(in.textures["level.lua#3"], "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png");
+    EXPECT_EQ(in.assetTextures["POLYGON_Town/SM_Prop_Crate_01"], "textures/crate_red.png");
     std::ofstream(file) << R"({"models": {"a.lua#1": {"position": [1, 2]}}})";
     EXPECT_FALSE(in.load(file, &error));
     EXPECT_NE(error.find("a.lua#1"), std::string::npos);

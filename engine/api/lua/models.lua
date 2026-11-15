@@ -159,6 +159,15 @@ function models.spawn(model, opts) end
 ---@return table stats {draws, instanced, shared, copies}: draw calls, instances drawn instanced, instances from shared poses, shared-pose copies alive
 function models.stats() end
 
+--- The file replaces every albedo texture of the instance's materials that had one (Synty packs ship recoloured
+--- versions of one atlas: Texture_01_A, _B, _C). A path in the game's folder or the packs' folder, or a full path.
+--- For this run only; the editor's Surfaces section keeps one for a copy or every copy (docs/EDITOR.md "Surfaces").
+---@param inst InstanceId An instance this script spawned
+---@param file? string The texture; nil or "": its own again
+---@return boolean ok Done
+---@return string why Why not (only with false)
+function models.texture(inst, file) end
+
 --- Tints just this instance; Vec(1, 0.5, 0.5) makes it redder.
 ---@param inst InstanceId An instance this script spawned
 ---@param color? Color Default Vec(1, 1, 1): no tint
