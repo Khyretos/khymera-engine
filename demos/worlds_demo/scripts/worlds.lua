@@ -33,8 +33,13 @@
 --                 overview camera, each demo's action once halfway; logs "worlds tour: ..." lines
 --                 and "worlds tour: done" at the end (the test run and the videos)
 --   ONLY=<name>   with TOUR: only that scene's demos
+--   STAY=1        with TOUR: the window stays open after "worlds tour: done" (it closes by itself)
 
 local opt = kke.option or function() return nil end
+-- The city scene's 4 x 4 block town places about 2800 street pieces, lamps and trees from here (its
+-- buildings' kit pieces come from city.kit in C++ and don't count): more than the 2000 a script may
+-- own unless it says so (task 165b).
+if models.limit then models.limit(8000) end
 if player then pcall(player.steer, nil) end
 local M = audio and audio.materials() or {}
 
@@ -93,11 +98,13 @@ local function clear()
   for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end
   for _, d in ipairs(made.decals) do pcall(decal.remove, d) end
   for _, j in ipairs(made.jobs) do pcall(j.cancel, j.id) end
+  if city and city.clear then pcall(city.clear) end -- the city scene's kit pieces (WorldsCity.cpp)
   if made.terrain then pcall(terrain.remove) end
   if made.stream then pcall(terrain.streamStop) end
   if made.mist then pcall(mist.off) end
   if made.weather and weather then pcall(weather.set, "clear", 2) end
   if made.probes and probes then pcall(probes.clear) end
+  if made.sea and water then pcall(water.remove, made.sea) end
   pcall(camera.range, 400)
   made = fresh()
   profile.pop()
@@ -155,6 +162,14 @@ local function makeCtx(key)
     return keep(made.bodies, physics.ground({ width = width, depth = depth or width, viewDistance = view or width * 1.5,
                                               color = color or Vec(0.30, 0.36, 0.24), material = M.Grass or M.Dirt or 0 }))
   end
+  -- Flat ground round a terrain tile, out to the horizon, just under the tile's level edge (terrain
+  -- rim): the land seems to go on instead of ending in cut sides over the sky (task 165b).
+  function ctx.surround(color, top)
+    return keep(made.bodies, physics.ground({ top = top or 0, width = 4000, depth = 4000, viewDistance = 300,
+                                              color = color or Vec(0.26, 0.42, 0.14), material = M.Grass or M.Dirt or 0 }))
+  end
+  -- The open sea round an island (water.sea; it goes again when the demo is left).
+  function ctx.sea(spec) if water then made.sea = water.sea(spec) return made.sea end end
   function ctx.light(spec) return keep(made.lights, light.point(spec)) end
   function ctx.fx(name, pos, o) return keep(made.fx, fx.start(name, pos, o)) end
   function ctx.sound(name, o) return keep(made.sounds, audio.event(name, o)) end
@@ -191,6 +206,9 @@ local function makeCtx(key)
   -- A camera flight instead of a still overview (camera.path shots {pos, look, t}).
   function ctx.path(shots, o) cur.path = { shots, o } cur.view = cur.view or { shots[1].pos, shots[1].look } end
   function ctx.start(pos, yaw) cur.start = { pos, yaw } end
+  -- Two looks for a dark place: `above` while the overview camera is up (a sun, so the layout reads),
+  -- `inside` once you walk in (lesson lighting/overview-of-a-dark-level-gets-its-own-mood).
+  function ctx.moods(above, inside) cur.moods = { above, inside } end
   -- After a worker's result changed view or start: move the camera and the player there now.
   function ctx.reframe() reframeSoon = true end
   function ctx.diggable(w) cur.dig[#cur.dig + 1] = w end
@@ -302,6 +320,7 @@ end
 
 -- ------------------------------------------------------------------ camera
 local function applyCamera()
+  if cur.moods then mood.set(overview and cur.moods[1] or cur.moods[2]) end
   -- Draw far enough for the overview (the camera draws 100 m unless told; a demo may ask for more).
   if cur.view then
     local d = (cur.view[1] - cur.view[2]):length()
@@ -410,6 +429,8 @@ local function tourNext()
   if not step then
     kke.log("worlds tour: done")
     TOUR = nil
+    -- The run is over: close the window (benchmarks and videos end here; STAY=1 keeps it open).
+    if kke.quit and opt("stay") ~= "1" then kke.quit() end
     return
   end
   sceneIx, demoIx = step[1], step[2]

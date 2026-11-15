@@ -776,6 +776,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         n.island = std::clamp(ScriptVM::fieldNumber(L, 1, "island", 0.0f), 0.0f, 1.0f);
         n.plain = std::clamp(ScriptVM::fieldNumber(L, 1, "plain", 0.0f), 0.0f, 0.9f);
         n.plainHeight = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "plainHeight", 0.0f));
+        n.rim = std::clamp(ScriptVM::fieldNumber(L, 1, "rim", 0.0f), 0.0f, 0.9f);
         t->generate(n);
     }
     t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);

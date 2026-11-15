@@ -435,6 +435,15 @@ void ScriptModule::bindAll() {
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
     vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
     bindOptions(vm);
+    // kke.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
+    // has seen what it came for; task 165b). Developer builds only, as kke.option: a shipped game
+    // quits from its menu.
+    if constexpr (dev::kEnabled) {
+        vm.registerFunction("kke", "quit", [app](lua_State*) {
+            app->window().requestClose();
+            return 0;
+        });
+    }
 
     bindCamera(); // camera.*: ScriptCamera.cpp
     bindProfile(*m_vm); // profile.*: ScriptProfile.cpp

@@ -27,6 +27,15 @@ functions:
   returns: [{name: value, type: string|nil, doc: "The variable's text, or nil"}]
   errors: ["a name with other characters than letters, digits and _"]
   example: local n = tonumber(kke.option("crowd_size")) or 200
+- name: quit
+  tip: Closes the game after this frame (developer builds; a tour's or test's end).
+  doc: |
+    Asks the window to close; the game shuts down cleanly after the frame, as if its window were closed.
+    For runs that end themselves: a camera tour, a test, a benchmark (docs/TEST_HARNESS.md). Developer
+    builds only, like kke.option: a shipped game quits from its menu.
+  params: []
+  returns: []
+  example: if kke.option("tour") then kke.quit() end
 - name: time
   tip: Seconds since the game started; timers run on this clock.
   doc: The game's total time in seconds (the frame's totalTime), the clock timers run on.

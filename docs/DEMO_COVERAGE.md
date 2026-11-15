@@ -127,7 +127,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | walk_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | water_demo | 6 of 40 | 0 | 0 | 34 | WaterDemo, RigidBodies, OrbitCamera, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | wfc_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
-| worlds_demo | 28 of 40 | 0 | 0 | 12 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
+| worlds_demo | 29 of 40 | 0 | 0 | 11 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, WorldsCity, Player, DebugControl, Stats |
 
 ## How many demos have each system
 
@@ -143,7 +143,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Day and night (`clock`) | 4 of 39 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
 | Cloth (`cloth`) | 1 of 39 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
 | Hair (`hair`) | 2 of 39 | strand hair (HairRenderer, HairStrands, HumanHair) |
-| Water (`water`) | 7 of 39 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
+| Water (`water`) | 8 of 39 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
 | Particle effects (`particles`) | 15 of 39 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
 | Rigid bodies (`rigid`) | 25 of 39 | Jolt rigid bodies and collision (the RigidBodies module) |
 | Soft bodies (`soft`) | 12 of 39 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
@@ -262,7 +262,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | walk_demo | yes | yes | yes | no | no | yes | yes | yes |
 | water_demo | no | no | yes | no | yes | no | no | no |
 | wfc_demo | yes | yes | yes | no | no | no | yes | no |
-| worlds_demo | yes | yes | yes | yes | no | yes | yes | yes |
+| worlds_demo | yes | yes | yes | yes | yes | yes | yes | yes |
 
 ## Table: Physics
 
@@ -653,6 +653,6 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### worlds_demo
 
-- Missing: Cloth, Hair, Water, Soft bodies, NPCs and AI, Ragdolls, People and faces, Vehicles, Combat, Voice chat, Split screen and lobby, Online play.
+- Missing: Cloth, Hair, Soft bodies, NPCs and AI, Ragdolls, People and faces, Vehicles, Combat, Voice chat, Split screen and lobby, Online play.
 
 <!-- DEMO-COVERAGE-END -->

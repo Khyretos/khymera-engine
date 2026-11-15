@@ -22,6 +22,7 @@
 
 #include "CityGen.h"      // demos/crowd_demo: the "city" generator (task 156)
 #include "PlayerModule.h" // games/template: the starter game's player
+#include "WorldsCity.h"   // city.kit: the city scene's buildings in the real kit pieces (task 165b)
 
 #include <filesystem>
 #include <iostream>
@@ -45,6 +46,7 @@ int main() {
         std::error_code ec;
         const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        app.addModule<worlds::WorldsCityModule>();                // city.kit: the town's buildings in the Synty kit (TownDresser)
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 4.0f, 10.0f); // each demo moves the player to its own start
         app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
         app.addModule<kke::StatsModule>();

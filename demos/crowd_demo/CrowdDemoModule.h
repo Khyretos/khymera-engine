@@ -16,6 +16,7 @@
 #include "CrowdWorld.h"
 #include "Interiors.h"
 #include "TownLayout.h"
+#include "TownDresser.h"
 #include "TownLife.h"
 #include "Wildlife.h"
 
@@ -186,30 +187,11 @@ private:
     std::vector<glm::vec3> m_planSpots; // task 156c, KKE_CROWD_VIEW=plans: the buildings with a stair, from above
     void applyWalls();
 
-    // The modular buildings (TownKit.h, CrowdDemoTown.cpp): each kit role's model (POLYGON Shops'
+    // The modular buildings (TownKit.h, TownDresser.h): each kit role's model (POLYGON Shops'
     // piece, or a plain box of the same size when the pack isn't installed), placed by its pivot.
-    // `officeSet` (task 156b, KKE_TOWN_OFFICE_WALLS=1): a plain wall's piece from POLYGON Office's
-    // plaster (1), trim (2) or brick (3) set instead of POLYGON Shops' brick, when installed.
-    kke::ModelModule::ModelId kitModel(KitRole role, uint8_t variant, uint8_t officeSet = 0);
-    bool m_officeWalls = true;   // KKE_TOWN_OFFICE_WALLS=0 for the Shops brick only (on by default since soucouyant's 156b check)
-    bool m_officeFlip = false;   // KKE_TOWN_OFFICE_FLIP=1: their outside on the other face
-    int m_kitOffice = 0;         // wall kinds drawn from POLYGON Office (the log)
-    kke::ModelModule::ModelId kitBox(KitRole role, uint8_t variant); // the plain stand-in
-    // A house's pitched roof or its gable ends (task 156b), made to its size (no stretched normals).
-    kke::ModelModule::ModelId kitGable(KitRole role, glm::vec3 size, uint8_t variant);
-    kke::ModelModule::ModelId kitStair(uint8_t open); // task 156c: a flight in its cell, made to the kit's storey
-    kke::ModelModule::ModelId kitLiftCar(uint8_t open); // task 156i: a lift's car at its shaft's foot
+    TownDresser m_dresser;
     void placeFreeCamera(); // task 156i: KKE_CROWD_FREE_EYE / KKE_CROWD_FREE_LOOK
-    bool m_districtKits = true; // task 156i, KKE_TOWN_DISTRICT_KITS=0: every district in the centre's kit
     void spawnKit(const std::vector<KitPiece>& pieces);
-    std::map<int, kke::ModelModule::ModelId> m_kitModels; // (officeSet * 32 + role) * 16 + variant
-    std::map<int, glm::mat4> m_kitFix;   // per model key: the piece's file to the kit's frame (bounds, a flipped ceiling)
-    int m_kitWallImages = 0, m_kitPlainWalls = 0; // POLYGON Shops' A_Wall bricks: their own image found / a plain colour (the log)
-    // Task 156f (KitUv.h): the kit's tiling surfaces mapped so neighbours continue each other's
-    // pattern (KKE_TOWN_SEAMLESS=0: the files' own UVs, a seam at every joint).
-    bool m_kitSeamless = true;
-    int m_kitSeamlessSurfaces = 0;
-    int m_kitFromPack = 0, m_kitBoxes = 0; // roles drawn with the pack's piece / the stand-in (the log)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.
     std::vector<kke::ModelModule::InstanceId> m_wallsHide;

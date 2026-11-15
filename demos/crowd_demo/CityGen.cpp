@@ -3,12 +3,25 @@
 
 #include "TownLayout.h"
 
+#include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <utility>
 
 namespace kke_crowd {
 
 namespace {
+
+// recentCityKit's store: generators run on workers, so it is guarded.
+struct RecentKits {
+    std::mutex lock;
+    std::deque<std::pair<std::string, std::shared_ptr<const std::vector<KitPiece>>>> towns; // newest last
+};
+RecentKits& recent() {
+    static RecentKits r;
+    return r;
+}
 
 TownLayout& townOf(kke::gen::Context& ctx) {
     if (!ctx.scratch) ctx.scratch = std::make_shared<TownLayout>();
@@ -26,6 +39,13 @@ void build(kke::gen::Context& ctx) {
     o.dress = p.flag("dress");
     o.furnishFlats = p.flag("furnishFlats");
     townOf(ctx) = buildTown(o);
+    // Kept for city.kit (recentCityKit): the command is the one the layout reports (toCommand).
+    static const kke::gen::Generator self = cityGenerator();
+    auto kit = std::make_shared<const std::vector<KitPiece>>(townOf(ctx).kit);
+    RecentKits& r = recent();
+    const std::lock_guard<std::mutex> hold(r.lock);
+    r.towns.emplace_back(kke::gen::toCommand(self, p), std::move(kit));
+    while (r.towns.size() > 3) r.towns.pop_front();
 }
 
 void collect(kke::gen::Context& ctx) {
@@ -80,11 +100,19 @@ void collect(kke::gen::Context& ctx) {
     l.stats["furniture-dropped"] = t.check.furnitureDropped;
     l.stats["clutter-placed"] = t.check.clutterPlaced;
     for (const std::string& n : t.check.notes) l.notes.push_back(n);
-    ctx.note("the buildings' kit pieces are markers (kit.*): the crowd demo picks their models; a scene file made from this holds the street pieces only");
+    ctx.note("the buildings' kit pieces are markers (kit.*): the crowd demo (and city.kit in the worlds demo) picks their models; a scene file made from this holds the street pieces only");
     if (t.check.shellProblems + t.check.planProblems > 0) ctx.note("the town's checks found problems: see the stats");
 }
 
 } // namespace
+
+std::shared_ptr<const std::vector<KitPiece>> recentCityKit(const std::string& command) {
+    RecentKits& r = recent();
+    const std::lock_guard<std::mutex> hold(r.lock);
+    for (auto it = r.towns.rbegin(); it != r.towns.rend(); ++it)
+        if (it->first == command) return it->second;
+    return nullptr;
+}
 
 kke::gen::Generator cityGenerator() {
     using kke::gen::Param;
