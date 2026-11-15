@@ -7,16 +7,22 @@ by default.
 ```
 KKE_LOD=0 ./games/my_game          # off, to compare (a developer's switch)
 ```
-`settings.json`: `graphics.autoLod` (true), `graphics.lodBias` (1.0; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4),
+`settings.json`: `graphics.autoLod` (true), `graphics.lodBias` (2.0, Settings > Detail distance, `models.lodBias([bias])` in Lua; above 1 keeps detail to greater distances, below 1 drops it sooner; 0.25 to 4;
+presets Low 1.0, Medium 1.5, High 2.0, Ultra 3.0),
 `graphics.lodFade` (0.25 seconds of cross-fade; 0 to 1, 0 switches at once) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`
 turn the last two off for comparisons.
 
 ## How it works
 
-- **Levels are index lists over the same vertices.** `kke::simplifyIndices` (meshoptimizer, MIT) only chooses which vertices a
+- **Levels are index lists over the same vertices.** `kke::simplifyIndicesKeepSeams` (meshoptimizer, MIT) only chooses which vertices a
   coarser mesh still uses; it never moves or adds one. A level therefore needs no vertex data of its own, costs one index buffer, and works for
   skinned parts as well as static ones: every vertex that remains keeps its bone weights, so the level skins and blend-shapes exactly like the
   full mesh (docs/FACIAL_ANIMATION.md).
+- **Never across a hard edge or a UV seam** (task 194). Only corners equal in every attribute count as one vertex; a collapse never crosses a
+  normal or UV seam, and normals and UVs weigh in on where it collapses. Flat-shaded low-poly art (Synty: every face its own normals and palette
+  colour) therefore keeps its full mesh, which is what it should do: the old shape-only collapse handed far faces their neighbours' normals and
+  colours (a faceted "triangle look", wrong shading, and shadows of the wrong shape, since the shadow passes draw the same level).
+  Lesson: docs/lessons/performance/lod-never-collapses-across-hard-edges.md.
 - **How many levels, how coarse** (`kke::LodSettings`, `kke/LodChain.h`): up to three below the full mesh, keeping about 50%, 25% and 12% of the
   triangles, each allowed to deviate from the original by 0.5%, 1.2% and 3% of the part's size. A part under 400 triangles gets none. A level that is not
   at least 25% cheaper than the one before is dropped, and a part that cannot simplify further draws in full at that level.
@@ -38,6 +44,7 @@ largest difference is 30): the pictures are the same. The numbers for a scene wi
 
 ```lua
 models.lod(instance)      -- the level now (0 = full detail)
+models.lodBias([bias])    -- how far full detail reaches (2.0 by default; 0.25..4)
 models.autoLod([on])      -- switch it, and say whether it is on
 models.lodStats()         -- instances below full detail, triangles saved, impostor cards (last frame)
 models.lodFade([seconds]) -- the cross-fade between levels (0.25; 0 switches at once)

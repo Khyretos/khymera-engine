@@ -106,6 +106,11 @@ function models.load(name) end
 ---@return integer level 0 is full detail
 function models.lod(inst) end
 
+--- How far instances keep their full detail before a simpler level takes over (graphics.lodBias, docs/LOD.md). Without an argument it only reads. The Settings page's Detail distance sets the same value for every game.
+---@param bias? number 0.25..4; omit to read
+---@return number bias The bias now
+function models.lodBias(bias) end
+
 --- How long instances cross-fade when they change level (docs/LOD.md "Cross-fades"). Without an argument it only reads.
 ---@param seconds? number 0..1; omit to read
 ---@return number seconds The fade now

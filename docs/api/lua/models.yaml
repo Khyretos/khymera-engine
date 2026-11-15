@@ -274,6 +274,11 @@ functions:
   doc: Automatic levels of detail (docs/LOD.md) for every model. Without an argument it only reads.
   params: [{name: on, type: boolean, optional: true, doc: "Omit to read"}]
   returns: [{name: on, type: boolean, doc: "Whether they are on"}]
+- name: lodBias
+  tip: How far full detail reaches, 0.25..4 (2 = default; more keeps the full shapes farther).
+  doc: How far instances keep their full detail before a simpler level takes over (graphics.lodBias, docs/LOD.md). Without an argument it only reads. The Settings page's Detail distance sets the same value for every game.
+  params: [{name: bias, type: number, optional: true, doc: "0.25..4; omit to read"}]
+  returns: [{name: bias, type: number, doc: "The bias now"}]
 - name: lodFade
   tip: The cross-fade between levels of detail, 0..1 s (0 = switch at once).
   doc: How long instances cross-fade when they change level (docs/LOD.md "Cross-fades"). Without an argument it only reads.

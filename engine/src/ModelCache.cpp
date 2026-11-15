@@ -298,13 +298,16 @@ bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes)
 namespace {
 
 constexpr char kLodMagic[8] = { 'K', 'K', 'E', 'L', 'O', 'D', 'S', '1' };
+// The level files' own version on top of kVersion (bump it when buildLodChain changes, so loaded models stay cached):
+// 1: task 194, levels never collapse across a normal or UV seam (simplifyIndicesKeepSeams).
+constexpr uint32_t kLodVersion = 1;
 
 bool readLods(const std::vector<uint8_t>& bytes, size_t vertexCount, std::vector<LodLevel>& out) {
     Reader r{ bytes.data(), bytes.data() + bytes.size() };
     char magic[8];
     uint32_t version = 0;
     size_t n = 0;
-    if (!r.raw(magic, sizeof magic) || std::memcmp(magic, kLodMagic, sizeof magic) != 0 || !r.pod(version) || version != kVersion || !r.count(n, 20))
+    if (!r.raw(magic, sizeof magic) || std::memcmp(magic, kLodMagic, sizeof magic) != 0 || !r.pod(version) || version != kVersion * 1000u + kLodVersion || !r.count(n, 20))
         return false;
     std::vector<LodLevel> chain(n);
     for (LodLevel& l : chain) {
@@ -326,6 +329,7 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
     if (dir.empty() || mesh.indices.size() / 3 < settings.minTriangles) return buildLodChain(mesh, settings);
     Writer key;
     key.pod(kVersion);
+    key.pod(kLodVersion);
     key.array(settings.ratios);
     key.array(settings.errors);
     key.pod(settings.minTriangles);
@@ -344,7 +348,7 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
     chain = buildLodChain(mesh, settings);
     Writer w;
     w.raw(kLodMagic, sizeof kLodMagic);
-    w.pod(kVersion);
+    w.pod(kVersion * 1000u + kLodVersion);
     w.count(chain.size());
     for (const LodLevel& l : chain) {
         w.pod(l.ratio);

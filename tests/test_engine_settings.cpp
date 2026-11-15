@@ -64,7 +64,7 @@ TEST(EngineSettings, FrameGenerationIsOffByDefaultAndKept) {
 TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     EngineSettings s;
     EXPECT_TRUE(s.graphics.autoLod);
-    EXPECT_FLOAT_EQ(s.graphics.lodBias, 1.0f);
+    EXPECT_FLOAT_EQ(s.graphics.lodBias, 2.0f); // task 194: the higher-detail default
     EngineSettings wild = kke::settingsFromJson(R"({"graphics": {"lodBias": 99}})");
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 4.0f);

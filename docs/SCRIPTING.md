@@ -195,7 +195,7 @@ face.level(inst, 0.7); face.blink(inst); face.autoBlink(inst, false); face.clear
 
 Models switch to simpler meshes by themselves when small or far (docs/LOD.md): `models.lod(inst)` is the level now (0 = full
 detail), `models.autoLod([on])` reads or sets the switch, `models.lodStats()` returns the instances below full detail, the triangles saved and the
-impostor cards drawn last frame, and `models.lodFade([seconds])` the cross-fade between levels (0.25 s). Far models with a baked impostor
+impostor cards drawn last frame, `models.lodFade([seconds])` the cross-fade between levels (0.25 s), and `models.lodBias([bias])` how far full detail reaches (2.0; 0.25..4). Far models with a baked impostor
 (`kke_impostor`, the game's `impostors/` folder) are drawn as a card.
 
 A VRM avatar (`.vrm`, e.g. from VRoid) loads with `models.load` like a `.glb`, with its face's shapes.

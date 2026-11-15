@@ -95,4 +95,44 @@ std::vector<uint32_t> simplifyIndices(const ModelMesh& m, float ratio, float max
     return out;
 }
 
+std::vector<uint32_t> simplifyIndicesKeepSeams(const ModelMesh& m, float ratio, float maxError) {
+    const size_t triangles = m.indices.size() / 3;
+    if (triangles < 64 || ratio >= 1.0f || m.vertices.empty()) return m.indices;
+    // Corners identical in every attribute become one vertex; corners that differ (a hard edge, a UV island) stay
+    // apart: seams meshopt keeps. It simplifies a compact copy (meshopt finds seams among ALL the vertices it is
+    // given, so an unused duplicate would lock its position), and the result points back at the first original corner.
+    std::vector<unsigned int> remap(m.vertices.size());
+    const size_t unique = meshopt_generateVertexRemap(remap.data(), m.indices.data(), m.indices.size(), m.vertices.data(), m.vertices.size(),
+                                                      sizeof(ModelVertex));
+    std::vector<uint32_t> first(unique, ~0u);
+    for (uint32_t v = 0; v < static_cast<uint32_t>(remap.size()); ++v)
+        if (remap[v] != ~0u && first[remap[v]] == ~0u) first[remap[v]] = v;
+    std::vector<uint32_t> compactIndices(m.indices.size());
+    for (size_t i = 0; i < compactIndices.size(); ++i) compactIndices[i] = remap[m.indices[i]];
+    // Per compact vertex: position, then normal and UV, which weigh in as in simplifyModel.
+    std::vector<float> positions(unique * 3), attributes(unique * 5);
+    for (size_t u = 0; u < unique; ++u) {
+        const ModelVertex& mv = m.vertices[first[u]];
+        positions[u * 3 + 0] = mv.position.x;
+        positions[u * 3 + 1] = mv.position.y;
+        positions[u * 3 + 2] = mv.position.z;
+        float* a = &attributes[u * 5];
+        a[0] = mv.normal.x;
+        a[1] = mv.normal.y;
+        a[2] = mv.normal.z;
+        a[3] = mv.uv.x;
+        a[4] = mv.uv.y;
+    }
+    const float weights[5] = { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };
+    const size_t target = std::max<size_t>(3, static_cast<size_t>(static_cast<float>(triangles) * std::clamp(ratio, 0.0f, 1.0f)) * 3);
+    std::vector<uint32_t> out(compactIndices.size());
+    float error = 0.0f;
+    const size_t count = meshopt_simplifyWithAttributes(out.data(), compactIndices.data(), compactIndices.size(), positions.data(), unique,
+                                                        3 * sizeof(float), attributes.data(), 5 * sizeof(float), weights, 5, nullptr, target,
+                                                        maxError, 0, &error);
+    out.resize(count);
+    for (uint32_t& i : out) i = first[i];
+    return out;
+}
+
 } // namespace kke
