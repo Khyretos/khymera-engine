@@ -97,6 +97,8 @@ set(ENGINE_SOURCES
     src/InteriorColor.cpp
     src/FracturePattern.cpp
     src/VoronoiFracture.cpp
+    src/SoftBodyLab.cpp
+    src/SoftBodyLabScene.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
     src/ImpactFracture.cpp

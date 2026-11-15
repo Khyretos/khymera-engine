@@ -56,11 +56,11 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 18
+   "count": 19
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 8
+   "count": 10
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 252,
+ "count": 255,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -585,7 +585,10 @@
    "physics/cut-pieces-are-classed-by-volume"
   ],
   "182": [
-   "animation/hits-push-bodies-and-parries-push-back"
+   "animation/hits-push-bodies-and-parries-push-back",
+   "performance/soft-bodies-wake-only-where-hit",
+   "physics/a-held-blade-follows-its-hand",
+   "physics/a-kinematic-hand-is-not-infinitely-strong"
   ],
   "184": [
    "animation/weight-means-intention-not-slowness"
@@ -6372,6 +6375,58 @@
    "words": 225
   },
   {
+   "id": "performance/soft-bodies-wake-only-where-hit",
+   "title": "Soft bodies cost almost nothing until hit, and only the part that is hit wakes",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "femfx",
+    "fem",
+    "sleep",
+    "wake",
+    "muscle",
+    "cage",
+    "budget",
+    "bodies",
+    "performance"
+   ],
+   "what": "One FEM muscle cage per body part (11 per person, inner nodes pinned on the bone), each its own FEMFX object. A part sleeps when everything in it has moved slower than 4 cm/s for 0.4 s; a hit wakes only the part it touches. FEMFX never sleeps a pinned object hanging in the air by itself, so the lab puts it to sleep (FmCreateSleepingIsland).",
+   "why": "Kees for task 182: see how that interacts and how much compute power that needs.",
+   "how": "Cloud, 4 threads, Xeon 2.1 GHz (soucouyant numbers in TEST-182): 8 people (43k tets) cost 0.14 ms a step while asleep, 4.8 ms average while every one of them takes a cut and an arrow (peak 41 ms in the step the shields chip), 15 ms with nothing asleep. One person: 0.03 / 1.0 / 2.8 ms. So whole bodies awake all the time do not fit next to a game on the CPU; wake-where-hit does.",
+   "purpose": "Characters with FEM flesh, props that dent: split the body into parts that sleep on their own, wake on contact, and count awake tets, not tets.",
+   "kees": "see how that interacts and how much compute power that needs (task 182)",
+   "source": "task 182 thread, 2026-11-15",
+   "settings": [
+    {
+     "name": "LabOptions::sleep (panel Sleep below)",
+     "does": "SleepRule: speed 0.04 m/s, seconds 0.4."
+    },
+    {
+     "name": "LabOptions::cage.cellSize (panel Flesh cell size)",
+     "does": "m along the bone, 0.1 default: 4608 flesh tets a person. Cells are kept within 2.5x their width (FEMFX aspect check)."
+    },
+    {
+     "name": "LabOptions::allAwake (panel Nothing sleeps)",
+     "does": "Every part sways and never sleeps: the cost without wake-where-hit."
+    }
+   ],
+   "proof": [
+    "kke_physics_lab bodies 4 1,2,4,8 perf.csv",
+    "physics_demo KKE_OPTION_LAB_BENCH=1 (bodies-perf.csv)",
+    "tests/test_soft_body_lab.cpp"
+   ],
+   "related": [
+    "physics/a-held-blade-follows-its-hand"
+   ],
+   "path": "performance/soft-bodies-wake-only-where-hit.md",
+   "words": 175
+  },
+  {
    "id": "performance/take-a-level-down-in-one-call",
    "title": "Take a level down in one call, build it up over frames",
    "area": "performance",
@@ -6601,6 +6656,103 @@
    "source": "thread lesson file perf/pf2c/lesson.md",
    "path": "physics/a-box-is-only-as-good-as-its-fit.md",
    "words": 230
+  },
+  {
+   "id": "physics/a-held-blade-follows-its-hand",
+   "title": "A stiff FEM blade held at the grip follows the hand, it does not trail like a rope",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "femfx",
+    "fem",
+    "sword",
+    "held item",
+    "kinematic",
+    "pinned",
+    "cg",
+    "solver",
+    "iterations",
+    "whip",
+    "bend"
+   ],
+   "what": "The soft-body lab's steel sword, its grip vertices kinematic and driven by the hand, trailed the swing by up to 1.5 m: the point stayed put while the grip moved, and swung after it like a rope. Raising Young's modulus from 3e8 to 2e11 changed nothing.",
+   "why": "Task 182: held items are FEM bodies; a sword must move with the hand and bend only where it hits something.",
+   "how": "Two causes. FEMFX's implicit solve is conjugate gradients with a capped number of iterations (60 by default), and each iteration carries the grip's push only about one cell further along: a 24-cell blade never felt its grip within a step (stiffness can't help, the solve stops first). Fix: (1) the blade gets 300 CG iterations (Host::SpawnOptions::solverIterations, PhysicsModule::TetSpawnOptions::solverIterations) and 12 cells along it (fewer fail FEMFX's tet aspect check, FmFinishTetMeshInit -1); (2) every free vertex of a driven part gets the change of the driver's rigid motion over the step at once (Lab::drivePart: velocity += follow x (v_frame_now - v_frame_before)), like warm-starting the solve with the rigid answer. What is left to FEM is the real bend: contacts and the whip. A free swing now whips under 3 cm; on the shield the point bends 10-11 cm and springs back to 4 mm.",
+   "purpose": "Anything long and stiff held or driven at one end in FEMFX (swords, spears, poles, a rope bridge's planks): predict the rigid motion, give it enough iterations, and measure the bend against the straight pose.",
+   "kees": "a steel sword that bends and springs back (task 182 goal)",
+   "source": "task 182 thread, 2026-11-15",
+   "settings": [
+    {
+     "name": "LabOptions::swordIterations",
+     "does": "FEMFX CG iterations for the blade; 300 default. 60 (FEMFX's default) trails the hand; 2000 follows exactly at ~3x the cost."
+    },
+    {
+     "name": "LabOptions::followHeld / followFlesh",
+     "does": "Share of the driver's change of motion given to the free vertices at once: 1 for held items (bend only from contacts), 0.7 for flesh (keeps some wobble)."
+    }
+   ],
+   "proof": [
+    "tests/test_soft_body_lab.cpp (SoftBodyLabScene.TheHeldBladeFollowsItsHandInsteadOfTrailingLikeARope)",
+    "kke_physics_lab bodycase shield (the bend it prints)"
+   ],
+   "related": [
+    "physics/a-kinematic-hand-is-not-infinitely-strong",
+    "performance/soft-bodies-wake-only-where-hit"
+   ],
+   "path": "physics/a-held-blade-follows-its-hand.md",
+   "words": 95
+  },
+  {
+   "id": "physics/a-kinematic-hand-is-not-infinitely-strong",
+   "title": "A scripted hand gives when its blade meets a shield, or the shield shatters",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "femfx",
+    "fracture",
+    "shield",
+    "wood",
+    "sword",
+    "kinematic",
+    "chips",
+    "stress"
+   ],
+   "what": "The lab's wooden shield shattered into ~150 pieces on the first sword hit, at any fracture threshold up to 1e6 Pa: the hand was kinematic, so it drove the blade on into the board as if the arm were a machine, and the stress went everywhere.",
+   "why": "Task 182: a wooden shield that chips where it is hit.",
+   "how": "The swing stops where the blade's point is bent more than handGives (6 cm) from a straight blade in the hand: the hand holds there and comes back (Lab::step). The swing is aimed so the point first touches the board a little above the target and ends swordPress (8 cm) into it (Lab::swingFor). The wood breaks at 1e7 Pa, like real wood (1-5e7), not the demo preset's 8000 (that number belongs to the preset's scaled-down stiffness and soft impacts). Settle, then arm (BUG-043) still applies: the board hangs on its strap at rest. Result: 11 chips round the impact, the rest of the board whole.",
+   "purpose": "Any scripted (kinematic) driver that hits FEM things: a hand, a hammer, a car on rails. Give it a limit (force, bend or penetration) where it stops, then tune the breaking stress with real-world values.",
+   "kees": "a wooden shield that chips (task 182 goal)",
+   "source": "task 182 thread, 2026-11-15",
+   "settings": [
+    {
+     "name": "LabOptions::handGives",
+     "does": "m of bend at the blade's point where the swinging hand stops; 0.06 default."
+    },
+    {
+     "name": "LabOptions::wood.fractureStressThreshold (panel Shield strength)",
+     "does": "Pa; 1e7 default: 11 chips from one cut. 3e6: 27 chips. 3e7: none. 1e6 and below: shatters."
+    }
+   ],
+   "proof": [
+    "tests/test_soft_body_lab.cpp (SoftBodyLabScene.ASwordOnTheShieldChipsItBendsAndSpringsBackAndNeverGoesThrough)",
+    "kke_physics_lab bodycase shield"
+   ],
+   "related": [
+    "physics/a-held-blade-follows-its-hand",
+    "physics/hits-add-up-on-femfx-breakables"
+   ],
+   "path": "physics/a-kinematic-hand-is-not-infinitely-strong.md",
+   "words": 86
   },
   {
    "id": "physics/add-up-in-the-same-order",

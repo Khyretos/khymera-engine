@@ -290,6 +290,17 @@ public:
         // its hoop (games/tennis: a racket's strings in the frame).
         // changeVertexVelocities() leaves them still. Not with chunkOfTet.
         std::vector<uint32_t> pinnedVerts;
+        // FEMFX collision group (< 32), for objects that must not collide
+        // with some others: the soft-body lab's flesh parts overlap at the
+        // joints (kke/SoftBodyLabScene.h). FEMFX pairs a group only with
+        // itself until told otherwise (setGroupsCanCollide). 0 = the usual.
+        uint32_t collisionGroup = 0;
+        // FEMFX CG iterations per step (0 = FEMFX's default, 60). A long
+        // stiff part held at one end (a sword by its grip) needs more, or its
+        // far end lags like a rope (kke/SoftBodyLabScene.h).
+        uint32_t solverIterations = 0;
+        // Its colour when it has no texture (alpha < 0: the palette's).
+        glm::vec4 color{ -1.0f };
     };
     ObjectHandle spawnTetMeshWithOptions(const TetMeshData& mesh, const glm::vec3& position, const Material& material,
                                          const TetSpawnOptions& options);
@@ -303,6 +314,13 @@ public:
     // unknown. Cost: one small matrix per used tet + one per point.
     bool deformEmbedded(ObjectHandle handle, const TetEmbedding& embedding, const std::vector<glm::vec3>& restNormals,
                         std::vector<glm::vec3>& outPositions, std::vector<glm::vec3>& outNormals) const;
+    // Every FEMFX piece of the object (one until it breaks; a breakable's
+    // parts), for code that works on FEMFX directly (kke/SoftBodyLabScene.h).
+    void forEachTetMesh(ObjectHandle handle, const std::function<void(AMD::FmTetMesh&)>& fn) const;
+    // The FEMFX scene itself (null before init), and which collision groups
+    // meet (FmSetGroupsCanCollide).
+    AMD::FmScene* femfxScene() const { return m_scene; }
+    void setGroupsCanCollide(uint32_t a, uint32_t b, bool collide);
     // True once every piece of the object is asleep (nothing moves: a
     // caller can skip recomputing anything derived from it).
     bool isObjectAsleep(ObjectHandle handle) const;
@@ -567,7 +585,8 @@ private:
     ObjectHandle spawnTetMeshInternal(const TetMeshData& mesh, const glm::vec3& position, const Material& material, bool enableFracture,
                                        const glm::vec3& initialVelocity = glm::vec3(0.0f), bool enablePlasticity = false,
                                        const std::vector<uint16_t>* tetFlags = nullptr, bool drawOnlyCracks = false,
-                                       float armFractureAfterSeconds = 0.0f, const std::vector<uint32_t>* pinnedVerts = nullptr);
+                                       float armFractureAfterSeconds = 0.0f, const std::vector<uint32_t>* pinnedVerts = nullptr,
+                                       uint32_t collisionGroup = 0, uint32_t solverIterations = 0);
 
     // One spawned tetrahedron's full FEMFX + render state. A plain
     // struct, not a class with its own methods — PhysicsModule owns

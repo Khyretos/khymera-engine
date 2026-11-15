@@ -22,6 +22,8 @@
     "GameShell",
     "Input",
     "PhysicsDemo",
+    "BodiesLab",
+    "DebugDraw",
     "SoundVisualizer"
   ],
   "requirements": {

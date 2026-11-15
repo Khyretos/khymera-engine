@@ -4,6 +4,8 @@
 
 namespace kke_physics_demo {
 
+class BodiesLabModule;
+
 // The physics demo's controls and panel: walk the starter game's player
 // among soft and breakable things (kke::PhysicsModule, FEMFX) and drop
 // more in front of him, from a controller, the keyboard, the mouse or a
@@ -16,6 +18,10 @@ namespace kke_physics_demo {
 //   d-pad / Q, 1-9      choose the material
 //   LB RB / Tab         choose the scene
 //   hold Y / R          clear everything
+//
+// The last scene, "Bodies lab", is BodiesLab.h (task 182): there 1-4 run
+// its cases, R2 / a left click runs the chosen one again, E / Y changes how
+// many people stand there.
 //
 // On a phone the panel starts folded and the touch buttons are the ones
 // above plus jump (task 135), so the view stays free.
@@ -36,6 +42,8 @@ private:
     void applyMaterial();
     void spawnChosenScene();
     kke::Application* m_app = nullptr;
+    BodiesLabModule* m_lab = nullptr; // the Bodies lab scene, when the demo has it
+    bool m_labWasOn = false;
     int m_material = 0;
     int m_scene = 0;
     int m_debris = 200;

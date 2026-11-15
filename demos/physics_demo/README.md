@@ -167,6 +167,50 @@ single tetrahedron cannot crack (it has no inner faces), so the material
 changes its weight, stiffness and look. Use "Fracturable cube" to see
 the materials break differently.
 
+## Bodies lab (task 182)
+
+The last scene in the list, **Bodies lab**, is a proof of concept for
+soft bodies in a fight ([BodiesLab.h](BodiesLab.h),
+[kke/SoftBodyLabScene.h](../../engine/include/kke/SoftBodyLabScene.h),
+[kke/SoftBodyLab.h](../../engine/include/kke/SoftBodyLab.h)): one to eight
+people stand in a row, each body part a FEM muscle cage whose inner nodes
+are held on the bone, each person holding a wooden shield on the left
+forearm. A scripted arm swings a steel sword (also a FEM body, held by its
+grip) and a bow shoots from the front.
+
+```bash
+./kke demo physics                                   # then Tab to "Bodies lab", F
+KKE_OPTION_LAB=bodies ./kke demo physics             # start in the lab
+KKE_OPTION_LAB=bodies KKE_OPTION_CASE=all KKE_OPTION_BODIES=4 ./kke demo physics
+KKE_OPTION_LAB_BENCH=1 KKE_OPTION_LAB_CSV=perf.csv ./kke demo physics   # 1/2/4/8 people, writes the csv, quits
+```
+
+| Key | Controller | Case |
+|---|---|---|
+| 1 | d-pad to the first | Sword on the shield: the board chips where the edge lands, the blade bends and springs back |
+| 2 | | Sword on the arm: the muscle of the right upper arm dents and wobbles; only that part (and what it touches) wakes |
+| 3 | | Arrow through the thigh: 55 m/s in, about 39 once the whole arrow is out (Poncelet drag plus friction along the shaft), stuck in the back wall; slow motion 0.1x while it flies |
+| 4 | | Everything at once |
+| Left click | R2 | the chosen case again |
+| E | Y | 1, 2, 4 or 8 people |
+
+The panel's "Bodies lab" section shows tets, awake tets, awake body parts,
+frame, FEMFX step, lab and GPU time, the shield's chips, the blade's bend and
+the arrow's speeds, and has every knob: slow motion, nothing sleeps (the
+parts sway: the cost without wake-where-hit), sword stays bent (plasticity),
+flesh, steel and shield strength, blade press, arrow speed, the flesh's grip
+on the arrow, flesh cell size, sleep speed.
+
+What it shows and costs (cloud numbers in the lesson
+[performance/soft-bodies-wake-only-where-hit](../../docs/lessons/performance/soft-bodies-wake-only-where-hit.md);
+`kke_physics_lab bodies` measures the same headless): asleep it costs almost
+nothing; a hit costs about a millisecond a person; everything awake all the
+time does not fit beside a game on the CPU. Known limits: the swordsman is
+only an arm; the skeleton stands still (no Jolt ragdoll under it yet); an
+arrow that stops in flesh stays where it stopped instead of riding the
+wobble; muscles do not flex (rest-shape change is the next research step,
+section 8 of research/souls-dungeon-tools.md).
+
 ## How it works
 
 ### Startup and the frame
@@ -559,5 +603,6 @@ Pitfalls the code shows:
 | [main.cpp](main.cpp) | The FEMFX guard, the application, mood, camera, fill light and module list |
 | [PhysicsDemoModule.h](PhysicsDemoModule.h) | The module: controls summary, chosen material, scene and debris budget |
 | [PhysicsDemoModule.cpp](PhysicsDemoModule.cpp) | The scene list, the five actions, the RmlUi panel section, input handling |
+| [BodiesLab.h](BodiesLab.h), [BodiesLab.cpp](BodiesLab.cpp) | The Bodies lab scene: PhysicsModule as the lab's FEMFX host, its keys, panel, slow motion and the 1/2/4/8 measurement |
 | [game.json](game.json) | Marketplace manifest (id, title, description, tags, modules, requirements) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, fonts and manifest copies, the cube, shadow and RmlUi shaders |
