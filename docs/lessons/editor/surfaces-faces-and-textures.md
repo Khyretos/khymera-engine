@@ -3,7 +3,7 @@ id: editor/surfaces-faces-and-textures
 title: Surfaces - see a model's materials and faces, swap its texture per copy or per asset
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, surfaces, materials, textures, atlas, faces, normals, backface, texture override, synty]
@@ -60,3 +60,7 @@ keeps copies batched and the asset untouched; store the choice by the same
 keys as the other edits so it comes back with the model, and show the faces'
 winding as lines in the view, not as a shader mode, so it costs nothing when
 off.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 24d2619f (3094 pass): surfaces, front and back faces and texture swap per copy work in the editor. The proof pictures were too dark (wall barely visible); the editor thread is relighting and reframing them.
