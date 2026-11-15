@@ -3,7 +3,7 @@ id: editor/prefabs-carry-their-parts
 title: Prefabs - a model that brings its own light, flame, sound and handles
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, prefab, parts, socket, origin, grab point, light, effect, sound, inspector, gizmo]
@@ -70,3 +70,7 @@ Keep the prefab file plain data and make the parts the engine's own things at
 spawn: a copy costs exactly what its parts cost, every existing tool (light
 pool, fx tracker, sound voices) keeps working, and a part is just a name plus
 a place in the model's space, which scripts ask for by name.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 28 at 484c4165: prefabs carry their lights, effects, sounds, sockets and origins; editor audit 39/39. Picture /media/development/Software/kk-engine/showcase/editor/task158-5/prefab-inspector.png.
