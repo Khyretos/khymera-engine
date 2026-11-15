@@ -384,6 +384,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWatchUi.cpp
     src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp
     src/modules/EditorEventsUi.cpp
+    src/modules/EditorLodUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

@@ -669,6 +669,7 @@ void EditorModule::sceneOverlay() {
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
+    lodOverlay(dl, viewProj, rect); // each model's level of detail, while the LOD panel shows them (EditorLodUi.cpp)
 
     // The handles.
     bool overHandle = false;

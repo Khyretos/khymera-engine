@@ -507,6 +507,25 @@ filter keeps the events, scripts and hooks whose name has that in it. It
 reads `ScriptVM::listing()` twice a second; `hook.Run` counts who ran each
 event (`Listing::firedBy`, "" for the engine).
 
+## Levels of detail (task 125)
+
+View > **Levels of Detail** (or **Show its level of detail** on a picked
+model) shows how the automatic levels of detail ([LOD.md](LOD.md)) treat
+the scene right now:
+
+| Part | What it does |
+|---|---|
+| Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
+| Last frame | Copies drawn simpler, triangles saved, copies cross-fading, copies drawn as cards. |
+| Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted twice a second. |
+| Picked model | Its level now and whether its file has an impostor card. |
+| Show levels in the scene | Writes each copy's level over it in the scene view: L1 green, L2 lime, L3 amber, card violet; full detail unmarked (at most 1500 labels). |
+
+Palette **Levels of Detail: Drop Detail Sooner** sets the bias to 0.25 and
+turns the labels on, to see what the simpler levels look like up close.
+The panel only calls `ModelModule`'s public LOD functions; it changes
+nothing in how levels are built or chosen.
+
 ## Tooltips everywhere (task 158-11)
 
 Every control in the editor says what it does when the mouse rests on it.

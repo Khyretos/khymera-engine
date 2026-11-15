@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 21
+   "count": 22
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 226,
+ "count": 227,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -227,6 +227,9 @@
   ],
   "124b": [
    "physics/nan-slips-through-range-checks"
+  ],
+  "125": [
+   "editor/lod-panel-shows-levels-live"
   ],
   "128": [
    "editor/rebuild-what-can-change-behind-a-copy"
@@ -453,6 +456,7 @@
    "editor/inspector-shows-what-drives-it",
    "editor/interactions-per-asset",
    "editor/level-builder-places-and-keeps",
+   "editor/lod-panel-shows-levels-live",
    "editor/play-means-the-editor-steps-aside",
    "editor/prefabs-carry-their-parts",
    "editor/surfaces-faces-and-textures",
@@ -3284,6 +3288,56 @@
    ],
    "path": "editor/level-builder-places-and-keeps.md",
    "words": 218
+  },
+  {
+   "id": "editor/lod-panel-shows-levels-live",
+   "title": "LOD panel - the levels of detail live, with each copy's level written over it",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "125",
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "lod",
+    "levels of detail",
+    "impostors",
+    "bias",
+    "cross-fade",
+    "performance"
+   ],
+   "what": "The automatic levels of detail could only be tuned in the settings file and checked with KKE_LOD_DUMP, so nobody could see which copy dropped to which level or what a bias change did.",
+   "why": "Kees: every effect tunable, every setting visible in the editor; performance is key, so what LOD saves must be plain to see.",
+   "how": "EditorLodUi.cpp reads only ModelModule's public LOD calls: setAutoLod, setLodBias, setLodFade, setImpostors (live switches), lodInstancesLastFrame, lodTrianglesSavedLastFrame, lodFadingNow, impostorsLastFrame (last frame), lodOf per instance (a histogram twice a second, and a label over each copy below full detail in the scene view, at most 1500). Palette Drop Detail Sooner sets bias 0.25 and turns the labels on.",
+   "purpose": "See and tune what levels of detail do to a scene while it runs, without touching the LOD code.",
+   "settings": [
+    {
+     "name": "bias",
+     "default": "1.0",
+     "range": "0.25 .. 4 (graphics.lodBias)",
+     "does": "above 1 keeps detail further away, below 1 drops it sooner"
+    },
+    {
+     "name": "cross-fade",
+     "default": "0.25 s",
+     "range": "0 .. 1 s (graphics.lodFade)",
+     "does": "how long a copy is drawn at both levels when it switches"
+    },
+    {
+     "name": "labels",
+     "default": "1500",
+     "range": "EditorLodUi.cpp kMostLabels",
+     "does": "most level labels written in the scene view at once"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-lod/"
+   ],
+   "path": "editor/lod-panel-shows-levels-live.md",
+   "words": 160
   },
   {
    "id": "editor/name-colours-by-their-job",

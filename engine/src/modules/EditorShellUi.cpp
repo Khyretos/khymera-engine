@@ -480,6 +480,12 @@ void EditorModule::registerCommands() {
     add("view.events", "View", "Events Graph", "", nf::CodSymbolEvent,
         "The events graph: what runs each hook event (the engine or a script), which scripts listen, how often; click to pick, double-click a listener to open it.",
         [this] { showEvents(); });
+    add("view.lod", "View", "Levels of Detail", "", nf::CodLayers,
+        "The levels of detail panel: the switches (on, bias, cross-fade, impostors) live, what they saved last frame, how many models sit at each level, each one's level in the scene.",
+        [this] { showLod(); });
+    add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", nf::CodLayers,
+        "Sets the bias to 0.25 (simpler levels four times closer) and writes each model's level in the scene, to see what the levels look like. Defaults in the panel puts it back.",
+        [this] { lodDropSooner(); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

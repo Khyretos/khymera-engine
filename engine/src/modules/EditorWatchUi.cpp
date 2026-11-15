@@ -1280,6 +1280,8 @@ void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     ImGui::Spacing();
     if (item.kind == Kind::Model) {
+        if (ui::button(nf::CodLayers, "Show its level of detail", "Opens the levels of detail panel: the level this model is drawn at now, and every model's level in the scene view."))
+            showLod();
         characterExtras(item);
         return;
     }
