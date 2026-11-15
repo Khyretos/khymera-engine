@@ -3,7 +3,7 @@ id: animation/walk-tall-with-a-straight-stance-knee
 title: "Walk tall: the stance knee is almost straight and the hips lead"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c]
 tags: [walk, gait, knee, hips, pelvis-height, procedural]
@@ -57,3 +57,7 @@ turn into big knee moves: the twitch meter counts more frames over the
 limit: at reach 0.98 the harness counted flat 2 -> 18 frames and stairs
 45 -> 67; at 0.97 with slack 0.05 it is flat 2 -> 1, slope 3 -> 8, stairs
 45 -> 58, for 4 degrees less knee. Keep `reach` at 0.97.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.

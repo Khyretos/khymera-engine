@@ -3,7 +3,7 @@ id: animation/carried-things-stay-out-of-the-body
 title: "A carried thing never passes through the body that carries it"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c]
 tags: [carry, held item, lantern, clipping, hand ik]
@@ -27,3 +27,7 @@ related: [animation/hands-stop-at-surfaces, animation/hold-a-tool-by-its-grips, 
 `KKE_ANIM_STATS=1` logs "carry clear": frames carrying, and in how many the
 carried thing was more than 5 mm inside the body. Cloud walk_demo lantern
 tour with the fit on: 473 carrying frames, 0 inside.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.

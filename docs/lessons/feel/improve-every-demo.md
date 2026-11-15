@@ -3,7 +3,7 @@ id: feel/improve-every-demo
 title: A demo improvement goes into every demo, as shared engine code
 area: feel
 kind: direction
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [166]
 tags: [demos, shared, guns, reload, destruction, buttons, minigame, consistency]
@@ -34,3 +34,7 @@ related: [controls/one-shared-layout, controls/start-stop-in-the-world]
 
 The firing range's middle lane was empty without FEMFX; `games/showcase/scripts/range_breakables.lua`
 puts the same glass, plank and stone walls there as Jolt breakables.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 166 on soucouyant (PC batch 16, HEAD 666cfb8f). On soucouyant the range's glass, plank and walls are FEMFX objects (6), not the 4 Jolt breakables the sheet expected; follow-ups in 166b.

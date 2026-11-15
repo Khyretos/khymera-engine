@@ -3,7 +3,7 @@ id: animation/stairs-one-foot-over-the-other
 title: "Stairs: one foot over the other, the trailing leg lifts to clear the step"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c]
 tags: [stairs, steps, gait, knee, clearance]
@@ -27,3 +27,7 @@ Plants per tread alternate (1 0 1 1 0 1 ...): the feet go one over the
 other and never two on the same tread. Stance knee 102 -> 143 degrees,
 sole gap 139 -> 13 mm mean, 274 -> 45 mm p95. Stairs video:
 showcase/3d-gameplay/task122c/122c-stairs-side-by-side.mp4.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.
