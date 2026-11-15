@@ -1940,7 +1940,14 @@ void Application::run() {
         // check only needs the simulation, and a picture now and then shows it's alive.
         constexpr uint64_t kVerifyDrawEvery = 60;
         const bool drawThisFrame = !m_replay->verifying || m_replay->frame % kVerifyDrawEvery == 0;
-        const bool frameBegun = drawThisFrame && m_renderer->beginFrame();
+        // Timed (task 162e): the wait for this frame slot's GPU work and the swapchain image is
+        // where a long GPU frame or a slow present shows up on the CPU side.
+        const bool frameBegun = drawThisFrame && [this] {
+            // Not a benchmark section: the report times this wait itself (benchAfterBegin).
+            static const uint32_t zone = Profiler::get().intern("engine: begin frame (GPU and swapchain wait)");
+            const EngineSection timed(zone, "begin frame", nullptr);
+            return m_renderer->beginFrame();
+        }();
         if (m_benchShots || m_harness) {
             // beginFrame() read back an earlier frame's screenshot: this
             // frame paid for the copy, so it isn't measured either.
@@ -2417,7 +2424,11 @@ void Application::run() {
             }
 
             benchBeforeEnd = BenchClock::now();
-            m_renderer->endFrame();
+            {
+                static const uint32_t zone = Profiler::get().intern("engine: end frame (submit and present)");
+                const EngineSection timed(zone, "end frame", nullptr); // the report times it itself (benchAfterEnd)
+                m_renderer->endFrame();
+            }
             benchAfterEnd = BenchClock::now();
         }
 

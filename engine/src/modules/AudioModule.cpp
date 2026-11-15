@@ -382,8 +382,18 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
     const SoundLibrary::Pick p = m_library.pick(event, intensity, seed);
     SoundHandle sound;
     if (!p.path.empty() && !m_badFiles.count(p.path)) {
-        sound = cachedSound(p.path); // a file that won't load is logged there, once
-        if (!sound) m_badFiles.insert(p.path);
+        if (auto it = m_soundCache.find(p.path); it != m_soundCache.end()) {
+            sound = it->second;
+        } else if (loadsOnWorker()) {
+            // Not decoded yet: on the worker, the voice silent until it is (task 162e).
+            d.loading = loadOnWorker(p.path);
+            d.gain = p.gain;
+            d.pitch = p.pitch;
+            return true;
+        } else {
+            sound = cachedSound(p.path); // a file that won't load is logged there, once
+            if (!sound) m_badFiles.insert(p.path);
+        }
     }
     if (!sound) {
         if (m_missingEvents.insert(std::string(event)).second) {
@@ -717,6 +727,7 @@ void AudioModule::updateOcclusion(float dt) {
 
 void AudioModule::update(const UpdateContext& ctx) {
     m_time += static_cast<double>(ctx.dt);
+    pickUpLoads();
     m_raysLastFrame = std::exchange(m_raysThisFrame, 0);
     Listener l;
     if (listenerOverride) {
@@ -792,10 +803,16 @@ void AudioModule::updateAmbience() {
         log::get(name())->warn("mood '{}' asks for ambience '{}', but there's no assets/ambience/{}.flac (.wav, .mp3)", m_app->mood().name, want, want);
         return;
     }
-    SoundHandle sound = loadSound(path); // logs when it can't
-    if (!sound) return;
+    if (m_badFiles.count(path)) return; // the worker could not load it (logged then): m_ambienceFailed stays
     VoiceDesc d;
-    d.sound = sound;
+    if (auto it = m_soundCache.find(path); it != m_soundCache.end()) {
+        d.sound = it->second;
+    } else if (loadsOnWorker()) {
+        d.loading = loadOnWorker(path); // a long loop: decoded on the worker, it starts when ready
+    } else {
+        d.sound = loadSound(path); // logs when it can't
+        if (!d.sound) return;
+    }
     d.spatial = false;    // all around: the air of the place, not a thing in it
     d.loop = true;
     d.gain = ambienceGain;
@@ -832,30 +849,76 @@ bool AudioModule::stopRecording() {
     return true;
 }
 
-SoundHandle AudioModule::loadSound(const std::string& path) {
+SoundHandle AudioModule::decodeSound(const std::string& path, int sampleRate, std::string* why) {
     // Through the asset reader, like art: a release ships the sound packs
     // cooked (their licences allow them inside a game, never as files
     // anyone can lift out: docs/AUDIO.md "Licences and credits"), and
     // KKE_ASSET_TRACE lists the sounds a run used.
     std::vector<uint8_t> bytes;
-    std::string why;
-    if (!cooked::readAssetFile(path, bytes, &why)) {
-        log::get(name())->warn("Could not read sound '{}': {}", path, why);
+    std::string readWhy;
+    if (!cooked::readAssetFile(path, bytes, &readWhy)) {
+        if (why) *why = "could not read it: " + readWhy;
         return nullptr;
     }
-    ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(settings.sampleRate));
+    ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(sampleRate));
     ma_uint64 frames = 0;
     void* data = nullptr;
     if (ma_decode_memory(bytes.data(), bytes.size(), &cfg, &frames, &data) != MA_SUCCESS) {
-        log::get(name())->warn("Could not decode sound '{}'", path);
+        if (why) *why = "could not decode it";
         return nullptr;
     }
     auto buf = std::make_shared<SoundBuffer>();
-    buf->sampleRate = settings.sampleRate;
+    buf->sampleRate = sampleRate;
     buf->samples.assign(static_cast<float*>(data), static_cast<float*>(data) + frames);
     buf->name = path; // what the editor's scene tree calls it
     ma_free(data, nullptr);
     return buf;
+}
+
+SoundHandle AudioModule::loadSound(const std::string& path) {
+    std::string why;
+    SoundHandle s = decodeSound(path, settings.sampleRate, &why);
+    if (!s) log::get(name())->warn("Sound '{}': {}", path, why);
+    return s;
+}
+
+bool AudioModule::loadsOnWorker() const {
+#ifdef __EMSCRIPTEN__
+    return false; // no worker threads in the browser build
+#else
+    return settings.decodeOnWorker && m_deviceRunning && m_mixer != nullptr;
+#endif
+}
+
+LoadingHandle AudioModule::loadOnWorker(const std::string& path) {
+    if (auto it = m_loading.find(path); it != m_loading.end()) return it->second.sound;
+    if (!m_loader) m_loader = std::make_unique<BackgroundJobs>(1);
+    auto handle = std::make_shared<LoadingSound>();
+    const int rate = settings.sampleRate;
+    auto ticket = m_loader->submit([handle, path, rate]() -> std::string {
+        std::string why;
+        handle->publish(decodeSound(path, rate, &why));
+        return why;
+    });
+    m_loading.emplace(path, Loading{ handle, ticket });
+    return handle;
+}
+
+void AudioModule::pickUpLoads() {
+    for (auto it = m_loading.begin(); it != m_loading.end();) {
+        if (!it->second.ticket->done()) {
+            ++it;
+            continue;
+        }
+        if (SoundHandle s = it->second.sound->sound()) {
+            if (m_soundCache.size() >= kMaxCachedSounds) m_soundCache.clear();
+            m_soundCache.emplace(it->first, std::move(s));
+        } else {
+            m_badFiles.insert(it->first); // not tried again
+            log::get(name())->warn("Sound '{}': {}", it->first, it->second.ticket->take());
+        }
+        it = m_loading.erase(it);
+    }
 }
 
 SoundHandle AudioModule::cachedSound(const std::string& path) {

@@ -257,11 +257,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 |---|---|---|---|
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (12)
+### performance (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
+| [Decode sounds off the frame, and name every part of a long frame](performance/decode-sounds-off-the-frame.md) | fix | 162e | After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |

@@ -38,15 +38,20 @@ function profile.frame() end
 ---@return table[] list {name = "Water.render", avg, max, last} each
 function profile.gpu(limit) end
 
---- Over the last 120 frames. limit is 1..64 (8 by default).
+--- Over the last 120 frames. limit is 1..64 (8 by default). The list also has the engine's own
+--- parts ("engine: sky prepare") and your profile.push zones ("lua: name"). Ordered by the
+--- average, or with "last" by the latest frame: what made a long frame long.
 ---@param limit? integer How many (default 8)
+---@param order? string "avg" (default) or "last"
 ---@return table[] list {name = "Physics.update", avg, max, last} each
-function profile.modules(limit) end
+function profile.modules(limit, order) end
 
 --- Every push needs its pop in the same frame.
 function profile.pop() end
 
---- Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name".
+--- Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name". Always timed
+--- (two clock reads): profile.modules and the Performance panel list it as "lua: name", so a
+--- long Scripts.update frame says which part of your script it was.
 ---@param name string The zone's name
 function profile.push(name) end
 

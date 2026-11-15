@@ -241,6 +241,8 @@ public:
     // kke.option(name): the text of KKE_OPTION_<NAME> (developer builds) or nil, so a
     // test or comparison run can steer a game's scripts (docs/TEST_HARNESS.md).
     static void bindOptions(ScriptVM& vm);
+    // profile.* (ScriptProfile.cpp): needs no module, so tests bind it on a bare VM.
+    static void bindProfile(ScriptVM& vm);
 
     // Called by the UI click listener; runs at the next update.
     void queueClick(int document, const std::string& elementId);
@@ -278,7 +280,6 @@ private:
     void stepCreatures(float dt); // moves them, plays their clips, runs the ai hooks
     void forgetCreature(uint32_t instance);
     void bindCamera(); // ScriptCamera.cpp
-    void bindProfile(); // ScriptProfile.cpp
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
     void bindSettings(); // ScriptSettings.cpp: settings.*, the shared Settings menu
     // Multiplayer copies of what sv_ scripts spawn (ScriptReplication.cpp).

@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -23,6 +24,26 @@ struct SoundBuffer {
     float seconds() const { return sampleRate > 0 ? float(samples.size()) / float(sampleRate) : 0.0f; }
 };
 using SoundHandle = std::shared_ptr<const SoundBuffer>;
+
+// A sound still being decoded on another thread (AudioModule decodes the sound
+// library's recordings on a worker, task 162e: a long file decoded inside the
+// frame cost 60 to 100 ms). The worker publishes the result once; the mixer
+// reads it when ready() says so. A null result means it would not load.
+class LoadingSound {
+public:
+    void publish(SoundHandle sound) {
+        m_sound = std::move(sound);
+        m_ready.store(true, std::memory_order_release);
+    }
+    bool ready() const { return m_ready.load(std::memory_order_acquire); }
+    // The sound, once ready() (null before, and when it would not load).
+    SoundHandle sound() const { return ready() ? m_sound : nullptr; }
+
+private:
+    SoundHandle m_sound;
+    std::atomic<bool> m_ready{ false };
+};
+using LoadingHandle = std::shared_ptr<LoadingSound>;
 
 // Sound that arrives while it plays (voice chat: kke::VoiceModule): the
 // producer pushes mono samples at the mixer's rate, the mixer pulls them
@@ -84,6 +105,12 @@ struct VoiceDesc {
     AudioStreamHandle stream;     // set: plays this live stream (at the mixer's rate) instead of `sound`
     float pitch = 1.0f;           // playback speed, 0.25..4 (2 = an octave up); streams play at 1
     float fadeIn = 0.0f;          // seconds from silence to `gain` (0: at once)
+    // Set instead of `sound` while the sound is being decoded: the voice is
+    // silent (and isPlaying) until it is ready, then plays it from the start.
+    // A one-shot that waited longer than maxLoadWait seconds ends unheard (a
+    // knock heard late is worse than one missed); a loop waits for it.
+    LoadingHandle loading;
+    float maxLoadWait = 0.15f;
 };
 
 // One category ducking another (docs/AUDIO.md "Buses, ducking and
@@ -316,6 +343,7 @@ private:
         float prevDelay[2] = {0.0f, 0.0f};        // binaural: per ear, in samples
         float shelfX[2] = {0.0f, 0.0f}, shelfY[2] = {0.0f, 0.0f};
         float fade = 1.0f, fadeTarget = 1.0f, fadeRate = 0.0f; // fadeRate: gain per second
+        float loadWaited = 0.0f;                  // seconds mixed while desc.loading was not ready
         bool stopWhenSilent = false, faded = false;
         // playScheduled: not mixed until `waitRef` reaches `waitAt`; then it starts `delayFrames` into the block.
         bool waiting = false;

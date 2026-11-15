@@ -2566,7 +2566,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 339
+       "line": 347
       }
      ]
     },
@@ -2883,6 +2883,12 @@
      "stability": "stable",
      "errors": [
       "not a sound this script played"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 508
+      }
      ]
     },
     {
@@ -3154,7 +3160,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 497
+       "line": 510
       }
      ]
     },
@@ -3452,7 +3458,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 357
+       "line": 365
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -4453,7 +4459,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 509
+       "line": 524
       }
      ]
     },
@@ -4494,7 +4500,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 602
+       "line": 619
       }
      ]
     },
@@ -5070,7 +5076,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 575
+       "line": 592
       }
      ]
     },
@@ -5111,7 +5117,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 671
+       "line": 695
       }
      ]
     },
@@ -5150,7 +5156,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 573
+       "line": 590
       }
      ]
     }
@@ -5748,7 +5754,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 336
+       "line": 344
       }
      ]
     },
@@ -7380,7 +7386,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 338
+       "line": 346
       }
      ]
     },
@@ -7931,7 +7937,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 657
+       "line": 681
       }
      ]
     },
@@ -9021,7 +9027,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 503
+       "line": 518
       }
      ]
     },
@@ -9258,7 +9264,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 503
+       "line": 518
       }
      ]
     },
@@ -9632,7 +9638,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 365
+       "line": 373
       }
      ]
     },
@@ -10317,7 +10323,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 309
+       "line": 317
       }
      ]
     },
@@ -10358,7 +10364,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 285
+       "line": 293
       }
      ]
     }
@@ -10477,7 +10483,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 490
+       "line": 499
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -12767,7 +12773,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 410
+       "line": 418
       }
      ]
     },
@@ -14551,7 +14557,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 590
+       "line": 607
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -14576,7 +14582,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 103
+       "line": 111
       }
      ]
     },
@@ -14898,7 +14904,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:53"
+      "engine/src/modules/ScriptProfile.cpp:54"
      ],
      "stability": "stable"
     },
@@ -14931,7 +14937,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:124"
+      "engine/src/modules/ScriptProfile.cpp:136"
      ],
      "stability": "stable"
     },
@@ -14970,7 +14976,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:21"
+      "engine/src/modules/ScriptProfile.cpp:22"
      ],
      "stability": "stable",
      "errors": [
@@ -15009,14 +15015,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:154"
+      "engine/src/modules/ScriptProfile.cpp:166"
      ],
      "stability": "stable",
      "example": "local avg, worst = profile.frame()\nui.text(hud, \"fps\", string.format(\"%.1f ms (worst %.1f)\", avg, worst))\n",
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 691
+       "line": 718
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15048,13 +15054,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:101"
+      "engine/src/modules/ScriptProfile.cpp:113"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "docs/cookbook/recipes/shading_rate.lua",
        "line": 37
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 725
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15066,15 +15076,21 @@
      "id": "lua:profile.modules",
      "name": "modules",
      "qualified": "profile.modules",
-     "signature": "profile.modules(limit?) -> list",
+     "signature": "profile.modules(limit?, order?) -> list",
      "tip": "The slowest engine modules' CPU time, slowest first ({name, avg, max, last} in ms).",
-     "doc": "Over the last 120 frames. limit is 1..64 (8 by default).",
+     "doc": "Over the last 120 frames. limit is 1..64 (8 by default). The list also has the engine's own\nparts (\"engine: sky prepare\") and your profile.push zones (\"lua: name\"). Ordered by the\naverage, or with \"last\" by the latest frame: what made a long frame long.\n",
      "params": [
       {
        "name": "limit",
        "type": "integer",
        "optional": true,
        "doc": "How many (default 8)"
+      },
+      {
+       "name": "order",
+       "type": "string",
+       "optional": true,
+       "doc": "\"avg\" (default) or \"last\""
       }
      ],
      "returns": [
@@ -15086,13 +15102,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:79"
+      "engine/src/modules/ScriptProfile.cpp:84"
      ],
      "stability": "stable",
+     "example": "local _, _, last = profile.frame()\nif last > 33 then\n  for _, m in ipairs(profile.modules(5, \"last\")) do kke.log(m.name .. \" \" .. m.last) end\nend\n",
+     "errors": [
+      "the order is \"avg\" or \"last\""
+     ],
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 694
+       "line": 721
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15111,11 +15131,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:68"
+      "engine/src/modules/ScriptProfile.cpp:72"
      ],
      "stability": "stable",
      "errors": [
       "no profile.push is open"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 107
+      }
      ]
     },
     {
@@ -15124,7 +15150,7 @@
      "qualified": "profile.push",
      "signature": "profile.push(name)",
      "tip": "Opens a named zone round part of your script, shown in a capture next to the engine's.",
-     "doc": "Close it with profile.pop. Zones nest, 64 deep at most; shown as \"lua- name\".",
+     "doc": "Close it with profile.pop. Zones nest, 64 deep at most; shown as \"lua- name\". Always timed\n(two clock reads): profile.modules and the Performance panel list it as \"lua: name\", so a\nlong Scripts.update frame says which part of your script it was.\n",
      "params": [
       {
        "name": "name",
@@ -15135,12 +15161,18 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:61"
+      "engine/src/modules/ScriptProfile.cpp:65"
      ],
      "stability": "stable",
      "example": "profile.push(\"pathfinding\")\n-- the slow part\nprofile.pop()\n",
      "errors": [
       "more than 64 zones open (a missing profile.pop?)"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 105
+      }
      ]
     },
     {
@@ -15165,7 +15197,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptProfile.cpp:39"
+      "engine/src/modules/ScriptProfile.cpp:40"
      ],
      "stability": "stable"
     }
@@ -17080,7 +17112,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 491
+       "line": 500
       }
      ]
     },
@@ -17459,7 +17491,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 673
+       "line": 697
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -23553,7 +23585,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 492
+       "line": 501
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -23747,7 +23779,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 541
+       "line": 558
       }
      ]
     },
@@ -23998,7 +24030,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 613
+       "line": 630
       }
      ]
     },
@@ -24041,7 +24073,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 546
+       "line": 563
       }
      ]
     }

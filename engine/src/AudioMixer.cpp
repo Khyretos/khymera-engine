@@ -108,7 +108,7 @@ float AudioMixer::estimate(const VoiceDesc& d) const {
 }
 
 uint32_t AudioMixer::play(const VoiceDesc& desc) {
-    if (!desc.stream && (!desc.sound || desc.sound->samples.empty() || desc.sound->sampleRate <= 0)) return 0;
+    if (!desc.stream && !desc.loading && (!desc.sound || desc.sound->samples.empty() || desc.sound->sampleRate <= 0)) return 0;
     std::lock_guard<std::mutex> lock(m_mutex);
     const float est = estimate(desc);
     if (est <= 1e-5f) { ++m_dropped; return 0; }
@@ -515,6 +515,21 @@ void AudioMixer::mix(float* out, int frames) {
         if (v.waiting) continue;
         v.fade = approach(v.fade, v.fadeTarget, v.fadeRate, blockSeconds);
         if (v.stopWhenSilent && v.fade <= 0.0f && v.fadeTarget <= 0.0f) v.faded = true;
+        if (v.desc.loading) {
+            // Still being decoded: silent until it is, then from its first sample.
+            if (!v.desc.loading->ready()) {
+                v.loadWaited += blockSeconds;
+                if (!v.desc.loop && v.loadWaited > v.desc.maxLoadWait) v.faded = true;
+                continue;
+            }
+            v.desc.sound = v.desc.loading->sound();
+            v.desc.loading.reset();
+            v.cursor = 0;
+            if (!v.desc.sound || v.desc.sound->samples.empty() || v.desc.sound->sampleRate <= 0) {
+                v.faded = true; // it would not load
+                continue;
+            }
+        }
         const bool streamed = v.desc.stream != nullptr;
         const SoundBuffer& buf = streamed ? kSilence : *v.desc.sound;
         if (streamed) {
@@ -657,7 +672,8 @@ void AudioMixer::mix(float* out, int frames) {
     m_voices.erase(std::remove_if(m_voices.begin(), m_voices.end(),
                                   [this](const Voice& v) {
                                       const bool done = v.faded || (v.desc.stream ? v.desc.stream->finished()
-                                                                      : !v.desc.loop && double(v.cursor) / 65536.0 >= double(v.desc.sound->samples.size()));
+                                                                    : !v.desc.loading && v.desc.sound && !v.desc.loop &&
+                                                                          double(v.cursor) / 65536.0 >= double(v.desc.sound->samples.size()));
                                       if (done && m_spatializer) m_spatializer->release(v.id);
                                       return done;
                                   }),

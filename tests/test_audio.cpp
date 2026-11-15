@@ -487,3 +487,57 @@ TEST(SoundVisualizer, RingCaptionsNameNoDefaultMaterial) {
             EXPECT_EQ(V::bottomCaption(s, table.get(m).name, 0).find("Default"), std::string::npos) << m << " " << c;
         }
 }
+
+// Task 162e: a recording still being decoded on a worker (VoiceDesc::loading).
+// The voice plays silently until it is ready, then from its first sample; a
+// one-shot that would start too late ends unheard, a loop waits.
+TEST(AudioMixer, ALoadingSoundIsSilentThenPlaysFromTheStart) {
+    AudioMixer m;
+    auto loading = std::make_shared<LoadingSound>();
+    VoiceDesc d;
+    d.loading = loading;
+    d.spatial = false;
+    d.loop = true;
+    const uint32_t id = m.play(d);
+    ASSERT_NE(id, 0u);
+    for (int i = 0; i < 20; ++i) {
+        const Energy e = mixEnergy(m, 480); // 0.2 s of waiting
+        EXPECT_EQ(e.left + e.right, 0.0);
+    }
+    EXPECT_TRUE(m.isPlaying(id));
+    loading->publish(sine(440.0f, 0.5f));
+    const Energy e = mixEnergy(m, 480);
+    EXPECT_GT(e.left + e.right, 1.0);
+    EXPECT_NEAR(m.voiceSeconds(id), 0.01, 1e-3); // from the start, not 0.2 s in
+}
+
+TEST(AudioMixer, AOneShotThatLoadsTooLateEndsUnheard) {
+    AudioMixer m;
+    auto slow = std::make_shared<LoadingSound>();
+    VoiceDesc d;
+    d.loading = slow;
+    d.spatial = false;
+    d.maxLoadWait = 0.05f;
+    const uint32_t late = m.play(d);
+    ASSERT_NE(late, 0u);
+    for (int i = 0; i < 6; ++i) mixEnergy(m, 480); // 60 ms
+    EXPECT_FALSE(m.isPlaying(late));
+    slow->publish(sine(440.0f, 0.5f)); // nothing left to play it
+
+    auto fast = std::make_shared<LoadingSound>();
+    d.loading = fast;
+    const uint32_t soon = m.play(d);
+    mixEnergy(m, 480);
+    fast->publish(sine(440.0f, 0.2f));
+    EXPECT_GT(mixEnergy(m, 480).left, 0.1);
+    EXPECT_TRUE(m.isPlaying(soon));
+
+    // One that would not load ends.
+    auto bad = std::make_shared<LoadingSound>();
+    d.loading = bad;
+    d.loop = true;
+    const uint32_t broken = m.play(d);
+    bad->publish(nullptr);
+    mixEnergy(m, 480);
+    EXPECT_FALSE(m.isPlaying(broken));
+}

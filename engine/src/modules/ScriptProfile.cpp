@@ -5,15 +5,16 @@
 
 #include <lua.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace kke {
 
-void ScriptModule::bindProfile() {
-    ScriptVM& vm = *m_vm;
+void ScriptModule::bindProfile(ScriptVM& vm) {
 
     // profile.capture([seconds [, path]]): records zones, frame times, GPU
     // time and memory for `seconds` (5 by default), then writes a trace
@@ -56,13 +57,16 @@ void ScriptModule::bindProfile() {
     });
 
     // profile.push(name) ... profile.pop(): a zone round some of your script,
-    // shown in a capture next to the engine's own.
+    // shown in a capture next to the engine's own, and always timed like a
+    // module call: profile.modules() and the Performance panel list it as
+    // "lua: name" (task 162e: a long Scripts.update frame says which part of
+    // the script it was). Two clock reads per zone.
     auto stack = std::make_shared<std::vector<std::pair<uint32_t, double>>>();
     vm.registerFunction("profile", "push", [stack](lua_State* L) {
         const char* name = luaL_checkstring(L, 1);
         if (stack->size() >= 64) return luaL_error(L, "profile.push: more than 64 zones open (a missing profile.pop?)");
         Profiler& p = Profiler::get();
-        stack->emplace_back(p.intern(std::string("lua: ") + name), p.capturing() ? p.nowUs() : -1.0);
+        stack->emplace_back(p.intern(std::string("lua: ") + name), p.nowUs());
         return 0;
     });
     vm.registerFunction("profile", "pop", [stack](lua_State* L) {
@@ -70,15 +74,23 @@ void ScriptModule::bindProfile() {
         const auto [id, start] = stack->back();
         stack->pop_back();
         Profiler& p = Profiler::get();
-        if (start >= 0.0) p.zone(id, start, p.nowUs() - start);
+        p.addModuleTime(id, (p.nowUs() - start) / 1000.0); // also the capture's zone, when one runs
         return 0;
     });
 
-    // profile.modules([limit]): the slowest modules' CPU time over the last
+    // profile.modules([limit [, "last"]]): the slowest modules' CPU time over the last
     // 120 frames, slowest first: { {name="Physics.update", avg=1.2, max=3.4, last=1.1}, ... } (ms).
+    // "last" orders them by the latest frame instead (what made that frame long).
     vm.registerFunction("profile", "modules", [](lua_State* L) {
-        const int limit = static_cast<int>(luaL_optinteger(L, 1, 8));
-        const auto stats = Profiler::get().moduleStats(static_cast<size_t>(std::max(1, std::min(limit, 64))));
+        const int limit = std::max(1, std::min(static_cast<int>(luaL_optinteger(L, 1, 8)), 64));
+        const char* order = luaL_optstring(L, 2, "avg");
+        const bool byLast = std::string_view(order) == "last";
+        if (!byLast && std::string_view(order) != "avg") return luaL_error(L, "profile.modules: the order is \"avg\" or \"last\", not \"%s\"", order);
+        auto stats = Profiler::get().moduleStats(byLast ? 100000 : static_cast<size_t>(limit));
+        if (byLast) {
+            std::sort(stats.begin(), stats.end(), [](const Profiler::ModuleStat& a, const Profiler::ModuleStat& b) { return a.lastMs > b.lastMs; });
+            if (stats.size() > static_cast<size_t>(limit)) stats.resize(static_cast<size_t>(limit));
+        }
         lua_createtable(L, static_cast<int>(stats.size()), 0);
         int i = 1;
         for (const Profiler::ModuleStat& s : stats) {

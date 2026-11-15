@@ -21,9 +21,20 @@ functions:
     ui.text(hud, "fps", string.format("%.1f ms (worst %.1f)", avg, worst))
 - name: modules
   tip: The slowest engine modules' CPU time, slowest first ({name, avg, max, last} in ms).
-  doc: Over the last 120 frames. limit is 1..64 (8 by default).
-  params: [{name: limit, type: integer, optional: true, doc: "How many (default 8)"}]
+  doc: |
+    Over the last 120 frames. limit is 1..64 (8 by default). The list also has the engine's own
+    parts ("engine: sky prepare") and your profile.push zones ("lua: name"). Ordered by the
+    average, or with "last" by the latest frame: what made a long frame long.
+  params:
+  - {name: limit, type: integer, optional: true, doc: "How many (default 8)"}
+  - {name: order, type: string, optional: true, doc: "\"avg\" (default) or \"last\""}
   returns: [{name: list, type: "table[]", doc: "{name = \"Physics.update\", avg, max, last} each"}]
+  errors: ["the order is \"avg\" or \"last\""]
+  example: |
+    local _, _, last = profile.frame()
+    if last > 33 then
+      for _, m in ipairs(profile.modules(5, "last")) do kke.log(m.name .. " " .. m.last) end
+    end
 - name: gpu
   tip: The slowest GPU passes, slowest first ({name, avg, max, last} in ms).
   doc: Over the last 120 frames; empty where the GPU can't time passes. limit is 1..64.
@@ -40,7 +51,10 @@ functions:
   - {name: modules, type: "table[]", doc: "{name, count, bytes} each"}
 - name: push
   tip: Opens a named zone round part of your script, shown in a capture next to the engine's.
-  doc: Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name".
+  doc: |
+    Close it with profile.pop. Zones nest, 64 deep at most; shown as "lua- name". Always timed
+    (two clock reads): profile.modules and the Performance panel list it as "lua: name", so a
+    long Scripts.update frame says which part of your script it was.
   params: [{name: name, type: string, doc: "The zone's name"}]
   returns: []
   errors: ["more than 64 zones open (a missing profile.pop?)"]
