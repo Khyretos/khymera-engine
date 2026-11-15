@@ -9,7 +9,7 @@ from what rays find round the body.
 | Where | What the body does | How |
 |---|---|---|
 | Sand dunes | leans into the hill going up, a little back coming down | the ground half a metre ahead against half a metre behind gives the slope; the spine leans by `slopeLean` degrees a degree |
-| Stone stairs | each foot on its own step, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground) |
+| Stone stairs | each foot on its own step, the whole sole on one tread, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground); task 122g plans each step as the foot lifts: where it will land, then moved by up to 20 cm so heel to toe sits on one tread (after Johansen 2009, below) |
 | The ruin wall | the near hand brushes the stone as it passes | a ray from the chest finds a wall within `wallTouchReach`; the hand goes to the wall a little ahead and lower |
 | The bell under the arch | reaches up, rings it; the chest turns toward it and the head looks | `player.reach`: the hand eases out to the point and back; the bell is a Jolt box on a rope (`physics.joint`) and swings |
 | The narrow wall top (the beam) | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
@@ -43,18 +43,27 @@ gaps.
 
 ## Run it
 
+You walk it yourself, with the same third-person controller and camera as
+every 3D demo (the starter player, `games/template/PlayerModule`). Press
+**T** (or the pause menu's **Autoplay** switch) and it walks the route for
+you from where you are; the camera stays yours in both modes (move the
+mouse or the right stick and the tour's camera shots stop). T again and
+you walk.
+
 ```bash
 cmake --build build --target walk_demo
 cd build/bin
-./demos/walk_demo
-KKE_OPTION_TOUR=1 ./demos/walk_demo                       # it walks the whole tour by itself
+./demos/walk_demo                                         # you walk (T: Autoplay)
+KKE_OPTION_TOUR=1 ./demos/walk_demo                       # starts with Autoplay and the tour's camera shots
 KKE_OPTION_TOUR=1 KKE_OPTION_START=crawl ./demos/walk_demo   # from one place on
 KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with the layer off, to compare
 ```
 
 | Option | Effect |
 |---|---|
-| `KKE_OPTION_TOUR=1` | walks the tour by itself, with a camera per place that shows what the body does there |
+| `KKE_OPTION_TOUR=1` | starts with Autoplay on, with a camera per place that shows what the body does there (the mouse takes the camera back) |
+| `KKE_OPTION_RESETAT=<s>` | presses Reset once, that many seconds in (checks and videos of the reset) |
+| `KKE_OPTION_AUTOPLAYAT=<s>` | switches Autoplay once, as T does, that many seconds in |
 | `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light` |
 | `KKE_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
 | `KKE_OPTION_RUN=1` | with the tour: jog instead of walk |
@@ -92,11 +101,13 @@ Every demo uses the same layout ([docs/INPUT.md, "Demo controls"](../../docs/INP
 |---|---|---|
 | Walk (the camera follows) | W A S D | left stick |
 | Turn the camera | mouse | right stick |
+| Camera closer / further | mouse wheel | d-pad up / down |
+| Autoplay on / off (walks the route from where you are) | T | (pause menu: Game, Autoplay) |
 | Jump, vault, climb | Space | A |
 | Ring the bell, pick up the lantern, light the brazier (when they are in reach) | E | Y (a quick press) |
 | Crouch (a toggle; under something low it crouches or crawls by itself) | C | B |
-| Throw a stone (the vases break) | left click | R2 |
-| Start again | R | hold Y |
+| Throw a stone where the camera looks (a real stone: it flies, bounces and breaks the vases) | left click | R2 |
+| Start again (the stones, the vases, the lantern and the brazier too) | R | hold Y |
 | Settings panel | F3 | View |
 | Pause menu (settings: the body's reactions) | Esc | Start |
 
@@ -135,6 +146,29 @@ how far the arms go out for balance, the hand on walls, footprints.
   `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`, `gaze`, `gazeOff`),
   `player.jump`, `player.crouch` and `player.skin`, holds the feet still while picking
   up, and makes the steps careful on a wall top and between close walls.
+
+- The stone (task 122g) is a Jolt sphere (`physics.sphere`, 7.5 cm, granite's
+  2400 kg/m3) with a Synty rock drawn on it. `player.strike("OverhandThrow")`
+  plays the UAL2 overhand throw on the upper body; the stone rides in the hand
+  (`player.hand`) until the hand comes forward fast after the draw-back, and
+  leaves it there with the hand's direction and 13 m/s. The last 12 stay.
+- The footstep plan on stairs (task 122g, `FootPlacer::planFootstep` in
+  engine/src/AnimRig.cpp): when a foot lifts, where the clip would put it
+  down is moved on by the body's speed for the rest of the swing; the ground
+  along the walk is sampled every 2 cm round that spot, and the plan picks the
+  smallest shift (up to `planFoothold`, 20 cm) where the whole foot, heel to
+  toe, lies on one tread, and not the other foot's if it can. It looks again
+  at 40 % of the swing, keeping the same tread, and eases the foot there over
+  the swing (`planReach`). The swing aims at that tread's height. Learnt from
+  R. S. Johansen, *Automated Semi-Procedural Animation for Character
+  Locomotion* (Aarhus University, 2009), chapter 5 (footstep prediction), and
+  the Locomotion System it describes (github.com/runevision/LocomotionSystem, MPL-2.0):
+  reimplemented, no code copied. The planted foot that never slides is the
+  idea of L. Kovar, J. Schreiner, M. Gleicher, *Footskate Cleanup for
+  Motion Capture Editing* (SCA 2002): `CharacterIk`'s foot lock. Also read:
+  D. Rosen, *An Indie Approach to Procedural Animation* (GDC 2014), and
+  A. Abdul Karim et al., *Procedural Locomotion of Multilegged Characters in
+  Dynamic Environments* (2013).
 
 What it costs: the layer is a handful of rays and a few bone turns, about
 0.05 ms a frame on the CPU (tests/test_player_gestures.cpp prints it).

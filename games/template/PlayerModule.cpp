@@ -369,13 +369,22 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     kke::InputMap& in = m_input->map(0);
     kke::RigidWorld& world = m_rigid->world();
 
-    // Look: the mouse while it's captured, a stick or gyro any time.
+    // Look: the mouse while it's captured, a stick or gyro any time. The
+    // same camera as the kke_demo showcase (ShowcaseModule::readActions):
+    // sensitivity, stick speed, and the wheel or pad zooming the arm.
+    m_sinceLook += dt;
     if (m_captured) {
         const glm::vec2 look = in.axis2("look");
         m_rig.addLook(look.x * m_mouseSensitivity, look.y * m_mouseSensitivity);
+        if (glm::length(look) > 0.5f) m_sinceLook = 0.0f;
     }
     const glm::vec2 rate = in.axis2("look.rate");
     m_rig.addLook(rate.x * m_stickSpeed * dt, rate.y * m_stickSpeed * 0.7f * dt);
+    if (glm::length(rate) > 0.15f) m_sinceLook = 0.0f;
+    if (in.axis("camera.zoom") != 0.0f && m_captured)
+        m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - in.axis("camera.zoom") * 0.4f, 1.5f, 10.0f);
+    // The d-pad's "camera.closer" (kke/DemoControls.h; the showcase names its own "zoom.pad").
+    if (const float z = in.action("camera.closer") ? in.axis("camera.closer") : 0.0f; z != 0.0f) m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - z * 4.0f * dt, 1.5f, 10.0f);
     if (in.pressed("camera.toggle"))
         m_rig.mode = m_rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
     if (in.pressed("jump")) m_jumpQueued = true;
@@ -392,13 +401,16 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
     li.fast = in.held("sprint");
     li.slow = in.held("walk");
-    // A script's walk (steer()) while the stick is idle; the camera eases round behind him.
+    // A script's walk (steer()) while the stick is idle; the camera eases round behind him,
+    // unless the player is turning it (task 122g: the autoplay's camera stays the player's).
     if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
         li.move = *m_steer;
         li.slow = li.slow || m_steerSlow;
-        const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
-        const float diff = std::remainder(want - m_rig.yaw, 360.0f);
-        m_rig.addLook(diff * std::min(1.0f, dt * 2.0f), 0.0f);
+        if (m_sinceLook > m_steerCameraWait) {
+            const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
+            const float diff = std::remainder(want - m_rig.yaw, 360.0f);
+            m_rig.addLook(diff * std::min(1.0f, dt * 2.0f), 0.0f);
+        }
     }
     // Task 122: still while picking something up, careful steps on a wall top and between close walls.
     if (m_mannequin) {
@@ -592,6 +604,23 @@ void PlayerModule::registerGesturesLua() {
         lua_pushstring(L, "the player has no animated body (assets/animations missing)");
         return 2;
     };
+    // player.hand("left"|"right") -> Vec: where that hand was drawn last frame (world), or nil (task 122g:
+    // a thrown stone sits in the hand and leaves from it).
+    vm.registerFunction("player", "hand", [this](lua_State* L) {
+        const char* side = luaL_optstring(L, 1, "right");
+        const std::optional<glm::vec3> at = m_mannequin ? m_mannequin->gestures().drawnHand(std::string(side) == "left" ? 0 : 1) : std::nullopt;
+        if (!at) {
+            lua_pushnil(L);
+            return 1;
+        }
+        kke::ScriptVM::pushVec3(L, *at);
+        return 1;
+    });
+    // player.looking() -> seconds since the player last turned the camera (mouse or stick; huge before the first turn).
+    vm.registerFunction("player", "looking", [this](lua_State* L) {
+        lua_pushnumber(L, static_cast<lua_Number>(std::min(m_sinceLook, 1e6f)));
+        return 1;
+    });
     // player.reach(pos [, {hand = "left"|"right", hold = 0.6}]) -> true: a hand goes out to pos and back.
     vm.registerFunction("player", "reach", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);

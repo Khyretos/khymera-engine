@@ -17,7 +17,12 @@
 -- says what is missing.
 --
 -- Options for tests and videos (developer builds, KKE_OPTION_<NAME>):
---   TOUR=1        walks the whole tour by itself
+--   TOUR=1        starts with Autoplay on (the whole tour, by itself) and the tour's camera shots;
+--                 the mouse or the right stick takes the camera back at any time. Without it you
+--                 walk the route yourself; T (or the pause menu's Autoplay) switches it on and off
+--   CAMERA=follow with TOUR=1: the gameplay camera from the start, no shots
+--   RESETAT=<s>   presses Reset once, that many seconds in (checks and videos of the reset)
+--   AUTOPLAYAT=<s> switches Autoplay as T does, once, that many seconds in
 --   SKIN=<name>   the character to wear (default SK_Character_Female_Druid, then a few others);
 --                 SKIN=0 keeps the mannequin
 --   GESTURES=0    the procedural layer off, to compare (the plain clips)
@@ -275,10 +280,16 @@ for _, r in ipairs(RUINS) do
   end
 end
 local vases = {}
-for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
-  local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 0.4, seed = i }
-  vases[#vases + 1] = id
+-- Made again by Reset (task 122g): broken vases stand up whole.
+local function makeVases()
+  for _, id in ipairs(vases) do pcall(breakable.remove, id) end
+  vases = {}
+  for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
+    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 0.4, seed = i }
+    vases[#vases + 1] = id
+  end
 end
+makeVases()
 -- The camp at the start and the fire at the end.
 place(P.tent, Vec(5, terrain.height(5, 17) or 0, 17), -30, 1)
 place(P.stoneLantern, Vec(-2.5, 0, -102), 0, 1)
@@ -356,6 +367,7 @@ if skinName ~= "0" then
 end
 
 -- ------------------------------------------------------------------ things to do
+local tour = nil -- the autoplay tour while it is on (below)
 local lanternModel = P.lantern or ownLantern
 local lantern = { pos = Vec(0.55, 0, -99.0), held = false, inst = nil, light = nil }
 lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
@@ -426,16 +438,128 @@ if player.onHeld then
   end)
 end
 
--- "fire": throw a pebble where you look (the arm reaches out with the throw).
-local function throwStone(pos, facing)
-  local from = pos + Vec(0, 1.5, 0) + facing * 0.4
-  player.reach(from + facing * 0.5 + Vec(0, 0.15, 0), { hand = lantern.held and "left" or "right", hold = 0.05 })
-  breakable.ball { pos = from, radius = 0.06, velocity = facing * 14 + Vec(0, 2.5, 0), material = "stone" }
-  audio.event("cloth.rustle", { pos = from, volume = 0.4 })
+-- "fire": throw a stone where you look (task 122g). A real one: a stone sits in the hand while the
+-- arm draws back (UAL2's OverhandThrow on the arms, mirrored for the left hand while the right holds
+-- the lantern), leaves the hand as the arm comes over, flies, bounces and rolls (a Jolt sphere, so
+-- it knocks the vases over and breaks them), and stays where it lands until Reset. Without UAL2 the
+-- arm reaches back over the shoulder and out (player.reach). The old pebble was breakable.ball, which
+-- is FEMFX only: without FEMFX (the default build) nothing flew at all.
+local ROCK_R = 0.075                      -- m: a stone you can see, as big as a fist
+local ROCK_SPEED, ROCK_LIFT = 13, 2.6     -- m/s along the aim, and up
+local ROCKS_KEPT = 12                     -- the oldest goes when there are more
+local ROCK_COLOR = Vec(0.52, 0.45, 0.37)
+local rockModel = P.rocks[1]
+local rockFit = nil -- the model's scale and its middle (so it is drawn round the sphere's centre)
+if rockModel then
+  local lo, hi = models.bounds(rockModel)
+  local size = math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-3)
+  local k = ROCK_R * 2.1 / size
+  rockFit = { scale = k, mid = Vec((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5) * k }
+end
+local thrown = {}   -- { body, inst, yaw, spin }
+local throwing = nil -- the throw under way: { t, hand, dir, inst, last, released }
+
+-- The rock model drawn with its middle at `at`, turned by yaw (degrees).
+local function drawRock(inst, at, yaw)
+  if not inst or not rockFit then return end
+  local r = math.rad(yaw)
+  local m = rockFit.mid
+  local ox, oz = m.x * math.cos(r) + m.z * math.sin(r), -m.x * math.sin(r) + m.z * math.cos(r)
+  models.move(inst, Vec(at.x - ox, at.y - m.y, at.z - oz), yaw, rockFit.scale)
 end
 
--- ------------------------------------------------------------------ the tour (TOUR=1)
-local tour = nil
+local function startThrow(pos, facing)
+  if throwing then return end
+  local dir = Vec(facing.x, 0, facing.z)
+  dir = dir:length() > 1e-3 and dir:normalized() or Vec(0, 0, -1)
+  local hand = lantern.held and "left" or "right"
+  local played = player.strike and player.strike("OverhandThrow", { rate = 1.15, mirror = hand == "left" }) or false
+  if not played then
+    -- No clip: the hand goes back over the shoulder first (the release comes after it, below).
+    local side = Vec(-dir.z, 0, dir.x) * (hand == "left" and -0.22 or 0.22)
+    player.reach(pos + Vec(0, 1.75, 0) - dir * 0.3 + side, { hand = hand, hold = 0.12 })
+  end
+  local inst = rockFit and models.spawn(rockModel, { pos = pos + Vec(0, 1, 0), scale = Vec(rockFit.scale, rockFit.scale, rockFit.scale) }) or nil
+  throwing = { t = 0, hand = hand, dir = dir, inst = inst, clip = played, yaw = 0, turn = not tour }
+  audio.event("cloth.rustle", { pos = pos + Vec(0, 1.4, 0), volume = 0.4 })
+end
+
+local function releaseRock(from, dir, aimAt)
+  local v = dir * ROCK_SPEED + Vec(0, ROCK_LIFT, 0)
+  if aimAt then -- the tour aims at something: a lob that lands on it (flat ground, no drag)
+    local d = Vec(aimAt.x - from.x, 0, aimAt.z - from.z)
+    local dist = d:length()
+    local t = math.max(0.25, dist / ROCK_SPEED)
+    v = d / math.max(dist, 1e-3) * (dist / t) + Vec(0, (aimAt.y - from.y) / t + 4.9 * t, 0)
+  end
+  local body = physics.sphere { pos = from, radius = ROCK_R, density = 2400, velocity = v, friction = 0.7, bounce = 0.25,
+                                material = M.Stone or 0, color = ROCK_COLOR, visible = rockFit == nil }
+  thrown[#thrown + 1] = { body = body, inst = throwing and throwing.inst or nil, yaw = 0, spin = 360 + math.random() * 360 }
+  if #thrown > ROCKS_KEPT then
+    local old = table.remove(thrown, 1)
+    physics.remove(old.body)
+    if old.inst then models.remove(old.inst) end
+  end
+  input.rumble(0.15, 0.25, 0.1)
+end
+
+-- Every frame: the stone stays in the hand until the arm comes over (the hand moving forward fast,
+-- after the draw back), then flies; the thrown ones are drawn where their bodies are.
+local function updateThrow(dt, pos)
+  if throwing then
+    throwing.t = throwing.t + dt
+    local hand = player.hand and player.hand(throwing.hand) or nil
+    local at = hand or (pos + Vec(0, 1.5, 0))
+    -- The stone in the palm: a little past the wrist, along the forearm's way (the hand's motion).
+    if throwing.last then
+      local moved = (at - throwing.last)
+      local speed = moved:length() / math.max(dt, 1e-4)
+      local forward = moved:dot(throwing.dir) / math.max(dt, 1e-4)
+      throwing.peak = math.max(throwing.peak or 0, at.y - pos.y)
+      -- Release: the hand comes forward fast once it has been up by the head (or late, at the latest).
+      local drawn = throwing.t > 0.2 and (throwing.peak or 0) > 1.55
+      if (drawn and forward > 3.5 and speed > 4) or throwing.t > 1.1 then
+        releaseRock(at + throwing.dir * 0.06, throwing.dir, throwing.aimAt)
+        throwing.released = throwing.t
+      elseif not throwing.clip and throwing.t > 0.24 and not throwing.forward then
+        -- The stand-in: the arm comes over to the front now.
+        throwing.forward = true
+        player.reach(pos + Vec(0, 1.55, 0) + throwing.dir * 0.75, { hand = throwing.hand, hold = 0.05 })
+      end
+    end
+    throwing.last = at
+    -- Manual play: the body turns to where you aim while the arm draws back (the stick, when it is
+    -- pushed, still has the walk: player.steer only acts while it is idle).
+    if throwing.turn then player.steer(throwing.released and nil or throwing.dir * 0.12) end
+    if not throwing.released then
+      drawRock(throwing.inst, at + throwing.dir * 0.05, throwing.yaw)
+    else
+      throwing = nil
+    end
+  end
+  for _, r in ipairs(thrown) do
+    if r.inst then
+      local v = physics.velocity(r.body)
+      r.yaw = (r.yaw + r.spin * math.min(1, v:length() / 4) * dt) % 360 -- it turns while it flies and rolls
+      drawRock(r.inst, physics.position(r.body), r.yaw)
+    end
+  end
+end
+
+local function clearRocks()
+  for _, r in ipairs(thrown) do
+    physics.remove(r.body)
+    if r.inst then models.remove(r.inst) end
+  end
+  thrown = {}
+  if throwing and throwing.inst then models.remove(throwing.inst) end
+  throwing = nil
+end
+
+-- ------------------------------------------------------------------ the tour (Autoplay)
+-- Task 122g (Kees: "I would actually like to control the character myself ... have the two
+-- options"): you walk the route yourself, with the controls every demo has; Autoplay (T, or the
+-- pause menu) walks it for you from the station you are at, and the camera stays yours.
 -- The tour walks (a walk shows the feet best); RUN=1 jogs it. run() always runs (the jump).
 local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1" } end
 local function run(x, z) return { walk = Vec(x, 0, z), slow = false } end
@@ -444,8 +568,8 @@ local function stand(s) return { wait = s } end
 local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
                    narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
                    run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8) }
-if opt("tour") == "1" then
-  tour = { i = 1, t = 0, started = kke.time(), steps = {
+local function tourSteps()
+  return {
     { station = "dunes" }, stand(1.5),
     walk(0, 12), walk(0, 4), walk(0, -4), walk(0, -10.6),     -- up and down the dunes
     { station = "stairs" }, walk(0, -15.8),                   -- up the stairs
@@ -461,15 +585,37 @@ if opt("tour") == "1" then
     { station = "run" }, run(0, -89.7), { act = "jump" }, run(0, -93.6), walk(0, -96.2), -- a run and a jump over the ditch
     { station = "lantern" }, walk(0.3, -98.1), { act = "pick" }, stand(4.2),
     { station = "light" }, walk(0, -103.25), { face = Vec(0, 0, -104) }, { act = "light" }, stand(5),
-  } }
-  -- START: skip to that station.
-  local start = opt("start")
-  if start and STATIONS[start] then
-    for i, s in ipairs(tour.steps) do
-      if s.station == start then tour.i = i break end
-    end
-    tour.teleport = STATIONS[start]
+  }
+end
+-- The station the route reaches next from `pos` (the last one at or behind you along the route,
+-- which runs toward -z), so Autoplay carries on from where you are instead of walking you back.
+local function stationAt(pos)
+  local best, bestZ = "dunes", math.huge
+  for name, at in pairs(STATIONS) do
+    if at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
   end
+  return best
+end
+local function startTour(station, teleport)
+  tour = { i = 1, t = 0, started = kke.time(), steps = tourSteps() }
+  for i, st in ipairs(tour.steps) do
+    if st.station == station then
+      tour.i = i
+      break
+    end
+  end
+  if teleport then tour.teleport = STATIONS[station] end
+  kke.log(string.format("walk: autoplay on from %s", station))
+end
+local function stopTour()
+  if not tour then return end
+  tour = nil
+  player.steer(nil)
+  kke.log("walk: autoplay off, you walk")
+end
+if opt("tour") == "1" then
+  local start = opt("start")
+  startTour(start and STATIONS[start] and start or "dunes", start and STATIONS[start] ~= nil)
 end
 
 -- The tour's camera: a shot per station that shows what the body does there (a side view for the
@@ -479,7 +625,11 @@ end
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
                 narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
                 run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2) }
-local cam = { shot = nil, pos = nil }
+-- Only the tour started with TOUR=1 (videos and checks) has them, and only until the player turns
+-- the camera (task 122g, Kees: "The camera in auto mode when it's walking, I cannot move the
+-- camera"): the first mouse or stick turn hands it back for good. Autoplay switched on in the game
+-- keeps the gameplay camera.
+local cam = { shot = nil, pos = nil, free = opt("tour") ~= "1" or opt("camera") == "follow" }
 -- Task 122b: the dunes beside the path are higher than the shot's offset,
 -- so the tour began (and was still at frame 240) with the camera inside a
 -- dune: a brown screen. A shot stays 0.7 m over the sand where it is, and
@@ -497,9 +647,15 @@ local function clearShot(look, at)
   return at
 end
 local function directCamera(pos, dt)
-  if not tour or opt("camera") == "follow" then return end
-  if tour.done then
-    if cam.shot then camera.release(2) cam.shot = nil end
+  if not cam.free and player.looking and player.looking() < 0.25 then
+    cam.free = true
+    kke.log("walk: the camera is yours (the tour's shots stop)")
+  end
+  if not tour or tour.done or cam.free then
+    if cam.shot then
+      camera.release(cam.free and 0.4 or 2)
+      cam.shot, cam.pos = nil, nil
+    end
     return
   end
   local off = SHOTS[tour.station or "dunes"]
@@ -520,16 +676,61 @@ end
 -- ------------------------------------------------------------------ every frame
 local printsLeft, lastPrint, printSide = 0, nil, 1
 local note = ""
+-- Autoplay: a key (T; rebindable, under "Scripts") and a row in the pause menu's Game tab.
+input.define("walk.autoplay", "Autoplay on / off", "T")
+settings.add { key = "walk.autoplay", kind = "toggle", default = false, label = "Autoplay",
+               hint = "The character walks the route by itself from where you are; the camera stays yours. Off: you walk it (T switches it too)." }
+local function setAutoplay(on)
+  if on and not tour then startTour(stationAt(player.position()), false)
+  elseif not on and tour then stopTour() end
+  if settings.get("walk.autoplay") ~= on then settings.set("walk.autoplay", on) end
+end
 hook.Add("Init", "walk.start", function()
   local at = tour and tour.teleport or Vec(0, 0, 18)
   if at.y < 0.5 then at = Vec(at.x, terrain.height(at.x, at.z) or 0, at.z) end
   player.teleport(at + Vec(0, 0.1, 0))
   store.add("walk.visits", 1)
+  -- Every start is manual play (the saved switch is only what the menu shows), unless TOUR=1.
+  if settings.get("walk.autoplay") ~= (tour ~= nil) then settings.set("walk.autoplay", tour ~= nil) end
   applySettings()
 end)
-hook.Add("Settings", "walk.settings", function() applySettings() end)
+hook.Add("Settings", "walk.settings", function()
+  applySettings()
+  setAutoplay(settings.get("walk.autoplay") == true)
+end)
+
+-- Reset (task 122g: "when I click to throw a rock and I reset it, the throw rock is not reset"):
+-- the route as it was at the start: you at the camp, the stones gone, the vases whole, the lantern
+-- back on the ground, the brazier out, the bell still. Autoplay, when on, starts over.
+local function resetRoute()
+  clearRocks()
+  makeVases()
+  physics.setVelocity(bellBody, Vec(0, 0, 0))
+  if lantern.held or lantern.approach then
+    pcall(player.hold, nil)
+    lantern.held, lantern.approach, lantern.spot, lantern.raising = false, nil, nil, nil
+    if lantern.light then light.remove(lantern.light) end
+    if lantern.fx then fx.stop(lantern.fx) end
+    lantern.light, lantern.fx, lantern.flame = nil, nil, nil
+    if lantern.inst then pcall(models.remove, lantern.inst) end
+    lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
+  end
+  if fireLight then
+    light.remove(fireLight)
+    if fireFx then fx.stop(fireFx) end
+    if fireSound then audio.stop(fireSound) end
+    fireLight, fireFx, fireSound = nil, nil, nil
+  end
+  player.look(nil)
+  player.steer(nil)
+  player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
+  if tour then startTour("dunes", false) end
+  kke.log("walk: reset (stones, vases, lantern, brazier)")
+end
 
 local nextLog = 0
+local started = nil -- the first frame (RESETAT, AUTOPLAYAT count from it)
+local pressedOnce = {} -- RESETAT / AUTOPLAYAT, once each
 hook.Add("Think", "walk.frame", function(dt)
   local now = kke.time()
   local pos, facing = player.position(), player.facing()
@@ -555,7 +756,7 @@ hook.Add("Think", "walk.frame", function(dt)
     elseif s.wait then
       player.steer(nil)
       if tour.t >= s.wait then tour.i, tour.t = tour.i + 1, 0 end
-    elseif s.face then
+    elseif s.face and not s.act then -- (a step with both is an act aimed there: the stone at the vases)
       player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.12)
       if tour.t >= 0.5 then
         player.steer(nil)
@@ -614,12 +815,27 @@ hook.Add("Think", "walk.frame", function(dt)
   if act == "jump" then player.jump() end
   if act == "light" or (controls.pressed("interact") and lantern.held and not fireLight and (bowlTop - pos):length() < 2.2) then raiseLantern() end
   if controls.pressed("fire") or act == "fire" then
+    -- Where you look (the camera), the body turning to it; the tour aims at the vases.
     local dir = facing
+    if not tour and camera.forward then
+      local f = camera.forward()
+      if Vec(f.x, 0, f.z):length() > 0.2 then dir = Vec(f.x, 0, f.z):normalized() end
+    end
     if actStep and actStep.face then dir = (actStep.face - (pos + Vec(0, 1.5, 0))):normalized() end
-    throwStone(pos, dir)
+    startThrow(pos, dir)
+    if throwing and actStep and actStep.face then throwing.aimAt = actStep.face end
   end
-  if controls.pressed("reset") then
-    player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
+  updateThrow(dt, pos)
+  started = started or now
+  local since = now - started
+  local resetAt, autoAt = tonumber(opt("resetat") or ""), tonumber(opt("autoplayat") or "")
+  if controls.pressed("reset") or (resetAt and not pressedOnce.reset and since >= resetAt) then
+    pressedOnce.reset = true
+    resetRoute()
+  end
+  if controls.pressed("walk.autoplay") or (autoAt and not pressedOnce.auto and since >= autoAt) then
+    pressedOnce.auto = true
+    setAutoplay(not tour)
   end
 
   -- The lantern's flame flickers (player.onHeld below keeps it in the lantern).
@@ -689,6 +905,7 @@ hook.Add("Think", "walk.frame", function(dt)
   if nearLantern then table.insert(list, { "interact", "pick up the lantern" }) end
   if lantern.held and not fireLight and (bowlTop - pos):length() < 2.2 then table.insert(list, { "interact", "light the brazier" }) end
   table.insert(list, { "fire", "throw a stone" })
+  table.insert(list, { "walk.autoplay", tour and "autoplay off (walk yourself)" or "autoplay" })
   table.insert(list, { "reset", "start again" })
   controls.prompts(list)
   controls.note(note)

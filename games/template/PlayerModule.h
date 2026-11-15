@@ -119,6 +119,13 @@ private:
     bool m_crouchToggle = false;
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f;
     float m_mouseSensitivity = 0.12f; // degrees per pixel
+    // Task 122g: seconds since the player last turned the camera (mouse or
+    // stick). A script's walk (steer) only eases the camera round behind the
+    // body once the player has let go of it for steerCameraWait seconds, and
+    // player.looking() tells a script (the walk demo's autoplay hands its
+    // camera back on the first turn).
+    float m_sinceLook = 1e6f;
+    float m_steerCameraWait = 1.5f;
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };
 

@@ -35,9 +35,11 @@ constexpr float kJumpSpeed = 1.4f, kJumpFrom = 0.3f; // task 122e: the jump clip
 constexpr const char* kUal2RootMotionClips[] = { "ClimbUp_1m", "ClimbUp_2m", "SafetyVault" };
 constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop",
                                               // Task 175: the sword swings (Sword_Regular_A/B/C, Sword_Heavy_*), played by strike().
-                                              "Sword_" };
+                                              "Sword_",
+                                              // Task 122g: the walk demo's stone, thrown overarm by strike().
+                                              "OverhandThrow" };
 // Task 175: the clips strike() can play from the other side: a mirrored copy of each is made at load.
-constexpr const char* kStrikeClips[] = { "Sword_", "Punch_", "Spell_Simple_Shoot", "Bow_" };
+constexpr const char* kStrikeClips[] = { "Sword_", "Punch_", "Spell_Simple_Shoot", "Bow_", "OverhandThrow" };
 
 // A file name reduced to letters and digits, lower case: "Hanging Idle.fbx"
 // and "Hanging_Idle.fbx" are both "hangingidle". A " (1)" at the end is what a
@@ -180,6 +182,8 @@ void PlayerBody::setWeight(const Weight& w) {
     // Task 122d: the whole foot on one tread, and no jolt as the pelvis comes back up off a lower stair.
     s.feet.heelOnTread = w.feetFlush ? kke::FootPlacer::Settings{}.heelOnTread : 0.0f;
     s.feet.pelvisRiseAccel = w.feetFlush ? kke::FootPlacer::Settings{}.pelvisRiseAccel : 0.0f;
+    // Task 122g: the step plan (Johansen 2009's footstep prediction), off to compare.
+    s.feet.planFoothold = w.stepPlan ? kke::FootPlacer::Settings{}.planFoothold : 0.0f;
 }
 
 PlayerBody::Stats PlayerBody::stats() const {
@@ -554,6 +558,8 @@ bool PlayerBody::load(kke::ModelModule& models) {
         envSwitch("KKE_FEET_FLUSH", w.feetFlush);
         w.strideWarp = all;
         envSwitch("KKE_STRIDE_WARP", w.strideWarp);
+        w.stepPlan = all;
+        envSwitch("KKE_STEP_PLAN", w.stepPlan);
         m_limiter = kke::PoseRateLimiter(m_rig);
         m_twitch = kke::TwitchMeter(m_rig);
         m_gait = kke::GaitMeter(m_rig, m_idlePelvisY);
@@ -1192,7 +1198,9 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         // Crawling, the drawn body is the crawl's, not the clip's plus a little: the twitch
         // meter (motion past the clip's own) would count the whole crawl. While the crawl
         // owns most of the body, measureCrawl watches the limbs' own speeds instead (task 122e).
-        if (m_crawl.state().weight > 0.5f) m_twitch.skipNext();
+        // Task 122g: with any crawl in it (the way down and up too), the crawl's meter counts it:
+        // the twitch meter and check_log counted the blend into the crawl as walking.
+        if (m_crawl.state().weight > 0.01f) m_twitch.skipNext();
         else m_twitch.feed(m_rig, m_player->pose(), m_drawn, dt, toWorld);
         // Every twitch with what the body was doing (KKE_POSE_POPS=1, with the pops).
         if (m_popLog && !m_twitch.lastOver().empty()) {
@@ -1205,7 +1213,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         // not standing feet (the crawl draws them; the crouch clip under it still says which is
         // down): the crawl's own meter counts its hands and knees (crawlSlide) instead.
         const bool crawling = m_crawl.state().weight > 0.01f;
-        if (m_crawl.state().weight > 0.5f) measureCrawl(toWorld); // mostly the crawl's body (less is the walk's, its own meters)
+        if (crawling) measureCrawl(toWorld); // the crawl's body, going down and up included (planted phases only at full crawl)
         else m_crawlHave = false;
         if (st == State::Ground && m_ballBone[0] >= 0 && m_ballBone[1] >= 0 && !crawling) {
             const std::vector<glm::mat4> drawn = kke::poseToModel(m_rig, m_drawn);
@@ -1261,9 +1269,26 @@ void PlayerBody::measureCrawl(const glm::mat4& toWorld) {
     const Crawl::State& c = m_crawl.state();
     const bool full = c.weight > 0.95f;
     const std::vector<glm::mat4> drawn = kke::poseToModel(m_rig, m_drawn);
+    glm::vec3 at[4]{};
+    for (int i = 0; i < 4; ++i)
+        if (m_crawlBone[i] >= 0) at[i] = glm::vec3(toWorld * drawn[static_cast<size_t>(m_crawlBone[i])][3]);
+    // Task 122g (the 122e PC route: huge crawl numbers): a frame after a gap (the crawl let go
+    // and came back, a Reset or a station's teleport) is not a limb's motion. Half a metre in
+    // one frame is past any limb (30 m/s at 60 fps): the body was moved, so the meter starts
+    // again there (no speed, no slide, no half phase carried over).
+    bool jumped = !m_crawlHave;
+    for (int i = 0; i < 4 && !jumped; ++i)
+        if (m_crawlBone[i] >= 0 && glm::length(at[i] - m_crawlLast[i]) > 0.5f) jumped = true;
+    if (jumped) {
+        m_crawlHave = m_crawlVelHave = false;
+        for (int i = 0; i < 4; ++i) {
+            m_crawlPhase[i] = 0.0f;
+            m_crawlDown[i] = false;
+        }
+    }
     for (int i = 0; i < 4; ++i) {
         if (m_crawlBone[i] < 0) continue;
-        const glm::vec3 p(toWorld * drawn[static_cast<size_t>(m_crawlBone[i])][3]);
+        const glm::vec3 p = at[i];
         if (m_crawlHave && m_dt > 1e-4f) {
             const glm::vec3 v = (p - m_crawlLast[i]) / m_dt;
             if (m_crawlVelHave) {

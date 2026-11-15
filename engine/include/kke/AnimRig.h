@@ -220,6 +220,24 @@ public:
         // in one frame, the stairs' twitches. Lower is always safe (a leg
         // reaches less far, never too far). 0 = off.
         float pelvisRiseAccel = 20.0f;
+        // Task 122g (Kees: "the feet are not planted ... they're actually
+        // floating under stairs"): footstep planning, after Johansen 2009
+        // ("Automated Semi-Procedural Animation for Character Locomotion",
+        // ch. 5: the footstep is predicted when the foot lifts, and the
+        // swing goes to it). As a foot leaves the ground its landing spot is
+        // predicted (where the clip put it down last time, carried on by the
+        // body's motion over the rest of the swing); on stairs (a riser of at
+        // least 4 cm within reach) the ground along the walk is sampled and
+        // the landing moves forward or back, at most this far (m), to the
+        // nearest spot where the whole foot, heel to toe, stands on one
+        // tread, preferring a tread the other foot is not on. The move grows
+        // over the first part of the swing, so the foot comes down straight
+        // onto the step instead of sliding along it at the end
+        // (toeBackOff and heelOnTread stay as the fallback). 0 = off.
+        float planFoothold = 0.2f;
+        float planMargin = 0.035f;     // m clear of a tread's edges at both ends of the foot (the landing guess is off by up to 4 cm)
+        float planHeelBack = 0.06f;    // m from the ankle back to the heel's end
+        float planReach = 0.65f;       // share of the swing by which the move is all there
     };
 
     FootPlacer() = default;
@@ -235,6 +253,20 @@ public:
     glm::vec3 footNormal(int foot) const { return m_footNormal[foot & 1]; }
     float pelvisOffset() const { return m_pelvisOffset; }
     Settings& settings() { return m_s; }
+    // The body's velocity in model space this frame (m/s), for the footstep
+    // planning (Settings::planFoothold): where a lifted foot will land.
+    void setBodyVelocity(const glm::vec3& modelSpace) { m_bodyVelocity = modelSpace; }
+    // How far the model's origin went up in the world since the last frame
+    // (model space, m). Task 122g: the feet's offsets are smoothed in model
+    // space, so a body rising up a step (the floor going down under it in
+    // model space) left a landing foot 3-5 cm over the tread, smoothing down
+    // after a floor that only seemed to move, and the foot lock held it
+    // there. The offsets are moved by the rise first: the ground stays put.
+    void setBodyRise(float modelSpace) { m_bodyRise = modelSpace; }
+    // How far the footstep planning moves foot `foot` this frame (model space, m), and
+    // how many landings it has moved since the start (tests, the stats).
+    glm::vec3 plannedShift(int foot) const { return m_planApplied[foot & 1]; }
+    int plannedLandings() const { return m_plannedLandings; }
 
 private:
     TwoBoneChain m_left, m_right;
@@ -251,6 +283,26 @@ private:
     float m_pelvisOffset = 0.0f;
     float m_pelvisSpeed = 0.0f;     // m/s of m_pelvisOffset last frame (pelvisRiseAccel)
     glm::vec3 m_footNormal[2] = { glm::vec3(0, 1, 0), glm::vec3(0, 1, 0) };
+    // Footstep planning (Settings::planFoothold).
+    glm::vec3 planFootstep(int foot, const glm::vec3& clipAnkle, float soleAbove, const SurfaceQuery& ground, float dt);
+    float planShift(int foot, const glm::vec3& landing, const glm::vec3& forward, const SurfaceQuery& ground, float otherFloor, bool otherDown,
+                    bool* stairs, const float* keepTread, float* tread) const;
+    glm::vec3 m_bodyVelocity{0.0f};
+    float m_bodyRise = 0.0f;
+    glm::vec3 m_forward{0.0f, 0.0f, 1.0f}; // the model's forward (when it stands still)
+    float m_footFront[2] = { 0.2f, 0.2f }; // m from the ankle to the toe tip along the foot, at rest
+    bool m_air[2] = { false, false };
+    float m_airTime[2] = { 0.0f, 0.0f };
+    float m_swingTime[2] = { 0.0f, 0.0f };    // the last swings' length (s), 0 = none yet
+    glm::vec3 m_landAt[2]{};                   // where the clip put the ankle down last time (model space)
+    bool m_haveLand[2] = { false, false };
+    int m_plans[2] = { 0, 0 };                 // plans made this swing (one as it lifts, one at 40 %)
+    glm::vec3 m_plan[2]{}, m_planApplied[2]{};
+    bool m_planStairs[2] = { false, false };  // this swing's plan found a step's edge
+    float m_planTread[2] = { 0.0f, 0.0f };     // the chosen tread's height over the other foot's floor
+    float m_planFloor[2] = { 0.0f, 0.0f };     // the planned landing's tread (model space), this frame
+    bool m_planFloorOk[2] = { false, false };
+    int m_plannedLandings = 0;
 };
 
 // ---------------------------------------------------------------------

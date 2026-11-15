@@ -4,7 +4,7 @@
     tools/anim_weight/check_log.py LOG [--max-inside N] [--max-added N] [--max-slide CM]
         [--max-stance CM] [--max-twitch-frames N] [--max-pick-mm MM] [--max-grab-cm CM]
         [--max-pelvis-low CM] [--min-knee DEG] [--max-sole-gap MM] [--max-hang-inside CM]
-        [--max-carry-mm MM]
+        [--max-carry-mm MM] [--max-crawl-slide CM] [--max-crawl-speed MS]
 
 Reads the last "anim weight at the end" lines (KKE_ANIM_STATS=1) and fails
 (exit 1) when a hand or forearm was inside the ledge in more than
@@ -23,6 +23,10 @@ degrees on average (default 150), the standing soles float more than
 --max-sole-gap mm on average (default 5), the hanging body is more than
 --max-hang-inside cm in the wall or a shoulder past its reach (default 1),
 or the carried thing goes more than --max-carry-mm into the body (default 5).
+Task 122g ("crawl" lines): the crawl is not walking. Its hands and knees are
+checked on their own: fails when a planted hand or knee slides more than
+--max-crawl-slide cm a phase on average (default 3), or a limb moves faster
+than --max-crawl-speed m/s (default 6; a person's hand is at most about 5).
 """
 import argparse
 import re
@@ -44,6 +48,8 @@ def main() -> int:
     ap.add_argument("--max-sole-gap", type=float, default=5.0)
     ap.add_argument("--max-hang-inside", type=float, default=1.0)
     ap.add_argument("--max-carry-mm", type=float, default=5.0)
+    ap.add_argument("--max-crawl-slide", type=float, default=3.0)
+    ap.add_argument("--max-crawl-speed", type=float, default=6.0)
     a = ap.parse_args()
     with open(a.log, encoding="utf-8", errors="replace") as f:
         text = f.read()
@@ -112,6 +118,16 @@ def main() -> int:
         print(f"carry clear {on}: {frames} frames carrying, {inside} with it over 5 mm in the body, {mm} mm at worst")
         if float(mm) > a.max_carry_mm:
             bad.append(f"the carried thing {mm} mm in the body > {a.max_carry_mm}")
+    crawl = re.findall(r"crawl at the end: (\d+) frames on hands and knees, (\d+) planted hand/knee phases, sliding ([0-9.]+) cm a phase on average "
+                       r"\(([0-9.]+) worst\); limbs at most ([0-9.]+) m/s, ([0-9.]+) m/s\^2, (\d+) frames past", text)
+    if crawl:
+        frames, phases, cslide, cworst, cspeed, caccel, cover = crawl[-1]
+        print(f"crawling {frames} frames (not counted as walking): {phases} planted hand/knee phases sliding {cslide} cm on average "
+              f"({cworst} worst), limbs at most {cspeed} m/s, {caccel} m/s^2, {cover} frames past the twitch limits")
+        if int(phases) > 0 and float(cslide) > a.max_crawl_slide:
+            bad.append(f"crawling: a planted hand or knee slides {cslide} cm a phase > {a.max_crawl_slide}")
+        if float(cspeed) > a.max_crawl_speed:
+            bad.append(f"crawling: a limb at {cspeed} m/s > {a.max_crawl_speed}")
     if "stand-in pose" in text:
         bad.append("the log says stand-in poses were used (missing UAL2 or Mixamo files)")
     for b in bad:
