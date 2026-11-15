@@ -1010,7 +1010,8 @@ struct Application::Harness {
         }
         if (const char* v = dev::env("KKE_SHOTS"); v && *v) {
             std::string error;
-            if (auto plan = harness::parseShotPlan(v, &error)) h->shots = std::move(*plan);
+            const std::optional<std::string> spec = harness::shotSpecFrom(v, &error); // "@file": the list in a file (task 122e)
+            if (auto plan = spec ? harness::parseShotPlan(*spec, &error) : std::nullopt) h->shots = std::move(*plan);
             else logger->error("KKE_SHOTS: {}", error);
             int threads = harness::ShotWriter::defaultThreads(std::thread::hardware_concurrency());
             if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = std::atoi(t);

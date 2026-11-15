@@ -111,6 +111,12 @@ struct ShotPlan {
     std::string path;
 };
 std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std::string* error = nullptr);
+// KKE_SHOTS=@<file>: the list read from that file (absolute path) instead of
+// the variable itself. A video of a long tour names thousands of files, and
+// one environment variable may hold at most 128 KiB on Linux (MAX_ARG_STRLEN:
+// "Argument list too long", task 122e). Anything not starting with '@' comes
+// back as it was; nullopt and a reason when the file cannot be read.
+std::optional<std::string> shotSpecFrom(const std::string& value, std::string* error = nullptr);
 
 // Writes a run's screenshots as PNG (or PPM, ShotWriter::deepPath) files on threads of its own, so the
 // game's thread only hands the pixels over. A video is a screenshot every

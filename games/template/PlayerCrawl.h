@@ -45,12 +45,22 @@ public:
         float hipBack = 0.24f;       // m the hips sit behind the feet's point (the capsule's middle)
         float shoulderAhead = 0.30f; // m the shoulders sit ahead of it
         float handAhead = 0.04f;     // m the hands land ahead of the shoulders
+        // The shoulders' height over the floor, a share of the arm's length (task 122e: at 0.88 a hand
+        // landing ahead was past the arm's reach and the elbow snapped straight, 25 degrees a frame,
+        // every step: at 0.8 the elbows stay a little bent the whole cycle).
+        float shoulderReach = 0.8f;
+        // The still frame the crawl is made over is taken afresh until the crawl weight reaches this
+        // (task 122e: by then the crouch under it has blended in; 0 takes the very first frame).
+        float baseUntil = 0.5f;
         float kneeRadius = 0.05f;    // m from the knee joint to the floor
         float handRadius = 0.035f;   // m from the wrist to the floor (the palm under it)
         float headUp = 0.75f;        // 0..1: how far the head comes up to look ahead
         float minHipHeight = 0.30f;  // m: the lowest the fit may put the hips (a belly crawl)
         float margin = 0.02f;        // m kept between the body and the ceiling or a wall
-        float blendRate = 4.0f;      // 1/s the crawl fades in and out (about 0.5 s)
+        // 1/s: the crawl fades in and out at this steady rate, eased at both ends (1.2 s). Task
+        // 122e: before, a fade of half a second that started at full speed: the hands went down to
+        // the floor at 4.4 m/s and a knee came up at 6.3. A person takes a second or so.
+        float blendRate = 0.85f;
     };
     struct Ray {
         bool hit = false;
@@ -108,8 +118,13 @@ private:
     float m_shoulderHalf = 0.17f, m_hipHalf = 0.09f;
     float m_thigh = 0.45f, m_shin = 0.45f, m_upperArm = 0.28f, m_forearm = 0.26f;
     float m_lowered = 0.0f;      // the fit's drop, eased
+    float m_groundY = 0.0f;      // this frame's floor under the body (clearance: a roof is above it)
     glm::vec3 m_shift{0.0f};     // the fit's side shift, eased (world)
     float m_lift = 0.0f;         // swing lift, faded out when it stops
+    kke::Pose m_base;            // task 122e: the clip's still frame the crawl is made over (taken as it begins)
+    bool m_haveBase = false;
+    std::vector<glm::quat> m_rel; // task 122e: last frame's turn from the clip to the crawl, per bone (the blend's side)
+    bool m_haveRel = false;
 };
 
 } // namespace starter

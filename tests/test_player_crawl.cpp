@@ -11,6 +11,7 @@
 #include "kke/Animator.h"
 #include "kke/BodyShape.h"
 #include "kke/ModelAsset.h"
+#include "kke/PosePops.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -64,9 +65,10 @@ int boneOf(const kke::ModelData& rig, const char* canonical) {
     return -1;
 }
 
-// A cave along -Z: floor at y = 0, ceiling at `height`, walls at x = +-width/2.
-Crawl::RayQuery cave(float height, float width) {
-    return [height, width](const glm::vec3& from, const glm::vec3& dir, float length) {
+// A cave along -Z: floor at y = 0, ceiling at `height`, walls at x = +-width/2. `solidFloor`:
+// a ray from under the floor hits its underside the way the physics' boxes do (task 122e).
+Crawl::RayQuery cave(float height, float width, bool solidFloor = false) {
+    return [height, width, solidFloor](const glm::vec3& from, const glm::vec3& dir, float length) {
         Crawl::Ray r;
         auto hitAt = [&](float d, const glm::vec3& n) {
             if (d >= 0.0f && d <= length && (!r.hit || d < r.distance)) {
@@ -78,6 +80,7 @@ Crawl::RayQuery cave(float height, float width) {
         };
         if (dir.y < -1e-4f) hitAt(from.y / -dir.y, glm::vec3(0, 1, 0));
         if (dir.y > 1e-4f && height > 0.0f) hitAt((height - from.y) / dir.y, glm::vec3(0, -1, 0));
+        if (solidFloor && dir.y > 1e-4f && from.y < 0.0f) hitAt(-from.y / dir.y, glm::vec3(0, -1, 0));
         if (width > 0.0f && std::abs(dir.x) > 1e-4f) {
             const float face = dir.x > 0.0f ? width * 0.5f : -width * 0.5f;
             hitAt((face - from.x) / dir.x, glm::vec3(-glm::sign(dir.x), 0, 0));
@@ -204,6 +207,78 @@ TEST(PlayerCrawl, StaysOutOfALowCavesCeilingAndWalls) {
     EXPECT_GT(side.worstClear, -0.005f) << "near a wall: " << -side.worstClear * 1000.0f << " mm inside it";
     std::printf("crawl: closest to the roof or a wall %.1f mm (0.85 m cave), %.1f mm (0.72 m, hips %.2f m), %.1f mm (next to the wall)\n",
                 fits.worstClear * 1000.0f, low.worstClear * 1000.0f, low.hips, side.worstClear * 1000.0f);
+}
+
+// Task 122e (the 122d PC run: 155 pose pops crawling, 62 crouching): getting down, crawling
+// on the moving crouch walk and getting up again, no bone turns past PosePopDetector's limit
+// (25 degrees in a frame at 60 fps), and no hand or knee twitches: TwitchMeter's rule, past
+// 2.5 m/s and 60 m/s^2 in the same frame (a smooth swing may pass 2.5 m/s: a crawling knee
+// swings at 2.4 m/s, 2.7 while getting up).
+TEST(PlayerCrawl, NoPosePopsDownCrawlingAndUp) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    Crawl c(b.rig);
+    const Crawl::RayQuery ray = cave(0.85f, 1.1f);
+    kke::PosePopDetector pops;
+    const int limbs[4] = { boneOf(b.rig, "hand_l"), boneOf(b.rig, "hand_r"), boneOf(b.rig, "calf_l"), boneOf(b.rig, "calf_r") };
+    glm::vec3 last[4]{}, lastVel[4]{};
+    float fastest = 0.0f, sharpest = 0.0f;
+    int twitches = 0, twitchAt = -1;
+    const float dt = 1.0f / 60.0f, speed = 0.42f;
+    float z = 0.0f;
+    for (int i = 0; i < 60 * 9; ++i) {
+        const float want = i < 60 * 6 ? 1.0f : 0.0f; // down, crawl, then up
+        b.anim->update(dt);
+        kke::Pose pose = b.anim->pose();
+        z -= speed * dt;
+        const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, z)), glm::radians(b.yaw), glm::vec3(0, 1, 0));
+        c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, want, b.shape, ray, dt);
+        pops.feed(pose, dt);
+        const std::vector<glm::mat4> w = kke::poseToModel(b.rig, pose);
+        for (int l = 0; l < 4; ++l) {
+            const glm::vec3 p(toWorld * w[static_cast<size_t>(limbs[l])][3]);
+            const glm::vec3 vel = (p - last[l]) / dt;
+            // Only while the crawl writes bones: at weight 0 the crouch clip on its own is the clip's
+            // business (its knee swings at 3.6 m/s against this test's slow 0.42 m/s travel).
+            if (i > 1 && c.state().weight > 0.0f) {
+                const float v = glm::length(vel), a = glm::length(vel - lastVel[l]) / dt;
+                fastest = std::max(fastest, v);
+                sharpest = std::max(sharpest, a);
+                if (v > 2.5f && a > 60.0f && twitches++ == 0) twitchAt = i;
+            }
+            lastVel[l] = vel;
+            last[l] = p;
+        }
+    }
+    std::string first;
+    if (!pops.pops().empty()) first = b.rig.bones[static_cast<size_t>(pops.pops().front().bone)].name + " at frame " + std::to_string(pops.pops().front().frame);
+    EXPECT_EQ(pops.popCount(), 0u) << "first: " << first;
+    EXPECT_EQ(twitches, 0) << "first at frame " << twitchAt;
+    std::printf("crawl down, along and up: hands and knees at most %.2f m/s, %.1f m/s^2\n", fastest, sharpest);
+}
+
+// Task 122e (the PC's 14 cm a step): a knee's capsule a little under a solid floor sees the
+// floor's underside right over it. Taken for the cave's roof, the fit pressed the body down to
+// its lowest and the knees rode along with it. A roof is above the floor: the same crawl.
+TEST(PlayerCrawl, TheFloorIsNotARoof) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    Crawl c(b.rig);
+    const Crawl::RayQuery ray = cave(0.85f, 1.1f, true);
+    kke::Pose pose;
+    glm::mat4 toWorld(1.0f);
+    for (int i = 0; i < 120; ++i) {
+        b.anim->update(1.0f / 60.0f);
+        pose = b.anim->pose();
+        toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -0.42f * static_cast<float>(i) / 60.0f)), glm::radians(b.yaw),
+                              glm::vec3(0, 1, 0));
+        c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), 0.42f, 1.0f, b.shape, ray, 1.0f / 60.0f);
+    }
+    EXPECT_LT(c.state().lowered, 0.01f);
+    // The same body 6 cm into the floor (its knees and shins under it): no roof over it.
+    float roof = 0.0f;
+    c.clearance(b.rig, pose, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.06f, 0.0f)) * toWorld, b.shape, ray, &roof);
+    EXPECT_EQ(roof, 0.0f) << "the floor's underside taken for a roof " << roof * 1000.0f << " mm into it";
 }
 
 TEST(PlayerCrawl, CostsLittle) {

@@ -14,6 +14,7 @@
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -177,6 +178,7 @@ public:
         // (cm), as drawn and as the clip alone would have it.
         float hangInsideCm = 0.0f, hangOverReachCm = 0.0f;
         float hangInsideClipCm = 0.0f, hangOverReachClipCm = 0.0f;
+        int hangCatchFrames = 0; // task 122e: frames from a hang's start until both hands are on the edge, the longest
         // Task 122c, walking (kke::GaitMeter): the pelvis lower than the
         // idle's, the standing knee at mid-stance, the standing soles' gap.
         kke::GaitMeter::Result gait;
@@ -238,6 +240,21 @@ private:
     void noteEdge(int l, const glm::vec3& corner, const glm::vec3& out, float hold);
     void placeFingers(kke::Pose& pose, bool contact, float dt);
     void measureFingers(const kke::Pose& drawn);
+    // Task 122e: the crawl's hands and knees (planted slide, limb speed), for the stats.
+    void measureCrawl(const glm::mat4& toWorld);
+    // Task 122e: the carried thing's depth in the body as `pose` draws it (m), and the carry guard.
+    float heldInBody(const kke::Pose& pose) const;
+    kke::Pose m_preLimit;
+    std::vector<int> m_rightArm;
+    uint64_t m_carryGuardFrames = 0;
+    int m_crawlBone[4] = { -2, -2, -2, -2 };
+    glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};
+    bool m_crawlDown[4] = { false, false, false, false };
+    float m_crawlPhase[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    bool m_crawlHave = false, m_crawlVelHave = false;
+    uint64_t m_crawlFrames = 0, m_crawlPhases = 0, m_crawlFramesOver = 0;
+    double m_crawlSlideSum = 0.0;
+    float m_crawlSlideWorst = 0.0f, m_crawlSpeedWorst = 0.0f, m_crawlAccelWorst = 0.0f;
     void logFingerStats(const char* when) const;
     // Task 121c: as a clip takes the hands (a hang starts), a hand that a
     // layer still holds (a wall touch fading out, in the world) follows the
@@ -344,7 +361,22 @@ private:
     // edge and each shoulder stays within reach of its grip (the elbows bend,
     // the arms are never pulled out of their sockets). `toWorld`: the body as
     // it would be drawn, `clip`: this frame's clip pose.
-    glm::vec3 hangFit(const kke::Locomotion& loco, const glm::mat4& toWorld, const kke::Pose& clip, float* insideCm, float* overReachCm) const;
+    // `wallPart`: the share of the shift that only takes the body out of the wall (task 122e).
+    // `holdWithin` > 0: the reach is measured only for a hand whose wrist is that close to its grip
+    // (one moving along the edge in a shimmy is in the air, not a stretched arm).
+    glm::vec3 hangFit(const kke::Locomotion& loco, const glm::mat4& toWorld, const kke::Pose& clip, float* insideCm, float* overReachCm,
+                      glm::vec3* wallPart = nullptr, float holdWithin = 0.0f) const;
+    // Task 122e (the 122d PC run: the knees 7.2 cm into the wall as the hang
+    // starts): after the IK, a hanging knee that goes into the wall under the
+    // edge swings out round its hip-to-foot line (the foot stays where it is),
+    // as far as it takes and no further; eased back as the room comes back.
+    void kneesOffWall(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld, float dt);
+    kke::TwoBoneChain m_legChain[2];
+    float m_kneeOut[2] = { 0.0f, 0.0f }; // 0..1, how far each knee is swung out (eased down)
+    glm::vec3 m_hangWallClip{0.0f};     // task 122e: the clip's own out-of-the-wall shift this frame (not eased while hanging)
+    glm::vec3 m_hangWallResidual{0.0f}; // task 122e: the out-of-the-wall part of the feedback, kept apart so the reach never crowds it out
+    bool m_hangHolding = false;         // task 122e: both hands have reached the edge since the hang began (the reach is measured from then)
+    int m_hangCatchFrames = 0, m_hangCatchWorst = 0; // frames from the hang's start until both hands hold (stats)
     glm::vec3 m_hangShift{0.0f};  // the shift drawn, eased
     glm::vec3 m_hangResidual{0.0f}; // task 122d: what the drawn hanging pose still lacked, fed back
     float m_hangInsideWorst = 0.0f, m_hangReachWorst = 0.0f; // cm, the drawn pose (stats)

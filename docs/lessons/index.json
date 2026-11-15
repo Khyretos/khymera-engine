@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 20
+   "count": 21
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 214,
+ "count": 215,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -221,6 +221,11 @@
    "animation/crawl-through-low-spaces",
    "animation/feet-touch-the-ground",
    "animation/look-at-what-you-act-on"
+  ],
+  "122e": [
+   "animation/crawl-through-low-spaces",
+   "animation/hang-rest-pose-stays-out-of-the-wall",
+   "animation/layers-must-not-pop-the-pose"
   ],
   "124": [
    "physics/nan-slips-through-range-checks"
@@ -749,7 +754,8 @@
    "status": "queued",
    "date": "2026-11-15",
    "tasks": [
-    "122d"
+    "122d",
+    "122e"
    ],
    "tags": [
     "crawl",
@@ -763,7 +769,7 @@
    ],
    "what": "Kees's walking simulator needed a low cave the character crawls through, but the starter player could not even crouch on the ground, and no crawl clip ships with the engine (UAL1 has a crouch walk only).",
    "why": "A body that walks upright into a low roof goes through it, and Kees hates clipping. Caves, vents, under tables and fences: games need a believable way through spaces lower than a crouch.",
-   "how": "The ceiling over the feet and 0.45 and 0.85 m ahead (where it goes, so it ducks before its head gets there) picks standing (1.85 m of room), crouching (1.3 m: the crouch walk, a 1.2 m capsule) or crawling (a 0.75 m capsule, 0.6 m/s); it stands up only where the taller capsule fits (RigidWorld::setCharacterHeight refuses otherwise). The crawl is made from the crouch walk each frame, after CharacterIk: the trunk tips level (hips over the knees, shoulders over the hands), the four limbs walk in the lateral sequence (left hand, right knee, right hand, left knee, a quarter cycle apart, 70 % of the cycle down, so three are always on the floor), the gait runs on the distance covered (a limb on the floor never slides), the feet lie in line with the shins, the head comes up. Then the body's own capsules (kke::BodyShape) are tested with rays against the roof and the walls; the hips go down (to 0.30 m at most) and the body moves aside until they clear, at once going down and eased coming back up.",
+   "how": "The ceiling over the feet and 0.45 and 0.85 m ahead (where it goes, so it ducks before its head gets there) picks standing (1.85 m of room), crouching (1.3 m: the crouch walk, a 1.2 m capsule) or crawling (a 0.75 m capsule, 0.42 m/s since task 122e: at 0.6 a swinging hand passed a person's limits); it stands up only where the taller capsule fits (RigidWorld::setCharacterHeight refuses otherwise). The crawl is made over one still frame of the crouch walk taken as it begins (task 122e: from the live clip each limb rolled with the clip's swing, 155 pops), after CharacterIk: the trunk tips level (hips over the knees, shoulders over the hands), the four limbs walk in the lateral sequence (left hand, right knee, right hand, left knee, a quarter cycle apart, 70 % of the cycle down, so three are always on the floor), the gait runs on the distance covered (a limb on the floor never slides), the feet lie in line with the shins, the head comes up. Then the body's own capsules (kke::BodyShape) are tested with rays against the roof and the walls; the hips go down (to 0.30 m at most) and the body moves aside until they clear, at once going down and eased coming back up.",
    "purpose": "Any character that must get through a space lower than a crouch: crawl spaces, vents, low caves, under fences. Fit the posed body to the space with its capsules, not the bones, and drive the gait from distance so planted limbs stay put.",
    "kees": "we still need an extension of where they crawl into a space and walk ... through a small cave crawling",
    "source": "Kees 2026-11-14 21:50 UTC, on walk_demo after task 122b",
@@ -797,6 +803,7 @@
     "showcase/3d-gameplay/task122d/"
    ],
    "related": [
+    "animation/layers-must-not-pop-the-pose",
     "feel/no-clipping",
     "animation/human-joint-limits",
     "animation/walk-tall-with-a-straight-stance-knee",
@@ -991,7 +998,8 @@
    "status": "merged",
    "date": "2026-11-15",
    "tasks": [
-    "122c"
+    "122c",
+    "122e"
    ],
    "tags": [
     "hang",
@@ -1004,7 +1012,7 @@
    ],
    "what": "In the hanging rest pose the body went through the wall and the shoulders looked dislocated: the hands were on the edge, but the arms were stretched past their length to reach it.",
    "why": "Kees hates clipping, and a stretched arm reads as a broken shoulder at once. The hang clip was made for another wall and another grip height, so it never fits the edge as it is.",
-   "how": "Each hanging frame, fit the whole body before the IK: (1) push it out along the wall's normal until the trunk, thigh and knee capsules are in front of the wall face under the edge (5 mm squeeze allowed; the feet stay on the face); (2) move it toward the grip until each shoulder is within 97 % of its arm's length of where the hand holds (the edge, 3.5 cm up, 2 cm out), twice so the second pass sees the first, never back into the wall. Ease the shift in at 14/s and out at 8/s so hanging starts and ends without a pop. Then the hand IK only bends the arm, it never has to stretch it.",
+   "how": "Each hanging frame, fit the whole body before the IK: (1) push it out along the wall's normal until the trunk, thigh and knee capsules are in front of the wall face under the edge (5 mm squeeze allowed; the feet stay on the face); (2) move it toward the grip until each shoulder is within 97 % of its arm's length of where the hand holds (the edge, 3.5 cm up, 2 cm out), twice so the second pass sees the first, never back into the wall. Ease the reach part in at 14/s and out at 8/s so hanging starts and ends without a pop; the out-of-the-wall part follows the clip unblended (task 122e: eased, it arrived late and the knees were 7.2 cm in the wall as each clip blended in). Then the hand IK only bends the arm, it never has to stretch it.",
    "purpose": "Any pose that holds on to something (hanging, climbing, pulling): fit the body to the holds and the wall first, then let the IK bend the limbs.",
    "kees": "the rested position of when the player is hanging is completely clipping through the wall and the shoulders are dislocated.",
    "source": "Kees 2026-11-15 00:26 UTC, on the starter game's ledge after 121c",
@@ -1188,6 +1196,91 @@
    ],
    "path": "animation/human-joint-limits.md",
    "words": 124
+  },
+  {
+   "id": "animation/layers-must-not-pop-the-pose",
+   "title": "Layers on a clip must not pop the pose or push it through things",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "122e"
+   ],
+   "tags": [
+    "pose-pops",
+    "twitch",
+    "hang",
+    "crawl",
+    "jump",
+    "inertialization",
+    "slerp",
+    "clipping",
+    "body-limits",
+    "walk-demo"
+   ],
+   "what": "After 122d the PC still showed the hanging knees 7.2 cm in the wall, shoulders 23.3 cm past reach, 155 pose pops crawling (62 crouching), legs whipping 100-160 degrees a frame at the jump, 14 cm slide per crawling step, and the lantern 43 mm in the body.",
+   "why": "Kees's body rules: human joint limits, no twitching, nothing passes through objects, the stance leg stays planted. Every one of these was a layer added on top of the clip doing something a body cannot: an eased correction arriving late, a blend taking the short way round, a velocity carried from a run into a jump.",
+   "how": "Hang: the out-of-the-wall part of the fit is not eased (only the reach part is), the drawn pose's wall feedback has its own budget so the reach feedback cannot crowd it out, a knee still in the wall swings out round its hip-to-foot line (then the foot comes off the face), and the reach is measured only for a hand that holds. Crawl: made over one still frame of the clip taken as the crawl begins (the shortest-arc aim from the live clip made each limb roll with the clip's swing), the shoulders at 0.8 of the arm's length (at 0.88 the landing hand was past reach and the elbow snapped straight each step), the clip-to-crawl blend kept on one side of the quaternion sphere (a plain slerp swaps sides at 180 degrees: 140 degrees in a frame), a steady 1.2 s fade, 0.42 m/s, hands set down with sin squared, no walking off while still on all fours, and the cave fit counts a roof only above the floor (the floor's underside over a knee had pressed the body down and the knees rode along 9.6 cm a step). Jump: inertialization never carries more than about 1000 degrees a second into a new offset, and the 2x jump clip now plays at 1.4x from its push-off (the crouch would happen in the air). Meters: crawling feet are not standing feet (the crawl has its own hand/knee meter); the carrying arm may pass its speed limit when the limit would drag the carried thing into the body.",
+   "purpose": "Any layer that writes bones on top of a clip (IK, fits, procedural gaits, blends, inertialization): hard rules (no penetration) are applied in full every frame, only the comfort parts are eased; build procedural poses from a still base, not from a moving clip; blend along a path that is continuous in time; cap carried velocities at what a limb can do; and measure each kind of contact with a meter made for it.",
+   "kees": "a muscle or a person cannot move within a certain speed ... a bounding box cannot go through another bounding box unless specific requirements or rules are applied",
+   "source": "soucouyant's 122d run (PC batch 20, 2026-11-15 08:13) through the coordinator; Kees's body rules of 2026-11-14 17:31 UTC",
+   "settings": [
+    {
+     "name": "KKE_HANG_FIT",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 turns the hang fit, its feedback and the knee swing off, to compare"
+    },
+    {
+     "name": "Crawl::Settings shoulderReach",
+     "default": "0.8",
+     "range": "0.75-0.88",
+     "does": "the shoulders' height over the floor as a share of the arm's length (higher straightens the elbows; at 0.88 a landing hand was past reach)"
+    },
+    {
+     "name": "Crawl::Settings baseUntil",
+     "default": "0.5",
+     "range": "0-1",
+     "does": "the still frame the crawl is made over is taken afresh until the crawl weight reaches this (0 = the very first frame, still the upright walk when entered walking)"
+    },
+    {
+     "name": "Crawl::Settings blendRate",
+     "default": "0.85 /s",
+     "range": "0.6-1.5 /s",
+     "does": "the steady rate the crawl fades in and out (eased at both ends); 0.85 is about 1.2 s"
+    },
+    {
+     "name": "crawl speed (PlayerModule::updatePosture)",
+     "default": "0.42 m/s",
+     "range": "0.3-0.5 m/s",
+     "does": "over 0.45 a swinging hand passes 2.5 m/s with three limbs always down"
+    },
+    {
+     "name": "inertialization carried velocity cap (Inertialization.cpp kMaxRotVel / kMaxPosVel)",
+     "default": "17.5 rad/s / 5 m/s",
+     "range": "fixed",
+     "does": "the most motion a new inertialization offset takes over from the last one"
+    },
+    {
+     "name": "jump clip speed / start (PlayerBody.cpp kJumpSpeed / kJumpFrom)",
+     "default": "1.4 / 0.3",
+     "range": "1.0-2.0 / 0-0.4",
+     "does": "how fast the take-off clip plays and from how far in (its crouch is skipped)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task122e/"
+   ],
+   "related": [
+    "animation/hang-rest-pose-stays-out-of-the-wall",
+    "animation/crawl-through-low-spaces",
+    "animation/human-joint-limits",
+    "animation/carried-things-stay-out-of-the-body",
+    "feel/no-clipping"
+   ],
+   "path": "animation/layers-must-not-pop-the-pose.md",
+   "words": 827
   },
   {
    "id": "animation/ledge-hang-hands-on-the-edge",

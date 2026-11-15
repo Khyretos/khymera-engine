@@ -24,6 +24,14 @@ glm::quat fromRotationVector(const glm::vec3& v) {
     return glm::angleAxis(angle, v / angle);
 }
 
+constexpr float kMaxRotVel = 17.5f; // rad/s, about 1000 degrees a second (task 122e)
+constexpr float kMaxPosVel = 5.0f;  // m/s
+
+glm::vec3 clampLength(const glm::vec3& v, float most) {
+    const float len = glm::length(v);
+    return len > most ? v * (most / len) : v;
+}
+
 // Holden's decay spring (critically damped, towards zero): `y` is half the
 // damping, 2 ln 2 / half-life, so the offset halves every half-life.
 void decay(glm::vec3& x, glm::vec3& v, float y, float dt) {
@@ -83,8 +91,13 @@ void PoseInertializer::apply(Pose& pose, float dt) {
             Bone& o = m_off[b];
             o.rot = toRotationVector(m_last[b].r * glm::inverse(pose[b].r));
             o.pos = m_last[b].t - pose[b].t;
-            o.rotVel = m_lastRotVel[b];
-            o.posVel = m_lastPosVel[b];
+            // Task 122e: no faster than a body moves. The output's velocity carries the last
+            // offset's own spring; switches a few frames apart (walk, jump, fall and back as the
+            // feet touched the edge of a ditch) fed it back into each new offset and the legs
+            // whipped 100-160 degrees a frame. A limb's normal moves stay under ~1000 degrees
+            // a second (PosePopDetector), a body part under ~5 m/s relative to its parent.
+            o.rotVel = clampLength(m_lastRotVel[b], kMaxRotVel);
+            o.posVel = clampLength(m_lastPosVel[b], kMaxPosVel);
         }
         m_pending = false;
         m_fixVelocity = true;
@@ -93,8 +106,8 @@ void PoseInertializer::apply(Pose& pose, float dt) {
         // The frame after: the new pose's own velocity is known now, and
         // the offset only carries the difference.
         for (size_t b = 0; b < n; ++b) {
-            m_off[b].rotVel -= toRotationVector(pose[b].r * glm::inverse(m_lastSource[b].r)) * inv;
-            m_off[b].posVel -= (pose[b].t - m_lastSource[b].t) * inv;
+            m_off[b].rotVel = clampLength(m_off[b].rotVel - toRotationVector(pose[b].r * glm::inverse(m_lastSource[b].r)) * inv, kMaxRotVel);
+            m_off[b].posVel = clampLength(m_off[b].posVel - (pose[b].t - m_lastSource[b].t) * inv, kMaxPosVel);
         }
         m_fixVelocity = false;
     }
