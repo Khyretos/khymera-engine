@@ -253,7 +253,13 @@
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
-     "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n"
+     "example": "local speed = 2 -- metres per second\nhook.Add(\"Think\", \"move\", function() x = x + speed * kke.dt() end)\n",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 267
+      }
+     ]
     },
     {
      "id": "lua:kke.log",
@@ -2583,6 +2589,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 350
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 68
       }
      ]
     },
@@ -3356,6 +3366,10 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 660
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 131
       }
      ]
     },
@@ -3481,12 +3495,12 @@
        "line": 368
       },
       {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 142
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 162
       },
       {
-       "path": "games/showcase/scripts/range_breakables.lua",
-       "line": 29
+       "path": "games/first_lua_game/scripts/targets.lua",
+       "line": 142
       }
      ]
     },
@@ -3541,7 +3555,13 @@
       "engine/src/ScriptBreakables.cpp:258",
       "engine/src/modules/ScriptBindings.cpp:757"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 94
+      }
+     ]
     },
     {
      "id": "lua:breakable.pieces",
@@ -3745,6 +3765,10 @@
       {
        "path": "docs/cookbook/recipes/collapse.lua",
        "line": 13
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 163
       }
      ]
     },
@@ -4654,6 +4678,10 @@
        "line": 23
       },
       {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 311
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 140
       }
@@ -4740,6 +4768,14 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 540
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
+       "line": 52
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 308
       }
      ]
     },
@@ -4785,6 +4821,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 635
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 315
       }
      ]
     },
@@ -5356,7 +5396,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:233"
+      "engine/src/ScriptCombat.cpp:234"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -5399,7 +5439,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:317"
+      "engine/src/ScriptCombat.cpp:318"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -5437,7 +5477,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:330"
+      "engine/src/ScriptCombat.cpp:331"
      ],
      "stability": "stable",
      "errors": [
@@ -5473,7 +5513,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:310"
+      "engine/src/ScriptCombat.cpp:311"
      ],
      "stability": "stable",
      "errors": [
@@ -5503,7 +5543,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:344"
+      "engine/src/ScriptCombat.cpp:345"
      ],
      "stability": "stable",
      "errors": [
@@ -5539,7 +5579,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:396"
+      "engine/src/ScriptCombat.cpp:397"
      ],
      "stability": "stable",
      "errors": [
@@ -5579,7 +5619,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:289"
+      "engine/src/ScriptCombat.cpp:290"
      ],
      "stability": "stable",
      "errors": [
@@ -5621,7 +5661,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:298"
+      "engine/src/ScriptCombat.cpp:299"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -5653,7 +5693,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:281"
+      "engine/src/ScriptCombat.cpp:282"
      ],
      "stability": "stable",
      "errors": [
@@ -5677,7 +5717,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:337"
+      "engine/src/ScriptCombat.cpp:338"
      ],
      "stability": "stable",
      "errors": [
@@ -5713,7 +5753,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:442"
+      "engine/src/ScriptCombat.cpp:443"
      ],
      "stability": "stable",
      "errors": [
@@ -5749,7 +5789,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:431"
+      "engine/src/ScriptCombat.cpp:432"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -5786,7 +5826,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:450"
+      "engine/src/ScriptCombat.cpp:451"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -5817,7 +5857,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:176"
+      "engine/src/ScriptCombat.cpp:177"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -5863,7 +5903,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:352"
+      "engine/src/ScriptCombat.cpp:353"
      ],
      "stability": "stable",
      "errors": [
@@ -5973,6 +6013,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 711
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 508
       }
      ]
     },
@@ -6020,6 +6064,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 606
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 300
       }
      ]
     }
@@ -6618,6 +6666,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 347
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 164
       }
      ]
     },
@@ -8364,6 +8416,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 658
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 69
       }
      ]
     },
@@ -8430,6 +8486,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 349
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 159
       }
      ]
     },
@@ -8679,6 +8739,12 @@
      "errors": [
       "no generator of that name",
       "a parameter it doesn't have, out of range or of the wrong type"
+     ],
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/scene_09_dungeon.lua",
+       "line": 112
+      }
      ]
     },
     {
@@ -8722,6 +8788,12 @@
      "example": "gen.start(\"wfc\", { seed = 7 }, function(level)\n  if level.ok then build(level) end\nend)\n",
      "errors": [
       "as gen.run"
+     ],
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 182
+      }
      ]
     }
    ]
@@ -9219,6 +9291,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 697
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 395
       }
      ]
     },
@@ -10554,6 +10630,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 534
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 175
       }
      ]
     },
@@ -10727,6 +10807,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 53
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 70
       }
      ]
     },
@@ -14039,6 +14123,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 94
+      },
+      {
        "path": "games/showcase/scripts/toys.lua",
        "line": 43
       }
@@ -14129,6 +14217,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 421
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 155
       }
      ]
     },
@@ -15915,8 +16007,8 @@
        "line": 623
       },
       {
-       "path": "games/biomes/scripts/biomes.lua",
-       "line": 334
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 179
       }
      ]
     },
@@ -16496,6 +16588,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 110
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 103
       }
      ]
     },
@@ -16527,6 +16623,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 108
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 85
       }
      ]
     },
@@ -18422,6 +18522,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 309
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 429
       }
      ]
     },
@@ -18770,6 +18874,10 @@
        "line": 36
       },
       {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 110
+      },
+      {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 46
       }
@@ -18863,6 +18971,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 713
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 360
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -19058,6 +19170,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 88
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_01_land.lua",
+       "line": 103
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -19288,6 +19404,10 @@
       {
        "path": "demos/crowd_demo/scripts/island.lua",
        "line": 83
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_01_land.lua",
+       "line": 97
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -19621,6 +19741,14 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 283
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_01_land.lua",
+       "line": 52
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
+       "line": 24
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -20065,6 +20193,10 @@
      ],
      "examples": [
       {
+       "path": "demos/worlds_demo/scripts/scene_01_land.lua",
+       "line": 124
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 200
       }
@@ -20273,6 +20405,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 292
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_01_land.lua",
+       "line": 29
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -20515,7 +20651,13 @@
       "engine/src/ScriptTerrain.cpp:835"
      ],
      "stability": "stable",
-     "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}"
+     "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 171
+      }
+     ]
     },
     {
      "id": "lua:terrain.streamInfo",
@@ -20536,7 +20678,13 @@
      "sources": [
       "engine/src/ScriptTerrain.cpp:894"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
+       "line": 19
+      }
+     ]
     },
     {
      "id": "lua:terrain.streamStop",
@@ -23825,12 +23973,12 @@
        "line": 326
       },
       {
-       "path": "games/cookbook/scripts/guide.lua",
-       "line": 50
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 233
       },
       {
-       "path": "games/template/scripts/guide.lua",
-       "line": 8
+       "path": "games/cookbook/scripts/guide.lua",
+       "line": 50
       }
      ]
     },
@@ -23941,6 +24089,10 @@
        "line": 374
       },
       {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 279
+      },
+      {
        "path": "games/cookbook/scripts/guide.lua",
        "line": 97
       },
@@ -24047,12 +24199,12 @@
        "line": 373
       },
       {
-       "path": "games/cookbook/scripts/guide.lua",
-       "line": 96
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 273
       },
       {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 53
+       "path": "games/cookbook/scripts/guide.lua",
+       "line": 96
       }
      ]
     }
@@ -24121,6 +24273,18 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 291
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 91
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 54
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 384
       }
      ]
     },
@@ -24358,6 +24522,10 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 103
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 161
       }
      ]
     },
@@ -24443,6 +24611,18 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 294
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 67
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 62
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 385
       }
      ]
     },
@@ -24476,7 +24656,13 @@
       "engine/src/ScriptVoxels.cpp:731"
      ],
      "stability": "stable",
-     "example": "local inside = voxel.distance(w, p) < 0"
+     "example": "local inside = voxel.distance(w, p) < 0",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 90
+      }
+     ]
     },
     {
      "id": "lua:voxel.info",
@@ -24508,6 +24694,18 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 355
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 27
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 29
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_04_dual.lua",
+       "line": 45
       }
      ]
     },
@@ -24600,6 +24798,10 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 421
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 131
       }
      ]
     },
@@ -24714,6 +24916,26 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 262
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 40
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 87
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_04_dual.lua",
+       "line": 109
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 50
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 379
       }
      ]
     },
@@ -24751,6 +24973,22 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 357
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
+       "line": 29
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 80
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_04_dual.lua",
+       "line": 104
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
+       "line": 47
       }
      ]
     },
@@ -24824,6 +25062,10 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 578
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_03_marching.lua",
+       "line": 106
       }
      ]
     },
@@ -24972,6 +25214,10 @@
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 314
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 392
       }
      ]
     }
@@ -26355,6 +26601,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 646
+      },
+      {
+       "path": "demos/worlds_demo/scripts/scene_06_wfc_tiled.lua",
+       "line": 118
       }
      ]
     },
@@ -26398,6 +26648,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 579
+      },
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 181
       }
      ]
     }
