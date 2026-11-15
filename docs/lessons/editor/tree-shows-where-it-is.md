@@ -3,7 +3,7 @@ id: editor/tree-shows-where-it-is
 title: The scene tree shows where the picked thing is, in groups
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [158]
 tags: [editor, scene tree, selection, groups, folders, icons, models.group]
@@ -60,3 +60,7 @@ in the dungeon's scene view; the tree opens Models, scrolls and flashes it.
 A list that doesn't follow the selection makes people search. Follow the pick,
 fold look-alikes, and let code name groups; draw every row from fixed slots so
 nothing depends on how wide a glyph happens to be.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-3 on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).

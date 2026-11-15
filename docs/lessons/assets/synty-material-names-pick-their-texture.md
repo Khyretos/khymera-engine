@@ -3,7 +3,7 @@ id: assets/synty-material-names-pick-their-texture
 title: A Synty material that names no image must not fall back to the shared atlas
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156b, 156c, 156e]
 tags: [synty, textures, materials, atlas, polygon shops, walls, import]
@@ -28,3 +28,7 @@ Also checked with a data test (tests/test_town_kit.cpp `LivingTown.EveryOutsideW
 outside wall of the town shows its +z face to the street, so the fault was the texture, not the
 placement. Fix in engine/src/AssetCatalog.cpp (meshTexture) and demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor, kitModel). The
 slots of every kit piece are in the pack's Shops_MaterialList_PolygonShops.txt (task 156e read them).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156e on soucouyant (PC batch 14, at a3ef56c7; the merge took 156e's side of this lesson).

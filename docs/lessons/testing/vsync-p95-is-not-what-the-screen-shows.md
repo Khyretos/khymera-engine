@@ -3,7 +3,7 @@ id: testing/vsync-p95-is-not-what-the-screen-shows
 title: Under vsync, the p95 of frame intervals is not what the screen shows
 area: testing
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [148d, 148c]
 tags: [vsync, fifo, frame pacing, p95, benchmark, missed refresh, night, town]
@@ -26,3 +26,7 @@ Three rounds treated "p95 19.4 ms" as slow frames. The fix that halved the CPU t
 the GPU trace never went over 14.6 ms. The interval list told the story at once: 13.8 then 19.5, again
 and again. Print the intervals before trusting a percentile of them, and count missed refreshes for any
 vsync run.
+
+## Soucouyant result (2026-11-15)
+
+The frame pacing columns merged with 148d on soucouyant (PC batch 14, at a3ef56c7). 148d v2 (adaptive VRS on by default) is queued for batch 16.

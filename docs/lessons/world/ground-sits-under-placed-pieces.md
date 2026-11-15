@@ -3,7 +3,7 @@ id: world/ground-sits-under-placed-pieces
 title: The ground sits a little under the pieces placed on it
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [162, 162b]
 tags: [ground, z-fighting, depth, tiles, kit, town, flicker]
@@ -61,3 +61,7 @@ the tiles, also while the camera moves.
 
 Never put two faces at the same height: any plane under placed pieces goes
 a little below them, and "a little" depends on how far away it is seen.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162b on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).

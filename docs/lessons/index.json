@@ -1287,7 +1287,7 @@
    "title": "Modular wall pieces map their tiling texture so the pattern runs on over the joints",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156f"
@@ -1330,7 +1330,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/modular-walls-continue-their-pattern.md",
-   "words": 38
+   "words": 61
   },
   {
    "id": "assets/probe-before-guessing-asset-conventions",
@@ -1360,7 +1360,7 @@
    "title": "A Synty material that names no image must not fall back to the shared atlas",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156b",
@@ -1396,7 +1396,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/synty-material-names-pick-their-texture.md",
-   "words": 77
+   "words": 99
   },
   {
    "id": "assets/test-with-the-target-asset-set",
@@ -2240,7 +2240,7 @@
    "title": "The inspector shows what drives a thing",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2270,7 +2270,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/inspector-shows-what-drives-it.md",
-   "words": 160
+   "words": 178
   },
   {
    "id": "editor/layout-as-shares",
@@ -2354,7 +2354,7 @@
    "title": "Play means the editor steps aside",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2389,7 +2389,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/play-means-the-editor-steps-aside.md",
-   "words": 164
+   "words": 182
   },
   {
    "id": "editor/problems-panel-from-spdlog",
@@ -2491,7 +2491,7 @@
    "title": "The scene tree shows where the picked thing is, in groups",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-14",
    "tasks": [
     "158"
@@ -2539,7 +2539,7 @@
     "showcase/editor/task158-3/"
    ],
    "path": "editor/tree-shows-where-it-is.md",
-   "words": 217
+   "words": 235
   },
   {
    "id": "effects/carried-flames-follow-their-torch",
@@ -2631,7 +2631,7 @@
    "title": "A held flame burns in the basket, moves after the hand, and the bracket stays on the wall",
    "area": "effects",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "133k"
@@ -2683,7 +2683,7 @@
     "world/place-by-the-part-that-matters"
    ],
    "path": "effects/held-flames-burn-in-the-basket.md",
-   "words": 314
+   "words": 332
   },
   {
    "id": "effects/living-sky-twinkle-and-cloud-light",
@@ -3975,7 +3975,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 307
+   "words": 338
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -5917,7 +5917,7 @@
    "title": "Under vsync, the p95 of frame intervals is not what the screen shows",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "148d",
@@ -5953,7 +5953,7 @@
     "performance/rank-against-the-budget"
    ],
    "path": "testing/vsync-p95-is-not-what-the-screen-shows.md",
-   "words": 68
+   "words": 98
   },
   {
    "id": "testing/wfc-prove-backtracking-with-a-trap",
@@ -6233,7 +6233,7 @@
    "title": "Dress rooms and gardens with WFC on the floor the furniture left free",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156d"
@@ -6282,7 +6282,7 @@
     "world/floor-plans-grown-on-the-kit-grid"
    ],
    "path": "world/dress-rooms-with-wfc-on-the-free-floor.md",
-   "words": 60
+   "words": 80
   },
   {
    "id": "world/each-technique-in-its-place",
@@ -6409,7 +6409,7 @@
    "title": "The ground sits a little under the pieces placed on it",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "162",
@@ -6453,7 +6453,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "world/ground-sits-under-placed-pieces.md",
-   "words": 254
+   "words": 272
   },
   {
    "id": "world/interiors-inside-their-rooms",
@@ -6515,7 +6515,7 @@
    "title": "Placed kit pieces read as one surface, with no visible seams",
    "area": "world",
    "kind": "direction",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156",
@@ -6540,7 +6540,7 @@
     "world/rules-per-kind-of-generation"
    ],
    "path": "world/no-seams-between-placed-pieces.md",
-   "words": 25
+   "words": 51
   },
   {
    "id": "world/place-by-the-part-that-matters",
@@ -6597,7 +6597,7 @@
    "title": "Own rules per kind of generation as data, hard checks that reject bad results",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156e"
@@ -6650,14 +6650,14 @@
     "assets/synty-material-names-pick-their-texture"
    ],
    "path": "world/rules-per-kind-and-checks-that-reject.md",
-   "words": 146
+   "words": 171
   },
   {
    "id": "world/rules-per-kind-of-generation",
    "title": "Each kind of generated place has its own rule set on the same algorithm",
    "area": "world",
    "kind": "direction",
-   "status": "open",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156",
@@ -6685,7 +6685,7 @@
     "world/city-feels-lived-in"
    ],
    "path": "world/rules-per-kind-of-generation.md",
-   "words": 32
+   "words": 60
   },
   {
    "id": "world/terrain-holes-and-control-maps",

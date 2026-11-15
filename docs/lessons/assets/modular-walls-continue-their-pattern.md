@@ -3,7 +3,7 @@ id: assets/modular-walls-continue-their-pattern
 title: Modular wall pieces map their tiling texture so the pattern runs on over the joints
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156f]
 tags: [synty, textures, uv, modular, kit, walls, seams, box mapping, polygon shops]
@@ -28,3 +28,7 @@ related: [assets/synty-material-names-pick-their-texture, world/buildings-from-a
 Code: demos/crowd_demo/KitUv.h (continuousUvs), used in CrowdDemoTown.cpp kitModel. Test:
 tests/test_town_rules.cpp `KitUv.WallPatternRunsOverTheJoints` (a 2.4 m piece fit to 2.5 m, 0.7 m
 repeat becomes 0.625 m: its right edge and top end on whole repeats; the atlas part is untouched).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156f on soucouyant (PC batch 14, at a3ef56c7). Kees's look at the joins is still to come.

@@ -3,7 +3,7 @@ id: editor/play-means-the-editor-steps-aside
 title: Play means the editor steps aside
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [158]
 tags: [editor, play, run, f5, f2, usability]
@@ -46,3 +46,7 @@ top for 5 seconds, the game takes the mouse. F2 brings the editor back.
 
 A mode the user can't name is a mode they can't leave. Give the main action a
 plain word on a button (Play) and say, on screen, the one key that brings them back.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 158-3 on soucouyant (PC batch 15, HEAD 679a709d, 2986 pass, 0 fail).
