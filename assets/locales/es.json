@@ -155,6 +155,8 @@
     "Simpler far models": "Modelos lejanos más simples",
     "Small, far objects use simpler shapes. Much faster in big scenes.": "Los objetos pequeños y lejanos usan formas más simples. Mucho más rápido en escenas grandes.",
     "Detail distance": "Distancia de detalle",
+    "Busy scenes": "Escenas concurridas",
+    "In scenes with more objects than this, detail distance shrinks (to 1x at most) to keep the frame rate.": "En escenas con más objetos que esto, la distancia de detalle se reduce (hasta 1x como mucho) para mantener la tasa de fotogramas.",
     "More keeps the full shapes further away; less drops them sooner.": "Más mantiene las formas completas más lejos; menos las quita antes.",
     "Detail fade": "Transición de detalle",
     "Seconds an object takes to blend into its simpler shape (0 = switch at once).": "Segundos que tarda un objeto en pasar a su forma más simple (0 = cambio inmediato).",

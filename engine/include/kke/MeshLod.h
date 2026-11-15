@@ -58,4 +58,14 @@ std::vector<uint32_t> simplifyIndices(const ModelMesh& mesh, float ratio, float 
 // also weigh in on where it collapses. Parts under 64 triangles come back whole.
 std::vector<uint32_t> simplifyIndicesKeepSeams(const ModelMesh& mesh, float ratio, float maxError = 0.05f);
 
+// Task 194b: the far levels of flat-shaded art, which simplifyIndicesKeepSeams leaves whole (every face its own
+// normals, so every edge is a seam): corners at one position with one palette colour (UV within 1/256) count as one
+// vertex, so collapses happen inside a colour area and never across a colour border, and every corner of a triangle
+// that is left is then, of the original corners at that point, the one whose normal is closest to the triangle's
+// own. A merged flat face is lit as itself (no neighbour's light or colour: the 194 look), and the 51k copies of a
+// Synty town get real levels again. `badShare` (optional) is the share of the level's area with a corner more than
+// `badDegrees` off its face (curved art simplified too far); buildLodChain drops a level with too much of it.
+std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& mesh, float ratio, float maxError = 0.05f, float* badShare = nullptr,
+                                             float badDegrees = 20.0f);
+
 } // namespace kke

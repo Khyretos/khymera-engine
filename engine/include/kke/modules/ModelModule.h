@@ -277,8 +277,19 @@ public:
     // off); the bias > 1 keeps detail to greater distances, < 1 drops it sooner (graphics.lodBias).
     void setAutoLod(bool on) { m_autoLod = on; }
     bool autoLod() const { return m_autoLod; }
-    void setLodBias(float bias) { m_lodBias = bias; }
+    void setLodBias(float bias) {
+        m_lodBias = bias;
+        m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
+    }
     float lodBias() const { return m_lodBias; }
+    // Task 194b: the bias levels are picked with this frame: lodBias, less in a scene with more than
+    // graphics.lodBusyCopies copies (kke::busySceneLodBias). 0 copies limit = off.
+    float lodBiasNow() const { return m_lodBiasNow; }
+    void setLodBusyCopies(int copies) {
+        m_lodBusyCopies = copies;
+        m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
+    }
+    int lodBusyCopies() const { return m_lodBusyCopies; }
     // Cross-fades (docs/LOD.md "Cross-fades"): an instance that changes level is drawn at both for this many seconds,
     // the new level dithered in over the old (graphics.lodFade, 0.25 s; 0 switches at once). The first view only; the
     // shadow passes switch at once.
@@ -672,6 +683,8 @@ private:
     void drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod, uint32_t instances) const;
     bool m_autoLod = true;
     float m_lodBias = 2.0f; // graphics.lodBias's default
+    float m_lodBiasNow = 2.0f; // what levels are picked with (busySceneLodBias), set every frame
+    int m_lodBusyCopies = 10000; // graphics.lodBusyCopies's default
     float m_lodFade = 0.25f;
     float m_gpuFadeStep = 0.0f;   // GPU culling: this frame's fade step (update), consumed by recordGpuCulling
     uint32_t m_gpuFadePass = ~0u; // GPU culling: the cross-fade pass (view 0's fading copies), ~0u when fades are off

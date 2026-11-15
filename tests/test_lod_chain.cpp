@@ -315,3 +315,75 @@ TEST(LodChain, UnweldedSmoothPartStillSimplifies) {
     ASSERT_FALSE(chain.empty());
     EXPECT_LT(chain.front().ratio, 0.75f);
 }
+
+namespace {
+
+// grid(n) faceted as above, but painted in four palette bands across x (as a Synty piece: big areas of one colour),
+// so neighbouring faces of one colour share a UV and only the band borders are colour borders.
+ModelMesh facetedBands(int n) {
+    ModelMesh m = faceted(n);
+    for (size_t t = 0; t + 2 < m.vertices.size(); t += 3) {
+        const float cx = (m.vertices[t].position.x + m.vertices[t + 1].position.x + m.vertices[t + 2].position.x) / 3.0f;
+        const glm::vec2 palette{ (std::floor(cx * 4.0f) + 0.5f) / 8.0f, 0.5f };
+        for (size_t k = 0; k < 3; ++k) m.vertices[t + k].uv = palette;
+    }
+    return m;
+}
+
+} // namespace
+
+// Task 194b: flat-shaded art with areas of one colour gets real levels again (the crowd town's 51k copies drew
+// their full meshes after 194), and every triangle left is lit as itself and painted in one colour.
+TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
+    const ModelMesh m = facetedBands(30); // 1800 triangles
+    const LodSettings settings;
+    const auto chain = kke::buildLodChain(m, settings);
+    ASSERT_FALSE(chain.empty());
+    EXPECT_LT(chain.back().ratio, 0.5f);
+    for (const kke::LodLevel& level : chain) {
+        ASSERT_EQ(level.indices.size() % 3, 0u);
+        // The level's own limit: finer levels (seen bigger) are held to fewer degrees off.
+        float degrees = settings.facetedDegrees.back();
+        for (size_t i = 0; i < settings.errors.size() && i < settings.facetedDegrees.size(); ++i)
+            if (std::fabs(settings.errors[i] - level.error) < 1e-6f) degrees = settings.facetedDegrees[i];
+        double area = 0.0, badArea = 0.0;
+        for (size_t t = 0; t < level.indices.size(); t += 3) {
+            const kke::ModelVertex& a = m.vertices[level.indices[t]];
+            const kke::ModelVertex& b = m.vertices[level.indices[t + 1]];
+            const kke::ModelVertex& c = m.vertices[level.indices[t + 2]];
+            EXPECT_EQ(b.uv, a.uv) << "level " << level.ratio << ": a triangle across a colour border";
+            EXPECT_EQ(c.uv, a.uv) << "level " << level.ratio << ": a triangle across a colour border";
+            const glm::vec3 cross = glm::cross(b.position - a.position, c.position - a.position);
+            const float len = glm::length(cross);
+            ASSERT_GT(len, 0.0f);
+            const glm::vec3 face = cross / len;
+            float worst = 1.0f;
+            for (const kke::ModelVertex* v : { &a, &b, &c }) {
+                worst = std::min(worst, glm::dot(face, v->normal));
+                EXPECT_GT(glm::dot(face, v->normal), 0.0f) << "a corner facing away from its triangle";
+            }
+            area += len;
+            if (worst < std::cos(glm::radians(degrees))) badArea += len;
+        }
+        EXPECT_LE(badArea, static_cast<double>(settings.maxBadShare) * area) << "level " << level.ratio << ": too much of it lit off its own faces";
+    }
+}
+
+// The same with the faceted simplification off: 194's levels (flat-shaded parts keep their full mesh).
+TEST(LodChain, FacetedLevelsCanBeSwitchedOff) {
+    LodSettings settings;
+    settings.faceted = false;
+    EXPECT_TRUE(kke::buildLodChain(facetedBands(30), settings).empty());
+}
+
+// Task 194b: the detail distance in a busy scene. Copies at full detail grow with distance squared, so the bias
+// shrinks with sqrt(limit / copies), never below min(bias, 1); 0 = off.
+TEST(LodChain, BusySceneShrinksTheDetailDistanceToOneAtMost) {
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 3000, 10000), 2.0f);   // a dungeon: as set
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 10000, 10000), 2.0f);
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 20000, 10000), 2.0f * std::sqrt(0.5f));
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(2.0f, 51000, 10000), 1.0f);  // the crowd town: the pre-194 default
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(0.5f, 51000, 10000), 0.5f);  // never raises a low setting
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(3.0f, 51000, 0), 3.0f);      // off
+    EXPECT_FLOAT_EQ(kke::busySceneLodBias(4.0f, 40000, 10000), 2.0f);
+}

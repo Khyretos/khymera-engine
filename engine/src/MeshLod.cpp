@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 namespace kke {
 
@@ -133,6 +135,96 @@ std::vector<uint32_t> simplifyIndicesKeepSeams(const ModelMesh& m, float ratio, 
     out.resize(count);
     for (uint32_t& i : out) i = first[i];
     return out;
+}
+
+std::vector<uint32_t> simplifyIndicesFaceted(const ModelMesh& m, float ratio, float maxError, float* badShare, float badDegrees) {
+    if (badShare) *badShare = 0.0f;
+    const size_t triangles = m.indices.size() / 3;
+    if (triangles < 64 || ratio >= 1.0f || m.vertices.empty()) return m.indices;
+    // Corners at one position with one palette colour (UV rounded to kUvCell) are one vertex; another colour at the
+    // same position stays apart, a seam meshopt never collapses across. Normals are left out on purpose: in
+    // flat-shaded art every face has its own, so they would lock everything (simplifyIndicesKeepSeams' case).
+    constexpr float kUvCell = 1.0f / 256.0f;
+    struct Key {
+        float px, py, pz;
+        int32_t u, v;
+    };
+    std::vector<Key> keys(m.vertices.size());
+    for (size_t v = 0; v < m.vertices.size(); ++v) {
+        const ModelVertex& mv = m.vertices[v];
+        keys[v] = { mv.position.x + 0.0f, mv.position.y + 0.0f, mv.position.z + 0.0f, static_cast<int32_t>(std::floor(mv.uv.x / kUvCell)),
+                    static_cast<int32_t>(std::floor(mv.uv.y / kUvCell)) }; // + 0.0f: -0 and +0 weld
+    }
+    static_assert(sizeof(Key) == 20, "Key is compared byte for byte");
+    std::vector<unsigned int> remap(m.vertices.size());
+    const size_t unique = meshopt_generateVertexRemap(remap.data(), m.indices.data(), m.indices.size(), keys.data(), keys.size(), sizeof(Key));
+    std::vector<uint32_t> compactIndices(m.indices.size());
+    for (size_t i = 0; i < compactIndices.size(); ++i) compactIndices[i] = remap[m.indices[i]];
+    // Every original corner of each compact vertex (one per face that met there), to pick from afterwards.
+    std::vector<uint32_t> start(unique + 1, 0), corners;
+    std::vector<float> positions(unique * 3);
+    {
+        std::vector<uint8_t> seen(m.vertices.size(), 0);
+        for (uint32_t i : m.indices)
+            if (!seen[i]) {
+                seen[i] = 1;
+                ++start[remap[i] + 1];
+            }
+        for (size_t u = 0; u < unique; ++u) start[u + 1] += start[u];
+        corners.resize(start[unique]);
+        std::vector<uint32_t> fill(start.begin(), start.end() - 1);
+        std::fill(seen.begin(), seen.end(), 0);
+        for (uint32_t i : m.indices)
+            if (!seen[i]) {
+                seen[i] = 1;
+                const uint32_t u = remap[i];
+                corners[fill[u]++] = i;
+                positions[u * 3 + 0] = m.vertices[i].position.x;
+                positions[u * 3 + 1] = m.vertices[i].position.y;
+                positions[u * 3 + 2] = m.vertices[i].position.z;
+            }
+    }
+    const size_t target = std::max<size_t>(3, static_cast<size_t>(static_cast<float>(triangles) * std::clamp(ratio, 0.0f, 1.0f)) * 3);
+    std::vector<uint32_t> out(compactIndices.size());
+    float error = 0.0f;
+    const size_t count = meshopt_simplify(out.data(), compactIndices.data(), compactIndices.size(), positions.data(), unique, 3 * sizeof(float), target,
+                                          maxError, 0, &error);
+    out.resize(count);
+    // Each corner of a triangle that is left takes, of the original corners at its vertex, the one whose (face's)
+    // normal is closest to the triangle's own: a flat face stays flat and lit as itself, never as a neighbour.
+    std::vector<uint32_t> result;
+    result.reserve(out.size());
+    double area = 0.0, badArea = 0.0;
+    const float kBadDot = std::cos(glm::radians(badDegrees));
+    for (size_t t = 0; t + 2 < out.size(); t += 3) {
+        const glm::vec3 a(positions[out[t] * 3], positions[out[t] * 3 + 1], positions[out[t] * 3 + 2]);
+        const glm::vec3 b(positions[out[t + 1] * 3], positions[out[t + 1] * 3 + 1], positions[out[t + 1] * 3 + 2]);
+        const glm::vec3 c(positions[out[t + 2] * 3], positions[out[t + 2] * 3 + 1], positions[out[t + 2] * 3 + 2]);
+        const glm::vec3 cross = glm::cross(b - a, c - a);
+        const float len = glm::length(cross);
+        if (!(len > 0.0f)) continue; // a sliver with no area: nothing to draw
+        const glm::vec3 face = cross / len;
+        float worst = 1.0f;
+        for (int k = 0; k < 3; ++k) {
+            const uint32_t u = out[t + static_cast<size_t>(k)];
+            uint32_t best = corners[start[u]];
+            float bestDot = -2.0f;
+            for (uint32_t j = start[u]; j < start[u + 1]; ++j) {
+                const glm::vec3& n = m.vertices[corners[j]].normal;
+                const float d = glm::dot(face, n) / std::max(glm::length(n), 1e-12f);
+                if (d > bestDot) {
+                    bestDot = d;
+                    best = corners[j];
+                }
+            }
+            worst = std::min(worst, bestDot);
+            result.push_back(best);
+        }
+        area += 0.5 * static_cast<double>(len);
+        if (worst < kBadDot) badArea += 0.5 * static_cast<double>(len);
+    }
+    if (badShare && area > 0.0) *badShare = static_cast<float>(badArea / area);
+    return result;
 }
 
 } // namespace kke

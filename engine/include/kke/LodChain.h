@@ -25,6 +25,12 @@ struct LodSettings {
     float minReduction = 0.25f;                         // a level must have at least this much fewer triangles than the one before
     float pixelTolerance = 1.0f;                        // how far a level's outline may be off on screen
     float referenceHeight = 1080.0f;                    // pixels: the screen height the thresholds are worked out for
+    // Task 194b: flat-shaded parts that keep-the-seams simplification leaves whole get faceted levels
+    // (kke::simplifyIndicesFaceted), unless more than maxBadShare of a level's area would be lit more than that level's
+    // facetedDegrees off its faces (finer levels, seen bigger, are held to less).
+    bool faceted = true;
+    float maxBadShare = 0.03f;
+    std::vector<float> facetedDegrees{ 20.0f, 30.0f, 40.0f };
 };
 
 struct LodLevel {
@@ -37,6 +43,11 @@ struct LodLevel {
 // The levels below the full mesh, coarser each time, with strictly falling switch sizes. Empty for a part under
 // `minTriangles` or one that does not simplify.
 std::vector<LodLevel> buildLodChain(const ModelMesh& mesh, const LodSettings& settings = {});
+
+// Task 194b: the detail distance a scene with `copies` model copies uses. Copies at full detail grow with the
+// distance squared, so above `busyCopies` the bias shrinks by sqrt(busyCopies / copies), but never below
+// min(bias, 1) (the pre-194 default): a dungeon keeps bias 2, a town of 51k copies draws as at 1. busyCopies <= 0: bias.
+float busySceneLodBias(float bias, size_t copies, int busyCopies);
 
 // The fraction of the view's height an object with this bounding radius fills at this distance
 // (tanHalfFov: tan of half the vertical field of view). Large when the camera is inside it.

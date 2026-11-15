@@ -155,6 +155,8 @@
     "Simpler far models": "Eenvoudiger modellen in de verte",
     "Small, far objects use simpler shapes. Much faster in big scenes.": "Kleine, verre voorwerpen krijgen eenvoudiger vormen. Veel sneller in grote scènes.",
     "Detail distance": "Detailafstand",
+    "Busy scenes": "Drukke scènes",
+    "In scenes with more objects than this, detail distance shrinks (to 1x at most) to keep the frame rate.": "In scènes met meer objecten dan dit wordt de detailafstand kleiner (tot hooguit 1x) om de framerate te houden.",
     "More keeps the full shapes further away; less drops them sooner.": "Meer houdt de volle vormen verder weg; minder laat ze eerder los.",
     "Detail fade": "Detailovergang",
     "Seconds an object takes to blend into its simpler shape (0 = switch at once).": "Seconden die een voorwerp nodig heeft om in zijn eenvoudiger vorm over te gaan (0 = meteen wisselen).",
