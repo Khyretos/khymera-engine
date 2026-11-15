@@ -94,20 +94,36 @@ void PlayerModule::init(kke::Application& app) {
     // A game that already set them up (a demo with the shared demo
     // controls, kke/DemoControls.h) keeps its own: defining them twice
     // would bind every key twice.
-    kke::InputMap& in = m_input->map(0);
-    if (in.bindingsFor("move").empty()) kke::InputModule::defineCharacterActions(in);
-    if (!in.action("panels")) {
-        in.defineAction({ "panels", "Developer panels", "Game", "game" });
-        in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+    // Task 179: a second player copies player 1's actions when the InputModule player is made
+    // (InputModule::setPlayers); only player 1 sets them up.
+    if (inputPlayer == 0) {
+        kke::InputMap& in = m_input->map(0);
+        if (in.bindingsFor("move").empty()) kke::InputModule::defineCharacterActions(in);
+        if (!in.action("panels")) {
+            in.defineAction({ "panels", "Developer panels", "Game", "game" });
+            in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+        }
+        m_input->commitDefaults();
     }
-    m_input->commitDefaults();
+    if (deferStart) return; // start() later: a player who joins during the game
+    start(spawn);
+    if (inputPlayer == 0) {
+        app.window().setQuitOnEscape(false); // Esc releases the mouse instead
+        registerLua();
+    }
+}
 
+void PlayerModule::start(const glm::vec3& at, float yaw) {
+    if (m_loco || !m_app) return;
+    kke::Application& app = *m_app;
+    m_ownCamera = app.camera();
     kke::RigidWorld::CharacterDesc cd;
-    cd.position = spawn;
+    cd.position = at;
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
     m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
     m_rig.pitch = -12.0f;
+    m_rig.yaw = yaw;
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
@@ -131,9 +147,12 @@ void PlayerModule::init(kke::Application& app) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
     }
+}
 
-    app.window().setQuitOnEscape(false); // Esc releases the mouse instead
-    registerLua();
+const kke::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
+
+void PlayerModule::teleport(const glm::vec3& at) {
+    if (m_loco) m_loco->teleport(at);
 }
 
 // Your own Lua bindings: a table name, a function name and a C++ lambda.
@@ -270,9 +289,9 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
     m_steerSlow = slow;
 }
 
-glm::vec3 PlayerModule::position() const { return m_rigid->world().characterPosition(m_player); }
+glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
 
-glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
+glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 
 namespace {
 // The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
@@ -359,18 +378,24 @@ void PlayerModule::setCaptured(bool on) {
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
 void PlayerModule::onEvent(const SDL_Event& e) {
+    if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
     if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT)
         setCaptured(true);
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) setCaptured(false);
 }
 
 void PlayerModule::update(const kke::UpdateContext& ctx) {
+    if (!m_loco) return; // not started yet (deferStart)
     const float dt = ctx.dt;
-    kke::InputMap& in = m_input->map(0);
+    // Task 179: a second player reads its own InputModule player; none yet (the map comes with
+    // LobbyModule::applyInput): it stands still.
+    static kke::InputMap idle;
+    kke::InputMap& in = inputPlayer < m_input->players() ? m_input->map(inputPlayer) : idle;
     kke::RigidWorld& world = m_rigid->world();
 
     // Look: the mouse while it's captured, a stick or gyro any time.
-    if (m_captured) {
+    const bool mouseHeld = inputPlayer == 0 ? m_captured : SDL_GetWindowRelativeMouseMode(m_app->window().handle());
+    if (mouseHeld) {
         const glm::vec2 look = in.axis2("look");
         m_rig.addLook(look.x * m_mouseSensitivity, look.y * m_mouseSensitivity);
     }
@@ -380,7 +405,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         m_rig.mode = m_rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
     if (in.pressed("jump")) m_jumpQueued = true;
     // F1: the engine's developer panels (scripts and their console, stats).
-    if (in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (inputPlayer == 0 && in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
 
     // Move relative to where the camera looks. What "jump" turns into
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's
@@ -432,10 +457,14 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
-    }, m_app->camera());
+    }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
     updateSkin();
     playSteps(dt);
+    if (onHeldCpp && m_heldModel && m_mannequin) {
+        const std::optional<glm::vec3> top = heldTop(), head = heldHead();
+        if (top && head) onHeldCpp(*top, *head, m_mannequin->heldRaise());
+    }
     // Task 133k: what the script carries with the held item goes where the body put it this frame.
     if (m_onHeldRef && m_heldModel) {
         const std::optional<glm::vec3> top = heldTop(), head = heldHead();
@@ -498,14 +527,14 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
-    if (!m_body || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
+    if (!m_loco || !m_body || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     m_body->draw(ctx, t, 0.0f, 0.6f);
 }
 
 void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
-    if (!m_body) return;
+    if (!m_loco || !m_body) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
 }

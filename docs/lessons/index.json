@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 4
+   "count": 5
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 237,
+ "count": 238,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -561,7 +561,8 @@
   ],
   "179": [
    "animation/hits-push-bodies-and-parries-push-back",
-   "animation/weight-means-intention-not-slowness"
+   "animation/weight-means-intention-not-slowness",
+   "controls/second-player-is-a-second-module"
   ],
   "180": [
    "physics/cut-pieces-are-classed-by-volume"
@@ -2624,6 +2625,45 @@
    ],
    "path": "controls/press-and-hold-clash.md",
    "words": 28
+  },
+  {
+   "id": "controls/second-player-is-a-second-module",
+   "title": "A second local player is a second copy of the same player",
+   "area": "controls",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "179"
+   ],
+   "tags": [
+    "co-op",
+    "split screen",
+    "multiplayer",
+    "lobby",
+    "input"
+   ],
+   "what": "The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play.",
+   "why": "Kees wants to play the demos with friends on one screen, and every multiplayer demo should feel the same.",
+   "how": "A second PlayerModule (a subclass, so Application keeps both) on InputModule player 2, started when LobbyModule says someone joined; LobbyModule::applyInput gives each player only their own devices; each player writes its own camera into Application::views() (kke::splitScreen).",
+   "purpose": "Add local co-op to any game built on the starter player without writing a second character.",
+   "settings": [
+    {
+     "name": "KKE_OPTION_COOP",
+     "default": "1",
+     "range": "1 or 2",
+     "does": "2 brings player 2 in at the start (else a second controller pressing A joins during the game)"
+    },
+    {
+     "name": "KKE_OPTION_SPLIT",
+     "default": "side",
+     "range": "side or stacked",
+     "does": "the two views side by side or one above the other"
+    }
+   ],
+   "proof": [],
+   "path": "controls/second-player-is-a-second-module.md",
+   "words": 232
   },
   {
    "id": "controls/start-stop-in-the-world",

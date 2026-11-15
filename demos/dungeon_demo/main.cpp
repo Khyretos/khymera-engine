@@ -13,6 +13,7 @@
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/LobbyModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -20,6 +21,7 @@
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
 
+#include "Coop.h"         // task 179: a second player on the same screen
 #include "PlayerModule.h" // games/template: the starter game's player
 
 #include <filesystem>
@@ -57,6 +59,11 @@ int main() {
         // You start at the foot of the cellar stairs, facing in (-Z);
         // dungeon.lua moves him to the map's start once it is built.
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 0.0f);
+        // Task 179: local co-op. A second controller pressing A joins during the game (the toast
+        // says so): the partner walks in beside you with a torch of their own, on half the window.
+        app.addModule<kke::LobbyModule>("dungeon_lobby.json");
+        app.addModule<dungeon::PartnerModule>();
+        app.addModule<dungeon::CoopModule>();
         app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools
         app.addModule<kke::StatsModule>();
         app.run();

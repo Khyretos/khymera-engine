@@ -5,7 +5,7 @@
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME dungeon_demo)
 
-kke_add_game(${GAME_NAME} main.cpp
+kke_add_game(${GAME_NAME} main.cpp Coop.cpp
     ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
