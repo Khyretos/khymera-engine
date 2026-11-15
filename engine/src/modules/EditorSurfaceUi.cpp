@@ -267,7 +267,9 @@ void EditorModule::surfaceInspector(const Item& item) {
     // The images beside its own textures: the pack's recoloured atlases.
     const std::vector<std::string> folders = textureFolders(*d);
     if (folders.empty()) return;
-    if (ImGui::TreeNode("##near", "Beside its textures (%s)", fileName(folders.front()).c_str())) {
+    const bool nearOpen = ImGui::TreeNode("##near", "Beside its textures (%s)", fileName(folders.front()).c_str());
+    ui::tip("The other images in the folders of its own textures (a pack's recoloured atlases): click one to draw the model with it.");
+    if (nearOpen) {
         const std::string current = scripts->resolveTexture(stored);
         for (const std::string& folder : folders)
             for (const std::string& img : imagesIn(folder)) {

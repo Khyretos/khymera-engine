@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 22
+   "count": 24
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 250,
+ "count": 252,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -475,8 +475,10 @@
    "editor/lod-panel-shows-levels-live",
    "editor/play-means-the-editor-steps-aside",
    "editor/prefabs-carry-their-parts",
+   "editor/proof-pictures-fill-the-frame",
    "editor/surfaces-faces-and-textures",
    "editor/systems-list-themselves",
+   "editor/tags-per-copy",
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
    "editor/zoom-follows-what-you-look-at"
@@ -3919,6 +3921,49 @@
    "words": 279
   },
   {
+   "id": "editor/proof-pictures-fill-the-frame",
+   "title": "Proof pictures fill the frame - fit the box's corners, not its sphere",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "camera",
+    "frame",
+    "proof pictures",
+    "work light",
+    "tooltip audit",
+    "lod labels"
+   ],
+   "what": "The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab.",
+   "why": "Kees: every proof picture bright and filling the frame (PC run 2026-11-15 21:51).",
+   "how": "FlyCamera::frameTight bisects the distance at which all eight box corners are inside a fraction of the view (0.8 for F, 0.9 for a generated level) instead of fitting the box's sphere, which leaves a flat level seen at 50 degrees small. The work light went from 6 to 9. LOD labels are drawn nearest first and skipped when they would overlap one already drawn (a 64 px cell grid). The audit brings every docked panel to the front after the views.",
+   "purpose": "Pictures that show the feature at a glance, and an audit that sees every panel.",
+   "settings": [
+    {
+     "name": "frame fill",
+     "default": "0.8 (F), 0.9 (generated level)",
+     "range": "0.1 .. 1",
+     "does": "share of the view the box's corners may reach"
+    },
+    {
+     "name": "work light",
+     "default": "9",
+     "range": "EditorViewport.cpp updateWorkLight",
+     "does": "the lamp at the camera's strength, even over its range"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-13/"
+   ],
+   "path": "editor/proof-pictures-fill-the-frame.md",
+   "words": 129
+  },
+  {
    "id": "editor/rebuild-what-can-change-behind-a-copy",
    "title": "A UI that copies a row must rebuild what can change behind it",
    "area": "editor",
@@ -4042,6 +4087,43 @@
    ],
    "path": "editor/systems-list-themselves.md",
    "words": 407
+  },
+  {
+   "id": "editor/tags-per-copy",
+   "title": "Tags per copy - one generated piece can be garbage while its asset is not",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "tags",
+    "interactions",
+    "generated",
+    "generator rules",
+    "gen.place",
+    "copy key"
+   ],
+   "what": "Tags were per asset only, so every crate in a level had the same tags; a generator could not be told \"this one goes in the bin\" and its rules could not read tags while placing.",
+   "why": "Editor plan 158-10: click any generated interior item and tag it for that asset everywhere or only this copy; the generator's rules read the tags.",
+   "how": "interactions.json files a copy's own tags as copy:<key> with the marker = first (so an empty own list still counts). The key of a generated piece is gen:<generator>/<seed>#<placement>, stable for the same seed; a script's model uses its placed key. interact::tagsFor picks the copy's list, else the asset's; interact.tags/has/near, gen.place ontag and gen.tagged all read it. The Interactions section has Only this copy; editor.tag does the same from Lua.",
+   "purpose": "Mark single generated pieces for game rules (garbage, pickup, inventory) without changing every copy of the asset.",
+   "settings": [
+    {
+     "name": "copy key",
+     "default": "gen:<generator>/<seed>#<placement>",
+     "range": "ScriptModule::copyKey",
+     "does": "what a copy's own tags are filed under"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-13/"
+   ],
+   "path": "editor/tags-per-copy.md",
+   "words": 158
   },
   {
    "id": "editor/tree-shows-where-it-is",

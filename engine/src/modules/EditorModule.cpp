@@ -34,6 +34,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -41,6 +42,7 @@
 #include <unordered_map>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -275,6 +277,26 @@ void EditorModule::bindLua() {
     vm.registerFunction("editor", "shape", [this](lua_State* L) {
         lua_pushboolean(L, pickInteractShape(luaL_checkstring(L, 1)));
         return 1;
+    });
+    // editor.tag(inst, tag, on [, thisCopy]) -> ok [, why]: gives a model a tag or takes it off, for every copy of its asset or
+    // (thisCopy) only this one, as the Interactions section's tag buttons and Only this copy do (task 158-10).
+    vm.registerFunction("editor", "tag", [this](lua_State* L) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        const std::string tag = luaL_checkstring(L, 2);
+        const bool on = lua_toboolean(L, 3) != 0, thisCopy = lua_toboolean(L, 4) != 0;
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        std::string why = scripts ? "" : "no scripts";
+        bool ok = false;
+        if (scripts) {
+            std::vector<std::string> tags = scripts->tagsOf(inst);
+            tags.erase(std::remove(tags.begin(), tags.end(), tag), tags.end());
+            if (on) tags.push_back(tag);
+            ok = putTags(inst, thisCopy, &tags, &why);
+        }
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
     });
     vm.registerFunction("editor", "makePrefab", [this](lua_State* L) {
         std::string msg;
@@ -821,7 +843,19 @@ void EditorModule::renderUi() {
         }
     }
     // Screenshots and tests: KKE_EDITOR_RUN=view.problems,palette.open runs
-    // those commands once the layout is in place (the third frame).
+    // those commands once the layout is in place (the third frame); an entry
+    // "240:lod.flyAway" waits until the editor's 240th frame (task 158-13: a
+    // show script frames the level first, then the camera flies away).
+    static std::vector<std::pair<int, std::string>> later; // one editor per program
+    static int editorFrames = 0;
+    ++editorFrames;
+    for (size_t i = 0; i < later.size();)
+        if (later[i].first <= editorFrames) {
+            if (!runCommand(later[i].second)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", later[i].second);
+            later.erase(later.begin() + std::ptrdiff_t(i));
+        } else {
+            ++i;
+        }
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
@@ -836,7 +870,13 @@ void EditorModule::renderUi() {
             size_t at = 0;
             while (at <= list.size()) {
                 const size_t comma = std::min(list.find(',', at), list.size());
-                const std::string id = list.substr(at, comma - at);
+                std::string id = list.substr(at, comma - at);
+                const size_t colon = id.find(':');
+                if (colon != std::string::npos && colon > 0 && std::all_of(id.begin(), id.begin() + std::ptrdiff_t(colon), [](char c) { return c >= '0' && c <= '9'; })) {
+                    later.emplace_back(std::atoi(id.substr(0, colon).c_str()), id.substr(colon + 1));
+                    at = comma + 1;
+                    continue;
+                }
                 if (!id.empty() && !runCommand(id)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", id);
                 at = comma + 1;
             }
@@ -970,6 +1010,21 @@ void EditorModule::tipAuditStep() {
         runCommand(kViews[m_tipAuditStep++]);
         return;
     }
+    // Then every other docked panel, brought to the front in turn: a module's
+    // own window (Performance, Rigid bodies, a demo's settings) behind a tab
+    // draws nothing, so its controls would never be seen otherwise.
+    if (m_tipAuditStep == views) {
+        m_tipAuditWindows.clear();
+        for (ImGuiWindow* w : GImGui->Windows)
+            if (w->DockId != 0 && !(w->Flags & ImGuiWindowFlags_ChildWindow) && w->Name[0] != '#' && !w->DockTabIsVisible)
+                m_tipAuditWindows.emplace_back(w->Name);
+    }
+    if (const size_t i = size_t(m_tipAuditStep - views); i < m_tipAuditWindows.size()) {
+        ImGui::SetWindowFocus(m_tipAuditWindows[i].c_str());
+        ++m_tipAuditStep;
+        return;
+    }
+    m_tipAuditWindows.clear();
     m_tipAuditStep = -1;
     tipaudit::stop();
     std::string summary;

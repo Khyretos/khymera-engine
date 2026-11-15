@@ -43,6 +43,9 @@ struct FlyCamera {
     void changeSpeed(float notches);
     // Moves back along the view until the box (its sphere) just fits in the view (F: frame the selection).
     void frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);
+    // The same, but as close as keeps every corner of the box inside `fill` of the view (0.8: a tenth of a margin each
+    // side): a flat level or a wall seen at an angle fills the picture instead of sitting small in a sphere's frame.
+    void frameTight(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect, float fill = 0.8f);
     // Looks straight down (as near as the pitch goes; north, -z, at the top of the view) from above
     // the box, high enough that its whole ground plan fits the view (a level's plan: task 162f).
     void lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);

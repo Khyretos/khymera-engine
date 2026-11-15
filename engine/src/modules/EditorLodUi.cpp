@@ -22,8 +22,11 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace kke {
@@ -62,6 +65,11 @@ struct LodCounts {
     size_t total = 0;
     double at = -1.0;
 };
+LodCounts g_counts;
+
+// The share of shown copies below full detail, a sample every quarter second (the last 20 s).
+constexpr size_t kHistory = 80;
+std::vector<float> g_belowFull;
 } // namespace
 
 std::string EditorModule::lodLevelName(int level, int cardLevel) {
@@ -74,6 +82,53 @@ std::vector<size_t> EditorModule::lodHistogram(const std::vector<int>& levels, i
     std::vector<size_t> out(size_t(std::max(cardLevel, 1)) + 1, 0);
     for (int l : levels) ++out[size_t(std::clamp(l, 0, std::max(cardLevel, 1)))];
     return out;
+}
+
+float EditorModule::lodFlyDistance(float seconds) {
+    const float t = std::clamp(seconds, 0.0f, 5.0f);
+    return 2.0f * (std::exp(t) - 1.0f); // 3.4 m after 1 s, 107 m after 4 s, 295 m after 5 s
+}
+
+std::vector<size_t> EditorModule::lodLabelsThatFit(const std::vector<glm::vec2>& at, const std::vector<glm::vec2>& size, float pad) {
+    // Kept boxes go into 64-pixel cells, so each new label looks only at the few near it (thousands a frame).
+    constexpr float kCell = 64.0f;
+    std::vector<size_t> kept;
+    std::vector<glm::vec4> boxes; // x0, y0, x1, y1 of the kept ones
+    std::unordered_map<int64_t, std::vector<uint32_t>> cells;
+    auto cellOf = [](float v) { return int32_t(std::floor(v / kCell)); };
+    auto key = [](int32_t x, int32_t y) { return (int64_t(x) << 32) ^ int64_t(uint32_t(y)); };
+    for (size_t i = 0; i < at.size() && i < size.size(); ++i) {
+        const glm::vec4 b(at[i].x - size[i].x * 0.5f - pad, at[i].y - size[i].y - pad, at[i].x + size[i].x * 0.5f + pad, at[i].y + pad);
+        const int32_t x0 = cellOf(b.x), x1 = cellOf(b.z), y0 = cellOf(b.y), y1 = cellOf(b.w);
+        bool clear = true;
+        for (int32_t y = y0; y <= y1 && clear; ++y)
+            for (int32_t x = x0; x <= x1 && clear; ++x) {
+                const auto it = cells.find(key(x, y));
+                if (it == cells.end()) continue;
+                for (uint32_t k : it->second) {
+                    const glm::vec4& o = boxes[k];
+                    if (b.x < o.z && o.x < b.z && b.y < o.w && o.y < b.w) {
+                        clear = false;
+                        break;
+                    }
+                }
+            }
+        if (!clear) continue;
+        const auto index = uint32_t(boxes.size());
+        boxes.push_back(b);
+        kept.push_back(i);
+        for (int32_t y = y0; y <= y1; ++y)
+            for (int32_t x = x0; x <= x1; ++x) cells[key(x, y)].push_back(index);
+    }
+    return kept;
+}
+
+void EditorModule::lodFlyAway() {
+    if (!m_app) return;
+    if (!m_freeCam) setFreeCamera(true);
+    m_lodFlyFrom = m_fly.position;
+    m_lodFlyAway = 0.0f;
+    showLod();
 }
 
 bool EditorModule::showLod() {
@@ -89,7 +144,32 @@ void EditorModule::lodDropSooner() {
 }
 
 void EditorModule::lodPanel() {
-    if (!m_showLod) return;
+    if (!m_showLod) {
+        m_lodFlyAway = -1.0f;
+        return;
+    }
+    auto* lodModels = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    // lod.flyAway: back along the view (and a little up), faster and faster, for five seconds.
+    if (m_lodFlyAway >= 0.0f) {
+        m_lodFlyAway += ImGui::GetIO().DeltaTime;
+        const float d = lodFlyDistance(m_lodFlyAway);
+        m_fly.position = m_lodFlyFrom - m_fly.forward() * d + glm::vec3(0.0f, d * 0.25f, 0.0f);
+        m_fly.focus = std::clamp(m_fly.focus + d * 0.01f, 0.5f, editor::FlyCamera::kMaxFocus);
+        if (m_lodFlyAway >= 5.0f) m_lodFlyAway = -1.0f;
+    }
+    // The counts and their history go on behind another tab too.
+    const double now = ImGui::GetTime();
+    if (lodModels && now - g_counts.at > 0.25) {
+        g_counts = LodCounts{};
+        g_counts.at = now;
+        std::vector<int> levels;
+        for (ModelModule::InstanceId id : lodModels->instanceIds())
+            if (lodModels->instanceVisible(id)) levels.push_back(lodModels->lodOf(id));
+        g_counts.perLevel = lodHistogram(levels, lodModels->impostorLevel());
+        g_counts.total = levels.size();
+        if (g_belowFull.size() >= kHistory) g_belowFull.erase(g_belowFull.begin());
+        g_belowFull.push_back(g_counts.total ? 100.0f * float(g_counts.total - g_counts.perLevel[0]) / float(g_counts.total) : 0.0f);
+    }
     const std::string title = std::string(ui::utf8(nf::CodLayers).s) + "  Levels of detail" + editor_windows::kLod;
     if (!ImGui::Begin(title.c_str(), &m_showLod)) {
         ImGui::End();
@@ -125,7 +205,16 @@ void EditorModule::lodPanel() {
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
     if (ImGui::SliderFloat("Bias", &bias, 0.25f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic)) models->setLodBias(bias);
     ui::explain("Bias", "Above 1 keeps detail to greater distances (sharper, more triangles); below 1 drops it sooner (faster). 1 is the "
-                        "point where a level's change is about a pixel. Settings: graphics.lodBias.");
+                        "point where a level's change is about a pixel; the engine's default is 2. Settings: graphics.lodBias.");
+    ImGui::SameLine();
+    int busy = models->lodBusyCopies();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+    if (ImGui::DragInt("Busy above", &busy, 100.0f, 0, 200000, busy == 0 ? "off" : "%d copies")) models->setLodBusyCopies(std::max(0, busy));
+    ui::explain("Busy above", "In a scene with more model copies than this, the bias in use shrinks (with the square root of the count, down to "
+                              "1 at most) so a whole town keeps its frame rate. 0 is off. Settings: graphics.lodBusyCopies.");
+    ImGui::SameLine();
+    ImGui::TextDisabled("in use %.2f", double(models->lodBiasNow()));
+    ui::tip("The bias levels are picked with this frame: Bias, less in a busy scene (Busy above).");
     ImGui::SameLine();
     float fade = models->lodFade();
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
@@ -133,14 +222,15 @@ void EditorModule::lodPanel() {
     ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in, so nothing pops. 0 switches at "
                               "once. Settings: graphics.lodFade.");
     ImGui::SameLine();
-    if (ui::button(nf::CodDiscard, "Defaults", "Puts the switches back to the engine's defaults: on, bias 1, cross-fade 0.25 s, impostors on.")) {
+    if (ui::button(nf::CodDiscard, "Defaults", "Puts the switches back to the engine's defaults: on, bias 2, busy above 10000 copies, cross-fade 0.25 s, impostors on.")) {
         const EngineSettings::Graphics d{};
+        models->setLodBusyCopies(d.lodBusyCopies);
         models->setAutoLod(d.autoLod);
         models->setLodBias(d.lodBias);
         models->setLodFade(d.lodFade);
         models->setImpostors(d.impostors);
     }
-    ImGui::TextDisabled("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodFade, impostors) set them again when they change.");
+    ImGui::TextDisabled("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodBusyCopies, lodFade, impostors) set them again when they change.");
 
     // What it did last frame.
     ImGui::Spacing();
@@ -155,18 +245,7 @@ void EditorModule::lodPanel() {
     ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
     ui::field("Cards", thousands(cardsDrawn).c_str(), "Copies drawn as their impostor card last frame.");
 
-    // How many copies sit at each level.
-    static LodCounts counts;
-    const double now = ImGui::GetTime();
-    if (now - counts.at > 0.5) {
-        counts = LodCounts{};
-        counts.at = now;
-        std::vector<int> levels;
-        for (ModelModule::InstanceId id : models->instanceIds())
-            if (models->instanceVisible(id)) levels.push_back(models->lodOf(id));
-        counts.perLevel = lodHistogram(levels, card);
-        counts.total = levels.size();
-    }
+    const LodCounts& counts = g_counts;
     ImGui::Spacing();
     ui::heading(nf::CodGraph, "Copies at each level");
     if (counts.total == 0) {
@@ -191,6 +270,21 @@ void EditorModule::lodPanel() {
             else ui::itemTip("Copies drawn at level %zu: about %s of their triangles, used once its change is under a pixel.", l,
                              l == 1 ? "half" : l == 2 ? "a quarter" : "an eighth");
         }
+    }
+
+    // The share below full over the last 20 s: rises as the camera flies away.
+    if (!g_belowFull.empty()) {
+        char over[48];
+        std::snprintf(over, sizeof over, "%.0f%% below full now", double(g_belowFull.back()));
+        ImGui::PlotLines("##belowFull", g_belowFull.data(), int(g_belowFull.size()), 0, over, 0.0f, 100.0f,
+                         ImVec2(std::max(ImGui::GetContentRegionAvail().x * 0.45f, ImGui::GetFontSize() * 12.0f), ImGui::GetFontSize() * 3.0f));
+        ui::tip("The share of shown copies drawn below full detail, over the last 20 seconds (newest on the right). Fly away from "
+                "the scene (Fly away, or palette \"Levels of Detail: Fly Away\") and it climbs; come back and it falls.");
+        ImGui::SameLine();
+        if (ui::button(nf::CodRocket, m_lodFlyAway >= 0.0f ? "Flying..." : "Fly away",
+                       "The scene camera flies back from where it is for five seconds, faster and faster: watch the bars and this line "
+                       "as copies drop to simpler levels. Fly back with the mouse, or F on a picked model."))
+            lodFlyAway();
     }
 
     // The picked model.
@@ -220,22 +314,46 @@ void EditorModule::lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const g
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
     const int card = models->impostorLevel();
-    size_t drawn = 0;
+    // Every copy below full detail that is on screen, nearest first (the near ones win a crowded spot).
+    struct Label {
+        glm::vec2 at;
+        float depth;
+        int level;
+    };
+    std::vector<Label> labels;
+    const glm::vec3 eye = m_app->camera().position;
     for (ModelModule::InstanceId id : models->instanceIds()) {
-        if (drawn >= kMostLabels) break;
         const int l = models->lodOf(id);
         if (l <= 0 || !models->instanceVisible(id)) continue;
         glm::vec3 lo(0.0f), hi(0.0f);
         models->instanceBounds(id, lo, hi);
+        const glm::vec3 top((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f);
         glm::vec2 at;
-        if (!editor::projectPoint(viewProj, rect, glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), at)) continue;
+        if (!editor::projectPoint(viewProj, rect, top, at)) continue;
         if (at.x < rect.x || at.y < rect.y || at.x > rect.x + rect.z || at.y > rect.y + rect.w) continue;
-        const std::string name = lodLevelName(l, card);
-        const ImVec2 size = ImGui::CalcTextSize(name.c_str());
-        const ImVec2 p(at.x - size.x * 0.5f, at.y - size.y);
-        dl->AddRectFilled(ImVec2(p.x - 2.0f, p.y - 1.0f), ImVec2(p.x + size.x + 2.0f, p.y + size.y + 1.0f), ui::colour(ui::Colour::Night, 0.7f), 3.0f);
-        dl->AddText(p, levelColour(l, card), name.c_str());
-        ++drawn;
+        labels.push_back({ at, glm::length(top - eye), l });
+    }
+    std::sort(labels.begin(), labels.end(), [](const Label& a, const Label& b) { return a.depth < b.depth; });
+    if (labels.size() > kMostLabels * 4) labels.resize(kMostLabels * 4);
+    // Larger than the panel's text, on a dark plate, and never on top of each other: readable from above too.
+    ImFont* font = ImGui::GetFont();
+    const float fontSize = ImGui::GetFontSize() * 1.25f;
+    std::vector<glm::vec2> at, size;
+    at.reserve(labels.size());
+    size.reserve(labels.size());
+    for (const Label& l : labels) {
+        const ImVec2 sz = font->CalcTextSizeA(fontSize, 1e6f, 0.0f, lodLevelName(l.level, card).c_str());
+        at.push_back(l.at);
+        size.emplace_back(sz.x, sz.y);
+    }
+    size_t drawn = 0;
+    for (size_t i : lodLabelsThatFit(at, size, 3.0f)) {
+        if (drawn++ >= kMostLabels) break;
+        const std::string name = lodLevelName(labels[i].level, card);
+        const ImVec2 p(at[i].x - size[i].x * 0.5f, at[i].y - size[i].y);
+        dl->AddRectFilled(ImVec2(p.x - 3.0f, p.y - 1.0f), ImVec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), ui::colour(ui::Colour::Night, 0.82f), 4.0f);
+        dl->AddRect(ImVec2(p.x - 3.0f, p.y - 1.0f), ImVec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), levelColour(labels[i].level, card, 0.9f), 4.0f, 1.5f);
+        dl->AddText(font, fontSize, p, levelColour(labels[i].level, card), name.c_str());
     }
 }
 

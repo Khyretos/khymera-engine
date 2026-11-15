@@ -8,6 +8,9 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <string>
+#include <vector>
 
 using namespace kke;
 
@@ -123,4 +126,30 @@ TEST(Interactions, TheTableReadsTheFileSeesChangesAndSaves) {
     table.put("models/torch.obj", interact::Entry{}); // an empty entry goes
     EXPECT_EQ(table.get("models/torch.obj"), nullptr);
     std::filesystem::remove_all(dir);
+}
+
+TEST(Interactions, OneCopyKeepsItsOwnTagsEvenNone) {
+    // Task 158-10: every crate is garbage, but the one generated at wfc seed 7, piece 12 is a pickup, and the one a
+    // script placed as level.lua#3 has no tags at all; the others follow their asset.
+    interact::Table table;
+    interact::Entry crate;
+    crate.tags = { "garbage" };
+    table.put("models/crate.obj", crate);
+    table.put("copy:gen:wfc/7#12", interact::ownTagsEntry({ "pickup", "=" })); // the marker is never a tag
+    table.put("copy:level.lua#3", interact::ownTagsEntry({}));
+    bool own = true;
+    EXPECT_EQ(interact::tagsFor(table, "models/crate.obj", "gen:wfc/7#11", &own), std::vector<std::string>{ "garbage" });
+    EXPECT_FALSE(own);
+    EXPECT_EQ(interact::tagsFor(table, "models/crate.obj", "gen:wfc/7#12", &own), std::vector<std::string>{ "pickup" });
+    EXPECT_TRUE(own);
+    EXPECT_TRUE(interact::tagsFor(table, "models/crate.obj", "level.lua#3", &own).empty()); // its own list is empty
+    EXPECT_TRUE(own);
+    EXPECT_EQ(interact::tagsFor(table, "models/crate.obj", "", &own), std::vector<std::string>{ "garbage" });
+    // Through the file and back, the copies keep theirs.
+    std::map<std::string, interact::Entry> back;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(table.all()), back));
+    std::vector<std::string> tags;
+    ASSERT_TRUE(interact::ownTags(back.at("copy:gen:wfc/7#12"), &tags));
+    EXPECT_EQ(tags, std::vector<std::string>{ "pickup" });
+    EXPECT_FALSE(interact::ownTags(back.at("models/crate.obj")));
 }

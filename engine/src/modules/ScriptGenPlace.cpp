@@ -18,6 +18,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <map>
@@ -123,6 +124,7 @@ void ScriptModule::bindGenPlace() {
         for (const ModelInstance& m : m_models) mine += m.source == src;
         lua_createtable(L, count, 0);
         const int out = lua_gettop(L);
+        std::vector<ModelModule::InstanceId> placedNow; // for ontag below
         int placed = 0;
         for (int i = 1; i <= count; ++i) {
             lua_rawgeti(L, placements, i);
@@ -204,6 +206,7 @@ void ScriptModule::bindGenPlace() {
             }
             o.index = i;
             markGenerated(inst, std::move(o));
+            placedNow.push_back(inst);
             lua_pushinteger(L, lua_Integer(inst));
             lua_rawseti(L, out, ++placed);
             lua_pop(L, 1);
@@ -216,8 +219,46 @@ void ScriptModule::bindGenPlace() {
         }
         if (missed)
             log(src, "gen.place: " + std::to_string(missed) + " piece(s) not installed, " + (fallback.empty() ? "left out" : fallback + " stands in") + ": " + names);
+        // The generator's rules read the tags (task 158-10): ontag = { garbage = function(inst, tag) ... end } runs once per
+        // placed piece per tag it has (its copy's own tags, else its asset's: the editor's Interactions section sets them).
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "ontag");
+            const int rules = lua_gettop(L);
+            if (lua_istable(L, rules))
+                for (ModelModule::InstanceId inst : placedNow)
+                    for (const std::string& tag : tagsOf(inst)) {
+                        lua_getfield(L, rules, tag.c_str());
+                        if (!lua_isfunction(L, -1)) {
+                            lua_pop(L, 1);
+                            continue;
+                        }
+                        lua_pushinteger(L, lua_Integer(inst));
+                        lua_pushstring(L, tag.c_str());
+                        lua_call(L, 2, 0);
+                    }
+            lua_settop(L, out);
+        }
         lua_pushinteger(L, missed);
         return 2;
+    });
+    // gen.tagged(pieces, tag) -> { inst, ... }: the pieces (gen.place's list) that carry the tag, in order (task 158-10).
+    vm.registerFunction("gen", "tagged", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string tag = luaL_checkstring(L, 2);
+        lua_createtable(L, 0, 0);
+        int n = 0;
+        const lua_Integer count = lua_Integer(lua_rawlen(L, 1));
+        for (lua_Integer i = 1; i <= count; ++i) {
+            lua_rawgeti(L, 1, i);
+            const auto inst = ModelModule::InstanceId(lua_tointeger(L, -1));
+            lua_pop(L, 1);
+            if (!inst) continue;
+            const std::vector<std::string> tags = tagsOf(inst);
+            if (std::find(tags.begin(), tags.end(), tag) == tags.end()) continue;
+            lua_pushinteger(L, lua_Integer(inst));
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
     });
     // gen.origin(inst) -> {generator, seed, fingerprint, command, stage, rule, source, cellX, cellY, node, nodeKind, index}, or nil.
     vm.registerFunction("gen", "origin", [this](lua_State* L) {

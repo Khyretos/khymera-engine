@@ -7,6 +7,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -93,6 +94,27 @@ TEST(EditorView, FrameFitsTheBox) {
     FlyCamera tall;
     tall.frame({ -1.0f, -1.0f, -11.0f }, { 1.0f, 1.0f, -9.0f }, 60.0f, 0.5f);
     EXPECT_GT(tall.focus, f.focus);
+}
+
+TEST(EditorView, FrameTightFillsTheViewWithTheBox) {
+    // A flat level 40 x 30 m seen from 50 degrees above: the sphere fit leaves it small, the tight one fills 80%.
+    const glm::vec3 lo{ -20.0f, 0.0f, -15.0f }, hi{ 20.0f, 3.0f, 15.0f };
+    FlyCamera loose, tight;
+    loose.pitch = tight.pitch = glm::radians(-50.0f);
+    loose.frame(lo, hi, 60.0f, 16.0f / 9.0f);
+    tight.frameTight(lo, hi, 60.0f, 16.0f / 9.0f, 0.8f);
+    EXPECT_LT(tight.focus, loose.focus * 0.9f);
+    // Every corner in view, and one of them on the 80% line (no closer would fit).
+    const float tanV = std::tan(glm::radians(30.0f)), tanH = tanV * 16.0f / 9.0f;
+    const glm::vec3 fwd = tight.forward(), r = tight.right(), u = glm::cross(r, fwd);
+    float most = 0.0f;
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 c = glm::vec3((i & 1) ? hi.x : lo.x, (i & 2) ? hi.y : lo.y, (i & 4) ? hi.z : lo.z) - tight.position;
+        const float z = glm::dot(c, fwd);
+        ASSERT_GT(z, 0.0f);
+        most = std::max({ most, std::fabs(glm::dot(c, r)) / (z * tanH), std::fabs(glm::dot(c, u)) / (z * tanV) });
+    }
+    EXPECT_NEAR(most, 0.8f, 0.01f);
 }
 
 TEST(EditorView, LookDownSeesTheWholeGroundPlan) {

@@ -10,7 +10,7 @@
 --- "prefab:<name>", else its model's. player.hold uses the first grab point when no grip is given.
 interact = {}
 
---- Reads the tags of the instance's asset in interactions.json.
+--- Reads the copy's own tags when the editor gave it some (Only this copy), else its asset's, in interactions.json.
 ---@param inst InstanceId The model
 ---@param tag string "pickup", "sittable", any word
 ---@return boolean has It has the tag
@@ -38,7 +38,7 @@ function interact.near(pos, radius, tag) end
 ---@return table shapes The shapes (empty when it has none)
 function interact.points(inst, kind) end
 
---- The tags of the instance's asset in interactions.json, in the file's order.
+--- The copy's own tags when the editor gave it some (Only this copy, "copy:<key>" in interactions.json), else its asset's, in the file's order.
 ---@param inst InstanceId The model
 ---@return table tags Tag names
 function interact.tags(inst) end

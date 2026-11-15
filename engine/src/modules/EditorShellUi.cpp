@@ -486,6 +486,9 @@ void EditorModule::registerCommands() {
     add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", nf::CodLayers,
         "Sets the bias to 0.25 (simpler levels four times closer) and writes each model's level in the scene, to see what the levels look like. Defaults in the panel puts it back.",
         [this] { lodDropSooner(); });
+    add("lod.flyAway", "View", "Levels of Detail: Fly Away", "", nf::CodRocket,
+        "Opens the levels of detail panel and flies the scene camera back for five seconds, faster and faster: the bars and the history line show copies dropping to simpler levels.",
+        [this] { lodFlyAway(); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

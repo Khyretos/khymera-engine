@@ -80,7 +80,8 @@ bool EditorModule::frameGenerated(bool wholeWorld) {
     if (!m_freeCam) setFreeCamera(true);
     m_fly.pitch = glm::radians(-50.0f); // from above at an angle: the outlines read on the floor
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
-    m_fly.frame(lo, hi, m_app->gameCamera().fovDegrees, aspect);
+    // As close as keeps the whole box in 90% of the view: the level fills the picture.
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.9f);
     return true;
 }
 

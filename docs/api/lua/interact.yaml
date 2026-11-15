@@ -10,8 +10,8 @@ doc: |
 page: docs/EDITOR.md
 functions:
 - name: has
-  tip: True when a model's asset has that tag.
-  doc: Reads the tags of the instance's asset in interactions.json.
+  tip: True when a model has that tag (its own, else its asset's).
+  doc: Reads the copy's own tags when the editor gave it some (Only this copy), else its asset's, in interactions.json.
   params:
   - {name: inst, type: InstanceId, doc: "The model"}
   - {name: tag, type: string, doc: "\"pickup\", \"sittable\", any word"}
@@ -47,7 +47,7 @@ functions:
   errors: ["not a model instance", "kind must be grab, sit or use"]
 - name: tags
   tip: A model's tags (an empty list when it has none).
-  doc: The tags of the instance's asset in interactions.json, in the file's order.
+  doc: The copy's own tags when the editor gave it some (Only this copy, "copy:<key>" in interactions.json), else its asset's, in the file's order.
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: [{name: tags, type: table, doc: "Tag names"}]
   errors: ["not a model instance"]

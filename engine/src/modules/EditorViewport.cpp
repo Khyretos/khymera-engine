@@ -350,7 +350,7 @@ bool EditorModule::frameSelection() {
     if (!selectionBounds(m_selected, lo, hi)) return false;
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
-    m_fly.frame(lo, hi, m_app->gameCamera().fovDegrees, aspect);
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.8f); // fills the view (task 158-13)
     return true;
 }
 
@@ -814,7 +814,7 @@ void EditorModule::updateWorkLight() {
     l.isDirectional = false;
     l.position = m_app->camera().position;
     l.color = glm::vec3(1.0f, 0.95f, 0.88f); // a warm white, like a halogen work lamp
-    l.intensity = 6.0f;
+    l.intensity = 9.0f; // 6 left the PC proof pictures dim (task 158-13)
     l.range = std::max(60.0f, m_fly.focus * 2.5f); // past what the camera looks at: a whole level seen from above too
     l.inverseSquare = false;   // even over the whole view, not a hot spot near the lens
 }

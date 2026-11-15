@@ -91,6 +91,12 @@ struct Entry {
     bool empty() const { return tags.empty() && shapes.empty(); }
 };
 
+// Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is
+// empty (this copy has no tags, though its asset has) still counts. ownTags: true (and the list) for such an entry.
+inline constexpr const char* kOwnTagsMarker = "=";
+Entry ownTagsEntry(const std::vector<std::string>& tags);
+bool ownTags(const Entry& entry, std::vector<std::string>* out = nullptr);
+
 inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape) { return instance * shape.local(); }
 // True when a world point is inside the shape of a thing standing at `instance`
 // (a plane sit area: within 0.3 m above it).
@@ -120,6 +126,9 @@ private:
     bool m_read = false;
     std::string m_problem;
 };
+
+// The tags that count for a copy: its own entry's ("copy:<copyKey>") when it has one, else its asset's.
+std::vector<std::string> tagsFor(const Table& table, const std::string& asset, const std::string& copyKey, bool* own = nullptr);
 
 } // namespace interact
 } // namespace kke
