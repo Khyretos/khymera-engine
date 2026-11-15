@@ -720,7 +720,7 @@
    "title": "A teleport lets the IK go of the old spot, and lands the feet on the ground",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "166b"
@@ -763,7 +763,7 @@
     "controls/start-stop-in-the-world"
    ],
    "path": "animation/a-teleport-lets-go-of-the-old-spot.md",
-   "words": 32
+   "words": 54
   },
   {
    "id": "animation/carried-things-stay-out-of-the-body",
@@ -3829,7 +3829,7 @@
    "title": "A gun shoots along its barrel: turn it onto the crosshair, let the shot wait",
    "area": "feel",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "188"
@@ -3873,7 +3873,7 @@
     "animation/hold-a-tool-by-its-grips"
    ],
    "path": "feel/a-gun-shoots-along-its-barrel.md",
-   "words": 16
+   "words": 38
   },
   {
    "id": "feel/every-effect-is-tunable",
@@ -5455,7 +5455,7 @@
    "title": "Bullets fly, hit both physics worlds, push with their momentum and stay stuck",
    "area": "physics",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "188",
@@ -5506,7 +5506,7 @@
     "feel/improve-every-demo"
    ],
    "path": "physics/bullets-hit-push-and-stick.md",
-   "words": 111
+   "words": 137
   },
   {
    "id": "physics/count-what-the-player-notices",
@@ -7282,7 +7282,7 @@
    "title": "Generated buildings need circulation: hallways, stairs or lifts to every floor",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "156i",
@@ -7361,7 +7361,7 @@
     "world/city-feels-lived-in"
    ],
    "path": "world/buildings-need-circulation.md",
-   "words": 137
+   "words": 181
   },
   {
    "id": "world/citizens-never-overlap",

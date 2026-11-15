@@ -3,7 +3,7 @@ id: world/buildings-need-circulation
 title: "Generated buildings need circulation: hallways, stairs or lifts to every floor"
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [156i, 156]
 tags: [procedural, buildings, floor-plans, circulation, stairs, elevator, lift, hallway, corridor, districts, reachability]
@@ -58,3 +58,7 @@ every room and floor reachable from the street, or the checker rejects the build
 - A shop room recut beside the core kept its old front: on a corner it faced the side street and was
   one cell deep. The room faces the street the core is cut along.
 - A corner entry cell has two street edges: only the one the stair opens to is the flats' door.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156i (PC batch 22, HEAD 02f518ce, 3055 pass, 60 fps): the circulation check finds 0 problems, with 113 stairs, 9 lifts and 497 halls. Leftovers in 156j: lift doors, open glass sides on the top floor, furniture sizes.

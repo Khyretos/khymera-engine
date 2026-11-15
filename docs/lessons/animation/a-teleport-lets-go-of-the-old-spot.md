@@ -3,7 +3,7 @@ id: animation/a-teleport-lets-go-of-the-old-spot
 title: A teleport lets the IK go of the old spot, and lands the feet on the ground
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [166b]
 tags: [teleport, ik, feet, foot lock, ground, sitting, script, lua, prompt]
@@ -27,3 +27,7 @@ related: [controls/start-stop-in-the-world]
 Cloud check: probe script teleports to the target stand (136.6, 0.1,
 -142): before, the mannequin sat with its legs out; after, it stands
 with the "E Start target practice" prompt under it.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 166b (PC batch 22, HEAD 02f518ce, 3055 pass, 60 fps): the player stands after the teleport.

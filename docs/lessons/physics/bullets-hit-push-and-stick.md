@@ -3,7 +3,7 @@ id: physics/bullets-hit-push-and-stick
 title: Bullets fly, hit both physics worlds, push with their momentum and stay stuck
 area: physics
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [188, 166b]
 tags: [bullets, guns, projectiles, momentum, impulse, femfx, jolt, decals, stuck, physics]
@@ -44,3 +44,7 @@ corners of the pieces whose bounds touch the 6 cm sphere only.
 `Projectiles.ABulletStopsInTheOtherWorldWhenItIsNearerAndHandsItItsMomentum`,
 `Projectiles.ABulletStopsInAOneSidedSurfaceInsteadOfPassingThrough`,
 `StuckRounds.ARoundStuckInACrateRidesAlongWhenTheCrateIsKnockedAway`.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 188 (PC batch 22, HEAD 02f518ce, 3055 pass, 60 fps): real bullets hit, push and pass through wood and glass.
