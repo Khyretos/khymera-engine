@@ -3,7 +3,7 @@ id: performance/make-first-use-things-while-loading
 title: Make what is made on first use while the game loads
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [162f]
 tags: [hitch, first use, decals, particles, loading, gpu wait, frame budget, wfc]
@@ -61,3 +61,7 @@ documented), then on the PC `KKE_OPTION_AUTO=3 KKE_OPTION_HITCHES=1
 Anything made the first time it is used (textures, pools, pipelines,
 decoded sounds) costs its first frame. Make it while the game loads, and
 hunt the frames that happen once: averages hide them.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 162f (PC batch 25, HEAD 09186ce3, 3073 pass): no hitch at all in 60 s across 10 layouts (was 1 hitch of 53 ms after 162e, 8 before).
