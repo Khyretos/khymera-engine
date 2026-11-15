@@ -373,7 +373,12 @@ local function buildTown(r)
   local B = 12.0 -- a block's size: one road tile (measured below)
   if T.road then local s = size(T.road) B = math.max(6.0, math.min(24.0, math.max(s.x, s.z))) end
   local plain = T.road == nil
-  solid(Vec(0, -0.25, 0), Vec(W * B + 40, 0.5, H * B + 40), true, Vec(0.25, 0.3, 0.2))
+  -- The grass goes a little under the tiles (physics.ground, kke/Ground.h): at the same height the
+  -- road and pavement tiles flicker against it, the more the farther away. The overview sees it
+  -- from up to about 1.8 blocks' width away. You walk on an invisible floor at the tiles' height.
+  local span = math.max(W, H) * B
+  body { pos = Vec(0, -0.25, 0), size = Vec(W * B + 40, 0.5, H * B + 40), static = true, material = M.Stone or 0, visible = false }
+  keep(made.bodies, physics.ground({ width = W * B + 40, depth = H * B + 40, viewDistance = span * 1.8, color = Vec(0.25, 0.3, 0.2) }))
   local first
   for y = 1, H do
     for x = 1, W do
@@ -399,7 +404,9 @@ local function buildTown(r)
             local id = T.offices[1 + hash % 2] or T.offices[1]
             if id then
               local s = size(id)
-              local k = math.min(1.0, (B * 0.8) / math.max(s.x, s.z))
+              -- Scaled to fill the lot (80%), up or down: some POLYGON_City buildings come in
+              -- centimetres (the crowd demo spawns them at scale 100), which left them 1/100 size.
+              local k = (B * 0.8) / math.max(0.01, s.x, s.z)
               model(id, p.x, 0.15, p.z, (hash % 4) * 90, Vec(k, k, k))
               body { pos = p + Vec(0, s.y * k / 2, 0), size = Vec(s.x * k * 0.9, s.y * k, s.z * k * 0.9), static = true, visible = false }
             else
@@ -432,7 +439,6 @@ local function buildTown(r)
       break
     end
   end
-  local span = math.max(W, H) * B
   overview = { pos = Vec(span * 0.15, span * 0.9, span * 0.55), look = Vec(0, 0, 0) }
   if plain then kke.log("wfc: POLYGON_City not found: plain blocks stand in") end
 end

@@ -58,6 +58,7 @@ set(ENGINE_SOURCES
     src/GltfAsset.cpp
     src/Ragdoll.cpp
     src/Random.cpp
+    src/Ground.cpp
     src/Wfc.cpp
     src/WfcModels.cpp
     src/WfcRecipe.cpp

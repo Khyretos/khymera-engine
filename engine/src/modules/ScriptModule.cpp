@@ -3,6 +3,7 @@
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
+#include "kke/Ground.h"
 #include "kke/GroundMist.h"
 #include "kke/AnimEdits.h"
 #include "kke/DataFile.h"
@@ -847,6 +848,39 @@ void ScriptModule::bindAll() {
         };
         vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, false); });
         vm.registerFunction("physics", "sphere", [spawn](lua_State* L) { return spawn(L, true); });
+        // physics.ground{top, size | width/depth, center, viewDistance, gap, ...}: a static floor
+        // whose top sits a little under `top`, so pieces placed at `top` don't fight it in depth
+        // (kke/Ground.h, Kees's rule). The other physics.box fields pass through.
+        vm.registerFunction("physics", "ground", [spawn](lua_State* L) {
+            if (lua_isnoneornil(L, 1)) lua_newtable(L);
+            luaL_checktype(L, 1, LUA_TTABLE);
+            const float top = ScriptVM::fieldNumber(L, 1, "top", 0.0f);
+            const float view = ScriptVM::fieldNumber(L, 1, "viewDistance", 0.0f);
+            float gap = ScriptVM::fieldNumber(L, 1, "gap", -1.0f);
+            if (gap < 0.0f) gap = groundGap(view);
+            glm::vec3 size = ScriptVM::fieldVec3(L, 1, "size", glm::vec3(0.0f));
+            if (size.x <= 0.0f) size.x = ScriptVM::fieldNumber(L, 1, "width", 200.0f);
+            if (size.y <= 0.0f) size.y = 0.5f;
+            if (size.z <= 0.0f) size.z = ScriptVM::fieldNumber(L, 1, "depth", size.x);
+            const glm::vec3 centre = ScriptVM::fieldVec3(L, 1, "center", glm::vec3(0.0f));
+            // A copy of the table with the box's own fields, so the caller's table stays as it was.
+            lua_newtable(L);
+            lua_pushnil(L);
+            while (lua_next(L, 1) != 0) {
+                lua_pushvalue(L, -2);
+                lua_insert(L, -2);
+                lua_settable(L, -4);
+            }
+            ScriptVM::pushVec3(L, glm::vec3(centre.x, top - gap - size.y * 0.5f, centre.z));
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, size);
+            lua_setfield(L, -2, "size");
+            lua_pushboolean(L, 1);
+            lua_setfield(L, -2, "static");
+            lua_replace(L, 1);
+            lua_settop(L, 1);
+            return spawn(L, false);
+        });
         // Editing a level: see the invisible walls (on this machine only).
         vm.registerFunction("physics", "showHidden", [this](lua_State* L) {
             if (!lua_isnone(L, 1)) m_showHidden = lua_toboolean(L, 1);
