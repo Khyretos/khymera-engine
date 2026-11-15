@@ -191,7 +191,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (7)
+### lighting (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -199,6 +199,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
 | [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |
+| [A dark level seen from above gets its own mood](lighting/overview-of-a-dark-level-gets-its-own-mood.md) | fix | 162 | The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind. |
 | [Lit shops should cast shadows; some shop lights are wrong](lighting/shop-lights-cast-shadows.md) | fix | 133i | The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test. |
 | [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
@@ -211,7 +212,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (13)
+### world (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -227,6 +228,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Split houses and flats into rooms by growing them on the kit's grid, doors as a tree](world/floor-plans-grown-on-the-kit-grid.md) | technique | 156c | Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind. |
 | [Creatures over nav links, and your own node-graph blocks](world/nav-links-and-own-blocks.md) | technique | earlier | Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks. |
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
+| [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
 ### assets (5)
@@ -341,7 +343,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (20)
+### testing (21)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -365,6 +367,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |
 | [When a scripted action does nothing, test it alone in a tiny scene](testing/test-a-scripted-action-alone.md) | method | 133c | The tour's strike at the crates did nothing; the blast was fine, the character faced the wrong way. |
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
+| [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
 ### process (11)
 

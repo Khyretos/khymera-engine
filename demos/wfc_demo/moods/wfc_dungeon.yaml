@@ -1,0 +1,27 @@
+# The world builder's dungeon when you walk in it (task 162): the dungeon
+# demo's darkness with a breath of cold fill; the wall torches and the
+# braziers do the lighting. From above it uses wfc_dungeon_above.
+title: WFC dungeon
+description: Underground, lit by its torches.
+sky:
+  zenith: "#080b12"
+  horizon: "#0c1018"
+  ground: "#040507"
+  sunDisc: 0
+  sunGlow: 0
+  ambientStrength: 0.3
+sun:
+  azimuth: 60
+  elevation: 70
+  color: "#3a4560"
+  intensity: 0.15
+fog:
+  density: 0.004
+  heightFalloff: 0.05
+  maxOpacity: 0.7
+  color: "#000000"
+  sunScatter: 0
+look:
+  saturation: 1.05
+  power: 1.05
+exposure: 1.0

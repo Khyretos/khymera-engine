@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 580,
-  "documented": 580,
+  "functions": 585,
+  "documented": 585,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:408",
+      "engine/src/modules/ScriptModule.cpp:410",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -272,7 +272,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:397",
+      "engine/src/modules/ScriptModule.cpp:399",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -327,7 +327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:379"
+      "engine/src/modules/ScriptModule.cpp:381"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:407",
+      "engine/src/modules/ScriptModule.cpp:409",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2558,11 +2558,15 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 413
+       "line": 561
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 235
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 302
       }
      ]
     },
@@ -2595,7 +2599,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:772"
+      "engine/src/modules/ScriptModule.cpp:774"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2631,7 +2635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:785"
+      "engine/src/modules/ScriptModule.cpp:787"
      ],
      "stability": "stable",
      "examples": [
@@ -2645,19 +2649,19 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 32
+       "line": 34
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 30
       },
       {
-       "path": "games/cookbook/scripts/level.lua",
-       "line": 5
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 27
       },
       {
-       "path": "games/showcase/scripts/toys.lua",
-       "line": 15
+       "path": "games/cookbook/scripts/level.lua",
+       "line": 5
       }
      ]
     },
@@ -2692,7 +2696,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 877
+       "line": 1025
       }
      ]
     },
@@ -3036,7 +3040,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 411
+       "line": 559
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3146,7 +3150,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 518
+       "line": 666
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 448
       }
      ]
     },
@@ -3321,7 +3329,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 503
+       "line": 651
       }
      ]
     },
@@ -3436,11 +3444,15 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 379
+       "line": 527
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 196
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 318
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -4272,7 +4284,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 698
+       "line": 846
       }
      ]
     },
@@ -4468,11 +4480,15 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 693
+       "line": 841
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 372
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 513
       }
      ]
     },
@@ -4511,7 +4527,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 507
+       "line": 655
       }
      ]
     },
@@ -5040,11 +5056,15 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 725
+       "line": 873
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 553
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 508
       }
      ]
     },
@@ -5077,11 +5097,15 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 818
+       "line": 966
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 450
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 560
       }
      ]
     },
@@ -5112,11 +5136,15 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 720
+       "line": 868
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 552
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 506
       }
      ]
     }
@@ -5566,7 +5594,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:528"
+      "engine/src/modules/ScriptModule.cpp:530"
      ],
      "stability": "stable"
     },
@@ -5587,7 +5615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:532"
+      "engine/src/modules/ScriptModule.cpp:534"
      ],
      "stability": "stable"
     },
@@ -5695,7 +5723,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:502"
+      "engine/src/modules/ScriptModule.cpp:504"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -5706,7 +5734,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 312
+       "line": 460
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -5737,7 +5765,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:524"
+      "engine/src/modules/ScriptModule.cpp:526"
      ],
      "stability": "stable"
     },
@@ -5758,7 +5786,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:536"
+      "engine/src/modules/ScriptModule.cpp:538"
      ],
      "stability": "stable",
      "examples": [
@@ -7079,7 +7107,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:592"
+      "engine/src/modules/ScriptModule.cpp:594"
      ],
      "stability": "stable"
     },
@@ -7116,7 +7144,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:605"
+      "engine/src/modules/ScriptModule.cpp:607"
      ],
      "stability": "stable",
      "examples": [
@@ -7154,7 +7182,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:581"
+      "engine/src/modules/ScriptModule.cpp:583"
      ],
      "stability": "stable",
      "errors": [
@@ -7167,7 +7195,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 875
+       "line": 1023
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7192,7 +7220,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:596"
+      "engine/src/modules/ScriptModule.cpp:598"
      ],
      "stability": "stable"
     },
@@ -7265,7 +7293,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:562"
+      "engine/src/modules/ScriptModule.cpp:564"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -7276,7 +7304,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 502
+       "line": 650
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7323,7 +7351,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:568"
+      "engine/src/modules/ScriptModule.cpp:570"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -7334,11 +7362,15 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 481
+       "line": 629
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 234
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 301
       }
      ]
     },
@@ -7359,7 +7391,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:586"
+      "engine/src/modules/ScriptModule.cpp:588"
      ],
      "stability": "stable",
      "errors": [
@@ -7368,7 +7400,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 517
+       "line": 665
       }
      ]
     },
@@ -7389,7 +7421,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:619"
+      "engine/src/modules/ScriptModule.cpp:621"
      ],
      "stability": "stable",
      "examples": [
@@ -7448,7 +7480,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:626"
+      "engine/src/modules/ScriptModule.cpp:628"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -7505,7 +7537,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:691"
+      "engine/src/modules/ScriptModule.cpp:693"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -7530,7 +7562,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:699"
+      "engine/src/modules/ScriptModule.cpp:701"
      ],
      "stability": "stable"
     },
@@ -7568,7 +7600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:737"
+      "engine/src/modules/ScriptModule.cpp:739"
      ],
      "stability": "stable",
      "errors": [
@@ -7610,7 +7642,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:714"
+      "engine/src/modules/ScriptModule.cpp:716"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -7646,7 +7678,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:718"
+      "engine/src/modules/ScriptModule.cpp:720"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -7677,7 +7709,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:652"
+      "engine/src/modules/ScriptModule.cpp:654"
      ],
      "stability": "stable",
      "examples": [
@@ -7730,7 +7762,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:651"
+      "engine/src/modules/ScriptModule.cpp:653"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -7796,7 +7828,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:758"
+      "engine/src/modules/ScriptModule.cpp:760"
      ],
      "stability": "stable"
     },
@@ -7829,7 +7861,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:764"
+      "engine/src/modules/ScriptModule.cpp:766"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -7875,13 +7907,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:662"
+      "engine/src/modules/ScriptModule.cpp:664"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 468
+       "line": 616
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7924,7 +7956,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:671"
+      "engine/src/modules/ScriptModule.cpp:673"
      ],
      "stability": "stable"
     },
@@ -7946,7 +7978,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:723"
+      "engine/src/modules/ScriptModule.cpp:725"
      ],
      "stability": "stable"
     },
@@ -7974,7 +8006,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:733"
+      "engine/src/modules/ScriptModule.cpp:735"
      ],
      "stability": "stable",
      "errors": [
@@ -8010,7 +8042,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:653"
+      "engine/src/modules/ScriptModule.cpp:655"
      ],
      "stability": "stable"
     },
@@ -8044,7 +8076,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:727"
+      "engine/src/modules/ScriptModule.cpp:729"
      ],
      "stability": "stable"
     }
@@ -8075,7 +8107,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:496"
+      "engine/src/modules/ScriptModule.cpp:498"
      ],
      "stability": "stable"
     },
@@ -8101,7 +8133,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:474"
+      "engine/src/modules/ScriptModule.cpp:476"
      ],
      "stability": "stable",
      "errors": [
@@ -8118,7 +8150,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 871
+       "line": 1019
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -8205,7 +8237,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:439"
+      "engine/src/modules/ScriptModule.cpp:441"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -8253,7 +8285,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:490"
+      "engine/src/modules/ScriptModule.cpp:492"
      ],
      "stability": "stable",
      "errors": [
@@ -8326,7 +8358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:478"
+      "engine/src/modules/ScriptModule.cpp:480"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -8353,7 +8385,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 248
+       "line": 396
       }
      ]
     }
@@ -8971,7 +9003,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 431
+       "line": 579
       }
      ]
     },
@@ -9016,7 +9048,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 896
+       "line": 1044
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9200,7 +9232,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 429
+       "line": 577
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9369,11 +9401,15 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 78
+       "line": 226
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 49
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 44
       }
      ]
     },
@@ -9421,7 +9457,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 146
+       "line": 294
       }
      ]
     },
@@ -9570,7 +9606,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 353
+       "line": 501
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 326
       }
      ]
     },
@@ -9948,7 +9988,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 464
+       "line": 612
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -10286,7 +10326,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 183
+       "line": 331
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 257
       }
      ]
     }
@@ -10317,7 +10361,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:427"
+      "engine/src/modules/ScriptModule.cpp:429"
      ],
      "stability": "stable",
      "examples": [
@@ -10344,7 +10388,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:428"
+      "engine/src/modules/ScriptModule.cpp:430"
      ],
      "stability": "stable",
      "examples": [
@@ -10382,7 +10426,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:417"
+      "engine/src/modules/ScriptModule.cpp:419"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -10397,11 +10441,15 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 28
+       "line": 30
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 224
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 441
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -12543,7 +12591,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:846",
+      "engine/src/modules/ScriptModule.cpp:848",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -12596,7 +12644,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:887",
+      "engine/src/modules/ScriptModule.cpp:889",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -12635,7 +12683,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:866",
+      "engine/src/modules/ScriptModule.cpp:868",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -12750,7 +12798,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:891"
+      "engine/src/modules/ScriptModule.cpp:893"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -12790,7 +12838,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:971"
+      "engine/src/modules/ScriptModule.cpp:973"
      ],
      "stability": "stable",
      "errors": [
@@ -12831,7 +12879,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:960"
+      "engine/src/modules/ScriptModule.cpp:962"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -12864,7 +12912,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:863",
+      "engine/src/modules/ScriptModule.cpp:865",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -12929,7 +12977,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:871",
+      "engine/src/modules/ScriptModule.cpp:873",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -12974,7 +13022,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:854",
+      "engine/src/modules/ScriptModule.cpp:856",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -13025,7 +13073,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:975"
+      "engine/src/modules/ScriptModule.cpp:977"
      ],
      "stability": "stable"
     },
@@ -13051,7 +13099,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:865",
+      "engine/src/modules/ScriptModule.cpp:867",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -13109,7 +13157,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:849"
+      "engine/src/modules/ScriptModule.cpp:851"
      ],
      "stability": "stable",
      "examples": [
@@ -13235,7 +13283,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:847",
+      "engine/src/modules/ScriptModule.cpp:849",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -13294,7 +13342,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:864",
+      "engine/src/modules/ScriptModule.cpp:866",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -14378,7 +14426,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 421
+       "line": 569
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -14692,7 +14740,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 420
+       "line": 568
       }
      ]
     }
@@ -15027,7 +15075,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 440
+       "line": 588
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -15076,7 +15124,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 445
+       "line": 593
       }
      ]
     }
@@ -16475,7 +16523,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 253
+       "line": 401
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -16520,7 +16568,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 428
+       "line": 576
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -16894,6 +16942,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 226
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 442
       }
      ]
     },
@@ -17099,7 +17151,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 488
+       "line": 636
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -17177,7 +17229,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 492
+       "line": 640
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -17264,7 +17316,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 826
+       "line": 974
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -23357,6 +23409,10 @@
        "line": 228
       },
       {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 443
+      },
+      {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 237
       }
@@ -23513,6 +23569,337 @@
      "stability": "stable",
      "errors": [
       "a direction in degrees"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:wfc",
+   "name": "wfc",
+   "module": "ScriptWfc",
+   "tip": "Wave Function Collapse - fill a grid with pieces that fit their neighbours (dungeons, towns, rooms).",
+   "doc": "Wave Function Collapse (kke/Wfc.h, docs/WFC.md): give it pieces with named sides (the simple\ntiled model) or a small example map drawn by hand (the overlapping model), a grid size and a seed;\nit fills the grid so every neighbour fits, keeps the cells you fixed, the path connected and the\ncounts you asked for, and backtracks when it gets stuck. The same seed always gives the same\nresult. wfc.solve works here and now (small grids, at load); wfc.start runs it on a worker thread\nso a frame never waits. Cells are numbered from 1 like Lua tables: cell = x + (y - 1) * width +\n(z - 1) * width * height. Every problem a script solves shows in the editor's Wave Function\nCollapse view.\n",
+   "page": "docs/WFC.md",
+   "functions": [
+    {
+     "id": "lua:wfc.cancel",
+     "name": "cancel",
+     "qualified": "wfc.cancel",
+     "signature": "wfc.cancel(job)",
+     "tip": "Stops waiting for a started job.",
+     "doc": "A job not yet started is skipped; a running one finishes on its thread and is thrown away.",
+     "params": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "From wfc.start"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWfc.cpp:446"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 479
+      }
+     ]
+    },
+    {
+     "id": "lua:wfc.dirs",
+     "name": "dirs",
+     "qualified": "wfc.dirs",
+     "signature": "wfc.dirs(grid?) -> names",
+     "tip": "The direction names of a grid, in order.",
+     "doc": "square: +x -x +y -y; hex: +q -q +r -r +q-r -q+r; cube: +x -x +y -y +z -z (y is up).",
+     "params": [
+      {
+       "name": "grid",
+       "type": "string",
+       "optional": true,
+       "default": "square",
+       "doc": "square, hex or cube"
+      }
+     ],
+     "returns": [
+      {
+       "name": "names",
+       "type": "string[]",
+       "doc": "Direction names"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWfc.cpp:457"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:wfc.poll",
+     "name": "poll",
+     "qualified": "wfc.poll",
+     "signature": "wfc.poll(job) -> result",
+     "tip": "A started job's result once it is finished, nil while it runs.",
+     "doc": "The job is forgotten once its result was given.",
+     "params": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "From wfc.start"
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table|nil",
+       "doc": "As wfc.solve's, or nil while running"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWfc.cpp:426"
+     ],
+     "stability": "stable",
+     "errors": [
+      "a job that is not running or waiting to be read"
+     ]
+    },
+    {
+     "id": "lua:wfc.solve",
+     "name": "solve",
+     "qualified": "wfc.solve",
+     "signature": "wfc.solve(spec) -> result",
+     "tip": "Fills a grid now and returns the result (small grids; big ones go to wfc.start).",
+     "doc": "Every field but tiles (or sample) and size is optional. Sides go round the piece: square +x, +y,\n-x, -y; hex the six neighbours from +q round; cube +x, +z, -x, -z, then top and bottom. One\nlabel is every side. Two sides fit when one reads like the other backwards (\"ab\" fits \"ba\"; one\nletter fits itself); a top fits the bottom above it when they are the same. symmetry says which\nturned and mirrored copies to make: X (one), I/half (2), L/T/rotate (4, 6 on hex), F/rotateflip\n(8, 12 on hex); the copies share the piece's weight. Tile names in rules can name one copy:\n\"corner@1\" is turned once, \"ramp@0f\" mirrored.\n",
+     "params": [
+      {
+       "name": "spec",
+       "type": "table",
+       "doc": "The problem",
+       "fields": [
+        {
+         "name": "tiles",
+         "type": "table",
+         "optional": true,
+         "doc": "The pieces: {name =, sides = string or list, weight = 1, symmetry = 'X', glyph = 'a'}"
+        },
+        {
+         "name": "size",
+         "type": "table",
+         "doc": "{width, height} or {width, height, depth} (cube)"
+        },
+        {
+         "name": "grid",
+         "type": "string",
+         "optional": true,
+         "default": "square",
+         "doc": "square, hex or cube"
+        },
+        {
+         "name": "wrap",
+         "type": "boolean|table",
+         "optional": true,
+         "default": "false",
+         "doc": "true, or {x =, y =, z =}: the edges join round"
+        },
+        {
+         "name": "seed",
+         "type": "integer",
+         "optional": true,
+         "doc": "The same seed gives the same result (default: from the session seed)"
+        },
+        {
+         "name": "map",
+         "type": "string[]",
+         "optional": true,
+         "doc": "Rows of glyphs that fix cells; '?' or ' ' leaves a cell free"
+        },
+        {
+         "name": "fixed",
+         "type": "table",
+         "optional": true,
+         "doc": "{{x =, y =, z =, tile = name}, ...}: cells fixed to a piece (any copy) or one copy"
+        },
+        {
+         "name": "border",
+         "type": "string|table",
+         "optional": true,
+         "doc": "Pieces the outer edge may hold"
+        },
+        {
+         "name": "notBorder",
+         "type": "string|table",
+         "optional": true,
+         "doc": "Pieces the outer edge may not hold"
+        },
+        {
+         "name": "allow",
+         "type": "table",
+         "optional": true,
+         "doc": "{{a, '+x', b}, ...}: b may sit in that direction from a (beyond the sides)"
+        },
+        {
+         "name": "ban",
+         "type": "table",
+         "optional": true,
+         "doc": "{{a, '+x', b}, ...}: b may not sit there"
+        },
+        {
+         "name": "turned",
+         "type": "table",
+         "optional": true,
+         "doc": "{{a, '+x', b}, ...}: allowed for every turn of both (Gumin's neighbour lists)"
+        },
+        {
+         "name": "path",
+         "type": "table",
+         "optional": true,
+         "doc": "{tiles = {...}, ends = {{x, y}, ...}, exits = {piece = {'+x', ...}}}: those pieces form one connected path through the ends"
+        },
+        {
+         "name": "counts",
+         "type": "table",
+         "optional": true,
+         "doc": "{{tiles = {...}, min =, max =}, ...}: how many cells hold them"
+        },
+        {
+         "name": "sample",
+         "type": "string[]",
+         "optional": true,
+         "doc": "The overlapping model: rows of a hand-drawn example; the result looks like it"
+        },
+        {
+         "name": "n",
+         "type": "integer",
+         "optional": true,
+         "default": "3",
+         "doc": "Overlapping model: pattern size (2..6)"
+        },
+        {
+         "name": "symmetry",
+         "type": "integer",
+         "optional": true,
+         "default": "8",
+         "doc": "Overlapping model: 1 as drawn ... 8 every turn and mirror"
+        },
+        {
+         "name": "periodic",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "Overlapping model: the sample wraps round"
+        },
+        {
+         "name": "backtrack",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "Undo choices when stuck (else start again)"
+        },
+        {
+         "name": "tries",
+         "type": "integer",
+         "optional": true,
+         "default": "4",
+         "doc": "Fresh starts with a new seed before it gives up"
+        },
+        {
+         "name": "maxBacktracks",
+         "type": "integer",
+         "optional": true,
+         "default": "5000",
+         "doc": "Per try"
+        },
+        {
+         "name": "pick",
+         "type": "string",
+         "optional": true,
+         "default": "entropy",
+         "doc": "Which cell next: entropy, fewest or scanline"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "optional": true,
+         "doc": "Its name in the editor's view"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table",
+       "doc": "{ok, failure, width, height, depth, map = rows of glyphs, tiles = copy names per cell, pieces = piece names, yaw = degrees, flip = booleans, order = cells in the order they were decided, ms, backtracks, decisions, tries}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWfc.cpp:394"
+     ],
+     "stability": "stable",
+     "example": "local r = wfc.solve{\n  size = {20, 12}, seed = 7, border = \"rock\",\n  tiles = {\n    { name = \"rock\", glyph = \"#\", weight = 6, sides = \"w\" },\n    { name = \"hall\", glyph = \"-\", weight = 2, symmetry = \"I\", sides = {\"f\", \"w\", \"f\", \"w\"} },\n    { name = \"bend\", glyph = \"+\", symmetry = \"L\", sides = {\"f\", \"f\", \"w\", \"w\"} },\n  },\n}\nfor _, row in ipairs(r.map) do print(row) end\n",
+     "errors": [
+      "an unknown tile in a rule, fixed cell, border, path or count",
+      "a direction the grid doesn't have",
+      "a sample with rows of different lengths",
+      "no tiles and no sample"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 192
+      },
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 524
+      }
+     ]
+    },
+    {
+     "id": "lua:wfc.start",
+     "name": "start",
+     "qualified": "wfc.start",
+     "signature": "wfc.start(spec, done?) -> job",
+     "tip": "Fills a grid on a worker thread; done(result) runs on a later frame.",
+     "doc": "Takes the same table as wfc.solve. Without a callback (or spec.done), read the result with wfc.poll.",
+     "params": [
+      {
+       "name": "spec",
+       "type": "table",
+       "doc": "As wfc.solve"
+      },
+      {
+       "name": "done",
+       "type": "function",
+       "optional": true,
+       "doc": "Called with the result once it is finished"
+      }
+     ],
+     "returns": [
+      {
+       "name": "job",
+       "type": "integer",
+       "doc": "For wfc.poll and wfc.cancel"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWfc.cpp:404"
+     ],
+     "stability": "stable",
+     "example": "wfc.start({ tiles = kit, size = {64, 64}, seed = 3 }, function(r)\n  if r.ok then build(r) end\nend)\n",
+     "errors": [
+      "as wfc.solve"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 484
+      }
      ]
     }
    ]

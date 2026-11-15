@@ -442,6 +442,9 @@ void EditorModule::registerCommands() {
     add("view.lighting", "View", "Lighting", "", nf::WeatherDaySunny,
         "The Lighting panel: the moods, the sky dome with the sun, the clock's day, the sky, fog and colour look, as the screen shows them.",
         [this] { showLook(); });
+    add("view.wfc", "View", "Wave Function Collapse", "", nf::CodSymbolArray,
+        "The Wave Function Collapse view: the grids the game's scripts filled (wfc.solve), run again choice by choice; pieces and seeds to try.",
+        [this] { showWfc(); });
     add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
         "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });

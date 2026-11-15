@@ -1,0 +1,40 @@
+{
+  "id": "engine.kke.wfc_demo",
+  "title": "KKE World Builder (Wave Function Collapse)",
+  "description": "Wave Function Collapse builds a dungeon from Synty's POLYGON Dungeon pieces and a town block from POLYGON City pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "demo",
+    "procedural",
+    "wave function collapse",
+    "world building"
+  ],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "Player",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "The Synty POLYGON_Dungeon and POLYGON_City packs are looked for in assets/synty; without them plain blocks stand in."
+  }
+}

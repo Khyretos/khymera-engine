@@ -203,3 +203,15 @@ demos:
     synty: true
     env: { KKE_OPTION_TOUR: "1" }
     quick: false
+
+  - id: wfc_demo
+    exe: wfc_demo
+    title: "World builder: Wave Function Collapse dungeons and town blocks"
+    # KKE_OPTION_AUTO: a new seed 4 s after each one stands, the other
+    # scene every second time; seen from above (WALK=0), so the run
+    # measures solving on the worker, placing the pieces while they fill
+    # and the dungeon's bounce light being built again.
+    seconds: 40
+    synty: true
+    env: { KKE_OPTION_AUTO: "4", KKE_OPTION_WALK: "0", KKE_OPTION_FILL: "3", KKE_OPTION_SEED: "162" }
+    quick: false

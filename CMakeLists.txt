@@ -1602,6 +1602,11 @@ endif()
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/walk_demo)
 endif()
+# Wave Function Collapse builds a dungeon and a town block from Synty pieces (demos/wfc_demo/README.md,
+# task 162). Jolt: the character and the walls; Lua: the rules and the building.
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/wfc_demo)
+endif()
 add_subdirectory(demos/anim_demo)
 add_subdirectory(demos/unity_import_demo)
 add_subdirectory(demos/jiggle_demo)
