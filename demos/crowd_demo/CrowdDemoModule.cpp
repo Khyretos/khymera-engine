@@ -409,14 +409,14 @@ void CrowdDemoModule::buildTown() {
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(std::atof(v));
-    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_kitSeamless = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_officeWalls = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_officeFlip = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_districtKits = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = std::atoi(v) != 0;
     // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
     // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
     if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
@@ -530,19 +530,19 @@ void CrowdDemoModule::buildTown() {
         if (!sizeChecked.empty())
             kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", sizeChecked.size(), sizeOff);
         // The shops and flats, wall by wall (TownKit.h).
-        m_kitFromPack = m_kitBoxes = 0;
+        m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
         spawnKit(m_layout.kit);
         kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
-                                    m_layout.rooms.size(), m_kitFromPack, m_kitOffice, m_kitBoxes);
-        kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_kitWallImages, m_kitPlainWalls);
-        kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_kitSeamlessSurfaces, m_kitSeamless ? "on" : "off");
+                                    m_layout.rooms.size(), m_dresser.stats.fromPack, m_dresser.stats.office, m_dresser.stats.boxes);
+        kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
+        kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
         makeSignals();
         applyWalls();
     } else {
         // No pack: the town's ground as a grey board (the people still walk its pavements), the
         // buildings as plain boxes of the kit's sizes (rooms, windows and lights all the same).
         makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
-        m_kitFromPack = m_kitBoxes = 0;
+        m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
         spawnKit(m_layout.kit);
         applyWalls();
     }

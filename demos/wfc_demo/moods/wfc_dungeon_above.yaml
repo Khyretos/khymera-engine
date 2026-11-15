@@ -1,28 +1,28 @@
-# The world builder's dungeon seen from above while it fills (task 162): a
-# cold moonlight-like light from high up so the whole layout reads (walls,
-# rooms, corridors). The demo switches to wfc_dungeon (dark, torches only)
-# when you walk in.
+# The world builder's dungeon seen from above while it fills (task 162; task 193): daylight from a
+# high sun, so the layout reads like a lit model on a table: walls, rooms and corridors with real
+# shadows beside them. Kees 2026-11-15: the cold dim "moonlight" of 162 looked unlit, terrible.
+# The demo switches to wfc_dungeon (dark, torches only) when you walk in.
 title: WFC dungeon from above
-description: The dungeon's layout, lit from above so it can be read.
+description: The dungeon's layout in daylight from a high sun, shadows beside the walls.
 sky:
-  zenith: "#0b0f18"
-  horizon: "#121722"
-  ground: "#06070a"
+  zenith: "#4f7fb8"
+  horizon: "#a9c2db"
+  ground: "#3a3630"
   sunDisc: 0
-  sunGlow: 0
-  ambientStrength: 0.6
+  sunGlow: 0.2
+  ambientStrength: 0.38
 sun:
-  azimuth: 60
-  elevation: 72
-  color: "#8a9cc8"
-  intensity: 1.6
+  azimuth: 135
+  elevation: 58
+  color: "#fff0d8"
+  intensity: 2.6
 fog:
-  density: 0.001
+  density: 0.0006
   heightFalloff: 0.05
-  maxOpacity: 0.5
-  color: "#000000"
-  sunScatter: 0
+  maxOpacity: 0.3
+  color: "#a9c2db"
+  sunScatter: 0.1
 look:
   saturation: 1.05
-  power: 1.05
+  power: 1.0
 exposure: 1.0

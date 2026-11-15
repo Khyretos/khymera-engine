@@ -670,6 +670,19 @@ void shapeIsland(std::vector<float>& heights, int n, float size, const Terrain::
         }
 }
 
+// Terrain::Noise::rim: the outer band eased down to 0 (smoothstep over the band, by the square
+// distance from the middle: the tile is square), the last 3% of the half size level at 0.
+void shapeRim(std::vector<float>& heights, int n, float rim) {
+    const float inner = 1.0f - rim, outer = 0.97f;
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+            const float px = 2.0f * float(x) / float(n - 1) - 1.0f, pz = 2.0f * float(z) / float(n - 1) - 1.0f;
+            const float r = std::max(std::abs(px), std::abs(pz));
+            const float t = std::clamp((r - inner) / std::max(outer - inner, 1e-6f), 0.0f, 1.0f);
+            heights[size_t(z) * size_t(n) + size_t(x)] *= 1.0f - t * t * (3.0f - 2.0f * t);
+        }
+}
+
 } // namespace
 
 void Terrain::generate(const Noise& noise) {
@@ -696,6 +709,7 @@ void Terrain::generate(const Noise& noise) {
     const float scale = hi > lo ? std::max(0.0f, noise.height) / (hi - lo) : 0.0f;
     for (float& h : m_heights) h = (h - lo) * scale;
     if (noise.island > 0.0f || noise.plain > 0.0f) shapeIsland(m_heights, m_n, m_size, noise, gn);
+    if (noise.rim > 0.0f) shapeRim(m_heights, m_n, std::clamp(noise.rim, 0.02f, 0.9f));
     ++m_version;
 }
 

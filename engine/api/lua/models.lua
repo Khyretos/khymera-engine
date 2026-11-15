@@ -72,6 +72,15 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
+--- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
+--- down. A script that places a generated town, forest or level may need more: models.limit(8000)
+--- lets it own 8000 (at most 50000). Copies of the same model are drawn instanced, so many copies are
+--- cheap to draw; it is the Lua call per spawn that costs. Leave the number out to read the limit.
+--- Running the script again (a hot reload) starts it at 2000 again.
+---@param n? integer The new limit, 1 to 50000
+---@return integer limit This script's limit now
+function models.limit(n) end
+
 --- `name` is a model in the game's own models/ folder by file name ("Fox" for models/Fox.glb), an
 --- asset from an installed pack ("SM_Prop_Crate_01"), one pack's asset when several have the name
 --- ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01"), or a path inside the game's folder

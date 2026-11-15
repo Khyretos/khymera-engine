@@ -21,6 +21,11 @@ function kke.log(...) end
 ---@return string|nil value The variable's text, or nil
 function kke.option(name) end
 
+--- Asks the window to close; the game shuts down cleanly after the frame, as if its window were closed.
+--- For runs that end themselves: a camera tour, a test, a benchmark (docs/TEST_HARNESS.md). Developer
+--- builds only, like kke.option: a shipped game quits from its menu.
+function kke.quit() end
+
 --- The game's total time in seconds (the frame's totalTime), the clock timers run on.
 ---@return number seconds Seconds since start
 function kke.time() end

@@ -86,6 +86,10 @@ public:
         // some directions and hardly at all in others (valleys), to `plainHeight` + `height`.
         float plain = 0.0f;
         float plainHeight = 0.0f;
+        // A rim (0 = off): the outer band, this fraction of half the size, eases the land down to its
+        // lowest height (0), level along the very edge, so a ground plane round the tile carries it
+        // on (no cut sides, task 165b). Square, like the tile.
+        float rim = 0.0f;
     };
     // Replaces every height with noise (the same seed gives the same land
     // on every machine). The result runs from 0 up to about `height` (with

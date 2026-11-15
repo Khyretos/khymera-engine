@@ -93,8 +93,9 @@ local function command(ctx, layout)
   ctx.stat("b", "again: " .. (layout.command or ""))
 end
 
+-- Dark and torchlit when you walk in; from the overview a high sun shows the layout (task 165b).
 local function dark(ctx)
-  mood.set("night")
+  ctx.moods("worlds_dungeon_above", "night")
   ctx.sound("ambience.cave_drips", { loop = true, volume = 0.45, category = "ambience", fade = 2 })
 end
 

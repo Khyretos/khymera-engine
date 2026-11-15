@@ -5,7 +5,7 @@ area: lighting
 kind: fix
 status: merged
 date: 2026-11-15
-tasks: [162, 162c, 162d]
+tasks: [162, 162c, 162d, 193, 165b]
 tags: [mood, ambient, dungeon, overview, camera, torches]
 what: The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind.
 why: Ambient light is the sky's colour times ambientStrength, so a black sky gives no ambient at any strength; torches 2 m up never reach wall tops 4 m up; and the entrance torch hung behind the player.
@@ -13,11 +13,11 @@ how: Ceilings hidden while the camera is up (shown when you walk in); a second m
 purpose: Any dark level that is also shown from above (a map view, a build mode, a level reveal, an editor fly-over).
 settings:
   - name: wfc_dungeon_above sun
-    default: "elevation 72, colour #8a9cc8, intensity 1.6"
+    default: "azimuth 135, elevation 58, colour #fff0d8, intensity 2.6 (task 193; was a cold 1.6 at 72)"
     range: mood file
-    does: The cold light that shows the layout from above.
+    does: Daylight that shows the layout from above, with shadows beside the walls for depth.
   - name: wfc_dungeon_above ambientStrength
-    default: "0.6 (sky #0b0f18 / #121722)"
+    default: "0.38 (sky #4f7fb8 / #a9c2db)"
     range: 0 to 1
     does: Fill for the floors between the walls; useless with a black sky.
   - name: wfc_dungeon sky
@@ -28,7 +28,7 @@ settings:
     default: "one cell ahead of the spawn, on a side wall, intensity 12"
     range: Lua (wfc_world.lua)
     does: You start in its light, facing the way in.
-proof: [demos/wfc_demo/moods/wfc_dungeon_above.yaml, demos/wfc_demo/moods/wfc_dungeon.yaml, demos/wfc_demo/scripts/wfc_world.lua]
+proof: [demos/wfc_demo/moods/wfc_dungeon_above.yaml, demos/worlds_demo/moods/worlds_dungeon_above.yaml, demos/wfc_demo/moods/wfc_dungeon.yaml, demos/wfc_demo/scripts/wfc_world.lua]
 ---
 
 ## What happened
@@ -86,3 +86,13 @@ black: the fix is not enough yet, so this lesson stays open.
 ## Soucouyant result (2026-11-15)
 
 Merged with 162d (PC batch 17, HEAD 3e7b40c5, 3002 pass): the dungeon now shows from above. Solved.
+
+## Task 193 (2026-11-15): a real sun from above
+
+Kees on the PC: the top view of the dungeon generator had "no lighting making
+it look terrible", though the building blocks showed the generation was good.
+The dim blue sky and cold 1.6 light of 162 read as unlit. Now the view from
+above is daylight: a blue sky, a warm sun at 58 degrees (intensity 2.6) that
+throws shadows beside the walls, ambient 0.38. The worlds demo's dungeon scene
+does the same (worlds_dungeon_above while the overview camera is up,
+`ctx.moods(above, inside)`; "night" once you walk in). Waiting for Kees's look.

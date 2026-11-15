@@ -73,8 +73,10 @@ Options (developer builds, `KKE_OPTION_<NAME>`): `SCENE=<name>` (land,
 voxels, marching, dual, farland, wfc tiled, wfc sample, kits, dungeon,
 city, deform), `DEMO=<n>`, `SEED=<n>`, `WALK=1` (start walking, not in the
 overview), `TOUR=<seconds>` (every small demo in turn, each one's action
-once halfway; logs `worlds tour: ...` and `worlds tour: done`; the
-benchmark suite uses `TOUR=4`), `ONLY=<scene>` (the tour of one scene).
+once halfway; logs `worlds tour: ...` and `worlds tour: done`, then the
+window closes by itself, `kke.quit`; the benchmark suite uses `TOUR=4`),
+`ONLY=<scene>` (the tour of one scene), `STAY=1` (the window stays open
+after the tour).
 
 ## How to add a scene or a small demo
 

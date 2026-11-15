@@ -75,12 +75,13 @@ shared.worldScenes[1] = {
         local rough = { 0.3, 0.45, 0.6 }
         local k = 2
         local function make()
-          ctx.terrain { size = SIZE, resolution = RES, height = 24, seed = ctx.seed, feature = 90, roughness = rough[k], layers = LAYERS }
+          ctx.terrain { size = SIZE, resolution = RES, height = 24, seed = ctx.seed, feature = 90, roughness = rough[k], rim = 0.45, layers = LAYERS }
           local lo, hi = relief(SIZE)
           ctx.stat("a", string.format("terrain.create: %d x %d heights, roughness %.2f, %.0f m from lowest to highest", RES, RES, rough[k], hi - lo))
           trees(ctx, "grass")
         end
         make()
+        ctx.surround(LAYERS[1].color)
         sounds(ctx)
         ctx.view(Vec(-150, 95, 150), Vec(0, 0, 0))
         ctx.start(Vec(0, (terrain.height(0, 0) or 0) + 1, 0))
@@ -91,7 +92,7 @@ shared.worldScenes[1] = {
       name = "ridges worn by rain",
       about = "Ridged noise makes sharp mountains; 60 000 raindrops then run downhill, cutting gullies and leaving fans of sediment. Action: rain again.",
       build = function(ctx)
-        ctx.terrain { size = SIZE, resolution = RES, height = 60, seed = ctx.seed, ridged = true, feature = 150, roughness = 0.45, layers = LAYERS }
+        ctx.terrain { size = SIZE, resolution = RES, height = 60, seed = ctx.seed, ridged = true, feature = 150, roughness = 0.45, rim = 0.5, layers = LAYERS }
         local drops = 0
         local function rain(n)
           terrain.erode { droplets = n, seed = ctx.seed + drops, radius = 4 }
@@ -99,6 +100,7 @@ shared.worldScenes[1] = {
           ctx.stat("a", string.format("terrain.erode: %d drops so far (about a second for 100 000 on this grid, at load)", drops))
         end
         rain(60000)
+        ctx.surround(LAYERS[1].color)
         local lo, hi = relief(SIZE)
         terrain.biomes { seed = ctx.seed, blend = 0.18, { layer = "snow", height = { lo + 0.78 * (hi - lo), 1e9 } }, { layer = "rock", slope = { 34, 90 } }, { layer = "grass" } }
         trees(ctx, "grass")
@@ -125,6 +127,9 @@ shared.worldScenes[1] = {
         terrain.biomes { seed = ctx.seed, blend = 0.2, { layer = "dirt", height = { -1e9, 1.5 } }, { layer = "rock", slope = { 32, 90 } }, { layer = "grass" } }
         ctx.stat("a", string.format("terrain.river: %d points from the spring at (%.0f, %.0f) down to the coast", #river, best.x, best.z))
         trees(ctx, "grass")
+        -- The island stands in the open sea (to the horizon) over a sandy bed, so it has no edge to show.
+        ctx.surround(Vec(0.55, 0.50, 0.38))
+        ctx.sea { level = 0.9, wind = 5, direction = 40, choppiness = 0.4, bank = 1.0 }
         ctx.sound("ambience.water", { loop = true, volume = 0.4, category = "ambience", fade = 2 })
         sounds(ctx)
         ctx.view(Vec(0.1, 230, 40), Vec(0, 0, 0))
@@ -139,8 +144,9 @@ shared.worldScenes[1] = {
           { name = "grass", color = Vec(0.26, 0.42, 0.14) }, { name = "rock", color = Vec(0.44, 0.43, 0.40) },
           { name = "dry", color = Vec(0.62, 0.55, 0.30) }, { name = "snow", color = Vec(0.93, 0.95, 0.98) },
         }
-        ctx.terrain { size = SIZE, resolution = RES, height = 50, seed = ctx.seed, feature = 120, roughness = 0.5, layers = layers }
+        ctx.terrain { size = SIZE, resolution = RES, height = 50, seed = ctx.seed, feature = 120, roughness = 0.5, rim = 0.5, layers = layers }
         terrain.erode { droplets = 40000, seed = ctx.seed }
+        ctx.surround(layers[1].color)
         local lo, hi = relief(SIZE)
         terrain.biomes { seed = ctx.seed, blend = 0.2,
           { layer = "snow", height = { lo + 0.75 * (hi - lo), 1e9 } },

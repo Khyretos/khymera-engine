@@ -38,8 +38,21 @@ functions:
     - {name: tint, type: Color, optional: true, default: "Vec(1, 1, 1)", doc: "Multiplies its colours"}
     - {name: group, type: string, optional: true, doc: "The editor scene tree's folder for it (see models.group)"}
   returns: [{name: inst, type: InstanceId, doc: "For move, play, remove..."}]
-  errors: ["not a loaded model (use models.load)", "this script already has 2000 models (maxModelsPerScript)"]
+  errors: ["not a loaded model (use models.load)", "this script already has 2000 models (maxModelsPerScript; models.limit raises it)"]
   example: local box = models.spawn(crate, {pos = Vec(2, 0, -3), yaw = 45, scale = 1.5})
+- name: limit
+  tip: Reads or raises how many models this script may own (2000 unless raised).
+  doc: |
+    Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
+    down. A script that places a generated town, forest or level may need more: models.limit(8000)
+    lets it own 8000 (at most 50000). Copies of the same model are drawn instanced, so many copies are
+    cheap to draw; it is the Lua call per spawn that costs. Leave the number out to read the limit.
+    Running the script again (a hot reload) starts it at 2000 again.
+  params:
+  - {name: n, type: integer, optional: true, doc: "The new limit, 1 to 50000"}
+  returns: [{name: limit, type: integer, doc: "This script's limit now"}]
+  errors: ["between 1 and 50000 models"]
+  example: models.limit(8000) -- the city scene's street pieces, lamps and trees
 - name: group
   tip: Files a script's model under a folder in the editor's scene tree; returns it.
   doc: |
