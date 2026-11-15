@@ -129,6 +129,13 @@ void dress(Context& ctx, const Theme& theme) {
             piece.pos = l.cellPos(x, y);
             piece.yaw = alongX ? 90.0f : 0.0f;
             piece.collide = false; // the gate collider above
+            piece.stage = ctx.stage();
+            piece.rule = door ? "gate: the rule book's level " + std::string(1, c) + " door on a narrow cell (its key lies before it)"
+                              : (c == '=' ? std::string("gate: the rule book's cracked wall, opened by a bomb (with its fallback)")
+                                          : std::string("gate: the rule book's outside gate (needs an item from outside)"));
+            piece.cell = { x, y };
+            piece.node = l.nodeAt(x, y);
+            piece.source = l.sourceAt(x, y);
             l.placements.push_back(piece);
         }
     l.stats["gates"] = gates;
