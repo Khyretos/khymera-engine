@@ -47,6 +47,7 @@
 #include <chrono>
 #include <functional>
 #include <set>
+#include <unordered_set>
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
@@ -364,6 +365,28 @@ void ScriptModule::bindModels() {
         return 2;
     });
     vm.registerFunction("models", "remove", [this, models, owned](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            // A list of instances: one pass however many (taking a level down), not a search per instance.
+            std::unordered_set<ModelModule::InstanceId> mine;
+            mine.reserve(m_models.size());
+            for (const ModelInstance& m : m_models) mine.insert(m.id);
+            std::unordered_set<ModelModule::InstanceId> gone;
+            const lua_Integer n = static_cast<lua_Integer>(lua_rawlen(L, 1));
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 1, i);
+                const lua_Integer v = lua_tointeger(L, -1);
+                lua_pop(L, 1);
+                const auto id = static_cast<ModelModule::InstanceId>(v);
+                if (!mine.count(id)) return luaL_error(L, "models.remove: item %d (%d) is not a model spawned by a script", int(i), int(v));
+                gone.insert(id);
+            }
+            for (const ModelModule::InstanceId id : gone) {
+                forgetCreature(id);
+                models->remove(id);
+            }
+            m_models.erase(std::remove_if(m_models.begin(), m_models.end(), [&](const ModelInstance& m) { return gone.count(m.id) != 0; }), m_models.end());
+            return 0;
+        }
         const auto inst = owned(L, 1, "models.remove");
         forgetCreature(inst);
         models->remove(inst);

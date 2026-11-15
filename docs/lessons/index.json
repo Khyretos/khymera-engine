@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 1
+   "count": 2
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 11
+   "count": 12
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 173,
+ "count": 175,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -404,6 +404,11 @@
   "162c": [
    "lighting/overview-of-a-dark-level-gets-its-own-mood",
    "testing/harness-work-matches-play"
+  ],
+  "162d": [
+   "camera/overview-sets-its-draw-distance",
+   "lighting/overview-of-a-dark-level-gets-its-own-mood",
+   "performance/take-a-level-down-in-one-call"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -1205,6 +1210,48 @@
    ],
    "path": "camera/close-up-frames-the-visible-part.md",
    "words": 135
+  },
+  {
+   "id": "camera/overview-sets-its-draw-distance",
+   "title": "A camera far above sets its own draw distance",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "162d"
+   ],
+   "tags": [
+    "camera",
+    "far plane",
+    "range",
+    "overview",
+    "black screen",
+    "map view"
+   ],
+   "what": "The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon.",
+   "why": "With POLYGON_Dungeon's real tile size the dungeon is about 165 m across and the overview camera 120 m up; everything past 100 m is clipped. The cloud's 4 m stand-in blocks kept it just inside, so cloud pictures looked fine.",
+   "how": "Before holding an overview, camera.range(distance to the look point + 0.75 x the place's width, x 1.2, at least the normal range); camera.range(normal) again when the player walks in (depth stays finer up close).",
+   "purpose": "Any shot from far away: a map view, a level reveal, a build or strategy camera, a drone, the editor flying high.",
+   "settings": [
+    {
+     "name": "camera.range",
+     "default": "100 m",
+     "range": "10 to 20000 m",
+     "does": "How far the camera draws (the far plane)."
+    },
+    {
+     "name": "overview reach",
+     "default": "|pos - look| + 0.75 x width, x 1.2",
+     "range": "Lua (wfc_world.lua holdOverview)",
+     "does": "Covers the far corner of the place with a margin."
+    }
+   ],
+   "proof": [
+    "demos/wfc_demo/scripts/wfc_world.lua"
+   ],
+   "path": "camera/overview-sets-its-draw-distance.md",
+   "words": 178
   },
   {
    "id": "cloth/a-cache-costs-to-fill",
@@ -3480,7 +3527,8 @@
    "date": "2026-11-15",
    "tasks": [
     "162",
-    "162c"
+    "162c",
+    "162d"
    ],
    "tags": [
     "mood",
@@ -3526,7 +3574,7 @@
     "demos/wfc_demo/scripts/wfc_world.lua"
    ],
    "path": "lighting/overview-of-a-dark-level-gets-its-own-mood.md",
-   "words": 279
+   "words": 333
   },
   {
    "id": "lighting/shadow-rays-without-rt-hardware",
@@ -3739,6 +3787,57 @@
    "source": "thread lesson file perf/lesson-PF1.md",
    "path": "performance/rank-against-the-budget.md",
    "words": 225
+  },
+  {
+   "id": "performance/take-a-level-down-in-one-call",
+   "title": "Take a level down in one call, build it up over frames",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "162d"
+   ],
+   "tags": [
+    "hitch",
+    "lua",
+    "remove",
+    "physics",
+    "models",
+    "breakable",
+    "frame budget",
+    "coroutine"
+   ],
+   "what": "Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps.",
+   "why": "Removing ~1500 models and ~1000 bodies one call each: every call searched the script's whole list and erased from it (n squared), and Jolt removed bodies one by one. Then the crates: a breakable works out its pieces when made (a few ms each), three in one frame.",
+   "how": "models.remove and physics.remove take a list (one pass, a hash set, Jolt's RemoveBodies/DestroyBodies once). The layout is laid out by a coroutine a few rows a frame; at most 16 pieces a frame; breakables one a frame.",
+   "purpose": "Any script that clears or rebuilds a place: level restart, procedural regeneration, streaming a room out, a sandbox reset.",
+   "settings": [
+    {
+     "name": "models.remove(list) / physics.remove(list)",
+     "default": "one id",
+     "range": "an id or a list of ids",
+     "does": "A list goes in one pass, however long."
+    },
+    {
+     "name": "BUILD_ROWS",
+     "default": "4",
+     "range": "rows a frame (wfc_world.lua)",
+     "does": "How much of the next layout is laid out per frame."
+    },
+    {
+     "name": "PER_FRAME",
+     "default": "16",
+     "range": "pieces a frame (wfc_world.lua)",
+     "does": "Most pieces placed in one frame while it fills; a slow frame doesn't make the next place more."
+    }
+   ],
+   "proof": [
+    "tests/test_rigid_world.cpp",
+    "demos/wfc_demo/scripts/wfc_world.lua"
+   ],
+   "path": "performance/take-a-level-down-in-one-call.md",
+   "words": 202
   },
   {
    "id": "performance/texture-streaming-with-shader-feedback",

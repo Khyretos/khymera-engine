@@ -75,8 +75,8 @@ function physics.position(body) end
 ---@return table|nil hit {pos = Vec, normal = Vec, distance = number, body = BodyId, material = integer}, or nil when nothing is hit
 function physics.raycast(from, dir, maxDist) end
 
---- Takes the body out of the world, on every player's machine; joints on it go too.
----@param body BodyId A body this script made
+--- Takes the body out of the world, on every player's machine; joints on it go too. Given a list, it removes them all in one pass (one search, one call into the physics engine), much faster than one call each for hundreds of bodies.
+---@param body BodyId|BodyId[] A body this script made, or a list of them
 function physics.remove(body) end
 
 --- Removes one of this script's joints. A joint that is already gone is ignored.

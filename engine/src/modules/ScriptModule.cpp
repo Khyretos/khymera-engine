@@ -50,6 +50,8 @@
 #include <cctype>
 #include <cstdlib>
 #include <regex>
+#include <span>
+#include <unordered_set>
 
 namespace kke {
 
@@ -888,6 +890,28 @@ void ScriptModule::bindAll() {
             return 1;
         });
         vm.registerFunction("physics", "remove", [this, rbm, owned](lua_State* L) {
+            if (lua_istable(L, 1)) {
+                // A list of bodies: one pass however many (taking a level down), not a search per body.
+                std::unordered_set<uint32_t> mine;
+                mine.reserve(m_bodies.size());
+                for (const Body& b : m_bodies) mine.insert(b.id);
+                std::unordered_set<uint32_t> gone;
+                const lua_Integer n = static_cast<lua_Integer>(lua_rawlen(L, 1));
+                for (lua_Integer i = 1; i <= n; ++i) {
+                    lua_rawgeti(L, 1, i);
+                    const lua_Integer v = lua_tointeger(L, -1);
+                    lua_pop(L, 1);
+                    const auto id = static_cast<uint32_t>(v);
+                    if (!mine.count(id)) return luaL_error(L, "physics.remove: item %d (%d) is not a body spawned by a script", int(i), int(v));
+                    gone.insert(id);
+                }
+                std::vector<RigidWorld::BodyId> ids(gone.begin(), gone.end());
+                for (const Body& b : m_bodies)
+                    if (gone.count(b.id)) unreplicate(b.netId);
+                rbm->world().remove(std::span<const RigidWorld::BodyId>(ids));
+                m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return gone.count(b.id) != 0; }), m_bodies.end());
+                return 0;
+            }
             const uint32_t id = owned(L, 1);
             for (const Body& b : m_bodies)
                 if (b.id == id) unreplicate(b.netId);

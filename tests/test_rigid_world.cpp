@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <span>
 #include <vector>
 
 namespace {
@@ -38,6 +39,39 @@ TEST(RigidWorld, BoxFallsAndRestsOnTheGround) {
     EXPECT_LT(glm::length(w.velocity(box)), 0.05f);
     auto contacts = w.takeContacts();
     EXPECT_FALSE(contacts.empty()); // the landing was reported
+}
+
+// Taking a level down (task 162d): many bodies removed in one call, repeats and unknown ids
+// skipped, the others left alone.
+TEST(RigidWorld, ManyBodiesGoInOneCall) {
+    kke::RigidWorld w(single());
+    const auto floor = ground(w);
+    std::vector<kke::RigidWorld::BodyId> walls;
+    for (int i = 0; i < 600; ++i) {
+        kke::RigidWorld::BodyDesc d;
+        d.motion = kke::RigidWorld::Motion::Static;
+        d.halfExtents = glm::vec3(0.5f, 2.0f, 0.5f);
+        d.position = glm::vec3(float(i % 30) - 15.0f, 2.0f, float(i / 30) - 10.0f);
+        walls.push_back(w.add(d));
+    }
+    ASSERT_EQ(w.bodyCount(), 601u);
+    std::vector<kke::RigidWorld::BodyId> gone(walls.begin(), walls.begin() + 400);
+    gone.push_back(walls[3]);               // a repeat
+    gone.push_back(kke::RigidWorld::kNoBody); // nothing
+    w.remove(std::span<const kke::RigidWorld::BodyId>(gone));
+    EXPECT_EQ(w.bodyCount(), 201u);
+    w.remove(std::span<const kke::RigidWorld::BodyId>(gone)); // already gone: nothing happens
+    EXPECT_EQ(w.bodyCount(), 201u);
+    // What stays still collides: a ray down through a kept wall hits its top.
+    const glm::vec3 kept = glm::vec3(float(450 % 30) - 15.0f, 10.0f, float(450 / 30) - 10.0f);
+    const auto hit = w.raycast(kept, glm::vec3(0, -1, 0), 20.0f);
+    ASSERT_TRUE(hit.hit);
+    EXPECT_NEAR(hit.point.y, 4.0f, 0.05f);
+    // And where a wall went, the ray reaches the floor.
+    const glm::vec3 removed = glm::vec3(float(10 % 30) - 15.0f, 10.0f, float(10 / 30) - 10.0f);
+    const auto floorHit = w.raycast(removed, glm::vec3(0, -1, 0), 20.0f);
+    ASSERT_TRUE(floorHit.hit);
+    EXPECT_EQ(floorHit.body, floor);
 }
 
 TEST(RigidWorld, RaycastHitsTheGround) {
