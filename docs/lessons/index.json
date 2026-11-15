@@ -7759,7 +7759,7 @@
    "title": "Voxels only where the heightfield can't, and chunks that meet bit for bit",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "164"
@@ -7815,7 +7815,7 @@
     "demos/voxel_demo/scripts/voxels.lua"
    ],
    "path": "world/voxels-only-where-the-heightfield-cannot.md",
-   "words": 472
+   "words": 526
   },
   {
    "id": "world/wfc-builds-from-kit-pieces",

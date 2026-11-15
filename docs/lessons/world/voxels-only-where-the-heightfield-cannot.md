@@ -3,7 +3,7 @@ id: world/voxels-only-where-the-heightfield-cannot
 title: Voxels only where the heightfield can't, and chunks that meet bit for bit
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [164]
 tags: [voxels, marching-cubes, dual-contouring, caves, terrain, procedural, worker]
@@ -90,3 +90,7 @@ Keep the heightfield as the land and put voxels only where it can't go
 deformable. Build every vertex from global integer point coordinates so
 chunks meet exactly, and start at 0.5 m cells: 0.25 m costs about four
 times as much.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 164 (PC batch 19, HEAD f528ea86, 3019 pass). Still open, at the bottom as 164b: re-meshing a dig in the hill takes 12-24 ms against the 0.5 ms goal; the dig bench measured 0 digs; 0.25 m voxels cost about 3-6x; the grass edge shows at the hole.
