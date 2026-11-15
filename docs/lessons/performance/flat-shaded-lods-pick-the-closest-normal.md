@@ -3,7 +3,7 @@ id: performance/flat-shaded-lods-pick-the-closest-normal
 title: Flat-shaded levels of detail pick each corner's closest normal
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [194b]
 tags: [lod, synty, low-poly, flat shading, normals, crowd, performance, detail distance, meshoptimizer]
@@ -54,3 +54,7 @@ before and after and the dungeon close-up (TEST-194b.md).
 
 A hard-normal seam in low-poly art is not a boundary worth keeping; the colour border is. Weld by what must never
 bleed, pick the rest per triangle. And a "more detail further away" default needs a cap that scales with the scene.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 8442b680 (task 194b round 1): crowd GPU time 21 -> 17 ms (6.5 ms before 194); round 2 hunts the rest. Proof /media/development/Software/kk-engine/showcase/3d-gameplay/task194b/.

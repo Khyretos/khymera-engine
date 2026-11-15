@@ -3,7 +3,7 @@ id: destruction/a-thrown-stone-is-a-rigid-sphere
 title: "A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment"
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122g]
 tags: [throw, rock, physics, breakable, femfx, reset]
@@ -27,3 +27,7 @@ KKE_OPTION_TOUR=1 KKE_OPTION_START=bell KKE_OPTION_RESETAT=6: the throw at
 2.9 s with the wind-up, the vases broken by frame 300 with rubble and the
 stone on the ground; at 6 s the log says "walk: reset (stones, vases,
 lantern, brazier)" and the scene is as it started.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 370748d2 (task 122g); the build and tests passed on soucouyant, videos pending in /media/development/Software/kk-engine/showcase/3d-gameplay/task122g/.

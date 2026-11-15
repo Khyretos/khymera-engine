@@ -777,7 +777,7 @@
    "title": "A standing foot's small step starts where the foot is held, lift included",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122g"
@@ -801,7 +801,7 @@
     "animation/plan-each-step-onto-one-tread"
    ],
    "path": "animation/a-standing-step-starts-where-the-foot-is.md",
-   "words": 73
+   "words": 93
   },
   {
    "id": "animation/a-teleport-lets-go-of-the-old-spot",
@@ -1628,7 +1628,7 @@
    "title": "Stairs: plan each step as the foot lifts, so the whole sole lands on one tread",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122g"
@@ -1668,7 +1668,7 @@
     "animation/real-weight-starts-stops-and-planted-feet"
    ],
    "path": "animation/plan-each-step-onto-one-tread.md",
-   "words": 138
+   "words": 158
   },
   {
    "id": "animation/porting-a-locomotion-system",
@@ -2720,7 +2720,7 @@
    "title": "A second local player is a second copy of the same player",
    "area": "controls",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "179"
@@ -2752,7 +2752,7 @@
    ],
    "proof": [],
    "path": "controls/second-player-is-a-second-module.md",
-   "words": 232
+   "words": 260
   },
   {
    "id": "controls/start-stop-in-the-world",
@@ -2844,7 +2844,7 @@
    "title": "A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment",
    "area": "destruction",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122g"
@@ -2867,7 +2867,7 @@
     "animation/look-at-what-you-act-on"
    ],
    "path": "destruction/a-thrown-stone-is-a-rigid-sphere.md",
-   "words": 75
+   "words": 95
   },
   {
    "id": "destruction/bonds-on-a-rigid-engine",
@@ -5906,7 +5906,7 @@
    "title": "Flat-shaded levels of detail pick each corner's closest normal",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "194b"
@@ -5950,7 +5950,7 @@
     "performance/lod-never-collapses-across-hard-edges"
    ],
    "path": "performance/flat-shaded-lods-pick-the-closest-normal.md",
-   "words": 267
+   "words": 296
   },
   {
    "id": "performance/free-gpu-things-after-the-frames-that-use-them",
@@ -8695,7 +8695,7 @@
    "title": "Every dungeon can be finished: a rule book checks every state; broken ones are made again",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "195"
@@ -8760,7 +8760,7 @@
     "world/wfc-builds-from-kit-pieces"
    ],
    "path": "world/every-dungeon-can-be-finished.md",
-   "words": 368
+   "words": 395
   },
   {
    "id": "world/floor-plans-grown-on-the-kit-grid",

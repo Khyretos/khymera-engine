@@ -3,7 +3,7 @@ id: world/every-dungeon-can-be-finished
 title: "Every dungeon can be finished: a rule book checks every state; broken ones are made again"
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [195]
 tags: [procedural, dungeon, wfc, rule-book, solvability, keys, locks, bombs, softlock, regenerate, reachability]
@@ -72,3 +72,7 @@ Don't trust a generator to mean well: turn its real cells into a small graph of 
 every state a player can reach (including the dumb ones, like a bomb on the wrong wall), and make the
 layout again when any of them can't finish or get out. Put locks only on cells the end can't be
 reached without, or a loop walks round them.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 8442b680 (task 195): rule books make every generated dungeon finishable; the sealed spawn of wfc seed 162 is the regression case.

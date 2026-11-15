@@ -3,7 +3,7 @@ id: animation/plan-each-step-onto-one-tread
 title: "Stairs: plan each step as the foot lifts, so the whole sole lands on one tread"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122g]
 tags: [stairs, steps, footstep, prediction, foot, float, ik]
@@ -40,3 +40,7 @@ mean (rise fix alone 3.1 mm; the plan adds push-off frames to the mean).
 Flat ground and slopes unchanged (0.9 and 3.4 mm). At 1.6 m/s a stride
 (0.7-0.85 m) still covers two 0.4 m treads: one foot per step, every other
 tread, which is how people take stairs that shallow too.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 370748d2 (task 122g); the build and tests passed on soucouyant, videos pending in /media/development/Software/kk-engine/showcase/3d-gameplay/task122g/.
