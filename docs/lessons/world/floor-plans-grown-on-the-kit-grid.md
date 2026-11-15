@@ -3,7 +3,7 @@ id: world/floor-plans-grown-on-the-kit-grid
 title: Split houses and flats into rooms by growing them on the kit's grid, doors as a tree
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [156c]
 tags: [city, interiors, floor plan, rooms, procedural, constrained growth, stairs, flats, synty, seed, furniture]
@@ -49,3 +49,9 @@ room reached through doorways, one door per room pair, no bathroom off a kitchen
 needs, furniture inside its room, out of doorways and not overlapping; the same seed gives the same
 town and KKE_TOWN_PLANS=0 the old one. tests/test_town_kit.cpp: floors and ceilings account for the
 stair holes; one flats' door per cored shop.
+
+## Soucouyant result (2026-11-15)
+
+Merged (4812b1d9, 08c0928c). Still open in task 156: some walls are partly
+dark, the furniture is too big, and the interiors cost 0.6 to 0.9 ms more
+GPU.

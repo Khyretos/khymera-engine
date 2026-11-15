@@ -3,7 +3,7 @@ id: performance/cull-once-per-light-not-per-face
 title: A point light's shadow faces cull a short list gathered once per light
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [148c]
 tags: [shadows, point lights, cpu, culling, vsync, p95, night, town, prepass, frame pacing]
@@ -34,3 +34,8 @@ off took 4 ms off the GPU and the p95 did not move. That was the answer: the ben
 frame over 16.7 ms on either side misses its slot, and the slow side was the CPU. An uncapped run then
 showed 10 ms of 14.7 ms record time in shadow recording. Measure both sides before choosing what to make
 cheaper; a feature sweep that leaves the p95 alone points at the other side.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 0decbd5c: the CPU cost on the night street is fixed, but a GPU
+stall with hitches appeared; task 148c continues on it.

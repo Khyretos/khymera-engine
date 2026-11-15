@@ -3,7 +3,7 @@ id: assets/synty-material-names-pick-their-texture
 title: A Synty material that names no image must not fall back to the shared atlas
 area: assets
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [156b, 156c]
 tags: [synty, textures, materials, atlas, polygon shops, walls, import]
@@ -24,3 +24,8 @@ related: [world/buildings-from-a-grammar-on-the-kit-grid]
 Also checked with a data test (tests/test_town_kit.cpp `LivingTown.EveryOutsideWallFacesOut`): every
 outside wall of the town shows its +z face to the street, so the fault was the texture, not the
 placement. Fix in demos/crowd_demo/CrowdDemoTown.cpp (wallNumber, wallTexture, kitModel).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 156b and 156c. Some walls are still partly dark after 156c;
+the 156 thread is on it.

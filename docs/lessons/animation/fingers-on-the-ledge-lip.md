@@ -3,7 +3,7 @@ id: animation/fingers-on-the-ledge-lip
 title: "Fingers on the ledge lip: knuckles on the corner, fingers solved against the block"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-14
 tasks: [121c]
 tags: [ledge, hang, hands, fingers, ik, pops, clipping, joint-limits]
@@ -83,3 +83,12 @@ on the spot when the hang begins).
 Place a gripping hand by its knuckles on the edge, not by its wrist, then solve each finger against
 the solid with joint ranges and speed limits on the drawn angle; and hand a layer's hand back to the
 clip in the body's space, not the world's.
+
+## Soucouyant result (2026-11-15)
+
+Merged at 28abc09c: the fingers hook over the lip (gap 8.6 -> 1.4 mm) and
+the pops at the start of the hang went from 7 to 2. Regressions against
+121b, now in task 122c: the hand or forearm is more than 1 cm inside the
+ledge in 75 of 504 frames (worst 20.9 cm at index_01_l, possibly placed
+fingers being counted), the tour foot slide is 4.48 cm per step (122b had
+0.29), and 250 frames are past the twitch limits.
