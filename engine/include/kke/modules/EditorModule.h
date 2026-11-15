@@ -210,6 +210,7 @@ public:
     // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
+    bool showEvents(); // the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -299,6 +300,7 @@ private:
     void weatherPanel();
     void wfcPanel(); // EditorWfcUi.cpp
     void voxelsPanel(); // EditorVoxelUi.cpp
+    void eventsPanel(); // EditorEventsUi.cpp
     WfcViewState& wfcView() const;
     void weatherSide();
     void weatherSample(); // the live graphs' history, every frame
@@ -550,6 +552,7 @@ private:
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
     bool m_showVoxels = false, m_voxelsSeen = false;
+    bool m_showEvents = false;
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::shared_ptr<UiTabState> m_uiTab;

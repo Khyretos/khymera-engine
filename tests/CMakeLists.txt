@@ -110,6 +110,7 @@ add_executable(kke_tests
     test_floor_plan.cpp
     test_town_rules.cpp
     test_gen.cpp
+    test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     test_town_circulation.cpp
     test_wildlife.cpp

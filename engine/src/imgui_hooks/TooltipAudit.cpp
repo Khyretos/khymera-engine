@@ -49,6 +49,7 @@ const char* kindOf(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStat
     if ((w->Flags & ImGuiWindowFlags_Popup) && std::strncmp(w->Name, "##Combo", 7) == 0) return nullptr;
     if (g.CurrentTable && (g.CurrentTable->RowFlags & ImGuiTableRowFlags_Headers)) return nullptr;
     if (std::strcmp(label, "#COLLAPSE") == 0 || std::strcmp(label, "#CLOSE") == 0) return nullptr;
+    if (std::strcmp(label, "##<") == 0 || std::strcmp(label, "##>") == 0 || std::strcmp(label, "##v") == 0) return nullptr; // a tab bar's own scroll and list arrows
     if (ImGui::FindWindowByName(label)) return nullptr; // a docked panel's tab: its name (the View menu says what each is)
     if (flags & ImGuiItemStatusFlags_Inputable) return "field";
     if (flags & ImGuiItemStatusFlags_Checkable) return (w->Flags & ImGuiWindowFlags_MenuBar) || (w->Flags & ImGuiWindowFlags_Popup) ? "menu entry" : "checkbox";

@@ -1341,6 +1341,11 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         if (audio && ui::button(nf::CodDebugStop, "Stop", "Stops the sound now. The game may play it again (a loop it keeps going).")) audio->mixer().stop(item.id);
         return;
     }
+    if (item.kind == Kind::Event) {
+        if (ui::button(nf::CodSymbolEvent, "Show in the events graph", "Opens the events graph: what runs each event and who listens, as wires (View > Events Graph)."))
+            showEvents();
+        return;
+    }
     if (item.kind == Kind::Script) {
         const WatchViewState& w = *m_watchView;
         if (item.id >= w.scripts.size()) return;

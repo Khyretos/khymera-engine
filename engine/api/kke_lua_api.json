@@ -51,7 +51,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:187"
+      "engine/src/ScriptVM.cpp:192"
      ],
      "stability": "stable",
      "example": "local up = Vec(0, 1, 0)\nlocal p = Vec(2, 0, -3) + up * 1.5\nprint(p, p:length())\n"
@@ -208,7 +208,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:86"
+      "engine/src/ScriptVM.cpp:87"
      ],
      "stability": "stable",
      "example": "-- one script asks, another answers\nhook.Add(\"CanOpen\", \"keys\", function(door) if not hasKey then return false end end)\nif hook.Run(\"CanOpen\", door) ~= false then play.open(door) end\n",
@@ -430,7 +430,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:101"
+      "engine/src/ScriptVM.cpp:106"
      ],
      "stability": "stable",
      "example": "timer.Create(\"spawner\", 2, 0, function() play.spawn(\"crate\", Vec(0, 5, 0)) end)",
@@ -487,7 +487,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:107"
+      "engine/src/ScriptVM.cpp:112"
      ],
      "stability": "stable"
     },
@@ -508,7 +508,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:106"
+      "engine/src/ScriptVM.cpp:111"
      ],
      "stability": "stable",
      "examples": [
@@ -548,7 +548,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:98"
+      "engine/src/ScriptVM.cpp:103"
      ],
      "stability": "stable",
      "example": "timer.Simple(3, function() play.say(\"Go!\") end)",

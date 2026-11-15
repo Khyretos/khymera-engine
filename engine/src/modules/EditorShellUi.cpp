@@ -477,6 +477,9 @@ void EditorModule::registerCommands() {
     add("view.wfc", "View", "Wave Function Collapse", "", nf::CodSymbolArray,
         "The Wave Function Collapse view: the grids the game's scripts filled (wfc.solve), run again choice by choice; pieces and seeds to try.",
         [this] { showWfc(); });
+    add("view.events", "View", "Events Graph", "", nf::CodSymbolEvent,
+        "The events graph: what runs each hook event (the engine or a script), which scripts listen, how often; click to pick, double-click a listener to open it.",
+        [this] { showEvents(); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

@@ -16,4 +16,5 @@ inline constexpr const char* kLook = "###Lighting";
 inline constexpr const char* kDemo = "###DemoSettings";
 inline constexpr const char* kWfc = "###Wfc"; // EditorWfcUi.cpp
 inline constexpr const char* kVoxels = "###Voxels"; // EditorVoxelUi.cpp
+inline constexpr const char* kEvents = "###EventsGraph"; // EditorEventsUi.cpp
 } // namespace kke::editor_windows

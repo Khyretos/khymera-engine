@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 20
+   "count": 21
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 225,
+ "count": 226,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -446,6 +446,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "editor/events-graph-who-runs-who-listens",
    "editor/every-control-has-a-tooltip",
    "editor/every-demo-opens-in-the-editor",
    "editor/generated-pieces-tell-their-story",
@@ -2894,6 +2895,44 @@
    "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
    "path": "editor/data-driven-picture-blocks.md",
    "words": 312
+  },
+  {
+   "id": "editor/events-graph-who-runs-who-listens",
+   "title": "Events graph - who runs each hook event and who listens, as wires",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "events",
+    "hooks",
+    "hook.Run",
+    "hook.Add",
+    "graph",
+    "scripts",
+    "debugging"
+   ],
+   "what": "The editor listed events and their listeners one at a time in the inspector, but not who runs them, so a script's own event chain (Think runs Door, Door runs Alarm) could not be followed.",
+   "why": "Editor backlog (158-3): an events graph between rounds; Kees: every setting and connection visible in the editor.",
+   "how": "hook.Run in the Lua bootstrap counts who ran each event (the running script's path, or empty for the engine's C++) into firedBy; ScriptVM::Listing::firedBy carries it. EditorEventsUi.cpp lays out three columns (runs it, event, listens) as invisible buttons with boxes and bezier wires, wire width by log(count), hovered ends lit, click picks the scene row, double-click opens the listener's file. Rebuilt from the listing twice a second, with a name filter.",
+   "purpose": "Follow which script or engine event triggers which code, without reading every script.",
+   "settings": [
+    {
+     "name": "refresh",
+     "default": "0.5 s",
+     "range": "EditorEventsUi.cpp",
+     "does": "how often the graph reads the listing again"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task158-events/"
+   ],
+   "path": "editor/events-graph-who-runs-who-listens.md",
+   "words": 159
   },
   {
    "id": "editor/every-control-has-a-tooltip",

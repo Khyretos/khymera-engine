@@ -490,6 +490,23 @@ The dungeon demo's `KKE_OPTION_GENERATED=1` (scripts/generated_show.lua)
 makes a WFC level beside the camera, picks one of its walls and shows the
 whole level from above with the work light on.
 
+## The events graph
+
+View > **Events Graph** (or **Show in the events graph** on an event in the
+inspector) shows the game's hook events as wires between three columns:
+
+| Column | What it lists |
+|---|---|
+| Runs it | What ran events: **engine (C++)** for the engine's own (Think every frame, Hit, Spawn...), or a script that called `hook.Run`. The wire to each event is as thick as how often, with the count at its end. |
+| Event | Every event that ran or has a listener, in name order. Its tooltip says what it means (the engine's list of events) and how often it ran. |
+| Listens | Every `hook.Add`: the script, the hook's name and the line its function starts on. Double-click opens the file. |
+
+Rest the mouse on any box: its wires light up and it says what it is.
+Click picks its row in the scene tree (the inspector shows the rest). The
+filter keeps the events, scripts and hooks whose name has that in it. It
+reads `ScriptVM::listing()` twice a second; `hook.Run` counts who ran each
+event (`Listing::firedBy`, "" for the engine).
+
 ## Tooltips everywhere (task 158-11)
 
 Every control in the editor says what it does when the mouse rests on it.

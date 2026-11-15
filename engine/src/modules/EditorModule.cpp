@@ -879,6 +879,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {
@@ -947,7 +948,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels",
-                                              "view.wfc", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
+                                              "view.wfc", "view.events", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "palette.open" };
     static constexpr int kFramesPerView = 12;
     constexpr int views = int(sizeof kViews / sizeof kViews[0]);

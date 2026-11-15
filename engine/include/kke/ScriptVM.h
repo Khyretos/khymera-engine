@@ -125,6 +125,8 @@ public:
         std::vector<HookInfo> hooks;   // by event, then script
         std::vector<TimerInfo> timers; // by script, then when
         std::map<std::string, uint64_t> fired;
+        // event -> who ran it -> times: the script's path, or "" when the engine's C++ ran it (the editor's events graph).
+        std::map<std::string, std::map<std::string, uint64_t>> firedBy;
         double now = 0.0;
     };
     Listing listing();
