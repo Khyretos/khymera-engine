@@ -3,7 +3,7 @@ id: animation/hang-rest-pose-stays-out-of-the-wall
 title: "Hanging: the body stays out of the wall and the arms within reach"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c]
 tags: [hang, ledge, wall, clipping, shoulders, reach, mixamo]
@@ -34,3 +34,7 @@ The fit runs only with the Mixamo hang clips (assets/animations/mixamo/,
 local only); without them the hang uses the stand-in pose, which was never
 in the wall. `tools/anim_weight/record_122c.sh` records the hang from the
 side (`KKE_OPTION_FINGERS_CAM=wall`) and saves stills of the rest pose.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.

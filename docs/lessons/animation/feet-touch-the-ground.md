@@ -3,7 +3,7 @@ id: animation/feet-touch-the-ground
 title: "Feet touch the ground, never float above it"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c, 133h]
 tags: [feet, ground, contact, floating, ik]
@@ -32,3 +32,7 @@ as floating, a deep overlap as clipping; aim between the two.
 Standing sole gap, mean: flat 65 -> 1 mm, slope 170 -> 4 mm, stairs
 139 -> 13 mm. The gait line of `KKE_ANIM_STATS=1` reports the same for
 the demo ("standing soles X mm off the ground").
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.

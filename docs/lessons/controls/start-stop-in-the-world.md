@@ -3,7 +3,7 @@ id: controls/start-stop-in-the-world
 title: Mini-games start and stop at a button in the world, never with a hidden key
 area: controls
 kind: direction
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [166]
 tags: [minigame, button, interact, prompt, overlay, quit, way-out]
@@ -30,3 +30,7 @@ related: [controls/one-shared-layout, feel/improve-every-demo]
 the prompt low in the middle of the screen and runs `press`; the script builds the look (two
 `physics.box`) and changes the words with `button.label`. A game that also reads interact (kke_demo's
 push) skips it while `ScriptModule::buttonInReach()` is set.
+
+## Soucouyant result (2026-11-15)
+
+Merged with 166 on soucouyant (PC batch 16, HEAD 666cfb8f). Follow-up 166b: the 'E Start target practice' prompt hides behind the open showcase panel.

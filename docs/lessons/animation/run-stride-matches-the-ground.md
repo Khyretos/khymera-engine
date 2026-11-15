@@ -3,7 +3,7 @@ id: animation/run-stride-matches-the-ground
 title: "The run's stride matches the ground: slow the clip a little, shorten the steps"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122c]
 tags: [run, jog, stride, playback rate, stride warping, foot slide]
@@ -34,3 +34,7 @@ still matters there: the clip's foot ends up nearer the held one, so the
 let-go glide is shorter, and the knees stay straighter (walk_demo run
 tour: 94 -> 71 frames past the twitch limits, stance knee 76 -> 119
 degrees, with stand tall).
+
+## Soucouyant result (2026-11-15)
+
+Merged with 122c on soucouyant (PC batch 16, HEAD 666cfb8f, 2998 pass, 0 warnings). 122c landed in part: the checks that still failed on soucouyant went on to 122d, so look there before calling this fully solved.
