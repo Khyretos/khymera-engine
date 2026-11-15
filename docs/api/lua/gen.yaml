@@ -37,7 +37,7 @@ functions:
   returns:
   - name: layout
     type: table
-    doc: "{ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size}}, stats, notes, timings, spawn, spawnYaw}"
+    doc: "{ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node, level}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size, gate}}, stats, notes, timings, spawn, spawnYaw, rules, rulesReport, route = {{x, y}} the traced way, path = its cells as Vec, startCell, endCell}"
   errors: ["no generator of that name", "a parameter it doesn't have, out of range or of the wrong type"]
   example: |
     local d = gen.run("dungeon", { seed = 42, rooms = 12 })

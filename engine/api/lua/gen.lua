@@ -42,7 +42,7 @@ function gen.poll(job) end
 --- ./kke gen) and lua.
 ---@param name string The generator: dungeon, wfc, ...
 ---@param params? table {seed = 42, rooms = 12, ...}, plus stopAfter = stage name
----@return table layout {ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size}}, stats, notes, timings, spawn, spawnYaw}
+---@return table layout {ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node, level}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size, gate}}, stats, notes, timings, spawn, spawnYaw, rules, rulesReport, route = {{x, y}} the traced way, path = its cells as Vec, startCell, endCell}
 function gen.run(name, params) end
 
 --- Takes the same arguments as gen.run. Without a callback, read the result with gen.poll.

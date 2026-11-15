@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 651,
-  "documented": 651,
+  "functions": 654,
+  "documented": 654,
   "draft": 0,
   "missing": 0
  },
@@ -2641,7 +2641,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 356
+       "line": 447
       },
       {
        "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
@@ -2740,7 +2740,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 32
+       "line": 33
       }
      ]
     },
@@ -2966,7 +2966,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 530
+       "line": 634
       }
      ]
     },
@@ -3243,7 +3243,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 532
+       "line": 636
       }
      ]
     },
@@ -3421,6 +3421,10 @@
        "line": 660
       },
       {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 785
+      },
+      {
        "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
        "line": 131
       }
@@ -3545,7 +3549,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 374
+       "line": 465
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -4820,7 +4824,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 546
+       "line": 650
       },
       {
        "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
@@ -4873,7 +4877,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 641
+       "line": 880
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6058,7 +6062,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 614
+       "line": 853
       }
      ]
     },
@@ -6107,7 +6111,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 717
+       "line": 774
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6158,7 +6162,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 612
+       "line": 851
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6760,7 +6764,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 353
+       "line": 405
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6798,7 +6802,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 90
+       "line": 110
       }
      ]
     },
@@ -8648,8 +8652,8 @@
        "line": 658
       },
       {
-       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
-       "line": 69
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 744
       }
      ]
     },
@@ -8683,7 +8687,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 91
+       "line": 111
       }
      ]
     },
@@ -8749,7 +8753,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 355
+       "line": 446
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -8845,7 +8849,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:360"
+      "engine/src/ScriptGen.cpp:575"
      ],
      "stability": "stable"
     },
@@ -8878,7 +8882,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:372"
+      "engine/src/ScriptGen.cpp:587"
      ],
      "stability": "stable",
      "errors": [
@@ -8902,7 +8906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:292"
+      "engine/src/ScriptGen.cpp:507"
      ],
      "stability": "stable",
      "example": "for _, g in ipairs(gen.list()) do print(g.name, g.title) end\n"
@@ -8930,7 +8934,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:302"
+      "engine/src/ScriptGen.cpp:517"
      ],
      "stability": "stable",
      "errors": [
@@ -8960,7 +8964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:343"
+      "engine/src/ScriptGen.cpp:558"
      ],
      "stability": "stable",
      "errors": [
@@ -8991,12 +8995,12 @@
       {
        "name": "layout",
        "type": "table",
-       "doc": "{ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size}}, stats, notes, timings, spawn, spawnYaw}"
+       "doc": "{ok, error, generator, version, seed, fingerprint, command, lua, ms, width, height, cell, legend, map = rows of glyphs, nodes = {{kind, x, y, w, h, depth, keyLevel, intensity, tags = {boss = true, ...}}}, links = {{a, b, lock, oneWay, loop}}, markers = {{kind, pos, yaw, node, level}}, placements = {{asset, pack, pos, yaw, scale, collide}}, colliders = {{pos, size, gate}}, stats, notes, timings, spawn, spawnYaw, rules, rulesReport, route = {{x, y}} the traced way, path = its cells as Vec, startCell, endCell}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:308"
+      "engine/src/ScriptGen.cpp:523"
      ],
      "stability": "stable",
      "example": "local d = gen.run(\"dungeon\", { seed = 42, rooms = 12 })\nfor _, row in ipairs(d.map) do print(row) end\nfor _, m in ipairs(d.markers) do\n  if m.kind == \"torch\" then light.point({ pos = m.pos + Vec(0, 0.5, 0), color = Vec(1, 0.6, 0.3), intensity = 8, range = 10 }) end\nend\n",
@@ -9007,7 +9011,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/scene_09_dungeon.lua",
-       "line": 112
+       "line": 120
       }
      ]
     },
@@ -9046,7 +9050,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:322"
+      "engine/src/ScriptGen.cpp:537"
      ],
      "stability": "stable",
      "example": "gen.start(\"wfc\", { seed = 7 }, function(level)\n  if level.ok then build(level) end\nend)\n",
@@ -9554,7 +9558,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 703
+       "line": 786
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -10652,7 +10656,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 540
+       "line": 644
       }
      ]
     },
@@ -10893,7 +10897,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 540
+       "line": 644
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -11070,7 +11074,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 53
+       "line": 66
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -11319,7 +11323,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 382
+       "line": 399
       }
      ]
     },
@@ -12066,7 +12070,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 326
+       "line": 373
       }
      ]
     },
@@ -12107,7 +12111,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 302
+       "line": 345
       }
      ]
     }
@@ -12230,7 +12234,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 521
+       "line": 625
       }
      ]
     }
@@ -14520,7 +14524,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 427
+       "line": 531
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -16511,7 +16515,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 629
+       "line": 868
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -16536,7 +16540,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 120
+       "line": 146
       }
      ]
     },
@@ -16976,7 +16980,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 740
+       "line": 983
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17018,7 +17022,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 747
+       "line": 990
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17066,7 +17070,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 743
+       "line": 986
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -17094,7 +17098,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 116
+       "line": 139
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -17129,7 +17133,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 114
+       "line": 137
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -17451,6 +17455,175 @@
       {
        "path": "docs/cookbook/recipes/replay.lua",
        "line": 29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:rulebook",
+   "name": "rulebook",
+   "module": "ScriptGen",
+   "tip": "Rule books for generated places - a start, an end, a traced way, staged keys, bombs with a fallback.",
+   "doc": "Rule books (kke/RuleBook.h, docs/RULE_BOOKS.md, task 195): a generated dungeon or building is only\ngood when it can be finished. Give a map of glyph rows ('#' rock, anything else open) with a start\nand a finish: rulebook.plan adds staged keys with a locked door at each narrow place on the way, a\ncracked wall a bomb opens with its fallback (a bomb flower, spare bombs or a crawl hole), and\nchecks every state a player can be in (where they stand, what they opened, what they carry), so a\nbomb thrown at the wrong wall never strands them. A map that breaks its book comes back with\nok = false and why: make another (the next seed). Books: static (strict, never stuck), zelda (the\nlast gate needs an item from outside; you can always walk back out), diggable (digging is the\nfallback, dead ends are fine), none. Cells are numbered from 1. Glyphs it writes: 1-9 a door locked\nwith that key level, K a key, = a cracked wall, b bombs, f a bomb flower, o a crawl hole, % a gate\nthat needs an item from outside. This is not the rules table (game rules about facts).\n",
+   "page": "docs/RULE_BOOKS.md",
+   "functions": [
+    {
+     "id": "lua:rulebook.books",
+     "name": "books",
+     "qualified": "rulebook.books",
+     "signature": "rulebook.books() -> books",
+     "tip": "Every rule book, with its title, tip and the rules it checks.",
+     "doc": "The engine's own are static, zelda, diggable and none (kke/RuleBook.h addBook adds more from C++).",
+     "params": [],
+     "returns": [
+      {
+       "name": "books",
+       "type": "table",
+       "doc": "{{name, title, tip, rules = {\"start-and-end\", \"end-reachable\", ...}}, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:309"
+     ],
+     "stability": "stable",
+     "example": "for _, b in ipairs(rulebook.books()) do print(b.name, b.tip) end\n"
+    },
+    {
+     "id": "lua:rulebook.check",
+     "name": "check",
+     "qualified": "rulebook.check",
+     "signature": "rulebook.check(rows, opts) -> result",
+     "tip": "Checks a map as it is (its own doors, keys and walls) against a rule book.",
+     "doc": "Reads the glyphs plan writes; keys = {{x, y, level = 2}} says which level each K is (1 when left out).",
+     "params": [
+      {
+       "name": "rows",
+       "type": "string[]",
+       "doc": "The map"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "start, finish, book, keys"
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table",
+       "doc": "As plan's"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:348"
+     ],
+     "stability": "stable",
+     "example": "local r = rulebook.check({ \"#####\", \"#S.E#\", \"#####\" }, { start = { 2, 2 }, finish = { 4, 2 } })\nprint(r.ok, r.report)\n",
+     "errors": [
+      "rows that are not strings",
+      "no rule book of that name"
+     ]
+    },
+    {
+     "id": "lua:rulebook.plan",
+     "name": "plan",
+     "qualified": "rulebook.plan",
+     "signature": "rulebook.plan(rows, opts) -> result",
+     "tip": "Adds keys, doors, cracked walls and bombs to a map and checks it can be finished.",
+     "doc": "Same rows, options and seed: the same result. keys, cracked and shortcuts left out take the book's\n(3, 1, 1 for static). free lists the glyphs it may put things on (default \".,\"); the start and the\nfinish are never used. The result's rows are the new map; route is the traced walk from the start\nthrough every key, bomb and gate to the finish, one cell a step.\n",
+     "params": [
+      {
+       "name": "rows",
+       "type": "string[]",
+       "doc": "The map, one string a row ('#' rock)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "What to add",
+       "fields": [
+        {
+         "name": "start",
+         "type": "table",
+         "doc": "{x, y}: where the player comes in"
+        },
+        {
+         "name": "finish",
+         "type": "table",
+         "doc": "{x, y}: where it ends (the boss, the exit)"
+        },
+        {
+         "name": "book",
+         "type": "string",
+         "optional": true,
+         "default": "\"static\"",
+         "doc": "static, zelda, diggable or none"
+        },
+        {
+         "name": "seed",
+         "type": "integer",
+         "optional": true,
+         "default": "1",
+         "doc": "Where keys and bombs go"
+        },
+        {
+         "name": "keys",
+         "type": "integer",
+         "optional": true,
+         "doc": "Staged keys (0-9)"
+        },
+        {
+         "name": "cracked",
+         "type": "integer",
+         "optional": true,
+         "doc": "Cracked walls on the way (each needs a bomb)"
+        },
+        {
+         "name": "shortcuts",
+         "type": "integer",
+         "optional": true,
+         "doc": "Cracked walls that are only a shortcut"
+        },
+        {
+         "name": "fallback",
+         "type": "string",
+         "optional": true,
+         "doc": "refill (a bomb flower), spares or crawl"
+        },
+        {
+         "name": "free",
+         "type": "string",
+         "optional": true,
+         "default": "\".,\"",
+         "doc": "Glyphs things may be put on"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table",
+       "doc": "{ok, why, rows, keys = {{x, y, kind, level}}, gates = {{x, y, kind = door|cracked|outside, level}}, items = {{x, y, kind = bombs|flower|crawl}}, route = {{x, y}}, report, states, notes}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptGen.cpp:328"
+     ],
+     "stability": "stable",
+     "example": "local p = rulebook.plan(rows, { start = { 5, 20 }, finish = { 5, 2 }, seed = 7 })\nif not p.ok then print(\"make another: \" .. p.why) end\n",
+     "errors": [
+      "rows that are not strings",
+      "no rule book of that name"
+     ],
+     "examples": [
+      {
+       "path": "demos/wfc_demo/scripts/wfc_world.lua",
+       "line": 320
       }
      ]
     }
@@ -19086,7 +19259,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 522
+       "line": 626
       }
      ]
     },
@@ -19378,7 +19551,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 36
+       "line": 37
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -19477,7 +19650,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 719
+       "line": 958
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -26666,7 +26839,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 523
+       "line": 627
       }
      ]
     },
@@ -26856,7 +27029,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 580
+       "line": 686
       }
      ]
     },
@@ -27107,7 +27280,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 652
+       "line": 891
       },
       {
        "path": "demos/worlds_demo/scripts/scene_06_wfc_tiled.lua",
@@ -27154,7 +27327,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 585
+       "line": 691
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",

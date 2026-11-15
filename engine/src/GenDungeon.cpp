@@ -34,7 +34,7 @@ namespace kke::gen {
 namespace {
 
 constexpr const char* kDungeonPack = "POLYGON_Dungeon";
-constexpr const char* kLegend = "# rock  . room floor  , corridor  + doorway  S entrance  B boss  C chest  t torch";
+constexpr const char* kLegend = "# rock  . room floor  , corridor  + doorway  S entrance  B boss  C chest  t torch  1-9 locked door  K key  = cracked wall  b bombs  f bomb flower  o crawl hole  % outside-item gate";
 
 bool open(char c) { return c != '#'; }
 
@@ -107,6 +107,31 @@ void dress(Context& ctx, const Theme& theme) {
             }
         }
     }
+    // Gates the rule book put on the way (task 195): each holds the way shut with its own collider
+    // (a game removes it when the door opens or the wall is blown) and looks different.
+    int gates = 0;
+    for (int y = 0; y < l.height; ++y)
+        for (int x = 0; x < l.width; ++x) {
+            const char c = l.at(x, y);
+            const bool door = c >= '1' && c <= '9';
+            if (!door && c != '=' && c != '%') continue;
+            const bool alongX = l.at(x - 1, y) != '#' && l.at(x + 1, y) != '#';
+            Collider g;
+            g.centre = l.cellPos(x, y, theme.wallHeight * 0.5f);
+            g.half = alongX ? glm::vec3(0.3f, theme.wallHeight * 0.5f, l.cell * 0.5f) : glm::vec3(l.cell * 0.5f, theme.wallHeight * 0.5f, 0.3f);
+            g.gate = door ? "door:" + std::string(1, c) : (c == '=' ? std::string("cracked") : std::string("outside:hookshot"));
+            l.colliders.push_back(g);
+            ++gates;
+            if (!theme.pieces) continue;
+            Placement piece;
+            piece.asset = door ? "SM_Env_Door_Bars_01" : (c == '=' ? "SM_Env_CrackedRock_01" : "SM_Env_Door_Large_Stone_01");
+            piece.pack = kDungeonPack;
+            piece.pos = l.cellPos(x, y);
+            piece.yaw = alongX ? 90.0f : 0.0f;
+            piece.collide = false; // the gate collider above
+            l.placements.push_back(piece);
+        }
+    l.stats["gates"] = gates;
     int floors = 0, walls = 0;
     for (int y = 0; y < l.height; ++y) {
         for (int x = 0; x < l.width; ++x) {
@@ -135,6 +160,10 @@ void dress(Context& ctx, const Theme& theme) {
         for (const Marker& m : l.markers) {
             const char* asset = nullptr;
             if (m.kind == "torch") asset = "SM_Prop_Torch_Ornate_01";
+            else if (m.kind == "key") asset = "SM_Env_Gem_Large_01";
+            else if (m.kind == "bombs") asset = "SM_Item_Chr_Bags_01";
+            else if (m.kind == "bomb-flower") asset = "SM_Env_Flowers_01";
+            else if (m.kind == "crawl-hole") asset = "SM_Env_Rubble_01";
             else if (m.kind == "chest") asset = "SM_Prop_Chest_01";
             else if (m.kind == "boss") asset = "SM_Prop_Brazier_01";
             if (!asset) continue;
@@ -143,7 +172,7 @@ void dress(Context& ctx, const Theme& theme) {
             p.pack = kDungeonPack;
             p.pos = m.pos;
             p.yaw = m.yaw;
-            p.collide = m.kind != "torch";
+            p.collide = m.kind == "chest" || m.kind == "boss";
             l.placements.push_back(p);
         }
         l.packs = { kDungeonPack };
@@ -313,6 +342,8 @@ void linkRooms(Context& ctx) {
         if (i != rs.entrance && i != rs.boss && node.intensity >= 0.5f) node.tags.push_back("kill-quota");
         if (node.intensity >= 0.75f) node.tags.push_back("mist");
     }
+    l.startCell = rs.rooms[static_cast<size_t>(rs.entrance)].mid();
+    l.endCell = rs.rooms[static_cast<size_t>(rs.boss)].mid();
     l.stats["links"] = static_cast<double>(l.links.size());
     l.stats["loops"] = static_cast<double>(std::count_if(l.links.begin(), l.links.end(), [](const Link& k) { return k.loop; }));
     l.stats["depth"] = maxDepth;
@@ -384,6 +415,7 @@ void dressDungeon(Context& ctx) {
         const Node& n = l.nodes[i];
         if (std::find(n.tags.begin(), n.tags.end(), "chest") == n.tags.end()) continue;
         const glm::ivec2 c{ n.cell.x + n.size.x / 2, n.cell.y };
+        if (l.at(c.x, c.y) != '.') continue; // the rule book put a key, a door or bombs there
         l.set(c.x, c.y, 'C');
         l.markers.push_back({ "chest", l.cellPos(c.x, c.y), 180.0f, static_cast<int>(i) });
     }
@@ -493,7 +525,7 @@ void wfcSolve(Context& ctx) {
     r.path = std::move(path);
     r.counts.push_back({ { "room", "door" }, p.integer("minRooms"), -1 });
     r.counts.push_back({ { "cross" }, -1, p.integer("maxCross") });
-    r.options.seed = p.seed() == 0 ? 1 : p.seed();
+    r.options.seed = ctx.seed() == 0 ? 1 : ctx.seed();
     r.options.maxTries = p.integer("tries");
     std::string error;
     if (!wfc::build(r, s.built, error)) {
@@ -505,7 +537,7 @@ void wfcSolve(Context& ctx) {
     l.stats["wfc-tries"] = s.out.stats.tries;
     l.stats["wfc-backtracks"] = s.out.stats.backtracks;
     l.stats["wfc-decisions"] = s.out.stats.decisions;
-    if (s.out.status != wfc::Status::Done) ctx.fail("no dungeon after " + std::to_string(s.out.stats.tries) + " tries (" + s.out.failure + "): try another seed or fewer minRooms");
+    if (s.out.status != wfc::Status::Done) ctx.reject("no dungeon after " + std::to_string(s.out.stats.tries) + " tries (" + s.out.failure + "): try another seed or fewer minRooms");
 }
 
 void wfcMap(Context& ctx) {
@@ -555,6 +587,8 @@ void wfcMap(Context& ctx) {
     far.tags = { "boss", "chest" };
     l.nodes = { e, far };
     l.links = { Link{ 0, 1, 0, false, false } };
+    l.startCell = { s.mid * 3 + 1, (s.H - 2) * 3 + 1 };
+    l.endCell = { s.mid * 3 + 1, 4 };
     l.stats["room-blocks"] = rooms;
 }
 
@@ -594,7 +628,7 @@ Generator dungeonGenerator() {
     g.name = "dungeon";
     g.title = "Rooms and corridors dungeon";
     g.tip = "rooms joined as a tree with a few loops; entrance at the bottom, the boss room the most steps away";
-    g.version = 1;
+    g.version = 2; // 2: the rule book (task 195)
     g.params = {
         Param::integer("seed", 1, 0, 2147483647, "the same seed always makes the same dungeon"),
         Param::integer("width", 48, 16, 256, "grid cells across"),
@@ -606,10 +640,12 @@ Generator dungeonGenerator() {
         Param::integer("torchEvery", 6, 0, 64, "a torch every this many corridor cells (0 none)"),
     };
     addThemeParams(g, 4.0);
+    addRuleParams(g);
     g.stages = {
         { "rooms", "drop the rooms on the grid, a cell of rock between any two", placeRooms },
         { "graph", "join them: spanning tree + loops; entrance, boss, depth, intensity, room tags", linkRooms },
         { "corridors", "carve each link as an L-shaped corridor; doorways where one enters a room", carveCorridors },
+        rulesStage(),
         { "dress", "entrance, boss, chests, torches; kit pieces and wall colliders", dressDungeon },
         { "spawns", "enemies in the kill-quota rooms, the boss in its room", spawnDungeon },
     };
@@ -621,7 +657,7 @@ Generator wfcDungeonGenerator() {
     g.name = "wfc";
     g.title = "Wave Function Collapse dungeon";
     g.tip = "corridors and rooms from task 162's WFC tiles; the entrance at the bottom joined to the far room";
-    g.version = 1;
+    g.version = 2; // 2: the rule book (task 195)
     g.params = {
         Param::integer("seed", 162, 0, 2147483647, "the same seed always makes the same dungeon"),
         Param::integer("width", 9, 3, 40, "blocks across (3 x 3 cells each, a ring of rock round them)"),
@@ -631,9 +667,11 @@ Generator wfcDungeonGenerator() {
         Param::integer("tries", 4, 1, 64, "fresh starts with a new seed before it gives up"),
     };
     addThemeParams(g, 4.0);
+    addRuleParams(g);
     g.stages = {
         { "solve", "Wave Function Collapse over the blocks, path from the entrance to the far room", wfcSolve },
         { "map", "each block as 3 x 3 cells; entrance and far room as the graph", wfcMap },
+        rulesStage(),
         { "dress", "entrance torch, chest, corridor torches; kit pieces and wall colliders", wfcDress },
     };
     return g;

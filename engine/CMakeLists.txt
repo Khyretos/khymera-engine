@@ -69,6 +69,7 @@ set(ENGINE_SOURCES
     src/WfcRecipe.cpp
     src/Gen.cpp
     src/GenDungeon.cpp
+    src/RuleBook.cpp
     src/SceneBake.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp
