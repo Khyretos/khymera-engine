@@ -115,11 +115,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 
-### animation (13)
+### animation (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | direction | 122c, 133h | The walking character looked like it floated above the surface instead of standing on it. |
+| [The resting ledge hang stays out of the wall, shoulders in their sockets](animation/hang-rest-pose-stays-out-of-the-wall.md) | direction | 122c, 121c | In the resting pose of the ledge hang the body went completely through the wall and the shoulders looked dislocated. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
 | [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | direction | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |
 | [Walk tall: the stance knee is almost straight and the hips lead](animation/walk-tall-with-a-straight-stance-knee.md) | direction | 122c | The procedural walk bent the knees and lowered the body compared with the idle pose. |
@@ -210,11 +211,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (12)
+### world (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A city feels lived in: varied buildings, a suburb, physical items](world/city-feels-lived-in.md) | direction | 156, 157, 31b | Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style. |
+| [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
 | [Interiors and counters stand inside their buildings](world/interiors-inside-their-rooms.md) | fix | 133 | Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar. |
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |

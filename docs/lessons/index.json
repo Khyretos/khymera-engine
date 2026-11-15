@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 13
+   "count": 14
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 12
+   "count": 13
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 175,
+ "count": 177,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -198,6 +198,7 @@
   "121c": [
    "animation/fingers-on-the-ledge-lip",
    "animation/hands-stop-at-surfaces",
+   "animation/hang-rest-pose-stays-out-of-the-wall",
    "animation/ledge-hang-hands-on-the-edge"
   ],
   "122b": [
@@ -208,6 +209,7 @@
   ],
   "122c": [
    "animation/feet-touch-the-ground",
+   "animation/hang-rest-pose-stays-out-of-the-wall",
    "animation/stairs-one-foot-over-the-other",
    "animation/walk-tall-with-a-straight-stance-knee"
   ],
@@ -384,7 +386,8 @@
    "testing/check-a-format-with-every-reader"
   ],
   "156": [
-   "world/city-feels-lived-in"
+   "world/city-feels-lived-in",
+   "world/rules-per-kind-of-generation"
   ],
   "156b": [
    "assets/synty-material-names-pick-their-texture",
@@ -406,6 +409,9 @@
   ],
   "160": [
    "testing/numbers-in-any-spelling"
+  ],
+  "162": [
+   "world/rules-per-kind-of-generation"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -734,6 +740,39 @@
    ],
    "path": "animation/hands-stop-at-surfaces.md",
    "words": 183
+  },
+  {
+   "id": "animation/hang-rest-pose-stays-out-of-the-wall",
+   "title": "The resting ledge hang stays out of the wall, shoulders in their sockets",
+   "area": "animation",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "122c",
+    "121c"
+   ],
+   "tags": [
+    "ledge",
+    "hang",
+    "rest-pose",
+    "clipping",
+    "shoulders",
+    "ik"
+   ],
+   "what": "In the resting pose of the ledge hang the body went completely through the wall and the shoulders looked dislocated.",
+   "why": "Kees hates clipping, and a stretched shoulder reads as broken at once; the hang is a pose players stare at.",
+   "how": "Push the chest and hips out from the wall face by the body's thickness, keep the arms within their reach so the shoulders stay in place (the IK must bend the elbows or move the body, never stretch the arm out of its socket), and test the drawn mesh against the wall, not only the bones.",
+   "purpose": "Every hang, climb and lean against a wall: check the rest pose close up from the side.",
+   "kees": "the rested position of when the player is hanging is completely clipping through the wall and the shoulders are dislocated.",
+   "source": "Kees 2026-11-15 00:26 UTC",
+   "related": [
+    "feel/no-clipping",
+    "animation/fingers-on-the-ledge-lip",
+    "animation/human-joint-limits"
+   ],
+   "path": "animation/hang-rest-pose-stays-out-of-the-wall.md",
+   "words": 34
   },
   {
    "id": "animation/hold-a-tool-by-its-grips",
@@ -5853,6 +5892,41 @@
    ],
    "path": "world/place-by-the-part-that-matters.md",
    "words": 135
+  },
+  {
+   "id": "world/rules-per-kind-of-generation",
+   "title": "Each kind of generated place has its own rule set on the same algorithm",
+   "area": "world",
+   "kind": "direction",
+   "status": "open",
+   "date": "2026-11-15",
+   "tasks": [
+    "156",
+    "162"
+   ],
+   "tags": [
+    "procedural",
+    "city",
+    "buildings",
+    "interiors",
+    "rules",
+    "placement",
+    "wfc",
+    "grammar"
+   ],
+   "what": "The generated town placed pieces badly: stairs in front of a wall, stores without a roof.",
+   "why": "One generic placement pass cannot know that a house needs a roof, stairs need free space in front, or a shop needs a door on the street; the result looks like bugs.",
+   "how": "Keep one base algorithm (grammar, WFC) but give each kind its own rules and checks: city layout, apartment blocks, buildings, houses and interiors. Each rule set checks its must-haves (roof, entrances reachable, stairs with clear landings, no piece blocking another) and rejects or repairs a result that breaks them.",
+   "purpose": "Any procedural generation: write the rules for each kind of place, and validate every result against them before showing it.",
+   "kees": "placement should be more refined and have a rulesset per type of generation, so city has its rules, apartments, buildings, houses, interior they all have their own set of rules even though they use the same base algorithm.",
+   "source": "Kees 2026-11-15 00:26 UTC, on the 156b/156c town",
+   "related": [
+    "world/buildings-from-a-grammar-on-the-kit-grid",
+    "world/floor-plans-grown-on-the-kit-grid",
+    "world/city-feels-lived-in"
+   ],
+   "path": "world/rules-per-kind-of-generation.md",
+   "words": 32
   },
   {
    "id": "world/terrain-holes-and-control-maps",
