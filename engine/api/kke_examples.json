@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 580,
+  "functions": 585,
   "tables_shown": 52,
-  "tables": 53
+  "tables": 54
  },
  "chapters": [
   {
@@ -2645,6 +2645,7 @@
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light"
   ],
+  "wfc": [],
   "window": [
    "example:cookbook/recipes/window"
   ],
@@ -3731,6 +3732,7 @@
   ]
  },
  "tablesWithoutExamples": [
-  "controls"
+  "controls",
+  "wfc"
  ]
 }
