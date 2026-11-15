@@ -3,7 +3,7 @@ id: animation/layers-must-not-pop-the-pose
 title: "Layers on a clip must not pop the pose or push it through things"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122e]
 tags: [pose-pops, twitch, hang, crawl, jump, inertialization, slerp, clipping, body-limits, walk-demo]
@@ -125,3 +125,7 @@ A layer on top of a clip must never do what a body cannot: apply hard rules
 (out of the wall) in full every frame and ease only the comfort, build a
 procedural pose from a still base rather than a moving clip, blend along a path
 that stays continuous, and never carry more speed than a limb has.
+
+## Soucouyant result (2026-11-15)
+
+Merged in PC batch 27 at 62ddcf7b (3078 pass, 0 warnings). The crawl clip has 7 pose pops and slides 1.2 cm a phase; the full walking route still has 78 pops on the PC (47 in the end look-round), so the rest goes on in task 122g. Videos /media/development/Software/kk-engine/showcase/3d-gameplay/task122e/.
