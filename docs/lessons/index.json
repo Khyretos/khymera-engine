@@ -1962,7 +1962,7 @@
    "title": "Find a pack's model by its name, numbers and variant letters included",
    "area": "assets",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "202"
@@ -1993,7 +1993,7 @@
     "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor"
    ],
    "path": "assets/find-pack-models-by-name-with-their-variant-letters.md",
-   "words": 216
+   "words": 248
   },
   {
    "id": "assets/follow-the-source-engines-rules",
@@ -7750,7 +7750,7 @@
    "title": "Test a run the way the person starts it: an automatic mode skips the title menu",
    "area": "testing",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "201"
@@ -7782,7 +7782,7 @@
     "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor"
    ],
    "path": "testing/run-it-the-way-the-person-runs-it.md",
-   "words": 181
+   "words": 223
   },
   {
    "id": "testing/run-the-other-configuration",
