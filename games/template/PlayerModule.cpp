@@ -10,6 +10,7 @@
 #include "kke/ModelShape.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -106,6 +107,14 @@ void PlayerModule::init(kke::Application& app) {
     cd.position = spawn;
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
+    // The shared interaction system (task 208): what is in reach is measured
+    // from these feet, and what you face counts.
+    if (auto* inter = app.getModule<kke::InteractionModule>())
+        inter->setPlayerSource([this](kke::Interactables::Player& p) {
+            p.feet = m_rigid->world().characterPosition(m_player);
+            p.facing = m_loco->facing();
+            return true;
+        });
     m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
     m_rig.pitch = -12.0f;
 

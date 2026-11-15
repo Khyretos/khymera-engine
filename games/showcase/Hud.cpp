@@ -14,6 +14,7 @@
 #include "kke/DevTools.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 #if KKE_ENABLE_NET
@@ -24,6 +25,8 @@
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
+
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <cctype>
 #include <cmath>
@@ -214,16 +217,19 @@ void ShowcaseModule::updateHud() {
     // "Esc menu" on the keyboard, "(Start) menu" on a controller.
     const bool keys = !input || input->promptStyle() == kke::PromptStyle::Keyboard;
     set(m_hud.menuHint, keys ? "<span class=\"keycap\">Esc</span> menu" : input->promptText("{shell.pause} menu"), "menu_hint");
-    // What pickup would do here.
+    // What pickup would do here: with the shared interaction system it is
+    // outlined and prompted there (offerInteractions); the HUD keeps the
+    // gun's buttons.
     std::string prompt;
+    if (m_inter) offerInteractions();
     if (!m_invOpen && !m_spawnOpen && m_held.body == kke::RigidWorld::kNoBody && st == State::Ground) {
-        const int item = itemInReach();
+        const int item = m_inter ? -1 : itemInReach();
         if (item >= 0)
             if (const kke::ItemDef* def = m_items.find(m_worldItems[static_cast<size_t>(item)].id)) {
                 const int n = m_worldItems[static_cast<size_t>(item)].count;
                 prompt = "{pickup} Pick up " + (n > 1 ? std::to_string(n) + " x " : std::string()) + def->name;
             }
-        if (prompt.empty() && m_ride == Ride::None) {
+        if (prompt.empty() && m_ride == Ride::None && !m_inter) {
             if (const int car = carInReach(); car >= 0) prompt = std::string("{pickup} Drive the ") + m_cars[static_cast<size_t>(car)].name;
             else if (planeInReach()) prompt = "{pickup} Fly the plane";
             else if (const int f = flowerInReach(); f >= 0) prompt = "{pickup} Pick the " + flowerName(f);
@@ -231,7 +237,7 @@ void ShowcaseModule::updateHud() {
         // A gun or a grenade in hand: its buttons, always on screen (Kees
         // 2026-11-15: "I don't know how to reload or shoot"). Not while a
         // button in the world is in reach: its own prompt shows then.
-        if (prompt.empty() && m_ride == Ride::None && !buttonInReach()) {
+        if (prompt.empty() && m_ride == Ride::None && !buttonInReach() && !interactionFocused()) {
             if (gunInHand()) prompt = "{fire} shoot   {aim} aim   {pickup} reload";
             else if (grenadeInHand()) prompt = "{fire} throw   {aim} aim";
         }
@@ -259,6 +265,84 @@ void ShowcaseModule::updateHud() {
         m_hud.trick = trick;
         m_hudModel.DirtyVariable("trick");
     }
+}
+
+// What pickup (F, X on a controller) would do here, offered to the shared
+// interaction system (task 208): the item in front of you, else a car or
+// the plane beside you, else a flower. This game's own reach tests pick
+// it (Items.cpp itemInReach is where that system's rule came from); the
+// system outlines it, prompts it and calls back on the press.
+void ShowcaseModule::offerInteractions() {
+    if (!m_inter || !m_loco) return;
+    if (m_invOpen || m_spawnOpen || m_mapOpen || m_ride != Ride::None || m_held.body != kke::RigidWorld::kNoBody) return;
+    if (m_loco->state() != kke::Locomotion::State::Ground) return;
+    kke::RigidWorld& w = m_rigid->world();
+    auto base = [](std::string name, std::string label) {
+        kke::Interactable t;
+        t.owner = "showcase";
+        t.name = std::move(name);
+        t.inReach = true;
+        kke::InteractAction a;
+        a.id = "pickup";
+        a.label = std::move(label);
+        a.input = "pickup";
+        t.actions.push_back(std::move(a));
+        return t;
+    };
+    if (const int item = itemInReach(); item >= 0) {
+        const WorldItem& it = m_worldItems[static_cast<size_t>(item)];
+        const kke::ItemDef* def = m_items.find(it.id);
+        if (!def) return;
+        std::string what = def->name;
+        for (char& ch : what) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        // "Pick up the rifle"; a stack says how many ("Pick up 30 x Rifle rounds", as before).
+        kke::Interactable t = it.count > 1 ? base(what, "Pick up " + std::to_string(it.count) + " x " + def->name) : base(what, "Pick up");
+        t.world = w.transform(it.body);
+        if (auto f = m_looks.find(it.id); f != m_looks.end()) t.half = glm::max((f->second.hi - f->second.lo) * 0.5f, glm::vec3(0.025f));
+        const kke::RigidWorld::BodyId body = it.body;
+        t.onAction = [this, body](const kke::Interactable&, const kke::InteractAction&) {
+            for (size_t k = 0; k < m_worldItems.size(); ++k)
+                if (m_worldItems[k].body == body) {
+                    takeItem(static_cast<int>(k));
+                    return;
+                }
+        };
+        m_inter->things().offer("item", std::move(t));
+        return;
+    }
+    if (const int car = carInReach(); car >= 0) {
+        const auto& c = m_cars[static_cast<size_t>(car)];
+        std::string what = c.name;
+        for (char& ch : what) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        kke::Interactable t = base(what, "Drive");
+        t.world = w.transform(w.vehicleBody(c.id));
+        t.half = c.half;
+        t.onAction = [this, car](const kke::Interactable&, const kke::InteractAction&) { enterVehicle(Ride::Car, car); };
+        m_inter->things().offer("car", std::move(t));
+        return;
+    }
+    if (planeInReach()) {
+        kke::Interactable t = base("plane", "Fly");
+        t.world = glm::translate(glm::mat4(1.0f), m_plane.s.position);
+        t.center = glm::vec3(0.0f, 0.6f, 0.0f);
+        t.half = glm::vec3(4.2f, 1.2f, 4.2f);
+        t.onAction = [this](const kke::Interactable&, const kke::InteractAction&) { enterVehicle(Ride::Plane, -1); };
+        m_inter->things().offer("plane", std::move(t));
+        return;
+    }
+    if (const int f = flowerInReach(); f >= 0) {
+        kke::Interactable t = base(flowerName(f), "Pick the " + flowerName(f));
+        t.world = glm::translate(glm::mat4(1.0f), m_flowers[static_cast<size_t>(f)].at);
+        t.center = glm::vec3(0.0f, 0.18f, 0.0f);
+        t.half = glm::vec3(0.12f, 0.2f, 0.12f);
+        t.onAction = [this, f](const kke::Interactable&, const kke::InteractAction&) { pickFlower(f); };
+        m_inter->things().offer("flower", std::move(t));
+    }
+}
+
+bool ShowcaseModule::interactionFocused() const {
+    const kke::Interactable* f = m_inter ? m_inter->focused() : nullptr;
+    return f && f->owner == "showcase";
 }
 
 } // namespace kke_showcase

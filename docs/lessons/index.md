@@ -165,10 +165,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
 | [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
 
-### controls (4)
+### controls (5)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [One interaction system: a white outline, the prompt where you are, a list for several](controls/one-interaction-system.md) | direction | 208 | Each demo showed what you could use its own way (kke_demo's HUD pickup prompt, the walk demo's controls bar, the script buttons' prompt) and nothing marked the thing itself. With the mouse grabbed, menus could not be reached. |
 | [Every demo uses the same third-person controls, shown on screen](controls/one-shared-layout.md) | direction | 131 | All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed. |
 | [Mini-games start and stop at a button in the world, never with a hidden key](controls/start-stop-in-the-world.md) | direction | 166 | Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing. |
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |

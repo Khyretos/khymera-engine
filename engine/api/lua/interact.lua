@@ -10,6 +10,22 @@
 --- "prefab:<name>", else its model's. player.hold uses the first grab point when no grip is given.
 interact = {}
 
+--- The shared interaction system (docs/INTERACTION.md): walk within reach and it is outlined in white and
+--- prompted low in the middle of the screen; several actions show as a list (wheel / d-pad up-down);
+--- the press calls on(id, action). Fields: inst (a model: the box follows it) or pos, size (m), center,
+--- grow, name, actions (labels or {id, label, input, enabled}; with an inst and none given, its tags in
+--- interactions.json), reach (1.8), above, below, priority, enabled, outline, on. nil and why when the
+--- game has no InteractionModule.
+---@param thing table {inst = model or pos = Vec, size = Vec, name = "lantern", actions = {"Pick up"}, on = function(id, action) end}
+---@return integer id The thing (interact.set, interact.remove)
+function interact.add(thing) end
+
+--- Any game's thing (a C++ offer, another script's) counts; nil while nothing is in reach or a menu is open.
+---@return integer id The thing, or nil
+---@return string action The chosen action's id
+---@return string name Its name
+function interact.focus() end
+
 --- Reads the tags of the instance's asset in interactions.json.
 ---@param inst InstanceId The model
 ---@param tag string "pickup", "sittable", any word
@@ -22,6 +38,14 @@ function interact.has(inst, tag) end
 ---@param pos Vec A world point (the player's feet, a hand)
 ---@return boolean inside The point is in it
 function interact.inside(inst, shape, pos) end
+
+--- Fields: color (Vec), alpha, width (px at 1080p), glow, glowAlpha, pulse, pulseSpeed (Hz), pad, bottom
+--- (the prompt's place with no outline, a fraction of the screen from the bottom), follow (the prompt
+--- just under the outline, default true), rows, outline, prompt, debug,
+--- debugRadius. Every field is optional; returns whether the debug view is on.
+---@param settings? table {width = 3, glow = 0, debug = true}
+---@return boolean debug The debug view is on
+function interact.look(settings) end
 
 --- Looks at every model instance within the radius (at most 64 come back). Nothing in interactions.json gives an empty list at once.
 ---@param pos Vec Where to look from
@@ -37,6 +61,15 @@ function interact.near(pos, radius, tag) end
 ---@param kind? string Only grab, sit or use
 ---@return table shapes The shapes (empty when it has none)
 function interact.points(inst, kind) end
+
+--- The thing is no longer usable; its on function is let go.
+---@param id integer From interact.add
+function interact.remove(id) end
+
+--- Any of interact.add's fields; the rest stay. enabled = false hides it (a picked-up lantern).
+---@param id integer From interact.add
+---@param changes table {enabled = false}, {pos = Vec}, {actions = {...}}
+function interact.set(id, changes) end
 
 --- The tags of the instance's asset in interactions.json, in the file's order.
 ---@param inst InstanceId The model

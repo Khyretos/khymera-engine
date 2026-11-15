@@ -14,6 +14,8 @@
 #include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <cstdint>
 #include <functional>
+#include <utility>
+#include <vector>
 #include <memory>
 #include <set>
 #include <string>
@@ -114,6 +116,12 @@ public:
     // The whole frame in pixels, and where the context (the safe area)
     // starts in it: a point projected from the 3D view (frame pixels)
     // minus frameOrigin() is where it is in the context.
+    // Called every frame right before the context lays itself out, after every
+    // module's update and the late camera pass: UI pinned to the 3D view (the
+    // interaction outline, task 208) is placed here with this frame's camera,
+    // not last frame's. Returns an id for removeBeforeLayout.
+    int addBeforeLayout(std::function<void()> fn);
+    void removeBeforeLayout(int id);
     glm::vec2 frameSize() const { return { m_frameSize.x, m_frameSize.y }; }
     glm::vec2 frameOrigin() const { return { m_origin.x, m_origin.y }; }
     glm::vec2 toContext(glm::vec2 points) const { return points * m_pixelsPerPoint - glm::vec2(m_origin.x, m_origin.y); }
@@ -235,6 +243,8 @@ private:
     float m_subtitleSize = 1.0f, m_subtitleBackground = 0.6f;
     float m_navHeld[4] = {}, m_navRepeat[4] = {};
     float m_dpRatio = 1.0f;
+    std::vector<std::pair<int, std::function<void()>>> m_beforeLayout; // addBeforeLayout
+    int m_nextBeforeLayout = 1;
     float m_pixelsPerPoint = 1.0f; // see Window::pixelsPerPoint()
     // The context covers the screen's safe area (Application::uiSafeRect):
     // m_origin is its top-left in frame pixels, m_frameSize the whole frame.

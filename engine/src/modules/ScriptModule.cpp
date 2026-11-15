@@ -1,4 +1,5 @@
 #include "kke/modules/ScriptModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/LuaAux.h"
 
@@ -1159,6 +1160,7 @@ void ScriptModule::bindAll() {
     bindModels();
     bindPrefabs();
     bindInteractions();
+    bindInteractables();
     bindGenPlace();
     bindAnim();
     bindBreakables();
@@ -1297,6 +1299,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_vm->callHook("CameraDone");
     }
     updateButtons();
+    updateThings();
     m_vm->callHook("Think", ctx.dt);
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
@@ -1563,6 +1566,45 @@ void ScriptModule::updateButtons() {
     if (m_worldButtons.size() > 0) {
         const glm::vec3 feet = m_playerFeet ? m_playerFeet() : m_app->camera().target;
         m_buttonFocus = m_worldButtons.focus(feet);
+    }
+    // With the shared interaction system (task 208) a button is one of its
+    // things: the same focus, prompt and press as everything else you can use.
+    if (auto* im = m_app->getModule<InteractionModule>()) {
+        const glm::vec3 feet = m_playerFeet ? m_playerFeet() : m_app->camera().target;
+        for (const WorldButtons::Button& wb : m_worldButtons.all()) {
+            if (!wb.enabled) continue;
+            const glm::vec3 d = wb.position - feet;
+            if (d.x * d.x + d.z * d.z > (wb.reach + 4.0f) * (wb.reach + 4.0f)) continue; // far: not offered
+            Interactable t;
+            t.owner = "button:" + wb.owner;
+            t.world = glm::translate(glm::mat4(1.0f), wb.position);
+            t.half = glm::vec3(0.05f);
+            t.reach = wb.reach;
+            t.above = t.below = wb.reach + 1.0f; // as WorldButtons::focus
+            t.priority = 1;                      // a game's start / stop wins over the crates round it
+            t.outline = false;                   // the script builds what it looks like; its box is unknown
+            InteractAction a;
+            a.id = "press";
+            a.label = wb.label;
+            a.input = wb.action;
+            t.actions.push_back(std::move(a));
+            const int id = wb.id;
+            t.onAction = [this, id](const Interactable&, const InteractAction&) {
+                const WorldButtons::Button* pb = m_worldButtons.find(id);
+                if (!pb || !pb->callback) return;
+                const int ref = pb->callback;
+                const std::string owner = pb->owner;
+                m_vm->callRef(ref, owner, [id](lua_State* L) {
+                    lua_pushinteger(L, id);
+                    return 1;
+                });
+            };
+            im->things().offer(std::to_string(wb.id), std::move(t));
+        }
+        if (m_buttonDoc && !m_buttonShown.empty()) m_buttonDoc->Hide();
+        m_buttonShown.clear();
+        m_buttonPlain.clear();
+        return;
     }
     const WorldButtons::Button* b = m_buttonFocus ? m_worldButtons.find(m_buttonFocus) : nullptr;
     // A menu open (the pause menu, a settings screen): no prompt, no press.

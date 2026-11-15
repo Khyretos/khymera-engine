@@ -596,6 +596,15 @@ static constexpr float kReferenceHeight = 900.0f;
 // skips while the simulation is paused (see DebugControlModule) — so
 // pausing also froze every menu: no hover, no animation, stale layout.
 // renderUi() runs on every frame that gets drawn, paused or not.
+int UiModule::addBeforeLayout(std::function<void()> fn) {
+    m_beforeLayout.emplace_back(m_nextBeforeLayout, std::move(fn));
+    return m_nextBeforeLayout++;
+}
+
+void UiModule::removeBeforeLayout(int id) {
+    std::erase_if(m_beforeLayout, [id](const auto& e) { return e.first == id; });
+}
+
 void UiModule::renderUi() {
     if (!m_context) return;
     const glm::uvec2 extent = m_app->frameSize();
@@ -650,6 +659,8 @@ void UiModule::renderUi() {
     }
     if (m_prompts) m_prompts->refresh(m_app->getModule<InputModule>());
     if (m_touchOverlay) m_touchOverlay->update(m_origin.x, m_origin.y);
+    for (size_t i = 0; i < m_beforeLayout.size(); ++i) // by index: a callback may add another
+        if (m_beforeLayout[i].second) m_beforeLayout[i].second();
     m_context->Update();
     m_app->setUiCapturesMouse(m_context->IsMouseInteracting() || m_draggingSlider || m_draggingPanel);
 }

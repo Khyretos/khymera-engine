@@ -223,6 +223,7 @@ add_executable(kke_tests
     test_input_map.cpp
     test_demo_controls.cpp
     test_world_buttons.cpp
+    test_interactables.cpp
     test_handheld_fit.cpp
     test_weapon_sounds.cpp
     test_button_prompts.cpp

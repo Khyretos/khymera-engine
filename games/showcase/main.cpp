@@ -4,6 +4,7 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_NET
 #include "kke/modules/NetModule.h"
@@ -83,6 +84,9 @@ int main(int argc, char** argv) {
         // FEMFX pieces and Jolt bodies meet (shards knock the crates about).
         panels.push_back(&app.addModule<kke::PhysicsBridgeModule>());
 #endif
+        // Walk up to an item, a car, the plane, a flower or the range's stand:
+        // a white outline and "F Pick up the rifle" low in the middle (task 208).
+        app.addModule<kke::InteractionModule>();
         auto& showcase = app.addModule<kke_showcase::ShowcaseModule>();
 #if KKE_ENABLE_LUA
         panels.push_back(&app.addModule<kke::ScriptModule>("scripts")); // scripts/*.lua, hot-reloaded

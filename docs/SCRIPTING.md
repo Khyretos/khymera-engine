@@ -225,6 +225,12 @@ made in the editor. `interact.points(inst [, kind])` gives each shape where it i
 hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.inside(inst, shape, pos)`,
 `interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
 
+Using things (docs/INTERACTION.md, task 208): `interact.add{inst | pos, size, name, actions = {"Pick up", {id, label, input}},
+reach, priority, on = fn(id, action)}` → id makes something usable: walking up to it outlines it in white and prompts
+"E Pick up the lantern" low in the middle; several actions show as a list (wheel / d-pad up-down). `interact.set(id, {...})`,
+`interact.remove(id)`, `interact.focus()` → id, action, name (or nil), `interact.look{width, glow, color, debug, ...}`.
+Needs the game's `kke::InteractionModule`; `button.add` buttons go through it too.
+
 Textures: `models.texture(inst, file)` draws a model the script spawned with another texture in place of its albedo textures
 (a pack's recoloured atlas; `nil` puts its own back). The editor's Surfaces section keeps one per copy or per asset
 (docs/EDITOR.md "Surfaces").

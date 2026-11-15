@@ -69,6 +69,17 @@ public:
     // steamdeck|steamcontroller|keyboard|touch forces one (developer
     // builds; games can offer the same as a setting with forcePromptStyle).
     PromptStyle promptStyle(int player = 0) const;
+
+    // The mouse back on screen in any game (task 208, docs/INPUT.md "Free
+    // the mouse"): the "cursor.free" action (F6, rebindable) lets go of a
+    // game's grabbed mouse so menus, panels and the editor are reachable;
+    // the mouse then neither turns the camera nor shoots. F6 again, a click
+    // in the game view (not on a menu), a controller's button or the game
+    // grabbing the mouse itself takes it back. The click that takes it back
+    // is not a shot.
+    bool cursorFree() const { return m_cursorFree; }
+    void setCursorFree(bool free);
+    static constexpr const char* kCursorFree = "cursor.free";
     uint32_t promptSerial() const { return m_promptSerial; }
     void forcePromptStyle(std::optional<PromptStyle> style);
     ButtonPrompts& prompts() { return m_prompts; }
@@ -236,6 +247,9 @@ private:
     TouchLayoutOptions m_touchOptions;
     std::vector<std::function<bool()>> m_touchHiders;
     UiHitTest m_uiHit;
+    bool m_cursorFree = false;      // setCursorFree
+    bool m_cursorWasGrabbed = false; // the game had the mouse when it was freed: given back after
+    bool m_mouseMasked = false;     // mouse buttons and motion reach no action (free, or the click that ended it is still down)
     std::string m_touchSaved;        // the player's layout as loaded, JSON (re-read when actions arrive late)
     size_t m_touchActions = 0;       // player 1's action count the defaults were guessed from
     bool m_touchMouse = false;       // the touch-emulated mouse pressed on the controls
