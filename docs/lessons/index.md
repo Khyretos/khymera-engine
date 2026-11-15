@@ -116,11 +116,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 
-### animation (16)
+### animation (18)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back](animation/hits-push-bodies-and-parries-push-back.md) | direction | 175, 176, 177, 179, 182 | Kees wants fights that feel weighty: bodies react to each other, the shield side takes the hit, a hit pushes the target back, a blade slows in what it cuts, and a parry sends the swing's force back. |
 | [Body parts move with human speed and acceleration limits](animation/human-joint-limits.md) | direction | 122b | Every joint and limb has human speed and acceleration limits, so nothing twitches or jumps (for example 5 cm in one frame) while the body settles or balances. Superpower moves are an explicit exception. |
+| [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |
 | [Feet touch the ground, never float above it](animation/feet-touch-the-ground.md) | fix | 122c, 133h | The walking character looked like it floated above the surface instead of standing on it. |
 | [Fingers on the ledge lip: knuckles on the corner, fingers solved against the block](animation/fingers-on-the-ledge-lip.md) | fix | 121c | In the braced hang the fingers curled in the air above the ledge top or dipped into it, and a burst of right-arm pops came at the start of the hang. |
@@ -217,12 +219,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (19)
+### world (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A city feels lived in: varied buildings, a suburb, physical items](world/city-feels-lived-in.md) | direction | 156, 157, 31b | Every building looked the same and there was no suburban area. Shelves were one model with the items baked in. Kees wants varied shapes and sizes, a suburb, and individual physical shelf items you can grab, Skyrim/Fallout style. |
 | [Each world technique in its place, one world made of layers](world/each-technique-in-its-place.md) | direction | 163, 164, 165, 162, 156 | Many world algorithms (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX) each do one thing well; used side by side they give seams and a world that does not hang together. |
+| [Generators run from one command and output markers; a theme picks the meshes](world/generators-emit-markers-not-meshes.md) | direction | 170, 171, 172, 173, 174 | Kees wants cities, dungeons and levels made by sending one command that runs a generator script, shown live in a World Blueprint editor view. |
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
@@ -292,10 +295,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (5)
+### physics (6)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [Cut wood stays the same model; each piece is classed by its volume](physics/cut-pieces-are-classed-by-volume.md) | direction | 180, 144 | A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
