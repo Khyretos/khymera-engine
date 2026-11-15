@@ -1,0 +1,232 @@
+// kke_gen: one command makes a world (task 170, kke/Gen.h, docs/WORLD_GENERATORS.md).
+//
+//   ./kke gen                               what there is
+//   ./kke gen list                          every generator, one a line
+//   ./kke gen help dungeon                  its parameters (type, default, range) and stages
+//   ./kke gen dungeon --seed 42             makes it, prints the map and the counts
+//   ./kke gen dungeon --seed 42 --rooms 14 --scene play/levels/dungeon_42.scene.json
+//   ./kke gen city --seed 7 --blocks 6 --out city_7.layout.json
+//   ./kke gen wfc --seed 9 --stage map      stops after a stage
+//   ./kke gen dungeon --seed 42 --check     makes it three times (one on another thread) and
+//                                           fails unless all three are the same bytes
+//
+// Exit code 0 when it worked, 1 when the generator failed or a check found a difference,
+// 2 for a mistake on the command line (the message says which and what is allowed).
+#include "CityGen.h"
+
+#include "kke/Gen.h"
+#include "kke/SceneFile.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+using namespace kke;
+
+int usage() {
+    std::printf("kke gen: one command makes a world (docs/WORLD_GENERATORS.md)\n\n"
+                "  ./kke gen list                      every generator\n"
+                "  ./kke gen help NAME                 its parameters and stages\n"
+                "  ./kke gen NAME [--PARAM VALUE]...   make one, print its map and counts\n\n"
+                "  options:\n"
+                "    --out FILE      write the layout as JSON (kke.layout)\n"
+                "    --scene FILE    write a level the editor and games open (kke.scene)\n"
+                "    --json          print the layout JSON instead of the summary\n"
+                "    --stage NAME    stop after this stage\n"
+                "    --check         make it 3 times (one on another thread): fail unless identical\n"
+                "    --repeat N      make it N times and print the median time\n"
+                "    --no-map        leave the map out of the summary\n"
+                "  a true/false parameter can be given as --NAME (true) or --no-NAME (false)\n\n"
+                "generators:\n");
+    for (const gen::Generator* g : gen::registry().all()) std::printf("  %-10s %s\n", g->name.c_str(), g->title.c_str());
+    return 0;
+}
+
+bool writeFile(const std::string& path, const std::string& text) {
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return false;
+    f << text;
+    return static_cast<bool>(f);
+}
+
+void summary(const gen::Generator& g, const gen::Params& params, const gen::Result& r, bool map) {
+    const gen::Layout& l = r.layout;
+    std::printf("%s seed %llu (version %d): made in %.2f ms, layout %s\n", g.name.c_str(), static_cast<unsigned long long>(l.seed), g.version, r.ms,
+                gen::fingerprintHex(l).c_str());
+    std::printf("  stages:");
+    for (size_t i = 0; i < l.timings.size(); ++i) std::printf("%s %s %.2f ms", i ? "," : "", l.timings[i].stage.c_str(), l.timings[i].ms);
+    std::printf("\n");
+    if (l.width > 0) std::printf("  grid: %d x %d cells of %.2f m\n", l.width, l.height, static_cast<double>(l.cell));
+    std::printf("  graph: %zu nodes, %zu links\n", l.nodes.size(), l.links.size());
+    std::map<std::string, int> kinds;
+    for (const gen::Marker& m : l.markers) ++kinds[m.kind];
+    std::string line;
+    for (const auto& [k, n] : kinds) line += (line.empty() ? "" : ", ") + std::to_string(n) + " " + k;
+    if (kinds.size() > 12) line = std::to_string(l.markers.size()) + " of " + std::to_string(kinds.size()) + " kinds";
+    std::printf("  markers: %s\n", line.empty() ? "none" : line.c_str());
+    std::printf("  placements: %zu, colliders: %zu\n", l.placements.size(), l.colliders.size());
+    line.clear();
+    char buf[96];
+    for (const auto& [k, v] : l.stats) {
+        std::snprintf(buf, sizeof buf, "%s%s %g", line.empty() ? "" : ", ", k.c_str(), v);
+        line += buf;
+    }
+    std::printf("  stats: %s\n", line.c_str());
+    for (const std::string& n : l.notes) std::printf("  note: %s\n", n.c_str());
+    std::printf("  again: %s\n", gen::toCommand(g, params).c_str());
+    std::printf("  Lua:   %s\n", gen::toLua(g, params).c_str());
+    if (map && !l.rows.empty()) {
+        if (l.width > 200) {
+            std::printf("  (map %d cells wide: --out writes it)\n", l.width);
+        } else {
+            std::printf("\n");
+            for (const std::string& row : l.rows) std::printf("  %s\n", row.c_str());
+            if (!l.legend.empty()) std::printf("\n  %s\n", l.legend.c_str());
+        }
+    }
+}
+
+int runOne(const gen::Generator& g, int argc, char** argv) {
+    std::map<std::string, std::string> given;
+    std::string out, scene, stage;
+    bool json = false, check = false, map = true;
+    int repeat = 1;
+    auto value = [&](int& i, const std::string& flag) -> std::string {
+        if (i + 1 >= argc) {
+            std::fprintf(stderr, "kke gen: %s needs a value\n", flag.c_str());
+            std::exit(2);
+        }
+        return argv[++i];
+    };
+    for (int i = 0; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a.rfind("--", 0) != 0) {
+            std::fprintf(stderr, "kke gen: '%s' is not an option (parameters go as --name value; ./kke gen help %s)\n", a.c_str(), g.name.c_str());
+            return 2;
+        }
+        a = a.substr(2);
+        std::string v;
+        bool hasValue = false;
+        if (const size_t eq = a.find('='); eq != std::string::npos) {
+            v = a.substr(eq + 1);
+            a = a.substr(0, eq);
+            hasValue = true;
+        }
+        if (a == "out") out = hasValue ? v : value(i, "--out");
+        else if (a == "scene") scene = hasValue ? v : value(i, "--scene");
+        else if (a == "stage") stage = hasValue ? v : value(i, "--stage");
+        else if (a == "repeat") repeat = std::max(1, std::atoi((hasValue ? v : value(i, "--repeat")).c_str()));
+        else if (a == "json") json = true;
+        else if (a == "check") check = true;
+        else if (a == "no-map") map = false;
+        else {
+            const gen::Param* p = g.param(a);
+            if (!p && a.rfind("no-", 0) == 0 && g.param(a.substr(3)) && g.param(a.substr(3))->type == gen::ParamType::Bool) {
+                given[a.substr(3)] = "false";
+                continue;
+            }
+            if (p && p->type == gen::ParamType::Bool && !hasValue && (i + 1 >= argc || std::string(argv[i + 1]).rfind("--", 0) == 0)) {
+                given[a] = "true";
+                continue;
+            }
+            given[a] = hasValue ? v : value(i, "--" + a);
+        }
+    }
+    gen::Params params;
+    std::string error;
+    if (!gen::resolve(g, given, params, error)) {
+        std::fprintf(stderr, "kke gen: %s\n", error.c_str());
+        return 2;
+    }
+    gen::RunOptions options;
+    options.stopAfter = stage;
+    gen::Result r = gen::run(g, params, options);
+    if (!r.ok) {
+        std::fprintf(stderr, "kke gen: %s\n", r.error.c_str());
+        return 1;
+    }
+    if (repeat > 1) {
+        std::vector<double> ms{ r.ms };
+        for (int k = 1; k < repeat; ++k) ms.push_back(gen::run(g, params, options).ms);
+        std::sort(ms.begin(), ms.end());
+        std::printf("%s: %d runs, median %.3f ms, fastest %.3f, slowest %.3f\n", g.name.c_str(), repeat, ms[ms.size() / 2], ms.front(), ms.back());
+    }
+    if (check) {
+        const std::string first = gen::toJson(r.layout);
+        const std::string again = gen::toJson(gen::run(g, params, options).layout);
+        std::string other;
+        std::thread t([&] { other = gen::toJson(gen::run(g, params, options).layout); });
+        t.join();
+        if (first != again || first != other) {
+            std::fprintf(stderr, "kke gen: %s seed %llu is NOT deterministic: %s\n", g.name.c_str(), static_cast<unsigned long long>(params.seed()),
+                         first != again ? "a second run differs" : "a run on another thread differs");
+            return 1;
+        }
+        std::printf("check: 3 runs (one on another thread) gave the same %zu bytes, layout %s\n", first.size(), gen::fingerprintHex(r.layout).c_str());
+    }
+    if (json) {
+        std::fputs(gen::toJson(r.layout, true).c_str(), stdout);
+    } else if (!check || repeat == 1) {
+        summary(g, params, r, map);
+    }
+    if (!out.empty()) {
+        if (!writeFile(out, gen::toJson(r.layout, true))) {
+            std::fprintf(stderr, "kke gen: could not write %s\n", out.c_str());
+            return 1;
+        }
+        std::printf("wrote %s\n", out.c_str());
+    }
+    if (!scene.empty()) {
+        try {
+            gen::toScene(r.layout).save(scene);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "kke gen: %s\n", e.what());
+            return 1;
+        }
+        // The showcase (and the editor over it) lists the scenes in KKE_SCENES_DIR; KKE_SCENE starts in one.
+        const std::filesystem::path path = std::filesystem::absolute(scene);
+        std::string stem = path.filename().string();
+        if (const size_t dot = stem.find(".scene"); dot != std::string::npos) stem = stem.substr(0, dot);
+        std::printf("wrote %s\n  walk it: KKE_SCENES_DIR=%s KKE_SCENE=%s ./kke editor\n", scene.c_str(), path.parent_path().string().c_str(), stem.c_str());
+    }
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    kke_crowd::registerCityGenerator(gen::registry());
+    if (argc < 2) return usage();
+    const std::string cmd = argv[1];
+    if (cmd == "-h" || cmd == "--help") return usage();
+    if (cmd == "list") {
+        for (const gen::Generator* g : gen::registry().all()) std::printf("%-10s %s: %s\n", g->name.c_str(), g->title.c_str(), g->tip.c_str());
+        return 0;
+    }
+    if (cmd == "help") {
+        if (argc < 3) return usage();
+        const gen::Generator* g = gen::registry().find(argv[2]);
+        if (!g) {
+            std::fprintf(stderr, "kke gen: no generator '%s' (./kke gen list)\n", argv[2]);
+            return 2;
+        }
+        std::fputs(gen::describe(*g).c_str(), stdout);
+        return 0;
+    }
+    const gen::Generator* g = gen::registry().find(cmd);
+    if (!g) {
+        const std::string near = gen::registry().closest(cmd);
+        std::fprintf(stderr, "kke gen: no generator '%s'%s (./kke gen list)\n", cmd.c_str(), near.empty() ? "" : (" - did you mean '" + near + "'?").c_str());
+        return 2;
+    }
+    return runOne(*g, argc - 2, argv + 2);
+}

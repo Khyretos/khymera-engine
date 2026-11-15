@@ -61,6 +61,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [SHOWCASE.md](SHOWCASE.md) | kke_demo: the stations, controls, HUD and demo scripts |
 | [OPTIMIZATION.md](OPTIMIZATION.md) | Performance rules, measured log and backlog |
 | [TERRAIN.md](TERRAIN.md) | Heightmap terrain: from a seed or a picture, sculpted and painted from Lua, distance LOD, collision |
+| [WORLD_GENERATORS.md](WORLD_GENERATORS.md) | One command makes a world: `./kke gen dungeon --seed 42`, Lua `gen.*`; the generator brick (schema, stages, layout), the same bytes for the same seed |
 | [PROCEDURAL_WORLDS.md](PROCEDURAL_WORLDS.md) | The procedural worlds plan: which technique goes where (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX patches), how they hand data on, modules, budgets, phases |
 | [MOODS.md](MOODS.md) | Moods: sky (gradient or CC0 HDR picture), sun, fog, colour look and ambience from one YAML file; which ones ship |
 | [RENDERING_PRINCIPLES.md](RENDERING_PRINCIPLES.md) | Rendering doctrine: no dithering, a clean image every frame, what we took from Threat Interactive |

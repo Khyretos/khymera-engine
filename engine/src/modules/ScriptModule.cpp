@@ -175,6 +175,7 @@ void ScriptModule::init(Application& app) {
         m_world.release(source);
         m_weather.release(source);
         m_wfc.release(source);
+        m_gen.release(source);
     };
     m_vm->onStopped = [this](const std::string& source) {
         for (ScriptFile& f : m_files)
@@ -302,6 +303,7 @@ void ScriptModule::init(Application& app) {
     };
     m_weather.bind(*m_vm);
     m_wfc.bind(*m_vm); // wfc.*: Wave Function Collapse (docs/WFC.md)
+    m_gen.bind(*m_vm); // gen.*: world generators (docs/WORLD_GENERATORS.md)
     // Packs (ENG-G14): mods/ and dlc/ next to the scripts folder.
     m_mods.scan(std::filesystem::absolute(std::filesystem::path(m_dir)).parent_path());
 }
@@ -1269,6 +1271,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     const glm::vec3 seen = shownCamera().position;
     m_world.update(ctx.dt, *m_vm, seen);   // streamed worlds: cells load and unload around the foci
     m_weather.update(ctx.dt, *m_vm, seen, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning
+    m_gen.update(*m_vm);                                    // world generator jobs that finished on the worker
     m_wfc.update(*m_vm);                                    // Wave Function Collapse jobs that finished on the worker
     m_timeline.update(ctx.dt, *m_vm);                       // timelines: events, bound values, spans, clips
     m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves

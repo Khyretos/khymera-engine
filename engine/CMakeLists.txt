@@ -64,6 +64,8 @@ set(ENGINE_SOURCES
     src/VoxelField.cpp
     src/Isosurface.cpp
     src/WfcRecipe.cpp
+    src/Gen.cpp
+    src/GenDungeon.cpp
     src/SceneBake.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp
@@ -764,7 +766,7 @@ else()
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
+    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
     if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(kke_engine PRIVATE src/server/ServerScripts.cpp)
     endif()

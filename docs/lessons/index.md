@@ -220,7 +220,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (23)
+### world (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -242,6 +242,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |
 | [Split houses and flats into rooms by growing them on the kit's grid, doors as a tree](world/floor-plans-grown-on-the-kit-grid.md) | technique | 156c, 156e | Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind. |
 | [Creatures over nav links, and your own node-graph blocks](world/nav-links-and-own-blocks.md) | technique | earlier | Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks. |
+| [One command makes a world: generators are bricks of one shape](world/one-command-makes-a-world.md) | technique | 170 | Each procedural world (the town, the WFC dungeon) was code inside its own demo, started its own way with its own settings, so making a level meant hand-crafting it or re-explaining a generator every time. |
 | [Own rules per kind of generation as data, hard checks that reject bad results](world/rules-per-kind-and-checks-that-reject.md) | technique | 156e | The procedural town set a stair in front of a wall, showed stores without a roof (the plans camera left the walls off) and furniture half through walls. Every number of the city, shops, flats, houses and interiors was a literal inside the generators, and nothing checked the result. |
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
 | [Voxels only where the heightfield can't, and chunks that meet bit for bit](world/voxels-only-where-the-heightfield-cannot.md) | technique | 164 | Kees wanted caves, overhangs and diggable ground as a first, simple voxel feature, with 0.5 m cells by default and a 0.25 m example to see the difference. |

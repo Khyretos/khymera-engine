@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 23
+   "count": 24
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 210,
+ "count": 211,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -493,7 +493,8 @@
    "feel/improve-every-demo"
   ],
   "170": [
-   "world/generators-emit-markers-not-meshes"
+   "world/generators-emit-markers-not-meshes",
+   "world/one-command-makes-a-world"
   ],
   "171": [
    "world/generators-emit-markers-not-meshes"
@@ -7280,6 +7281,71 @@
    ],
    "path": "world/no-seams-between-placed-pieces.md",
    "words": 51
+  },
+  {
+   "id": "world/one-command-makes-a-world",
+   "title": "One command makes a world: generators are bricks of one shape",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "170"
+   ],
+   "tags": [
+    "procedural",
+    "generator",
+    "dungeon",
+    "wfc",
+    "city",
+    "seed",
+    "determinism",
+    "command",
+    "lua",
+    "editor"
+   ],
+   "what": "Each procedural world (the town, the WFC dungeon) was code inside its own demo, started its own way with its own settings, so making a level meant hand-crafting it or re-explaining a generator every time.",
+   "why": "Kees wants to send one command that runs a script instead of anyone (him or an AI) having to think up a level; the same seed must give the same world so a level can be shared as a line of text.",
+   "how": "kke/Gen.h: every generator is a parameter schema (name, type, range, default, tip; seed always), stages run in order, and one Layout out (grid of glyphs, graph of rooms and links, markers, kit placements, wall colliders, stats). Every random number comes from Context::rng(stage, salt), a seed tree hash(seed, stage, salt). One registry feeds ./kke gen (tools/gen), Lua gen.* (ScriptGen) and the coming World Blueprint view. Built in: dungeon (rooms + spanning tree + loops, entrance, boss = farthest room, intensity) and wfc (task 162's tiles); city wraps the crowd demo's buildTown.",
+   "purpose": "Any game that wants levels from a seed: write the generator once as a brick and it gets a command, a Lua call, an editor panel and a determinism test for free; share a level as its command.",
+   "kees": "it's easier to send just a command that executes a script instead of you needing to procedurally generate or think about these things",
+   "source": "Kees 2026-11-15 03:44 + 03:47 UTC; plan research/souls-dungeon-tools.md section 3",
+   "settings": [
+    {
+     "name": "--seed",
+     "default": "1 (dungeon), 162 (wfc), 11 (city)",
+     "range": "0 .. 2147483647",
+     "does": "which world; the same seed always gives the same bytes (the layout's fingerprint)"
+    },
+    {
+     "name": "--stage",
+     "default": "(every stage)",
+     "range": "a stage name (./kke gen help NAME lists them)",
+     "does": "stops after that stage, to see how it builds (the editor's stage slider)"
+    },
+    {
+     "name": "--check",
+     "default": "off",
+     "range": "flag",
+     "does": "makes the world 3 times, one on another thread, and fails unless all are identical"
+    },
+    {
+     "name": "dungeon --loops",
+     "default": "0.25",
+     "range": "0 .. 1",
+     "does": "chance a room also joins a near room; 0 is a pure tree (one way through), 1 many ways round"
+    }
+   ],
+   "proof": [
+    "tests/test_gen.cpp"
+   ],
+   "related": [
+    "world/each-technique-in-its-place",
+    "world/wfc-builds-from-kit-pieces",
+    "world/rules-per-kind-and-checks-that-reject"
+   ],
+   "path": "world/one-command-makes-a-world.md",
+   "words": 309
   },
   {
    "id": "world/place-by-the-part-that-matters",
