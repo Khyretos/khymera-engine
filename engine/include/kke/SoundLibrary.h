@@ -75,7 +75,8 @@ public:
     // JSON). `root`: what the paths are relative to. False with `error`
     // when the data isn't a mapping; refused files are not an error
     // (refused() lists them).
-    bool load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error = nullptr);
+    // `file`: where `data` came from, so a bad value is named with its line.
+    bool load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error = nullptr, const std::filesystem::path& file = {});
     // A mapping file (.yaml, .yml, .json); the root is its folder.
     bool loadFile(const std::filesystem::path& file, std::string* error = nullptr);
     void clear();

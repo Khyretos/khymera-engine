@@ -1,8 +1,11 @@
 #include "kke/Inventory.h"
 
+#include "kke/DataFile.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace kke {
 
@@ -49,20 +52,28 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
         d.description = j.value("description", "");
         d.category = j.value("category", "");
         d.icon = j.value("icon", "");
-        d.weight = j.value("weight", 0.0f);
-        d.maxStack = j.value("stack", 1);
+        try { // numbers in any spelling (YAML keeps "0.900000" as text); a bad one is an error naming it (task 160)
+            d.weight = datafile::number<float>(j, "weight", 0.0f);
+            d.maxStack = datafile::number<int>(j, "stack", 1);
+        } catch (const datafile::BadValue& bad) {
+            return fail(datafile::describe(bad, data));
+        }
         if (j.contains("size")) {
             const nlohmann::json& s = j["size"];
-            if (!s.is_array() || s.size() != 2 || !s[0].is_number_integer() || !s[1].is_number_integer())
-                return fail(d.id + ": \"size\" must be [width, height] in cells");
-            d.width = s[0].get<int>();
-            d.height = s[1].get<int>();
+            // A cell count in any spelling ("2", 2.0); anything else is refused.
+            auto cells = [&](size_t i, int& out) {
+                const double v = s.is_array() && s.size() == 2 ? datafile::numberOf(s[i]).value_or(-1.0) : -1.0;
+                if (!(v >= 0.0 && v <= 1e6 && v == std::floor(v))) return false;
+                out = static_cast<int>(v);
+                return true;
+            };
+            if (!cells(0, d.width) || !cells(1, d.height)) return fail(d.id + ": \"size\" must be [width, height] in cells");
         }
         if (j.contains("color")) {
             const nlohmann::json& c = j["color"];
-            if (!c.is_array() || c.size() != 3 || !c[0].is_number() || !c[1].is_number() || !c[2].is_number())
+            if (!c.is_array() || c.size() != 3 || !datafile::isNumber(c[0]) || !datafile::isNumber(c[1]) || !datafile::isNumber(c[2]))
                 return fail(d.id + ": \"color\" must be [r, g, b]");
-            d.color = glm::vec3(c[0].get<float>(), c[1].get<float>(), c[2].get<float>());
+            d.color = glm::vec3(datafile::as<float>(c[0]), datafile::as<float>(c[1]), datafile::as<float>(c[2]));
         }
         if (j.contains("equip")) {
             if (!j["equip"].is_array()) return fail(d.id + ": \"equip\" must be a list of slots");

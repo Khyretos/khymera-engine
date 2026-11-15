@@ -253,7 +253,13 @@ void HordeModule::loadData() {
             log->error("data/{}: {}", file, error);
             return;
         }
-        if (!apply(j, &error)) log->error("data/{}: {}", file, error);
+        try {
+            if (!apply(j, &error)) log->error("data/{}: {}", file, error);
+        } catch (const kke::datafile::BadValue& bad) {
+            log->error("{}", kke::datafile::describe(bad, j, kke::datafile::resolve(dir + file))); // "data/foes.yml:12: /foes/3/speed: ..."
+        } catch (const std::exception& bad) {
+            log->error("data/{}: {}", file, bad.what());
+        }
     };
     read("foes.yml", [&](const nlohmann::json& j, std::string* e) { return m_roster.readFoes(j, e); });
     read("heroes.yml", [&](const nlohmann::json& j, std::string* e) { return m_roster.readHeroes(j, e); });

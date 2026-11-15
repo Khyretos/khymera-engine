@@ -102,7 +102,8 @@ void loadVerify(const nlohmann::json& j, VerifySettings& out, std::vector<std::s
                 vb.board = b["board"].get<std::string>();
                 vb.score = b["score"].get<std::string>();
                 if (b.contains("scale")) {
-                    if (b["scale"].is_number() && b["scale"].get<double>() > 0.0) vb.scale = b["scale"].get<double>();
+                    // Any spelling: YAML keeps "0.500000" or "1e-3" as text (kke/DataFile.h, task 160).
+                    if (const auto n = datafile::numberOf(b["scale"]); n && *n > 0.0) vb.scale = *n;
                     else errors.push_back(where + " board " + vb.board + " \"scale\": expected a number above 0");
                 }
                 if (b.contains("lowerIsBetter")) {

@@ -15,11 +15,13 @@ namespace {
 bool number(const nlohmann::json& j, const char* key, float lo, float hi, float& out, std::vector<std::string>& problems) {
     const auto it = j.find(key);
     if (it == j.end()) return false;
-    if (!it->is_number()) {
-        problems.push_back(std::string(key) + " should be a number");
+    // Any spelling: YAML keeps "0.900000" or "-.5" as text (kke/DataFile.h, task 160).
+    const std::optional<double> n = kke::datafile::numberOf(*it);
+    if (!n) {
+        problems.push_back(std::string(key) + " should be a number, not " + it->dump());
         return false;
     }
-    const float v = it->get<float>();
+    const float v = static_cast<float>(*n);
     out = std::clamp(v, lo, hi);
     if (out != v) {
         char buf[128];
@@ -62,8 +64,8 @@ bool mountainFromJson(const nlohmann::json& j, Mountain& out, std::vector<std::s
     // Longer than an arm span and the line isn't climbable any more.
     number(j, "step", 0.6f, 1.3f, d.routeStep, problems);
     if (const auto it = j.find("medals"); it != j.end()) {
-        if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& m) { return m.is_number(); })) {
-            for (int i = 0; i < 3; ++i) out.medals[i] = std::max(0.0f, (*it)[static_cast<size_t>(i)].get<float>());
+        if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& m) { return kke::datafile::isNumber(m); })) {
+            for (int i = 0; i < 3; ++i) out.medals[i] = std::max(0.0f, kke::datafile::as<float>((*it)[static_cast<size_t>(i)]));
             if (!(out.medals[0] <= out.medals[1] && out.medals[1] <= out.medals[2]))
                 problems.push_back("medals should go gold, silver, bronze (fastest first)");
         } else {

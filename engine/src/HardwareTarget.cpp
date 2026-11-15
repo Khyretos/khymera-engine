@@ -113,7 +113,12 @@ int loadHardwareTargetsFile(const std::string& path, std::string* error) {
         if (const HardwareTarget* existing = findHardwareTarget(t.name)) t = *existing; // extend a built-in
         t.displayName = datafile::text(entry, "displayName", t.displayName.empty() ? t.name : t.displayName);
         t.description = datafile::text(entry, "description", t.description);
-        if (auto fps = entry.find("targetFps"); fps != entry.end() && fps->is_number()) t.targetFps = fps->get<float>();
+        try {
+            t.targetFps = datafile::number<float>(entry, "targetFps", t.targetFps); // any spelling: YAML keeps 30.0 as text
+        } catch (const datafile::BadValue& bad) {
+            if (error) *error = datafile::describe(bad, j, path); // "file:line: /targets/0/targetFps: ..."
+            continue;
+        }
         if (auto s = entry.find("settings"); s != entry.end() && s->is_object()) t.settings = s->dump();
         registerHardwareTarget(t);
         ++added;

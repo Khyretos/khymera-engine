@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 18
+   "count": 19
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 174,
+ "count": 175,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -403,6 +403,9 @@
   ],
   "159": [
    "testing/harness-work-matches-play"
+  ],
+  "160": [
+   "testing/numbers-in-any-spelling"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -5236,6 +5239,49 @@
    ],
    "path": "testing/no-stand-in-poses-in-videos.md",
    "words": 34
+  },
+  {
+   "id": "testing/numbers-in-any-spelling",
+   "title": "Numbers in data files read in any spelling; a bad one names file and line",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-14",
+   "tasks": [
+    "160"
+   ],
+   "tags": [
+    "yaml",
+    "json",
+    "data files",
+    "numbers",
+    "effects",
+    "particles",
+    "parsers",
+    "errors",
+    "silent defaults"
+   ],
+   "what": "An effect file with opacity 0.900000 got opacity 0: the YAML reader keeps a number that would not write back with the same spelling as text (so version 1.10 stays '1.10'), and the reader tested is_number() and quietly used its default. Ten other readers did the same.",
+   "why": "A value that silently becomes 0 (or the default) looks like a bug in the effect, not in the file, and costs hours to find; Kees's tools and printf write numbers like 0.900000.",
+   "how": "Readers ask kke/DataFile.h for numbers. datafile::numberOf takes a JSON number or text in any number spelling (0.900000, 9e-1, -.5, +2, 5., 0x1F, 0o17); datafile::number<T>(object, key, fallback) and datafile::as<T>(value) use the fallback only for a missing key and throw datafile::BadValue for anything else; datafile::describe turns it into file:line: /flame/layers/0/opacity: 'lots' is not a number (pathOf finds the value, lineOf finds its line in the JSON or YAML text).",
+   "purpose": "Never write `x.is_number() ? x.get<float>() : fallback` or `x.value('key', 1.0f)` on data a person or tool wrote. A wrong value must name the file, the line and the key.",
+   "source": "task 160, found by the 133j thread (test_particle_library had to print %g to dodge it)",
+   "settings": [
+    {
+     "name": "number spellings",
+     "default": "all",
+     "range": "decimals, exponents, signs, .5, 5., 0x, 0o",
+     "does": "what datafile::numberOf reads; .inf, .nan, 1,5 and values past a double are bad values"
+    }
+   ],
+   "proof": [
+    "tests/test_data_numbers.cpp"
+   ],
+   "related": [
+    "testing/check-a-format-with-every-reader"
+   ],
+   "path": "testing/numbers-in-any-spelling.md",
+   "words": 281
   },
   {
    "id": "testing/rule-out-the-cheap-cause-first",

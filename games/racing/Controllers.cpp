@@ -51,9 +51,10 @@ AxisSetup axisFrom(const nlohmann::json& j) {
     AxisSetup a;
     if (!j.is_object()) return a;
     a.device = j.value("device", std::string());
-    a.axis = j.value("axis", -1);
-    a.rest = j.value("rest", 0.0f);
-    a.full = j.value("full", 1.0f);
+    // Any number spelling (a hand-edited .yml keeps "0.900000" as text); a bad one throws datafile::BadValue.
+    a.axis = kke::datafile::number<int>(j, "axis", -1);
+    a.rest = kke::datafile::number<float>(j, "rest", 0.0f);
+    a.full = kke::datafile::number<float>(j, "full", 1.0f);
     return a;
 }
 
@@ -117,10 +118,18 @@ void RacingModule::loadWheelSetup() {
         if (exists) kke::log::get(name())->warn("could not read {}: {}", kWheelFile, error);
         return;
     }
-    m_wheel.steerLeft = axisFrom(j.value("steer_left", nlohmann::json()));
-    m_wheel.steerRight = axisFrom(j.value("steer_right", nlohmann::json()));
-    m_wheel.gas = axisFrom(j.value("gas", nlohmann::json()));
-    m_wheel.brake = axisFrom(j.value("brake", nlohmann::json()));
+    static const nlohmann::json none;
+    auto part = [&](const char* key) -> const nlohmann::json& { return j.is_object() && j.contains(key) ? j[key] : none; };
+    try {
+        m_wheel.steerLeft = axisFrom(part("steer_left"));
+        m_wheel.steerRight = axisFrom(part("steer_right"));
+        m_wheel.gas = axisFrom(part("gas"));
+        m_wheel.brake = axisFrom(part("brake"));
+    } catch (const kke::datafile::BadValue& bad) {
+        m_wheel = {};
+        kke::log::get(name())->warn("{} (the wheel setup is not used)", kke::datafile::describe(bad, j, kke::datafile::resolve(kWheelFile)));
+        return;
+    }
     if (!m_wheel.any()) return;
     kke::log::get(name())->info("a wheel or stick is set up ({})", kWheelFile);
     for (int p = 0; p < m_input->players(); ++p) dropJoystickPedals(m_input->map(p));

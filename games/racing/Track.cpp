@@ -152,8 +152,9 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
     };
     auto num = [&](const char* k, float& v) {
         if (!j.contains(k)) return;
-        if (j[k].is_number()) v = j[k].get<float>();
-        else problems.push_back(fmt::format("{} should be a number", k));
+        // Any spelling: YAML keeps "0.900000" or "-.5" as text (kke/DataFile.h).
+        if (const auto n = kke::datafile::numberOf(j[k])) v = static_cast<float>(*n);
+        else problems.push_back(fmt::format("{} should be a number, not {}", k, j[k].dump()));
     };
     str("name", t.name);
     str("about", t.about);
@@ -167,8 +168,14 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
     else if (event == "derby") t.event = Event::Derby;
     else if (event == "rally") t.event = Event::Rally;
     else problems.push_back("event '" + event + "' is not oval, drift, drag, derby or rally");
-    if (j.contains("order") && j["order"].is_number_integer()) t.order = j["order"].get<int>();
-    if (j.contains("laps") && j["laps"].is_number_integer()) t.laps = j["laps"].get<int>();
+    auto whole = [&](const char* k, int& v) {
+        if (!j.contains(k)) return;
+        const auto n = kke::datafile::numberOf(j[k]);
+        if (n && *n == std::floor(*n) && std::abs(*n) < 1e6) v = static_cast<int>(*n);
+        else problems.push_back(fmt::format("{} should be a whole number, not {}", k, j[k].dump()));
+    };
+    whole("order", t.order);
+    whole("laps", t.laps);
     num("straight", t.straight);
     num("radius", t.radius);
     num("length", t.length);
@@ -182,16 +189,18 @@ bool trackFromJson(const nlohmann::json& j, TrackDesc& t, std::vector<std::strin
         if (!j["points"].is_array()) problems.push_back("points should be a list of [x, z]");
         else
             for (const auto& p : j["points"])
-                if (p.is_array() && (p.size() == 2 || p.size() == 3) && p[0].is_number() && p[1].is_number() && (p.size() == 2 || p[2].is_number())) {
-                    t.points.emplace_back(p[0].get<float>(), p[1].get<float>());
-                    t.heights.push_back(p.size() == 3 ? p[2].get<float>() : 0.0f);
+                if (p.is_array() && (p.size() == 2 || p.size() == 3) && kke::datafile::isNumber(p[0]) && kke::datafile::isNumber(p[1]) &&
+                    (p.size() == 2 || kke::datafile::isNumber(p[2]))) {
+                    t.points.emplace_back(kke::datafile::as<float>(p[0]), kke::datafile::as<float>(p[1]));
+                    t.heights.push_back(p.size() == 3 ? kke::datafile::as<float>(p[2]) : 0.0f);
                 } else {
                     problems.push_back("a point should be [x, z] or [x, z, y]");
                 }
     }
     if (j.contains("size")) {
         const auto& sz = j["size"];
-        if (sz.is_array() && sz.size() == 2 && sz[0].is_number() && sz[1].is_number()) t.size = { sz[0].get<float>(), sz[1].get<float>() };
+        if (sz.is_array() && sz.size() == 2 && kke::datafile::isNumber(sz[0]) && kke::datafile::isNumber(sz[1]))
+            t.size = { kke::datafile::as<float>(sz[0]), kke::datafile::as<float>(sz[1]) };
         else problems.push_back("size should be [across, along]");
     }
     // Each event's usual ground unless the file says.

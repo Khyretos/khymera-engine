@@ -52,6 +52,11 @@ kept when the engine rewrites it.
 - A number keeps its spelling: `version: 1.10` and `code: 007` stay text,
   because as numbers they would read back as `1.1` and `7`.
 - Quote a value to keep it as text: `version: "2"`, `answer: "true"`.
+- A field that wants a number still reads every spelling: `0.900000`,
+  `9e-1`, `-.5`, `+2`, `5.`, `0x1F`. A value that isn't a number at all is
+  an error naming the file, line and key
+  (`fx.yml:5: /flame/layers/0/opacity: 'lots' is not a number`), never a
+  quiet 0.
 - Anchors and aliases (`&base`, `*base`) work. A file that expands past a
   million values, or nests deeper than 256 levels, is refused: mod files come
   from strangers, and a few lines of YAML can otherwise expand into billions
@@ -74,6 +79,9 @@ use it too (docs/MODDING.md). Use it for any new data file instead of
 | `resolve(path)` | Which spelling to read |
 | `saveTarget(path)` + `forFile(jsonText, target)`, or `saveFile(target, value)` | Where to write, in that file's format |
 | `text(object, "version")` | A text field YAML may have read as a number |
+| `number<float>(object, "rate", 0.0f)`, `as<float>(value)` | A number in any spelling ("0.900000" arrives as text); the fallback only when the key is missing, `BadValue` for anything else. Never test `is_number()` on data a person wrote |
+| `numberOf(value)` / `isNumber(value)` | The same without throwing, for readers that collect their own errors |
+| `describe(bad, root, file, text)` | A `BadValue` as `file:line: /path/to/key: what's wrong` (`pathOf`, `lineOf`) |
 | `nameOf(file, ".scene")` | `forest.scene.yml` to `forest`, for folder listings |
 
 Network messages are not files and stay JSON only (the server directory's

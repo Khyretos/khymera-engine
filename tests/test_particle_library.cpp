@@ -60,7 +60,7 @@ float farthestAfterARun(float follow) {
     kke::ParticleLibrary lib(sim);
     std::string error;
     char number[32];
-    std::snprintf(number, sizeof number, "%g", static_cast<double>(follow)); // "0.9": the YAML reader takes "0.900000" as text
+    std::snprintf(number, sizeof number, "%f", static_cast<double>(follow)); // "0.900000": read as 0.9 since task 160
     const std::string yaml = "flame: { description: test, layers: [ { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, "
                              "radius: [0.06, 0.1], life: [0.3, 0.5], drag: 3, rise: 1.5, follow: " + std::string(number) + " } ] }";
     nlohmann::json data;

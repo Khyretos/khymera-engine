@@ -31,8 +31,8 @@ bool readColor(const nlohmann::json& v, const std::string& field, glm::vec3& out
             for (int i = 0; i < 3; ++i) out[i] = srgbToLinear(static_cast<float>(std::stoi(s.substr(toIndex(1 + i * 2), 2), nullptr, 16)) / 255.0f);
             return true;
         }
-    } else if (v.is_array() && v.size() == 3 && std::all_of(v.begin(), v.end(), [](const nlohmann::json& x) { return x.is_number(); })) {
-        out = glm::vec3(v[0].get<float>(), v[1].get<float>(), v[2].get<float>());
+    } else if (v.is_array() && v.size() == 3 && std::all_of(v.begin(), v.end(), [](const nlohmann::json& x) { return datafile::isNumber(x); })) {
+        out = glm::vec3(datafile::as<float>(v[0]), datafile::as<float>(v[1]), datafile::as<float>(v[2]));
         if (out.x >= 0.0f && out.y >= 0.0f && out.z >= 0.0f) return true;
     }
     if (error) *error = field + ": a colour is \"#rrggbb\" or [r, g, b] (0 or more)";
@@ -43,7 +43,9 @@ bool readNumber(const nlohmann::json& obj, const char* key, const std::string& p
                 float lo = -1e9f, float hi = 1e9f) {
     auto it = obj.find(key);
     if (it == obj.end()) return true;
-    if (!it->is_number() || it->get<float>() < lo || it->get<float>() > hi) {
+    // Any spelling: YAML keeps "0.900000", "9e-1" and "-.5" as text (kke/DataFile.h, task 160).
+    const std::optional<double> n = datafile::numberOf(*it);
+    if (!n || *n < lo || *n > hi) {
         if (error) {
             std::ostringstream msg;
             msg << prefix << key << ": a number";
@@ -52,19 +54,19 @@ bool readNumber(const nlohmann::json& obj, const char* key, const std::string& p
         }
         return false;
     }
-    out = it->get<float>();
+    out = static_cast<float>(*n);
     return true;
 }
 
 bool readVec3Or1(const nlohmann::json& obj, const char* key, const std::string& prefix, glm::vec3& out, std::string* error) {
     auto it = obj.find(key);
     if (it == obj.end()) return true;
-    if (it->is_number()) {
-        out = glm::vec3(it->get<float>());
+    if (const std::optional<double> n = datafile::numberOf(*it)) {
+        out = glm::vec3(static_cast<float>(*n));
         return true;
     }
-    if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& x) { return x.is_number(); })) {
-        out = glm::vec3((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>());
+    if (it->is_array() && it->size() == 3 && std::all_of(it->begin(), it->end(), [](const nlohmann::json& x) { return datafile::isNumber(x); })) {
+        out = glm::vec3(datafile::as<float>((*it)[0]), datafile::as<float>((*it)[1]), datafile::as<float>((*it)[2]));
         return true;
     }
     if (error) *error = prefix + key + ": a number, or [r, g, b]";
