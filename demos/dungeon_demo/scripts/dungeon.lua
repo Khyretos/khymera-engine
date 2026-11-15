@@ -16,6 +16,7 @@
 --   WALL_TURN=180    turns every wall piece round (if the pack's walls face the other way)
 --   SCONCE_TURN=180  the same for the wall torches
 --   HELD_TORCH=<piece>  carry another POLYGON_Dungeon piece as the torch (default: the wall torches' own)
+--   FLAME=top        the flames on the torch heads' rims, 8 cm up, as before task 133k (default: in the head)
 --   MIST=0           no mist in the hall (to weigh what it costs)
 --   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
 --   CAM=<shot>       the camera follows one close shot all the time, with the tour too (task 133j):
@@ -286,16 +287,21 @@ local function placedAt(id, x, y, z, yaw, scale, q)
   return Vec(x - ox + qx, y - lo.y * scale.y + q.y * scale.y, z - oz + qz)
 end
 
--- A torch's flame: over the middle of its head (the top tenth of its vertices), not the middle of
--- its box (round 4, task 133h: the bracket pulled the box's middle off the torch, so the flames
--- floated beside the torches).
+-- A torch's flame: in its head, the middle of the head's vertices (its top tenth), on the wall and in
+-- the hand alike. Round 4 (task 133h) put it over the head's middle, not the box's (the bracket pulled
+-- the box's middle off the torch); task 133k moved it down into the basket: on the rim and 8 cm up it
+-- floated a head's width above the held torch. FLAME=top puts it back on the rim for a comparison.
+local FLAME_ON_TOP = opt("flame") == "top"
+local FLAME_LIFT = FLAME_ON_TOP and 0.08 or 0.03
 local function flameOn(id, x, y, z, yaw)
   if not id then return Vec(x, y + 0.4, z) end
   local head = models.centreAt(id, 0.9, 1.0)
   local _, hi = models.bounds(id)
-  -- On its top, 8 cm up: where the carried torch's flame sits too (player.held() + 0.08 below).
-  return placedAt(id, x, y, z, yaw, nil, Vec(head.x, hi.y, head.z)) + Vec(0, 0.08, 0)
+  local q = FLAME_ON_TOP and Vec(head.x, hi.y, head.z) or head
+  return placedAt(id, x, y, z, yaw, nil, q) + Vec(0, FLAME_LIFT, 0)
 end
+-- The same for the torch in the hand, from player.held()/player.onHeld (top, head).
+local function heldFlame(top, head) return (FLAME_ON_TOP and top or head) + Vec(0, FLAME_LIFT, 0) end
 
 -- An invisible wall for the character, or a plain stone block when the pack is missing.
 local stone = Vec(0.30, 0.28, 0.26)
@@ -783,6 +789,8 @@ local firstLamp = nil
 for _, t in ipairs(things) do
   if t.kind == "lamp" and t.pos.z <= hallMax.z and not firstLamp then firstLamp = t end
 end
+local propsSaid = false
+local shotLamp = nil -- the props shot's fill light (closeShot)
 local function lampShot(t, side)
   if not t then return nil end
   local out = Vec(t.pos.x - t.flame.x, 0, t.pos.z - t.flame.z) -- from the wall into the room
@@ -808,7 +816,29 @@ local SHOTS = {
   gem = function() return spotShot("G", 2.0, 0.9) end,
   walltorch = function() return lampShot(firstLamp, false) end,
   walltorch_side = function() return lampShot(firstLamp, true) end,
-  props = function() return spotShot("B", 1.5, 0.35) end,
+  -- Task 133k: the props nearest the torch, from the torch's side. The bones (B) lie in the hall's
+  -- far corner, 16 m from every flame: with light falling off as the square of the distance their
+  -- close shot was fully black.
+  props = function()
+    local best, bestD = nil, math.huge
+    for _, ch in ipairs({ "B", "X", "K", "C" }) do
+      for _, s in ipairs(spots[ch] or {}) do
+        local d = (s.pos - torch.pos):length()
+        if d < bestD then best, bestD = s, d end
+      end
+    end
+    if not best then return nil end
+    local toLight = Vec(torch.pos.x - best.pos.x, 0, torch.pos.z - best.pos.z)
+    toLight = toLight:length() > 0.01 and toLight:normalized() or Vec(0, 0, 1)
+    if not propsSaid then
+      propsSaid = true
+      kke.log(string.format("dungeon: props shot: the %s at %.1f m from the torch's flame", at(best.c, best.r), bestD))
+    end
+    -- Out of the pile (crates stand up to a metre round their spot; at 1.5 m the camera was inside
+    -- one), a little above, looking down at where they meet the floor.
+    local back = math.max(2.2, math.min(3.0, bestD * 0.6))
+    return best.pos + toLight * back + across(toLight) * 0.4 + Vec(0, 0.9, 0), best.pos + Vec(0, 0.2, 0)
+  end,
 }
 local CLOSE_ORDER = { "feet", "props", "gem", "walltorch", "walltorch_side", "hand" }
 local CLOSE_SECONDS = 3
@@ -837,6 +867,11 @@ local function closeShot(pos, facing)
     end
     name = CLOSE_ORDER[i]
   end
+  -- Task 133k: the props shot carries its own small lamp (a photographer's fill, no shadows): no
+  -- prop stands near a flame (the nearest crates are 8 m from the torch), and with light falling off
+  -- as the square of the distance they were black. Only while that shot is on.
+  local wantLamp = name == "props"
+  if shotLamp and not wantLamp then light.set(shotLamp, { on = false }) end
   if not name then
     if closeRun and closeRun.held then camera.release(0) closeRun.held = false end
     return
@@ -845,6 +880,13 @@ local function closeShot(pos, facing)
   if eye then
     camera.hold(eye, look, { fov = 50, blend = 0 })
     if closeRun then closeRun.held = true end
+    if wantLamp then
+      shotLamp = shotLamp or lamp(eye, Vec(1.0, 0.75, 0.5), 6, 7, false, true)
+      if shotLamp then
+        light.set(shotLamp, { on = true })
+        light.move(shotLamp, eye + Vec(0, 0.4, 0))
+      end
+    end
   end
 end
 
@@ -882,6 +924,19 @@ local function pickShadows(pos)
   table.sort(lit, function(a, b) return (a.flame - pos):length() < (b.flame - pos):length() end)
   local n = mode == "off" and 0 or settings.get("dungeon.lampShadows")
   for i, t in ipairs(lit) do light.set(t.light, { shadows = i <= n }) end
+end
+
+-- Task 133k: the flame, its light and its crackle go onto the held torch right after the body has
+-- put the torch in the hand this frame. Set from the Think hook they lagged a frame behind it (a
+-- run's step, the rise when taken out).
+if player.onHeld then
+  player.onHeld(function(top, head)
+    if not (torch.held and torch.out) then return end
+    torch.pos = heldFlame(top, head)
+    if torch.fx then fx.move(torch.fx, torch.pos) end
+    if torch.light then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + (torch.jitter or Vec(0, 0, 0))) end
+    if torch.sound then audio.move(torch.sound, torch.pos) end
+  end)
 end
 
 hook.Add("Init", "dungeon.start", function()
@@ -993,20 +1048,22 @@ hook.Add("Think", "dungeon.frame", function(dt)
   -- The torch: in the hand, on the wall, or put away.
   local reach, bright = settings.get("dungeon.reach"), settings.get("dungeon.torch")
   if torch.held then
-    -- The flame on the held torch, or (no animated body to hold it) at shoulder height beside you.
-    local top = player.held() or (pos + Vec(0, 1.7, 0) + facing * 0.3)
-    if torch.out then torch.pos = top + Vec(0, 0.08, 0) end
-    -- Task 133j: say once where the flame ended up (TorchStick_01 showed nothing in the hand).
+    -- The flame on the held torch: player.onHeld (below) puts it there each frame, after the body
+    -- has moved the torch. Without an animated body to hold it, at shoulder height beside you.
+    local top, head, raise = player.held()
+    if torch.out and not top then torch.pos = pos + Vec(0, 1.7, 0) + facing * 0.3 end
+    -- Task 133j/133k: say once where the torch ended up, once it is carried up (raise 1). The first
+    -- report came while it was still rising from the side (TorchStick_01: "0.83 m in front").
     if not torch.said then
       torch.since = (torch.since or 0) + dt
-      if player.held() then
+      if top and raise >= 1 then
         torch.said = true
-        local off = top - pos
-        kke.log(string.format("dungeon: torch in hand: its head %.2f m up, %.2f m in front, %.2f m to the right", off.y,
-          off:dot(facing), off:dot(across(facing))))
-      elseif torch.since > 1.5 then
+        local off, h = top - pos, heldFlame(top, head) - pos
+        kke.log(string.format("dungeon: torch in hand: its top %.2f m up, %.2f m in front, %.2f m to the right; "
+          .. "the flame %.2f m up, %.2f m in front", off.y, off:dot(facing), off:dot(across(facing)), h.y, h:dot(facing)))
+      elseif torch.since > 3 then
         torch.said = true
-        kke.log("dungeon: the torch is not in his hand 1.5 s after taking it (the flame burns at his shoulder)")
+        kke.log("dungeon: the torch is not up in his hand 3 s after taking it (the flame burns at his shoulder)")
       end
     end
   end
@@ -1016,6 +1073,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     local jitter = Vec(math.sin(now * 11.0), math.sin(now * 9.0) * 0.5, math.cos(now * 12.7)) * (0.015 * settings.get("dungeon.flicker"))
     -- The same light on the wall and in the hand: taking it moves it, it doesn't brighten it.
     light.set(torch.light, { on = burning, intensity = TORCH_BRIGHT * bright * f, range = reach })
+    torch.jitter = jitter
     if burning then light.move(torch.light, torch.pos + Vec(0, 0.12, 0) + jitter) end
   end
   if burning then

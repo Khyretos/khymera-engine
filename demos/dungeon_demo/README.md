@@ -74,9 +74,10 @@ KKE_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 | `KKE_OPTION_WALL_TURN=180` | turns every wall piece round (if the pack's walls face the wrong way) |
 | `KKE_OPTION_SCONCE_TURN=180` | the same for the wall torches |
 | `KKE_OPTION_HELD_TORCH=<piece>` | carry another POLYGON_Dungeon piece as the torch, e.g. `SM_Prop_TorchStick_01` (default: the wall torches' own `SM_Prop_Torch_Ornate_01`) |
+| `KKE_OPTION_FLAME=top` | the torch flames on the head's rim and 8 cm up, as before task 133k (default: in the head, the middle of its top tenth, 3 cm up) |
 | `KKE_OPTION_MIST=0` | no mist in the hall, whatever the setting says (to weigh its cost). The torch's shadow rays stay on: after 4 s the log says `dungeon: at 4 s: mist off, shadow rays kke, torch shadows rays, ray pass X ms` (task 133j) |
 | `KKE_OPTION_AT=hall` | starts in the hall with the torch in hand and every light lit, looking north: one fixed view to weigh costs (not with the tour) |
-| `KKE_OPTION_CAM=<shot>` | the camera keeps to one close shot the whole run, with the tour too (task 133j): `feet` (his feet from the side at floor height), `hand` (the torch in his hand), `side` (him from 3.5 m to his right: the flame while he runs), `gem`, `walltorch` and `walltorch_side` (a lit wall torch in the hall from the front and the side), `props` (the bones where they meet the floor) |
+| `KKE_OPTION_CAM=<shot>` | the camera keeps to one close shot the whole run, with the tour too (task 133j): `feet` (his feet from the side at floor height), `hand` (the torch in his hand), `side` (him from 3.5 m to his right: the flame while he runs), `gem`, `walltorch` and `walltorch_side` (a lit wall torch in the hall from the front and the side), `props` (the props nearest the torch's flame where they meet the floor, from the flame's side; task 133k: the bones in the far corner were too dark to see) |
 | `KKE_OPTION_CLOSE=1` | as `AT=hall`, then each close shot for 3 s (feet, props, gem, walltorch, walltorch_side, hand); the log gives each one's frames, `dungeon: close shot gem: script frames 241-420, still at 390`, for `KKE_SHOTS` |
 
 The pack is looked for in `assets/synty` (as every Synty demo). Each piece
@@ -109,4 +110,11 @@ are missing (`dungeon: N POLYGON_Dungeon pieces missing`).
 - The held torch: `player.hold(model, {grip = 0.3})` puts it in the
   mannequin's right hand (kke/Equipment.h: the palm measured on the skin,
   the fingers closed round the handle, the arm up by IK);
-  `player.held()` gives the flame's position every frame.
+  `player.onHeld(fn)` gets the torch's top and the middle of its head right
+  after the body has placed it each frame, and moves the flame, its light
+  and its crackle there (task 133k: read in the script's update, the
+  position is a frame old and the flame trailed the torch). The flame
+  burns in the head (the middle of its top tenth's vertices), on the wall
+  and in the hand; `KKE_OPTION_FLAME=top` puts it on the rim as before.
+  A wall piece with a bracket (SM_Prop_Torch_Ornate_02) is carried without
+  its wall plate and bracket (kke::modelHeldTrim).

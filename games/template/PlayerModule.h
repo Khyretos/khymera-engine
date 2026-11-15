@@ -8,6 +8,8 @@
 
 #include <memory>
 #include <optional>
+#include <string>
+#include <unordered_map>
 
 namespace kke {
 class DynamicMeshRenderer;
@@ -56,8 +58,11 @@ public:
     // the animated body. Lua: player.hold.
     bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f,
               const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
-    // Where the held item's top is (a torch's flame), nullopt when nothing is held.
+    // Where the held item's top is, nullopt when nothing is held.
     std::optional<glm::vec3> heldTop() const;
+    // Where the middle of its head is (a basket torch's fire burns there, task 133k), nullopt when
+    // nothing is held.
+    std::optional<glm::vec3> heldHead() const;
     // Walks him along `dir` (world, horizontal, length up to 1) while no
     // one touches the move stick, the camera turning to look the way he
     // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
@@ -71,6 +76,9 @@ public:
 
 private:
     void registerLua();
+    // The model a hand carries for `model`: a copy without its wall plate or bracket when it has
+    // them (kke::modelHeldTrim), else `model` itself. Made once per model (task 133k).
+    kke::ModelModule::ModelId carriedModel(kke::ModelModule::ModelId model);
     void registerGesturesLua();
     void updateSkin();
     void playSteps(float dt);
@@ -84,7 +92,16 @@ private:
     kke::CameraRig m_rig;
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
-    glm::vec3 m_heldTop{0.0f}; // the held model's top, model space (hold())
+    glm::vec3 m_heldTop{0.0f};  // the held model's top, model space (hold())
+    glm::vec3 m_heldHead{0.0f}; // the middle of its head, model space (hold())
+    // Task 133k: a wall piece's carried part (kke::modelHeldTrim), made once per model: held
+    // model -> the model drawn in the hand (itself when nothing was trimmed).
+    std::unordered_map<kke::ModelModule::ModelId, kke::ModelModule::ModelId> m_carried;
+    // player.onHeld(fn): called after the body has placed the held item this frame, so a flame,
+    // light or sound moved there sits on it, not where it was a frame ago (task 133k).
+    int m_onHeldRef = 0;
+    std::string m_onHeldSource;
+    kke::ModelModule::ModelId m_heldModel = 0; // what hold() was last given (0 = nothing)
     kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
     struct Skin;

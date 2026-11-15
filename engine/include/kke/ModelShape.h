@@ -39,11 +39,39 @@ float modelWalkTop(const ModelData& d);
 // it is used as it stands.
 struct HeldShape {
     glm::mat4 grip{1.0f};   // model space: the handle at `grip` of the length, its y along the length
-    glm::vec3 top{0.0f};    // model space: the middle of the head's end (a torch's flame goes here)
+    glm::vec3 top{0.0f};    // model space: the middle of the head's end (the very top)
+    // Model space: the middle of the head (the vertices of its top tenth): a basket torch's fire
+    // burns here, in the basket, not on its rim (task 133k: a flame put on `top` floated above it).
+    glm::vec3 head{0.0f};
     glm::vec3 up{0.0f, 1.0f, 0.0f}; // model space: the direction held up (+y unless it lies)
     float length = 0.0f;    // along `up`, m
     bool turned = false;    // it lay on its side and was turned up
 };
 HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio = 1.5f);
+
+// What of a wall piece is the thing a hand carries, task 133k. A wall torch
+// (POLYGON_Dungeon SM_Prop_Torch_Ornate_02) comes with its bracket and wall
+// plate in the same file; held, they stick out of the fist as a block (in
+// the hand camera's face) and pull the grip and flame off the stick.
+//
+// The model's pieces are its islands of connected triangles (vertices at
+// the same place count as joined: hard edges split them in the file). The
+// carried thing is the island at the very top (the torch head) and every
+// island whose middle lies in its column: the cylinder round the torch's
+// axis (from the head's middle down to the top island's foot when that
+// island is the whole torch, so it follows a wall torch's lean; else
+// straight down), as wide as the head (x `widen`, at least 3 cm). A wall
+// plate, or a bracket arm reaching from the wall to the stick, has its
+// middle outside and is dropped. A piece that is one island, or lies on its
+// side, is left whole.
+struct HeldTrim {
+    bool trimmed = false;           // something was dropped; `model` holds the rest
+    ModelData model;                // the carried part (bounds recomputed), when trimmed
+    size_t islands = 0;             // islands in the piece
+    size_t islandsDropped = 0;
+    size_t trianglesDropped = 0;
+    glm::vec3 droppedCentre{0.0f};  // model space: the middle of what was dropped
+};
+HeldTrim modelHeldTrim(const ModelData& d, float widen = 1.25f);
 
 } // namespace kke

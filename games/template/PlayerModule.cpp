@@ -156,15 +156,34 @@ void PlayerModule::registerLua() {
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
     });
-    // player.held() -> the held item's top (a torch's flame) as a Vec, or nil.
+    // player.held() -> the held item's top and the middle of its head (where a torch's fire
+    // burns) as Vecs, and how far it is raised (0 at the side .. 1 carried up); nil when nothing is
+    // held. Read in a script's update it is where the body put it LAST frame: use player.onHeld to
+    // move things with it.
     vm.registerFunction("player", "held", [this](lua_State* L) {
-        const std::optional<glm::vec3> top = heldTop();
-        if (!top) {
+        const std::optional<glm::vec3> top = heldTop(), head = heldHead();
+        if (!top || !head) {
             lua_pushnil(L);
             return 1;
         }
         kke::ScriptVM::pushVec3(L, *top);
-        return 1;
+        kke::ScriptVM::pushVec3(L, *head);
+        lua_pushnumber(L, static_cast<lua_Number>(m_mannequin ? m_mannequin->heldRaise() : 0.0f));
+        return 3;
+    });
+    // player.onHeld(fn): fn(top, head, raise) every frame something is held, right after the body
+    // has put it in the hand (task 133k: a flame moved from the script's update lagged a frame
+    // behind the torch). player.onHeld(nil) stops it.
+    vm.registerFunction("player", "onHeld", [this](lua_State* L) {
+        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        if (!scripts) return 0;
+        if (m_onHeldRef) scripts->vm().unref(m_onHeldRef);
+        m_onHeldRef = 0;
+        if (lua_isnoneornil(L, 1)) return 0;
+        luaL_checktype(L, 1, LUA_TFUNCTION);
+        m_onHeldRef = scripts->vm().ref(L, 1);
+        m_onHeldSource = scripts->vm().currentSource();
+        return 0;
     });
     // player.steer(dir [, {slow = true}]): walks him that way while the stick is idle; player.steer(nil) stops.
     vm.registerFunction("player", "steer", [this](lua_State* L) {
@@ -212,20 +231,51 @@ namespace {
 glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldShape(d, grip).grip; }
 } // namespace
 
+kke::ModelModule::ModelId PlayerModule::carriedModel(kke::ModelModule::ModelId model) {
+    // Task 133k: a wall piece is carried without its wall plate and bracket (kke::modelHeldTrim):
+    // held whole, the bracket stuck out of the fist as a block in the hand camera's face, and its
+    // vertices pulled the grip off the stick.
+    auto* models = m_app->getModule<kke::ModelModule>();
+    const kke::ModelData* d = models && model ? models->model(model) : nullptr;
+    if (!d) return model;
+    if (const auto it = m_carried.find(model); it != m_carried.end()) return it->second;
+    kke::HeldTrim trim = kke::modelHeldTrim(*d);
+    kke::ModelModule::ModelId use = model;
+    if (trim.trimmed) {
+        const glm::vec3 c = trim.droppedCentre;
+        kke::log::get("Player")->info("player.hold: model {} is carried without {} of its {} pieces ({} triangles, around {:.2f}, {:.2f}, "
+                                      "{:.2f}): a wall plate or bracket, not the thing held",
+                                      model, trim.islandsDropped, trim.islands, trim.trianglesDropped, c.x, c.y, c.z);
+        const std::string key = d->sourcePath + "#held";
+        if (const kke::ModelModule::ModelId part = models->add(std::move(trim.model), key)) use = part;
+    }
+    m_carried.emplace(model, use);
+    return use;
+}
+
 bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radius, const std::optional<glm::vec3>& from, bool low,
                         const std::optional<glm::mat4>& fromFrame) {
     if (!m_mannequin) return false;
     if (!model) {
+        m_heldModel = 0;
         m_mannequin->hold(0, glm::mat4(1.0f), radius);
         return true;
     }
     auto* models = m_app->getModule<kke::ModelModule>();
     const kke::ModelData* d = models ? models->model(model) : nullptr;
     if (!d) return false;
-    // The hand closes round the handle (gripOf), and the top (a torch's flame) is the middle of its
-    // head, both from the model's own vertices (task 133h).
+    m_heldModel = model;
+    if (const kke::ModelModule::ModelId part = carriedModel(model); part != model) {
+        if (const kke::ModelData* pd = models->model(part)) {
+            model = part;
+            d = pd;
+        }
+    }
+    // The hand closes round the handle, and the head (a torch's fire) is the middle of its top
+    // tenth, both from the model's own vertices (task 133h, kke/ModelShape.h).
     const kke::HeldShape shape = kke::modelHeldShape(*d, grip);
     m_heldTop = shape.top;
+    m_heldHead = shape.head;
     if (shape.turned && model != m_loggedTurn) {
         m_loggedTurn = model;
         kke::log::get("Player")->info("player.hold: model {} lies on its side in its file (long side {:.2f} m along {:.0f}, {:.0f}, {:.0f}); "
@@ -241,6 +291,13 @@ std::optional<glm::vec3> PlayerModule::heldTop() const {
     const std::optional<glm::mat4> t = m_mannequin->heldTransform();
     if (!t) return std::nullopt;
     return glm::vec3(*t * glm::vec4(m_heldTop, 1.0f));
+}
+
+std::optional<glm::vec3> PlayerModule::heldHead() const {
+    if (!m_mannequin) return std::nullopt;
+    const std::optional<glm::mat4> t = m_mannequin->heldTransform();
+    if (!t) return std::nullopt;
+    return glm::vec3(*t * glm::vec4(m_heldHead, 1.0f));
 }
 
 void PlayerModule::setCaptured(bool on) {
@@ -323,6 +380,20 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
     updateSkin();
     playSteps(dt);
+    // Task 133k: what the script carries with the held item goes where the body put it this frame.
+    if (m_onHeldRef && m_heldModel) {
+        const std::optional<glm::vec3> top = heldTop(), head = heldHead();
+        auto* scripts = m_app->getModule<kke::ScriptModule>();
+        if (top && head && scripts) {
+            const float raise = m_mannequin->heldRaise();
+            scripts->vm().callRef(m_onHeldRef, m_onHeldSource, [&](lua_State* L) {
+                kke::ScriptVM::pushVec3(L, *top);
+                kke::ScriptVM::pushVec3(L, *head);
+                lua_pushnumber(L, static_cast<lua_Number>(raise));
+                return 3;
+            });
+        }
+    }
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
@@ -457,7 +528,9 @@ void PlayerModule::registerGesturesLua() {
         // the grip (the handle: `grip` of its height), turned to hold it, and
         // stays out of the rest of it (its bounds below the handle).
         auto* models = m_app->getModule<kke::ModelModule>();
-        const kke::ModelData* d = models && model ? models->model(model) : nullptr;
+        // The grip on the carried part (a wall torch without its bracket, task 133k): the same
+        // handle the hand holds once it has it.
+        const kke::ModelData* d = models && model ? models->model(carriedModel(model)) : nullptr;
         std::optional<Gestures::Grab> grab;
         if (d && instance) {
             const glm::mat4 itemWorld = models->transform(instance);
