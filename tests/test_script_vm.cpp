@@ -1,5 +1,6 @@
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
+#include "kke/Profiler.h"
 #include "kke/Random.h"
 #include "kke/ScriptCalls.h"
 #include "kke/ScriptStore.h"
@@ -1020,4 +1021,35 @@ TEST(ScriptOptions, KkeOptionReadsItsOwnVariableOnly) {
     if constexpr (kke::dev::kEnabled) {
         EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     }
+}
+
+// Task 162e: a Lua zone is always timed (not only during a capture), so
+// profile.modules lists it, and "last" orders by the latest frame: what made a
+// long frame long (the world builder's HITCHES log).
+TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
+    kke::ScriptVM vm;
+    kke::ScriptModule::bindProfile(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        profile.push("t162e slow")
+        local x = 0
+        for i = 1, 300000 do x = x + i % 7 end
+        profile.pop()
+        profile.push("t162e quick")
+        profile.pop()
+    )", "zones.lua")) << vm.errors().back().message;
+    kke::Profiler::get().endFrame(16.0);
+    const bool ok = vm.runString(R"(
+        local list = profile.modules(64, "last")
+        local slow, quick
+        for i, m in ipairs(list) do
+          if i > 1 then assert(list[i - 1].last >= m.last, "ordered by the last frame") end
+          if m.name == "lua: t162e slow" then slow = m end
+          if m.name == "lua: t162e quick" then quick = m end
+        end
+        assert(slow and slow.last > 0, "the slow zone is listed with its time")
+        assert(not quick or quick.last <= slow.last)
+        local fine, why = pcall(profile.modules, 4, "worst")
+        assert(not fine and tostring(why):find("avg"), tostring(why))
+    )", "zones_read.lua");
+    EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 }

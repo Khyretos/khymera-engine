@@ -403,6 +403,15 @@ platform (PulseAudio/PipeWire/ALSA/JACK, WASAPI, CoreAudio, AAudio/
 OpenSL, Web Audio) and decodes WAV/FLAC/MP3 (`AudioModule::loadSound`).
 Its engine/node-graph/resource-manager parts are compiled out.
 
+A sound library recording that has not been decoded yet is decoded on a
+worker thread (`Settings::decodeOnWorker`, on while a device plays): the
+voice starts at once but silent (`VoiceDesc::loading`) and plays from the
+start when the file is ready. A one-shot that would start more than
+`maxLoadWait` (0.15 s) late ends unheard instead; a loop (music, ambience)
+waits for it. Before, a music track decoded inside the frame took 60 to
+100 ms (task 162e). A silent run (tests, CI) decodes at once, so every run
+is the same. Decoded recordings stay in the cache (256 files).
+
 The mixer is our own (`kke::AudioMixer`, ~250 lines) because the mix is
 what the accessibility layer, the occlusion rays and the benchmarks need
 to see into, and because it has to give the same result with or without

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/AudioMixer.h"
+#include "kke/BackgroundJobs.h"
 #include "kke/Capabilities.h"
 #include "kke/EngineSettings.h"
 #include "kke/ImpactSynth.h"
@@ -85,6 +86,13 @@ public:
         // nothing; true plays the synthesized impact, footstep or menu
         // sound instead (KKE_GENERATED_SOUNDS=1).
         bool generatedSounds = false;
+        // A library recording not decoded yet is decoded on a worker while
+        // the voice waits silently (a one-shot gives up after
+        // VoiceDesc::maxLoadWait): a long file decoded inside the frame cost
+        // 60 to 100 ms (task 162e). Only while an audio device plays: a
+        // silent run (tests, CI, headless captures) decodes at once, so it
+        // is the same every time.
+        bool decodeOnWorker = true;
         int pingRays = 8;                // around you, one ping each
     };
 
@@ -196,6 +204,11 @@ public:
     // the cache is emptied (sounds that play keep their buffer).
     SoundHandle cachedSound(const std::string& path);
     static constexpr size_t kMaxCachedSounds = 256;
+    // Decodes `path` like loadSound, from any thread, without logging (why
+    // it failed into `why`).
+    static SoundHandle decodeSound(const std::string& path, int sampleRate, std::string* why);
+    // Recordings being decoded on the worker now (Settings::decodeOnWorker).
+    size_t soundsLoading() const { return m_loading.size(); }
     size_t cachedSoundCount() const { return m_soundCache.size(); }
 
     // Music (docs/AUDIO.md "Sounds and music from scripts"): one track loops at a time, centred, in
@@ -297,6 +310,17 @@ private:
     uint64_t m_footsteps = 0;
     std::string m_recordPath;
     bool m_hrtfFailed = false;
+    // Settings::decodeOnWorker: one worker, the recordings it is decoding by
+    // path (the voices waiting share the handle), picked up in update().
+    struct Loading {
+        LoadingHandle sound;
+        std::shared_ptr<BackgroundJobs::TypedTicket<std::string>> ticket; // the result: why it failed, "" when it loaded
+    };
+    std::unordered_map<std::string, Loading> m_loading;
+    bool loadsOnWorker() const;
+    LoadingHandle loadOnWorker(const std::string& path);
+    void pickUpLoads();
+    std::unique_ptr<BackgroundJobs> m_loader; // last: stopped first, while what its jobs fill still exists
 };
 
 } // namespace kke

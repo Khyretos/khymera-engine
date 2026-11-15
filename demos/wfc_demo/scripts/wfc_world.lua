@@ -102,18 +102,26 @@ local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order
 local baked = false -- the bounce light baked for what stands now
 -- Costly things (a breakable works out its pieces when made): one a frame, after the filling placed them.
 local later1 = {}
+-- zone(name, fn, ...): fn timed as "lua: wfc <name>" in the frame profile, so a long frame says
+-- which part of a new layout it was (HITCHES=1 prints them; the editor's Performance panel lists them).
+local function zone(name, fn, ...)
+  profile.push("wfc " .. name)
+  local ok, err = pcall(fn, ...)
+  profile.pop()
+  if not ok then error(err, 2) end
+end
 local function clear()
-  if probes then probes.clear() end
+  zone("clear probes", function() if probes then probes.clear() end end)
   baked = false
   -- Hundreds of models and bodies: removed as lists, one pass each (one call per piece took a
   -- whole frame of 30 to 150 ms on the PC).
-  pcall(models.remove, made.models)
-  pcall(physics.remove, made.bodies)
-  for _, l in ipairs(made.lights) do pcall(light.remove, l) end
-  for _, s in ipairs(made.sounds) do pcall(audio.stop, s, 0.5) end
-  for _, f in ipairs(made.fx) do pcall(fx.stop, f) end
-  for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end
-  for _, d in ipairs(made.decals) do pcall(decal.remove, d) end
+  zone("clear models", pcall, models.remove, made.models)
+  zone("clear bodies", pcall, physics.remove, made.bodies)
+  zone("clear lights", function() for _, l in ipairs(made.lights) do pcall(light.remove, l) end end)
+  zone("clear sounds", function() for _, s in ipairs(made.sounds) do pcall(audio.stop, s, 0.5) end end)
+  zone("clear fx", function() for _, f in ipairs(made.fx) do pcall(fx.stop, f) end end)
+  zone("clear crates", function() for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end end)
+  zone("clear decals", function() for _, d in ipairs(made.decals) do pcall(decal.remove, d) end end)
   made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
   queue, queued, shown = {}, 0, 0
   later1 = {}
@@ -501,6 +509,7 @@ local function sizeFor(which)
   return 9, 7
 end
 
+local lookOf -- the scene whose ambience and music play now
 local function setLook(which)
   if which == "town" then
     mood.set("wfc_town") -- a painted sky: switching to a picture sky loaded it in the frame (60 ms)
@@ -510,14 +519,20 @@ local function setLook(which)
     mood.set("wfc_dungeon_above")
     if sky and sky.cloudVolume then sky.cloudVolume(0) end
   end
-  if ambience then audio.stop(ambience, 1) end
-  if music then audio.stop(music, 1) end
-  ambience = audio.event(which == "town" and "ambience.town_day" or "ambience.cave_drips", { loop = true, volume = 0.6, category = "ambience", fade = 2 })
-  local tune = { loop = true, volume = 0.3, category = "music", fade = 3 }
-  if which == "town" then music = audio.event("music.town", tune) else music = audio.event("music.dungeon", tune) end
+  -- The same place again (a new seed): its ambience and music play on. Starting them again each
+  -- time picked another recording to decode.
+  local playing = lookOf == which and ambience and audio.playing(ambience) and (not music or audio.playing(music))
+  if not playing then
+    if ambience then audio.stop(ambience, 1) end
+    if music then audio.stop(music, 1) end
+    ambience = audio.event(which == "town" and "ambience.town_day" or "ambience.cave_drips", { loop = true, volume = 0.6, category = "ambience", fade = 2 })
+    local tune = { loop = true, volume = 0.3, category = "music", fade = 3 }
+    if which == "town" then music = audio.event("music.town", tune) else music = audio.event("music.dungeon", tune) end
+    lookOf = which
+  end
   -- A low mist on the dungeon's floors that parts round you (MIST=0: none); none in town.
   if which ~= "town" and opt("mist") ~= "0" then mist.set({ thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0 }) else mist.off() end
-  if not music then kke.log("wfc: no " .. which .. " music in the sound library") end
+  if not music and not playing then kke.log("wfc: no " .. which .. " music in the sound library") end
 end
 
 -- The camera draws 100 m by default; from above, the far corner of a big dungeon is further
@@ -536,14 +551,16 @@ local function build(r)
   if scene == "town" then
     buildTown(r)
   else
-    local rows, blockOf = dungeonMap(r)
+    profile.push("wfc map")
+    local rows, blockOf = dungeonMap(r) -- no pause() inside: a zone never stays open over a yield
+    profile.pop()
     if opt("map") == "1" then for _, row in ipairs(rows) do kke.log("wfc: " .. row) end end
     buildDungeon(rows, blockOf)
   end
-  table.sort(queue, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
+  zone("sort", table.sort, queue, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
   kke.log(string.format("wfc: %s seed %d: %dx%d blocks in %.2f ms on a worker (%d choices, %d backtracks, %d tries), %d pieces to place",
     scene, seed, r.width, r.height, r.ms, r.decisions, r.backtracks, r.tries, #queue))
-  holdOverview()
+  zone("overview", holdOverview)
   state, fillStart, shown = "filling", kke.time(), 0
   if not WATCH then
     for _, q in ipairs(queue) do q.fn() end
@@ -555,7 +572,7 @@ local function generate()
   builder, inBuild = nil, false -- a layout still being laid out is dropped
   clear()
   if job then wfc.cancel(job) job = nil end
-  setLook(scene)
+  zone("look", setLook, scene)
   local w, h = sizeFor(scene)
   local spec = scene == "town" and townSpec(w, h, seed) or dungeonSpec(w, h, seed)
   state, startedAt = "generating", kke.time()
@@ -645,9 +662,11 @@ hook.Add("Init", "wfc.start", function()
 end)
 
 hook.Add("Think", "wfc.frame", function(dt)
-  if #later1 > 0 then table.remove(later1, 1)() end
+  if #later1 > 0 then zone("crate", table.remove(later1, 1)) end
   if builder then
+    profile.push("wfc lay out")
     local ok, err = coroutine.resume(builder)
+    profile.pop()
     if not ok then
       kke.log("wfc: laying out failed: " .. tostring(err))
       builder, inBuild = nil, false
@@ -663,9 +682,14 @@ hook.Add("Think", "wfc.frame", function(dt)
     -- At most PER_FRAME pieces a frame: the filling follows the clock, but a slow frame must not
     -- make the next one place twice as many (and be slow in turn).
     want = math.min(want, shown + PER_FRAME)
-    while shown < want do
-      shown = shown + 1
-      queue[shown].fn()
+    if shown < want then
+      profile.push("wfc place")
+      while shown < want do
+        shown = shown + 1
+        local ok, err = pcall(queue[shown].fn)
+        if not ok then kke.log("wfc: a piece failed: " .. tostring(err)) end
+      end
+      profile.pop()
     end
     -- A soft knock as pieces land (Kees's own recordings, through the sound library).
     if shown > before and (shown // 12) ~= (before // 12) then
@@ -674,25 +698,25 @@ hook.Add("Think", "wfc.frame", function(dt)
     end
     if shown >= total then
       doneAt = kke.time()
-      if not WALK then bakeBounce() end -- staying above: bake now, without the ceilings
-      if WALK then walk() else state = "overview" end
+      if not WALK then zone("bake", bakeBounce) end -- staying above: bake now, without the ceilings
+      if WALK then zone("walk", walk) else state = "overview" end
     end
   end
   if AUTO > 0 and (state == "overview" or state == "walking") and kke.time() - doneAt > AUTO then
     autoCount = autoCount + 1
     if autoCount % 2 == 0 then scene = scene == "town" and "dungeon" or "town" end
     seed = seed + 1
-    generate()
+    zone("generate", generate)
   end
   if controls.pressed("interact") then
     seed = seed + 1
     store.save("wfc.seed", seed)
-    generate()
+    zone("generate", generate)
   end
-  if controls.pressed("reset") then generate() end
+  if controls.pressed("reset") then zone("generate", generate) end
   if controls.pressed("scene.next") or controls.pressed("scene.prev") then
     scene = scene == "town" and "dungeon" or "town"
-    generate()
+    zone("generate", generate)
   end
   if controls.pressed("use") then
     if state == "walking" then
@@ -704,11 +728,19 @@ hook.Add("Think", "wfc.frame", function(dt)
   end
   prompts()
   if HITCHES then
-    local avg, _, last = profile.frame()
+    -- The frame just ended, its slowest parts by that frame's own time (by the average, a part
+    -- that is slow only now was missing from the list: the "no zone" frames of 162d), the
+    -- script's own wfc zones among them, and the GPU's frame.
+    local avg, _, last, gpu = profile.frame()
     if last and avg and last > 33 and last > avg * 2 then
       local parts = {}
-      for _, m in ipairs(profile.modules(5)) do parts[#parts + 1] = string.format("%s %.1f", m.name, m.last) end
-      kke.log(string.format("wfc hitch: %.1f ms (average %.1f) while %s: %s", last, avg, state, table.concat(parts, ", ")))
+      for _, m in ipairs(profile.modules(8, "last")) do
+        if m.last >= 0.5 then parts[#parts + 1] = string.format("%s %.1f", m.name, m.last) end
+      end
+      local passes = {}
+      for _, g in ipairs(profile.gpu(3)) do passes[#passes + 1] = string.format("%s %.1f", g.name, g.last) end
+      kke.log(string.format("wfc hitch: %.1f ms (average %.1f) while %s: %s | gpu frame %s: %s", last, avg, state,
+        #parts > 0 and table.concat(parts, ", ") or "no part over 0.5 ms", gpu and string.format("%.1f", gpu) or "?", table.concat(passes, ", ")))
     end
   end
 end)

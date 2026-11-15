@@ -430,7 +430,7 @@ void ScriptModule::bindAll() {
     bindOptions(vm);
 
     bindCamera(); // camera.*: ScriptCamera.cpp
-    bindProfile(); // profile.*: ScriptProfile.cpp
+    bindProfile(*m_vm); // profile.*: ScriptProfile.cpp
     bindLocale(); // loc.*, subtitles.*, accessibility.*: ScriptLocale.cpp
     bindSettings(); // settings.*: ScriptSettings.cpp
 

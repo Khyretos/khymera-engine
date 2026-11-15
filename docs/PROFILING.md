@@ -62,7 +62,11 @@ profile.push("pathfinding")
 profile.pop()
 ```
 
-shows up as `lua: pathfinding` on the main thread's track. In C++:
+shows up as `lua: pathfinding` on the main thread's track. A Lua zone is
+also always timed like a module call (two clock reads), so the Performance
+panel and `profile.modules()` list it too: `profile.modules(8, "last")`
+orders by the latest frame, which is what to print when one frame was long
+(the world builder's `HITCHES=1` does that). In C++:
 
 ```cpp
 void Thing::update(const UpdateContext&) {
@@ -131,7 +135,10 @@ and the numbers put side by side. The benchmark report
   a module call (Application.cpp `KKE_ENGINE_SECTION`): `sky prepare`,
   `light probes`, `ground mist` (only while there is mist), `pass setup`
   (the passes' setup and the lighting buffers), `ray scene build`, `developer UI`. They also show in the
-  Performance panel and a capture as `engine: <name>`;
+  Performance panel and a capture as `engine: <name>`. Two more show there but not in the
+  report (it times them itself): `engine: begin frame (GPU and swapchain wait)` (the wait for
+  this frame slot's GPU work and the next swapchain image: a long GPU frame, or a slow
+  present, shows up here on the CPU side) and `engine: end frame (submit and present)`;
 - `events: pads`, `events: system`, `events: handling`: the frame's
   "events" stage in its three parts (Window::pollEvents, `PumpTimes`):
   SDL reading every joystick and gamepad and looking for new ones

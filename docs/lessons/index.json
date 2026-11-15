@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 13
+   "count": 14
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 213,
+ "count": 214,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -482,6 +482,9 @@
    "camera/overview-sets-its-draw-distance",
    "lighting/overview-of-a-dark-level-gets-its-own-mood",
    "performance/take-a-level-down-in-one-call"
+  ],
+  "162e": [
+   "performance/decode-sounds-off-the-frame"
   ],
   "163": [
    "world/each-technique-in-its-place"
@@ -4893,6 +4896,59 @@
    ],
    "path": "performance/cull-once-per-light-not-per-face.md",
    "words": 133
+  },
+  {
+   "id": "performance/decode-sounds-off-the-frame",
+   "title": "Decode sounds off the frame, and name every part of a long frame",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "162e"
+   ],
+   "tags": [
+    "hitch",
+    "audio",
+    "decode",
+    "music",
+    "ambience",
+    "worker",
+    "profile",
+    "lua zones",
+    "frame budget"
+   ],
+   "what": "After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms.",
+   "why": "A sound library recording is decoded whole the first time it plays (a music track: tens of MB of samples), inside the frame that asked: in the script for audio.event, in Audio.update for impacts. The demo also restarted its music and ambience at every new seed, picking a file to decode again. And the hitch log printed the five slowest parts by their 120-frame average, so a part that was slow only in that frame never showed.",
+   "how": "AudioModule decodes a recording not cached yet on a worker (Settings::decodeOnWorker, while a device plays); the voice starts silent (VoiceDesc::loading) and plays from its first sample when ready; a one-shot more than 0.15 s late ends unheard, a loop waits. The demo keeps its music and ambience when the place stays the same. Lua profile zones are always timed and listed by profile.modules, which can order by the last frame; the frame's begin (GPU and swapchain wait) and end (submit, present) are timed too.",
+   "purpose": "Any game that plays music, ambience or many recorded one-shots; any hitch hunt: print the long frame's parts by that frame's own time.",
+   "settings": [
+    {
+     "name": "AudioModule::Settings::decodeOnWorker",
+     "default": "true",
+     "range": "true / false (silent runs always decode at once)",
+     "does": "Recordings not decoded yet are decoded beside the frame."
+    },
+    {
+     "name": "VoiceDesc::maxLoadWait",
+     "default": "0.15 s",
+     "range": "seconds",
+     "does": "How late a one-shot may start; later than that it is dropped. Loops always wait."
+    },
+    {
+     "name": "profile.modules(limit, order)",
+     "default": "8, avg",
+     "range": "1..64, avg or last",
+     "does": "\"last\" lists what took longest in the latest frame, Lua zones (lua: name) and engine parts (engine: name) among them."
+    }
+   ],
+   "proof": [
+    "tests/test_audio.cpp",
+    "tests/test_script_vm.cpp",
+    "demos/wfc_demo/scripts/wfc_world.lua"
+   ],
+   "path": "performance/decode-sounds-off-the-frame.md",
+   "words": 298
   },
   {
    "id": "performance/find-a-frame-gap-with-the-profiler",
