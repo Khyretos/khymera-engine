@@ -391,6 +391,7 @@ void CrowdDemoModule::clearScene() {
     m_edgePlaced = false;
     m_poles.clear();
     m_wallsHide.clear();
+    m_interior.clear();
     m_kitPieces = 0;
     dropLamps();
     m_cottageRooms.clear();
@@ -405,12 +406,31 @@ void CrowdDemoModule::buildTown() {
     if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = std::atoi(v) != 0;
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(std::atof(v));
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_officeWalls = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_officeFlip = std::atoi(v) != 0;
+    // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
+    // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
+    if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
+        std::string error;
+        kke_crowd::TownRules rules;
+        if (kke_crowd::loadTownRules(v, rules, &error)) {
+            o.rules = rules;
+            kke::log::get(name())->info("town rules from {}", v);
+        } else {
+            kke::log::get(name())->error("town rules {}: {} (the defaults instead)", v, error);
+        }
+    }
     m_layout = kke_crowd::buildTown(o);
+    {
+        const kke_crowd::TownCheck& c = m_layout.check;
+        kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
+                                    c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
+        for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
+    }
     m_planSpots.clear();
     m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
     // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
@@ -432,6 +452,8 @@ void CrowdDemoModule::buildTown() {
     m_pieceSpawned.assign(m_layout.pieces.size(), 0);
     if (m_city) {
         std::vector<float> tops(m_layout.pieces.size(), 0.0f);
+        std::set<std::string> sizeChecked;
+        int sizeOff = 0;
         for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
             TownPiece p = m_layout.pieces[k];
             kke::ModelModule::ModelId id = modelFor(p.model, !p.fallback.empty());
@@ -447,6 +469,20 @@ void CrowdDemoModule::buildTown() {
             m_pieceSpawned[k] = 1;
             // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
             const glm::vec3 size = d->boundsMax - d->boundsMin;
+            // A plan's furniture (task 156e): its model's own footprint against the one its rule planned
+            // (TownRules.h), once a model; one that is bigger reaches past the wall it was set against,
+            // one turned (its width along z) faces sideways.
+            if (p.planSize.x > 0.0f && sizeChecked.insert(p.model).second) {
+                const glm::vec2 own(size.x, size.z);
+                const glm::vec2 plan = p.planSize;
+                const float straight = std::max(std::fabs(own.x - plan.x), std::fabs(own.y - plan.y));
+                const float turned = std::max(std::fabs(own.x - plan.y), std::fabs(own.y - plan.x));
+                if (straight > 0.12f) {
+                    ++sizeOff;
+                    kke::log::get(name())->warn("furniture size: {} is {:.2f} x {:.2f} m (width x depth), its rule says {:.2f} x {:.2f}{}", p.model, own.x, own.y, plan.x,
+                                                plan.y, turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
+                }
+            }
             glm::vec3 scale(p.scale);
             if (p.fitHeight > 0.0f) scale = glm::vec3(p.fitHeight / std::max(size.y, 0.001f));
             if (p.stretch) scale = glm::vec3(5.0f / std::max(size.x, 0.01f), 1.0f, 5.0f / std::max(size.z, 0.01f));
@@ -462,11 +498,16 @@ void CrowdDemoModule::buildTown() {
             pieceAt[k] = t;
             m_instances.push_back(m_models->spawn(id, t));
             // A flat's furniture and the shops' ceiling lights go with the walls in the walls-off view.
+            bool hidesWithWalls = false;
             if (p.room >= 0) {
                 const KitRoom& r = m_layout.rooms[static_cast<size_t>(p.room)];
-                if (r.storey > 0 || p.model.find("Ceiling") != std::string::npos) m_wallsHide.push_back(m_instances.back());
+                hidesWithWalls = r.storey > 0 || p.model.find("Ceiling") != std::string::npos;
+                if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
             }
+            if (p.planSize.x > 0.0f) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
         }
+        if (!sizeChecked.empty())
+            kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", sizeChecked.size(), sizeOff);
         // The shops and flats, wall by wall (TownKit.h).
         m_kitFromPack = m_kitBoxes = 0;
         spawnKit(m_layout.kit);
@@ -1041,6 +1082,25 @@ void CrowdDemoModule::shutdown() {
     m_pool.reset();
 }
 
+void CrowdDemoModule::cullInterior() {
+    if (m_interior.empty() || m_frameNo % 8 != 0) return; // a person walks 0.15 m in 8 frames: no pop
+    const glm::vec3 eye = m_app->camera().position;
+    const float far2 = m_interiorFar * m_interiorFar;
+    int hidden = 0;
+    for (InteriorPiece& p : m_interior) {
+        const glm::vec2 d = p.at - glm::vec2(eye.x, eye.z);
+        const bool near = m_interiorFar <= 0.0f || glm::dot(d, d) < far2;
+        const bool show = near && !(m_wallsOff && p.wallsHide);
+        if (!near) ++hidden;
+        if (show == p.shown) continue;
+        p.shown = show;
+        m_models->setVisible(p.id, show);
+    }
+    if (hidden != m_interiorHidden && (m_interiorHidden == 0 || hidden == 0 || std::abs(hidden - m_interiorHidden) > 200))
+        kke::log::get(name())->info("interiors: {} of {} pieces past {} m left out", hidden, m_interior.size(), m_interiorFar);
+    m_interiorHidden = hidden;
+}
+
 void CrowdDemoModule::stepTown(float dt) {
     if (m_scene != Scene::Town || m_town.size() == 0) return;
     // A fixed 30 Hz tick, drawn between the last two (smooth at any frame rate).
@@ -1102,6 +1162,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     updateSignals();
     updateLamps(ctx.dt);
     updateLampShadows();
+    cullInterior();
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
 }
@@ -1121,9 +1182,15 @@ void CrowdDemoModule::setView(View view) {
     // Space / A up and C / B down, Shift faster, right-drag or the right stick to look, middle-drag to
     // slide, the wheel to zoom.
     if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
-    // Floor plans (task 156c): the walls off, so each building's rooms show from above.
-    if (view == View::Plans && !m_wallsOff) {
+    // Floor plans (task 156c): the walls off, so each building's rooms show from above; back as they were
+    // when the camera leaves it (task 156e: left off, the town showed shops with no roofs, stairs with no
+    // floor over them).
+    if (view == View::Plans && m_view != View::Plans) {
+        m_wallsBeforePlans = m_wallsOff;
         m_wallsOff = true;
+        applyWalls();
+    } else if (view != View::Plans && m_view == View::Plans && m_wallsOff != m_wallsBeforePlans) {
+        m_wallsOff = m_wallsBeforePlans;
         applyWalls();
     }
     m_view = view;
@@ -1174,7 +1241,8 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
             camera.target = m_layout.plaza + glm::vec3(0.0f, 0.5f, 0.0f);
         } else if (m_view == View::Plans && planSpotsReady()) {
             // From above, five seconds a building: a house, then the flats over a shop, in turn.
-            if (!m_wallsOff) { // KKE_CROWD_VIEW=plans starts here, not through setView
+            if (!m_wallsOff && m_viewTime < 0.5f) { // KKE_CROWD_VIEW=plans starts here, not through setView
+                m_wallsBeforePlans = false;
                 m_wallsOff = true;
                 applyWalls();
             }
@@ -1604,6 +1672,9 @@ void CrowdDemoModule::applyWalls() {
     // Walls off: the buildings' walls, ceilings, roofs and upper storeys (and the flats' furniture)
     // hidden, the ground floors left, so the shops and cottages show from above with their people.
     for (kke::ModelModule::InstanceId id : m_wallsHide) m_models->setVisible(id, !m_wallsOff);
+    // The interiors' distance cull (cullInterior) takes it from here on its next pass.
+    for (InteriorPiece& p : m_interior)
+        if (p.wallsHide) p.shown = !m_wallsOff;
     if (m_wallsOff) kke::log::get(name())->info("walls off: {} pieces hidden", m_wallsHide.size());
 }
 

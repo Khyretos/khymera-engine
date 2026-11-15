@@ -1,0 +1,95 @@
+#pragma once
+
+// The town's rule sets (task 156e, docs/LIVING_TOWN.md "Rules per kind"): one per kind of generation,
+// all on the same base algorithms (the kit grid of TownKit.h, the grammar of TownGrammar.h, the floor
+// plans of FloorPlan.h), each with its own numbers. Kees 2026-11-15: "city has its rules, apartments,
+// buildings, houses, interior they all have their own set of rules even though they use the same base
+// algorithm". The defaults are written out in demos/crowd_demo/rules/town_rules.json (a test keeps the
+// two the same); KKE_TOWN_RULES=<file> loads another set. What every result must then pass is
+// TownValidate.h's.
+
+#include "FloorPlan.h"
+
+#include <glm/glm.hpp>
+
+#include <string>
+#include <vector>
+
+namespace kke_crowd {
+
+// The city: which blocks are what and what goes between them.
+struct CityRules {
+    float densityRadius = 0.64f; // the built-up middle's radius, in blocks per side (heights fall off to the edge)
+    bool courtyardTree = true;   // a tree in each shops block's courtyard
+    int lampBudget = 1000;       // street, shop and flat lights at most (the engine's many lights: 1024)
+};
+
+// A shops block's buildings (a shop with flats over it on each lot).
+struct ShopRules {
+    float cornerThreeChance = 0.45f; // a corner 3 cells (7.5 m) along a side, else 2
+    float baseStoreys = 2.0f;        // at the town's edge
+    float densityStoreys = 3.0f;     // more in the middle (density 1)
+    float storeyJitter = 0.9f;       // a storey either way a lot
+    int cornerExtra = 1;             // corners this many taller
+    int minStoreys = 2, maxStoreys = 6;
+    int setbackFrom = 5;             // storeys and up step the top floor back from the street
+    int setbackMinDepth = 3;         // where the lot is this deep (2 cells stay: a flat's room)
+};
+
+// The flats over the shops.
+struct ApartmentRules {
+    int coreMinFrontage = 3; // a stair core of their own on side lots this many cells along the street
+    int coreMinStoreys = 2;
+    float coreAtEndChance = 0.5f; // the core at the frontage's far end, else its near end
+};
+
+// The suburb's houses.
+struct HouseRules {
+    float wideChance = 0.6f;          // 3 cells (7.5 m) along the front, else 2
+    float twoStoreysNarrow = 0.75f;   // a narrow house's chance of an upper floor
+    float twoStoreysWide = 0.45f;
+    bool stairBehindDoor = true;      // the stair right behind the front door, open to the hall
+};
+
+// One piece of furniture a room kind gets: its model, its footprint (width along the wall, depth into
+// the room, metres, measured with kke_model_info), whether it stands higher than a window's sill (then
+// only against a blank wall), the room it needs clear in front, and how far it may shrink to fit.
+struct FurnitureRule {
+    std::string model;
+    glm::vec2 size{ 0.5f };
+    bool tall = false;
+    float front = 0.0f;
+    float minScale = 1.0f;
+};
+struct RoomRule {
+    RoomKind kind = RoomKind::Living;
+    std::vector<FurnitureRule> items;       // the important first (it sets the room)
+    std::vector<FurnitureRule> smallItems;  // instead, in a room of one cell (empty: the same)
+    bool rug = false;                       // a rug in front of the first piece
+};
+struct InteriorRules {
+    float wallGap = 0.03f;       // between a piece's back and its wall
+    float pieceGap = 0.03f;      // between two pieces
+    float doorAlong = 0.75f;     // a doorway's clear zone: half its width along the wall
+    float doorDepth = 1.0f;      // and how far into each room
+    float shrinkStep = 0.05f;    // a piece that fits nowhere tries again this much smaller
+    std::vector<RoomRule> rooms;
+    const RoomRule* room(RoomKind kind) const;
+};
+
+struct TownRules {
+    CityRules city;
+    ShopRules shops;
+    ApartmentRules flats;
+    HouseRules houses;
+    InteriorRules interiors;
+};
+
+// The built-in rules (the same as rules/town_rules.json).
+const TownRules& defaultTownRules();
+// The rules as JSON, and back (a missing key keeps the default; an unknown one is an error).
+std::string townRulesJson(const TownRules& rules);
+bool townRulesFromJson(const std::string& text, TownRules& out, std::string* error = nullptr);
+bool loadTownRules(const std::string& path, TownRules& out, std::string* error = nullptr);
+
+} // namespace kke_crowd

@@ -1,0 +1,48 @@
+#pragma once
+
+// What every generated building must pass, whatever rules made it (task 156e, docs/LIVING_TOWN.md
+// "Rules per kind"). TownRules.h says how each kind is made; these say what a result may never be:
+// Kees 2026-11-15, "a stair in front of a wall, stores without roof". Each check names what it found
+// so a test (tests/test_town_validate.cpp, many seeds) and the demo's log can say where.
+//
+// - Shell (validateKit): every built cell of every storey has its floor (but a stair's hole) and,
+//   on the unit's top there, a roof (flat, or the house's pitched one over its footprint); every
+//   outside edge has a wall; no window beside a stair.
+// - Plan (validatePlan): every room cell is a built cell of the storey and in one room only; every
+//   room can be reached; doorways only between two rooms; the stair's open side is open (no wall,
+//   no doorway half in front of the flight) onto a room of the storey, and its other sides walled.
+// - Furniture (validateFurniture): inside its room, clear of every doorway's and the stair's way
+//   through, no two pieces overlapping, a tall piece only against a blank wall, nothing in a stair.
+
+#include "FloorPlan.h"
+#include "TownKit.h"
+
+#include <string>
+#include <vector>
+
+namespace kke_crowd {
+
+struct InteriorRules;
+
+struct TownProblem {
+    std::string check;  // "roof", "floor", "outside wall", "stair window", "room cell", "reach", "door", "stair open", "stair wall", "furniture ..."
+    std::string detail; // what and where, for a person
+    int unit = -1;      // the plan's unit (not the town's numbering)
+    int storey = -1;
+};
+
+// The shell buildKit made of `plan` (its pieces in the town's frame, `firstUnit` the town's number of
+// the plan's first unit).
+std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built, int firstUnit = 0);
+
+// A unit's storey plans (planUnit's result).
+std::vector<TownProblem> validatePlan(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
+
+// One storey's furniture (furnishPlan over its rooms), against the rules' clearances.
+std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
+                                           const InteriorRules& rules);
+
+// The problems as one line each ("unit 3 storey 1: roof: cell (2, 0) has no roof").
+std::string describe(const TownProblem& problem);
+
+} // namespace kke_crowd

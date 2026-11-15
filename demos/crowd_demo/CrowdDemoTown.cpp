@@ -7,6 +7,7 @@
 
 #include "kke/Application.h"
 #include "kke/Log.h"
+#include "kke/MaterialList.h"
 #include "kke/SceneLoader.h"
 
 #include <glm/gtc/constants.hpp>
@@ -102,46 +103,34 @@ constexpr std::array<glm::vec3, 5> kAwnings{ { { 0.70f, 0.18f, 0.16f }, { 0.16f,
 // KKE_TOWN_LAMP_GLOW scale it.
 constexpr glm::vec3 kBulbGlow(1.9f, 1.3f, 0.62f);
 
-// POLYGON Shops' walls name their brick "A_Wall<N>" (A_Wall22, A_Wall26, A_Wall34: soucouyant's
-// kke_model_info, 2026-11-14) and point at no file, so the loader gave them the pack's shared atlas: a
-// dark cell crossed by colour bands, on every upper wall (Kees 2026-11-14 23:36). The number names one of
-// the pack's own wall textures: the image whose name has "wall" and that number in it. Found once a pack.
-int wallNumber(const std::string& material) {
+// POLYGON Shops' walls, floors and ceilings name their surface "A_Wall<N>" (A_Wall22, 26, 34 on the walls,
+// 28 on the floor, 40 on the ceiling: soucouyant's kke_model_info, 2026-11-14). The pack's material list
+// (Shops_MaterialList_PolygonShops.txt) gives those parts their own tiling images, the walls'
+// PolygonShops_Building_Brick_White_01; but a wall with a window or a door is one part of several slots
+// (its frame on the atlas), which the catalog leaves to the shared atlas (AssetCatalog::meshTexture), and
+// the brick's UVs on the atlas drew dark with colour bands (Kees 2026-11-14 23:36). So the A_Wall surfaces
+// get the piece's own non-atlas image from its list (wallImageFor), and a plain colour that the styles
+// tint when the pack has no readable copy of it (some ship only a .psd).
+bool isWallMaterial(const std::string& material) {
     const std::string m = lower(material);
-    if (m.rfind("a_wall", 0) != 0) return -1;
-    const std::string digits = m.substr(6);
-    if (digits.empty() || !std::all_of(digits.begin(), digits.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; })) return -1;
-    return std::atoi(digits.c_str());
+    if (m.rfind("a_wall", 0) != 0 || m.size() == 6) return false;
+    return std::all_of(m.begin() + 6, m.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
 }
-std::string wallTexture(const kke::CatalogPack& pack, int number) {
-    static std::map<std::string, std::vector<std::string>> walls; // pack -> its images with "wall" in the name
-    auto it = walls.find(pack.name);
-    if (it == walls.end()) {
-        std::vector<std::string> found;
-        for (const std::string& dir : pack.textureDirs) {
-            std::error_code ec;
-            for (auto e = std::filesystem::recursive_directory_iterator(dir, ec); !ec && e != std::filesystem::recursive_directory_iterator(); e.increment(ec)) {
-                if (!e->is_regular_file(ec)) continue;
-                const std::string stem = lower(e->path().stem().string()), ext = lower(e->path().extension().string());
-                if ((ext == ".png" || ext == ".tga" || ext == ".jpg") && stem.find("wall") != std::string::npos && stem.find("normal") == std::string::npos &&
-                    stem.find("emissive") == std::string::npos && stem.find("mask") == std::string::npos)
-                    found.push_back(e->path().string());
-            }
-        }
-        it = walls.emplace(pack.name, std::move(found)).first;
+// The image a piece's material list names for its building surface (a slot not on the pack's atlas, the
+// first such), if the pack has it as a file the loader reads; "" if not.
+std::string wallImageFor(const kke::CatalogPack& pack, const std::string& mesh) {
+    if (!pack.materialList) return {};
+    const std::vector<kke::MaterialListSlot>* slots = kke::findMaterialListMesh(*pack.materialList, mesh);
+    if (!slots) return {};
+    for (const kke::MaterialListSlot& slot : *slots) {
+        const std::string file = lower(kke::materialListTexture(slot, kke::FoliagePart::Unknown));
+        if (file.empty()) continue;
+        const auto it = pack.images.find(file);
+        if (it == pack.images.end() || it->second == pack.defaultTexture) continue;
+        const std::string ext = lower(std::filesystem::path(it->second).extension().string());
+        if (ext == ".png" || ext == ".tga" || ext == ".jpg") return it->second;
     }
-    // The number as a whole group of digits ("Wall_34", "Wall34", "Wall_034"), the shortest name first.
-    std::string best;
-    for (const std::string& path : it->second) {
-        const std::string stem = lower(std::filesystem::path(path).stem().string());
-        for (size_t i = 0; i < stem.size(); ++i) {
-            if (!std::isdigit(static_cast<unsigned char>(stem[i])) || (i > 0 && std::isdigit(static_cast<unsigned char>(stem[i - 1])))) continue;
-            size_t j = i;
-            while (j < stem.size() && std::isdigit(static_cast<unsigned char>(stem[j]))) ++j;
-            if (std::atoi(stem.substr(i, j - i).c_str()) == number && (best.empty() || path.size() < best.size())) best = path;
-        }
-    }
-    return best;
+    return {};
 }
 
 bool hourBetween(float h, float on, float off) { return on <= off ? (h >= on && h < off) : (h >= on || h < off); }
@@ -305,27 +294,24 @@ kke::ModelModule::ModelId CrowdDemoModule::kitModel(KitRole role, uint8_t varian
         }
         if (found) {
             kke::ModelLoadOptions options = kke::packLoadOptions(m_catalog, *found);
-            // The walls' own brick (wallTexture), or, without the image, a plain brick colour the styles tint:
-            // never the shared atlas.
+            // The A_Wall surfaces: the pack's walls image if readable, else a plain colour (isWallMaterial).
             const kke::CatalogPack* pack = m_catalog.pack(found->pack);
+            const std::string wallImage = pack ? wallImageFor(*pack, file) : std::string();
             if (pack) {
-                options.textureOverride = [pack](const std::string& material) {
-                    const int n = wallNumber(material);
-                    return n >= 0 ? wallTexture(*pack, n) : std::string();
-                };
+                options.textureOverride = [wallImage](const std::string& material) { return isWallMaterial(material) ? wallImage : std::string(); };
             }
-            const std::string atlas = options.fallbackTexture;
             int* plainWalls = &m_kitPlainWalls;
             int* wallImages = &m_kitWallImages;
-            options.edit = [atlas, plainWalls, wallImages](kke::ModelData& d) {
+            const glm::vec3 plain = role == KitRole::Floor ? kWood : role == KitRole::Ceiling ? kPlaster : kBrick;
+            options.edit = [plainWalls, wallImages, plain, wallImage](kke::ModelData& d) {
                 for (kke::ModelMaterial& mat : d.materials) {
-                    if (wallNumber(mat.name) < 0) continue;
-                    if (!mat.albedoTexture.empty() && mat.albedoTexture != atlas) {
+                    if (!isWallMaterial(mat.name)) continue;
+                    if (!mat.albedoTexture.empty() && mat.albedoTexture == wallImage) {
                         ++*wallImages;
                         continue;
                     }
                     mat.albedoTexture.clear();
-                    mat.baseColor = kBrick;
+                    mat.baseColor = plain;
                     ++*plainWalls;
                 }
                 std::vector<kke::ModelMesh> keep;
@@ -486,7 +472,7 @@ kke::ModelModule::ModelId CrowdDemoModule::kitGable(KitRole role, glm::vec3 size
 // through the same side. Each step is a slab, not a solid block, so the flight over it keeps its
 // headroom (the flights of a stairwell are a storey apart all along).
 kke::ModelModule::ModelId CrowdDemoModule::kitStair(uint8_t open) {
-    const std::string key = std::string("crowd_kit_stair_") + std::to_string(open % 4);
+    const std::string key = std::string("crowd_kit_stair_") + std::to_string(open % 8);
     if (auto it = m_modelIds.find(key); it != m_modelIds.end()) return it->second;
     kke::ModelData d;
     d.materials.resize(1);
@@ -495,19 +481,36 @@ kke::ModelModule::ModelId CrowdDemoModule::kitStair(uint8_t open) {
     d.materials[0].baseColor = kWood;
     d.materials[0].roughness = 0.8f;
     const float M = kKitModule, H = kKitStorey, inset = kKitWallHalf + 0.02f;
-    constexpr int kSteps = 12;
-    // Built for opening to +z (climbing toward -z on the x < M/2 half), then turned about the cell's middle.
+    // Task 156e: two flights with a half landing between, in the one cell (a "U" stair). One straight
+    // flight of 12 steps rose 3 m in 2.4 m (51 degrees) and its top ran into the back wall (soucouyant's
+    // look at the 156c build, frame 1650). Now: up the near half away from the open side, round on the
+    // landing along the back wall, up the far half towards the open side again, so one steps off the top
+    // into the room the stair opens to, on every storey. 8 + 8 steps of 0.19 m over 0.18 m.
+    // Built for opening to +z, then turned about the cell's middle.
+    constexpr int kSteps = 8;
+    constexpr float kLanding = 0.9f, kSpine = 0.03f;
     std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
-    const float rise = H / static_cast<float>(kSteps), run = (M - inset) / static_cast<float>(kSteps);
+    const float rise = 0.5f * H / static_cast<float>(kSteps), back = inset + kLanding, run = (M - back) / static_cast<float>(kSteps);
+    const float mid = 0.5f * M;
     for (int k = 0; k < kSteps; ++k) {
+        // The first flight, on the x < M/2 half: from the open side (z = M) towards the landing.
         const float z1 = M - static_cast<float>(k) * run, z0 = z1 - run - 0.02f;
         const float top = static_cast<float>(k + 1) * rise;
-        boxes.push_back({ { inset, std::max(0.0f, top - 0.28f), z0 }, { 0.5f * M - 0.01f, top, z1 } });
+        boxes.push_back({ { inset, std::max(0.0f, top - 0.28f), std::max(z0, back) }, { mid - kSpine, top, z1 } });
+        // The second, on the other half: from the landing back to the open side.
+        const float w0 = back + static_cast<float>(k) * run, w1 = w0 + run + 0.02f;
+        const float top2 = 0.5f * H + static_cast<float>(k + 1) * rise;
+        boxes.push_back({ { mid + kSpine, top2 - 0.28f, w0 }, { M - inset, top2, std::min(w1, M) } });
     }
-    boxes.push_back({ { 0.5f * M - 0.01f, H - 0.16f, inset }, { M - inset, H, M } }); // the landing slab
-    // Its rail along the drop to the flight below, on the landing's side: from past the flight's top (where
-    // one steps across) to short of the open side (where one steps on to the next flight).
-    boxes.push_back({ { 0.5f * M, H, inset + 0.9f }, { 0.5f * M + 0.05f, H + 0.95f, M - 0.3f } });
+    boxes.push_back({ { inset, 0.5f * H - 0.16f, inset }, { M - inset, 0.5f * H, back + 0.02f } }); // the half landing
+    boxes.push_back({ { mid - kSpine, 0.0f, back }, { mid + kSpine, 0.5f * H, M } });             // the wall between the flights
+    if (open & 4u) {
+        // The last flight: on the storey above the drop to the first flight is railed off, along the
+        // open side's near half and between the flights.
+        boxes.push_back({ { inset, H, M - 0.05f }, { mid + kSpine, H + 0.95f, M } });
+        boxes.push_back({ { mid - kSpine, H, back }, { mid + kSpine, H + 0.95f, M } });
+        boxes.push_back({ { inset, H, back - 0.05f }, { mid - kSpine, H + 0.95f, back } });
+    }
     const float turn = static_cast<float>(open % 4) * 90.0f; // +z, +x, -z, -x: as kitFacing turns +z
     const float a = glm::radians(turn), c = std::cos(a), sn = std::sin(a);
     auto turned = [&](glm::vec3 p) {
@@ -561,6 +564,8 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces) {
         const bool ground = p.role == KitRole::Floor || p.role == KitRole::Lawn || p.role == KitRole::Fence || p.role == KitRole::Hedge ||
                             p.role == KitRole::InnerWall || p.role == KitRole::InnerDoor || p.role == KitRole::Stair;
         if (p.storey > 0 || !ground) m_wallsHide.push_back(m_instances.back());
+        if (p.role == KitRole::InnerWall || p.role == KitRole::InnerDoor || p.role == KitRole::Stair)
+            m_interior.push_back({ m_instances.back(), glm::vec2(p.pos.x, p.pos.z), p.storey > 0, true });
     }
 }
 

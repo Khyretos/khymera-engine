@@ -55,12 +55,12 @@ int streetEdges(const ShopLot& lot) {
 
 } // namespace
 
-std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors) {
+std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, int floors, const ShopRules& rules) {
     if (!varied) return ring(rng, floors);
     constexpr int lo = kBuildFirst, hi = kBuildFirst + kBuildCells; // the buildable cells [lo, hi)
     // The four corners (SW, SE, NE, NW): each 2 or 3 cells along x and along z, on its own.
     std::array<glm::ivec2, 4> c{};
-    for (glm::ivec2& k : c) k = glm::ivec2(rng.chance(0.45f) ? 3 : 2, rng.chance(0.45f) ? 3 : 2);
+    for (glm::ivec2& k : c) k = glm::ivec2(rng.chance(rules.cornerThreeChance) ? 3 : 2, rng.chance(rules.cornerThreeChance) ? 3 : 2);
     std::vector<ShopLot> out;
     auto lot = [&](glm::ivec2 cell, glm::ivec2 size, uint8_t sides, bool corner) {
         ShopLot l;
@@ -99,19 +99,20 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
     }
     // Heights from the block's density (2 storeys at the town's edge to 5 in its middle), a storey
     // either way a lot, corners one taller; then each lot's look.
-    const float base = 2.0f + 3.0f * std::clamp(density, 0.0f, 1.0f);
+    const float base = rules.baseStoreys + rules.densityStoreys * std::clamp(density, 0.0f, 1.0f);
     for (ShopLot& l : out) {
         KitUnit& u = l.unit;
-        u.storeys = std::clamp(static_cast<int>(std::lround(base + rng.range(-0.9f, 0.9f))) + (l.corner ? 1 : 0), 2, 6);
+        u.storeys = std::clamp(static_cast<int>(std::lround(base + rng.range(-rules.storeyJitter, rules.storeyJitter))) + (l.corner ? rules.cornerExtra : 0), rules.minStoreys,
+                               std::max(rules.minStoreys, rules.maxStoreys));
         u.look = static_cast<uint8_t>(rng.below(20));
         u.style = static_cast<uint8_t>(rng.below(kFacadeStyles));
         u.rhythm = static_cast<uint8_t>(rng.below(kKitRhythms));
         // Five storeys and up: the top floor steps back from each street side the lot is 3 cells deep
         // from (2 cells stay: a flat's room), over a terrace with its parapet.
-        if (u.storeys >= 5) {
+        if (u.storeys >= rules.setbackFrom) {
             uint8_t sides = 0;
-            if ((l.streetSides & (kSideMinusZ | kSidePlusZ)) && u.size.y >= 3) sides |= l.streetSides & (kSideMinusZ | kSidePlusZ);
-            if ((l.streetSides & (kSideMinusX | kSidePlusX)) && u.size.x >= 3) sides |= l.streetSides & (kSideMinusX | kSidePlusX);
+            if ((l.streetSides & (kSideMinusZ | kSidePlusZ)) && u.size.y >= rules.setbackMinDepth) sides |= l.streetSides & (kSideMinusZ | kSidePlusZ);
+            if ((l.streetSides & (kSideMinusX | kSidePlusX)) && u.size.x >= rules.setbackMinDepth) sides |= l.streetSides & (kSideMinusX | kSidePlusX);
             if (sides) {
                 u.setbackFrom = u.storeys - 1;
                 u.setbackSides = sides;
@@ -122,13 +123,13 @@ std::vector<ShopLot> shopsBlockLots(kke::Rng& rng, float density, bool varied, i
     return out;
 }
 
-void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng) {
+void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng, const ApartmentRules& rules) {
     for (ShopLot& l : lots) {
         KitUnit& u = l.unit;
         const bool alongX = (l.streetSides & (kSideMinusZ | kSidePlusZ)) != 0; // the frontage runs along x
         const int frontage = alongX ? u.size.x : u.size.y;
-        const bool atEnd = rng.chance(0.5f); // drawn for every lot, so one lot's core leaves the next's alone
-        if (l.corner || frontage < 3 || u.storeys < 2) continue;
+        const bool atEnd = rng.chance(rules.coreAtEndChance); // drawn for every lot, so one lot's core leaves the next's alone
+        if (l.corner || frontage < std::max(2, rules.coreMinFrontage) || u.storeys < std::max(2, rules.coreMinStoreys)) continue;
         // The street side and the way to it.
         glm::ivec2 toStreet(0, -1);
         if (l.streetSides & kSidePlusZ) toStreet = { 0, 1 };
@@ -156,7 +157,7 @@ void addStairCores(std::vector<ShopLot>& lots, kke::Rng& rng) {
     }
 }
 
-std::vector<HouseLot> suburbBlockLots(kke::Rng& rng) {
+std::vector<HouseLot> suburbBlockLots(kke::Rng& rng, const HouseRules& rules) {
     constexpr int lo = kBuildFirst, hi = kBuildFirst + kBuildCells, mid = (lo + hi) / 2;
     // The quarters (SW, SE, NE, NW) and the two streets each may face.
     struct Quarter {
@@ -173,9 +174,9 @@ std::vector<HouseLot> suburbBlockLots(kke::Rng& rng) {
         h.lotCell = k.cell;
         h.lotSize = glm::ivec2(mid - lo);
         h.face = rng.chance(0.5f) ? k.faceA : k.faceB;
-        const int w = rng.chance(0.6f) ? 3 : 2; // along the front
-        constexpr int d = 2;                    // front to back
-        h.storeys = rng.chance(w == 2 ? 0.75f : 0.45f) ? 2 : 1;
+        const int w = rng.chance(rules.wideChance) ? 3 : 2; // along the front
+        constexpr int d = 2;                                  // front to back (the quarter's 4 cells: a front garden, the house, a back garden)
+        h.storeys = rng.chance(w == 2 ? rules.twoStoreysNarrow : rules.twoStoreysWide) ? 2 : 1;
         h.style = static_cast<uint8_t>(rng.below(kFacadeStyles));
         h.rhythm = static_cast<uint8_t>(rng.below(2)); // plain or alternating windows: a house, not an office
         h.look = static_cast<uint8_t>(rng.below(20));
@@ -201,7 +202,7 @@ std::vector<HouseLot> suburbBlockLots(kke::Rng& rng) {
     return out;
 }
 
-KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin) {
+KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin, const HouseRules& rules) {
     const float M = kKitModule;
     const glm::vec2 c0 = glm::vec2(lot.cell) * M, c1 = glm::vec2(lot.cell + lot.size) * M;
     KitPlan plan;
@@ -235,8 +236,10 @@ KitPlan housePlan(const HouseLot& lot, glm::vec3 blockOrigin) {
     u.look = lot.look;
     u.doorCell = lot.doorCell;
     // Task 156c: two storeys, a stair behind the front door, climbing from the hall to the back.
+    // Task 156c: two storeys, a stair at the back, opening to the front row: right behind the front door
+    // (HouseRules::stairBehindDoor), else in the back corner.
     if (lot.storeys >= 2) {
-        u.stairCell = { std::clamp(lot.doorCell, 0, plan.cells.x - 1), 0 };
+        u.stairCell = { rules.stairBehindDoor ? std::clamp(lot.doorCell, 0, plan.cells.x - 1) : 0, 0 };
         u.stairOpen = { 0, 1 };
     }
     plan.units.push_back(u);
@@ -280,7 +283,7 @@ std::vector<StoreyPlan> planUnit(const KitPlan& plan, size_t u, const ShopLot* l
         if (stair) {
             stairRoom.cells.push_back(k.stairCell);
             brief.fixed.push_back(stairRoom);
-            brief.forcedDoors.push_back({ k.stairCell, k.stairOpen, true });
+            brief.forcedDoors.push_back({ k.stairCell, k.stairOpen, true, true }); // the stair's open side: no wall
         }
         if (!lot) {
             // A house: in by the front door (its module on the front row), up the stair to the landing.

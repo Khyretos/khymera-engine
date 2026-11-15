@@ -1,0 +1,264 @@
+#include "TownValidate.h"
+
+#include "TownRules.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <set>
+#include <tuple>
+
+namespace kke_crowd {
+
+namespace {
+
+constexpr std::array<glm::ivec2, 4> kDirs{ { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
+
+bool contains(const std::vector<glm::ivec2>& v, glm::ivec2 c) { return std::find(v.begin(), v.end(), c) != v.end(); }
+std::string cellText(glm::ivec2 c) { return "(" + std::to_string(c.x) + ", " + std::to_string(c.y) + ")"; }
+std::string dirText(glm::ivec2 n) { return n.y > 0 ? "+z" : n.y < 0 ? "-z" : n.x > 0 ? "+x" : "-x"; }
+
+bool isOutsideWall(KitRole r) {
+    return r == KitRole::Wall || r == KitRole::WallWindow || r == KitRole::WallWindowWide || r == KitRole::WallDoor || r == KitRole::ShopGlass ||
+           r == KitRole::ShopGlassDoor;
+}
+
+// The plan's own frame back from the town's (kitToWorld turned round).
+struct Local {
+    glm::vec3 origin, x, z;
+    float yaw;
+    explicit Local(const KitPlan& plan)
+        : origin(kitToWorld(plan, glm::vec3(0.0f))), x(kitToWorld(plan, { 1.0f, 0.0f, 0.0f }) - origin), z(kitToWorld(plan, { 0.0f, 0.0f, 1.0f }) - origin),
+          yaw(plan.yaw) {}
+    glm::vec2 at(glm::vec3 world) const {
+        const glm::vec3 d = world - origin;
+        return { glm::dot(d, x), glm::dot(d, z) };
+    }
+    // The direction a wall piece faces out, from its yaw (+z turned to (sin yaw, cos yaw)).
+    glm::ivec2 facing(float pieceYaw) const {
+        const float a = glm::radians(pieceYaw - yaw);
+        return { static_cast<int>(std::lround(std::sin(a))), static_cast<int>(std::lround(std::cos(a))) };
+    }
+};
+
+glm::ivec2 cornerCell(glm::vec2 local) {
+    return { static_cast<int>(std::lround(local.x / kKitModule)), static_cast<int>(std::lround(local.y / kKitModule)) };
+}
+
+// The cell whose edge `n` a wall piece at `pivot` stands on (kitWallPivot turned round).
+glm::ivec2 wallCell(glm::vec2 pivot, glm::ivec2 n) {
+    const glm::ivec2 p = cornerCell(pivot);
+    if (n.y > 0) return { p.x, p.y - 1 };
+    if (n.y < 0) return { p.x - 1, p.y };
+    if (n.x > 0) return { p.x - 1, p.y - 1 };
+    return p;
+}
+
+using CellKey = std::tuple<int, int, int, int>;           // unit, storey, i, j
+using EdgeKey = std::tuple<int, int, int, int, int, int>; // unit, storey, i, j, nx, ny
+
+struct Box {
+    glm::vec2 lo, hi;
+};
+bool overlaps(const Box& a, const Box& b, float slack) {
+    return a.lo.x < b.hi.x - slack && b.lo.x < a.hi.x - slack && a.lo.y < b.hi.y - slack && b.lo.y < a.hi.y - slack;
+}
+Box footprint(glm::vec2 at, glm::vec2 facing, glm::vec2 size) {
+    const glm::vec2 half = std::fabs(facing.y) > 0.5f ? size * 0.5f : glm::vec2(size.y, size.x) * 0.5f;
+    return { at - half, at + half };
+}
+// A doorway's way through, both sides of its edge; an open edge (a stair's side) its whole width.
+Box wayThrough(const PlanWall& w, const InteriorRules& rules) {
+    const float M = kKitModule;
+    const glm::vec2 mid = glm::vec2(w.cell) * M + glm::vec2(0.5f * M) + glm::vec2(w.dir) * (0.5f * M);
+    const glm::vec2 along(std::fabs(static_cast<float>(w.dir.y)), std::fabs(static_cast<float>(w.dir.x)));
+    const glm::vec2 across(std::fabs(static_cast<float>(w.dir.x)), std::fabs(static_cast<float>(w.dir.y)));
+    const float alongHalf = w.open ? 0.5f * M - kKitWallHalf : rules.doorAlong;
+    const glm::vec2 half = along * alongHalf + across * rules.doorDepth;
+    return { mid - half, mid + half };
+}
+
+} // namespace
+
+std::string describe(const TownProblem& p) {
+    return "unit " + std::to_string(p.unit) + " storey " + std::to_string(p.storey) + ": " + p.check + ": " + p.detail;
+}
+
+std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built, int firstUnit) {
+    std::vector<TownProblem> out;
+    const Local local(plan);
+    std::map<CellKey, std::set<KitRole>> cells;
+    std::map<EdgeKey, KitRole> edges;
+    std::set<int> gables;
+    for (const KitPiece& p : built.pieces) {
+        const int u = p.unit - firstUnit;
+        const glm::vec2 at = local.at(p.pos);
+        if (p.role == KitRole::GableRoof) gables.insert(u);
+        if (p.role == KitRole::Floor || p.role == KitRole::Ceiling || p.role == KitRole::Roof || p.role == KitRole::Stair) {
+            const glm::ivec2 c = cornerCell(at);
+            cells[{ u, p.storey, c.x, c.y }].insert(p.role);
+        } else if (isOutsideWall(p.role)) {
+            const glm::ivec2 n = local.facing(p.yaw);
+            const glm::ivec2 c = wallCell(at, n);
+            edges[{ u, p.storey, c.x, c.y, n.x, n.y }] = p.role;
+        }
+    }
+    auto has = [&](int u, int s, glm::ivec2 c, KitRole r) {
+        const auto it = cells.find({ u, s, c.x, c.y });
+        return it != cells.end() && it->second.count(r) > 0;
+    };
+    auto add = [&](const char* check, int u, int s, std::string detail) { out.push_back({ check, std::move(detail), u, s }); };
+    std::vector<std::vector<std::vector<glm::ivec2>>> built_(plan.units.size());
+    for (size_t u = 0; u < plan.units.size(); ++u)
+        for (int s = 0; s < plan.units[u].storeys; ++s) built_[u].push_back(kitStoreyCells(plan.units[u], s));
+    auto ownerAt = [&](glm::ivec2 c, int s) {
+        for (size_t v = 0; v < plan.units.size(); ++v)
+            if (s < static_cast<int>(built_[v].size()) && contains(built_[v][static_cast<size_t>(s)], c)) return static_cast<int>(v);
+        return -1;
+    };
+    for (size_t uu = 0; uu < plan.units.size(); ++uu) {
+        const int u = static_cast<int>(uu);
+        const KitUnit& k = plan.units[uu];
+        const bool house = k.use == KitUse::House;
+        if (house && !gables.count(u)) add("roof", u, k.storeys - 1, "the house has no pitched roof");
+        for (int s = 0; s < k.storeys; ++s) {
+            for (const glm::ivec2 c : built_[uu][static_cast<size_t>(s)]) {
+                const bool stair = k.stairCell == c;
+                const bool top = s + 1 >= k.storeys || !contains(built_[uu][static_cast<size_t>(s + 1)], c);
+                if ((!stair || s == 0) && !has(u, s, c, KitRole::Floor)) add("floor", u, s, "cell " + cellText(c) + " has no floor");
+                if (top && !house && !has(u, s, c, KitRole::Roof)) add("roof", u, s, "cell " + cellText(c) + " is the top and has no roof");
+                if (stair && !top) {
+                    if (!has(u, s, c, KitRole::Stair)) add("stair", u, s, "stair cell " + cellText(c) + " has no flight");
+                    const glm::ivec2 foot = c + k.stairOpen;
+                    if (!contains(built_[uu][static_cast<size_t>(s)], foot)) add("stair open", u, s, "the stair opens onto " + cellText(foot) + ", outside the storey");
+                    if (!contains(built_[uu][static_cast<size_t>(s + 1)], foot)) add("stair open", u, s + 1, "the stair arrives at " + cellText(foot) + ", outside the storey");
+                }
+                for (const glm::ivec2 n : kDirs) {
+                    const glm::ivec2 e = c + n;
+                    if (contains(built_[uu][static_cast<size_t>(s)], e)) continue;
+                    const int v = ownerAt(e, s);
+                    const auto it = v >= 0 && v < u ? edges.find({ v, s, e.x, e.y, -n.x, -n.y }) : edges.find({ u, s, c.x, c.y, n.x, n.y });
+                    if (it == edges.end()) {
+                        add("outside wall", u, s, "cell " + cellText(c) + " has no wall on its " + dirText(n) + " side");
+                        continue;
+                    }
+                    if (stair && v < 0 && it->second != KitRole::Wall && it->second != KitRole::WallDoor && it->second != KitRole::ShopGlassDoor)
+                        add("stair window", u, s, "stair cell " + cellText(c) + " has a " + std::string(kitRoleName(it->second)) + " on its " + dirText(n) + " side");
+                }
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<TownProblem> validatePlan(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys) {
+    std::vector<TownProblem> out;
+    const KitUnit& k = plan.units[unit];
+    const int u = static_cast<int>(unit);
+    auto add = [&](const char* check, int s, std::string detail) { out.push_back({ check, std::move(detail), u, s }); };
+    for (size_t ss = 0; ss < storeys.size(); ++ss) {
+        const int s = static_cast<int>(ss);
+        const StoreyPlan& sp = storeys[ss];
+        if (sp.rooms.empty()) continue;
+        const std::vector<glm::ivec2> cells = kitStoreyCells(k, s);
+        std::map<std::pair<int, int>, int> seen;
+        for (const PlanRoom& r : sp.rooms)
+            for (const glm::ivec2 c : r.cells) {
+                if (!contains(cells, c)) add("room cell", s, std::string(roomKindName(r.kind)) + " cell " + cellText(c) + " is not built on this storey");
+                ++seen[{ c.x, c.y }];
+            }
+        for (const glm::ivec2 c : cells) {
+            const int n = seen.count({ c.x, c.y }) ? seen[{ c.x, c.y }] : 0;
+            if (n != 1) add("room cell", s, "cell " + cellText(c) + " is in " + std::to_string(n) + " rooms");
+        }
+        if (!planConnected(sp)) add("reach", s, "a room can't be reached from the entrance");
+        auto wallOn = [&](glm::ivec2 c, glm::ivec2 n) -> const PlanWall* {
+            for (const PlanWall& w : sp.walls)
+                if ((w.cell == c && w.dir == n) || (w.cell == c + n && w.dir == -n)) return &w;
+            return nullptr;
+        };
+        for (const PlanWall& w : sp.walls) {
+            const int a = sp.roomAt(w.cell), b = sp.roomAt(w.cell + w.dir);
+            if (a < 0 || b < 0 || a == b) add("door", s, "an inside wall at " + cellText(w.cell) + " " + dirText(w.dir) + " is not between two rooms");
+        }
+        for (const glm::ivec2 c : cells)
+            for (const glm::ivec2 n : kDirs) {
+                const int a = sp.roomAt(c), b = sp.roomAt(c + n);
+                if (a >= 0 && b >= 0 && a != b && !wallOn(c, n))
+                    add("inside wall", s, "no wall between " + std::string(roomKindName(sp.rooms[static_cast<size_t>(a)].kind)) + " and " +
+                                              roomKindName(sp.rooms[static_cast<size_t>(b)].kind) + " at " + cellText(c) + " " + dirText(n));
+            }
+        if (k.stairCell.x < 0) continue;
+        const int stairRoom = sp.roomAt(k.stairCell);
+        if (stairRoom < 0 || sp.rooms[static_cast<size_t>(stairRoom)].kind != RoomKind::Stair) {
+            add("stair", s, "cell " + cellText(k.stairCell) + " is not the stair");
+            continue;
+        }
+        const PlanWall* open = wallOn(k.stairCell, k.stairOpen);
+        if (!open || !open->open) add("stair open", s, "the stair's open side " + dirText(k.stairOpen) + " has a wall or a doorway");
+        const int onto = sp.roomAt(k.stairCell + k.stairOpen);
+        if (onto < 0 || sp.rooms[static_cast<size_t>(onto)].kind == RoomKind::Stair) add("stair open", s, "the stair opens onto no room");
+        for (const glm::ivec2 n : kDirs) {
+            if (n == k.stairOpen) continue;
+            const PlanWall* w = wallOn(k.stairCell, n);
+            if (w && (w->door || w->open)) add("stair wall", s, "a doorway beside the flight, " + dirText(n));
+        }
+    }
+    return out;
+}
+
+std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
+                                           const InteriorRules& rules) {
+    std::vector<TownProblem> out;
+    const glm::ivec2 stair = plan.units[unit].stairCell;
+    const int u = static_cast<int>(unit);
+    auto add = [&](const char* check, std::string detail) { out.push_back({ check, std::move(detail), u, storey }); };
+    std::vector<Box> ways;
+    for (const PlanWall& w : sp.walls)
+        if (w.door || w.open) ways.push_back(wayThrough(w, rules));
+    for (const PlanWall& w : sp.outerDoors) ways.push_back(wayThrough(w, rules));
+    // A shop's own goods are another rule's (Interiors.h), not these.
+    std::vector<Box> placed;
+    constexpr float kSlack = 0.005f;
+    for (const PlanFurniture& f : items) {
+        const bool rug = f.model.find("Rug") != std::string::npos; // on the floor: walked over
+        const Box b = footprint(f.at, f.facing, f.size);
+        if (f.room < 0 || f.room >= static_cast<int>(sp.rooms.size())) {
+            add("furniture room", f.model + " has no room");
+            continue;
+        }
+        const PlanRoom& room = sp.rooms[static_cast<size_t>(f.room)];
+        if (!footprintInRoom(room, f.at, f.facing, f.size, kKitWallHalf - 0.01f))
+            add("furniture outside", f.model + " at " + cellText(glm::ivec2(glm::floor(f.at / kKitModule))) + " reaches past its " + roomKindName(room.kind) + "'s walls");
+        const Box stairBox{ glm::vec2(stair) * kKitModule, glm::vec2(stair + 1) * kKitModule };
+        if (room.kind == RoomKind::Stair || (stair.x >= 0 && overlaps(b, stairBox, kSlack))) add("furniture in stair", f.model + " stands in the stair");
+        if (rug) continue;
+        for (const Box& w : ways)
+            if (overlaps(b, w, kSlack)) {
+                add("furniture in doorway", f.model + " in " + roomKindName(room.kind) + " stands in a doorway's way through");
+                break;
+            }
+        for (const Box& p : placed)
+            if (overlaps(b, p, kSlack)) {
+                add("furniture overlap", f.model + " in " + roomKindName(room.kind) + " overlaps another piece");
+                break;
+            }
+        placed.push_back(b);
+        // A tall piece's back to a blank wall: another room's (an inside wall) or another unit's.
+        const FurnitureRule* rule = nullptr;
+        if (const RoomRule* rr = rules.room(room.kind)) {
+            for (const auto* list : { &rr->items, &rr->smallItems })
+                for (const FurnitureRule& x : *list)
+                    if (x.model == f.model) rule = &x;
+        }
+        if (rule && rule->tall) {
+            const glm::vec2 behind = f.at - f.facing * (0.5f * f.size.y + 0.3f);
+            const glm::ivec2 c(static_cast<int>(std::floor(behind.x / kKitModule)), static_cast<int>(std::floor(behind.y / kKitModule)));
+            if (sp.roomAt(c) < 0 && !contains(sp.blankBeyond, c)) add("furniture at window", f.model + " (tall) stands against an outside wall");
+        }
+    }
+    return out;
+}
+
+} // namespace kke_crowd

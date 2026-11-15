@@ -1,6 +1,7 @@
 #include "FloorPlan.h"
 
 #include "TownKit.h"
+#include "TownRules.h"
 
 #include <algorithm>
 #include <array>
@@ -396,7 +397,9 @@ StoreyPlan planStorey(const StoreyBrief& brief, const std::vector<RoomWant>& pro
     for (const Pair& q : pairs)
         for (const PlanWall& e : q.edges) {
             PlanWall w = e;
-            w.door = std::any_of(doors.begin(), doors.end(), [&](const PlanWall& d) { return sameEdge(d, e); });
+            const auto forced = std::find_if(doors.begin(), doors.end(), [&](const PlanWall& d) { return sameEdge(d, e); });
+            w.door = forced != doors.end();
+            w.open = w.door && forced->open;
             plan.walls.push_back(w);
         }
     return plan;
@@ -439,58 +442,15 @@ Box footprint(glm::vec2 at, glm::vec2 facing, glm::vec2 size) {
 }
 
 // A doorway's room to swing and walk through, on both sides of its edge.
-Box doorZone(const PlanWall& w) {
+Box doorZone(const PlanWall& w, float alongHalf = 0.75f, float depth = 1.0f) {
     const float M = kKitModule;
     const glm::vec2 c0 = glm::vec2(w.cell) * M;
     const glm::vec2 mid = c0 + glm::vec2(0.5f * M) + glm::vec2(w.dir) * (0.5f * M);
     const glm::vec2 along(std::fabs(static_cast<float>(w.dir.y)), std::fabs(static_cast<float>(w.dir.x)));
     const glm::vec2 across(std::fabs(static_cast<float>(w.dir.x)), std::fabs(static_cast<float>(w.dir.y)));
-    const glm::vec2 half = along * 0.75f + across * 1.0f;
+    // An open edge (a stair's side) is a way through its whole width.
+    const glm::vec2 half = along * (w.open ? 0.5f * M - kKitWallHalf : alongHalf) + across * depth;
     return { mid - half, mid + half };
-}
-
-struct Item {
-    const char* model;
-    glm::vec2 size; // width along the wall, depth into the room
-    bool tall;      // stands higher than a window's sill: only against a blank wall
-    float front;    // room it needs clear in front (to get in bed, open a door)
-};
-
-// Each room kind's pieces, the important first (Merrell et al. 2011: the bed, the couch, the counters
-// set the room; the rest fit round them). POLYGON Town's (packs that share a name are named).
-std::vector<Item> itemsFor(RoomKind kind, int cells, uint32_t look) {
-    switch (kind) {
-    case RoomKind::Bedroom:
-        if (cells >= 2)
-            return { { "POLYGON_Town/SM_Prop_Bed_Double_01", { 1.8f, 2.2f }, false, 0.6f },
-                     { "SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f },
-                     { "SM_Prop_Wardrobe_01", { 1.1f, 0.8f }, true, 0.7f },
-                     { "SM_Prop_Dresser_01", { 1.0f, 0.5f }, false, 0.6f },
-                     { "SM_Prop_PotPlant_01", { 0.5f, 0.5f }, false, 0.0f } };
-        return { { "POLYGON_Town/SM_Prop_Bed_Single_01", { 1.0f, 2.1f }, false, 0.5f },
-                 { "SM_Prop_BedsideTable_01", { 0.5f, 0.45f }, false, 0.0f },
-                 { look % 2 == 0 ? "SM_Prop_Wardrobe_01" : "SM_Prop_Dresser_01", look % 2 == 0 ? glm::vec2(1.1f, 0.8f) : glm::vec2(1.0f, 0.5f), look % 2 == 0, 0.6f } };
-    case RoomKind::Living:
-        return { { look % 3 == 0 ? "SM_Prop_Couch_01" : "POLYGON_Town/SM_Prop_Couch_02", { 2.0f, 0.9f }, false, 1.0f },
-                 { "SM_Prop_Bookshelf_01", { 1.0f, 0.4f }, true, 0.6f },
-                 { "SM_Prop_LampStanding_01", { 0.4f, 0.4f }, false, 0.0f },
-                 { "SM_Prop_PotPlant_02", { 0.5f, 0.5f }, false, 0.0f },
-                 { "SM_Prop_Drawers_01", { 0.9f, 0.45f }, false, 0.6f } };
-    case RoomKind::Kitchen:
-        return { { "SM_Prop_Kitchen_CounterSink_01", { 1.0f, 0.6f }, false, 0.8f },
-                 { "POLYGON_Town/SM_Prop_Oven_01", { 0.8f, 0.65f }, false, 0.8f },
-                 { "SM_Prop_Kitchen_Counter_01", { 1.0f, 0.6f }, false, 0.8f },
-                 { "SM_Prop_Kitchen_Fridge_01", { 0.9f, 0.7f }, true, 0.8f },
-                 { "SM_Prop_Kitchen_Counter_02", { 1.0f, 0.6f }, false, 0.8f } };
-    case RoomKind::Bath:
-        return { { "POLYGON_Town/SM_Prop_Bath_01", { 1.7f, 0.8f }, false, 0.5f },
-                 { "POLYGON_Town/SM_Prop_Toilet_01", { 0.45f, 0.7f }, false, 0.5f },
-                 { "POLYGON_Town/SM_Prop_BathroomSink_01", { 0.6f, 0.5f }, false, 0.5f } };
-    case RoomKind::Hall:
-    case RoomKind::Landing:
-        return { { "SM_Prop_PotPlant_03", { 0.5f, 0.5f }, false, 0.0f } };
-    default: return {};
-    }
 }
 
 } // namespace
@@ -507,16 +467,18 @@ bool footprintInRoom(const PlanRoom& room, glm::vec2 at, glm::vec2 facing, glm::
     return true;
 }
 
-std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look) {
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look) { return furnishPlan(plan, roomIndex, look, defaultTownRules().interiors); }
+
+std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, uint32_t look, const InteriorRules& rules) {
     std::vector<PlanFurniture> out;
     if (roomIndex < 0 || roomIndex >= static_cast<int>(plan.rooms.size())) return out;
     const PlanRoom& room = plan.rooms[static_cast<size_t>(roomIndex)];
-    const float M = kKitModule, wall = kKitWallHalf + 0.03f;
+    const float M = kKitModule, wall = kKitWallHalf + rules.wallGap;
     // What may not be covered: every doorway's way through (the room's own and its neighbours').
     std::vector<Box> blocked;
     for (const PlanWall& w : plan.walls)
-        if (w.door) blocked.push_back(doorZone(w));
-    for (const PlanWall& w : plan.outerDoors) blocked.push_back(doorZone(w));
+        if (w.door) blocked.push_back(doorZone(w, rules.doorAlong, rules.doorDepth));
+    for (const PlanWall& w : plan.outerDoors) blocked.push_back(doorZone(w, rules.doorAlong, rules.doorDepth));
     // The room's walls: each cell edge on its outline, but not a doorway; whether it is blank (another
     // room's wall inside, or a party wall) or the outside (windows).
     struct Edge {
@@ -541,15 +503,21 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
             edges.push_back({ mid, -glm::vec2(n), inside || party });
         }
     kke::Rng rng(static_cast<uint64_t>(look) * 2654435761ull + static_cast<uint64_t>(roomIndex) * 97u + 1u);
-    const std::vector<Item> items = itemsFor(room.kind, static_cast<int>(room.cells.size()), look);
+    // The room kind's rule (TownRules.h): its pieces, the small room's when it has one cell.
+    const RoomRule* rule = rules.room(room.kind);
+    if (!rule) return out;
+    const std::vector<FurnitureRule>& items = room.cells.size() == 1 && !rule->smallItems.empty() ? rule->smallItems : rule->items;
     glm::vec2 lastAt(0.0f);
     bool haveLast = false;
     glm::vec2 firstAt(0.0f), firstFacing(0.0f);
     for (size_t k = 0; k < items.size(); ++k) {
-        const Item& it = items[k];
+        const FurnitureRule& base = items[k];
         float bestScore = -1e9f;
         PlanFurniture best;
         Box bestBox{}, bestClear{};
+        FurnitureRule it = base;
+        for (float scale = 1.0f; scale >= base.minScale - 1e-3f && bestScore <= -1e8f; scale -= std::max(rules.shrinkStep, 0.01f)) {
+        it.size = base.size * scale;
         for (const Edge& e : edges) {
             if (it.tall && !e.blank) continue;
             const glm::vec2 along(e.inward.y, -e.inward.x);
@@ -565,7 +533,7 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
                 float s = rng.range(0.0f, 0.3f);
                 // The first piece faces the room's middle; the bedside table goes beside the bed; the
                 // kitchen's pieces run on from the last; the bookshelf away from the couch.
-                if (k > 0 && room.kind == RoomKind::Bedroom && k == 1) s -= glm::length(at - firstAt) - 0.5f * (it.size.x + 1.8f);
+                if (k > 0 && room.kind == RoomKind::Bedroom && k == 1) s -= glm::length(at - firstAt) - 0.5f * (it.size.x + items[0].size.x);
                 if (room.kind == RoomKind::Kitchen && haveLast) s -= 0.8f * glm::length(at - lastAt);
                 if (room.kind == RoomKind::Living && k == 1) s += 0.2f * glm::length(at - firstAt);
                 // Away from the doorways (beds and couches the most).
@@ -579,15 +547,17 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
                 best.at = at;
                 best.facing = e.inward;
                 best.size = it.size;
+                best.scale = it.size.x / std::max(base.size.x, 0.01f);
                 best.room = roomIndex;
                 bestBox = b;
                 bestClear = clear;
             }
         }
+        }
         if (bestScore <= -1e8f) continue;
         out.push_back(best);
         // Pieces never overlap (a hand's gap), nor sit in the room another needs in front.
-        blocked.push_back({ bestBox.lo - glm::vec2(0.03f), bestBox.hi + glm::vec2(0.03f) });
+        blocked.push_back({ bestBox.lo - glm::vec2(rules.pieceGap), bestBox.hi + glm::vec2(rules.pieceGap) });
         if (it.front > 0.0f) blocked.push_back(bestClear);
         lastAt = best.at;
         haveLast = true;
@@ -597,7 +567,7 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
         }
     }
     // A rug in front of the couch or the bed, on the floor (nothing stands on it but their feet).
-    if ((room.kind == RoomKind::Living || (room.kind == RoomKind::Bedroom && room.cells.size() >= 2)) && !out.empty()) {
+    if (rule->rug && room.cells.size() >= 2 && !out.empty()) {
         const glm::vec2 at = firstAt + firstFacing * (room.kind == RoomKind::Living ? 1.35f : 1.4f);
         const glm::vec2 size(1.8f, 1.2f);
         if (footprintInRoom(room, at, firstFacing, size, kKitWallHalf + 0.1f)) {

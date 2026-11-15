@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 12
+   "count": 13
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 174,
+ "count": 175,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -393,6 +393,11 @@
   "156c": [
    "assets/synty-material-names-pick-their-texture",
    "world/floor-plans-grown-on-the-kit-grid"
+  ],
+  "156e": [
+   "assets/synty-material-names-pick-their-texture",
+   "world/floor-plans-grown-on-the-kit-grid",
+   "world/rules-per-kind-and-checks-that-reject"
   ],
   "157": [
    "world/city-feels-lived-in"
@@ -1218,10 +1223,11 @@
    "area": "assets",
    "kind": "fix",
    "status": "queued",
-   "date": "2026-11-14",
+   "date": "2026-11-15",
    "tasks": [
     "156b",
-    "156c"
+    "156c",
+    "156e"
    ],
    "tags": [
     "synty",
@@ -1232,17 +1238,17 @@
     "walls",
     "import"
    ],
-   "what": "Every upper wall of the town's shops (POLYGON Shops SM_Bld_Base_Wall*) drew as a dark face crossed by orange and yellow bands, in the old town too. Their brick material is called A_Wall<N> (A_Wall22, A_Wall26, A_Wall34) and points at no file, so the loader gave it the pack's shared colour atlas, whose UVs don't match those faces.",
+   "what": "POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's.",
    "why": "Wrong textures read as broken geometry (\"the faces seem to be wrong\"); it also hid the facade styles' tints.",
-   "how": "When loading a pack piece, look at each material's name before falling back to the atlas: A_Wall<N> means one of the pack's own wall images (a file with 'wall' and the number N in its name); use that (ModelLoadOptions::textureOverride). If no such image is found, give the material a plain colour (no texture) that tints, never the atlas. Count both in the demo's log so a run shows which happened.",
+   "how": "Two rules. (1) Engine, AssetCatalog::meshTexture: a part whose slots all name the same image gets that image (only slots that differ are ambiguous). (2) Demo, kitModel: for the A_Wall<N> surfaces, the image the piece's own material list names that is not the pack's atlas (wallImageFor), if a readable copy (.png/.tga/.jpg) is installed; else a plain colour that tints. Never the atlas. The log counts both.",
    "purpose": "Any Synty (or other) pack piece whose material names a texture by convention instead of by file; map the name to the file, else a plain colour, and check with kke_model_info that 'texture' isn't empty before trusting the atlas.",
    "kees": "in the town demo i can see the new buildings but the faces seem to be wrong or at least the texture you can see dark and a orange and yellow line",
    "source": "Kees 2026-11-14 23:36; soucouyant's face check (showcase/3d-gameplay/task156b/faces/)",
    "settings": [
     {
      "name": "buildings log line",
-     "default": "Shops wall bricks (A_Wall materials): N with their own image, M in a plain brick colour",
-     "does": "says whether the walls found their images (M should be 0 when the pack's wall images are installed)"
+     "default": "Shops wall bricks (A_Wall materials): N with their own image, M in a plain brick colour (no image found)",
+     "does": "says whether the walls found their brick images (M should be 0 when PolygonShops_Building_Brick_White_01 is installed as a .png or .tga)"
     }
    ],
    "proof": [
@@ -1252,7 +1258,7 @@
     "world/buildings-from-a-grammar-on-the-kit-grid"
    ],
    "path": "assets/synty-material-names-pick-their-texture.md",
-   "words": 36
+   "words": 77
   },
   {
    "id": "assets/test-with-the-target-asset-set",
@@ -5646,7 +5652,8 @@
    "status": "queued",
    "date": "2026-11-14",
    "tasks": [
-    "156c"
+    "156c",
+    "156e"
    ],
    "tags": [
     "city",
@@ -5663,7 +5670,7 @@
    ],
    "what": "Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind.",
    "why": "A city you can walk around and look into (Kees's Watch Dogs goal) needs homes that read as homes; one open box per floor reads as a placeholder, and later physical items (task 157) need real rooms to stand in.",
-   "how": "Plan on the building kit's own 2.5 m grid so every inside wall stands on a cell edge and is a real kit piece. Put the fixed rooms first (stair, hall or landing, the shop). Grow the program's rooms from seed cells (Lopes et al. 2010): the first room at the entrance, the others where their kind likes to be (living rooms to the street, kitchens and bathrooms to the back), spread apart; grow whole rows while a room stays a rectangle and under its size, then single cells (L shapes), then give leftovers to a neighbour (living room first, bathroom last). Doors: a tree over the rooms from the entrance (Prim's, best pair first) scored by Merrell et al. 2010's rules: hall and landing hand out the doors, then the living room; never a bathroom off the kitchen. Stairs: one cell per storey, each flight climbing half the cell away from the room it opens to and landing on the other half; flights a storey apart are parallel, so the headroom is a full storey all along. Furniture: each room kind's list, the important piece first (bed, couch, sink), against a wall facing in, inside the room, clear of every doorway and of each other; tall pieces only against blank walls (inside or party walls), never in front of windows.",
+   "how": "Plan on the building kit's own 2.5 m grid so every inside wall stands on a cell edge and is a real kit piece. Put the fixed rooms first (stair, hall or landing, the shop). Grow the program's rooms from seed cells (Lopes et al. 2010): the first room at the entrance, the others where their kind likes to be (living rooms to the street, kitchens and bathrooms to the back), spread apart; grow whole rows while a room stays a rectangle and under its size, then single cells (L shapes), then give leftovers to a neighbour (living room first, bathroom last). Doors: a tree over the rooms from the entrance (Prim's, best pair first) scored by Merrell et al. 2010's rules: hall and landing hand out the doors, then the living room; never a bathroom off the kitchen. Stairs: one cell per storey, a U (task 156e): up the near half away from the room it opens to, round on a half landing along the back wall, up the far half towards that room again, so one steps off the top into the room above; the edge it opens on has no wall at all (not a doorway half in front of the flight), and the last flight is railed off on the storey above. Furniture: each room kind's list, the important piece first (bed, couch, sink), against a wall facing in, inside the room, clear of every doorway and of each other; tall pieces only against blank walls (inside or party walls), never in front of windows.",
    "purpose": "Any procedural building with interiors: plan on the asset kit's grid, keep the stair and doors as hard constraints placed first, and test the plans over many seeds (every cell in one room, every room reached, the rooms a home needs).",
    "kees": "we can make houses and apartment buildings with the building blocks ... add it to the city demo so we build the city entirely procedurally",
    "source": "Kees 2026-11-14 20:42; papers he sent 23:05 (Müller 2006, Merrell 2010, Hendrikx 2013), research note research/procedural-buildings-156a.md",
@@ -5701,7 +5708,7 @@
     "feel/no-clipping"
    ],
    "path": "world/floor-plans-grown-on-the-kit-grid.md",
-   "words": 190
+   "words": 209
   },
   {
    "id": "world/interiors-inside-their-rooms",
@@ -5807,6 +5814,66 @@
    ],
    "path": "world/place-by-the-part-that-matters.md",
    "words": 135
+  },
+  {
+   "id": "world/rules-per-kind-and-checks-that-reject",
+   "title": "Own rules per kind of generation as data, hard checks that reject bad results",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "156e"
+   ],
+   "tags": [
+    "city",
+    "procedural",
+    "rules",
+    "validation",
+    "floor plan",
+    "stairs",
+    "roofs",
+    "furniture",
+    "data",
+    "json",
+    "seeds",
+    "tests"
+   ],
+   "what": "The procedural town set a stair in front of a wall, showed stores without a roof (the plans camera left the walls off) and furniture half through walls. Every number of the city, shops, flats, houses and interiors was a literal inside the generators, and nothing checked the result.",
+   "why": "Kees 2026-11-15, \"placement should be more refined and have a rule set per type of generation, so city has its rules, apartments, buildings, houses, interior they all have their own set of rules even though they use the same base algorithm\". Rules you can see and change make the look tunable without code; checks that reject make a bad seed impossible to ship.",
+   "how": "Split what each kind may be from what every result must be. (1) TownRules.h: one struct per kind (CityRules, ShopRules, ApartmentRules, HouseRules, InteriorRules with each room kind's furniture list), all on the same base algorithms (kit grid, grammar, grown plans), read from JSON (demos/crowd_demo/rules/town_rules.json; KKE_TOWN_RULES=<file>), a missing key keeps the default and an unknown one is an error that names it. The generators take the rules as arguments and draw from the random numbers in the same order, so the default town is the same one. (2) TownValidate.h: hard checks that name what they found: the shell (every built cell has its floor but a stair's hole, every top cell its roof, every outside edge a wall, no window beside a flight), the plan (every cell in one room, every room reached, walls only between two rooms, the stair's open side truly open onto a room, no doorway beside a flight), the furniture (inside its room, out of every doorway's and the stair's way, no overlap, tall pieces only against blank walls, nothing in a stair). (3) The town runs them while it is made: a plan that fails is drawn again from the same seed's next numbers, a piece of furniture that fails is left out, and the counts go to the log. (4) Tests run them over many seeds and also break a good result on purpose to prove each check fires.",
+   "purpose": "Any procedural content (towns, dungeons, interiors, WFC levels): put the per-kind numbers in data, keep the hard rules separate and run them at generation and in tests over many seeds; log what was rejected so a look check knows where to look.",
+   "kees": "placement should be more refined and have a rulesset per type of generation, so city has its rules, apartments, buildings, houses, interior they all have their own set of rules even though they use the same base algorithm",
+   "source": "Kees 2026-11-15 00:26; soucouyant's notes on the 156c stills (showcase/3d-gameplay/task156e/before/notes.md)",
+   "settings": [
+    {
+     "name": "KKE_TOWN_RULES",
+     "default": "(built in: the same as demos/crowd_demo/rules/town_rules.json)",
+     "range": "path to a JSON file",
+     "does": "loads each kind's rules from that file; a bad file logs its error and keeps the defaults"
+    },
+    {
+     "name": "KKE_TOWN_INTERIOR_FAR",
+     "default": "70",
+     "range": "metres, 0 = never",
+     "does": "the floor plans' inside walls, stairs and furniture are left out past this distance from the camera (they cost the GPU 0.6 to 0.9 ms on soucouyant)"
+    },
+    {
+     "name": "town checks log line",
+     "default": "town checks: N buildings, 0 shell problems, 0 plan problems, R plans drawn again, F pieces of furniture left out",
+     "does": "what the checks found while the town was made; the first problems follow as \"town check:\" lines"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156e/"
+   ],
+   "related": [
+    "world/floor-plans-grown-on-the-kit-grid",
+    "world/buildings-from-a-grammar-on-the-kit-grid",
+    "assets/synty-material-names-pick-their-texture"
+   ],
+   "path": "world/rules-per-kind-and-checks-that-reject.md",
+   "words": 146
   },
   {
    "id": "world/terrain-holes-and-control-maps",

@@ -1,0 +1,300 @@
+{
+  "apartments": {
+    "core_at_end_chance": 0.5,
+    "core_min_frontage": 3,
+    "core_min_storeys": 2
+  },
+  "city": {
+    "courtyard_tree": true,
+    "density_radius": 0.64,
+    "lamp_budget": 1000
+  },
+  "houses": {
+    "stair_behind_door": true,
+    "two_storeys_narrow": 0.75,
+    "two_storeys_wide": 0.45,
+    "wide_chance": 0.6
+  },
+  "interiors": {
+    "door_along": 0.75,
+    "door_depth": 1.0,
+    "piece_gap": 0.03,
+    "rooms": {
+      "bath": {
+        "items": [
+          {
+            "front": 0.5,
+            "min_scale": 0.75,
+            "model": "POLYGON_Town/SM_Prop_Bath_01",
+            "size": [
+              2.5,
+              1.3
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.5,
+            "min_scale": 1.0,
+            "model": "POLYGON_Town/SM_Prop_Toilet_01",
+            "size": [
+              0.5,
+              0.86
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.5,
+            "min_scale": 1.0,
+            "model": "POLYGON_Town/SM_Prop_BathroomSink_01",
+            "size": [
+              0.78,
+              0.6
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false
+      },
+      "bedroom": {
+        "items": [
+          {
+            "front": 0.6,
+            "min_scale": 0.8,
+            "model": "POLYGON_Town/SM_Prop_Bed_Double_01",
+            "size": [
+              2.1,
+              2.6
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_BedsideTable_01",
+            "size": [
+              0.5,
+              0.45
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.7,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Wardrobe_01",
+            "size": [
+              1.1,
+              0.8
+            ],
+            "tall": true
+          },
+          {
+            "front": 0.6,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Dresser_01",
+            "size": [
+              1.0,
+              0.5
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_PotPlant_01",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          }
+        ],
+        "rug": true,
+        "small_room_items": [
+          {
+            "front": 0.5,
+            "min_scale": 0.8,
+            "model": "POLYGON_Town/SM_Prop_Bed_Single_01",
+            "size": [
+              1.7,
+              2.7
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_BedsideTable_01",
+            "size": [
+              0.5,
+              0.45
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.6,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Dresser_01",
+            "size": [
+              1.0,
+              0.5
+            ],
+            "tall": false
+          }
+        ]
+      },
+      "hall": {
+        "items": [
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_PotPlant_03",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false
+      },
+      "kitchen": {
+        "items": [
+          {
+            "front": 0.8,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Kitchen_CounterSink_01",
+            "size": [
+              1.0,
+              1.03
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.8,
+            "min_scale": 0.85,
+            "model": "POLYGON_Town/SM_Prop_Oven_01",
+            "size": [
+              1.0,
+              1.12
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.8,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Kitchen_Counter_01",
+            "size": [
+              1.0,
+              1.03
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.8,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Kitchen_Fridge_01",
+            "size": [
+              0.9,
+              0.9
+            ],
+            "tall": true
+          },
+          {
+            "front": 0.8,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Kitchen_Counter_02",
+            "size": [
+              1.0,
+              1.03
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false
+      },
+      "landing": {
+        "items": [
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_PotPlant_03",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          }
+        ],
+        "rug": false
+      },
+      "living": {
+        "items": [
+          {
+            "front": 1.0,
+            "min_scale": 0.85,
+            "model": "SM_Prop_Couch_01",
+            "size": [
+              1.82,
+              1.12
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.6,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Bookshelf_01",
+            "size": [
+              1.16,
+              0.38
+            ],
+            "tall": true
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_LampStanding_01",
+            "size": [
+              0.4,
+              0.4
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.0,
+            "min_scale": 1.0,
+            "model": "SM_Prop_PotPlant_02",
+            "size": [
+              0.5,
+              0.5
+            ],
+            "tall": false
+          },
+          {
+            "front": 0.6,
+            "min_scale": 1.0,
+            "model": "SM_Prop_Drawers_01",
+            "size": [
+              0.9,
+              0.45
+            ],
+            "tall": false
+          }
+        ],
+        "rug": true
+      }
+    },
+    "shrink_step": 0.05,
+    "wall_gap": 0.03
+  },
+  "shops": {
+    "base_storeys": 2.0,
+    "corner_extra": 1,
+    "corner_three_chance": 0.45,
+    "density_storeys": 3.0,
+    "max_storeys": 6,
+    "min_storeys": 2,
+    "setback_from": 5,
+    "setback_min_depth": 3,
+    "storey_jitter": 0.9
+  }
+}

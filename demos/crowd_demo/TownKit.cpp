@@ -214,7 +214,9 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                     int open = 0;
                     for (size_t d = 0; d < kDirs.size(); ++d)
                         if (kDirs[d] == k.stairOpen) open = static_cast<int>(d);
-                    add(KitRole::Stair, corner, y + kFloorLift, 0.0f, u, s, static_cast<uint8_t>(open));
+                    // +4: the last flight (the storey above is the stair's top), railed off up there.
+                    const bool last = ownerAt(i, j, s + 2) != u;
+                    add(KitRole::Stair, corner, y + kFloorLift, 0.0f, u, s, static_cast<uint8_t>(open + (last ? 4 : 0)));
                 }
                 for (const glm::ivec2 n : kDirs) {
                     const int v = ownerAt(i + n.x, j + n.y, s);
@@ -255,6 +257,8 @@ KitBuilt buildKit(const KitPlan& plan, int firstUnit) {
                         if (k.use == KitUse::House && !street && (i + j) % 2 != 0) role = KitRole::Wall;
                         if (street && unitFront[static_cast<size_t>(u)] == glm::vec2(0.0f)) unitFront[static_cast<size_t>(u)] = glm::vec2(n);
                     }
+                    // A stair's cell: plain walls round it (no window behind or beside a flight), but its street door.
+                    if (stair && role != KitRole::WallDoor && role != KitRole::ShopGlassDoor) role = KitRole::Wall;
                     add(role, pivot, y, yaw, u, s);
                     if (s == 1 && street && k.use == KitUse::Shop) add(KitRole::Cornice, pivot, y - kCorniceAt, yaw, u, s);
                     if (top && !pitched(u)) add(KitRole::RoofEdge, pivot, y + H + kRoofThickness, yaw, u, s);
