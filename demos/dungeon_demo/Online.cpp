@@ -25,6 +25,7 @@ namespace {
 constexpr const char* kCharacter = "dungeon";   // a player's body (a RemoteBody here)
 constexpr int kFirstBotSlot = 2;                // NetModule slots: 0 you, 1 your split-screen partner, 2.. the host's bots
 constexpr float kSnap = 2.5f;                   // further off than this: jump there
+constexpr float kApart = 0.8f;                  // two bodies' feet at least this far apart (two 0.3 m capsules and a gap)
 
 // The yaw a NetPlayerState carries (degrees, 0 = -Z, Locomotion::facingYaw's convention).
 glm::vec3 facingOf(float yawDeg) {
@@ -59,6 +60,7 @@ std::vector<kke::ModuleDependency> OnlineModule::dependencies() const {
              { std::type_index(typeid(RemoteBodySlot<1>)), true, "a friend's body" },
              { std::type_index(typeid(RemoteBodySlot<2>)), true, "a friend's body" },
              { std::type_index(typeid(kke::GameShellModule)), false, "Host online on the title menu" },
+             { std::type_index(typeid(kke::RigidBodyModule)), false, "a free spot to spawn on, clear of the others" },
              { std::type_index(typeid(kke::ScriptModule)), false, "the online.* Lua bindings" } };
 }
 
@@ -138,10 +140,15 @@ void OnlineModule::update(const kke::UpdateContext& ctx) {
         m_local[1].added = false;
         m_bots.clear();
         m_adopted = false;
+        m_placed = false;
+        m_scriptPlaced = false;
+        m_placeWait = 0.0f;
+        for (Local& l : m_local) l.checkClear = true;
         kke::log::get(name())->info("online: offline again");
     }
     m_wasOnline = online;
     if (!online) return;
+    keepClear(ctx.dt);
     sendLocal(ctx.dt);
     receiveRemotes();
     if (m_logErrors) logErrors(ctx.dt);
@@ -155,6 +162,7 @@ void OnlineModule::sendLocal(float dt) {
         if (l.hasLast && dt > 1e-4f) st.velocity = (st.position - l.last) / dt;
         if (l.hasLast && glm::length(st.position - l.last) > 3.0f) jumped = true; // a teleport (a reset, the script's start), not a run
         if (jumped || glm::length(st.velocity) > 30.0f) st.velocity = glm::vec3(0.0f);
+        if (jumped) l.checkClear = true; // landed somewhere new: off anyone standing there (keepClear)
         l.last = st.position;
         l.hasLast = true;
         st.yaw = yawOf(p.facing());
@@ -168,6 +176,9 @@ void OnlineModule::sendLocal(float dt) {
         st.extra = { l.held, l.flags };
         return st;
     };
+    // A joiner not placed yet (keepClear) sends nothing: the host would make its body where it
+    // stands now, perhaps inside someone.
+    if (m_net->role() == kke::NetModule::Role::Client && !m_placed) return;
     m_net->setLocalPlayer(0, stateOf(*m_player, m_local[0]));
     const bool partnerIn = m_partner && m_partner->started();
     if (partnerIn) {
@@ -239,7 +250,9 @@ void OnlineModule::drive(int body, kke::Locomotion::Input& in, float /*dt*/) {
     const kke::net::NetPlayerState& st = r->state;
     const glm::vec3 feet = b->position();
     const glm::vec3 err = st.position - feet;
-    if (glm::length(err) > kSnap || (st.flags & kke::net::kPlayerTeleported)) {
+    // Task 181b: never into someone (they'd stand in each other): then it walks there instead,
+    // and bumps (the bodies are solid to each other).
+    if ((glm::length(err) > kSnap || (st.flags & kke::net::kPlayerTeleported)) && clearOfOthers(st.position, b)) {
         loco.teleport(st.position + glm::vec3(0.0f, 0.05f, 0.0f));
         return;
     }
@@ -271,10 +284,121 @@ void OnlineModule::drive(int body, kke::Locomotion::Input& in, float /*dt*/) {
     b->setCrouch((st.flags & 3u) == 1u);
 }
 
+std::vector<glm::vec3> OnlineModule::othersThan(const void* self) const {
+    std::vector<glm::vec3> out;
+    if (self != m_player && m_player && m_player->started()) out.push_back(m_player->position());
+    if (self != m_partner && m_partner && m_partner->started()) out.push_back(m_partner->position());
+    for (const RemoteBody* b : m_bodies)
+        if (b && b != self && b->started() && !b->parked()) out.push_back(b->position());
+    // Where the network has every other player and the host's bots (a body not made yet, or
+    // behind its owner by a few frames).
+    const RemoteBody* selfBody = nullptr;
+    for (const RemoteBody* b : m_bodies)
+        if (b == self) selfBody = b;
+    for (const kke::net::RemotePlayer& p : m_net->remotePlayers()) {
+        if (!p.hasState) continue;
+        if (selfBody) { // a friend's body: not its own owner's state
+            auto it = m_remotes.find(p.id);
+            if (it != m_remotes.end() && it->second.body >= 0 && m_bodies[static_cast<size_t>(it->second.body)] == selfBody) continue;
+        }
+        out.push_back(p.state.position);
+    }
+    return out;
+}
+
+bool OnlineModule::clearOfOthers(const glm::vec3& at, const void* self) const {
+    for (const glm::vec3& o : othersThan(self)) {
+        if (std::abs(o.y - at.y) > 1.6f) continue; // a floor above or below
+        if (glm::length(glm::vec2(o.x - at.x, o.z - at.z)) < kApart) return false;
+    }
+    return true;
+}
+
+std::optional<glm::vec3> OnlineModule::freeSpotNear(const glm::vec3& at, const glm::vec3& facing, const void* self) const {
+    auto* rigid = m_app->getModule<kke::RigidBodyModule>();
+    if (!rigid) return std::nullopt;
+    const kke::RigidWorld& world = rigid->world();
+    glm::vec3 f(facing.x, 0.0f, facing.z);
+    f = glm::length(f) > 1e-3f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, -1.0f);
+    const glm::vec3 r(-f.z, 0.0f, f.x);
+    // Beside them first (left, right), then behind, in front, the diagonals; near, then further.
+    const std::array<glm::vec3, 8> dirs = { -r, r, -f, f, glm::normalize(-f - r), glm::normalize(-f + r), glm::normalize(f - r), glm::normalize(f + r) };
+    for (const float dist : { 1.1f, 1.9f, 2.8f }) {
+        for (const glm::vec3& d : dirs) {
+            // Not through a wall (with room for the body's own radius beyond the spot).
+            if (world.raycast(at + glm::vec3(0.0f, 0.9f, 0.0f), d, dist + 0.4f).hit) continue;
+            if (world.raycast(at + glm::vec3(0.0f, 0.3f, 0.0f), d, dist + 0.4f).hit) continue;
+            // A floor under it, not much higher or lower than here.
+            const glm::vec3 above = at + d * dist + glm::vec3(0.0f, 1.0f, 0.0f);
+            const kke::RigidWorld::RayHit floor = world.raycast(above, glm::vec3(0.0f, -1.0f, 0.0f), 2.0f);
+            if (!floor.hit || floor.normal.y < 0.7f) continue;
+            const glm::vec3 spot(above.x, floor.point.y + 0.05f, above.z);
+            if (clearOfOthers(spot, self)) return spot;
+        }
+    }
+    return std::nullopt;
+}
+
+// Task 181b: a body that lands (joins, is teleported) where someone already stands steps aside
+// first; the bodies are solid to each other as well, so nothing ever stands in anything.
+void OnlineModule::keepClear(float dt) {
+    auto settle = [this](starter::PlayerModule& p, Local& l, int slot) {
+        if (!l.checkClear || !p.started()) return;
+        l.checkClear = false;
+        const glm::vec3 at = p.position();
+        if (clearOfOthers(at, &p)) return;
+        if (const auto spot = freeSpotNear(at, p.facing(), &p)) {
+            p.teleport(*spot);
+            l.last = *spot; // a step aside, not a run
+            kke::log::get(name())->info("online: player {} stepped aside to {:.1f}, {:.1f} (someone stood there)", slot + 1, spot->x, spot->z);
+        } else {
+            kke::log::get(name())->warn("online: player {} stands where someone is and finds no free spot near: the bodies push apart", slot + 1);
+        }
+    };
+    if (m_net->role() == kke::NetModule::Role::Client && !m_placed) {
+        if (m_net->localPlayerId(0) == 0) return;
+        // Not seen by the others yet, but they are seen here: the host and the friends already in
+        // stand at the start, where this screen's player stands too. Off them before their bodies
+        // are made here (receiveRemotes runs after this, from the same states).
+        if (m_player->started() && !clearOfOthers(m_player->position(), m_player)) {
+            m_local[0].checkClear = true;
+            settle(*m_player, m_local[0], 0);
+        }
+        m_placeWait += dt;
+        // The script says when it stands in the host's world (online.stepAside: the dungeon, once
+        // the host's world came and it built the host's layout); a script that never says so, after
+        // 10 s. Sent before, the host saw it where its own level's start was: in the wfc run that
+        // was 12 m off, inside the host's rock, and the host's movement checks sent it back and forth.
+        if (!m_scriptPlaced && m_placeWait < 10.0f) return;
+        if (!m_scriptPlaced) kke::log::get(name())->info("online: the script didn't say where you stand in the host's world (online.stepAside) in 10 s: the host sees you where you are");
+        m_placed = true;
+        for (Local& l : m_local) l.checkClear = true;
+    }
+    settle(*m_player, m_local[0], 0);
+    if (m_partner) settle(*m_partner, m_local[1], 1);
+}
+
 void OnlineModule::logErrors(float dt) {
+    // Task 181b: the two bodies drawn closest together on this screen, every frame; logged with the
+    // rest once a second (under 0.6 m their capsules would be inside each other).
+    {
+        std::vector<glm::vec3> drawn;
+        if (m_player && m_player->started()) drawn.push_back(m_player->position());
+        if (m_partner && m_partner->started()) drawn.push_back(m_partner->position());
+        for (const RemoteBody* b : m_bodies)
+            if (b && b->started() && !b->parked()) drawn.push_back(b->position());
+        for (size_t i = 0; i < drawn.size(); ++i)
+            for (size_t j = i + 1; j < drawn.size(); ++j) {
+                if (std::abs(drawn[i].y - drawn[j].y) > 1.6f) continue;
+                m_closest = std::min(m_closest, glm::length(glm::vec2(drawn[i].x - drawn[j].x, drawn[i].z - drawn[j].z)));
+            }
+    }
     m_logTimer += dt;
     if (m_logTimer < 1.0f) return;
     m_logTimer = 0.0f;
+    if (m_closest < 1e8f)
+        kke::log::get(name())->info("online: the closest two bodies came {:.2f} m apart this second{}", m_closest, m_closest < 0.6f ? " (INSIDE each other)" : "");
+    m_closest = 1e9f;
     for (const auto& [id, r] : m_remotes) {
         if (r.body < 0) continue;
         const glm::vec3 d = r.state.position - m_bodies[static_cast<size_t>(r.body)]->position();
@@ -427,6 +551,42 @@ void OnlineModule::registerLua() {
         else lua_pushstring(L, it->second.c_str());
         return 2;
     });
+    // online.stepAside([slot]): this screen's player 1 (slot 0) or 2 (slot 1) was just put somewhere
+    // (the start of the host's dungeon): if someone stands there, a free spot beside it (keepClear).
+    vm.registerFunction("online", "stepAside", [this](lua_State* L) {
+        const int slot = static_cast<int>(luaL_optinteger(L, 1, 0));
+        if (slot < 0 || slot > 1) return luaL_error(L, "online.stepAside: slot 0 (player 1) or 1 (player 2)");
+        m_local[static_cast<size_t>(slot)].checkClear = true;
+        m_scriptPlaced = true; // a joiner: in the host's world now, at its spot: the host may see it
+        return 0;
+    });
+    // online.onHeld(fn): fn(id, top, head, raise) right after a friend's body placed what it holds.
+    vm.registerFunction("online", "onHeld", [this](lua_State* L) {
+        if (m_onHeldRef) m_scripts->vm().unref(m_onHeldRef);
+        m_onHeldRef = 0;
+        for (RemoteBody* b : m_bodies)
+            if (b) b->onHeldCpp = nullptr;
+        if (lua_isnoneornil(L, 1)) return 0;
+        luaL_checktype(L, 1, LUA_TFUNCTION);
+        m_onHeldRef = m_scripts->vm().ref(L, 1);
+        m_onHeldSource = m_scripts->vm().currentSource();
+        for (int i = 0; i < kBodies; ++i) {
+            RemoteBody* b = m_bodies[static_cast<size_t>(i)];
+            if (!b) continue;
+            b->onHeldCpp = [this, i](const glm::vec3& top, const glm::vec3& head, float raise) {
+                const int owner = m_bodyOwner[static_cast<size_t>(i)];
+                if (!owner || !m_onHeldRef || !m_scripts) return;
+                m_scripts->vm().callRef(m_onHeldRef, m_onHeldSource, [&](lua_State* S) {
+                    lua_pushinteger(S, owner - 1);
+                    kke::ScriptVM::pushVec3(S, top);
+                    kke::ScriptVM::pushVec3(S, head);
+                    lua_pushnumber(S, static_cast<lua_Number>(raise));
+                    return 4;
+                });
+            };
+        }
+        return 0;
+    });
     // online.setWorld(options): host, the options this dungeon was built with.
     vm.registerFunction("online", "setWorld", [this](lua_State* L) {
         m_world = optionsOf(L, 1);
@@ -518,7 +678,10 @@ void OnlineModule::registerLua() {
 
 void OnlineModule::shutdown() {
     for (RemoteBody* b : m_bodies)
-        if (b) b->drive = nullptr;
+        if (b) {
+            b->drive = nullptr;
+            b->onHeldCpp = nullptr;
+        }
 }
 
 } // namespace dungeon

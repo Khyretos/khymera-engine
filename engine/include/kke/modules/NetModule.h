@@ -349,6 +349,12 @@ private:
     std::map<uint16_t, NetBreakable> m_breakables; // network id -> breakable
     uint16_t m_nextLevelBreakable = 0;
     std::map<uint16_t, std::vector<net::BreakMsg>> m_pendingBreaks; // client: for breakables not bound yet
+    // Client: every break of the host's level heard so far, by network id. A level this screen
+    // builds again (the host's dungeon, once a joiner learns it differs from its own: task 181b)
+    // gets them again through m_pendingBreaks; the breaks heard while the wrong level stood here
+    // went nowhere.
+    std::map<uint16_t, std::vector<net::BreakMsg>> m_levelBreaksHeard;
+    bool m_replayingBreaks = false; // bindSpawnedBreakable is applying pending breaks
     std::set<uint16_t> m_spawned;               // host: live spawn ids
     uint16_t m_nextSpawn = kFirstSpawnId;
     std::vector<std::function<void(const net::SpawnMsg&)>> m_spawnListeners;

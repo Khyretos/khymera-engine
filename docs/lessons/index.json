@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 4
+   "count": 7
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 255,
+ "count": 258,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -586,6 +586,11 @@
   ],
   "181": [
    "network/friends-body-is-your-player-driven-by-the-wire"
+  ],
+  "181b": [
+   "network/a-joiner-that-rebuilds-gets-the-breaks-again",
+   "network/friends-torch-needs-a-light-to-borrow",
+   "network/nobody-stands-in-anybody"
   ],
   "182": [
    "animation/hits-push-bodies-and-parries-push-back"
@@ -6089,6 +6094,36 @@
    "words": 103
   },
   {
+   "id": "network/a-joiner-that-rebuilds-gets-the-breaks-again",
+   "title": "A joiner that builds the host's level gets the host's breaks and start again",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "181b"
+   ],
+   "tags": [
+    "co-op",
+    "online",
+    "wfc",
+    "layout",
+    "breakables",
+    "crates",
+    "rebuild",
+    "late join",
+    "dungeon"
+   ],
+   "what": "With the host on the wfc layout, a joiner (drawn layout) built the host's dungeon itself, but a crate the host broke before the join stayed whole on the joiner (checksums 0e185f1a against e88e472c, and an error \"won't follow the host's breaks\"); and the joiner stood 12 m from the host, where its own start had been, inside the host's level.",
+   "why": "Every screen in an online game must show the same world; a joiner that adopts the host's level must also be put at that level's start.",
+   "how": "NetModule keeps every level break a client hears (m_levelBreaksHeard); clearBreakables on a client hands them back as pending, so the rebuilt level's breakables get them when bound. A break that doesn't fit the level standing there yet is kept quietly (an info line), and is an error only if it still doesn't fit after the rebuild. dungeon.lua puts a joiner at the host dungeon's start on its first dg.world (Init runs once, not on the scripts' reload) and calls online.stepAside.",
+   "purpose": "Any game where a joiner first loads its own level and then the host's (options, seeds, generated layouts).",
+   "settings": [],
+   "proof": [],
+   "path": "network/a-joiner-that-rebuilds-gets-the-breaks-again.md",
+   "words": 253
+  },
+  {
    "id": "network/friends-body-is-your-player-driven-by-the-wire",
    "title": "A friend online is your own player, driven by the network",
    "area": "network",
@@ -6134,6 +6169,86 @@
    "proof": [],
    "path": "network/friends-body-is-your-player-driven-by-the-wire.md",
    "words": 538
+  },
+  {
+   "id": "network/friends-torch-needs-a-light-to-borrow",
+   "title": "A friend's torch always gets a light, and its flame goes on after the hand",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "181b"
+   ],
+   "tags": [
+    "co-op",
+    "online",
+    "torch",
+    "lights",
+    "key lights",
+    "shadows",
+    "flame",
+    "onHeld",
+    "dungeon"
+   ],
+   "what": "In the 181 PC run the friend's torch flame did not show on the host's screen. In the cloud the host's log said \"Friend carries a torch (flame on, light MISSING)\" in the wfc layout, and the flame trailed beside the torch, not on it.",
+   "why": "A friend you can't see by their torch in a dark dungeon is half the point of co-op; and a torch that burns but lights nothing reads as broken.",
+   "how": "The friend's light is made by friendLamp (dungeon.lua). The dungeon's lamps can hold all 14 shadowed script lights, so when none is free it borrows the light of the unlit wall torch farthest away; that lamp makes its light again when it is lit. With none to borrow, a light without shadows. The flame, light and crackle go onto the friend's torch from online.onHeld, right after their body put the torch in the hand, as player.onHeld does for your own. Gone flames give their light back with light.remove; they used to be switched off and keep the slot.",
+   "purpose": "Any game where moving lights (players' torches, lanterns) share the 16 key lights with a level full of lamps, and any flame on something a body carries.",
+   "settings": [
+    {
+     "name": "KKE_OPTION_NETLOG",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "logs once a second where each friend's flame sits (up, in front of their feet, placed by the hand or not); the first line says whether its flame and light were made"
+    }
+   ],
+   "proof": [],
+   "path": "network/friends-torch-needs-a-light-to-borrow.md",
+   "words": 369
+  },
+  {
+   "id": "network/nobody-stands-in-anybody",
+   "title": "Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "181b"
+   ],
+   "tags": [
+    "co-op",
+    "online",
+    "split screen",
+    "spawn",
+    "overlap",
+    "clipping",
+    "character collision",
+    "jolt",
+    "dungeon"
+   ],
+   "what": "In the 181 PC run the host's and the friend's bodies overlapped for a moment where the joiner came in. Jolt's virtual characters don't collide with each other unless asked, so two players could also walk straight through each other.",
+   "why": "Kees: nothing passes through anything (he hates clipping), his own body or someone else's.",
+   "how": "RigidWorld::CharacterDesc::solidToCharacters puts a character in Jolt's CharacterVsCharacterCollisionSimple (off by default: crowds and input replay step alone). The dungeon's player, split-screen partner and friends' bodies ask for it. A joiner steps off anyone the host's snapshots show at its spot before their bodies are made on its screen, sends no state until its script says it stands in the host's world (online.stepAside), and then steps aside again if someone is there; a friend's body never snaps into someone, it walks there and bumps.",
+   "purpose": "Any co-op or online game where players spawn at one start point, and any game where two characters must never share space.",
+   "settings": [
+    {
+     "name": "CharacterDesc::solidToCharacters",
+     "default": "false",
+     "range": "true or false",
+     "does": "this character collides with the other characters that ask for it too (pushed out if it starts inside one)"
+    },
+    {
+     "name": "kApart (Online.cpp)",
+     "default": "0.8 m",
+     "range": "more than two capsule radii (0.6 m)",
+     "does": "how far apart two bodies' feet must be for a spawn spot to count as free"
+    }
+   ],
+   "proof": [],
+   "path": "network/nobody-stands-in-anybody.md",
+   "words": 351
   },
   {
    "id": "network/replays-tape-the-wire",

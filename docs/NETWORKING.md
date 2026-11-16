@@ -324,6 +324,11 @@ how a breakable is cut: its pieces are baked from a fracture seed
   of breaking it wrongly.
 - Late joiners get every border broken so far, and breaks for a breakable
   they don't have yet wait until it's there.
+- A joiner that builds its level again (`clearBreakables()`, then
+  `replicateBreakable` once more: the dungeon builds the host's layout when its
+  own differs) gets every break heard so far again. Breaks that came while its
+  own level stood there (another fracture seed) are kept for that, not dropped
+  (task 181b).
 - Leaving a game makes them break on their own again.
 
 Games call `replicateBreakable(handle)` for the level's breakables, in the
@@ -558,6 +563,13 @@ host-authoritative co-op pattern on top of NetModule:
   options differ. Both screens log the same checksum of the world.
 - The level's crates are `replicateBreakable` (through Lua:
   `online.replicateCrates`), so a joiner's crates are followers.
+- Nobody stands in anybody (task 181b): every player's body asks for
+  `CharacterDesc::solidToCharacters` (Jolt's character-vs-character
+  collision), and a joiner sends no state until its script says it stands in
+  the host's world (`online.stepAside`, after `dg.world`), stepping aside from
+  whoever stands there first. Sent earlier, the host saw it at its own level's
+  start: inside the host's rock with another layout, and the host's movement
+  check bounced it between two places.
 - An enemy is one of the host's local players (`addLocalPlayer`, a "bot
   slot"). Hits are decided by the host's CombatWorld; a joiner's swing is
   tested against where the enemy stood when the joiner saw it (a 1 s

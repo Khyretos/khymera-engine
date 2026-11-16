@@ -58,6 +58,9 @@ public:
     // True: init() makes nothing; start() makes the character and its body later (a player who
     // joins during the game).
     bool deferStart = false;
+    // Task 181b: this body is solid to the other players' bodies that are too
+    // (RigidWorld::CharacterDesc::solidToCharacters): co-op players bump, never pass through.
+    bool solidToCharacters = false;
     void start(const glm::vec3& at, float yaw = 0.0f);
     bool started() const { return m_loco != nullptr; }
     // Where this player's camera looks: the window's for player 1, its own for the others.

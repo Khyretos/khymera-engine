@@ -147,6 +147,10 @@ public:
         float mass = 70.0f;
         float pushStrength = 400.0f;         // N: how hard it can push dynamic bodies
         glm::vec3 position{0.0f};            // feet
+        // Task 181b: solid to the other characters that say so too (players in co-op: two
+        // bodies never pass through each other, and one that starts inside another is pushed
+        // out). Off by default: crowds and replayed inputs keep stepping on their own.
+        bool solidToCharacters = false;
     };
     struct CharacterInput {
         glm::vec3 move{0.0f};                // desired horizontal velocity, m/s (y ignored)

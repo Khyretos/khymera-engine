@@ -66,7 +66,10 @@ int main() {
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the foot of the cellar stairs, facing in (-Z);
         // dungeon.lua moves him to the map's start once it is built.
-        app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 0.0f);
+        // Task 181b: every player's body is solid to the others' (split screen and online).
+        auto& you = app.addModule<starter::PlayerModule>();
+        you.spawn = glm::vec3(0.0f, 0.1f, 0.0f);
+        you.solidToCharacters = true;
         // Task 179: local co-op. A second controller pressing A joins during the game (the toast
         // says so): the partner walks in beside you with a torch of their own, on half the window.
         app.addModule<kke::LobbyModule>("dungeon_lobby.json");

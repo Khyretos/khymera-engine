@@ -130,11 +130,13 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     m_ownCamera = app.camera();
     kke::RigidWorld::CharacterDesc cd;
     cd.position = at;
+    cd.solidToCharacters = solidToCharacters;
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<kke::Locomotion>(m_rigid->world(), m_player);
     // The shared interaction system (task 208): what is in reach is measured
-    // from these feet, and what you face counts.
-    if (auto* inter = app.getModule<kke::InteractionModule>())
+    // from these feet, and what you face counts. Player 1's only: a second player or a
+    // friend's body drawn here (task 181b) would take the reach over from you.
+    if (auto* inter = inputPlayer == 0 ? app.getModule<kke::InteractionModule>() : nullptr)
         inter->setPlayerSource([this](kke::Interactables::Player& p) {
             p.feet = m_rigid->world().characterPosition(m_player);
             p.facing = m_loco->facing();

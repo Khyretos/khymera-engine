@@ -55,6 +55,7 @@ mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
 -- (the tour's walk, the torch in the hand; the bar is set again every frame).
 if player then pcall(player.steer, nil) pcall(player.hold, nil) end
 if coop then pcall(coop.onHeld, nil) pcall(coop.hold, nil) end -- task 179: the partner's torch
+if online and online.onHeld then pcall(online.onHeld, nil) end -- task 181b: the friends' torches
 local M = audio and audio.materials() or {}
 local PACK = "POLYGON_Dungeon"
 
@@ -421,9 +422,12 @@ local LAMP_REACH = 10
 -- stays dark because you face away from it, into the dark (the darkness score's goal is 10 or less).
 -- Every flame here fades with the square of the distance (inverseSquare), as real light does: it
 -- lights what is near it and leaves the far end of the hall black.
-local function lamp(pos, color, intensity, range, shadows, on)
+local function lamp(pos, color, intensity, range, shadows, on, quiet)
   local h, why = light.point { pos = pos, color = color, intensity = intensity, range = range, shadows = shadows, inverseSquare = true }
-  if not h then kke.log("dungeon: light: " .. tostring(why)) return nil end
+  if not h then
+    if not quiet then kke.log("dungeon: light: " .. tostring(why)) end
+    return nil
+  end
   if not on then light.set(h, { on = false }) end
   return h
 end
@@ -486,7 +490,8 @@ for i, s in ipairs(spots.L) do
   if P.sconce then put(P.sconce, wx, SCONCE_HEIGHT, wz, yaw) end
   local t = { pos = Vec(wx - side.dc * 0.6, 0, wz - side.dr * 0.6), flame = flame, kind = "lamp", lit = false, phase = i * 1.7 }
   -- The light a little above the flame and out from the wall, as the carried torch's.
-  t.light = lamp(flame + Vec(0, 0.12, 0) - Vec(side.dc, 0, side.dr) * 0.05, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false)
+  t.lampAt = flame + Vec(0, 0.12, 0) - Vec(side.dc, 0, side.dr) * 0.05 -- kept: a friend's torch may borrow its light until it is lit (friendLamp)
+  t.light = lamp(t.lampAt, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false)
   -- Soot above every wall torch: centuries of it.
   decal.place("scorch", Vec(side.dc ~= 0 and wx or flame.x, flame.y + 0.45, side.dr ~= 0 and wz or flame.z),
               { normal = Vec(-side.dc, 0, -side.dr), size = 1.1, opacity = 0.7 })
@@ -685,6 +690,8 @@ end
 local function lightUp(t)
   if t.lit then return end
   t.lit = true
+  -- Its light lent to a friend's torch (friendLamp, task 181b): made again now it burns.
+  if not t.light and t.lampAt then t.light = lamp(t.lampAt, Vec(1.0, 0.58, 0.26), LAMP_BRIGHT, LAMP_REACH, false) end
   t.fx = fx.start(t.kind == "brazier" and "campfire" or "torch", t.flame)
   if t.light then light.set(t.light, { on = true }) end
   if not audio.event("fire.ignite", { pos = t.flame, volume = 0.9 }) then
@@ -1124,6 +1131,17 @@ hook.Add("NetMessage", "dungeon.online", function(name, data, from)
     if spar and first then
       local mid = (hallMin + hallMax) * 0.5
       player.teleport(Vec(mid.x + 1.6, 0.1, hallMax.z - C * 0.5))
+      online.stepAside(0)
+    elseif first then
+      -- Task 181b: at the start of the host's dungeon. A joiner that built the host's layout (wfc,
+      -- another seed) still stood where its own start was (Init runs once, not on the reload),
+      -- 12 m off in the wfc run, perhaps inside the rock. Beside anyone already standing there.
+      player.teleport(spots.S[1].pos + Vec(0, 0.1, 0))
+      online.stepAside(0)
+      if coop and coop.players() > 1 then
+        coop.teleport(spots.S[1].pos + Vec(0, 0.1, 1.2))
+        online.stepAside(1)
+      end
     end
     for _, k in ipairs(data.lit or {}) do apply("light", k) end
     for _, k in ipairs(data.doors or {}) do apply("door", k) end
@@ -1158,15 +1176,63 @@ end)
 
 -- Every frame online: say hello until the host's world came, tell Online.h what you hold, draw the
 -- friends' torches, log the checksum.
-local remoteFlames = {} -- id -> {light, fx, sound}
+local remoteFlames = {} -- id -> {light, fx, sound, spot, handFrame}
+-- Task 181b: a friend's torch always gets its light. The engine has 14 lights with shadows for the
+-- scripts and the dungeon fills them with its lamps (the wfc layout has more lamps than that), so the
+-- friend's light could not be made at all: "light MISSING", their torch burned but lit nothing. It
+-- borrows the light of the unlit wall torch farthest from it (that lamp makes its light again when
+-- it is lit); with none to borrow, a light without shadows (those are many).
+local function friendLamp(spot)
+  local h = lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true, true)
+  if h then return h, true end
+  local far, farD = nil, -1
+  for _, t in ipairs(things) do
+    if t.kind == "lamp" and t.light and not t.lit and t.lampAt then
+      local d = (t.lampAt - spot):length()
+      if d > farD then far, farD = t, d end
+    end
+  end
+  if far then
+    light.remove(far.light)
+    far.light = nil
+    h = lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true, true)
+    if h then kke.log(string.format("dungeon: online: a friend's torch borrows the light of the unlit wall torch %.0f m away (every light with shadows is in use)", farD)) return h, true end
+  end
+  kke.log("dungeon: online: every light with shadows is in use: a friend's torch lights without shadows")
+  return lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, false, true), false
+end
+-- A friend's flame goes out: its light is given back (not just switched off: it holds one of the 14).
+local function dropRemoteFlame(f)
+  if f.light then light.remove(f.light) f.light = nil end
+  if f.fx then fx.stop(f.fx) f.fx = nil end
+  if f.sound then audio.stop(f.sound, 0.3) f.sound = nil end
+end
+local onlineFrames = 0 -- onlineFrame calls: a flame the hand placed last frame is on the hand (frames, not seconds: slow PCs)
+-- Task 181b: a friend's flame goes onto their torch right after their body put the torch in the hand
+-- this frame (online.onHeld, as player.onHeld does for yours). Placed from the Think hook it sat where
+-- the hand was a frame before (or above the head, before the body held anything): on the host's
+-- screen the friend's torch burned beside the torch, or not on it at all.
+local function placeRemoteFlame(f, spot)
+  f.spot = spot
+  if f.light then light.move(f.light, spot + Vec(0, 0.12, 0)) end
+  if f.fx then fx.move(f.fx, spot) end
+  if f.sound then audio.move(f.sound, spot) end
+end
+if online and online.onHeld then
+  online.onHeld(function(id, top, head)
+    local f = remoteFlames[id]
+    if not f then return end
+    f.handFrame = onlineFrames
+    placeRemoteFlame(f, heldFlame(top, head))
+  end)
+end
 local function onlineFrame(dt, now)
+  onlineFrames = onlineFrames + 1
   local r, on = role()
   if not on then
     if NW.joined then NW.joined = false end
     for id, f in pairs(remoteFlames) do
-      if f.light then light.set(f.light, { on = false }) end
-      if f.fx then fx.stop(f.fx) end
-      if f.sound then audio.stop(f.sound, 0.3) end
+      dropRemoteFlame(f)
       remoteFlames[id] = nil
     end
     return
@@ -1198,23 +1264,30 @@ local function onlineFrame(dt, now)
       local burning = p.held == 1 and (p.flags & 1) == 1
       if p.held == 1 and ownTorch then online.hold(p.id, burning and ownTorch or nil, { grip = 0.3 }) end
       if burning then
+        -- In the hand (online.onHeld puts it there each frame); without a hand to hold it (no
+        -- animated body), at the shoulder like yours.
         local spot = (p.top and p.head) and heldFlame(p.top, p.head) or (p.pos + Vec(0, 1.7, 0) + p.facing * 0.3)
         if not f then
-          f = { light = lamp(spot, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true), fx = fx.start("torch", spot),
+          local h, shadowed = friendLamp(spot)
+          f = { light = h, shadowed = shadowed, fx = fx.start("torch", spot),
                 sound = audio.event("fire.torch", { pos = spot, loop = true, volume = 0.5, near = 1, range = 12 }) }
           remoteFlames[p.id] = f
-          kke.log("dungeon: online: " .. p.name .. " carries a torch")
+          kke.log(string.format("dungeon: online: %s carries a torch (flame %s, light %s)", p.name, f.fx and "on" or "MISSING", f.light and "on" or "MISSING"))
         end
         if f.light then
-          light.set(f.light, { on = true, intensity = TORCH_BRIGHT * settings.get("dungeon.torch") * flicker(now, 2.1 + p.id), range = settings.get("dungeon.reach"), shadows = mode ~= "off", rays = false })
-          light.move(f.light, spot + Vec(0, 0.12, 0))
+          light.set(f.light, { on = true, intensity = TORCH_BRIGHT * settings.get("dungeon.torch") * flicker(now, 2.1 + p.id), range = settings.get("dungeon.reach"), shadows = f.shadowed and mode ~= "off", rays = false })
         end
-        if f.fx then fx.move(f.fx, spot) end
-        if f.sound then audio.move(f.sound, spot) end
+        if not f.fx and now >= (f.fxAgain or 0) then f.fxAgain = now + 1 f.fx = fx.start("torch", spot) end -- not lit (the pool was full): try again
+        local onHand = f.handFrame and onlineFrames - f.handFrame <= 2
+        if not onHand then placeRemoteFlame(f, spot) end
+        if opt("netlog") == "1" and now >= (f.logAt or 0) then
+          f.logAt = now + 1
+          local o = f.spot - p.pos
+          kke.log(string.format("dungeon: online: %s's torch flame %.2f m up, %.2f m in front of their feet (%s)", p.name,
+            o.y, o:dot(p.facing), onHand and "on their torch, placed by the hand" or "no hand: at the shoulder"))
+        end
       elseif f then
-        if f.light then light.set(f.light, { on = false }) end
-        if f.fx then fx.stop(f.fx) f.fx = nil end
-        if f.sound then audio.stop(f.sound, 0.3) f.sound = nil end
+        dropRemoteFlame(f)
         remoteFlames[p.id] = nil
       end
       if settings.get("dungeon.mist") and not mistOff then mist.push(p.pos + Vec(0, 0.4, 0), 0.5, p.facing * 1.2) end
@@ -1222,9 +1295,7 @@ local function onlineFrame(dt, now)
   end
   for id, f in pairs(remoteFlames) do
     if not seen[id] then
-      if f.light then light.set(f.light, { on = false }) end
-      if f.fx then fx.stop(f.fx) end
-      if f.sound then audio.stop(f.sound, 0.3) end
+      dropRemoteFlame(f)
       remoteFlames[id] = nil
     end
   end
@@ -1537,7 +1608,7 @@ hook.Add("Think", "dungeon.partner", function()
   if not partner.light then
     if ownTorch then coop.hold(ownTorch, { grip = 0.3 }) end
     partner.pos = pos + Vec(0, 1.7, 0) + facing * 0.3
-    partner.light = lamp(partner.pos, TORCH_COLOUR, TORCH_BRIGHT, 12, mode ~= "off", true)
+    partner.light = friendLamp(partner.pos) -- task 181b: a light even when the lamps hold every one with shadows
     partner.fx = fx.start("torch", partner.pos)
     partner.sound = audio.event("fire.torch", { pos = partner.pos, loop = true, volume = 0.5, near = 1, range = 12 })
     kke.log("dungeon: player 2 is in, with a torch of their own")

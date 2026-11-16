@@ -108,7 +108,17 @@ each PC with its split-screen partner too.
   Nothing needs two players.
 - **Your friends' bodies** are your own player (the starter game's), driven by
   what the network says: they walk, run, jump and carry their torch like you
-  (Online.h). Their torches light the dungeon on your screen too.
+  (Online.h). Their torches light the dungeon on your screen too: the flame goes
+  onto their torch right after their hand moves it (`online.onHeld`), and when
+  the lamps already hold all 14 lights with shadows a script can make (the wfc
+  layout has more lamps than that), a friend's torch borrows the light of the
+  unlit wall torch farthest away (task 181b).
+- **Nobody stands in anybody** (task 181b). Every player's body is solid to the
+  others' (`RigidWorld::CharacterDesc::solidToCharacters`): you bump, you never
+  pass through, and on split screen too. A joiner steps aside from whoever stands
+  at the start before the others see it, and is only shown to them once it stands
+  in the host's dungeon (after building the host's layout it is put at that
+  dungeon's start).
 - **The sparring partner** (`KKE_OPTION_SPAR=1` on the host) is the host's: its
   mind, its health and every hit are decided there. A friend's swing is pressed on
   the host and tested against where the partner stood when the friend's screen
@@ -118,7 +128,10 @@ each PC with its split-screen partner too.
 - **Checking it.** Both screens log the same `dungeon: online world vN checksum
   XXXXXXXX` for every change of the world (and every 5 s with
   `KKE_OPTION_NETLOG=1`, which also logs each friend's body against the
-  network). Feel a bad connection with `KKE_NET_LAG=100 KKE_NET_LOSS=5`.
+  network, where their torch flame sits, and how close the two closest bodies
+  came each second). Feel a bad connection with `KKE_NET_LAG=100 KKE_NET_LOSS=5`.
+  Crates the host broke before you joined break here too, also when your screen
+  first built its own dungeon and then the host's.
 - Code: [Online.h](Online.h) / [Online.cpp](Online.cpp) (players, bodies, the
   `online.*` Lua table), scripts/dungeon.lua "online" (the world),
   scripts/sparring.lua "online" (the fight). Lesson:

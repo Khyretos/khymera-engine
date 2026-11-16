@@ -404,10 +404,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (4)
+### network (7)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A joiner that builds the host's level gets the host's breaks and start again](network/a-joiner-that-rebuilds-gets-the-breaks-again.md) | fix | 181b | With the host on the wfc layout, a joiner (drawn layout) built the host's dungeon itself, but a crate the host broke before the join stayed whole on the joiner (checksums 0e185f1a against e88e472c, and an error "won't follow the host's breaks"); and the joiner stood 12 m from the host, where its own start had been, inside the host's level. |
+| [A friend's torch always gets a light, and its flame goes on after the hand](network/friends-torch-needs-a-light-to-borrow.md) | fix | 181b | In the 181 PC run the friend's torch flame did not show on the host's screen. In the cloud the host's log said "Friend carries a torch (flame on, light MISSING)" in the wfc layout, and the flame trailed beside the torch, not on it. |
+| [Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it](network/nobody-stands-in-anybody.md) | fix | 181b | In the 181 PC run the host's and the friend's bodies overlapped for a moment where the joiner came in. Jolt's virtual characters don't collide with each other unless asked, so two players could also walk straight through each other. |
 | [A friend online is your own player, driven by the network](network/friends-body-is-your-player-driven-by-the-wire.md) | technique | 181 | The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real. |
 | [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
