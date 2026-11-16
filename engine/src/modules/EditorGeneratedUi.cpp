@@ -77,6 +77,11 @@ bool EditorModule::frameGenerated(bool wholeWorld) {
         hi = o->cellCentre + h;
     }
     hi.y = lo.y + o->cellSize; // a little height so the frame keeps the floor in view
+    if (wholeWorld) { // the blueprint's top plan looks at the same world (task 158-9)
+        m_planFitPending = true;
+        m_planFitLo = lo;
+        m_planFitHi = hi;
+    }
     if (!m_freeCam) setFreeCamera(true);
     m_fly.pitch = glm::radians(-50.0f); // from above at an angle: the outlines read on the floor
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
@@ -122,6 +127,38 @@ void EditorModule::generatedInspector(const Item& item) {
     if (o->hasWorld) {
         ImGui::SameLine();
         if (ui::button(nf::CodGlobe, "Whole world", "Look down on the whole level this piece belongs to, from above at an angle.")) frameGenerated(true);
+    }
+    // One building model (task 158-9): this piece's wall or item in its world's blueprint.
+    if (const ScriptModule::BlueprintWorld* w = scripts->blueprintWorld(o->fingerprint)) {
+        const blueprint::Document now = w->now();
+        const blueprint::Edge* edge = o->blueprint.empty() ? nullptr : now.edge(o->blueprint);
+        row("Blueprint", o->blueprint.empty() ? std::string("not in it (a floor tile, a gate)") : o->blueprint + (o->stage == "hand edit" ? " (a hand edit)" : ""),
+            "The key of the wall or item this piece stands for in its world's blueprint: one document the top plan and this view both edit. "
+            "Hand edits are kept in the game's blueprints folder and laid over the world every time it is made.");
+        if (!o->blueprint.empty()) {
+            if (ui::button(nf::CodTrash, "Take out", "Take this wall or item out of the blueprint: it goes from the 3D view and the top plan shows a red dashed line. "
+                                                     "It stays out when the world is made again (Regenerate)."))
+                blueprintSelected(blueprint::Change::Remove);
+            if (edge) {
+                ImGui::SameLine();
+                const bool door = edge->kind == blueprint::EdgeKind::Door;
+                if (ui::button(door ? nf::CodSymbolStructure : nf::CodSignIn, door ? "Make it a wall" : "Make it a door",
+                               door ? "A wall here again, in place of the door." : "A door here in place of the wall (the kit's door piece)."))
+                    blueprintSelected(door ? blueprint::Change::Wall : blueprint::Change::Door);
+            }
+            if (o->stage == "hand edit") {
+                ImGui::SameLine();
+                if (ui::button(nf::CodDiscard, "As made", "Drop the hand edit of this place: back to what the generator made."))
+                    blueprintSelected(blueprint::Change::Restore);
+            }
+        }
+        const size_t edits = w->edits.removed.size() + w->edits.edges.size() + w->edits.items.size();
+        if (ui::button(nf::CodRefresh, "Regenerate", "Make this world again: its script runs the generator anew and every hand edit of the blueprint is laid over it."))
+            regenerateWorld();
+        ImGui::SameLine();
+        ImGui::TextDisabled("%zu hand edit(s), %s", edits, w->file.c_str());
+        ui::tip("How many places of the blueprint were changed by hand, and the file that keeps them (in the game's folder).");
+        if (!m_blueprintNote.empty()) ImGui::TextWrapped("%s", m_blueprintNote.c_str());
     }
     if (!o->command.empty()) {
         if (ui::button(nf::CodCopy, "Copy command", "Copy the command that makes this same world (./kke gen ...): run it in the play folder to see the map, "

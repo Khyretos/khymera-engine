@@ -12,6 +12,8 @@
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Application.h"
+#include "kke/Blueprint.h"
+#include "kke/DataFile.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
@@ -21,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -70,10 +73,153 @@ size_t ScriptModule::generatedCount(const std::string& fingerprint) const {
     return n;
 }
 
+const ScriptModule::BlueprintWorld* ScriptModule::blueprintWorld(const std::string& fingerprint) const {
+    const auto it = m_blueprints.find(fingerprint);
+    return it == m_blueprints.end() ? nullptr : &it->second;
+}
+
+const ScriptModule::BlueprintWorld* ScriptModule::blueprintWorldOf(ModelModule::InstanceId instance) const {
+    const GenOrigin* o = generatedBy(instance);
+    return o ? blueprintWorld(o->fingerprint) : nullptr;
+}
+
+std::vector<std::string> ScriptModule::blueprintWorlds() const { return m_blueprintOrder; }
+
+void ScriptModule::saveBlueprintEdits(const BlueprintWorld& w) {
+    if (gameFolder().empty()) return;
+    const std::filesystem::path path = std::filesystem::path(gameFolder()) / w.file;
+    std::error_code ec;
+    if (w.edits.empty()) { // nothing by hand: no file, the generator's world as made
+        std::filesystem::remove(path, ec);
+        return;
+    }
+    std::filesystem::create_directories(path.parent_path(), ec);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << blueprint::editsToJson(w.edits) << '\n';
+    if (!out) log(w.source, "gen.edit: could not write " + path.string());
+}
+
+ModelModule::InstanceId ScriptModule::spawnBlueprintPiece(BlueprintWorld& w, const std::string& key) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return 0;
+    const blueprint::Document now = w.now();
+    std::string asset;
+    glm::vec3 pos{ 0.0f };
+    float yaw = 0.0f;
+    GenOrigin o = w.world;
+    o.stage = "hand edit";
+    o.blueprint = key;
+    glm::ivec2 cell{ -1 };
+    if (const blueprint::Edge* e = now.edge(key)) {
+        asset = now.pieceFor(*e);
+        pos = now.edgePos(*e);
+        yaw = blueprint::sideYaw(e->side);
+        cell = e->cell;
+        o.rule = std::string("hand edit: a ") + blueprint::edgeKindName(e->kind) + " on the " + blueprint::sideName(e->side) + " side of this cell (" + w.file + ")";
+    } else if (const blueprint::Item* it = now.item(key)) {
+        asset = it->asset;
+        pos = it->pos;
+        yaw = it->yaw;
+        cell = { int(std::floor(pos.x / now.cell + float(now.width) * 0.5f)), int(std::floor(pos.z / now.cell + float(now.height) * 0.5f)) };
+        o.rule = "hand edit: a " + it->kind + " (" + w.file + ")";
+    }
+    if (asset.empty()) return 0; // an opening: nothing stands there
+    const std::string name = now.pack.empty() ? asset : now.pack + "/" + asset;
+    ModelModule::ModelId model = loadAsset(name);
+    if (!model && !w.fallback.empty()) model = loadAsset(w.fallback);
+    if (!model) return 0;
+    const ModelData* d = models->model(model);
+    const glm::vec3 pivot = d ? glm::vec3((d->boundsMin.x + d->boundsMax.x) * 0.5f, d->boundsMin.y, (d->boundsMin.z + d->boundsMax.z) * 0.5f) : glm::vec3(0.0f);
+    glm::mat4 t = glm::translate(glm::mat4(1.0f), w.origin + pos);
+    t = glm::rotate(t, glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+    t = glm::translate(t, -pivot);
+    const ModelModule::InstanceId inst = models->spawn(model, t);
+    if (!inst) return 0;
+    // Its own key, by blueprint key: the editor's moves of it are kept like any script piece's.
+    const std::string placed = std::filesystem::path(w.source).filename().string() + "#bp:" + key;
+    if (auto edit = m_placed.models.find(placed); edit != m_placed.models.end()) {
+        models->setTransform(inst, composePlacement(edit->second));
+        models->setTint(inst, edit->second.tint);
+        models->setVisible(inst, edit->second.visible);
+    }
+    if (auto g = m_placed.groups.find(placed); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    else if (!w.group.empty()) models->setGroup(inst, w.group);
+    applySurface(inst, placed);
+    m_models.push_back({ inst, w.source, placed });
+    const float c = now.cell;
+    auto at = [&](float x, float y) { return w.origin + glm::vec3((x - float(now.width - 1) * 0.5f) * c, 0.0f, (y - float(now.height - 1) * 0.5f) * c); };
+    if (cell.x >= 0 && cell.y >= 0 && cell.x < now.width && cell.y < now.height) {
+        o.cellX = cell.x + 1;
+        o.cellY = cell.y + 1;
+        o.hasCell = true;
+        o.cellCentre = at(float(cell.x), float(cell.y));
+        o.cellSize = c;
+    }
+    if (now.width > 0 && now.height > 0) {
+        o.hasWorld = true;
+        o.worldLo = at(-0.5f, -0.5f);
+        o.worldHi = at(float(now.width) - 0.5f, float(now.height) - 0.5f);
+    }
+    markGenerated(inst, std::move(o));
+    w.pieces[key] = inst;
+    return inst;
+}
+
+bool ScriptModule::editBlueprint(const std::string& fingerprint, const std::string& key, blueprint::Change change, std::string* why) {
+    const auto found = m_blueprints.find(fingerprint);
+    if (found == m_blueprints.end()) {
+        if (why) *why = "no world with fingerprint '" + fingerprint + "' was placed (gen.place)";
+        return false;
+    }
+    BlueprintWorld& w = found->second;
+    if (!blueprint::edit(w.doc, w.edits, key, change, why)) return false;
+    saveBlueprintEdits(w);
+    // The 3D view follows: the piece standing for the key goes, and whatever the blueprint says now stands.
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (auto it = w.pieces.find(key); it != w.pieces.end()) {
+        const ModelModule::InstanceId old = it->second;
+        w.pieces.erase(it);
+        if (models && models->instanceModel(old)) {
+            models->remove(old);
+            m_genOrigins.erase(uint32_t(old));
+            std::erase_if(m_models, [&](const ModelInstance& m) { return m.id == old; });
+        }
+    }
+    if (blueprint::stateOf(w.doc, w.edits, key) != 0) spawnBlueprintPiece(w, key);
+    return true;
+}
+
+bool ScriptModule::regenerate(const std::string& fingerprint, std::string* why) {
+    const BlueprintWorld* w = blueprintWorld(fingerprint);
+    if (!w) {
+        if (why) *why = "no world with fingerprint '" + fingerprint + "' was placed (gen.place)";
+        return false;
+    }
+    const std::string source = w->source;
+    if (!m_vm || source.empty() || !m_vm->reloadFile(source)) {
+        if (why) *why = "could not run " + source + " again";
+        return false;
+    }
+    for (ScriptFile& f : m_files)
+        if (f.path == source) f.ok = true;
+    return true;
+}
+
 void ScriptModule::bindGenPlace() {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
     ScriptVM& vm = *m_vm;
+    // A world for gen.edit and gen.blueprint: its fingerprint, a layout table (its fingerprint) or one of its pieces.
+    auto blueprintTarget = [this](lua_State* L, int arg) -> std::string {
+        if (lua_type(L, arg) == LUA_TSTRING) return lua_tostring(L, arg);
+        if (lua_istable(L, arg)) return fieldText(L, arg, "fingerprint");
+        if (lua_isnumber(L, arg)) {
+            const GenOrigin* o = generatedBy(ModelModule::InstanceId(lua_tointeger(L, arg)));
+            return o ? o->fingerprint : std::string();
+        }
+        luaL_argerror(L, arg, "a layout, its fingerprint or one of its pieces");
+        return {};
+    };
     // gen.place(layout [, {origin = Vec, group = "Dungeon", fallback = "models/crate.obj"}]) -> { inst, ... }, missing
     vm.registerFunction("gen", "place", [this, models](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -113,6 +259,31 @@ void ScriptModule::bindGenPlace() {
         }
         lua_pop(L, 1);
         const std::string src = m_vm->currentSource();
+        // One building model (task 158-9): the generator's blueprint, with this world's hand edits laid over it.
+        BlueprintWorld* bp = nullptr;
+        if (const std::string text = fieldText(L, 1, "blueprint"); !text.empty() && !world.fingerprint.empty()) {
+            BlueprintWorld w;
+            std::string error;
+            if (blueprint::fromJson(text, w.doc, &error)) {
+                w.fingerprint = world.fingerprint;
+                w.source = src;
+                w.world = world;
+                w.origin = origin;
+                w.group = group;
+                w.fallback = fallback;
+                w.file = blueprint::editsFile(world.generator, world.seed);
+                const std::filesystem::path path = std::filesystem::path(gameFolder()) / w.file;
+                std::error_code ec;
+                if (!gameFolder().empty() && std::filesystem::exists(path, ec)) {
+                    std::string edits;
+                    if (datafile::readText(path, edits) && !blueprint::editsFromJson(edits, w.edits, &error)) log(src, "gen.place: " + path.string() + ": " + error + " (hand edits left out)");
+                }
+                if (!m_blueprints.count(w.fingerprint)) m_blueprintOrder.push_back(w.fingerprint);
+                bp = &(m_blueprints[w.fingerprint] = std::move(w));
+            } else {
+                log(src, "gen.place: the layout's blueprint does not read: " + error);
+            }
+        }
         std::map<std::string, ModelModule::ModelId> loaded; // each piece loaded once
         std::map<std::string, int> missing; // not installed: left out, or the fallback stands in
         std::set<std::string> standIns;
@@ -130,6 +301,12 @@ void ScriptModule::bindGenPlace() {
             lua_rawgeti(L, placements, i);
             const int p = lua_gettop(L);
             if (!lua_istable(L, p)) {
+                lua_pop(L, 1);
+                continue;
+            }
+            const std::string bpKey = bp ? fieldText(L, p, "blueprint") : std::string();
+            if (!bpKey.empty() && (bp->edits.removed.count(bpKey) || bp->edits.edges.count(bpKey) || bp->edits.items.count(bpKey))) {
+                ++m_spawnCount[src]; // taken out or changed by hand (the new piece comes below): the keys after it stay the same
                 lua_pop(L, 1);
                 continue;
             }
@@ -205,11 +382,29 @@ void ScriptModule::bindGenPlace() {
                 o.worldHi = cellPos(float(width) - 0.5f, float(height) - 0.5f);
             }
             o.index = i;
+            o.blueprint = bpKey;
+            if (!bpKey.empty()) bp->pieces[bpKey] = inst;
             markGenerated(inst, std::move(o));
             placedNow.push_back(inst);
             lua_pushinteger(L, lua_Integer(inst));
             lua_rawseti(L, out, ++placed);
             lua_pop(L, 1);
+        }
+        // The hand edits' own pieces: walls added, doors put in, items moved or added (task 158-9).
+        if (bp) {
+            std::vector<std::string> keys;
+            for (const auto& [k, e] : bp->edits.edges) keys.push_back(k);
+            for (const auto& [k, it] : bp->edits.items) keys.push_back(k);
+            for (const std::string& k : keys) {
+                if (bp->edits.removed.count(k)) continue;
+                const ModelModule::InstanceId inst = spawnBlueprintPiece(*bp, k);
+                if (!inst) continue;
+                placedNow.push_back(inst);
+                lua_pushinteger(L, lua_Integer(inst));
+                lua_rawseti(L, out, ++placed);
+            }
+            const size_t edits = bp->edits.removed.size() + bp->edits.edges.size() + bp->edits.items.size();
+            if (edits) log(src, "gen.place: " + std::to_string(edits) + " hand edit(s) of the blueprint laid over it (" + bp->file + ")");
         }
         int missed = 0;
         std::string names;
@@ -260,6 +455,70 @@ void ScriptModule::bindGenPlace() {
         }
         return 1;
     });
+    // gen.edit(world, key, change) -> ok, why (task 158-9): world is a layout's fingerprint, a layout or a piece of it;
+    // key a blueprint key ("e:0:3,4:n", "i:torch@3,4"); change "remove", "restore", "wall", "door", "window" or "open".
+    vm.registerFunction("gen", "edit", [this, blueprintTarget](lua_State* L) {
+        const std::string fingerprint = blueprintTarget(L, 1);
+        const std::string key = luaL_checkstring(L, 2);
+        blueprint::Change change{};
+        if (!blueprint::changeFromName(luaL_checkstring(L, 3), change)) return luaL_error(L, "gen.edit: change is remove, restore, wall, door, window or open");
+        std::string why;
+        const bool ok = editBlueprint(fingerprint, key, change, &why);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // gen.blueprint(world) -> {generator, seed, fingerprint, file, width, height, cell, edges = {...}, items = {...}, removed = {...}} or nil
+    vm.registerFunction("gen", "blueprint", [this, blueprintTarget](lua_State* L) {
+        const BlueprintWorld* w = blueprintWorld(blueprintTarget(L, 1));
+        if (!w) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const blueprint::Document now = w->now();
+        lua_createtable(L, 0, 10);
+        setText(L, "generator", now.generator);
+        setInteger(L, "seed", lua_Integer(now.seed));
+        setText(L, "fingerprint", w->fingerprint);
+        setText(L, "file", w->file);
+        setInteger(L, "width", now.width);
+        setInteger(L, "height", now.height);
+        lua_pushnumber(L, now.cell);
+        lua_setfield(L, -2, "cell");
+        lua_createtable(L, int(now.edges.size()), 0);
+        for (size_t i = 0; i < now.edges.size(); ++i) {
+            const blueprint::Edge& e = now.edges[i];
+            lua_createtable(L, 0, 6);
+            setText(L, "key", e.key());
+            setText(L, "kind", blueprint::edgeKindName(e.kind));
+            setText(L, "side", blueprint::sideName(e.side));
+            setInteger(L, "cellX", e.cell.x + 1);
+            setInteger(L, "cellY", e.cell.y + 1);
+            setText(L, "state", blueprint::stateOf(w->doc, w->edits, e.key()) == 2 ? "edited" : "made");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        lua_setfield(L, -2, "edges");
+        lua_createtable(L, int(now.items.size()), 0);
+        for (size_t i = 0; i < now.items.size(); ++i) {
+            const blueprint::Item& it = now.items[i];
+            lua_createtable(L, 0, 4);
+            setText(L, "key", it.key());
+            setText(L, "kind", it.kind);
+            setText(L, "asset", it.asset);
+            setText(L, "state", blueprint::stateOf(w->doc, w->edits, it.key()) == 2 ? "edited" : "made");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        lua_setfield(L, -2, "items");
+        lua_createtable(L, int(w->edits.removed.size()), 0);
+        int n = 0;
+        for (const std::string& k : w->edits.removed) {
+            lua_pushstring(L, k.c_str());
+            lua_rawseti(L, -2, ++n);
+        }
+        lua_setfield(L, -2, "removed");
+        return 1;
+    });
     // gen.origin(inst) -> {generator, seed, fingerprint, command, stage, rule, source, cellX, cellY, node, nodeKind, index}, or nil.
     vm.registerFunction("gen", "origin", [this](lua_State* L) {
         const GenOrigin* o = generatedBy(ModelModule::InstanceId(luaL_checkinteger(L, 1)));
@@ -285,6 +544,7 @@ void ScriptModule::bindGenPlace() {
             setText(L, "nodeKind", o->nodeKind);
         }
         setInteger(L, "index", o->index);
+        if (!o->blueprint.empty()) setText(L, "blueprint", o->blueprint);
         return 1;
     });
 }
