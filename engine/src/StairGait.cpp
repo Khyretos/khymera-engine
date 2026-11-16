@@ -49,7 +49,9 @@ float StairGait::bodyFloor() const {
         const Foot& f = m_foot[i];
         if (f.planted) continue;
         const Foot& stand = m_foot[1 - i];
-        const float t = glm::clamp(f.t, 0.0f, 1.0f);
+        // (down: the body stays over the standing leg, its knee straight, through the first part
+        // of the swing and goes down as the foot reaches the lower tread)
+        const float t = glm::clamp(m_down ? (f.t - 0.35f) / 0.65f : f.t, 0.0f, 1.0f);
         const float k = t * t * (3.0f - 2.0f * t);
         const float to = m_down ? std::min(stand.floor, f.floor) : std::max(stand.floor, f.floor);
         return stand.floor + (to - stand.floor) * k;
@@ -165,6 +167,8 @@ bool StairGait::planStep(int i, float speed, bool force) {
     int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, 2);
     // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
     if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
+    // Down the stairs a tread a step, running too (two down at once is a jump, not a step).
+    else if (m_down && frontS >= -0.2f) n = 1;
     // A body that has got ahead of its feet (the standing foot behind it) catches up a tread.
     else if (frontS < -0.2f) n += 1;
     if (speed < m_s.stepToSpeed) n = together ? 1 : 0; // step-to: one up, the other beside it
@@ -211,7 +215,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
         // (and a foot never flies faster than maxFootSpeed: one left far behind takes longer)
         const float travel = std::abs(s - footS);
         // A body ahead of its feet (the standing foot behind it): a quicker swing, to catch up.
-        const float share = (frontS < -0.2f ? 0.6f : 1.0f) * (speed > m_s.quickSteps ? 0.75f : 1.0f) * m_s.swingShare;
+        const float share = (frontS < -0.2f ? 0.6f : 1.0f) * (speed > m_s.runBody ? 0.75f : 1.0f) * m_s.swingShare;
         float D = std::clamp(std::max(share * std::max(b, 0.2f) / std::max(speed, 0.2f), travel / m_s.maxFootSpeed), m_s.minSwing, m_s.maxSwing);
         // Taken over in the air (the stair gait starting while the clip has this foot up): the
         // rest of a swing, as long as its way there takes at twice the body's speed.
@@ -225,15 +229,25 @@ bool StairGait::planStep(int i, float speed, bool force) {
         // The sole lands on the ground under it (the highest sample heel to toe), not on the
         // tread's height: a long "tread" (the floor at the foot of the stairs) may be a slope that
         // goes on rising (the dunes past walk_demo's stairs: its far end 1 m over the landing).
+        // (on a slope with no edge under the foot, the ground under the middle of the sole: the
+        // highest point, at the toe, left the standing sole 4 cm over the dune past the stairs)
         float landY = -1e9f;
         {
+            float lowY = 1e9f, midY = -1e9f, midD = 1e9f;
+            const float mid = s + 0.5f * (m_s.toeFront - m_s.heelBack);
             const int nq = static_cast<int>(m_h.size());
             for (int q = 0; q < nq; ++q) {
                 if (!m_hOk[static_cast<size_t>(q)]) continue;
                 const float sq = -m_s.lookBehind + float(q) * m_s.sample;
-                if (sq >= s - m_s.heelBack && sq <= s + m_s.toeFront) landY = std::max(landY, m_h[static_cast<size_t>(q)]);
+                if (sq >= s - m_s.heelBack && sq <= s + m_s.toeFront) {
+                    const float hq = m_h[static_cast<size_t>(q)];
+                    landY = std::max(landY, hq);
+                    lowY = std::min(lowY, hq);
+                    if (std::abs(sq - mid) < midD) { midD = std::abs(sq - mid); midY = hq; }
+                }
             }
             if (landY < -1e8f) landY = T.y;
+            else if (landY - lowY < m_s.riserMin) landY = midY;
         }
         // (lowered as far as the hips go down for a step without a deep crouch: stepCrouch)
         const float hipY = 0.5f * (front.floor + landY) + walkHip - m_s.stepCrouch;
@@ -289,6 +303,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     if (!m_s.on || !ground || !grounded) {
         // A jump, a fall or a climb: the clip's legs at once. Switched off: eased back.
         m_weight = !grounded ? 0.0f : m_weight * (1.0f - fade(dt, m_s.blendOut));
+        m_fadingOut = true;
         if (m_weight < 1e-3f) {
             m_weight = 0.0f;
             m_active = false;
@@ -359,6 +374,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     }
     if (!m_active) {
         m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight);
+        m_fadingOut = true;
         return;
     }
 
@@ -472,12 +488,18 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done
         // within about a second: the long tail of an easing is a foot half on its own path).
         m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight - 0.4f * dt);
+        m_fadingOut = true;
+        // (held while a foot the gait still stands on has not swung back to the clip: CharacterIk
+        // hands each foot over in the air; standing still, after a moment, it lets go anyway)
+        m_stillFor = m_speed < 0.05f ? m_stillFor + dt : 0.0f;
+        if (m_stillFor < 0.5f) m_weight = std::max(m_weight, m_hold);
         if (m_weight < 1e-3f) {
             m_weight = 0.0f;
             m_active = false;
         }
     } else {
         m_weight += (1.0f - m_weight) * fade(dt, m_s.blendIn);
+        m_fadingOut = false;
     }
 }
 

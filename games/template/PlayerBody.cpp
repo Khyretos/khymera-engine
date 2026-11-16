@@ -1272,7 +1272,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
             bool down[2];
             for (int i = 0; i < 2; ++i) {
                 foot[i] = glm::vec3(toWorld * drawn[static_cast<size_t>(m_ballBone[i])][3]);
-                down[i] = m_ik.clipPlanted(static_cast<kke::CharacterIk::Side>(i));
+                down[i] = m_ik.footDown(static_cast<kke::CharacterIk::Side>(i));
             }
             m_stance.feed(foot, down, dt);
             // Task 122c: the walk's height, knees and soles.
@@ -1327,7 +1327,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
                                         ankle.z, ball.y, ball.z, tip.y, tip.z, under ? hit.y : -9.0f, (m_ik.stairGait().weight() > 0.5f ? m_ik.stairGait().foot(i).planted : down[i]) ? 1 : 0,
                                         m_ik.footLocked(static_cast<kke::CharacterIk::Side>(i)) ? 1 : 0);
                 }
-                line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0);
+                line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {} wf {:.2f} {:.2f} sp {} {} act {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0, m_ik.stairFootWeight(kke::CharacterIk::Left), m_ik.stairFootWeight(kke::CharacterIk::Right), m_ik.stairGait().foot(0).planted ? 1 : 0, m_ik.stairGait().foot(1).planted ? 1 : 0, m_ik.stairGait().active() ? 1 : 0);
                 kke::log::get("Player")->info("{}", line);
                 static int stepsSeen = 0;
                 const kke::StairGait& sg = m_ik.stairGait();

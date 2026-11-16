@@ -31,8 +31,8 @@ namespace {
 // Task 122i: speeds on stairs (m/s): a walk takes one 0.4 m tread a step at about two steps a
 // second, a run two treads (StairGait::Settings::cadence), a sprint a little faster still.
 // Down, slower: one tread a step at every pace (a person running down stairs does not skip treads).
-constexpr float kStairWalk = 0.9f, kStairRun = 1.7f, kStairSprint = 2.3f;
-constexpr float kStairWalkDown = 0.8f, kStairRunDown = 1.2f, kStairSprintDown = 1.4f;
+constexpr float kStairWalk = 1.2f, kStairRun = 1.9f, kStairSprint = 2.4f;
+constexpr float kStairWalkDown = 1.1f, kStairRunDown = 1.3f, kStairSprintDown = 1.8f;
 // Task 158-6: the first grab point the editor gave this model (interactions.json) sets where the
 // hand holds it and how thick the handle is, when the script did not say (player.hold without grip).
 // Task 202b: `frame` gets the grab point itself (model space, +Y toward the working end), so a
