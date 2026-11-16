@@ -282,12 +282,13 @@ for _, r in ipairs(RUINS) do
   end
 end
 local vases = {}
+local vasesBroken = {}
 -- Made again by Reset (task 122g): broken vases stand up whole.
 local function makeVases()
   for _, id in ipairs(vases) do pcall(breakable.remove, id) end
-  vases = {}
+  vases, vasesBroken = {}, {}
   for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
-    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 0.4, seed = i }
+    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 1, arm = 1, seed = i }
     vases[#vases + 1] = id
   end
 end
@@ -482,7 +483,7 @@ local function startThrow(pos, facing)
     player.reach(pos + Vec(0, 1.75, 0) - dir * 0.3 + side, { hand = hand, hold = 0.12 })
   end
   local inst = rockFit and models.spawn(rockModel, { pos = pos + Vec(0, 1, 0), scale = Vec(rockFit.scale, rockFit.scale, rockFit.scale) }) or nil
-  throwing = { t = 0, hand = hand, dir = dir, inst = inst, clip = played, yaw = 0, turn = not tour }
+  throwing = { t = 0, hand = hand, dir = dir, inst = inst, clip = played, yaw = 0, turn = true } -- the body turns to the throw (the tour's too, task 122h)
   audio.event("cloth.rustle", { pos = pos + Vec(0, 1.4, 0), volume = 0.4 })
 end
 
@@ -494,9 +495,11 @@ local function releaseRock(from, dir, aimAt)
     local t = math.max(0.25, dist / ROCK_SPEED)
     v = d / math.max(dist, 1e-3) * (dist / t) + Vec(0, (aimAt.y - from.y) / t + 4.9 * t, 0)
   end
+  kke.log(string.format("walk: stone thrown from %.2f %.2f %.2f at %.1f m/s", from.x, from.y, from.z, v:length()))
   local body = physics.sphere { pos = from, radius = ROCK_R, density = 2400, velocity = v, friction = 0.7, bounce = 0.25,
                                 material = M.Stone or 0, color = ROCK_COLOR, visible = rockFit == nil }
-  thrown[#thrown + 1] = { body = body, inst = throwing and throwing.inst or nil, yaw = 0, spin = 360 + math.random() * 360 }
+  thrown[#thrown + 1] = { body = body, inst = throwing and throwing.inst or nil, yaw = 0, spin = 360 + math.random() * 360,
+                          trace = opt("stonetrace") == "1" and 0 or nil }
   if #thrown > ROCKS_KEPT then
     local old = table.remove(thrown, 1)
     physics.remove(old.body)
@@ -539,7 +542,19 @@ local function updateThrow(dt, pos)
       throwing = nil
     end
   end
+  -- A vase a stone broke says so once (the videos' and checks' proof that the stone hit).
+  for i, id in ipairs(vases) do
+    if not vasesBroken[i] and breakable.broken(id) then
+      vasesBroken[i] = true
+      kke.log(string.format("walk: vase %d broken", i))
+    end
+  end
   for _, r in ipairs(thrown) do
+    if r.trace and r.trace < 1.5 then -- where the stone goes, for the log (KKE_STONE_TRACE)
+      r.trace = r.trace + dt
+      local p = physics.position(r.body)
+      kke.log(string.format("walk: stone at %.2f %.2f %.2f", p.x, p.y, p.z))
+    end
     if r.inst then
       local v = physics.velocity(r.body)
       r.yaw = (r.yaw + r.spin * math.min(1, v:length() / 4) * dt) % 360 -- it turns while it flies and rolls
@@ -577,7 +592,7 @@ local function tourSteps()
     { station = "stairs" }, walk(0, -15.8),                   -- up the stairs
     { station = "wall" }, walk(-0.5, -18.5), walk(-0.55, -25.5), -- along the ruin wall, a hand on it
     { station = "bell" }, walk(0.1, -29.2), { face = bellHook }, { act = "reach" }, stand(1.4),
-    { act = "fire", face = Vec(1.9, TOP + 0.4, -25.2) }, stand(1.4), -- a stone at the vases
+    { face = Vec(1.9, TOP + 0.35, -26.0) }, { act = "fire", face = Vec(1.9, TOP + 0.35, -26.0) }, stand(2.2), -- turn, a stone at the nearest vase
     walk(0, -41.4),
     { station = "narrow" }, walk(0, -45.2), walk(0, -55.6),   -- the narrow wall: the beam
     walk(0, -61.8),
@@ -660,18 +675,36 @@ local function directCamera(pos, dt)
     end
     return
   end
-  local off = SHOTS[tour.station or "dunes"]
-  if not off then return end
-  -- In the crawl the body is low and so is the roof: look at it from under the roof.
-  local look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
-  local want = clearShot(look, pos + off)
+  if cam.behind and tour.station ~= "dunes" then cam.behind = nil end
+  local look, want
+  if cam.throw and kke.time() < cam.throw.untilT then
+    -- Task 122h: the throw from over the thrower's shoulder, the vases in the frame (the bell's
+    -- shot looked at the body from in front: the stone and the vases were behind it).
+    -- (Not cleared along the ray from the look point: that ray goes through the thrower, and the
+    -- camera came in right behind the head. The spot is chosen over the open wall top.)
+    look, want = cam.throw.look, cam.throw.pos
+  elseif cam.behind then
+    -- Task 122h: after Reset, behind the player at the camp, level, until the route moves on.
+    local f = player.facing()
+    f = Vec(f.x, 0, f.z)
+    f = f:length() > 1e-3 and f:normalized() or Vec(0, 0, -1)
+    look = pos + Vec(0, 1.2, 0) + f * 1.5
+    want = clearShot(pos + Vec(0, 1.4, 0), pos - f * 3.4 + Vec(0, 1.8, 0))
+  else
+    cam.throw = nil
+    local off = SHOTS[tour.station or "dunes"]
+    if not off then return end
+    -- In the crawl the body is low and so is the roof: look at it from under the roof.
+    look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
+    want = clearShot(look, pos + off)
+  end
   if not cam.pos or cam.shot ~= tour.station then
     cam.pos = cam.pos or want
     cam.shot = tour.station
   end
-  cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * 2.5)
+  cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * (cam.throw and 4 or 2.5))
   -- The eased camera too: never under the sand on its way (task 122b).
-  cam.pos = clearShot(look, cam.pos)
+  if not cam.throw then cam.pos = clearShot(look, cam.pos) end
   camera.hold(cam.pos, look, { fov = 50, blend = 0 })
 end
 
@@ -727,8 +760,14 @@ local function resetRoute()
   end
   player.look(nil)
   player.steer(nil)
-  player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18))
-  if tour then startTour("dunes", false) end
+  -- Facing the route with the camera behind (task 122h: the camera stayed where it had looked
+  -- at the vases from and swung back to the camp through a dune).
+  player.teleport(Vec(0, (terrain.height(0, 18) or 0) + 0.1, 18), Vec(0, 0, -1))
+  cam.pos, cam.shot, cam.throw = nil, nil, nil
+  if tour then
+    startTour("dunes", false)
+    cam.behind = true -- the tour's dunes shot waits until you walk off: you see the reset from behind
+  end
   kke.log("walk: reset (stones, vases, lantern, brazier)")
 end
 
@@ -873,7 +912,16 @@ hook.Add("Think", "walk.frame", function(dt)
     end
     if actStep and actStep.face then dir = (actStep.face - (pos + Vec(0, 1.5, 0))):normalized() end
     startThrow(pos, dir)
-    if throwing and actStep and actStep.face then throwing.aimAt = actStep.face end
+    if throwing and actStep and actStep.face then
+      throwing.aimAt = actStep.face
+      -- The tour's camera over the thrower's shoulder (the side away from the throwing hand),
+      -- looking down the throw at the vases, for the throw and the hit (task 122h).
+      local to = Vec(actStep.face.x - pos.x, 0, actStep.face.z - pos.z)
+      local d = to:length() > 1e-3 and to:normalized() or Vec(0, 0, -1)
+      -- Over the other shoulder (the throwing side has the bell's post next to it).
+      local side = Vec(-d.z, 0, d.x) * (throwing.hand == "right" and -1 or 1)
+      cam.throw = { pos = pos - d * 2.4 + side * 1.5 + Vec(0, 2.2, 0), look = pos + to * 0.7 + Vec(0, 0.5, 0), untilT = now + 3.4 }
+    end
   end
   updateThrow(dt, pos)
   started = started or now

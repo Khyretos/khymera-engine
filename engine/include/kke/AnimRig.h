@@ -177,6 +177,11 @@ public:
         // degrees in one frame on the starter game's stairs (task 121). A
         // planted foot still comes out of the ground at once. 0 = no limit.
         float swingRiseSpeed = 3.0f;
+        // Task 122h: a foot whose floor comes up more than this (m) in one frame rises at
+        // swingRiseSpeed too, even with the clip's sole still down (a swing starting with the toes
+        // on the floor, slid over the next stair's edge). Under it, at once (a planted foot's fit).
+        float stepUpAtOnce = 0.04f;
+        float swingRiseAccel = 60.0f; // m/s^2: the rise speeds up to swingRiseSpeed this fast (0 = at once)
         // ... and it looks for the step where it is going this many seconds
         // ahead (its motion over the body), so it starts to rise in time. 0 = off.
         float lookAhead = 0.3f;
@@ -252,6 +257,7 @@ public:
     // The (smoothed, clamped) ground normal each foot is tilted to; 0 = left.
     glm::vec3 footNormal(int foot) const { return m_footNormal[foot & 1]; }
     float pelvisOffset() const { return m_pelvisOffset; }
+    float footOffset(int foot) const { return m_footOffset[foot & 1]; } // m, model space: how far the foot is moved up (- down) for the ground
     Settings& settings() { return m_s; }
     // The body's velocity in model space this frame (m/s), for the footstep
     // planning (Settings::planFoothold): where a lifted foot will land.
@@ -276,6 +282,7 @@ private:
     float m_ballRest[2] = { 0.0f, 0.0f };
     Settings m_s;
     float m_footOffset[2] = { 0.0f, 0.0f };
+    float m_riseSpeed[2] = { 0.0f, 0.0f }; // m/s each foot is rising at (swingRiseAccel)
     glm::vec3 m_backOff[2]{};
     glm::vec3 m_lastFoot[2]{};      // last frame's animated ankles (model space), for lookAhead
     bool m_haveLastFoot = false;

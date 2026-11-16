@@ -255,8 +255,13 @@ public:
               const Ground& ground);
     Result result() const;
     void clear();
+    // The last fed frame's standing soles (task 122h, to find where the gap comes from): foot
+    // 0 left / 1 right, the gap (mm, + = floating), the ground hit and the knee angle (degrees).
+    struct Sample { int foot = 0; float gapMm = 0.0f; glm::vec3 at{0.0f}; float kneeDeg = 0.0f; };
+    const std::vector<Sample>& lastFrame() const { return m_last; }
 
 private:
+    std::vector<Sample> m_last;
     int m_pelvis = -1, m_hip[2] = { -1, -1 }, m_knee[2] = { -1, -1 }, m_ankle[2] = { -1, -1 }, m_ball[2] = { -1, -1 };
     float m_ankleRest[2] = { 0.0f, 0.0f }, m_ballRest[2] = { 0.0f, 0.0f };
     float m_idle = 0.0f;

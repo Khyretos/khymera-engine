@@ -498,6 +498,7 @@ GaitMeter::GaitMeter(const ModelData& rig, float idlePelvisY) : m_idle(idlePelvi
 
 void GaitMeter::feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking,
                      const Ground& ground) {
+    m_last.clear();
     if (m_pelvis < 0 || !walking || pose.size() != rig.bones.size()) return;
     const std::vector<glm::mat4> model = poseToModel(rig, pose);
     auto at = [&](int b) { return glm::vec3(toWorld * model[static_cast<size_t>(b)][3]); };
@@ -518,6 +519,8 @@ void GaitMeter::feed(const ModelData& rig, const Pose& pose, const glm::mat4& to
         if (ground && ground(glm::vec3(mid.x, mid.y + 0.5f, mid.z), hit)) {
             const float gap = (sole - hit.y) * 1000.0f;
             m_gaps.push_back(gap);
+            const glm::vec3 ka = glm::normalize(at(m_hip[i]) - at(m_knee[i])), kb = glm::normalize(ankle - at(m_knee[i]));
+            m_last.push_back({ i, gap, hit, float(glm::degrees(std::acos(glm::clamp(glm::dot(ka, kb), -1.0f, 1.0f)))) });
             m_insideWorst = std::max(m_insideWorst, double(-gap));
         }
         if (std::abs(glm::dot(ankle - pelvis, fwd)) < 0.05f) {
@@ -555,6 +558,7 @@ GaitMeter::Result GaitMeter::result() const {
 }
 
 void GaitMeter::clear() {
+    m_last.clear();
     m_frames = 0;
     m_lowSum = m_lowWorst = m_kneeSum = m_insideWorst = 0.0;
     m_kneeMin = 180.0;

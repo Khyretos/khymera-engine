@@ -152,6 +152,8 @@ public:
         bool feetFlush = true;
         bool strideWarp = true; // the run's steps shortened to the ground it covers (KKE_STRIDE_WARP)
         bool stepPlan = true; // task 122g: each step planned onto one stair tread as the foot lifts (KKE_STEP_PLAN)
+        bool riserEase = true;   // task 122h: a floor coming up a riser at once is climbed eased (KKE_RISER_EASE)
+        bool groundSettle = true; // task 122h: a held foot settles onto the ground under it (KKE_GROUND_SETTLE)
         float feetFlushWithin = 0.03f; // m
     };
     void setWeight(const Weight& w);

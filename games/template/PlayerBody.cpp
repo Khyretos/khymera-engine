@@ -184,6 +184,13 @@ void PlayerBody::setWeight(const Weight& w) {
     s.feet.pelvisRiseAccel = w.feetFlush ? kke::FootPlacer::Settings{}.pelvisRiseAccel : 0.0f;
     // Task 122g: the step plan (Johansen 2009's footstep prediction), off to compare.
     s.feet.planFoothold = w.stepPlan ? kke::FootPlacer::Settings{}.planFoothold : 0.0f;
+    {
+        const kke::FootPlacer::Settings feet;
+        const kke::CharacterIk::Settings ik;
+        s.feet.stepUpAtOnce = w.riserEase ? feet.stepUpAtOnce : 10.0f; // off: the 122g rule (a sole that is down goes up at once)
+        s.feet.swingRiseAccel = w.riserEase ? feet.swingRiseAccel : 0.0f;
+        s.footLock.groundSettle = w.groundSettle ? ik.footLock.groundSettle : 0.0f;
+    }
 }
 
 PlayerBody::Stats PlayerBody::stats() const {
@@ -560,6 +567,9 @@ bool PlayerBody::load(kke::ModelModule& models) {
         envSwitch("KKE_STRIDE_WARP", w.strideWarp);
         w.stepPlan = all;
         envSwitch("KKE_STEP_PLAN", w.stepPlan);
+        w.riserEase = w.groundSettle = all;
+        envSwitch("KKE_RISER_EASE", w.riserEase);
+        envSwitch("KKE_GROUND_SETTLE", w.groundSettle);
         m_limiter = kke::PoseRateLimiter(m_rig);
         m_twitch = kke::TwitchMeter(m_rig);
         m_gait = kke::GaitMeter(m_rig, m_idlePelvisY);
@@ -1231,7 +1241,22 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
                 hit = h.point;
                 return true;
             };
-            m_gait.feed(m_rig, m_drawn, toWorld, down, loco.facing(), loco.groundSpeed() > 1.0f && !m_gestures.state().picking, ground);
+            // Task 122h: a foot the lock is stepping (the small step a standing foot takes when the
+            // body turns over it, lifted stepHeight on purpose) is not standing: the turn after the
+            // throw counted 14 frames of "a standing sole 5-6 cm up".
+            bool standing[2];
+            for (int i = 0; i < 2; ++i) standing[i] = down[i] && !m_ik.footStepping(static_cast<kke::CharacterIk::Side>(i));
+            m_gait.feed(m_rig, m_drawn, toWorld, standing, loco.facing(), loco.groundSpeed() > 1.0f && !m_gestures.state().picking, ground);
+            // KKE_GAIT_TRACE=<mm>: every standing sole over that far off (or into) the ground, where (task 122h).
+            static const float traceMm = [] {
+                const char* e = std::getenv("KKE_GAIT_TRACE");
+                return e && *e ? static_cast<float>(std::atof(e)) : -1.0f;
+            }();
+            if (traceMm >= 0.0f)
+                for (const kke::GaitMeter::Sample& g : m_gait.lastFrame())
+                    if (std::abs(g.gapMm) > traceMm)
+                        kke::log::get("Player")->info("gait trace: {} sole {:.1f} mm at {:.2f} {:.2f} {:.2f}, knee {:.0f}, speed {:.2f}, frame {}", g.foot ? "right" : "left", g.gapMm,
+                                                      g.at.x, g.at.y, g.at.z, g.kneeDeg, loco.groundSpeed(), m_pops.frames());
         } else {
             m_stance.skipNext();
         }
@@ -1293,6 +1318,9 @@ void PlayerBody::measureCrawl(const glm::mat4& toWorld) {
             const glm::vec3 v = (p - m_crawlLast[i]) / m_dt;
             if (m_crawlVelHave) {
                 const float speed = glm::length(v), accel = glm::length(v - m_crawlVel[i]) / m_dt;
+                // KKE_GAIT_TRACE: each new fastest crawl limb over 3 m/s, with when (task 122h).
+                if (speed > m_crawlSpeedWorst && speed > 3.0f && std::getenv("KKE_GAIT_TRACE"))
+                    kke::log::get("Player")->info("crawl trace: limb {} at {:.2f} m/s, crawl {:.2f}, frame {}", i, speed, m_crawl.state().weight, m_pops.frames());
                 m_crawlSpeedWorst = std::max(m_crawlSpeedWorst, speed);
                 m_crawlAccelWorst = std::max(m_crawlAccelWorst, accel);
                 const kke::TwitchMeter::Limits lim;

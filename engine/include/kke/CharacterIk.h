@@ -99,6 +99,15 @@ public:
             // (the toes coming down after a heel strike). Off: only up, the
             // look before (the standing sole floated by the toes' height).
             bool followDown = true;
+            // Task 122h: a held foot settles onto the ground under the spot it is held on, at this
+            // rate (1/s; 0 = off, the height it was taken at). The clip calls a foot down a little
+            // before it touches; on a dune the body's rise moves the ground under it too, and the
+            // hold kept the sole 2-10 cm over the sand all through the stance, the knee bent by as
+            // much (the 122g route: soles 8.9 mm off on average, p95 61 mm; the standing knee 149).
+            float groundSettle = 14.0f;
+            float settleReach = 0.08f; // m: ground higher than this over the held height is not this foot's (a step's riser)
+            float settleDrop = 0.16f;  // m: and lower than this under it (an edge, a ray past the beam). Stepping down
+                                       // off a 0.4 m bank the clip had the foot down 12 cm over the sand.
         } footLock;
         // Head first, hips last (turnTo).
         struct TurnOrder {
@@ -136,7 +145,10 @@ public:
             bool on = false;
             float height = 0.0f;    // model-space pelvis height at most (the rest pose's, straight legs; 0 = the clip's own)
             float weight = 1.0f;    // 0..1: how much (a crouch to pick something up sets 0)
-            float reach = 0.97f;    // share of the leg's length a standing leg may stretch to (the knee at about 155 degrees; 0.98+ adds twitches)
+            // Share of the leg's length a standing leg may stretch to. 0.97 in 122c (0.98 added twitch
+            // frames then); 0.98 since 122h, once a held foot settles onto the ground (FootLock::groundSettle):
+            // the dunes' standing knee 149 -> 153 degrees, 6 more twitch frames in 1250.
+            float reach = 0.98f;
             float maxRaise = 0.12f; // m above the clip's pelvis at most
             float maxDrop = 0.08f;  // m below where the other layers put it at most
             float riseHalfLife = 0.05f; // s: going up eases
@@ -265,7 +277,7 @@ private:
     void standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt);
     void warpStride(const ModelData& rig, Pose& pose);
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
-                  const glm::vec3& velocity, float dt);
+                  const glm::vec3& velocity, const GroundQuery& ground, float dt);
     void measureSlide(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2]);
     struct KeepOut {
         glm::mat4 toWorld{1.0f};
@@ -323,6 +335,7 @@ private:
         glm::vec3 outShift{0.0f}; // `shift` when it began to let go (eases to 0)
         float outTime = 0.0f;     // s the letting go takes
         float stepDur = 0.0f;     // s the step going on takes
+        float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
     };
     Lock m_lock[2];
     // Turn order.

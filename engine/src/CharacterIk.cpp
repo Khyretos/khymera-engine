@@ -335,7 +335,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         }
         m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW);
     }
-    lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, dt);
+    lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, ground, dt);
     standTall(rig, pose, clipPelvisY, dt);
     plantFeet(rig, pose, toModel);
     placeHands(rig, pose, toModel);
@@ -495,7 +495,7 @@ void CharacterIk::settleDown(const ModelData& rig, Pose& pose, const glm::mat4& 
 }
 
 void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
-                           const glm::vec3& velocity, float dt) {
+                           const glm::vec3& velocity, const GroundQuery& ground, float dt) {
     const Settings::FootLock& f = m_s.footLock;
     if (!m_leg[0].valid() || !m_leg[1].valid()) return;
     const glm::mat4 toModel = glm::inverse(toWorld);
@@ -602,6 +602,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 // from the last hold, it holds there: no jump either way).
                 L.at = L.weight > 0.0f ? placed + L.shift : placed;
                 L.clipY = clipY;
+                L.settle = 0.0f;
                 L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;
@@ -636,6 +637,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.state = L.planted ? LockState::Locked : LockState::Free;
                 L.at = placed;
                 L.clipY = clipY;
+                L.settle = 0.0f;
                 L.step = 0.0f;
             }
             break;
@@ -683,13 +685,27 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         // standing foot floated and its knee bent by as much (Kees: "it
         // feels like the character is floating", "walking with bent knees").
         const float lift = m_s.footLock.followDown ? clipY - L.clipY : std::max(0.0f, clipY - L.clipY);
-        glm::vec3 target(L.at.x, L.at.y + lift, L.at.z);
+        // Task 122h: onto the ground under the held spot. The held point (ball or ankle) belongs at
+        // the ground there plus its rest height, plus what the clip has it over its rest (a heel
+        // or a ball coming up); the hold eases there. Only held, not stepping; ground much higher
+        // or lower than the hold (the spot over a step's edge, a ray past the beam) is left alone.
+        if (L.state == LockState::Locked && f.groundSettle > 0.0f && ground && dt > 0.0f) {
+            const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+            const float rest = byBall ? m_ballRest[i] : m_ankleRest[i];
+            const float held = L.at.y + lift + L.settle;
+            glm::vec3 hit, n;
+            if (ground(glm::vec3(L.at.x, held + 0.3f, L.at.z), hit, n) && n.y > 0.7f) {
+                const float want = hit.y + scaleY * (rest + std::max(0.0f, clipY - rest));
+                if (want - held < f.settleReach && held - want < f.settleDrop) L.settle += (want - held) * fade(dt, f.groundSettle);
+            }
+        }
+        glm::vec3 target(L.at.x, L.at.y + lift + L.settle, L.at.z);
         if (L.state == LockState::Stepping) {
             const float p = L.step * L.step * (3.0f - 2.0f * L.step);
             // From where it was held, the clip's lift included (task 122g: the step started
             // from the bare spot, so a foot held lifted, a push-off's heel or followDown's
             // height, dropped by that much in one frame: a 33 degree knee pop on stopping).
-            target = glm::mix(glm::vec3(L.at.x, L.at.y + lift, L.at.z), placed, p);
+            target = glm::mix(glm::vec3(L.at.x, L.at.y + lift + L.settle, L.at.z), placed, p);
             target.y += f.stepHeight * std::sin(3.14159265f * L.step);
         }
         // Held by the ball: the ankle goes where the foot, turned as it is

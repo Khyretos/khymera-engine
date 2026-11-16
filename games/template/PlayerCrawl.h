@@ -123,6 +123,7 @@ private:
     float m_lift = 0.0f;         // swing lift, faded out when it stops
     kke::Pose m_base;            // task 122e: the clip's still frame the crawl is made over (taken as it begins)
     bool m_haveBase = false;
+    bool m_baseHeld = false; // half in once: the still frame is kept until the crawl has faded out (task 122h)
     std::vector<glm::quat> m_rel; // task 122e: last frame's turn from the clip to the crawl, per bone (the blend's side)
     bool m_haveRel = false;
 };
