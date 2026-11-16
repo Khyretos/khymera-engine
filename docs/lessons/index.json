@@ -2607,7 +2607,7 @@
    "title": "A free camera feels like a drone when every input sets a wanted speed the camera eases to",
    "area": "camera",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "217"
@@ -2666,7 +2666,7 @@
     "camera/overview-sets-its-draw-distance"
    ],
    "path": "camera/free-camera-flies-like-a-drone.md",
-   "words": 94
+   "words": 127
   },
   {
    "id": "camera/overview-sets-its-draw-distance",
@@ -6399,7 +6399,7 @@
    "title": "A start never looks frozen: a moving load screen, slow work on a worker thread",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "217"
@@ -6449,7 +6449,7 @@
     "performance/decode-sounds-off-the-frame"
    ],
    "path": "performance/a-start-never-looks-frozen.md",
-   "words": 57
+   "words": 136
   },
   {
    "id": "performance/cull-once-per-light-not-per-face",

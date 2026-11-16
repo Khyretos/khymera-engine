@@ -3,7 +3,7 @@ id: camera/free-camera-flies-like-a-drone
 title: A free camera feels like a drone when every input sets a wanted speed the camera eases to
 area: camera
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [217]
 tags: [camera, free camera, drone, photo mode, smoothing, acceleration, controller, mouse, frame rate]
@@ -43,3 +43,7 @@ second at 30 and at 144 fps; climbs, and never under the ground; faster high up 
 setting at 0); boost; a mouse jerk turns smoothly to the full amount; stick turns ease in and stop;
 pitch stops short of straight up; a wheel notch is a smooth step along the view; a five-second
 hitch moves it at most a tenth of a second's worth; the drone's actions live in their own context.
+
+## Soucouyant result (2026-11-16)
+
+Merged at e769294c (0 warnings, 3151 pass). The drone glides and climbs, never goes under the ground, 118-137 fps. Proof: showcase/3d-gameplay/task217/drone-flight.mp4. Open: not yet tested with a real pad.

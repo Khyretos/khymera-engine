@@ -3,7 +3,7 @@ id: performance/a-start-never-looks-frozen
 title: "A start never looks frozen: a moving load screen, slow work on a worker thread"
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [217]
 tags: [loading, load screen, progress bar, startup, worker thread, background, streaming, town, frame budget, responsiveness]
@@ -35,3 +35,7 @@ tests/test_load_progress.cpp: each step's share from last time's times, even sha
 measured, the bar eases, never goes back and creeps while stuck, the times file round trip.
 The crowd demo logs "town planned on a worker in N ms; M model files parsed there" and
 "town built in S s (a little each frame)".
+
+## Soucouyant result (2026-11-16)
+
+Merged at e769294c (0 warnings, 3151 pass). The menu and load bar over the town work. Proof: showcase/3d-gameplay/task217/town-start.mp4, bench217.csv. Open (217b): streaming builds the town in 4-8 s against 0.3 s all at once, because each frame waits on the whole GPU queue for uploads (VulkanDevice.cpp:31, 522 waits, 721 ms); the menu over the town runs at 21-24 fps; start is still about 3 s to the window; the Tab rebuild freeze is still there.
