@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 686,
+  "functions": 690,
   "tables_shown": 52,
-  "tables": 62
+  "tables": 63
  },
  "chapters": [
   {
@@ -2341,6 +2341,7 @@
   "decal": [
    "example:cookbook/recipes/decals"
   ],
+  "dep": [],
   "editor": [
    "example:cookbook/recipes/editing"
   ],
@@ -3743,6 +3744,7 @@
   "button",
   "combat",
   "controls",
+  "dep",
   "gen",
   "interact",
   "prefab",
