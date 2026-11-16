@@ -9,6 +9,7 @@
 #   ./kke tool kke_cook ...     a helper program (bin/tools/)
 #   ./kke gen dungeon --seed 42 make a world: dungeon, wfc, city (./kke gen list)
 #   ./kke kit report POLYGON_Dungeon   a pack's kit tags: roles, hit rate (docs/KITS.md)
+#   ./kke dep check FILE.json   can a game's dependency graph be finished? (samples/)
 #   ./kke tests                 the unit tests  (bin/tests/kke_tests)
 #   ./kke benchmark             play every demo and write a report
 #   ./kke list                  every program, by kind
@@ -116,6 +117,7 @@ demo | demos) [ $# -gt 0 ] || die "which demo? $(programs demos | tr '\n' ' ')";
 tool | tools) [ $# -gt 0 ] || die "which tool? $(programs tools | tr '\n' ' ')"; n="$1"; shift; run tools "$n" "$@" ;;
 gen) run tools kke_gen "$@" ;;
 kit) run tools kke_kit "$@" ;;
+dep) run tools kke_dep "$@" ;;
 tests | test) run tests kke_tests "$@" ;;
 benchmark) run benchmark kke_benchmark "$@" ;;
 list) list ;;

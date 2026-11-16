@@ -103,7 +103,7 @@ a fallback, then a check of every state a player can be in; a layout that breaks
 again with the next try's seed (`--attempts`). `--rules static|zelda|diggable|none` picks the book.
 `./kke gen` prints the report and the traced way as `*`. A new grid generator adds the same with
 `gen::addRuleParams(g)` and `gen::rulesStage()` after its map stage (it sets `startCell` and `endCell`).
-See [RULE_BOOKS.md](RULE_BOOKS.md).
+See [RULE_BOOKS.md](RULE_BOOKS.md). The puzzle side (keys, locks, fights, buttons, what needs what) is checked by dependency graphs: [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md).
 
 ## Adding a generator: the brick
 
