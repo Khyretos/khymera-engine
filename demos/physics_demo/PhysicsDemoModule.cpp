@@ -98,18 +98,10 @@ void PhysicsDemoModule::init(kke::Application& app) {
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         auto inLab = [lab] { return lab && lab->active(); };
         auto notInLab = [lab] { return !lab || !lab->active(); };
-        std::vector<std::string> materials;
-        for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
-        c->items("Material", materials, [this] { return m_material; }, [this](int i) {
-            m_material = i;
-            applyMaterial();
-        }, notInLab);
-        // In the lab the number keys (and the d-pad) run a case each.
-        if (lab)
-            c->items("Case", BodiesLabModule::caseLabels(), [lab] { return lab->chosenCase(); }, [lab](int i) {
-                lab->chooseCase(i);
-                lab->runChosen();
-            }, inLab);
+        // The number keys (and the d-pad) pick the material; in the lab they
+        // run a case each. The shared controls hold one list, so the list is
+        // swapped when the lab starts or stops (update()).
+        setItemList(false);
         std::vector<std::string> scenes;
         for (const auto& sc : kScenes) scenes.push_back(sc.label);
         if (lab) scenes.push_back(kBodiesLabLabel);
@@ -188,6 +180,25 @@ void PhysicsDemoModule::init(kke::Application& app) {
     s.note("Lava and melting: run melt_demo.");
 }
 
+void PhysicsDemoModule::setItemList(bool lab) {
+    auto* c = m_app->getModule<kke::DemoControlsModule>();
+    if (!c) return;
+    if (lab && m_lab) {
+        BodiesLabModule* l = m_lab;
+        c->items("Case", BodiesLabModule::caseLabels(), [l] { return l->chosenCase(); }, [l](int i) {
+            l->chooseCase(i);
+            l->runChosen();
+        });
+        return;
+    }
+    std::vector<std::string> materials;
+    for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
+    c->items("Material", materials, [this] { return m_material; }, [this](int i) {
+        m_material = i;
+        applyMaterial();
+    });
+}
+
 void PhysicsDemoModule::applyMaterial() {
     m_app->getModule<kke::PhysicsModule>()->selectedMaterial() = kke::MaterialGridModule::presetMaterial(m_material);
 }
@@ -206,6 +217,7 @@ void PhysicsDemoModule::update(const kke::UpdateContext&) {
     // Started in the lab (KKE_OPTION_LAB): the scene list says so too.
     const bool labOn = m_lab && m_lab->active();
     if (labOn && !m_labWasOn) m_scene = kSceneCount;
+    if (labOn != m_labWasOn) setItemList(labOn);
     m_labWasOn = labOn;
 }
 

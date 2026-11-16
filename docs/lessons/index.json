@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 6
+   "count": 7
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 266,
+ "count": 267,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -591,6 +591,7 @@
   ],
   "182": [
    "animation/hits-push-bodies-and-parries-push-back",
+   "controls/one-item-list-swap-it-per-mode",
    "performance/soft-bodies-wake-only-where-hit",
    "physics/a-held-blade-follows-its-hand",
    "physics/a-kinematic-hand-is-not-infinitely-strong"
@@ -3004,6 +3005,41 @@
    ],
    "path": "controls/one-interaction-system.md",
    "words": 206
+  },
+  {
+   "id": "controls/one-item-list-swap-it-per-mode",
+   "title": "The shared controls hold one item list; a second items() call replaces the first",
+   "area": "controls",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "demo-controls",
+    "items",
+    "number-keys",
+    "touch",
+    "item.next",
+    "check_demo_controls"
+   ],
+   "what": "The physics demo registered two item lists (Material, and the Bodies lab's Case), each with its own `when`. DemoControlsModule keeps only one list, so the second call replaced the first: outside the lab the number keys and item.next did nothing, and check_demo_controls.sh reported the touch button item.next as idle.",
+   "why": "Task 182 PC build: the controls check failed on physics_demo.",
+   "how": "Register one list at a time and swap it when the mode changes: PhysicsDemoModule::setItemList(lab) calls items(\"Material\", ...) or items(\"Case\", ...) from update() when the lab starts or stops. Run tools/ci/check_demo_controls.sh (or one demo with KKE_CONTROLS_REPORT=file) in each mode: 0 problems.",
+   "purpose": "Any demo whose number keys mean different things in different scenes or modes.",
+   "kees": "every demo has the shared controls, and every button does something",
+   "source": "task 182 thread, 2026-11-16",
+   "settings": [],
+   "proof": [
+    "KKE_CONTROLS_REPORT=/tmp/c.txt ./physics_demo (and with KKE_OPTION_LAB=bodies): problems: 0",
+    "tools/ci/check_demo_controls.sh"
+   ],
+   "related": [
+    "physics/a-kinematic-hand-is-not-infinitely-strong"
+   ],
+   "path": "controls/one-item-list-swap-it-per-mode.md",
+   "words": 38
   },
   {
    "id": "controls/one-shared-layout",
