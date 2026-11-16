@@ -25,3 +25,21 @@ vec3 translucentTransmittance(vec3 tintLinear, float density, float milkiness, f
     vec3 t = pow(clamp(tintLinear, vec3(0.002), vec3(1.0)), vec3(max(density, 0.0) * path));
     return t * (1.0 - translucentFresnel(NdotV)) * (1.0 - 0.85 * clamp(milkiness, 0.0, 1.0));
 }
+
+// Thin panes (window glass, kke::DynamicMeshRenderer::drawGlass, task 156k):
+// the push's metallic is negative. A pane is two faces a few millimetres
+// apart, not a body: the path through it grows only as far as the ray
+// refracted inside allows (1 / cos of the refracted angle, at most 1.34 for
+// n = 1.5), nothing is scattered, and each face loses its Fresnel share.
+// The volume above took 1 m / cos(view angle), so a pane seen at a glancing
+// angle up close absorbed and scattered like an 8 m jelly: frosted, milky.
+// The CPU copy is kke::thinPaneTransmittance (Refraction.h).
+bool translucentThin(float metallic) { return metallic < 0.0; }
+
+vec3 thinPaneTransmittance(vec3 tintLinear, float density, float NdotV) {
+    float sin2 = 1.0 - NdotV * NdotV;
+    float cosInside = sqrt(max(1.0 - sin2 / 2.25, 0.05));
+    vec3 t = pow(clamp(tintLinear, vec3(0.002), vec3(1.0)), vec3(max(density, 0.0) / cosInside));
+    float F = translucentFresnel(NdotV);
+    return t * (1.0 - F) * (1.0 - F);
+}

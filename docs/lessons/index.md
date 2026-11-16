@@ -151,12 +151,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 
-### camera (3)
+### camera (5)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
+| [A camera tour holds on the thing it came to show, long enough for its still](camera/tours-hold-on-what-they-show.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): shop-clerks.png (KKE_CROWD_VIEW=shops, frame 600) showed no clerk. |
+| [A scripted walk goes from doorway to doorway, a body's width off every wall, looking level](camera/walk-cameras-route-round-walls.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the inside walk's camera passed through a wall's edge in the lobby and, riding the lift, looked up through the floor slabs (task156k-ev-walk-05.png: a ceiling filling the frame). |
 | [A free camera feels like a drone when every input sets a wanted speed the camera eases to](camera/free-camera-flies-like-a-drone.md) | technique | 217 | The demos' free camera (an orbit camera in editor controls) started and stopped dead, moved the point it orbits instead of itself, had no up and down on a controller and the same speed at 2 m and at 200 m; Kees found it annoying: it did not feel like a drone. |
 
 ### cloth (8)
@@ -217,7 +219,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (8)
+### lighting (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -227,6 +229,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |
 | [A dark level seen from above gets its own mood](lighting/overview-of-a-dark-level-gets-its-own-mood.md) | fix | 162, 162c, 162d, 193, 165b | The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind. |
 | [Lit shops should cast shadows; some shop lights are wrong](lighting/shop-lights-cast-shadows.md) | fix | 133i | The lit shops cast no shadows, and some shop lighting is wrong. Kees left it to us to decide whether point-light shadows for the shop lights are affordable, using the town as a stress test. |
+| [Window glass is a thin pane, clear from both sides with the sky reflected, not a body](lighting/window-glass-is-a-thin-pane.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the town's glass looked frosted and milky from outside up close, clear from inside (showcase/3d-gameplay/task156j/inside-walk.mp4, first seconds). |
 | [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
@@ -238,7 +241,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (32)
+### world (35)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -250,12 +253,15 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
 | [Generated buildings need circulation: hallways, stairs or lifts to every floor](world/buildings-need-circulation.md) | fix | 156i, 156 | The generated buildings had boxes of rooms but no hallways, stairs or lifts to every floor: a kitchen opened only off a bedroom, a corner building had no stair at all, and its top floor could not be reached. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
+| [A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule](world/clutter-fits-its-cell.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72 x 0.71 m, its rule says 0.45 x 0.45' (the one of 30 still off). |
 | [Give each district its own paints, and put flats on the office towers](world/districts-read-from-above-and-house-people.md) | fix | 156j | PC batch 22 (156i): the overview with and without the district kits looked the same (the kits differ in detail, not at a distance), and the office row housed nobody: 942 households against 1262. |
 | [Plan furniture at its model's own size, measured before the plans are drawn](world/furniture-plans-take-the-models-own-size.md) | fix | 156j | PC batch 22: eight town furniture models were off their rules by more than 12 cm (POLYGON Office's Desk_02 is a 1.96 x 1.96 m corner desk against a 1.40 x 0.70 rule, Desk_01 1.96 x 0.88, the cabinets fit only turned, the plant, water cooler, drawers and Town's Plant_02). Rug_01, fitted by one even scale, left its 1.8 x 1.2 m spot short at 1.45 x 1.20. |
 | [A generated town dresses its kit in C++, from one shared dresser](world/generated-towns-dress-their-kit-in-cpp.md) | fix | 165b | The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town. |
 | [Draw a pack's glass see-through instead of leaving it out](world/glass-is-drawn-see-through.md) | fix | 156j | The town's kit pieces dropped their glass parts (models draw no see-through glass), so the office lobbies and the top floors' glass sides read as empty air with frames floating in it (PC batch 22, 156i); every window was an open hole. |
 | [The ground sits a little under the pieces placed on it](world/ground-sits-under-placed-pieces.md) | fix | 162, 162b | In the world builder's town the grass plane and the road and pavement tiles were at the same height; seen from above the whole block was striped with crawling triangles. |
 | [Interiors and counters stand inside their buildings](world/interiors-inside-their-rooms.md) | fix | 133 | Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar. |
+| [A modular wall piece two modules wide is swapped or fitted to one, never placed as it is](world/kit-pieces-fit-one-module.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): on the office towers' upper floors, dark window frames floated outside the glass, the walls between read as open glass, and frames stuck out past the corners (task156k-ev-walk-04/06/07). |
+| [A lift wall stands on its doorway, faces its landing; its car has doors of its own](world/lift-walls-stand-on-their-doorway.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): lift-door.png showed an open, empty shaft and no door leaves; in the walk the camera looked out through the car's open front at the floors going by. |
 | [A lift's doors slide open for whoever stands at them, and its car rides with its rider](world/lifts-open-ride-and-shut.md) | fix | 156j | PC batch 22 (156i): the lift doors never opened, so the interior walk passed through them and spent about 8 s in a dark close-up in the shaft; the car stayed at the foot while the camera rose past it; lift-door.png showed no door (its camera stood on the shaft's side of a wall that faced either way). |
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
 | [Take a room's furniture from one named pack, and fit each model to its real footprint](world/room-furniture-from-one-pack-at-real-size.md) | fix | 156g | 14 town furniture models were over 12 cm off their rule (a rug 5.86 m long, a laundry bin 1 m wide). Six were another pack's model of the same name: by bare name the first pack wins, so the rugs and stool were POLYGON Dungeon's, the drawers Heist's. The rest were POLYGON Town's own, some bigger than real. |

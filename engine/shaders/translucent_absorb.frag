@@ -17,5 +17,7 @@ void main() {
     vec3 N = normalize(fragNormalWorld);
     vec3 V = normalize(lighting.cameraPos.xyz - fragPosWorld);
     float NdotV = translucentNdotV(N, V);
-    outColor = vec4(translucentTransmittance(srgbToLinear(fragColor), fragUV.x, fragUV.y, NdotV), 1.0);
+    vec3 tint = srgbToLinear(fragColor);
+    if (translucentThin(fragMetallicRoughness.x)) outColor = vec4(thinPaneTransmittance(tint, fragUV.x, max(dot(N, V), 0.0)), 1.0);
+    else outColor = vec4(translucentTransmittance(tint, fragUV.x, fragUV.y, NdotV), 1.0);
 }

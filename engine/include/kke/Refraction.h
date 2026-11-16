@@ -26,4 +26,14 @@ struct RefractionSample {
 RefractionSample refractedSample(const glm::mat4& viewProj, const glm::vec3& cameraPos, const glm::vec3& worldPos, const glm::vec3& normal,
                                  float ior, const std::function<float(const glm::vec2&)>& behindDistance, float maxDepth = 1.0f);
 
+// See-through surfaces' share of what is behind (engine/shaders/translucent.glsl),
+// per colour, for a surface seen at `NdotV` (cos of the view angle) with a
+// linear `tint` and `density`. The body (jelly, water, a glass block; the
+// shader's translucentTransmittance) takes the path as 1 m / NdotV and
+// `milkiness` dims it more. A thin pane (window glass, drawGlass, task 156k)
+// is two faces: the tint over the ray's refracted path (n = 1.5) and each
+// face's Fresnel loss, so a clear pane stays clear at a glancing angle.
+glm::vec3 bodyTransmittance(const glm::vec3& tint, float density, float milkiness, float NdotV);
+glm::vec3 thinPaneTransmittance(const glm::vec3& tint, float density, float NdotV);
+
 } // namespace kke

@@ -1,4 +1,4 @@
-kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp CrowdDemoTown.cpp TownDresser.cpp TownKit.cpp TownGrammar.cpp FloorPlan.cpp RoomClutter.cpp TownRules.cpp TownValidate.cpp KitUv.cpp TownLayout.cpp TownLife.cpp CrowdWorld.cpp Wildlife.cpp Interiors.cpp)
+kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp CrowdDemoTown.cpp TownDresser.cpp TownKit.cpp TownWalk.cpp TownGrammar.cpp FloorPlan.cpp RoomClutter.cpp TownRules.cpp TownValidate.cpp KitUv.cpp TownLayout.cpp TownLife.cpp CrowdWorld.cpp Wildlife.cpp Interiors.cpp)
 target_link_libraries(crowd_demo PRIVATE kke_engine)
 # The island and the sky (scripts/island.lua).
 target_compile_definitions(crowd_demo PRIVATE
