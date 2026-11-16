@@ -22,6 +22,9 @@
 //       each count settles, idles, takes every hit at once (sword on the
 //       shield, arrow through the thigh), then sways with nothing asleep.
 //       Step times per phase to stdout and to csv (default perf.csv).
+//   kke_physics_lab bodyspawn [threads] [parts-per-frame] [counts]
+//       Task 182c: the slowest frame while N people are set up, all in one
+//       frame against a few parts a frame (default 6, what the demo does).
 //   kke_physics_lab bodycase [shield|arm|arrow|all] [threads]
 //       One person, one case: what it did (chips, bend, arrow speeds).
 #include "AMD_FEMFX.h"
@@ -756,6 +759,52 @@ int runBodyCase(const std::string& which, int threads) {
     return 0;
 }
 
+// Task 182c: setting up N people all in one frame (build() and the first
+// step) against a few parts a frame (beginBuild + buildSome, what the demo
+// does). Prints the slowest frame of each; the frames run until everyone is
+// there and then 30 steps more (each part's first steps are awake).
+int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
+    ThreadPool pool(std::max(1, threads));
+    g_pool = &pool;
+    const float dt = 1.0f / 60.0f;
+    std::printf("%-6s %-7s %10s %10s %7s\n", "bodies", "spawn", "max ms", "frames", "parts/f");
+    for (size_t i = 0; i < counts.size();) {
+        size_t j = counts.find(',', i);
+        if (j == std::string::npos) j = counts.size();
+        const int n = std::atoi(counts.substr(i, j - i).c_str());
+        i = j + 1;
+        if (n <= 0) continue;
+        for (int spread = 0; spread < 2; ++spread) {
+            FmScene* scene = makeLabScene(threads, n);
+            {
+                kke::softlab::BareHost host(scene);
+                kke::softlab::LabOptions o;
+                o.bodies = n;
+                kke::softlab::Lab lab(host, o);
+                double worst = 0.0;
+                int frames = 0, after = 0;
+                lab.beginBuild();
+                while (after < 30) {
+                    const double t0 = nowMs();
+                    if (lab.building()) lab.buildSome(spread ? partsPerFrame : 1 << 20);
+                    else ++after;
+                    const double t1 = nowMs();
+                    lab.step(dt);
+                    FmUpdateScene(scene, dt);
+                    const double t2 = nowMs();
+                    worst = std::max(worst, t2 - t0);
+                    if (std::getenv("LAB_SPAWN_FRAMES"))
+                        std::printf("  frame %d: spawn %.2f ms, step %.2f ms, awake tets %u\n", frames, t1 - t0, t2 - t1, lab.stats().awakeTets);
+                    ++frames;
+                }
+                std::printf("%-6d %-7s %10.2f %10d %7d\n", n, spread ? "spread" : "at once", worst, frames - 30, spread ? partsPerFrame : 0);
+            }
+            FmDestroyScene(scene);
+        }
+    }
+    return 0;
+}
+
 int runBodies(int threads, const std::string& counts, const std::string& csvPath) {
     ThreadPool pool(std::max(1, threads));
     g_pool = &pool;
@@ -834,6 +883,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (mode == "rest") return runRest(argc > 2 ? std::atoi(argv[2]) : 3);
+    if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? std::atoi(argv[2]) : 1, argc > 3 ? std::atoi(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
     if (mode == "bodies") return runBodies(argc > 2 ? std::atoi(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
     if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? std::atoi(argv[3]) : 1);
     std::printf("usage: kke_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");

@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 3
+   "count": 4
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 20
+   "count": 21
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 267,
+ "count": 269,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -595,6 +595,10 @@
    "performance/soft-bodies-wake-only-where-hit",
    "physics/a-held-blade-follows-its-hand",
    "physics/a-kinematic-hand-is-not-infinitely-strong"
+  ],
+  "182c": [
+   "camera/a-lab-films-its-subject-not-the-player",
+   "performance/spawn-many-soft-bodies-over-frames"
   ],
   "184": [
    "animation/weight-means-intention-not-slowness"
@@ -2574,6 +2578,49 @@
    ],
    "path": "assets/test-with-the-target-asset-set.md",
    "words": 50
+  },
+  {
+   "id": "camera/a-lab-films-its-subject-not-the-player",
+   "title": "A lab or test scene films what it is about, with the player parked out of the shot",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "182c"
+   ],
+   "tags": [
+    "camera",
+    "framing",
+    "lab",
+    "video",
+    "showcase",
+    "player",
+    "follow camera",
+    "bodies"
+   ],
+   "what": "Every task 182 clip showed the demo's own player mannequin in front of the camera and the lab people half hidden 5 to 8 m away: the lab used the player's follow camera, and the player stood between it and the row.",
+   "why": "A clip is proof only when what it proves fills the frame (Kees's proof rule; the cases themselves worked: chips, a 10 cm bend, 55 to 39 m/s).",
+   "how": "The lab has its own camera: one framing per case from softlab::cameraShot (a box around what the case is about, seen from where the blade or arrow shows best, the distance solved so every corner fits 90 % of the frame in the window's aspect). Changing case glides there in about half a second. While the lab camera is on the player is parked (PlayerModule::park: hidden, under the level, his camera left alone); the panel's 'Lab camera' off brings him back to walk among them.",
+   "purpose": "Any lab, showcase or test scene in a demo that also has a walking player: give it a camera that frames its subject and take the player out of the shot, instead of placing the player and hoping.",
+   "kees": "the bodies fill the frame, no player in the way (task 182c)",
+   "source": "task 182c thread, 2026-11-16",
+   "settings": [
+    {
+     "name": "Bodies lab panel: Lab camera (off: walk among them)",
+     "does": "On by default; KKE_OPTION_LAB_CAMERA=0 starts with the player instead."
+    }
+   ],
+   "proof": [
+    "tests/test_soft_body_lab.cpp",
+    "showcase/physics/task182c/"
+   ],
+   "related": [
+    "camera/close-up-frames-the-visible-part",
+    "performance/soft-bodies-wake-only-where-hit"
+   ],
+   "path": "camera/a-lab-films-its-subject-not-the-player.md",
+   "words": 173
   },
   {
    "id": "camera/close-up-frames-the-visible-part",
@@ -6983,6 +7030,49 @@
    ],
    "path": "performance/soft-bodies-wake-only-where-hit.md",
    "words": 175
+  },
+  {
+   "id": "performance/spawn-many-soft-bodies-over-frames",
+   "title": "Spawn many soft bodies a few parts a frame, and make each shape once",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "182c"
+   ],
+   "tags": [
+    "femfx",
+    "fem",
+    "spawn",
+    "hitch",
+    "frame time",
+    "bodies",
+    "loading",
+    "budget"
+   ],
+   "what": "Setting up 8 lab people (104 FEMFX objects, 43k tets) in one frame stopped it for 81 ms on soucouyant (194 ms in the cloud); then all 43k tets settled awake together (14 ms a step) and fell asleep in the same step (46 ms in the cloud).",
+   "why": "Kees wants 60+ fps and no hitch; a set-up that stops the game for a twelfth of a second reads as a stutter, in a lab or in a fight where people arrive.",
+   "how": "Lab::beginBuild() plans, Lab::buildSome(n) spawns n parts a frame (the demo: 2, about 4 ms a frame in the cloud) in the same order as build(). Every person's cage of a body part is the same mesh moved, so it is made once a build. Spreading also staggers the settling: early people are asleep before the last ones arrive, so the awake count never reaches everyone and nobody falls asleep in the same step. A case asked for mid-build waits for the build (start() finishes a build still going, the demo queues it).",
+   "purpose": "Any scene that adds many FEM or other heavy physics objects at once (a crowd arriving, a level piece, a respawn): budget the spawns per frame and reuse shapes; measure the slowest frame, not the average.",
+   "kees": "no hitch when 8 people spawn (task 182c)",
+   "source": "task 182c thread, 2026-11-16",
+   "settings": [
+    {
+     "name": "Bodies lab panel: Parts spawned a frame",
+     "does": "Default 2 (a person is 13 parts: 8 people take 52 frames, 0.9 s); 1 is smoothest, 40 is close to all at once."
+    }
+   ],
+   "proof": [
+    "kke_physics_lab bodyspawn 4 2 1,2,4,8",
+    "tests/test_soft_body_lab.cpp"
+   ],
+   "related": [
+    "performance/soft-bodies-wake-only-where-hit",
+    "performance/make-first-use-things-while-loading"
+   ],
+   "path": "performance/spawn-many-soft-bodies-over-frames.md",
+   "words": 136
   },
   {
    "id": "performance/take-a-level-down-in-one-call",

@@ -85,6 +85,11 @@ const char* caseName(Case c);
 const char* caseLabel(Case c);  // for a panel ("Sword on the shield")
 bool parseCase(const std::string& text, Case& out);
 
+// A camera position for the lab (cameraShot() below).
+struct Shot {
+    glm::vec3 eye{ 0.0f }, target{ 0.0f };
+};
+
 // Every knob of the lab (all tunable from the physics demo's panel).
 struct LabOptions {
     int bodies = 1;
@@ -129,6 +134,13 @@ public:
 
     // Removes what was there, spawns options().bodies people with shields and swords.
     void build();
+    // The same, spread over frames (task 182c: 8 people at once was one 81 ms
+    // frame): beginBuild() clears and plans, then buildSome(n) spawns up to n
+    // more parts a frame and returns true once everyone is there. start()
+    // finishes a build still going. Parts appear in the same order as build().
+    void beginBuild();
+    bool buildSome(int parts);
+    bool building() const { return m_buildNext < m_buildJobs; }
     void clear();
     // Starts a case on every person (restarts it if running).
     void start(Case c);
@@ -163,6 +175,8 @@ public:
     std::vector<ArrowView> arrows() const;
     // For drawing the scripted hands: person i's sword grip frame now.
     std::vector<glm::mat4> hands() const;
+    // cameraShot() for this lab, the swinging arm and its blade in the frame too.
+    Shot shot(Case c, float aspect, float fovDegrees, float leftShare = 0.0f) const;
 
 private:
     struct Part {
@@ -204,6 +218,9 @@ private:
     void refreshBoxes();
     void setupGroups();
     Swing swingFor(const Person& person, Case c) const;
+    void spawnFlesh(int person, size_t segment);
+    void spawnShield(int person);
+    void spawnSword(int person);
     glm::vec3 swordTipNow(const Part& p) const;
 
     Host& m_host;
@@ -216,7 +233,28 @@ private:
     float m_time = 0.0f;       // lab clock (drives sway)
     float m_bendMax = 0.0f;
     uint32_t m_spawnFailures = 0;
+    // beginBuild()/buildSome(): jobs are person 0's segments then shield, person 1's, ...,
+    // then every sword. Every person's cage of a segment is the same mesh, moved: made once.
+    int m_buildJobs = 0, m_buildNext = 0;
+    std::vector<Cage> m_cageCache;
+    std::vector<bool> m_cageCached;
 };
+
+// Where to put the camera to film a case (task 182c): the people it is about
+// fill the frame, seen from where the sword or arrow shows best. Shield: the
+// middle person's shield and upper body from the front right (the blade comes
+// in from the front left). Arm: the middle person's right upper arm from the
+// front. Arrow: the last person in the row from the side, the thigh to the
+// back wall (nobody stands between). All: the whole row from the front right.
+// `aspect` is width / height, `fovDegrees` the vertical field of view.
+// `leftShare` of the window's width (0..0.6) is covered from the left (the
+// demo's panel): the shot frames in the rest. `extra` points are framed too
+// (Lab::shot adds the swordsman's arm and blade).
+Shot cameraShot(const LabOptions& options, Case c, float aspect, float fovDegrees, float leftShare = 0.0f,
+                const std::vector<glm::vec3>& extra = {});
+// What cameraShot() frames (world space, a box); for the tests.
+void shotBox(const LabOptions& options, Case c, glm::vec3& lo, glm::vec3& hi);
+glm::vec3 personBase(const LabOptions& options, int i);
 
 } // namespace kke::softlab
 
