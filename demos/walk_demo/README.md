@@ -9,7 +9,7 @@ from what rays find round the body.
 | Where | What the body does | How |
 |---|---|---|
 | Sand dunes | leans into the hill going up, a little back coming down | the ground half a metre ahead against half a metre behind gives the slope; the spine leans by `slopeLean` degrees a degree |
-| Stone stairs | each foot on its own step, the whole sole on one tread, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground); task 122g plans each step as the foot lifts: where it will land, then moved by up to 20 cm so heel to toe sits on one tread (after Johansen 2009, below) |
+| Stone stairs | each foot on its own step, the whole sole on one tread, the hips drop for the lower foot | `kke::CharacterIk` / `FootPlacer` (the starter player's feet on the ground); task 122g plans each step as the foot lifts: where it will land, then moved by up to 20 cm so heel to toe sits on one tread (after Johansen 2009, below); task 122i: `kke::StairGait` steps the feet tread by tread on stairs, one foot at a time, the back leg swinging past the front one (one tread at a walk, two running, both feet on a tread when slow), a toe probe over every riser, the body rising after the foot lands |
 | The ruin wall | the near hand brushes the stone as it passes | a ray from the chest finds a wall within `wallTouchReach`; the hand goes to the wall a little ahead and lower |
 | The bell under the arch | reaches up, rings it; the chest turns toward it and the head looks | `player.reach`: the hand eases out to the point and back; the bell is a Jolt box on a rope (`physics.joint`) and swings |
 | The narrow wall top (the beam) | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
@@ -64,7 +64,7 @@ KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KKE_OPTION_TOUR=1` | starts with Autoplay on, with a camera per place that shows what the body does there (the mouse takes the camera back) |
 | `KKE_OPTION_RESETAT=<s>` | presses Reset once, that many seconds in (checks and videos of the reset) |
 | `KKE_OPTION_AUTOPLAYAT=<s>` | switches Autoplay once, as T does, that many seconds in |
-| `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light` |
+| `KKE_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light`; `stairsdown` (not on the route) goes down the stone stairs from the top |
 | `KKE_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
 | `KKE_OPTION_RUN=1` | with the tour: jog instead of walk |
 | `KKE_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |
@@ -74,6 +74,7 @@ KKE_OPTION_TOUR=1 KKE_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KKE_STANCE_PUSH=0` | the standing foot held by the ankle again, and the body not pushed from it |
 | `KKE_STRIDE_MATCH=0` | the walk played at its own speed (the standing foot drags) |
 | `KKE_STAND_TALL=0` | the body sinks with the clip's bent knees again (task 122c: the pelvis rises to standing height, the standing knee nearly straight) |
+| `KKE_STAIR_GAIT=0` / `KKE_STAIR_BODY=0` | the 122h stairs (the walk clip's steps; the body following the capsule up) for before pictures; `KKE_STAIR_TRACE=1` logs every frame for `tools/anim_weight/stair_trace.py` |
 | `KKE_FEET_FLUSH=0` | the soles float again (task 122c: the held foot follows the clip down, slopes use the plane under the ball, no stepping onto air on stairs) |
 | `KKE_CARRY_CLEAR=0` | a carried thing may go through the body again |
 | `KKE_STRIDE_WARP=0` | the run plays at its full stride (task 122c: played no slower than 80 %, the steps shortened for the rest) |

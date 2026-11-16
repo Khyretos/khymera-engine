@@ -1,0 +1,163 @@
+#include "kke/StairGait.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+// kke::StairGait (task 122i) on walk_demo's stairs: nine steps of 0.2 m, 0.4 m deep,
+// from z = -12 going -z. The feet go tread by tread, one foot at a time; they pass each
+// other at a walk, meet on each tread when slow, skip a tread at a run; no sole goes into
+// a riser; the gait hands the feet back to the clip on the floors at the ends.
+
+namespace {
+
+using kke::StairGait;
+
+constexpr float kZ0 = -12.0f, kDepth = 0.4f, kRise = 0.2f;
+constexpr int kCount = 9;
+
+float heightAt(float z) {
+    if (z > kZ0) return 0.0f;
+    const int i = std::min(kCount, static_cast<int>((kZ0 - z) / kDepth) + 1);
+    return kRise * float(i);
+}
+// 0 = the floor before the stairs, 1..kCount the treads, kCount + 1 the top.
+int treadAt(float z) {
+    if (z > kZ0) return 0;
+    return std::min(kCount + 1, static_cast<int>((kZ0 - z) / kDepth) + 1);
+}
+
+struct Walk {
+    int landings = 0;
+    int changesOfFoot = 0;
+    std::vector<int> past;      // treads past the other foot, per landing on the stairs
+    float worstInside = 0.0f;   // m a sole point went under the ground under it
+    bool activeAtEnd = true;
+    bool wasActive = false;
+    StairGait::Stats stats;
+};
+
+// Walks the body at `speed` up (dir -1) or down (dir +1) the stairs for `seconds`; while the
+// gait is off the feet follow a clip-like walk (a step every 0.45 m).
+Walk walk(float speed, float dir, float seconds) {
+    StairGait g;
+    auto& s = g.settings();
+    s.ankleHeight = 0.08f;
+    s.legLength = 0.88f;
+    s.hipHeight = 0.95f;
+    s.halfWidth = 0.1f;
+    s.toeFront = 0.18f;
+    const StairGait::Ground ground = [](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    float z = dir < 0.0f ? -10.5f : -17.0f;
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f + heightAt(z), z), glm::vec3(0.1f, 0.08f + heightAt(z), z - 0.3f * dir)};
+    Walk w;
+    bool planted[2] = {true, true};
+    int lastTread[2] = {treadAt(ankles[0].z), treadAt(ankles[1].z)};
+    int lastFoot = -1;
+    const float dt = 1.0f / 60.0f;
+    const int frames = static_cast<int>(seconds * 60.0f);
+    for (int f = 0; f < frames; ++f) {
+        z += dir * speed * dt;
+        const glm::vec3 body(0.0f, heightAt(z), z);
+        g.update(body, glm::vec3(0.0f, 0.0f, dir * speed), glm::vec3(0.0f, 0.0f, dir), ankles, true, ground, dt);
+        if (g.active()) {
+            w.wasActive = true;
+            for (int i = 0; i < 2; ++i) {
+                const StairGait::Foot& ft = g.foot(i);
+                ankles[i] = ft.at;
+                // Heel, ball and toe tip over the ground under them (the heel up on the push-off is fine).
+                for (float along : {-s.heelBack, 0.0f, s.toeFront}) {
+                    const float pz = ft.at.z + dir * along;
+                    const float sole = ft.at.y - s.ankleHeight - ft.heel; // the heel's lift is the ankle's, the ball stays down
+                    w.worstInside = std::max(w.worstInside, heightAt(pz) - sole);
+                }
+                if (ft.planted && !planted[i]) {
+                    ++w.landings;
+                    if (lastFoot >= 0 && lastFoot != i) ++w.changesOfFoot;
+                    lastFoot = i;
+                    const int t = treadAt(ft.at.z);
+                    const int other = lastTread[1 - i];
+                    if ((t >= 1 && t <= kCount) || (t == kCount + 1 && other <= kCount && dir < 0.0f)) w.past.push_back(std::abs(t - other));
+                }
+                if (ft.planted) lastTread[i] = treadAt(ft.at.z);
+                planted[i] = ft.planted;
+            }
+        } else {
+            const float ph = (z * dir) / 0.9f * 6.2831853f;
+            for (int i = 0; i < 2; ++i) {
+                const float o = 0.35f * std::sin(ph + float(i) * 3.14159265f);
+                const float zz = z + dir * o;
+                ankles[i] = glm::vec3(i ? 0.1f : -0.1f, heightAt(zz) + 0.08f + std::max(0.0f, 0.1f * std::cos(ph + float(i) * 3.14159265f)), zz);
+                planted[i] = true;
+                lastTread[i] = treadAt(zz);
+            }
+        }
+    }
+    w.activeAtEnd = g.active();
+    w.stats = g.stats();
+    return w;
+}
+
+TEST(StairGait, WalkUpOneTreadPerFootLegsPassing) {
+    const Walk w = walk(0.9f, -1.0f, 9.0f);
+    ASSERT_TRUE(w.wasActive);
+    ASSERT_GE(w.landings, 8);
+    EXPECT_EQ(w.changesOfFoot, w.landings - 1) << "one foot at a time, left and right in turn";
+    int ones = 0;
+    for (int p : w.past) {
+        EXPECT_GE(p, 1) << "a foot never stops beside the other on one tread at a walk";
+        ones += p == 1;
+    }
+    EXPECT_GE(ones, static_cast<int>(w.past.size()) - 1);
+    EXPECT_LT(w.worstInside, 0.015f) << "no sole into a riser";
+    EXPECT_FALSE(w.activeAtEnd) << "on the floor at the top the clip has the feet again";
+}
+
+TEST(StairGait, WalkDownOneTreadPerFoot) {
+    const Walk w = walk(0.8f, 1.0f, 9.0f);
+    ASSERT_TRUE(w.wasActive);
+    ASSERT_GE(w.landings, 8);
+    EXPECT_EQ(w.changesOfFoot, w.landings - 1);
+    for (int p : w.past) EXPECT_GE(p, 1);
+    EXPECT_LT(w.worstInside, 0.015f);
+    EXPECT_FALSE(w.activeAtEnd);
+}
+
+TEST(StairGait, RunUpSkipsTreads) {
+    const Walk w = walk(1.7f, -1.0f, 6.0f);
+    ASSERT_TRUE(w.wasActive);
+    EXPECT_GT(w.stats.skipped, 0) << "at a run a step covers two treads";
+    EXPECT_EQ(w.changesOfFoot, w.landings - 1);
+    EXPECT_LT(w.worstInside, 0.015f);
+}
+
+TEST(StairGait, SlowFeetMeetOnEachTread) {
+    const Walk w = walk(0.25f, -1.0f, 20.0f);
+    ASSERT_TRUE(w.wasActive);
+    EXPECT_GT(w.stats.stepTo, 3) << "slow: the second foot steps up beside the first";
+    EXPECT_LT(w.worstInside, 0.015f);
+}
+
+TEST(StairGait, OffTheGroundHandsTheFeetBack) {
+    StairGait g;
+    const StairGait::Ground ground = [](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f, -11.8f), glm::vec3(0.1f, 0.08f, -11.5f)};
+    for (int f = 0; f < 60; ++f) g.update(glm::vec3(0.0f, 0.0f, -11.7f), glm::vec3(0, 0, -0.9f), glm::vec3(0, 0, -1), ankles, true, ground, 1.0f / 60.0f);
+    ASSERT_GT(g.weight(), 0.5f);
+    g.update(glm::vec3(0.0f, 0.3f, -11.7f), glm::vec3(0, 2, -0.9f), glm::vec3(0, 0, -1), ankles, false, ground, 1.0f / 60.0f);
+    EXPECT_EQ(g.weight(), 0.0f) << "a jump hands the feet to the clip at once";
+}
+
+} // namespace

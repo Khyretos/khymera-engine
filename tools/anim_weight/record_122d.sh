@@ -26,6 +26,10 @@
 # Task 122h adds two more: riser (the stairs with KKE_RISER_EASE off and on: the shaking, a
 # foot put up a whole riser in one frame) and settle (the dunes with KKE_GROUND_SETTLE off and
 # on: the held feet floating over the sand).
+# Task 122i adds stairwalk and stairrun: up the stone stairs (station stairs) and down them
+# (START=stairsdown) at a walk and at a run (KKE_OPTION_RUN=1), side view, with the 122h stairs
+# (KKE_STAIR_GAIT=0 KKE_STAIR_BODY=0, BEFORE) beside the stair gait; ${TAG}-stairs-walk.mp4 and
+# ${TAG}-stairs-run.mp4 are the after takes, up then down, one after the other.
 # Needs ffmpeg.
 set -euo pipefail
 bin=$(cd "$1" && pwd)
@@ -123,6 +127,25 @@ for part in ${PARTS:-route crawl cave end gaze stairs}; do
         record settle-before dunes 1250 2 KKE_GROUND_SETTLE=0
         record settle-after dunes 1250 2 KKE_GROUND_SETTLE=1
         sidebyside settle-before settle-after "BEFORE (122g)" "after (122h feet settle)" settle-side-by-side ;;
+    stairwalk|stairrun) # Task 122i, Kees: "the legs will go each on one step ... it shouldn't stop parallel"
+        pace=walk; run=0
+        [ "$part" = stairrun ] && pace=run && run=1
+        for way in up down; do
+            start=stairs; frames=660
+            [ $way = down ] && start=stairsdown && frames=600
+            record stairs-$pace-$way-before $start $frames 2 KKE_OPTION_RUN=$run KKE_STAIR_GAIT=0 KKE_STAIR_BODY=0
+            record stairs-$pace-$way-after $start $frames 2 KKE_OPTION_RUN=$run KKE_STAIR_TRACE=1
+            sidebyside stairs-$pace-$way-before stairs-$pace-$way-after "BEFORE (122h)" "after (122i stair gait)" stairs-$pace-$way-side-by-side
+            if [ $way = up ]; then
+                python3 "$here/stair_trace.py" "$out/${tag}-stairs-$pace-$way-before.log" | sed 's/^/BEFORE /' || true
+                python3 "$here/stair_trace.py" "$out/${tag}-stairs-$pace-$way-after.log" | sed 's/^/after  /' || true
+            else
+                python3 "$here/stair_trace.py" "$out/${tag}-stairs-$pace-$way-after.log" --down | sed 's/^/after (down) /' || true
+            fi
+        done
+        printf "file '%s'\nfile '%s'\n" "$out/${tag}-stairs-$pace-up-after.mp4" "$out/${tag}-stairs-$pace-down-after.mp4" > "$work/stairs-$pace.txt"
+        ffmpeg -y -loglevel error -f concat -safe 0 -i "$work/stairs-$pace.txt" -c copy "$out/${tag}-stairs-$pace.mp4"
+        echo "== $out/${tag}-stairs-$pace.mp4" ;;
     esac
 done
 echo "videos in $out"

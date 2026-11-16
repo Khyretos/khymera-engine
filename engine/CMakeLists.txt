@@ -131,6 +131,7 @@ set(ENGINE_SOURCES
     src/VrmSprings.cpp
     src/AnimeRenderer.cpp
     src/CharacterIk.cpp
+    src/StairGait.cpp
     src/Equipment.cpp
     src/EdgeFingers.cpp
     src/Inventory.cpp

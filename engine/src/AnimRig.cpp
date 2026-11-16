@@ -575,6 +575,7 @@ glm::vec3 FootPlacer::planFootstep(int i, const glm::vec3& clipAnkle, float sole
         m_plan[i] = forward * planShift(i, landing, forward, ground, otherFloor, otherDown, &stairs, m_plans[i] > 1 && m_planStairs[i] ? &keep : nullptr, &tread);
         m_planStairs[i] = stairs;
         m_planTread[i] = tread;
+        if (stairs) m_stairsAge = 0.0f;
     }
     // On stairs, the tread it will land on, looked up again each frame (the body rises and moves
     // on under it): the swing goes to that height, not to a step seen further on (apply).
@@ -615,6 +616,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         }
     }
     m_bodyRise = 0.0f;
+    if (dt > 0.0f && m_stairsAge < 1e8f) m_stairsAge += dt;
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const float maxTilt = glm::radians(m_s.maxTilt);
     glm::vec3 wantNormal[2] = { up, up };

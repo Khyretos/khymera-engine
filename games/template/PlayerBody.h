@@ -150,9 +150,14 @@ public:
         bool stepPlan = true; // task 122g: each step planned onto one stair tread as the foot lifts (KKE_STEP_PLAN)
         bool riserEase = true;   // task 122h: a floor coming up a riser at once is climbed eased (KKE_RISER_EASE)
         bool groundSettle = true; // task 122h: a held foot settles onto the ground under it (KKE_GROUND_SETTLE)
+        bool stairGait = true;    // task 122i: on stairs the legs step tread by tread, the hips over them (KKE_STAIR_GAIT)
+        bool stairBody = true;    // task 122i: up stairs the body rises after the foot lands, not with the capsule (KKE_STAIR_BODY)
         float feetFlushWithin = 0.03f; // m
     };
     void setWeight(const Weight& w);
+    // Task 122i: the stair gait has the legs (stairs here): PlayerModule walks at a stair's pace.
+    bool onStairs() const { return m_weight.stairGait && m_ik.stairGait().active(); }
+    bool stairsDown() const { return m_ik.stairGait().goingDown(); }
     const Weight& weight() const { return m_weight; }
     // Numbers for the weight work (KKE_ANIM_STATS=1 logs them every 10 s
     // and at the end): foot slide per plant, pose pops per minute, and the
@@ -420,6 +425,9 @@ private:
     float m_idlePelvisY = 0.0f; // the idle clip's pelvis height (model space): the gait meter's reference
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)
+    float m_drawnYVel = 0.0f; // m/s of m_drawnY (Weight::stairBody's spring)
+    bool m_stairWalkPrev = false; // task 122i: the stair gait walked last frame
+    float m_stairAirTime = 0.0f;  // s off the ground (a step off a riser's edge running down)
     bool m_haveDrawnY = false;
     bool m_haveFeet = false;
     void logStats(const char* when) const;

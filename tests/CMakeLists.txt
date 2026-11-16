@@ -65,6 +65,7 @@ add_executable(kke_tests
     test_animator.cpp
     test_anim_rig.cpp
     test_character_ik.cpp
+    test_stair_gait.cpp
     test_motion_limits.cpp
     test_animation_weight.cpp
     test_gait.cpp

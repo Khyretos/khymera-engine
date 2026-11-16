@@ -2,6 +2,7 @@
 
 #include "kke/AnimRig.h"
 #include "kke/BodyShape.h"
+#include "kke/StairGait.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -9,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <utility>
 
 namespace kke {
 
@@ -167,6 +169,17 @@ public:
         // model-space way the body walks (unit, flat; zero = the model's forward).
         float strideScale = 1.0f;
         glm::vec3 strideAxis{0.0f};
+        // Task 122i: on stairs the legs step tread by tread (kke::StairGait), the hips over them.
+        // Its lengths are the rig's (set from the rest pose; `stairs` keeps the rest). on = false:
+        // the walk clip's feet on the stairs, as before (KKE_STAIR_GAIT=0).
+        StairGait::Settings stairs;
+        float stairCrouchHalfLife = 0.07f;  // s: the hips going down so both legs reach their treads
+        float stairRiseHalfLife = 0.25f;
+        // On stairs the hips go up until the legs are this share of their length from them (nearly
+        // straight), at most stairMaxRaise m over the walk clip's.
+        float stairStandReach = 0.94f;
+        float stairMaxRaise = 0.12f;
+        float stairPelvisHalfLife = 0.08f; // s: the hips' height smoothed on stairs (no jolt a step)    // s: and back up
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
     };
@@ -253,6 +266,20 @@ public:
     bool clipPlanted(Side side) const { return m_lock[side].planted; }
     bool footStepping(Side side) const { return m_lock[side].state == LockState::Stepping; }
     float footLockWeight(Side side) const { return m_lock[side].weight; }
+    // Task 122i: the floor (world height) under the foot that took hold last, while that foot is
+    // still held; false when neither is. The body climbing stairs rises onto it (PlayerBody).
+    bool leadFloor(float& worldY) const;
+    // Task 122i: the footstep planning saw a stair's riser within the last second.
+    bool onStairs() const { return m_feet.onStairs() || m_stair.weight() > 0.0f; }
+    // Task 122i: the stair gait. Give it, once a frame before apply(), whether the body walks on
+    // the ground (not jumping, climbing, crawling or hanging) and a long ray down into the world:
+    // without one it stays off.
+    void setStairWalk(bool walking, StairGait::Ground ground) {
+        m_stairWalking = walking;
+        m_stairGround = std::move(ground);
+    }
+    const StairGait& stairGait() const { return m_stair; }
+    float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
     float feetPelvisOffset() const { return m_feet.pelvisOffset(); } // m the feet layer moved the pelvis (down, for a foot on lower ground)
@@ -276,6 +303,7 @@ private:
     void settleDown(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     void standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt);
     void warpStride(const ModelData& rig, Pose& pose);
+    void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
                   const glm::vec3& velocity, const GroundQuery& ground, float dt);
     void measureSlide(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2]);
@@ -338,6 +366,9 @@ private:
         float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
     };
     Lock m_lock[2];
+    float m_landFloor[2] = { 0.0f, 0.0f }; // world floor under each foot when it last took hold (leadFloor)
+    bool m_landFloorOk[2] = { false, false };
+    unsigned m_landOrder[2] = { 0, 0 }, m_landCount = 0;
     // Turn order.
     int m_neck = -1, m_head = -1, m_pelvis = -1;
     bool m_turning = false;
@@ -354,6 +385,15 @@ private:
     bool m_haveRoot = false;
     float m_tallDown[2] = { 1.0f, 1.0f };
     float m_legLength[2] = { 0.0f, 0.0f };
+    // The stair gait (task 122i).
+    StairGait m_stair;
+    StairGait::Ground m_stairGround;
+    bool m_stairWalking = false;
+    float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
+    float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;
+    bool m_stairPelvisOk = false;
+    float m_stairPelvisDown = 0.0f; // 0..1: the smoothing eased in going down
+    glm::quat m_footRest[2] = { glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) }; // the feet's rest turn (model space): flat
     // Foot slide measuring.
     SlideStats m_slide;
     glm::vec3 m_slideFrom[2]{}, m_slideLast[2]{};
