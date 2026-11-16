@@ -40,6 +40,7 @@ private:
     void addFloor();
     void dropInFront();
     void applyMaterial();
+    void setItemList(bool lab); // Material, or the lab's Case
     void spawnChosenScene();
     kke::Application* m_app = nullptr;
     BodiesLabModule* m_lab = nullptr; // the Bodies lab scene, when the demo has it
