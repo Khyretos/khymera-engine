@@ -264,6 +264,22 @@ void PlayerModule::registerLua() {
         else lua_pushnil(L);
         return 1;
     });
+    // player.holdAdjust(m | nil): a turn of the held item about its handle, in its own space, as 16 numbers
+    // (column major; combat.heldAdjust gives it): the weapon's striking side leads the swing (task 196).
+    vm.registerFunction("player", "holdAdjust", [this](lua_State* L) {
+        glm::mat4 m(1.0f);
+        if (lua_istable(L, 1)) {
+            for (int i = 0; i < 16; ++i) {
+                lua_rawgeti(L, 1, i + 1);
+                const lua_Number v = lua_tonumber(L, -1);
+                lua_pop(L, 1);
+                if (!std::isfinite(v)) return luaL_error(L, "player.holdAdjust: 16 numbers");
+                m[i / 4][i % 4] = static_cast<float>(v);
+            }
+        }
+        if (m_mannequin) m_mannequin->setHeldAdjust(m);
+        return 0;
+    });
     vm.registerFunction("player", "heldItem", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->heldInstance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->heldInstance()));
         else lua_pushnil(L);

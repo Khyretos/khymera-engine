@@ -446,6 +446,16 @@ struct RagdollDrive {
     // included: the pelvis for a person, pelvis and chest for an animal.
     std::vector<int> assistBodies;
     float assist = 0.0f;                // 0..1 how hard
+    // Task 196 (muscle tone). Per joint, optional (empty = none / all 1):
+    //  - relaxed: 1 = this joint springs toward its own rest instead of the
+    //    target (RagdollJoint::restDegrees for a hinge, the middle of its
+    //    range for a ball joint): what a limp body's muscles still do.
+    //  - frequency: x `frequency` for the joint (RagdollJoint::stiffness).
+    std::vector<uint8_t> relaxed;
+    std::vector<float> jointFrequency;
+    // Relaxed hinges: the angle to spring to (degrees, relative to the
+    // build pose: straightDegrees + restDegrees), per joint; empty = 0.
+    std::vector<float> restAngle;
 };
 
 // ActiveRagdoll::Settings.

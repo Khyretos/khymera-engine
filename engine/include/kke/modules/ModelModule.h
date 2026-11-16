@@ -210,6 +210,11 @@ public:
     // advancing boneLocals() underneath, so a blend from the override back
     // to the animation (a ragdoll standing up) sees it play.
     void setBoneWorldOverride(InstanceId instance, std::vector<glm::mat4> world);
+    bool hasBoneWorldOverride(InstanceId instance) const;
+    // Model-space bones as the clip (or boneLocals) has them, under any world
+    // override: what a powered ragdoll's muscles aim for (task 196). Without
+    // an override the same as boneWorld() before the pose modifier.
+    std::vector<glm::mat4> animatedBoneWorld(InstanceId instance) const;
     // A procedural layer on top of the clip (kke/ProceduralAnim.h: look-at,
     // foot placement, ...): called in update() with the pose the clip (or
     // boneLocals) gives, as model-space bone transforms, and the frame's dt;

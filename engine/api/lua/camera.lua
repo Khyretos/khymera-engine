@@ -56,3 +56,11 @@ function camera.shake(strength, seconds) end
 ---@return Vec pos World position
 function camera.target() end
 
+--- Projects a world position through the camera the player saw last frame: x from the left edge,
+--- y from the top, both 0..1 (outside that range is off screen). For health bars and markers over
+--- things (the dungeon demo's sparring bars).
+---@param pos Vec The world point
+---@return number|nil x 0 left .. 1 right; nil when the point is behind the camera
+---@return number|nil y 0 top .. 1 bottom
+function camera.toScreen(pos) end
+

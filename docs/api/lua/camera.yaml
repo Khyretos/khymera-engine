@@ -87,6 +87,20 @@ functions:
   - {name: seconds, type: number, optional: true, default: "0.4", doc: "How long"}
   returns: []
   example: camera.shake(0.6, 0.5)
+- name: toScreen
+  tip: Where a world point shows on screen (0..1 across and down), nil when behind the camera.
+  doc: |
+    Projects a world position through the camera the player saw last frame: x from the left edge,
+    y from the top, both 0..1 (outside that range is off screen). For health bars and markers over
+    things (the dungeon demo's sparring bars).
+  params:
+  - {name: pos, type: Vec, doc: "The world point"}
+  returns:
+  - {name: x, type: number|nil, doc: "0 left .. 1 right; nil when the point is behind the camera"}
+  - {name: y, type: number|nil, doc: "0 top .. 1 bottom"}
+  example: |
+    local x, y = camera.toScreen(Vec(0, 2, 0))
+    if x then print(x, y) end
 - name: target
   tip: The point the camera looked at last frame.
   doc: The camera's target point the player saw last frame.

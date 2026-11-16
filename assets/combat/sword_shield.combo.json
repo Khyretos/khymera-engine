@@ -7,6 +7,7 @@
   "grip": "one_hand",
   "shield": true,
   "length": 0.85,
+  "strike": { "kind": "edge", "from": 0.25, "to": 1.0, "sides": 2, "wrongScale": 0.4 },
   "mass": 1.3,
   "radius": 0.05,
   "parryWindow": 0.18,

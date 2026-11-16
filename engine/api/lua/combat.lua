@@ -48,6 +48,15 @@ function combat.feint(id) end
 ---@param id integer The fighter
 function combat.getUp(id) end
 
+--- For a weapon wielded with placed = true (player.hold puts it in the hand), combat.step works out
+--- how the item should turn about its handle: the strike surface (the weapon's "strike" in its combo
+--- table: edge, face or point) rolled toward the target, a thrust tilted at the nearest hurt box, and
+--- the blade held out of other fighters' bodies. This is that turn as a 4x4 matrix (16 numbers,
+--- column-major) in the item's space; pass it to player.holdAdjust after combat.step.
+---@param id integer The fighter
+---@return number[] matrix 16 numbers, column-major; identity when nothing turns
+function combat.heldAdjust(id) end
+
 --- phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
 ---@param id integer The fighter
 ---@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}

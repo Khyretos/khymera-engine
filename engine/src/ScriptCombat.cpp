@@ -183,6 +183,28 @@ bool liftHeldOffFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, con
     return true;
 }
 
+bool layHeldOnFloor(glm::mat4& held, const WeaponGrip& grip, float floorY, const glm::vec3& away, float amount) {
+    if (!(amount > 0.0f)) return false;
+    const glm::vec3 p(held * glm::vec4(grip.handle, 1.0f));
+    glm::vec3 d = glm::mat3(held) * grip.along;
+    const float len = glm::length(d);
+    if (!(len > 1e-6f)) return false;
+    d /= len;
+    glm::vec3 h(away.x, 0.0f, away.z);
+    if (glm::dot(h, h) < 1e-8f) h = glm::vec3(d.x, 0.0f, d.z);
+    if (glm::dot(h, h) < 1e-8f) h = glm::vec3(0.0f, 0.0f, 1.0f);
+    // The tip on the floor; a hand above it slopes the blade down to it, a hand on it lays it flat.
+    const float dy = grip.toTip > 1e-4f ? std::clamp((floorY - p.y) / grip.toTip, -0.9f, 0.0f) : 0.0f;
+    const glm::vec3 w = glm::normalize(glm::normalize(h) * std::sqrt(1.0f - dy * dy) + glm::vec3(0.0f, dy, 0.0f));
+    const glm::vec3 axis = glm::cross(d, w);
+    const float s = glm::length(axis), cs = glm::dot(d, w);
+    if (!(s > 1e-6f) && cs > 0.0f) return false;
+    const glm::vec3 ax = s > 1e-6f ? axis / s : glm::normalize(glm::cross(d, std::abs(d.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
+    const glm::quat turn = glm::angleAxis(std::atan2(s, cs) * std::min(1.0f, amount), ax);
+    held = glm::translate(glm::mat4(1.0f), p) * glm::mat4_cast(turn) * glm::translate(glm::mat4(1.0f), -p) * held;
+    return true;
+}
+
 bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadius, const std::vector<Capsule>& body) {
     if (grip.toTip <= 0.0f || body.empty()) return false;
     bool turned = false;
@@ -303,19 +325,168 @@ void ScriptCombat::placeHurtBoxes(Fighter& f) {
     m_world.get(f.id).setHurtBoxes(hurt);
 }
 
+glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float from, float to, float* flatness) {
+    const glm::vec3 along = glm::length(grip.along) > 1e-6f ? glm::normalize(grip.along) : glm::vec3(0, 1, 0);
+    glm::vec3 e1 = glm::cross(along, std::abs(along.x) < 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 0, 1));
+    e1 = glm::normalize(e1);
+    const glm::vec3 e2 = glm::cross(along, e1);
+    const float reach = std::max(grip.toTip, 1e-3f);
+    // The cross-section's spread (2x2 covariance) over the striking part only: a sword's guard is
+    // wider than its blade, a hammer's handle thinner than its head.
+    double sxx = 0, syy = 0, sxy = 0, mx = 0, my = 0;
+    size_t n = 0;
+    for (const ModelMesh& m : item.meshes)
+        for (const ModelVertex& v : m.vertices) {
+            const glm::vec3 d = v.position - grip.handle;
+            const float t = glm::dot(d, along) / reach;
+            if (t < from || t > to) continue;
+            const double x = glm::dot(d, e1), y = glm::dot(d, e2);
+            mx += x;
+            my += y;
+            sxx += x * x;
+            syy += y * y;
+            sxy += x * y;
+            ++n;
+        }
+    if (flatness) *flatness = 1.0f;
+    if (n < 3) return e1;
+    mx /= double(n);
+    my /= double(n);
+    sxx = sxx / double(n) - mx * mx;
+    syy = syy / double(n) - my * my;
+    sxy = sxy / double(n) - mx * my;
+    // The major axis of the spread, and how much wider than thick.
+    const double half = 0.5 * (sxx + syy), root = std::sqrt(0.25 * (sxx - syy) * (sxx - syy) + sxy * sxy);
+    if (flatness) *flatness = static_cast<float>(std::sqrt(std::max(half + root, 0.0) / std::max(half - root, 1e-12)));
+    const double angle = 0.5 * std::atan2(2.0 * sxy, sxx - syy);
+    const glm::vec3 w = e1 * static_cast<float>(std::cos(angle)) + e2 * static_cast<float>(std::sin(angle));
+    return glm::normalize(w);
+}
+
+void ScriptCombat::aim(Fighter& f, const glm::mat4& base, float dt) {
+    const StrikeSurface& st = f.combo->weapon().strike;
+    const Combatant& c = m_world.get(f.id);
+    const glm::mat3 r(base);
+    const glm::vec3 along = glm::normalize(r * f.held.along);
+    const float mid = 0.5f * (st.from + st.to);
+    const glm::vec3 handleW(base * glm::vec4(f.held.handle, 1.0f));
+    const glm::vec3 centre(base * glm::vec4(f.held.handle + glm::normalize(f.held.along) * (mid * f.held.toTip), 1.0f));
+    glm::vec3 vel(0.0f);
+    if (f.haveLast && dt > 1e-5f) vel = (centre - f.lastCentre) / dt;
+    if (!finite(vel)) vel = glm::vec3(0.0f);
+    f.lastCentre = centre;
+    f.haveLast = true;
+    const bool swinging = c.state() == Combatant::State::Windup || c.state() == Combatant::State::Active;
+    const bool thrust = st.kind == StrikeKind::Point || c.currentAttack().from == SwingFrom::Thrust;
+    const glm::vec3 wideW = glm::normalize(r * f.wide);
+    const glm::vec3 vperp = vel - along * glm::dot(vel, along);
+    const float sp = glm::length(vperp);
+    float wantRoll = 0.0f, wantTilt = 0.0f;
+    if (swinging && !thrust && sp > 0.8f && !f.round) {
+        // Roll about the length until the striking way lies along the motion (the edge leads).
+        const glm::vec3 d = vperp / sp;
+        float ang = glm::degrees(std::atan2(glm::dot(glm::cross(wideW, d), along), glm::dot(wideW, d)));
+        if (!st.bothSides && st.flip) ang += 180.0f;
+        while (ang > 180.0f) ang -= 360.0f;
+        while (ang < -180.0f) ang += 360.0f;
+        if (st.bothSides) {
+            if (ang > 90.0f) ang -= 180.0f;
+            else if (ang < -90.0f) ang += 180.0f;
+        }
+        wantRoll = std::clamp(ang, -st.aimDegrees, st.aimDegrees);
+    }
+    if (swinging && thrust) {
+        // A thrust's point onto the nearest body it can reach: the middle of its nearest hurt box.
+        glm::vec3 best(0.0f);
+        float bestD = 3.0f;
+        for (const auto& [oid, o] : m_fighters) {
+            if (oid == f.id) continue;
+            for (const HurtBox& h : m_world.get(oid).hurtBoxes()) {
+                const glm::vec3 m = (h.shape.a + h.shape.b) * 0.5f;
+                const float dd = glm::length(m - handleW);
+                if (dd < bestD) {
+                    bestD = dd;
+                    best = m;
+                }
+            }
+        }
+        if (bestD < 3.0f) {
+            const glm::vec3 to = glm::normalize(best - handleW);
+            const glm::vec3 axis = glm::cross(along, to);
+            const float ang = glm::degrees(std::acos(std::clamp(glm::dot(along, to), -1.0f, 1.0f)));
+            if (glm::length(axis) > 1e-4f) {
+                f.tiltAxis = glm::normalize(glm::inverse(r) * glm::normalize(axis));
+                wantTilt = std::min(ang, st.thrustTilt);
+            }
+        }
+    }
+    const float stepDeg = st.aimRate * std::max(dt, 0.0f);
+    f.roll += std::clamp(wantRoll - f.roll, -stepDeg, stepDeg);
+    f.tilt += std::clamp(wantTilt - f.tilt, -stepDeg, stepDeg);
+    glm::mat4 adj = glm::translate(glm::mat4(1.0f), f.held.handle);
+    if (std::abs(f.roll) > 1e-3f) adj = glm::rotate(adj, glm::radians(f.roll), glm::normalize(f.held.along));
+    if (std::abs(f.tilt) > 1e-3f && glm::length(f.tiltAxis) > 1e-4f) adj = glm::rotate(adj, glm::radians(f.tilt), glm::normalize(f.tiltAxis));
+    adj = glm::translate(adj, -f.held.handle);
+    f.adjust = adj;
+    if (std::abs(f.roll) > 5.0f) ++f.aimed;
+    // How it meets the motion now (after the roll): its striking way along the motion, or not.
+    const float speed = glm::length(vel);
+    f.quality = 1.0f;
+    f.surface = toString(thrust ? StrikeKind::Point : st.kind);
+    if (f.round) f.surface = "round"; // a stick strikes with any side
+    if (c.state() == Combatant::State::Active && speed > 1.2f && !f.round) {
+        const glm::mat3 ra(base * adj);
+        const glm::vec3 dir = vel / speed;
+        float lead = 0.0f;
+        if (thrust) {
+            lead = glm::dot(glm::normalize(ra * f.held.along), dir);
+        } else {
+            const glm::vec3 vp = vperp / std::max(sp, 1e-4f);
+            const float k = glm::dot(glm::normalize(ra * f.wide) * (st.flip ? -1.0f : 1.0f), vp);
+            lead = st.bothSides ? std::abs(k) : k;
+            if (sp < 0.5f * speed) lead = 1.0f; // moving along the blade (a draw cut): the edge is on it
+        }
+        if (lead < st.lead) {
+            f.quality = st.wrongScale;
+            f.surface = st.kind == StrikeKind::Edge && !thrust ? "flat" : "side";
+            ++f.wrong;
+        }
+    }
+}
+
 void ScriptCombat::follow(Fighter& f, float dt) {
     if (!f.item || !f.body || f.bone < 0 || !m_models) return;
     ModelModule* models = m_models();
     if (!models || !models->model(models->instanceModel(f.body)) || !models->model(models->instanceModel(f.item))) return;
     const std::vector<glm::mat4> bones = models->boneWorld(f.body);
     if (static_cast<size_t>(f.bone) >= bones.size()) return;
-    const Combatant& c = m_world.get(f.id);
+    Combatant& c = m_world.get(f.id);
     glm::mat4 held(1.0f);
+    // Task 196: the bodies the blade may touch but not go through (every other fighter's hurt boxes,
+    // a little thinner: a cut sinks in kBladeSink, then the blade is held out at the skin).
+    std::vector<Capsule> others;
+    for (const auto& [oid, o] : m_fighters) {
+        if (oid == f.id) continue;
+        for (const HurtBox& h : m_world.get(oid).hurtBoxes()) {
+            Capsule cc = h.shape;
+            cc.radius = std::max(0.005f, cc.radius - kBladeSink);
+            others.push_back(cc);
+        }
+    }
     if (f.placed) {
-        // Someone else holds it (the starter player's hand, with its own body avoidance): read it.
-        held = models->transform(f.item);
+        // Someone else holds it (the starter player's hand, with its own body avoidance): read it. It
+        // lays on the turn this gave it (combat.heldAdjust -> player.holdAdjust) when the script passes it.
+        const glm::mat4 drawn = models->transform(f.item);
+        const glm::mat4 base = f.adjustShared ? drawn * glm::inverse(f.adjust) : drawn;
+        aim(f, base, dt);
+        held = base * f.adjust;
+        if (!others.empty() && keepHeldOutOfBody(held, f.held, f.radius, others)) ++f.keptOff;
+        f.adjust = glm::inverse(base) * held;
+        if (!f.adjustShared) held = drawn; // nobody lays it on: the blade is where the hand has it
     } else {
-        held = models->transform(f.body) * bones[static_cast<size_t>(f.bone)] * f.grip;
+        const glm::mat4 base = models->transform(f.body) * bones[static_cast<size_t>(f.bone)] * f.grip;
+        aim(f, base, dt);
+        held = base * f.adjust;
         // Task 202b: standing idle, the blade eases into a low guard at the hand's side (forward, down and a
         // little out), whatever the idle clip does with the wrist: at rest the partner's blade lay across its
         // own body. A swing, a block or a stagger takes the hand's own line back within a few frames (no snap).
@@ -335,9 +506,20 @@ void ScriptCombat::follow(Fighter& f, float dt) {
             }
             if (keepHeldOutOfBody(held, f.held, f.radius, own)) ++f.kept;
         }
+        // Into a body it hits only as far as a cut sinks (task 196: a blade never passes through).
+        if (!others.empty() && keepHeldOutOfBody(held, f.held, f.radius, others)) ++f.keptOff;
         if (liftHeldOffFloor(held, f.held, c.feet().y + kHeldFloorClearance, c.facing())) ++f.lifted;
+        // Down (knocked down, dead, getting up): the grip goes loose and the weapon lies on the floor
+        // beside the body, pointing away from it (the 202b run: a sword stood on its point by the body).
+        const bool down = c.state() == Combatant::State::Knockdown || c.state() == Combatant::State::Dead;
+        f.down = std::clamp(f.down + (down ? 5.0f : -4.0f) * dt, 0.0f, 1.0f);
+        if (f.down > 0.0f) {
+            const glm::vec3 hand(held * glm::vec4(f.held.handle, 1.0f));
+            if (layHeldOnFloor(held, f.held, c.feet().y + f.radius, hand - c.feet(), f.down)) ++f.laid;
+        }
         models->setTransform(f.item, held);
     }
+    c.setStrikeScale(f.quality);
     if (f.length > 0.0f) {
         // The blade from just past the hand to its tip, along the item's handle axis.
         const glm::vec3 p(held * glm::vec4(f.held.handle, 1.0f));
@@ -639,6 +821,14 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->item = item;
         f->bone = bone;
         f->grip = g;
+        // Task 196: which way across the striking part its edges (or faces) point.
+        float flat = 1.0f;
+        f->wide = strikeWideAxis(*itemData, f->held, w.strike.from, w.strike.to, &flat);
+        f->round = flat < kRoundFlatness;
+        f->roll = f->tilt = 0.0f;
+        f->adjust = glm::mat4(1.0f);
+        f->adjustShared = false;
+        f->haveLast = false;
         f->placed = placed;
         f->kept = 0;
         f->armChain.clear();
@@ -648,6 +838,24 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->length = std::max(0.0f, length);
         f->radius = std::clamp(radius, 0.005f, 0.5f);
         lua_pushstring(L, manual ? "placed" : (grabbed ? "grab point" : "shape")); // how the hand found the handle
+        return 1;
+    });
+
+    // combat.heldAdjust(id) -> 16 numbers (column major) or nil: the turn about its handle this fighter's
+    // weapon wants (its striking side leading the swing, its blade out of a body it hit), for a hand that
+    // places the item itself (combat.wield {placed = true}): player.holdAdjust(combat.heldAdjust(me)).
+    vm.registerFunction("combat", "heldAdjust", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.heldAdjust");
+        if (!f->item || !f->placed) {
+            lua_pushnil(L);
+            return 1;
+        }
+        f->adjustShared = true;
+        lua_createtable(L, 16, 0);
+        for (int i = 0; i < 16; ++i) {
+            lua_pushnumber(L, static_cast<lua_Number>(f->adjust[i / 4][i % 4]));
+            lua_rawseti(L, -2, i + 1);
+        }
         return 1;
     });
 
@@ -677,6 +885,15 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setField(L, "weaponLifted", static_cast<float>(f->lifted)); // task 175b: frames the floor guard lifted its weapon
         setField(L, "weaponKeptOut", static_cast<float>(f->kept)); // task 175b: frames its blade was turned out of its own body
         setField(L, "hurtBoxes", static_cast<float>(c.hurtBoxes().size()));
+        // Task 196, strike surfaces: what leads now and the frames it rolled to lead, landed wrong
+        // (a blade's flat), was held out of a body it hit.
+        setField(L, "surface", f->surface.c_str());
+        setField(L, "strike", toString(r.weapon().strike.kind));
+        setField(L, "roll", f->roll);
+        setField(L, "aimed", static_cast<float>(f->aimed));
+        setField(L, "wrongSide", static_cast<float>(f->wrong));
+        setField(L, "keptOff", static_cast<float>(f->keptOff));
+        setField(L, "weaponLaid", static_cast<float>(f->laid));
         setField(L, "windupLeft", c.windupLeft());
         setBool(L, "alive", c.alive());
         setField(L, "team", static_cast<float>(c.team()));
@@ -740,6 +957,13 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setField(L, "height", e.heightFraction);
             setBool(L, "armored", e.armored);
             setField(L, "zone", e.part >= 0 ? toString(e.zone) : ""); // task 175b: where it landed (combat.body); "" on the upright capsule
+            // Task 196: what of the weapon landed ("edge", "face", "point"; "flat" / "side" = the wrong way, softer)
+            // and its share of the damage for that.
+            {
+                auto af = m_fighters.find(e.attacker);
+                setField(L, "surface", af != m_fighters.end() && af->second.item ? af->second.surface.c_str() : "");
+                setField(L, "strikeScale", e.strikeScale);
+            }
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;

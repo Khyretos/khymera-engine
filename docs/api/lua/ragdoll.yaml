@@ -1,0 +1,91 @@
+table: ragdoll
+module: ScriptModule
+tip: Powered ragdolls - hits land on the struck part, the balance decides, limp bodies keep muscle tone, fallen ones get up.
+doc: |
+  A powered ragdoll for a person-shaped model (kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions",
+  task 196). It is built on the first hit from the pose the body has then. A light hit moves only the
+  struck part (a thigh hit moves the thigh); a harder one makes the legs step toward the capture
+  point; one past what balance and bracing take drops the body loose, with muscle tone (knees and
+  elbows a little bent, fingers curled, after "Improving ragdolls forever", youtu.be/yY6vck8SuCY);
+  a braced block leans in and slides back. A fallen body lies still a moment and gets up by itself,
+  procedurally, then hands back to its clip. Tuning comes from <game>/ragdoll/<name>.ragdoll.json or
+  assets/ragdoll/<name>.ragdoll.json (the editor's Ragdolls view writes the game's). Bodies belong
+  to the script that added them.
+page: docs/COMBAT.md
+functions:
+- name: add
+  tip: Gives a model instance (a skinned person) a powered ragdoll for hits.
+  doc: |
+    The body stays animated until it is hit. mass is the whole body in kg; tuning names the
+    .ragdoll.json file (default "humanoid").
+  params:
+  - {name: body, type: integer, doc: "The model instance"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: mass, type: number, optional: true, default: "75", doc: "kg, 5..1000"}
+    - {name: tuning, type: string, optional: true, default: "humanoid", doc: "The tuning file's name"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "true, or nil when the model has no humanoid skeleton"}
+  - {name: why, type: string|nil, doc: "Why not"}
+  errors: ["not a model instance", "mass must be 5 to 1000 kg"]
+  example: ragdoll.add(foe, {mass = 80})
+- name: remove
+  tip: Takes the ragdoll off (the body is animated again).
+  doc: The physics bodies go and the model shows its clip again.
+  params: [{name: body, type: integer, doc: "The model instance"}]
+  returns: []
+- name: hit
+  tip: A hit on the body at a point with a push (m/s); returns what it did.
+  doc: |
+    The push lands on the body part nearest point. brace 0..1 is how braced the guard is (blocking);
+    fall = true knocks it down whatever the push (the combat says knocked down or killed); from is
+    where the blow came from (the braced lean faces it).
+  params:
+  - {name: body, type: integer, doc: "The model instance"}
+  - {name: point, type: Vec, doc: "Where it hit (world)"}
+  - {name: push, type: Vec, doc: "Velocity change at the struck part, m/s"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: brace, type: number, optional: true, default: "0", doc: "0..1"}
+    - {name: fall, type: boolean, optional: true, default: "false", doc: "Knocked down"}
+    - {name: from, type: Vec, optional: true, doc: "The attacker's position"}
+  returns: [{name: result, type: table, doc: "{reaction = \"flinch\"|\"stagger\"|\"fall\"|\"braced\", part = body name, push = m/s}"}]
+  errors: ["not a ragdoll body"]
+  example: |
+    local r = ragdoll.hit(foe, Vec(0, 1, 0), Vec(0, 0, -2), {brace = 1})
+    print(r.reaction)
+- name: limp
+  tip: Lets the whole body go limp now (a death, a fall from a height).
+  doc: The body drops loose with muscle tone and later gets up by itself.
+  params: [{name: body, type: integer, doc: "The model instance"}]
+  returns: []
+- name: info
+  tip: What the body is doing - state, where its feet are, which way it faces.
+  doc: |
+    state is animated, reacting, limp, rising or settling. While physical is true the body's root is
+    the ragdoll's: put the character (and its combat feet) at feet facing facing.
+  params: [{name: body, type: integer, doc: "The model instance"}]
+  returns: [{name: info, type: table, doc: "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping}"}]
+  example: |
+    local s = ragdoll.info(foe)
+    if s.physical then print(s.state, s.feet) end
+- name: joints
+  tip: Every joint's tuning as the next fall builds it.
+  doc: Degrees; hinges have rest, min and max from straight, ball joints swing, side and twist.
+  params: [{name: body, type: integer, doc: "The model instance"}]
+  returns: [{name: joints, type: "table[]", doc: "{name, hinge, rest, tone, stiffness, min, max, swing, side, twist}"}]
+- name: setJoint
+  tip: Tunes one joint - rest, tone, stiffness at once, limits from the next fall.
+  doc: Values left out keep what the joint has.
+  params:
+  - {name: body, type: integer, doc: "The model instance"}
+  - {name: joint, type: string, doc: "Its name (knee_l, elbow_r, spine...)"}
+  - {name: values, type: table, doc: "{rest, tone, stiffness, min, max, swing, side, twist}"}
+  returns: []
+  example: ragdoll.setJoint(foe, "knee_l", {rest = 14, tone = 0.1})

@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 26
+   "count": 29
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 2
+   "count": 3
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 257,
+ "count": 261,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -629,6 +629,12 @@
   ],
   "195": [
    "world/every-dungeon-can-be-finished"
+  ],
+  "196": [
+   "animation/hits-land-on-the-part-and-the-balance-decides",
+   "animation/limp-bodies-keep-muscle-tone",
+   "animation/weapons-strike-with-their-surface",
+   "ui/help-panel-stays-small"
   ],
   "201": [
    "testing/run-it-the-way-the-person-runs-it"
@@ -1292,6 +1298,38 @@
    "words": 807
   },
   {
+   "id": "animation/hits-land-on-the-part-and-the-balance-decides",
+   "title": "A hit lands on the part it touches; the balance decides what the body does",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "196"
+   ],
+   "tags": [
+    "combat",
+    "active-ragdoll",
+    "hit-reaction",
+    "balance",
+    "capture-point",
+    "stepping"
+   ],
+   "what": "In the dungeon spar every hit now pushes the struck body part of a powered ragdoll: a thigh hit moves the thigh, a chest hit makes the legs step toward the capture point, a hit past what balance plus bracing takes drops the body loose, a braced block leans in and slides back.",
+   "why": "Clips that play the same flinch wherever the blade lands read as fake; Kees wants the struck part to move and the legs to catch the body like a person's.",
+   "how": "kke::PoweredRagdoll (engine/src/PoweredRagdoll.cpp) with rules in numbers: push m/s at the part against absorb 4.5 x balance + braceAbsorb 2.6 x brace; under 40% = flinch (struck joints weaken 0.14 per m/s, recover 1.4/s), under all = stagger (capture point = pelvis ground + v sqrt(h/g); a step when it leaves the feet by 0.10 m, up to 3 steps of 0.45 m), past it = fall (limp, fling 0.35 of the excess, flat). Lua ragdoll.hit; tuning in assets/ragdoll/humanoid.ragdoll.json and the editor's Ragdolls view.",
+   "purpose": "Any game with melee or impacts: give the body a powered ragdoll and let ragdoll.hit decide, not a fixed reaction clip.",
+   "kees": "the impulse lands on the struck body part ... a thigh hit moves the thigh. An upper-body hit makes the legs step",
+   "source": "Kees 2026-11-15 (task 196 brief, TASKS.md)",
+   "related": [
+    "animation/hits-push-bodies-and-parries-push-back",
+    "animation/human-joint-limits",
+    "feel/no-clipping"
+   ],
+   "path": "animation/hits-land-on-the-part-and-the-balance-decides.md",
+   "words": 75
+  },
+  {
    "id": "animation/hits-push-bodies-and-parries-push-back",
    "title": "Combat is reactive: hits push bodies, shields take the blow, a parry throws the force back",
    "area": "animation",
@@ -1657,6 +1695,35 @@
    "words": 111
   },
   {
+   "id": "animation/limp-bodies-keep-muscle-tone",
+   "title": "Limp bodies keep muscle tone: soft knees and elbows, curled fingers",
+   "area": "animation",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "196"
+   ],
+   "tags": [
+    "ragdoll",
+    "muscle-tone",
+    "joint-rest",
+    "fingers"
+   ],
+   "what": "A fallen ragdoll no longer lies like a plank or a rag: every joint keeps 7% of its muscle, springing toward its rest, knees 12 and elbows 15 degrees bent, fingers curled 0.35.",
+   "why": "A dead-straight or totally slack ragdoll looks wrong at once; people at rest keep tension (Kees's video).",
+   "how": "RagdollJoint::restDegrees, tone, stiffness; RagdollDrive::relaxed/restAngle/jointFrequency; Jolt motors SetTargetOrientationCS(identity) for ball joints, SetTargetAngle(straight + rest) for hinges, strength tone at 0.45x the drive's frequency. Per joint in the tuning file and the editor's Ragdolls view.",
+   "purpose": "Every ragdoll: give limp joints a little tone toward a natural rest, never zero.",
+   "kees": "springy joints keep some tension when limp; fingers rest curled, knees bent about 10-15 degrees",
+   "source": "Kees's video 'Improving ragdolls forever' (youtu.be/yY6vck8SuCY), task 196",
+   "related": [
+    "animation/hits-land-on-the-part-and-the-balance-decides",
+    "animation/human-joint-limits"
+   ],
+   "path": "animation/limp-bodies-keep-muscle-tone.md",
+   "words": 19
+  },
+  {
    "id": "animation/look-at-what-you-act-on",
    "title": "An action with an intention brings its look: the eyes turn to it",
    "area": "animation",
@@ -2018,6 +2085,36 @@
    ],
    "path": "animation/walk-tall-with-a-straight-stance-knee.md",
    "words": 313
+  },
+  {
+   "id": "animation/weapons-strike-with-their-surface",
+   "title": "Weapons strike with their surface: the edge, the face or the point leads",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "196"
+   ],
+   "tags": [
+    "combat",
+    "weapons",
+    "strike-surface",
+    "edge",
+    "flat"
+   ],
+   "what": "Every weapon says what strikes (edge, face or point) in its combo table; the held blade rolls about its length so that surface leads into the target, a thrust tilts at the nearest hurt box, and a hit with the wrong side (the flat) does wrongScale of the damage and poise.",
+   "why": "A sword landing flat-first with full damage looked wrong; Kees: weapons hit with their defined strike surface.",
+   "how": "Weapon::strike (Moveset.h), JSON strike {kind, from, to, sides, wrongScale, aimDegrees, thrustTilt}; strikeWideAxis finds the edges from the striking part's cross-section (2D covariance, flatness under 1.6 = round, nothing to aim); ScriptCombat aim() rolls at most 75 degrees at 900 deg/s; Combatant::setStrikeScale. Placed weapons get combat.heldAdjust for player.holdAdjust.",
+   "purpose": "Any melee weapon: set its strike surface; check info.surface and events' strikeScale.",
+   "kees": "Weapons hit with their defined strike surface (edge/plane/point)",
+   "source": "Kees standing direction, task 196",
+   "related": [
+    "animation/hits-land-on-the-part-and-the-balance-decides",
+    "feel/no-clipping"
+   ],
+   "path": "animation/weapons-strike-with-their-surface.md",
+   "words": 91
   },
   {
    "id": "animation/weight-means-intention-not-slowness",
@@ -8757,6 +8854,34 @@
    ],
    "path": "testing/wfc-prove-backtracking-with-a-trap.md",
    "words": 157
+  },
+  {
+   "id": "ui/help-panel-stays-small",
+   "title": "The demos' help panel stays small: under half the screen width",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-15",
+   "tasks": [
+    "196"
+   ],
+   "tags": [
+    "ui",
+    "help",
+    "hud",
+    "rmlui"
+   ],
+   "what": "The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners.",
+   "why": "A help panel that covers the fight hides what the demo shows.",
+   "how": "DemoControlsModule.cpp .box width 46%, min-width 440dp, max-width 820dp; sparring.lua shows only the last log line; camera.toScreen places bars over heads.",
+   "purpose": "Every demo HUD: help is a small corner panel, the play area stays clear.",
+   "kees": "the old panel took about 90% of the screen width",
+   "source": "Kees 2026-11-15, task 196",
+   "related": [
+    "ui/prompts-stay-clear-of-dev-panels"
+   ],
+   "path": "ui/help-panel-stays-small.md",
+   "words": 14
   },
   {
    "id": "ui/one-list-drives-the-settings-menu",

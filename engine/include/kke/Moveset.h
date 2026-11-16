@@ -77,6 +77,28 @@ struct ComboMove {
     float shotSpeed = 0.0f;
 };
 
+// Task 196 (Kees: "you define ... where the actual pain point or the hit point is ... the animation will
+// try to make that part hit the target"): what of a weapon strikes. The weapon's cross-section past the
+// hand has a wide way (a blade's edges, a hammer head's length: face to back) and a thin way (a blade's
+// flats). An edge or a face strikes when the weapon moves along its wide way; moving along its thin way
+// is the flat, which hits for `wrongScale` of the damage and never cuts. A point strikes moving along its
+// length (a thrust always leads with the tip). The hand rolls the weapon about its length (at most
+// `aimDegrees`, a forearm's turn) so the striking side leads the swing, and tilts a thrust's point up to
+// `thrustTilt` degrees onto the target.
+enum class StrikeKind : uint8_t { Edge, Face, Point };
+const char* toString(StrikeKind k);
+struct StrikeSurface {
+    StrikeKind kind = StrikeKind::Edge;
+    float from = 0.3f, to = 1.0f;   // the striking part, as shares of the length from the hand
+    bool bothSides = true;          // a double edge, a two-faced head (false: only the +wide side; flip turns it)
+    bool flip = false;
+    float wrongScale = 0.4f;        // damage and poise x when the wrong side lands
+    float aimDegrees = 75.0f;       // the most the hand rolls the weapon to lead with it
+    float aimRate = 900.0f;         // degrees/s it may roll (fast, but a turn, not a snap)
+    float thrustTilt = 20.0f;
+    float lead = 0.5f;              // |cos| between the motion and the striking way that still counts (60 degrees)
+};
+
 struct Weapon {
     std::string name;             // "sword_shield"
     std::string title;            // "Sword and shield"
@@ -95,6 +117,7 @@ struct Weapon {
     // 171, knows their files). Packs stay on the machine, never in git.
     std::string model;
     std::string shieldModel; // the shield in the other hand (shield = true)
+    StrikeSurface strike;    // what of it hits (task 196); a blunt weapon defaults to a face
     std::vector<ComboMove> moves;
 
     const ComboMove* find(const std::string& id) const;

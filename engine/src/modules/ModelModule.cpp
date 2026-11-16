@@ -1017,6 +1017,25 @@ std::vector<glm::mat4> ModelModule::currentBoneWorld(const Instance& inst) const
     return world;
 }
 
+bool ModelModule::hasBoneWorldOverride(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it != m_instances.end() && !it->second.worldOverride.empty();
+}
+
+std::vector<glm::mat4> ModelModule::animatedBoneWorld(InstanceId id) const {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return {};
+    const Instance& inst = it->second.leader ? m_instances.at(it->second.leader) : it->second;
+    const ModelData& data = m_models.at(inst.model)->data;
+    if (inst.locals.size() != data.bones.size()) return {};
+    std::vector<glm::mat4> world(data.bones.size());
+    for (size_t b = 0; b < data.bones.size(); ++b) {
+        const int p = data.bones[b].parent;
+        world[b] = p >= 0 ? world[static_cast<size_t>(p)] * inst.locals[b] : inst.locals[b];
+    }
+    return world;
+}
+
 std::vector<glm::mat4> ModelModule::boneWorld(InstanceId id) const {
     auto it = m_instances.find(id);
     if (it == m_instances.end()) return {};

@@ -1574,6 +1574,7 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
         }
     }
     m_held->placed = true;
+    m_held->world = m_held->world * m_heldAdjust; // task 196: the strike-surface aim, about the handle
     m_models->setTransform(m_held->instance, m_held->world);
     m_models->setVisible(m_held->instance, m_visible);
 }

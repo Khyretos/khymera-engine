@@ -21,6 +21,7 @@
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptWeather.h"
 #include "kke/ScriptCombat.h"
+#include "kke/ScriptRagdoll.h"
 #include "kke/ScriptGen.h"
 #include "kke/ScriptWfc.h"
 #include "kke/ScriptWorld.h"
@@ -327,6 +328,8 @@ public:
     ScriptGen& gen() { return m_gen; }
     // combat.* (kke/ScriptCombat.h): melee fighters, weapons and combos (docs/COMBAT.md).
     ScriptCombat& combat() { return m_combat; }
+    // ragdoll.* (kke/ScriptRagdoll.h): powered ragdolls that take hits and get up (task 196).
+    ScriptRagdoll& ragdolls() { return m_ragdolls; }
 
     // Whether a script file runs on this machine right now (realms above).
     static bool runsHere(const std::string& path, bool authority);
@@ -566,6 +569,7 @@ private:
     ScriptWfc m_wfc;                          // wfc.* (kke/ScriptWfc.h)
     ScriptGen m_gen;                          // gen.* (kke/ScriptGen.h)
     ScriptCombat m_combat;                    // combat.* (kke/ScriptCombat.h)
+    ScriptRagdoll m_ragdolls;                 // ragdoll.* (kke/ScriptRagdoll.h)
     struct WeatherStream {                    // the rain or snow emitters the weather keeps running
         std::string effect;
         std::vector<uint32_t> ids;
