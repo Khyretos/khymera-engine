@@ -1,9 +1,10 @@
 #include "kke/Buffer.h"
-#include "kke/QueueWait.h"
+#include "kke/UploadQueue.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
 
 #include <cstring>
+#include <memory>
 
 namespace kke {
 
@@ -24,28 +25,42 @@ Buffer::Buffer(VulkanDevice& device, VkDeviceSize size, VkBufferUsageFlags usage
     VK_CHECK(vmaCreateBuffer(device.allocator(), &bufferInfo, &allocInfo, &m_buffer, &m_allocation, nullptr));
 }
 
+// A buffer freed before its copy ran (made and dropped within a frame): wait
+// for that upload alone, so the copy never writes freed memory.
+void Buffer::waitForUpload() {
+    if (!m_uploadTicket) return;
+    UploadQueue& q = m_device.uploads();
+    if (!q.done(m_uploadTicket)) q.wait(m_uploadTicket);
+    m_uploadTicket = 0;
+}
+
 Buffer::~Buffer() {
+    waitForUpload();
     if (m_buffer) {
         vmaDestroyBuffer(m_device.allocator(), m_buffer, m_allocation);
     }
 }
 
 Buffer::Buffer(Buffer&& other) noexcept
-    : m_device(other.m_device), m_buffer(other.m_buffer), m_allocation(other.m_allocation), m_size(other.m_size) {
+    : m_device(other.m_device), m_buffer(other.m_buffer), m_allocation(other.m_allocation), m_size(other.m_size), m_uploadTicket(other.m_uploadTicket) {
     other.m_buffer = VK_NULL_HANDLE;
     other.m_allocation = VK_NULL_HANDLE;
+    other.m_uploadTicket = 0;
 }
 
 Buffer& Buffer::operator=(Buffer&& other) noexcept {
     if (this != &other) {
+        waitForUpload();
         if (m_buffer) {
             vmaDestroyBuffer(m_device.allocator(), m_buffer, m_allocation);
         }
         m_buffer = other.m_buffer;
         m_allocation = other.m_allocation;
         m_size = other.m_size;
+        m_uploadTicket = other.m_uploadTicket;
         other.m_buffer = VK_NULL_HANDLE;
         other.m_allocation = VK_NULL_HANDLE;
+        other.m_uploadTicket = 0;
     }
     return *this;
 }
@@ -100,47 +115,22 @@ const void* Buffer::mapRead(VkDeviceSize size) const {
 
 void Buffer::unmapRead() const { vmaUnmapMemory(m_device.allocator(), m_allocation); }
 
-Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage, std::source_location where) {
-    Buffer staging(device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
-    staging.upload(data, size);
+Buffer Buffer::createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage, std::source_location /*where*/) {
+    auto staging = std::make_shared<Buffer>(device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    staging->upload(data, size);
 
     Buffer deviceLocal(device, size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
-
-    VkCommandBufferAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocInfo.commandPool = device.commandPool();
-    allocInfo.commandBufferCount = 1;
-
-    VkCommandBuffer cmd;
-    VK_CHECK(vkAllocateCommandBuffers(device.device(), &allocInfo, &cmd));
-
-    VkCommandBufferBeginInfo beginInfo{};
-    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    VK_CHECK(vkBeginCommandBuffer(cmd, &beginInfo));
-
-    VkBufferCopy copyRegion{};
-    copyRegion.size = size;
-    vkCmdCopyBuffer(cmd, staging.handle(), deviceLocal.handle(), 1, &copyRegion);
-
-    VK_CHECK(vkEndCommandBuffer(cmd));
-
-    VkSubmitInfo submitInfo{};
-    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &cmd;
-
-    // Idle first: VMA may hand out memory a finished frame read as another
-    // buffer, and the validation layer in CI (1.3.275) does not count the
-    // frame fences as finishing that read (racing's smoke test, every other
-    // run). This runs when meshes load, so the extra stall is cheap.
-    VK_CHECK(waitQueueIdle(device.graphicsQueue(), where));
-    VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
-    VK_CHECK(waitQueueIdle(device.graphicsQueue(), where));
-
-    vkFreeCommandBuffers(device.device(), device.commandPool(), 1, &cmd);
-
+    const VkBuffer src = staging->handle(), dst = deviceLocal.handle();
+    // No queue waits (task 217b): before, two waits for the whole queue per buffer stalled every
+    // streamed frame. The upload queue orders the copy after earlier work and before later work
+    // on the GPU, and keeps the staging buffer until the copy is done.
+    deviceLocal.m_uploadTicket = device.uploads().submit(
+        [&](VkCommandBuffer cmd) {
+            VkBufferCopy copyRegion{};
+            copyRegion.size = size;
+            vkCmdCopyBuffer(cmd, src, dst, 1, &copyRegion);
+        },
+        staging);
     return deviceLocal;
 }
 

@@ -68,7 +68,8 @@ private:
     bool townBuilding() const { return m_build != nullptr; }
     std::unique_ptr<TownBuild> m_build;
     bool m_streamTown = true;   // KKE_TOWN_STREAM=0: the whole town at once, as before
-    double m_townBudgetMs = 6.0; // KKE_TOWN_BUDGET_MS: the main thread's share of a frame while it builds
+    double m_townBudgetMs = 6.0; // KKE_TOWN_BUDGET_MS: a fixed share of each frame while it builds
+    bool m_townBudgetFixed = false; // without it, the share follows the frame (TownStream.h, task 217b)
     bool m_droneGuard = false;
     kke::DroneCameraModule* m_drone = nullptr; // the engine's drone camera: the Free view (task 217)
     kke::LoadingBarModule* m_bar = nullptr;

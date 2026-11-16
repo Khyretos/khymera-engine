@@ -34,6 +34,7 @@
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
 #include "kke/QueueWait.h"
+#include "kke/UploadQueue.h"
 #include "kke/RayScene.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
@@ -231,12 +232,48 @@ struct Application::ReplayRun {
     }
 };
 
+namespace {
+
+// The start, step by step (task 217b: the window took about 3 s). The clock
+// starts with the program (static initialisation, before main), and the
+// first picture on screen logs one line with each step's share.
+// determinism: ok (timing for the log only)
+const std::chrono::steady_clock::time_point g_programStart = std::chrono::steady_clock::now();
+struct StartMark {
+    const char* what;
+    double ms;
+};
+std::vector<StartMark> g_startMarks;
+bool g_firstPictureLogged = false;
+
+double msSinceProgramStart() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_programStart).count(); }
+void markStart(const char* what) {
+    if (!g_firstPictureLogged) g_startMarks.push_back({ what, msSinceProgramStart() });
+}
+// Called after each presented frame of the start; logs once.
+void noteFirstPicture() {
+    if (g_firstPictureLogged) return;
+    g_firstPictureLogged = true;
+    const double at = msSinceProgramStart();
+    std::string steps;
+    double before = 0.0;
+    for (const StartMark& m : g_startMarks) {
+        steps += (steps.empty() ? "" : ", ") + std::string(m.what) + " " + std::to_string(static_cast<int>(m.ms - before + 0.5)) + " ms";
+        before = m.ms;
+    }
+    steps += (steps.empty() ? "" : ", ") + std::string("first picture ") + std::to_string(static_cast<int>(at - before + 0.5)) + " ms";
+    log::get("Application")->info("window shows its first picture {:.0f} ms after the program started ({})", at, steps);
+}
+
+} // namespace
+
 Application::Application(const std::string& title, uint32_t width, uint32_t height, float fixedUpdateHz)
     // The working directory is fixed before the window (the first member)
     // exists, so every relative path the engine opens afterwards resolves.
     : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(title);
     m_title = title;
+    markStart("SDL and the window opened");
 #if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)
     // Pads and sticks start on a worker while the GPU device and passes are
     // made below and the modules start (kke/InputDevices.h startEarly; ~450 ms
@@ -310,6 +347,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         if (!headset) log::get("XR")->warn("no headset: {}; the game runs flat", error);
     }
     if (!startGpu()) return; // the GL tier
+    markStart("GPU device and renderer");
     m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
     m_device = m_gpu.get();
     if (headset) addModule<XrModule>(std::move(headset));
@@ -499,6 +537,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
                                            m_renderer->swapChainImageCount(), !m_renderer->outputEncodesSrgb());
     // Shipping builds start (and stay) with the developer panels hidden.
     m_debugUi->setVisible(dev::kEnabled);
+    markStart("engine set-up");
 }
 
 namespace {
@@ -872,6 +911,7 @@ void Application::playIntro() {
     std::unique_ptr<LogoIntro> intro;
     try {
         intro = std::make_unique<LogoIntro>(*this);
+        markStart("logo made");
     } catch (const std::exception& e) {
         // A missing shader or a driver quirk must never stop the game itself.
         log::get("Intro")->error("intro skipped: {}", e.what());
@@ -905,6 +945,7 @@ void Application::playIntro() {
             m_commandList.reset(m_renderer->currentCommandBuffer());
             intro->render(m_commandList);
             m_renderer->endFrame();
+            noteFirstPicture();
         }
         if (m_frameRateLimit > 0.0f)
             std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
@@ -969,6 +1010,7 @@ void Application::drawLoadFrame(bool force) {
         m_commandList.reset(m_renderer->currentCommandBuffer());
         m_loadIntro->render(m_commandList);
         m_renderer->endFrame();
+        noteFirstPicture();
     }
 }
 
@@ -990,6 +1032,37 @@ void Application::endLoadScreen() {
     }
     waitDeviceIdle(device().device());
     m_loadIntro.reset();
+}
+
+void Application::showLoadScreen(const std::string& what) {
+    if (m_loadIntro) return;
+    const char* env = dev::env("KKE_LOAD_SCREEN");
+    if ((env && std::string(env) == "0") || m_bench || m_glFrame || !m_renderer) return;
+    try {
+        m_loadIntro = std::make_unique<LogoIntro>(*this);
+        m_loadIntro->skip();
+    } catch (const std::exception& e) {
+        log::get("Loading")->warn("no load screen: {}", e.what());
+        return;
+    }
+    m_loadMidGame = true;
+    // The logo's colours are final (the next game frame puts the game's tone map back).
+    m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
+    m_loadIntro->update(0.0f);
+    m_loadProgress.begin({ what }, {});
+    m_loadProgress.step(0);
+    m_loadProgress.sub(0.0f, what);
+    m_loadLastDraw = std::chrono::steady_clock::now();
+    drawLoadFrame(true);
+}
+
+void Application::hideLoadScreen() {
+    if (!m_loadIntro || !m_loadMidGame) return;
+    m_loadProgress.sub(1.0f);
+    drawLoadFrame(true);
+    // The intro's buffers may still be read by the frames in flight: free them after those.
+    m_renderer->retire(std::move(m_loadIntro));
+    m_loadMidGame = false;
 }
 
 bool Application::setMood(const std::string& nameOrPath, std::string* error) {
@@ -1325,6 +1398,7 @@ void Application::writeBenchmarkShots(const std::filesystem::path& dir, const st
 }
 
 void Application::run() {
+    markStart("the game's modules made");
     // The live editor (ED2) in every game's developer build: F2 over the running game.
     if constexpr (dev::kEnabled) {
         bool have = false;
@@ -1583,6 +1657,8 @@ void Application::run() {
     auto finishFrame = [&](const FrameEnd& f) {
         for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
         foldQueueWaits();
+        // The staging buffers of the uploads the GPU has done (kke/UploadQueue.h, task 217b).
+        if (!m_glFrame) device().uploads().collect();
 
         // In the background the governor's cap wins (a paused game in
         // another window shouldn't keep a core and the GPU busy).

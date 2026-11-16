@@ -367,6 +367,14 @@ public:
     // its results handed over a little each frame (the crowd demo's town).
     void reportLoading(float fraction, const std::string& what = {});
     bool loadScreenShown() const { return m_loadIntro != nullptr; }
+    // The same load screen in the middle of a game (task 217b), for main-thread
+    // work that can't be split up and takes long enough to look like a freeze
+    // (the crowd demo's island raised again on Tab): the logo and the bar come
+    // up at once, reportLoading() moves the bar, hideLoadScreen() goes back to
+    // the game. Call both outside a module's render (update, a key, a panel).
+    // Does nothing while one is shown already, and where reportLoading doesn't.
+    void showLoadScreen(const std::string& what);
+    void hideLoadScreen();
 
     Window& window() { return m_window; }
     Renderer& renderer() { return *m_renderer; }
@@ -944,6 +952,7 @@ private:
     void drawLoadFrame(bool force);
     void endLoadScreen();
     std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
+    bool m_loadMidGame = false; // showLoadScreen's, not the start's
     LoadProgress m_loadProgress;
     std::chrono::steady_clock::time_point m_loadLastDraw{};
     float m_loadClock = 0.0f;

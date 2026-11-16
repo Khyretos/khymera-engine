@@ -115,6 +115,7 @@ private:
     VmaAllocation m_allocation = VK_NULL_HANDLE;
     VkImageView m_view = VK_NULL_HANDLE;
     VkSampler m_sampler = VK_NULL_HANDLE;
+    uint64_t m_uploadTicket = 0; // its upload on kke::UploadQueue (task 217b): the destructor waits for that one only
 };
 
 // The Device on Vulkan.

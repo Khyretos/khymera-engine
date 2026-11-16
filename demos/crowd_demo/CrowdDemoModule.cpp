@@ -1,4 +1,5 @@
 #include "CrowdDemoModule.h"
+#include "TownStream.h"
 #include "kke/FramePacing.h"
 #include "kke/RuntimeFolder.h"
 
@@ -107,6 +108,10 @@ struct CrowdDemoModule::TownBuild {
     std::vector<float> tops;
     std::set<std::string> sizeChecked;
     int sizeOff = 0;
+    // The frames it took (task 217b): each share and the whole frame round it, for the log at the end.
+    std::chrono::steady_clock::time_point lastFrame{};
+    double lastShareMs = 0.0, sharesMs = 0.0, worstFrameMs = 0.0, worstShareMs = 0.0;
+    int frames = 0;
     // How far along the whole build is, 0..1 (the bar).
     float fraction(const TownLayout& l) const {
         switch (phase) {
@@ -520,7 +525,10 @@ void CrowdDemoModule::buildTown() {
     const bool recorded = std::getenv("KKE_SHOTS") || std::getenv("KKE_FIXED_DT") || !m_bench.empty();
     if (const char* v = std::getenv("KKE_TOWN_STREAM"); v && *v) m_streamTown = std::atoi(v) != 0;
     else m_streamTown = !recorded;
-    if (const char* v = std::getenv("KKE_TOWN_BUDGET_MS"); v && *v) m_townBudgetMs = std::clamp(std::atof(v), 0.5, 100.0);
+    if (const char* v = std::getenv("KKE_TOWN_BUDGET_MS"); v && *v) {
+        m_townBudgetMs = std::clamp(std::atof(v), 0.5, 100.0);
+        m_townBudgetFixed = true;
+    }
     m_build = std::make_unique<TownBuild>();
     // The worker: the plan, then every model file its pieces name, parsed (not the GPU part). It only reads the
     // catalog, which nothing changes while the demo runs.
@@ -1108,6 +1116,11 @@ void CrowdDemoModule::applyIsland() {
     m_benchSettle = true; // a long frame: not one to measure
     // determinism: ok (how long it took, for the log)
     const auto start = std::chrono::steady_clock::now();
+    // After the start (Tab to the other scene): the island takes 1-4 s on this thread (the Lua build, erosion,
+    // some 20,000 trees), so the load screen covers it instead of a frozen picture (task 217b). At the start
+    // the start's own load screen is up already.
+    const bool midGame = m_app && !m_app->loadScreenShown();
+    if (midGame && m_island) m_app->showLoadScreen("Raising the island");
     // The wild ring for the town's island (nil: none).
     const bool edge = m_scene == Scene::Town && m_wildOn && !m_edge.meadows.empty();
     if (m_scripts->vm().hookCount("CrowdEdge") > 0)
@@ -1150,6 +1163,7 @@ void CrowdDemoModule::applyIsland() {
         });
     m_scripts->vm().callHook("CrowdIsland", m_island, static_cast<double>(m_islandFlat), static_cast<double>(m_islandSize), 7.0);
     if (m_island && m_scene == Scene::Town) placeEdge();
+    if (midGame) m_app->hideLoadScreen();
     // determinism: ok (log only)
     const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
     if (m_island)
@@ -1402,7 +1416,28 @@ void CrowdDemoModule::frameStart(const kke::UpdateContext& /*ctx*/) {
         if (m_bar && m_bar->shown()) m_bar->hide();
         return;
     }
-    const bool more = townStep(m_townBudgetMs);
+    // The share: what a 60 fps frame has left after the rest of the last one (TownStream.h);
+    // KKE_TOWN_BUDGET_MS fixes it instead.
+    TownBuild& b = *m_build;
+    const auto now = std::chrono::steady_clock::now();
+    const double frameMs = b.frames > 0 ? std::chrono::duration<double, std::milli>(now - b.lastFrame).count() : 0.0;
+    const double share = m_townBudgetFixed ? m_townBudgetMs : townShareMs(frameMs, b.lastShareMs);
+    b.worstFrameMs = std::max(b.worstFrameMs, frameMs);
+    const auto stepStart = std::chrono::steady_clock::now();
+    const int framesSoFar = b.frames;
+    const double worstFrame = b.worstFrameMs, sharesBefore = b.sharesMs, worstShareBefore = b.worstShareMs;
+    const bool more = townStep(share);
+    const double took = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stepStart).count();
+    if (m_build) {
+        m_build->lastFrame = now;
+        m_build->lastShareMs = took;
+        m_build->sharesMs += took;
+        m_build->worstShareMs = std::max(m_build->worstShareMs, took);
+        ++m_build->frames;
+    } else {
+        kke::log::get(name())->info("town streamed over {} frames: shares {:.1f} ms in all ({:.1f} ms a frame, longest {:.1f} ms), longest frame {:.1f} ms",
+                                    framesSoFar + 1, sharesBefore + took, (sharesBefore + took) / (framesSoFar + 1), std::max(worstShareBefore, took), worstFrame);
+    }
     if (m_bar) {
         if (more && m_build) m_bar->show(m_build->label(), m_build->fraction(m_layout));
         else m_bar->hide();

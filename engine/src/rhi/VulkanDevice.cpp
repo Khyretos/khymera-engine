@@ -1,5 +1,6 @@
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/QueueWait.h"
+#include "kke/UploadQueue.h"
 
 #include "kke/Texture.h"
 #include "kke/VulkanCheck.h"
@@ -238,50 +239,34 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
     VK_CHECK(vmaCreateImage(m_device.allocator(), &imageInfo, &allocInfo, &m_image, &m_allocation, nullptr));
 
     // Staging buffer to image: transfer-dst, copy, shader-read. Into `record` (a frame's commands: the
-    // caller keeps the staging buffer until that frame is done), or its own commands, waiting for the
-    // queue (load time).
-    VkCommandBuffer cmd = record;
-    if (!record) {
-        VkCommandBufferAllocateInfo cmdAllocInfo{};
-        cmdAllocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-        cmdAllocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        cmdAllocInfo.commandPool = m_device.commandPool();
-        cmdAllocInfo.commandBufferCount = 1;
-        VK_CHECK(vkAllocateCommandBuffers(m_device.device(), &cmdAllocInfo, &cmd));
-        VkCommandBufferBeginInfo beginInfo{};
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        VK_CHECK(vkBeginCommandBuffer(cmd, &beginInfo));
-    }
-    VkImageMemoryBarrier toTransferDst{};
-    toTransferDst.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    toTransferDst.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    toTransferDst.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    toTransferDst.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    toTransferDst.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    toTransferDst.image = m_image;
-    toTransferDst.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, desc.levels, 0, 1 };
-    toTransferDst.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toTransferDst);
-    vkCmdCopyBufferToImage(cmd, staging.handle(), m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32_t>(regions.size()),
-                           regions.data());
-    VkImageMemoryBarrier toShaderRead = toTransferDst;
-    toShaderRead.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    toShaderRead.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    toShaderRead.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    toShaderRead.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toShaderRead);
+    // caller keeps the staging buffer until that frame is done), or on the upload queue (task 217b:
+    // no wait; it keeps the staging buffer until the GPU has copied it).
+    const VkImage image = m_image;
+    const VkBuffer src = staging.handle();
+    auto recordCopy = [&](VkCommandBuffer cmd) {
+        VkImageMemoryBarrier toTransferDst{};
+        toTransferDst.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        toTransferDst.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        toTransferDst.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        toTransferDst.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        toTransferDst.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        toTransferDst.image = image;
+        toTransferDst.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, desc.levels, 0, 1 };
+        toTransferDst.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toTransferDst);
+        vkCmdCopyBufferToImage(cmd, src, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32_t>(regions.size()), regions.data());
+        VkImageMemoryBarrier toShaderRead = toTransferDst;
+        toShaderRead.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        toShaderRead.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        toShaderRead.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        toShaderRead.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toShaderRead);
+    };
     if (record) {
+        recordCopy(record);
         if (stagingOut) *stagingOut = std::move(stagingBuffer);
     } else {
-        VK_CHECK(vkEndCommandBuffer(cmd));
-        VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.commandBufferCount = 1;
-        submitInfo.pCommandBuffers = &cmd;
-        VK_CHECK(vkQueueSubmit(m_device.graphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE));
-        VK_CHECK(waitQueueIdle(m_device.graphicsQueue()));
-        vkFreeCommandBuffers(m_device.device(), m_device.commandPool(), 1, &cmd);
+        m_uploadTicket = m_device.uploads().submit(recordCopy, std::shared_ptr<kke::Buffer>(std::move(stagingBuffer)));
     }
 
     VkImageViewCreateInfo viewInfo{};
@@ -310,6 +295,7 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
 }
 
 VulkanTexture::~VulkanTexture() {
+    if (m_uploadTicket && !m_device.uploads().done(m_uploadTicket)) m_device.uploads().wait(m_uploadTicket);
     VkDevice dev = m_device.device();
     if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
     if (m_view) vkDestroyImageView(dev, m_view, nullptr);
