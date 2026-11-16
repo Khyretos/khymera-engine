@@ -106,6 +106,25 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
         const glm::vec3 hip = positionOf(rest[static_cast<size_t>(m_leg[i].upper)]), knee = positionOf(rest[static_cast<size_t>(m_leg[i].lower)]);
         m_legLength[i] = glm::length(knee - hip) + glm::length(positionOf(rest[static_cast<size_t>(foot)]) - knee);
     }
+    // Task 122i: the stair gait's lengths from the rest pose (scaled to the body in apply()).
+    if (m_leg[Left].valid() && m_leg[Right].valid()) {
+        StairGait::Settings& st = m_s.stairs;
+        st.ankleHeight = 0.5f * (m_ankleRest[0] + m_ankleRest[1]);
+        st.legLength = 0.5f * (m_legLength[0] + m_legLength[1]);
+        const glm::vec3 hl = positionOf(rest[static_cast<size_t>(m_leg[Left].upper)]), hr = positionOf(rest[static_cast<size_t>(m_leg[Right].upper)]);
+        glm::vec3 across = hr - hl;
+        across.y = 0.0f;
+        st.halfWidth = std::clamp(0.5f * glm::length(across), 0.05f, 0.2f);
+        st.hipHeight = 0.5f * (hl.y + hr.y) - std::min(0.0f, positionOf(rest[static_cast<size_t>(m_leg[Left].end)]).y - m_ankleRest[0]);
+        for (int i = 0; i < 2; ++i) m_footRest[i] = rotationOf(rest[static_cast<size_t>(m_leg[i].end)]);
+        const int ball = findBone(rig, "ball_l");
+        if (ball >= 0) {
+            glm::vec3 d = positionOf(rest[static_cast<size_t>(ball)]) - positionOf(rest[static_cast<size_t>(m_leg[Left].end)]);
+            d.y = 0.0f;
+            st.toeFront = std::clamp(glm::length(d) * 1.45f, 0.1f, 0.3f); // the toes past the ball
+            st.ballLength = std::clamp(glm::length(d), 0.05f, 0.25f);
+        }
+    }
     // The balls of the feet (task 122b: a standing foot rolls over its ball).
     m_ball[Left] = findBone(rig, "ball_l");
     m_ball[Right] = findBone(rig, "ball_r");
@@ -253,6 +272,19 @@ void CharacterIk::foot(Side side, const glm::vec3& point, const glm::vec3& norma
     m_foot[side] = { point, l > 1e-6f ? normal / l : glm::vec3(0, 1, 0), true };
 }
 
+bool CharacterIk::leadFloor(float& worldY) const {
+    if (m_stair.weight() > 0.5f) {
+        worldY = m_stair.bodyFloor();
+        return true;
+    }
+    int lead = -1;
+    for (int i = 0; i < 2; ++i)
+        if (m_lock[i].state == LockState::Locked && m_landFloorOk[i] && (lead < 0 || m_landOrder[i] > m_landOrder[lead])) lead = i;
+    if (lead < 0) return false;
+    worldY = m_landFloor[lead];
+    return true;
+}
+
 void CharacterIk::reset() {
     for (int i = 0; i < 2; ++i) {
         m_hand[i] = m_lastHand[i] = HandContact{};
@@ -308,6 +340,25 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         }
     }
 
+    // Task 122i: the stair gait, from where the clip has the ankles (it takes them over on stairs).
+    {
+        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+        StairGait::Settings st = m_s.stairs;
+        st.ankleHeight *= scaleY;
+        st.legLength *= scaleY;
+        st.halfWidth *= scaleY;
+        st.hipHeight *= scaleY;
+        st.toeFront *= scaleY;
+        st.heelBack *= scaleY;
+        st.ballLength *= scaleY;
+        m_stair.settings() = st;
+        glm::vec3 ankles[2] = { glm::vec3(toWorld * glm::vec4(clipAnkle[0], 1.0f)), glm::vec3(toWorld * glm::vec4(clipAnkle[1], 1.0f)) };
+        const glm::vec3 facing = glm::mat3(toWorld) * m_forward;
+        const bool walking = m_stairWalking && m_leg[0].valid() && m_leg[1].valid() && m_groundW > 0.5f && m_footW[0] <= 0.0f && m_footW[1] <= 0.0f;
+        m_stair.update(root, velocity, facing, ankles, walking, m_stairGround, dt);
+    }
+    const float stairW = m_stair.weight();
+
     // 3 first, on the spine: the arms are then solved from where the
     // leaning chest put the shoulders. The turn order twists it after.
     leanInto(rig, pose, toWorld, velocity, dt);
@@ -333,10 +384,15 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
             m_originY = y;
             m_haveOriginY = true;
         }
-        m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW);
+        m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW * (1.0f - stairW));
     }
     lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, ground, dt);
-    standTall(rig, pose, clipPelvisY, dt);
+    if (stairW < 0.999f) standTall(rig, pose, clipPelvisY, dt); // on stairs the stair gait puts the hips (stairLegs)
+    if (stairW > 0.0f) stairLegs(rig, pose, toWorld, dt);
+    else {
+        m_stairDrop = m_stairDropVel = 0.0f;
+        m_stairPelvisOk = false;
+    }
     plantFeet(rig, pose, toModel);
     placeHands(rig, pose, toModel);
     // The hands out of this frame's boxes (task 122b), after the arms are solved.
@@ -606,6 +662,12 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;
+                {
+                    glm::vec3 hit, n;
+                    m_landFloorOk[i] = ground && ground(glm::vec3(L.at.x, L.at.y + 0.3f, L.at.z), hit, n) && n.y > 0.7f;
+                    if (m_landFloorOk[i]) m_landFloor[i] = hit.y;
+                    m_landOrder[i] = ++m_landCount;
+                }
             }
             break;
         case LockState::Locked:
@@ -788,6 +850,129 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, float clipPelvisY,
         const int fp = rig.bones[end].parent;
         const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
         pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel[i]); // (the other leg's bones don't hang from this foot)
+    }
+}
+
+// Task 122i: the legs on the stair gait's feet. The hips go down as far as it takes for both
+// legs to reach their ankles within `reach` of their length (and back up when they no longer
+// need it), on a critically damped spring each way: the "gimbal" over both legs, never a leg
+// pulled straight or a foot short of its tread. Each leg is then solved to its ankle (blended by
+// the stair gait's weight), the knee forward; a standing foot lies flat (the rest pose's turn),
+// one in the air is between flat and the clip's.
+void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt) {
+    if (m_pelvis < 0 || !m_leg[0].valid() || !m_leg[1].valid()) return;
+    const float w = m_stair.weight();
+    const glm::mat4 toModel = glm::inverse(toWorld);
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    glm::vec3 target[2];
+    for (int i = 0; i < 2; ++i) {
+        const glm::vec3 ankle = positionOf(world[static_cast<size_t>(m_leg[i].end)]);
+        target[i] = glm::mix(ankle, glm::vec3(toModel * glm::vec4(m_stair.foot(i).at, 1.0f)), w);
+    }
+    // The hips' height as the clip and the layers before left it, smoothed down stairs (a
+    // critically damped spring, stairPelvisHalfLife): the walk clip's bob and a lock or a
+    // settle starting with a swing moved it up to 4 cm in one frame, a jolt on every step.
+    const glm::vec3 now = positionOf(world[static_cast<size_t>(m_pelvis)]);
+    if (!m_stairPelvisOk || dt <= 0.0f) {
+        m_stairPelvisY = now.y;
+        m_stairPelvisVel = 0.0f;
+        m_stairPelvisOk = true;
+    } else {
+        const float y = 2.0f * 0.69314718f / std::max(1e-3f, m_s.stairPelvisHalfLife);
+        const float gap = m_stairPelvisY - now.y;
+        const float j1 = m_stairPelvisVel + gap * y;
+        const float e = std::exp(-y * dt);
+        m_stairPelvisY = now.y + e * (gap + j1 * dt);
+        m_stairPelvisVel = e * (m_stairPelvisVel - j1 * y * dt);
+    }
+    // (going down only: up the stairs the hips follow the legs, which push them up a tread at a
+    // time, and holding them back left a leg short, a knee snapping straight)
+    m_stairPelvisDown += ((m_stair.goingDown() ? 1.0f : 0.0f) - m_stairPelvisDown) * std::min(1.0f, dt * 4.0f);
+    const float smoothY = now.y + (m_stairPelvisY - now.y) * w * m_stairPelvisDown;
+    const float lift = smoothY - now.y; // the hips' smoothing moves them by this before the drop
+    // How far down the hips must go (model space), or, with both legs slack, how far up: on stairs
+    // the walk clip's hips (bent knees for flat ground) are raised until the legs are nearly straight
+    // under them (a person climbing stands tall over the leg that carries the weight; Kees: "keep your
+    // hips up into your torso in balance"). standTall does this on flat ground; here, per tread.
+    auto needFor = [&](float reach) {
+        float n = -1e9f;
+        for (int i = 0; i < 2; ++i) {
+            const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
+            const float R = reach * m_legLength[i];
+            const float h2 = (hip.x - target[i].x) * (hip.x - target[i].x) + (hip.z - target[i].z) * (hip.z - target[i].z);
+            const float reachY = h2 < R * R ? std::sqrt(R * R - h2) : 0.0f;
+            n = std::max(n, (hip.y + lift - target[i].y) - reachY);
+        }
+        return n;
+    };
+    float need = needFor(0.97f);
+    if (need < 0.0f) need = std::min(0.0f, needFor(m_s.stairStandReach)) * w; // standTall has the rest as it blends out
+    need = std::clamp(need, -m_s.stairMaxRaise, 0.45f);
+    if (dt > 0.0f) {
+        const float half = need > m_stairDrop ? m_s.stairCrouchHalfLife : m_s.stairRiseHalfLife;
+        const float y = 2.0f * 0.69314718f / std::max(1e-3f, half);
+        const float gap = m_stairDrop - need;
+        const float j1 = m_stairDropVel + gap * y;
+        const float e = std::exp(-y * dt);
+        m_stairDrop = need + e * (gap + j1 * dt);
+        m_stairDropVel = e * (m_stairDropVel - j1 * y * dt);
+        // A leg is never left short: the hips are at least as low as it takes.
+        if (m_stairDrop < need - 0.03f) {
+            m_stairDrop = need - 0.03f;
+            m_stairDropVel = std::max(m_stairDropVel, 0.0f);
+        }
+    } else {
+        m_stairDrop = need;
+    }
+    const float drop = std::max(-m_s.stairMaxRaise, m_stairDrop);
+    {
+        if (std::abs(drop) > 1e-5f || std::abs(smoothY - now.y) > 1e-5f) {
+            const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
+            const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
+            const glm::vec3 pelvis(now.x, smoothY - drop, now.z);
+            pose[static_cast<size_t>(m_pelvis)].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(pelvis, 1.0f));
+        }
+    }
+    glm::quat footModel[2];
+    float footPitch[2] = {0.0f, 0.0f};
+    const glm::vec3 pitchAxis = glm::normalize(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), m_forward));
+    for (int i = 0; i < 2; ++i) {
+        const glm::quat clipFoot = rotationOf(world[static_cast<size_t>(m_leg[i].end)]);
+        const StairGait::Foot& f = m_stair.foot(i);
+        const glm::quat flat = m_footRest[i];
+        // In the air: the clip's turn (the toes down as it lifts) over the middle of the swing.
+        // A heel up (the push-off): the foot turned toes down about its ball by as much.
+        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+        // In the air it unrolls from the push-off's turn over the first half of the swing.
+        const float t = glm::clamp(2.0f * f.t, 0.0f, 1.0f);
+        const float heel = f.planted ? f.heel : f.liftHeel * (1.0f - t * t * (3.0f - 2.0f * t));
+        const float pitch = std::asin(std::clamp(heel / std::max(1e-3f, m_s.stairs.ballLength * scaleY), 0.0f, 0.9f));
+        footPitch[i] = pitch;
+        const glm::quat rolled = glm::angleAxis(pitch, pitchAxis) * flat;
+        const glm::quat stair = f.planted ? rolled : glm::slerp(rolled, clipFoot, 0.6f * std::sin(3.14159265f * f.t));
+        footModel[i] = glm::slerp(clipFoot, stair, w);
+    }
+    world = poseToModel(rig, pose);
+    for (int i = 0; i < 2; ++i) {
+        const TwoBoneChain& leg = m_leg[i];
+        const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]);
+        const glm::vec3 side = glm::normalize(glm::cross(m_forward, glm::vec3(0.0f, 1.0f, 0.0f))) * (i == Left ? -1.0f : 1.0f);
+        // The knee forward over the foot, a little out (a person's knees on stairs).
+        const glm::vec3 pole = (hip + target[i]) * 0.5f + (m_forward + side * 0.15f) * 0.6f;
+        solveTwoBone(rig, pose, leg, target[i], pole, 1.0f, world);
+        const size_t end = static_cast<size_t>(leg.end);
+        const int fp = rig.bones[end].parent;
+        const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
+        pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel[i]);
+        // The toes stay flat on the tread while the heel is up: the ball bends back by as much as
+        // the foot rolled forward (it pushes off on its ball, the toes never dip into the step), and
+        // straightens with the foot as it unrolls in the air (no snap as the foot lifts).
+        const int ball = m_ball[i];
+        if (ball >= 0 && rig.bones[static_cast<size_t>(ball)].parent == leg.end && footPitch[i] > 1e-4f) {
+            const glm::quat toesNow = footModel[i] * pose[static_cast<size_t>(ball)].r;
+            const glm::quat toesBack = glm::angleAxis(-footPitch[i] * w, pitchAxis) * toesNow;
+            pose[static_cast<size_t>(ball)].r = glm::normalize(glm::inverse(footModel[i]) * toesBack);
+        }
     }
 }
 

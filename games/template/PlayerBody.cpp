@@ -190,6 +190,7 @@ void PlayerBody::setWeight(const Weight& w) {
         s.feet.stepUpAtOnce = w.riserEase ? feet.stepUpAtOnce : 10.0f; // off: the 122g rule (a sole that is down goes up at once)
         s.feet.swingRiseAccel = w.riserEase ? feet.swingRiseAccel : 0.0f;
         s.footLock.groundSettle = w.groundSettle ? ik.footLock.groundSettle : 0.0f;
+        s.stairs.on = w.stairGait; // task 122i
     }
 }
 
@@ -567,7 +568,10 @@ bool PlayerBody::load(kke::ModelModule& models) {
         envSwitch("KKE_STRIDE_WARP", w.strideWarp);
         w.stepPlan = all;
         envSwitch("KKE_STEP_PLAN", w.stepPlan);
-        w.riserEase = w.groundSettle = all;
+        w.riserEase = w.groundSettle = w.stairBody = all;
+        envSwitch("KKE_STAIR_BODY", w.stairBody);
+        w.stairGait = all;
+        envSwitch("KKE_STAIR_GAIT", w.stairGait);
         envSwitch("KKE_RISER_EASE", w.riserEase);
         envSwitch("KKE_GROUND_SETTLE", w.groundSettle);
         m_limiter = kke::PoseRateLimiter(m_rig);
@@ -1103,13 +1107,50 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     // popped 50-90 degrees walking down the starter game's stairs). Only on
     // the ground, and never more than kStepLag behind.
     glm::vec3 drawnFeet = feet;
-    if (m_weight.fixes && st == State::Ground && m_lastState == State::Ground && m_haveDrawnY && std::abs(feet.y - m_drawnY) < 0.45f) {
+    // Task 122i: running down stairs the capsule leaves the ground off each riser's edge for a few
+    // frames (State::Air). That is still a step down the stairs, not a fall: the stair gait keeps
+    // the feet and the body stays drawn over them (the gait snapped to the clip and the body to
+    // the capsule: legs turned 100-170 degrees in a frame). A real jump or a fall lets go.
+    const bool stairCarry = m_stairWalkPrev && m_ik.stairGait().active() && (st == State::Ground || (st == State::Air && m_stairAirTime < 0.35f));
+    if (m_weight.fixes && (st == State::Ground || stairCarry) && (m_lastState == State::Ground || stairCarry) && m_haveDrawnY &&
+        std::abs(feet.y - m_drawnY) < 0.45f) {
         constexpr float kStepLag = 0.3f, kStepFollow = 14.0f; // m, 1/s
-        m_drawnY += (feet.y - m_drawnY) * (1.0f - std::exp(-kStepFollow * dt));
+        // Task 122i (Kees: "it looks like it hits the air and not really the physical object"):
+        // going up stairs the capsule steps up a riser as its round bottom touches it, before
+        // either foot is on that tread, and the body went up with it. Up stairs the body is
+        // drawn over the floor of the foot that landed last instead (never above the capsule):
+        // it rises only once a foot stands on the higher tread, as that leg pushes it up, on a
+        // critically damped spring (half-life kRiseHalfLife), never more than kStepLag behind.
+        // Down stairs: the stair gait's eased floor (below). On flat ground and slopes, as before: the capsule, followed at kStepFollow.
+        float target = feet.y;
+        float lead = 0.0f;
+        const bool climbing = m_weight.stairBody && m_ik.onStairs() && m_ik.leadFloor(lead) && lead < feet.y - 0.005f && lead > feet.y - kStepLag;
+        // Going down, the capsule drops off each riser's edge at once: the body is drawn over the
+        // stair gait's eased floor instead (StairGait::bodyFloor), above the capsule when it must be.
+        const bool descending = !climbing && m_weight.stairBody && m_ik.onStairs() && m_ik.stairGait().goingDown() &&
+                                m_ik.stairGait().weight() > 0.5f && m_ik.leadFloor(lead) && std::abs(lead - feet.y) < kStepLag;
+        if (climbing || descending) target = lead;
+        if (m_weight.stairBody && dt > 0.0f && (m_ik.onStairs() || std::abs(m_drawnYVel) > 1e-3f)) {
+            constexpr float kRiseHalfLife = 0.09f; // s
+            const float y = 2.0f * 0.69314718f / kRiseHalfLife;
+            const float gap = m_drawnY - target;
+            const float j1 = m_drawnYVel + gap * y;
+            const float e = std::exp(-y * dt);
+            m_drawnY = target + e * (gap + j1 * dt);
+            m_drawnYVel = e * (m_drawnYVel - j1 * y * dt);
+            if (climbing && m_drawnY > feet.y) { // never over the capsule climbing: it is where the body is
+                m_drawnY = feet.y;
+                m_drawnYVel = std::min(m_drawnYVel, 0.0f);
+            }
+        } else {
+            m_drawnY += (target - m_drawnY) * (1.0f - std::exp(-kStepFollow * dt));
+            m_drawnYVel = 0.0f;
+        }
         m_drawnY = std::clamp(m_drawnY, feet.y - kStepLag, feet.y + kStepLag);
         drawnFeet.y = m_drawnY;
     } else {
         m_drawnY = feet.y;
+        m_drawnYVel = 0.0f;
     }
     m_haveDrawnY = true;
     const auto t0 = std::chrono::steady_clock::now();
@@ -1257,6 +1298,48 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
                     if (std::abs(g.gapMm) > traceMm)
                         kke::log::get("Player")->info("gait trace: {} sole {:.1f} mm at {:.2f} {:.2f} {:.2f}, knee {:.0f}, speed {:.2f}, frame {}", g.foot ? "right" : "left", g.gapMm,
                                                       g.at.x, g.at.y, g.at.z, g.kneeDeg, loco.groundSpeed(), m_pops.frames());
+            // KKE_STAIR_TRACE=1 (task 122i): every frame on the ground, the capsule's and the drawn
+            // body's height, the pelvis, and per foot the drawn ankle, ball and toe tip, the ground
+            // under the toe tip and whether the clip has the foot down: what tools/anim_weight/
+            // stair_trace.py turns into treads per step, toe-in-riser depth and body-rise timing.
+            static const bool stairTrace = std::getenv("KKE_STAIR_TRACE") && std::getenv("KKE_STAIR_TRACE")[0] == '1';
+            if (stairTrace) {
+                static const int pelvisBone = boneNamed(m_rig, "pelvis");
+                std::string line = fmt::format("stair trace: f {} cap {:.4f} drawn {:.4f} z {:.4f} v {:.2f} sw {:.2f}", m_pops.frames(), feet.y,
+                                               toWorld[3].y, feet.z, loco.groundSpeed(), m_ik.stairGait().weight());
+                if (pelvisBone >= 0) line += fmt::format(" pelvis {:.4f}", glm::vec3(toWorld * drawn[static_cast<size_t>(pelvisBone)][3]).y);
+                {
+                    const kke::StairGait& sg = m_ik.stairGait();
+                    line += fmt::format(" drop {:.3f} t {:.2f} {:.2f} heel {:.3f} {:.3f}", m_ik.stairDrop(), sg.foot(0).planted ? -1.0f : sg.foot(0).t,
+                                        sg.foot(1).planted ? -1.0f : sg.foot(1).t, sg.foot(0).heel, sg.foot(1).heel);
+                }
+                for (int i = 0; i < 2; ++i) {
+                    const int footBone = boneNamed(m_rig, i == 0 ? "foot_l" : "foot_r");
+                    if (footBone < 0) continue;
+                    const glm::vec3 ankle(toWorld * drawn[static_cast<size_t>(footBone)][3]);
+                    const glm::vec3 ball = foot[i];
+                    glm::vec3 along = ball - ankle;
+                    along.y = 0.0f;
+                    const glm::vec3 tip = ball + along * 0.4f;
+                    glm::vec3 hit(0.0f);
+                    const bool under = ground(glm::vec3(tip.x, tip.y + 0.6f, tip.z), hit);
+                    line += fmt::format(" | {} a {:.4f} {:.4f} {:.4f} b {:.4f} {:.4f} t {:.4f} {:.4f} g {:.4f} d {} L {}", i == 0 ? "L" : "R", ankle.x, ankle.y,
+                                        ankle.z, ball.y, ball.z, tip.y, tip.z, under ? hit.y : -9.0f, (m_ik.stairGait().weight() > 0.5f ? m_ik.stairGait().foot(i).planted : down[i]) ? 1 : 0,
+                                        m_ik.footLocked(static_cast<kke::CharacterIk::Side>(i)) ? 1 : 0);
+                }
+                line += fmt::format(" | state {} carry {} drawnY {:.4f} onStairs {} down {}", static_cast<int>(st), m_stairWalkPrev ? 1 : 0, m_drawnY, m_ik.onStairs() ? 1 : 0, m_ik.stairGait().goingDown() ? 1 : 0);
+                kke::log::get("Player")->info("{}", line);
+                static int stepsSeen = 0;
+                const kke::StairGait& sg = m_ik.stairGait();
+                if (sg.stats().steps != stepsSeen) {
+                    stepsSeen = sg.stats().steps;
+                    const kke::StairGait::Plan& p = sg.lastPlan();
+                    std::string treads;
+                    for (const kke::StairGait::Tread& t : sg.treads()) treads += fmt::format(" [{:.2f} {:.2f} y {:.2f}]", t.s0, t.s1, t.y);
+                    kke::log::get("Player")->info("stair step: foot {} onto tread {} ({} wanted past {}) at {:.2f} m, front {:.2f}, from {:.2f}, {:.2f} s, peak {:.2f}{}; treads{}",
+                                                  p.foot, p.tread, p.wanted, p.frontTread, p.s, p.frontS, p.footS, p.duration, p.peak, p.forced ? " (forced)" : "", treads);
+                }
+            }
         } else {
             m_stance.skipNext();
         }
@@ -1811,7 +1894,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // A real clip places the feet itself on a climb, a hang and a vault:
     // the ground pull goes off at once (fading, it drags the rising body
     // down toward the floor it left and the arms through the top).
-    const bool groundOn = st == State::Ground || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
+    // Task 122i: a moment off the ground going down the stairs (off a riser's edge, running) is
+    // still a step down them: the feet stay on the ground and with the stair gait.
+    m_stairAirTime = st == State::Air ? m_stairAirTime + dt : 0.0f;
+    const bool stairBriefAir = st == State::Air && m_stairWalkPrev && m_stairAirTime < 0.35f && world.characterVelocity(id).y < 0.5f && world.characterVelocity(id).y > -4.0f;
+    const bool groundOn = st == State::Ground || stairBriefAir || (st == State::Climb && progress > (realMantle ? 0.9f : 0.75f));
     const bool clipFeet = (st == State::Climb && realMantle) || (st == State::Hang && m_hang[m_hangKind].idle) || (st == State::Vault && m_vault);
     m_ik.feetOnGround(groundOn, !groundOn && clipFeet);
     // Hands on the top edge while going over it, unless a real clip does it.
@@ -1892,6 +1979,22 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     {
         const glm::vec3 f = loco.facing();
         m_ik.settings().strideAxis = glm::vec3(glm::inverse(bodyToWorld) * glm::vec4(f.x, 0.0f, f.z, 0.0f));
+    }
+    // Task 122i: the stair gait, walking on the ground (not crouched, crawling, picking up or
+    // carrying a clip's contacts), with a long ray down into the world.
+    {
+        // (on the ground a moment: a spawn or a landing settles first)
+        // (a moment off the ground going down the stairs is still walking them: stairBriefAir)
+        const bool settled = st == State::Ground && (loco.stateTime() > 0.25f || m_stairWalkPrev);
+        const bool walking = (settled || stairBriefAir) && !(clipFeet && contactOn) && m_crawl.state().weight < 0.01f &&
+                             std::max(m_wantCrouch, m_wantCrawl) < 0.5f && !m_gestures.state().picking;
+        m_stairWalkPrev = walking;
+        m_ik.setStairWalk(walking, [&world](const glm::vec3& top, float length, glm::vec3& hit) {
+            const kke::RigidWorld::RayHit h = world.raycast(top, glm::vec3(0, -1, 0), length);
+            if (!h.hit || h.normal.y < 0.7f) return false;
+            hit = h.point;
+            return true;
+        });
     }
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);
     if (clipFeet && contactOn && st == State::Hang && m_weight.hangFit) kneesOffWall(loco, pose, bodyToWorld, dt); // task 122e

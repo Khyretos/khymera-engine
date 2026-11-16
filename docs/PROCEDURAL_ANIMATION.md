@@ -629,3 +629,19 @@ target, a ball joint reaching its target, and a motor-driven character
 staying up where a limp one falls (`tests/test_jolt_ragdoll.cpp`). The play
 blocks are covered in `tests/test_node_graph.cpp`
 (`ShoveAndLookAtWorkWithAnyWorld`).
+
+#### Task 122i: stairs tread by tread (`kke::StairGait`)
+
+Kees: "the legs will go each on one step ... it shouldn't stop parallel ...
+some kind of point indicating the tip of the foot". On stairs the walk clip's
+steps are replaced by a planned gait (`engine/include/kke/StairGait.h`, after
+Johansen 2009 ch. 5; runevision's LocomotionSystem learnt from, MPL-2.0,
+nothing copied): the ground along the walk is cut into treads, the back foot
+swings to the tread 1 past the other at a walk, 2 at a run, the same tread
+under 0.35 m/s; reach and knee-fold checks take a nearer tread; a toe probe
+(heel, middle, toe tip) keeps every sole out of the risers; the back foot rolls
+onto its ball with the toes flat. `CharacterIk::stairLegs` puts the legs to
+those feet and stands the hips up over them; `PlayerBody` draws the body over
+the floor of the foot that carries it (up: after the foot lands; down: lowered
+through the swing), not at the physics capsule, which steps up early. Lessons:
+`animation/stairs-tread-by-tread-gait`, `animation/stairs-body-rises-after-the-foot`.

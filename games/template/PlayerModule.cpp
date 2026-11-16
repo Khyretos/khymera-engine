@@ -28,6 +28,11 @@
 namespace starter {
 
 namespace {
+// Task 122i: speeds on stairs (m/s): a walk takes one 0.4 m tread a step at about two steps a
+// second, a run two treads (StairGait::Settings::cadence), a sprint a little faster still.
+// Down, slower: one tread a step at every pace (a person running down stairs does not skip treads).
+constexpr float kStairWalk = 0.9f, kStairRun = 1.7f, kStairSprint = 2.3f;
+constexpr float kStairWalkDown = 0.8f, kStairRunDown = 1.2f, kStairSprintDown = 1.4f;
 // Task 158-6: the first grab point the editor gave this model (interactions.json) sets where the
 // hand holds it and how thick the handle is, when the script did not say (player.hold without grip).
 // Task 202b: `frame` gets the grab point itself (model space, +Y toward the working end), so a
@@ -534,6 +539,16 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             li.slow = true;
             li.fast = false;
         }
+    }
+    // Task 122i: up and down stairs at a stair's pace (a person slows down on them: one tread a
+    // step at a walk, two at a run), so the stair gait's steps keep a person's cadence. The stick
+    // still sets how much of it.
+    if (m_mannequin && m_mannequin->onStairs() && m_loco->state() == kke::Locomotion::State::Ground) {
+        const kke::Locomotion::Settings& ls = m_loco->settings();
+        const float base = li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed;
+        const bool down = m_mannequin->stairsDown();
+        const float pace = li.fast ? (down ? kStairSprintDown : kStairSprint) : li.slow ? (down ? kStairWalkDown : kStairWalk) : (down ? kStairRunDown : kStairRun);
+        if (base > pace) li.move *= pace / base;
     }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;

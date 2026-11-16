@@ -273,6 +273,8 @@ public:
     // how many landings it has moved since the start (tests, the stats).
     glm::vec3 plannedShift(int foot) const { return m_planApplied[foot & 1]; }
     int plannedLandings() const { return m_plannedLandings; }
+    // Task 122i: a step plan saw a riser (stairs) within the last second.
+    bool onStairs() const { return m_stairsAge < 1.0f; }
 
 private:
     TwoBoneChain m_left, m_right;
@@ -310,6 +312,7 @@ private:
     float m_planFloor[2] = { 0.0f, 0.0f };     // the planned landing's tread (model space), this frame
     bool m_planFloorOk[2] = { false, false };
     int m_plannedLandings = 0;
+    float m_stairsAge = 1e9f; // s since a plan last saw a riser (onStairs)
 };
 
 // ---------------------------------------------------------------------

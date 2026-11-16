@@ -1,0 +1,484 @@
+#include "kke/StairGait.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace kke {
+
+namespace {
+
+float smooth(float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+float fade(float dt, float rate) { return dt > 0.0f ? 1.0f - std::exp(-rate * dt) : 1.0f; }
+
+float along(const glm::vec3& p, const glm::vec3& origin, const glm::vec3& dir) { return (p.x - origin.x) * dir.x + (p.z - origin.z) * dir.z; }
+
+} // namespace
+
+void StairGait::reset() {
+    m_weight = 0.0f;
+    m_active = false;
+    m_treads.clear();
+    m_lastStepper = -1;
+    m_sinceLanding = 1.0f;
+    for (Foot& f : m_foot) f = Foot{};
+}
+
+float StairGait::leadFloor() const {
+    const Foot& a = m_foot[0];
+    const Foot& b = m_foot[1];
+    // The one that landed last (a foot in the air has not: the other one stands).
+    if (!a.planted) return b.floor;
+    if (!b.planted) return a.floor;
+    return a.landed >= b.landed ? a.floor : b.floor;
+}
+
+float StairGait::bodyFloor() const {
+    // Walking up: the lead foot's floor (the body rises once that foot is down and pushes).
+    // Running up (two treads a step) the body is carried up through the swing: the push off the
+    // standing leg sends it up before the foot lands (it lagged 20 cm under the capsule, the hips
+    // crouched 40 cm and the swing foot came up to the hip's height: the knees flipped).
+    const bool running = m_speed > m_s.runBody;
+    if (!m_down && !running) return leadFloor();
+    // Going down the body is lowered all through the swing (the standing knee bends as the
+    // other foot reaches down to its tread), not dropped when the foot lands.
+    for (int i = 0; i < 2; ++i) {
+        const Foot& f = m_foot[i];
+        if (f.planted) continue;
+        const Foot& stand = m_foot[1 - i];
+        const float t = glm::clamp(f.t, 0.0f, 1.0f);
+        const float k = t * t * (3.0f - 2.0f * t);
+        const float to = m_down ? std::min(stand.floor, f.floor) : std::max(stand.floor, f.floor);
+        return stand.floor + (to - stand.floor) * k;
+    }
+    return m_down ? std::min(m_foot[0].floor, m_foot[1].floor) : leadFloor();
+}
+
+int StairGait::swinging() const {
+    for (int i = 0; i < 2; ++i)
+        if (!m_foot[i].planted) return i;
+    return -1;
+}
+
+// The ground along the walk, every `sample` m from lookBehind behind the origin to lookAhead in
+// front, cut into treads where it jumps by more than half riserMin between two samples.
+void StairGait::profile(const glm::vec3& origin, const glm::vec3& dir, const Ground& ground) {
+    const int n = std::max(2, static_cast<int>((m_s.lookBehind + m_s.lookAhead) / m_s.sample) + 1);
+    m_h.assign(static_cast<size_t>(n), 0.0f);
+    m_hOk.assign(static_cast<size_t>(n), 0);
+    for (int k = 0; k < n; ++k) {
+        const float s = -m_s.lookBehind + float(k) * m_s.sample;
+        const glm::vec3 p = origin + dir * s;
+        glm::vec3 hit;
+        // From well over the body (stairs going up ahead) down to well under it (going down).
+        if (ground(glm::vec3(p.x, origin.y + 1.6f, p.z), 3.2f, hit)) {
+            m_h[static_cast<size_t>(k)] = hit.y;
+            m_hOk[static_cast<size_t>(k)] = 1;
+        }
+    }
+    m_treads.clear();
+    Tread cur;
+    bool open = false;
+    float sum = 0.0f;
+    int count = 0;
+    for (int k = 0; k < n; ++k) {
+        const float s = -m_s.lookBehind + float(k) * m_s.sample;
+        if (!m_hOk[static_cast<size_t>(k)]) {
+            if (open) {
+                cur.y = sum / float(count);
+                m_treads.push_back(cur);
+            }
+            open = false;
+            continue;
+        }
+        const float h = m_h[static_cast<size_t>(k)];
+        const bool edge = open && std::abs(h - m_h[static_cast<size_t>(k - 1)]) > 0.5f * m_s.riserMin;
+        if (edge) {
+            // The edge lies between the two samples.
+            cur.s1 = s - 0.5f * m_s.sample;
+            cur.y = sum / float(count);
+            m_treads.push_back(cur);
+            open = false;
+        }
+        if (!open) {
+            cur = Tread{};
+            cur.s0 = k == 0 || !m_hOk[static_cast<size_t>(k - 1)] ? s : s - 0.5f * m_s.sample;
+            sum = 0.0f;
+            count = 0;
+            open = true;
+        }
+        cur.s1 = s + 0.5f * m_s.sample;
+        // A tread's height: the last sample's (a slope goes on rising along a long "tread").
+        sum = h;
+        count = 1;
+    }
+    if (open) {
+        cur.y = sum / float(count);
+        m_treads.push_back(cur);
+    }
+}
+
+int StairGait::treadAt(float s) const {
+    for (size_t i = 0; i < m_treads.size(); ++i)
+        if (s < m_treads[i].s1) return static_cast<int>(i);
+    return m_treads.empty() ? -1 : static_cast<int>(m_treads.size()) - 1;
+}
+
+// The highest ground under the sole (heel to toe) of an ankle at `ankle`: the toe probe.
+float StairGait::floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok) const {
+    float best = -1e9f;
+    bool any = false;
+    const float at[3] = { -m_s.heelBack, 0.5f * (m_s.toeFront - m_s.heelBack), m_s.toeFront };
+    for (float s : at) {
+        const glm::vec3 p = ankle + dir * s;
+        glm::vec3 hit;
+        if (ground(glm::vec3(p.x, ankle.y + 0.45f, p.z), 1.4f, hit)) {
+            best = std::max(best, hit.y);
+            any = true;
+        }
+    }
+    if (ok) *ok = any;
+    return best;
+}
+
+// Plans foot i's next step (onto the tread n past the other foot, or a nearer one in reach) and
+// takes it if, at the swing's speed, it lands with the body half a step behind it.
+bool StairGait::planStep(int i, float speed, bool force) {
+    if (m_treads.empty()) return false;
+    Foot& f = m_foot[i];
+    const Foot& front = m_foot[1 - i];
+    const glm::vec3 right(-m_dir.z, 0.0f, m_dir.x);
+    const float side = i == 0 ? -1.0f : 1.0f;
+    // (a front foot still in the air, running: where it lands)
+    const float frontS = along(front.planted ? front.at : front.to, m_origin, m_dir);
+    const float footS = along(f.at, m_origin, m_dir);
+    const int frontTread = treadAt(frontS + 0.5f * (m_s.toeFront - m_s.heelBack));
+    if (frontTread < 0) return false;
+    const bool together = std::abs(front.floor - f.floor) < 0.5f * m_s.riserMin && treadAt(footS + 0.5f * (m_s.toeFront - m_s.heelBack)) == frontTread;
+    // Treads a step: as many as the pace covers at `cadence` steps a second (one at a walk, two
+    // running), never fewer than one (the legs pass each other) nor more than two.
+    const int nextTread = std::min(frontTread + 1, static_cast<int>(m_treads.size()) - 1);
+    const float depth = std::clamp(m_treads[static_cast<size_t>(nextTread)].s1 - m_treads[static_cast<size_t>(nextTread)].s0, 0.2f, 0.6f);
+    int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, 2);
+    // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
+    if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
+    // A body that has got ahead of its feet (the standing foot behind it) catches up a tread.
+    else if (frontS < -0.2f) n += 1;
+    if (speed < m_s.stepToSpeed) n = together ? 1 : 0; // step-to: one up, the other beside it
+    // The hip as high over the floors as a walking body carries it (knees a little bent), between
+    // the standing foot's floor and the landing's as the body goes from one to the other.
+    const float walkHip = std::min(m_s.hipHeight, m_s.ankleHeight + 0.92f * m_s.legLength);
+    const float flatLen = std::max(m_s.flatStep, speed / m_s.cadence);
+    for (int k = n; k >= 0; --k) {
+        int ti = std::min(frontTread + k, static_cast<int>(m_treads.size()) - 1);
+        // Walking up to the stairs on a floor: the next tread further than a step and a half
+        // away is not stepped to yet; one more step on the floor first (the approach).
+        bool approach = false;
+        if (k > 0 && ti > frontTread && m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f &&
+            m_treads[static_cast<size_t>(ti)].s0 - frontS > 1.3f * flatLen) {
+            ti = frontTread;
+            approach = true;
+        }
+        const Tread& T = m_treads[static_cast<size_t>(ti)];
+        float s;
+        if (T.s1 - T.s0 > 0.9f) {
+            // Ground with no riser in it (the floor at either end): a flat step's length on.
+            // (as long as the pace asks for at `cadence`: a run's steps are longer)
+            // (and ahead of the body: a step lands in front of where the body will be, so feet
+            // that fell behind catch up)
+            s = k == 0 ? frontS : std::max(frontS + flatLen, 1.05f * flatLen);
+            s = std::max(s, T.s0 + m_s.heelBack + m_s.margin);
+            if (k > 0 && s > T.s1 - m_s.toeFront - m_s.margin && ti > frontTread) s = T.s0 + m_s.heelBack + m_s.margin;
+            // The approach: the step evened out so the one after it reaches the first tread (two
+            // steps over what is left), and never with the toes over the first riser.
+            if (approach) {
+                const Tread& next = m_treads[static_cast<size_t>(frontTread + 1)];
+                const float first = next.s0 + m_s.heelBack + m_s.margin;
+                const float steps = std::max(1.0f, std::round((first - frontS) / flatLen));
+                s = frontS + (first - frontS) / steps;
+                s = std::max(s, 0.85f * flatLen); // still ahead of the body (feet that fell behind catch up)
+                s = std::min(s, T.s1 - m_s.toeFront - m_s.margin);
+            }
+        } else {
+            const float lo = T.s0 + m_s.heelBack + m_s.margin, hi = T.s1 - m_s.toeFront - m_s.margin;
+            s = lo <= hi ? 0.5f * (lo + hi) : 0.5f * (T.s0 + T.s1) + 0.5f * (m_s.heelBack - m_s.toeFront);
+        }
+        if (k > 0 && s < footS + 0.05f) continue; // never a step backwards
+        const float b = std::max(0.0f, s - frontS); // what the body covers over this step
+        // (and a foot never flies faster than maxFootSpeed: one left far behind takes longer)
+        const float travel = std::abs(s - footS);
+        // A body ahead of its feet (the standing foot behind it): a quicker swing, to catch up.
+        const float share = (frontS < -0.2f ? 0.6f : 1.0f) * (speed > m_s.quickSteps ? 0.75f : 1.0f) * m_s.swingShare;
+        float D = std::clamp(std::max(share * std::max(b, 0.2f) / std::max(speed, 0.2f), travel / m_s.maxFootSpeed), m_s.minSwing, m_s.maxSwing);
+        // Taken over in the air (the stair gait starting while the clip has this foot up): the
+        // rest of a swing, as long as its way there takes at twice the body's speed.
+        if (force && f.at.y - f.floor - m_s.ankleHeight > 0.03f) D = std::clamp(travel / (2.0f * std::max(speed, 0.5f)), m_s.minSwing, m_s.maxSwing);
+        // When: it lands with the body half the step behind it (the body is at s = 0 now).
+        // (running up two treads a step: earlier, the body still 0.7 of the step behind as it lands;
+        // at half a step the foot behind was 0.6 m back and two treads down at lift-off, the hips
+        // crouched 45 cm to reach it)
+        const float behind = speed > m_s.runBody && !m_down ? 0.7f : 0.5f;
+        if (!force && speed * D < s - behind * b - 0.02f) return false;
+        // The sole lands on the ground under it (the highest sample heel to toe), not on the
+        // tread's height: a long "tread" (the floor at the foot of the stairs) may be a slope that
+        // goes on rising (the dunes past walk_demo's stairs: its far end 1 m over the landing).
+        float landY = -1e9f;
+        {
+            const int nq = static_cast<int>(m_h.size());
+            for (int q = 0; q < nq; ++q) {
+                if (!m_hOk[static_cast<size_t>(q)]) continue;
+                const float sq = -m_s.lookBehind + float(q) * m_s.sample;
+                if (sq >= s - m_s.heelBack && sq <= s + m_s.toeFront) landY = std::max(landY, m_h[static_cast<size_t>(q)]);
+            }
+            if (landY < -1e8f) landY = T.y;
+        }
+        // (lowered as far as the hips go down for a step without a deep crouch: stepCrouch)
+        const float hipY = 0.5f * (front.floor + landY) + walkHip - m_s.stepCrouch;
+        const glm::vec3 target = m_origin + m_dir * s + right * (side * m_s.halfWidth) + glm::vec3(0.0f, landY + m_s.ankleHeight - m_origin.y, 0.0f);
+        // Within the leg's reach from where the hip will be when it lands.
+        const glm::vec3 hip = m_origin + m_dir * (speed * D) + right * (side * m_s.halfWidth) + glm::vec3(0.0f, hipY - m_origin.y, 0.0f);
+        if (!force && glm::length(target - hip) > m_s.maxReach * m_s.legLength) {
+            if (k > 0) ++m_stats.nearer;
+            continue;
+        }
+        // The flight's peak: every edge between here and there cleared by `clearance`, heel to toe.
+        float top = std::max(f.at.y, target.y);
+        const float s0 = std::min(footS, s), s1 = std::max(footS, s);
+        const int n0 = static_cast<int>(m_h.size());
+        for (int q = 0; q < n0; ++q) {
+            if (!m_hOk[static_cast<size_t>(q)]) continue;
+            const float sq = -m_s.lookBehind + float(q) * m_s.sample;
+            if (sq < s0 - m_s.heelBack || sq > s1 + m_s.toeFront) continue;
+            top = std::max(top, m_h[static_cast<size_t>(q)] + m_s.ankleHeight + m_s.clearance);
+        }
+        top = std::max(top, std::max(f.at.y, target.y) + 0.03f);
+        // Within the knee and the hip: the swing leg may fold only so far (its foot no nearer the
+        // hip than about half the leg). A riser it cannot clear is not stepped over: a nearer tread.
+        // (as the swing passes its peak the hip is still over the standing foot, at least)
+        const float hipAtPeak = std::max(hipY, front.floor + walkHip - m_s.stepCrouch);
+        if (hipAtPeak - top < 0.42f * m_s.legLength && k > 0) {
+            ++m_stats.nearer;
+            continue;
+        }
+        f.planted = false;
+        f.liftHeel = f.heel;
+        f.heel = 0.0f;
+        f.t = 0.0f;
+        f.duration = D;
+        f.from = f.at;
+        f.to = target;
+        f.peak = top;
+        f.floor = landY;
+        f.overSteps = std::abs(ti - treadAt(footS + 0.5f * (m_s.toeFront - m_s.heelBack))) >= 3 || travel > 1.1f;
+        m_plan = Plan{ i, ti, frontTread, n, s, frontS, footS, D, top, force };
+        ++m_stats.steps;
+        if (k >= 2 && ti >= frontTread + 2) ++m_stats.skipped;
+        if (k == 0) ++m_stats.stepTo;
+        m_lastStepper = i;
+        return true;
+    }
+    return false;
+}
+
+void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const glm::vec3& facing, const glm::vec3 ankles[2], bool grounded,
+                       const Ground& ground, float dt) {
+    if (dt <= 0.0f) return;
+    if (!m_s.on || !ground || !grounded) {
+        // A jump, a fall or a climb: the clip's legs at once. Switched off: eased back.
+        m_weight = !grounded ? 0.0f : m_weight * (1.0f - fade(dt, m_s.blendOut));
+        if (m_weight < 1e-3f) {
+            m_weight = 0.0f;
+            m_active = false;
+        }
+        return;
+    }
+    // The walk's direction: where the body goes (facing when it stands), held while a foot flies.
+    glm::vec3 v(velocity.x, 0.0f, velocity.z);
+    const float vlen = glm::length(v);
+    glm::vec3 want = vlen > 0.25f ? v / vlen : glm::vec3(facing.x, 0.0f, facing.z);
+    if (glm::length(want) < 1e-3f) want = m_dir;
+    want = glm::normalize(want);
+    if (swinging() < 0 || !m_active) m_dir = glm::normalize(m_dir + (want - m_dir) * (m_active ? fade(dt, 10.0f) : 1.0f));
+    m_origin = body;
+    m_speed += (std::max(0.0f, glm::dot(v, m_dir)) - m_speed) * fade(dt, 8.0f);
+    profile(m_origin, m_dir, ground);
+
+    // Stairs here: a riser near the body or between the feet.
+    bool stairs = false;
+    float lo = -0.6f, hi = m_s.enterWithin;
+    if (m_active) {
+        // Kept for a riser between the feet or ahead of them, not one both have left behind.
+        const float a0 = along(m_foot[0].at, m_origin, m_dir), a1 = along(m_foot[1].at, m_origin, m_dir);
+        lo = std::min(a0, a1);
+        hi = std::max(hi, std::max(a0, a1) + 0.3f);
+    }
+    for (size_t t = 1; t < m_treads.size(); ++t) {
+        const float rise = std::abs(m_treads[t].y - m_treads[t - 1].y);
+        const bool joined = m_treads[t].s0 - m_treads[t - 1].s1 < 2.0f * m_s.sample;
+        if (joined && rise >= m_s.riserMin && rise <= m_s.riserMax && m_treads[t].s0 > lo && m_treads[t].s0 < hi) stairs = true;
+    }
+    // Up or down: the first riser ahead of the body.
+    for (size_t t = 1; t < m_treads.size(); ++t)
+        if (m_treads[t].s0 > -0.2f && std::abs(m_treads[t].y - m_treads[t - 1].y) >= m_s.riserMin) {
+            m_down = m_treads[t].y < m_treads[t - 1].y;
+            break;
+        }
+    const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;
+    // Kept while the feet are on two floors, or the foot in the air goes from one floor to another.
+    const int air = swinging();
+    const bool keep = m_active && (feetApart || (air >= 0 && (std::abs(m_foot[air].to.y - (m_foot[air].from.y - m_foot[air].liftHeel)) > m_s.riserMin ||
+                                                              std::abs(m_foot[air].floor - m_foot[1 - air].floor) > 0.5f * m_s.riserMin)));
+
+    if (!m_active && stairs) {
+        // Start from where the feet are drawn: each planted there, on the floor under it (a foot
+        // the clip has in the air flies from there to its first planned step).
+        m_active = true;
+        m_lastStepper = -1;
+        m_sinceLanding = 0.0f;
+        for (int i = 0; i < 2; ++i) {
+            Foot& f = m_foot[i];
+            bool ok = false;
+            const float fl = floorUnder(ankles[i], m_dir, ground, &ok);
+            f = Foot{};
+            f.at = ankles[i];
+            f.floor = ok ? fl : body.y;
+            f.planted = true;
+            f.landed = ++m_landings;
+            f.at.y = std::max(f.at.y, f.floor + m_s.ankleHeight);
+        }
+        // The higher one (lifted in the clip's swing) is the one in the air.
+        const int air = m_foot[0].at.y - m_foot[0].floor > m_foot[1].at.y - m_foot[1].floor ? 0 : 1;
+        if (m_foot[air].at.y - m_foot[air].floor - m_s.ankleHeight > 0.03f) {
+            // In the air: it flies on from there to its first planned step (no drop to the floor
+            // first, a knee pop); if no step is in reach, it is put down where it is, eased in.
+            if (!planStep(air, std::max(m_speed, 0.5f), true)) m_foot[air].at.y = m_foot[air].floor + m_s.ankleHeight;
+        }
+    }
+    if (!m_active) {
+        m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight);
+        return;
+    }
+
+    // The foot in the air flies on.
+    m_sinceLanding += dt;
+    for (int i = 0; i < 2; ++i) {
+        Foot& f = m_foot[i];
+        if (f.planted) continue;
+        f.t = std::min(1.0f, f.t + dt / std::max(0.05f, f.duration));
+        // A step over two treads or more (running): along and up together, over the steps: the sole is kept `clearance` over every edge
+        // under it and, ahead of the toe, over a cone that rises kRiseAhead m per m nearer to it, so
+        // the foot lifts as it comes to a riser, clear of it in time (Kees: "lift up your feet
+        // enough for you to be able to reach the next step"). (The first flight rose to its peak
+        // first: on a run's two-tread steps that put the foot at the hip's height while still
+        // under the body, the knee folded flat and the leg turned over in one frame.)
+        const float p = smooth((f.t - 0.08f) / 0.84f);
+        glm::vec3 at = f.from + (f.to - f.from) * p;
+        if (!f.overSteps) {
+            // A step to the next tread: up first, then along, then down onto it (the foot lifted
+            // clear of the riser in front of it before it travels toward it).
+            const float up = f.from.y + (f.peak - f.from.y) * smooth(f.t / 0.32f);
+            at.y = up + (f.to.y - f.peak) * smooth((f.t - 0.55f) / 0.45f);
+        } else {
+            at.y = f.from.y + (f.to.y - f.from.y) * p;
+            constexpr float kRiseAhead = 1.4f, kConeLength = 0.35f;
+            const float c = m_s.clearance * (1.0f - smooth((f.t - 0.7f) / 0.3f));
+            const float sAt = along(at, m_origin, m_dir), sTo = along(f.to, m_origin, m_dir), sFrom = along(f.from, m_origin, m_dir);
+            const float fwd = sTo >= sFrom ? 1.0f : -1.0f;
+            const float toe = sAt + fwd * m_s.toeFront, heel = sAt - fwd * m_s.heelBack;
+            float env = -1e9f;
+            const int nq = static_cast<int>(m_h.size());
+            for (int q = 0; q < nq; ++q) {
+                if (!m_hOk[static_cast<size_t>(q)]) continue;
+                const float sq = -m_s.lookBehind + float(q) * m_s.sample;
+                const float rel = (sq - toe) * fwd;         // m ahead of the toe tip
+                const float back = (sq - heel) * fwd;       // m ahead of the heel
+                if (back < 0.0f || rel > kConeLength) continue;
+                if ((sq - sTo) * fwd > m_s.toeFront + 0.02f) continue; // past where it lands
+                const float h = m_h[static_cast<size_t>(q)] + m_s.ankleHeight + c - kRiseAhead * std::max(0.0f, rel);
+                env = std::max(env, h);
+            }
+            // (and a little arc of its own: a foot is lifted, not slid over the tread)
+            at.y = std::max(at.y + 0.5f * m_s.clearance * std::sin(3.14159265f * f.t), env);
+        }
+        // The toe probe: the sole never into the ground under it (heel, middle and toe tip,
+        // looked at a little ahead of where the foot goes), lifted over it instead.
+        glm::vec3 moving = f.to - f.from;
+        moving.y = 0.0f;
+        const glm::vec3 ahead = glm::length(moving) > 1e-3f ? glm::normalize(moving) * 0.04f : glm::vec3(0.0f);
+        bool ok = false, okHere = false;
+        // where it is (the heel still over the higher tread, going down) and a little ahead (the toe)
+        const float under = std::max(floorUnder(at + ahead, m_dir, ground, &ok), floorUnder(at, m_dir, ground, &okHere));
+        ok = ok || okHere;
+        const float least = under + m_s.ankleHeight + (f.t < 0.85f ? 0.5f * m_s.clearance : 0.0f);
+        if (ok && at.y < least && f.t < 0.999f) {
+            const float lift = least - at.y;
+            ++m_stats.toeLifts;
+            m_stats.worstToeLift = std::max(m_stats.worstToeLift, lift);
+            at.y = least;
+            f.peak = std::max(f.peak, least); // and the rest of the flight stays over it
+        }
+        f.at = at;
+        if (f.t >= 1.0f) {
+            f.at = f.to;
+            f.heel = 0.0f;
+            f.planted = true;
+            f.landed = ++m_landings;
+            m_sinceLanding = 0.0f;
+        }
+    }
+    // The push-off: a planted foot behind the hip rolls onto its ball (the heel comes up) as far as
+    // keeps its ankle within pushReach of the leg from the hip; a foot in front puts its heel down.
+    {
+        const float hipY = leadFloor() + m_s.hipHeight * 0.96f;
+        for (int i = 0; i < 2; ++i) {
+            Foot& f = m_foot[i];
+            if (!f.planted) continue;
+            const float s = along(f.at, m_origin, m_dir);
+            float want = 0.0f;
+            if (s < -0.05f) {
+                const float R = m_s.pushReach * m_s.legLength;
+                const float h2 = s * s;
+                const float y = f.floor + m_s.ankleHeight; // the ankle with the heel down
+                const float lowest = h2 < R * R ? hipY - std::sqrt(R * R - h2) : hipY; // the lowest the ankle may be
+                want = std::clamp(lowest - y, 0.0f, m_s.heelLift);
+            }
+            f.heel += (want - f.heel) * fade(dt, 10.0f);
+            f.at.y = f.floor + m_s.ankleHeight + f.heel;
+        }
+    }
+    // Both down: the one behind steps, when its step is due.
+    // (a run's steps follow each other with no pause on both feet: down the stairs at a run the
+    // feet fell behind the body a few cm a step, until a forced two-tread lunge)
+    const float pause = m_speed > m_s.quickSteps ? 0.02f : 0.08f;
+    // Running up two treads a step, the foot behind leaves before the front one is down (a run's
+    // flight): waiting for both feet down left it 0.6 m behind and two treads under the body, the
+    // hips crouched 45 cm to reach it and the knee of the swing came up to the hip.
+    const int flying = swinging();
+    if (flying >= 0 && m_foot[1 - flying].planted && m_speed > m_s.runBody && m_foot[flying].overSteps && m_foot[flying].t > 0.7f &&
+        !m_down) {
+        const int back = 1 - flying;
+        if (!planStep(back, m_speed) && -along(m_foot[back].at, m_origin, m_dir) > 0.5f * m_s.legLength) planStep(back, m_speed, true);
+    } else if (flying < 0 && m_sinceLanding > pause && m_speed > 0.05f) {
+        const float s0 = along(m_foot[0].at, m_origin, m_dir), s1 = along(m_foot[1].at, m_origin, m_dir);
+        int back = s0 < s1 - 0.05f ? 0 : (s1 < s0 - 0.05f ? 1 : (m_lastStepper == 0 ? 1 : 0));
+        // A body that has gone on so far that no step is in reach any more (pushed, a stall): the
+        // foot behind steps anyway, the nearest tread, rather than staying behind.
+        if (!planStep(back, m_speed) && -along(m_foot[back].at, m_origin, m_dir) > 0.8f * m_s.legLength) planStep(back, m_speed, true);
+    }
+    if (!stairs && !keep) {
+        // Off the stairs, both feet on one floor: back to the walk clip's feet (eased, and done
+        // within about a second: the long tail of an easing is a foot half on its own path).
+        m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight - 0.4f * dt);
+        if (m_weight < 1e-3f) {
+            m_weight = 0.0f;
+            m_active = false;
+        }
+    } else {
+        m_weight += (1.0f - m_weight) * fade(dt, m_s.blendIn);
+    }
+}
+
+} // namespace kke

@@ -27,6 +27,7 @@
 --                 SKIN=0 keeps the mannequin
 --   GESTURES=0    the procedural layer off, to compare (the plain clips)
 --   HOUR=<h>      the hour the tour starts at (default 16.5)
+--   START=stairsdown with TOUR=1: from the top of the stone stairs down them (not on the route)
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
 
@@ -584,7 +585,13 @@ local function stand(s) return { wait = s } end
 -- Stations (START=<name> begins the tour there, for checks): where the feet go first.
 local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
                    narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
-                   run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8) }
+                   run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8),
+                   stairsdown = Vec(0, TOP, -16.4) }
+-- Task 122i: START=stairsdown is not on the route: from the top of the stone stairs, turn and go
+-- down them (the stair gait going down, for checks and videos; RUN=1 runs down).
+local function stairsDownSteps()
+  return { { station = "stairsdown" }, stand(0.6), walk(0, -10.2), stand(1.5) }
+end
 local function tourSteps()
   return {
     { station = "dunes" }, stand(1.5),
@@ -609,12 +616,12 @@ end
 local function stationAt(pos)
   local best, bestZ = "dunes", math.huge
   for name, at in pairs(STATIONS) do
-    if at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
+    if name ~= "stairsdown" and at.z >= pos.z - 0.3 and at.z < bestZ then best, bestZ = name, at.z end
   end
   return best
 end
 local function startTour(station, teleport)
-  tour = { i = 1, t = 0, started = kke.time(), steps = tourSteps() }
+  tour = { i = 1, t = 0, started = kke.time(), steps = station == "stairsdown" and stairsDownSteps() or tourSteps() }
   for i, st in ipairs(tour.steps) do
     if st.station == station then
       tour.i = i
@@ -641,7 +648,8 @@ end
 -- Offsets from the feet: x across, y up, z along the path (+ behind).
 local SHOTS = { dunes = Vec(5.5, 1.4, 0.8), stairs = Vec(4.2, 1.2, 0.6), wall = Vec(1.0, 1.8, 3.0), bell = Vec(0.6, 0.9, -3.0),
                 narrow = Vec(2.6, 0.9, -3.4), cave = Vec(0.6, 1.5, 2.6), gap = Vec(0.0, 1.9, 2.0), crawl = Vec(0.25, 0.62, 1.7),
-                run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2) }
+                run = Vec(4.5, 1.2, 0.4), lantern = Vec(1.8, 0.9, -2.0), light = Vec(2.6, 1.6, 2.2),
+                stairsdown = Vec(4.2, 1.2, -0.6) }
 -- Only the tour started with TOUR=1 (videos and checks) has them, and only until the player turns
 -- the camera (task 122g, Kees: "The camera in auto mode when it's walking, I cannot move the
 -- camera"): the first mouse or stick turn hands it back for good. Autoplay switched on in the game
