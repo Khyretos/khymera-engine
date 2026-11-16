@@ -3,7 +3,7 @@ id: network/nobody-stands-in-anybody
 title: Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it
 area: network
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [181b]
 tags: [co-op, online, split screen, spawn, overlap, clipping, character collision, jolt, dungeon]
@@ -65,3 +65,7 @@ came 0.64 m apart, all run long.
 Spawn points shared by several players need a free-spot search against every
 body, done before the others are shown the newcomer, and the bodies themselves
 must collide, so nothing that slips past the search can stand inside another.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 7929186c (3203 pass). Proof: showcase/3d-gameplay/task181b/ (torch-both-screens.mp4, three-players.mp4, wfc-coop.mp4). Players collide and no longer overlap at the joiner's spawn; three players stay in sync.

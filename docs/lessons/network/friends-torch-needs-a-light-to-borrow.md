@@ -3,7 +3,7 @@ id: network/friends-torch-needs-a-light-to-borrow
 title: A friend's torch always gets a light, and its flame goes on after the hand
 area: network
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [181b]
 tags: [co-op, online, torch, lights, key lights, shadows, flame, onHeld, dungeon]
@@ -58,3 +58,7 @@ A light that moves with a player must be sure to get one of the few shadowed
 light slots: count them, and take one back from a light nobody sees (an unlit
 lamp far away) rather than silently failing. Put anything that rides on a held
 item in the body's after-pose callback, never in the frame's script update.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 7929186c (3203 pass). Proof: showcase/3d-gameplay/task181b/ (torch-both-screens.mp4, three-players.mp4, wfc-coop.mp4). The friend's torch shows on both screens. Open: the borrowed light was a lamp 82 m away; prefer the nearest unlit one.

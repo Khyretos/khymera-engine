@@ -6702,7 +6702,7 @@
    "title": "A joiner that builds the host's level gets the host's breaks and start again",
    "area": "network",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "181b"
@@ -6725,7 +6725,7 @@
    "settings": [],
    "proof": [],
    "path": "network/a-joiner-that-rebuilds-gets-the-breaks-again.md",
-   "words": 253
+   "words": 282
   },
   {
    "id": "network/friends-body-is-your-player-driven-by-the-wire",
@@ -6779,7 +6779,7 @@
    "title": "A friend's torch always gets a light, and its flame goes on after the hand",
    "area": "network",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "181b"
@@ -6809,14 +6809,14 @@
    ],
    "proof": [],
    "path": "network/friends-torch-needs-a-light-to-borrow.md",
-   "words": 369
+   "words": 405
   },
   {
    "id": "network/nobody-stands-in-anybody",
    "title": "Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it",
    "area": "network",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "181b"
@@ -6852,7 +6852,7 @@
    ],
    "proof": [],
    "path": "network/nobody-stands-in-anybody.md",
-   "words": 351
+   "words": 380
   },
   {
    "id": "network/replays-tape-the-wire",
