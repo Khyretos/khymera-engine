@@ -100,3 +100,32 @@ TEST(Town156k, LiftWallsFaceTheirLanding) {
     EXPECT_GT(lifts, 0);
     EXPECT_EQ(wrong, 0);
 }
+
+// Every lift car's open front (its variant: the doorway's side, as the cell edge directions +z, +x,
+// -z, -x, turned with the car) looks at its landing door: from the landing you see into the car.
+TEST(Town156k, LiftCarsOpenToTheirDoor) {
+    const TownLayout town = buildTown(TownOptions{});
+    int cars = 0, wrong = 0;
+    for (const KitPiece& car : town.kit) {
+        if (car.role != KitRole::ElevatorCar) continue;
+        const float ca = glm::radians(car.yaw);
+        const glm::vec3 centre = car.pos + glm::vec3(std::cos(ca) + std::sin(ca), 0.0f, -std::sin(ca) + std::cos(ca)) * (0.5f * kKitModule);
+        const float fa = ca + glm::radians(static_cast<float>(car.variant % 4) * 90.0f);
+        const glm::vec3 front(std::sin(fa), 0.0f, std::cos(fa));
+        for (const KitPiece& door : town.kit) {
+            if (door.role != KitRole::ElevatorDoor || door.unit != car.unit || door.storey != car.storey) continue;
+            const float a = glm::radians(door.yaw);
+            const glm::vec3 mid = door.pos + glm::vec3(std::cos(a), 0.0f, -std::sin(a)) * (0.5f * kKitModule);
+            const glm::vec3 to = glm::normalize(glm::vec3(mid.x - centre.x, 0.0f, mid.z - centre.z));
+            ++cars;
+            if (glm::dot(to, front) < 0.9f) {
+                ++wrong;
+                if (wrong <= 3) std::printf("[ 156k ] unit %d car front (%.2f, %.2f), door at (%.2f, %.2f)\n", car.unit, front.x, front.z, to.x, to.z);
+            }
+            break;
+        }
+    }
+    std::printf("[ 156k ] lift cars: %d, %d not open to their door\n", cars, wrong);
+    EXPECT_GT(cars, 0);
+    EXPECT_EQ(wrong, 0);
+}

@@ -1341,7 +1341,11 @@ void CrowdDemoModule::shutdown() {
 
 void CrowdDemoModule::cullInterior() {
     if (m_interior.empty() || m_frameNo % 8 != 0) return; // a person walks 0.15 m in 8 frames: no pop
-    const glm::vec3 eye = m_app->camera().position;
+    // Task 156k: from where the frame is seen (the camera director's eye). app.camera() stays where it
+    // was while a director moves the view (the interior walk), so the walk's own building could be past
+    // 70 m from it: its lift walls, doors and car were left out, an open empty shaft (PC run 2026-11-15
+    // 21:20; the 156j lesson's m_shotEye gotcha, here for the culling).
+    const glm::vec3 eye = m_shotEyeSet ? m_shotEye : m_app->camera().position;
     const float far2 = m_interiorFar * m_interiorFar;
     int hidden = 0;
     for (InteriorPiece& p : m_interior) {
@@ -1487,6 +1491,21 @@ void CrowdDemoModule::placeFreeCamera() {
             eye.x = kept.x;
             eye.z = kept.y;
             haveEye = haveLook = true;
+            break;
+        }
+    }
+    // Task 156k: KKE_CROWD_FREE_EYE=glass, up close to an office lobby's glass from the street (the PC's
+    // milky glass): 1.3 m out from its door, looking in across the glass at a slant.
+    if (eyeText && std::string(eyeText) == "glass") {
+        for (const KitPiece& p : m_layout.kit) {
+            if (p.role != KitRole::ShopGlassDoor || p.storey != 0 || p.kit != static_cast<uint8_t>(FacadeKit::Office)) continue;
+            const float a = glm::radians(p.yaw);
+            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a)), out(std::sin(a), 0.0f, std::cos(a));
+            const glm::vec3 mid = p.pos + along * (0.5f * kKitModule);
+            eye = mid + out * 1.3f + along * 1.2f + glm::vec3(0.0f, 1.6f, 0.0f);
+            look = mid - out * 2.5f - along * 0.8f + glm::vec3(0.0f, 1.3f, 0.0f);
+            haveEye = haveLook = true;
+            kke::log::get(name())->info("free camera: up close to the glass of unit {}'s lobby", p.unit);
             break;
         }
     }
