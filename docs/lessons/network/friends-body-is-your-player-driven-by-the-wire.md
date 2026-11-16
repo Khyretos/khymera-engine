@@ -3,7 +3,7 @@ id: network/friends-body-is-your-player-driven-by-the-wire
 title: A friend online is your own player, driven by the network
 area: network
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [181]
 tags: [co-op, online, multiplayer, host authority, hit history, lag compensation, dungeon]
@@ -84,3 +84,7 @@ Don't write a puppet for remote players: drive the player you already have from 
 network, so it moves and looks the same. Keep one owner for the world and let
 everyone else ask; and when the owner judges a hit, judge it against what the
 attacker saw, not where the target has walked since.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 9258369c (0 warnings, 3133 pass). Checksums stay in sync at 100 ms lag and 5% loss; the friend's body error has a median of 0.07 m; the friend's hits land; about 360 fps per window. Proof: showcase/3d-gameplay/task181/ (task181-two-windows.mp4, task181-spar.mp4, perf.txt). Open (181b): the friend's torch flame is not shown on the host, the bodies overlap briefly at the joiner's spawn, and the 3-player and wfc-layout runs are not done.
