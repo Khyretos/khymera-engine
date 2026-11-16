@@ -3,7 +3,7 @@ id: animation/hits-land-on-the-part-and-the-balance-decides
 title: "A hit lands on the part it touches; the balance decides what the body does"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [196]
 tags: [combat, active-ragdoll, hit-reaction, balance, capture-point, stepping]
@@ -23,3 +23,7 @@ Hits are forces on body parts, and the balance controller (not a clip) chooses f
 ## Numbers that worked (cloud, lavapipe)
 
 The first fall flung the body about 3 m: the whole body took the struck part's push. Now the body gets fallFling 0.35 of what the absorb could not take plus 0.3 m/s, flat, and the struck part 0.6 of its push: it drops within about a metre.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 9ae3fd53 (0 warnings, 3165 pass), +0.10 ms. Proof: showcase/3d-gameplay/task196/ (spar-auto.mp4, spar-hammer.mp4). Open (196b): with the ragdoll on, only 3 of 15 swings land (9 of 14 before). After a hit the partner leans back about 40 degrees, stiff, for seconds with its feet planted, and the log has no ': braced' or ': fall' lines, so the balance decision does not fire.

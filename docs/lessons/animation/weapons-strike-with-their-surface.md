@@ -3,7 +3,7 @@ id: animation/weapons-strike-with-their-surface
 title: "Weapons strike with their surface: the edge, the face or the point leads"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [196]
 tags: [combat, weapons, strike-surface, edge, flat]
@@ -23,3 +23,7 @@ The weapon's geometry decides what can hit; the swing aims that part.
 A knocked-down fighter's sword stood upright on its point beside the body (202b PC run): the blade was turned out of the fighter's own lying hurt boxes, which pushed it up. Now a fighter that is down lays its weapon on the floor beside it, pointing away from the body, eased in over 0.2 s (layHeldOnFloor).
 
 Round sticks (the torch stand-in) first counted as flat and did 4 damage: the flatness check makes them round, quality 1.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 9ae3fd53 (0 warnings, 3165 pass), +0.10 ms. Proof: showcase/3d-gameplay/task196/ (spar-auto.mp4, spar-hammer.mp4). The hilt grip is kept. Open (196b): the swings pass over a partner that leans back, so contact is rare.

@@ -3,7 +3,7 @@ id: animation/limp-bodies-keep-muscle-tone
 title: "Limp bodies keep muscle tone: soft knees and elbows, curled fingers"
 area: animation
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [196]
 tags: [ragdoll, muscle-tone, joint-rest, fingers]
@@ -19,3 +19,7 @@ related: [animation/hits-land-on-the-part-and-the-balance-decides, animation/hum
 ## Lesson
 
 A limp body is not a slack one: tone toward a rest pose sells weight and life.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 9ae3fd53 (0 warnings, 3165 pass), +0.10 ms. Proof: showcase/3d-gameplay/task196/ (spar-auto.mp4, spar-hammer.mp4). Open (196b): the tone is too high in the hit reaction (stiff as a board for seconds), and the player can end on hands and knees in a crawl pose.
