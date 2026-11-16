@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Prints every file in a package folder that looks like paid or third-party
+# art (Synty, POLYGON, Unity sources, FBX, raw sound-library files) and exits
+# 1 when there is one; exits 0 when the folder is clean. package.sh runs it on
+# its staging folder before it packs anything (tests/test_art_guard.cpp).
+#
+#   tools/packaging/art_guard.sh STAGE_DIR
+#
+# Let through on purpose:
+#   - cooked files (they start with KKECOOK2);
+#   - runtime/assets/animations/UAL1_Standard.fbx (CC0, docs/ASSETS.md);
+#   - kit tag files, runtime/assets/kits/<pack>.kit.json (task 171,
+#     docs/KITS.md): names, roles, tags and sizes only, never a mesh. Allowed
+#     only directly in that folder and only when the file says it is a kit
+#     ("format": "kke.kit" at its top), so a mesh renamed .kit.json is still
+#     refused.
+set -euo pipefail
+stage="${1:?usage: art_guard.sh STAGE_DIR}"
+[ -d "$stage" ] || { echo "art_guard.sh: '$stage' is not a folder" >&2; exit 2; }
+
+is_kit_tags() { # $1 = path relative to the stage, starting with ./
+	case "$1" in
+	./runtime/assets/kits/*/*) return 1 ;;
+	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \n\r\t' | grep -q '"format":"kke.kit"' ;;
+	*) return 1 ;;
+	esac
+}
+
+# Sounds from the sound library (runtime/assets/sounds) count as art here:
+# their packs allow them inside a game only, so only cooked ones pass.
+leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
+	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
+	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
+	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
+	while IFS= read -r f; do
+		[ "$(head -c 8 "$f")" = KKECOOK2 ] && continue
+		is_kit_tags "$f" "$f" && continue
+		echo "$f"
+	done)"
+[ -z "$leak" ] && exit 0
+printf '%s\n' "$leak"
+exit 1

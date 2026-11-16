@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 17
+   "count": 18
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 274,
+ "count": 275,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -563,6 +563,7 @@
    "world/one-command-makes-a-world"
   ],
   "171": [
+   "platforms/let-tag-files-through-the-art-guard",
    "world/generators-emit-markers-not-meshes",
    "world/tag-a-kit-once-every-generator-asks-by-role"
   ],
@@ -8071,6 +8072,36 @@
    "source": "thread lesson file lessons/gl-tier-beside-vulkan.md",
    "path": "platforms/gl-tier-beside-vulkan.md",
    "words": 769
+  },
+  {
+   "id": "platforms/let-tag-files-through-the-art-guard",
+   "title": "The package's art guard lets tag files through by rule, not by loosening it",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "171"
+   ],
+   "tags": [
+    "packaging",
+    "art",
+    "synty",
+    "licence",
+    "kit",
+    "guard",
+    "release"
+   ],
+   "what": "After task 171, package.sh refused every package. Its paid-art guard matches any path with \"polygon\" or \"/SourceFiles/\" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build.",
+   "why": "The guard is what keeps Synty and Unity store art out of anything shared; a file of names and sizes is not art, but widening the guard's patterns would let real meshes slip through too.",
+   "how": "The guard moved to tools/packaging/art_guard.sh (package.sh calls it). One explicit allow rule: a file directly in runtime/assets/kits/ named *.kit.json whose top says \"format\": \"kke.kit\". A mesh renamed .kit.json, anything in a subfolder of kits/, and every other pack path are still refused. tests/test_art_guard.cpp plants each case in a stage folder.",
+   "purpose": "When a new kind of data file must ship next to the pack names (tags, listings), add one narrow allow rule to art_guard.sh with a content check and a test case; never loosen the pack patterns.",
+   "kees": "Synty stays local; commit only tags, never meshes",
+   "source": "PC packaging run after the 171 merge (2026-11-16); task 171 brief",
+   "settings": [],
+   "proof": [],
+   "path": "platforms/let-tag-files-through-the-art-guard.md",
+   "words": 158
   },
   {
    "id": "platforms/openxr-headless-monado",
