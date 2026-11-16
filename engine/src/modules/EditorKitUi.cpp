@@ -115,6 +115,8 @@ void EditorModule::kitPanel() {
         ImGui::End();
         return;
     }
+    // First open: the dungeon's pack when it is there (what the generators ask first).
+    if (v.pack.empty() && kit::find("POLYGON_Dungeon")) v.pack = kit::find("POLYGON_Dungeon")->pack;
     const kit::Kit* k = kits.front();
     for (const kit::Kit* c : kits)
         if (c->pack == v.pack) k = c;
@@ -136,7 +138,9 @@ void EditorModule::kitPanel() {
         ImGui::Text("Grid: %.2f m cells, %.2f m storeys", static_cast<double>(k->module), static_cast<double>(k->height));
         ui::tip("The pack's module: the plainest wall's width and height, rounded to half a metre. The dungeon generator uses it as its cell.");
     }
-    // What each scenario still lacks.
+    // What each scenario still lacks, on its own line.
+    ImGui::TextUnformatted("Generators:");
+    ui::tip("Whether this pack has every piece each generator asks for (a weapons pack is not meant to have a dungeon).");
     for (const std::string& s : kit::scenarios()) {
         const auto miss = kit::missing(*k, s);
         ImGui::SameLine();
@@ -212,8 +216,8 @@ void EditorModule::kitPanel() {
     if (picked) pieceDetails(*k, *picked);
     else {
         ImGui::TextWrapped("Pick a piece to see its size, pivot, sockets and grip. A '?' role is the guess's default (a prop): no rule "
-                           "knew the name. '~' cells: measured, but not whole cells. Fix a piece in assets/kits/%s.kit.json with "
-                           "\"by\": \"hand\".", k->pack.c_str());
+                           "knew the name. '~' cells: measured, but not whole cells. Fix a piece in this pack's file in assets/kits "
+                           "with \"by\": \"hand\".");
         for (const std::string& n : k->notes) ImGui::TextWrapped("Note: %s", n.c_str());
     }
     ImGui::EndChild();
