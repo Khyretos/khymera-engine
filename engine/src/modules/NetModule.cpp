@@ -762,6 +762,10 @@ void NetModule::clearBreakables() {
     }
     std::erase_if(m_pendingBreaks, [](const auto& kv) { return kv.first < kFirstSpawnId; });
     m_nextLevelBreakable = 0;
+    // Client: the level is built again; the host's breaks heard so far wait for its breakables
+    // (bindSpawnedBreakable), matched by fracture seed as ever.
+    if (m_role == Role::Client)
+        for (const auto& [id, msgs] : m_levelBreaksHeard) m_pendingBreaks[id] = msgs;
 }
 
 void NetModule::forgetBreakables(const net::BreakableLink& link) {
@@ -782,7 +786,9 @@ void NetModule::bindSpawnedBreakable(uint16_t id, uint32_t handle, net::Breakabl
     if (pending != m_pendingBreaks.end()) {
         const std::vector<net::BreakMsg> msgs = std::move(pending->second);
         m_pendingBreaks.erase(pending);
+        m_replayingBreaks = true;
         for (const net::BreakMsg& m : msgs) applyBreak(m);
+        m_replayingBreaks = false;
     }
 }
 
@@ -813,6 +819,10 @@ void NetModule::pollBreaks() {
 }
 
 void NetModule::applyBreak(const net::BreakMsg& m) {
+    if (m_role == Role::Client && m.id < kFirstSpawnId && !m_replayingBreaks) {
+        std::vector<net::BreakMsg>& heard = m_levelBreaksHeard[m.id];
+        if (heard.size() < 256) heard.push_back(m); // a crate breaks in a handful of messages
+    }
     auto it = m_breakables.find(m.id);
     if (it == m_breakables.end()) {
         // Not ours yet (its spawn or our level comes later): keep it, within reason.
@@ -829,6 +839,15 @@ void NetModule::applyBreak(const net::BreakMsg& m) {
     if (seed != m.seed) {
         // Baked with other pieces (another fracture seed, or another
         // object in that slot): its borders mean nothing here.
+        if (m_role == Role::Client && m.id < kFirstSpawnId && !m_replayingBreaks) {
+            // Heard while this screen's own level still stands (a joiner that is about to build
+            // the host's): kept, and tried again when the level is built again (clearBreakables).
+            if (!b.seedWarned)
+                log::get(name())->info("breakable {} (network {}): the host's breaks don't fit this screen's level yet (fracture seed {} here, {} there); kept for when the host's level is built here",
+                                       b.handle, m.id, seed, m.seed);
+            b.seedWarned = true;
+            return;
+        }
         if (!b.seedWarned)
             log::get(name())->error("breakable {} (network {}) was built with fracture seed {}, the host's with {}: it won't follow the host's breaks",
                                     b.handle, m.id, seed, m.seed);
@@ -887,6 +906,7 @@ void NetModule::dropSpawned() {
     std::erase_if(m_bodies, [](const auto& kv) { return kv.first >= kFirstSpawnId; });
     std::erase_if(m_breakables, [](const auto& kv) { return kv.first >= kFirstSpawnId; });
     m_pendingBreaks.clear();
+    m_levelBreaksHeard.clear();
     m_spawned.clear();
     m_nextSpawn = kFirstSpawnId;
 }

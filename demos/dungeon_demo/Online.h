@@ -40,6 +40,13 @@
 //   online.bot(slot, {pos, facing, state, flags, speed} | nil)   host: one of the host's own characters
 //                                    (the sparring partner) as a network player, slot 2..7
 //   online.playerId([slot])         -> this screen's player's id in the game (0 offline)
+//   online.stepAside([slot])        this screen's player was just put somewhere: a free spot beside it if
+//                                    someone stands there (teleports do it by themselves). A joiner calls
+//                                    it once it stands in the host's world: until then the host doesn't
+//                                    see it (else after 10 s)
+//   online.onHeld(fn)               fn(id, top, head, raise) each frame a friend's body holds something,
+//                                    right after the body placed it (as player.onHeld: their torch's flame
+//                                    sits on it, not where the hand was a frame ago); nil stops it
 //
 // Developer switches: KKE_NET_NAME=<name>; KKE_OPTION_NETLOG=1 logs every remote body's error
 // against the network once a second.
@@ -51,6 +58,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -71,6 +79,7 @@ public:
     RemoteBody() {
         inputPlayer = 99; // no devices of its own: `drive` moves it
         deferStart = true;
+        solidToCharacters = true; // task 181b: friends bump into each other, never pass through
     }
 };
 template <int N>
@@ -110,6 +119,13 @@ private:
     Remote* remoteOf(uint8_t id);
     void setupMenus();
     void logErrors(float dt);
+    // Task 181b: nobody stands in anybody. Where every other body is on this screen (the friends'
+    // bodies, the network's word for them, your split-screen partner), and a free spot near `at`
+    // (`self` left out) that is at least kApart from all of them, on the floor, not through a wall.
+    std::vector<glm::vec3> othersThan(const void* self) const;
+    bool clearOfOthers(const glm::vec3& at, const void* self) const;
+    std::optional<glm::vec3> freeSpotNear(const glm::vec3& at, const glm::vec3& facing, const void* self) const;
+    void keepClear(float dt);
 
     kke::Application* m_app = nullptr;
     kke::NetModule* m_net = nullptr;
@@ -124,6 +140,7 @@ private:
         glm::vec3 last{0.0f};
         bool hasLast = false;
         bool added = false; // slot 1: NetModule knows the second player
+        bool checkClear = true; // a teleport (or the start): move off anyone standing there
     };
     std::array<Local, 2> m_local{};
     std::map<int, bool> m_bots; // slot -> in use
@@ -132,8 +149,17 @@ private:
     bool m_adopted = false;
     bool m_reloadPending = false;
     bool m_wasOnline = false;
+    // Task 181b: a joiner sends nothing until it stands in the host's world, clear of everyone
+    // already in (the host makes its body where the first state says): placed once the script says
+    // so (online.stepAside), or after 10 s.
+    bool m_placed = false;
+    bool m_scriptPlaced = false; // online.stepAside was called (the script stands in the host's world)
+    float m_placeWait = 0.0f;
     float m_logTimer = 0.0f;
     bool m_logErrors = false;
+    float m_closest = 1e9f; // NETLOG: the two bodies closest together since the last line
+    int m_onHeldRef = 0; // online.onHeld
+    std::string m_onHeldSource;
 };
 
 } // namespace dungeon

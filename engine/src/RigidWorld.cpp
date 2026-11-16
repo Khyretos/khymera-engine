@@ -169,6 +169,9 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     void stepCharacter(Character& c, float dt);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
+    // CharacterDesc::solidToCharacters: those characters collide with each other (Jolt checks
+    // every pair; characters step one at a time, which it needs).
+    JPH::CharacterVsCharacterCollisionSimple solidCharacters;
     // BodyDesc::shareKey -> the shape built for it the first time (OPTIMIZATION.md #48).
     std::unordered_map<std::string, JPH::ShapeRefC> sharedShapes;
     // Compound parts' hulls by their points: a breakable rebuilt after a
@@ -303,6 +306,7 @@ RigidWorld::~RigidWorld() {
     }
     m->vehicles.clear();
     m->cloth.reset();
+    m->solidCharacters.mCharacters.clear();
     m->characters.clear();
     for (auto& [id, j] : m->joints) m->system.RemoveConstraint(j.c);
     m->joints.clear();
@@ -1140,12 +1144,21 @@ RigidWorld::CharacterId RigidWorld::addCharacter(const CharacterDesc& d) {
     c.ch = new JPH::CharacterVirtual(&s, toJR(d.position), JPH::Quat::sIdentity(), 0, &m->system);
     c.desc = d;
     c.drawFrom = d.position;
+    if (d.solidToCharacters) {
+        m->solidCharacters.Add(c.ch.GetPtr());
+        c.ch->SetCharacterVsCharacterCollision(&m->solidCharacters);
+    }
     CharacterId id = m->nextCharacter++;
     m->characters.emplace(id, std::move(c));
     return id;
 }
 
-void RigidWorld::removeCharacter(CharacterId id) { m->characters.erase(id); }
+void RigidWorld::removeCharacter(CharacterId id) {
+    auto it = m->characters.find(id);
+    if (it == m->characters.end()) return;
+    if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
+    m->characters.erase(it);
+}
 
 bool RigidWorld::setCharacterHeight(CharacterId id, float height) {
     auto it = m->characters.find(id);

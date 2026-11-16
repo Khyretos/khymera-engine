@@ -39,6 +39,7 @@ public:
     PartnerModule() {
         inputPlayer = 1;
         deferStart = true;
+        solidToCharacters = true; // task 181b: never passes through player 1
     }
     const char* name() const override { return "Partner"; }
 };

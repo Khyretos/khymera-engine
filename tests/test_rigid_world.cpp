@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <span>
 #include <vector>
+#include <utility>
 
 namespace {
 kke::RigidWorld::BodyId ground(kke::RigidWorld& w) {
@@ -203,6 +204,63 @@ TEST(RigidWorld, CharacterWalksJumpsAndClimbsAStep) {
     for (int i = 0; i < 60; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); peak = std::max(peak, w.characterPosition(ch).y); }
     EXPECT_GT(peak, 1.0f);
     EXPECT_TRUE(w.characterOnGround(ch));
+}
+
+// Task 181b: co-op players' bodies (CharacterDesc::solidToCharacters) never pass through each other,
+// and one that starts inside another is pushed out. Characters that don't ask still pass through
+// (crowds, replayed inputs).
+TEST(RigidWorld, SolidCharactersNeverPassThroughEachOther) {
+    auto run = [](bool solid, float startGap) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::RigidWorld::CharacterDesc cd;
+        cd.solidToCharacters = solid;
+        cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
+        auto a = w.addCharacter(cd);
+        cd.position = glm::vec3(startGap, 0.05f, 0.0f);
+        auto b = w.addCharacter(cd);
+        for (int i = 0; i < 20; ++i) w.step(1.0f / 60.0f);
+        // Walk toward each other for 2 s at 2 m/s: each would end 4 m past where it started.
+        kke::RigidWorld::CharacterInput ia, ib;
+        ia.move = glm::vec3(2.0f, 0.0f, 0.0f);
+        ib.move = glm::vec3(-2.0f, 0.0f, 0.0f);
+        float closest = 99.0f;
+        for (int i = 0; i < 120; ++i) {
+            w.setCharacterInput(a, ia);
+            w.setCharacterInput(b, ib);
+            w.step(1.0f / 60.0f);
+            if (i >= 30) closest = std::min(closest, std::abs(w.characterPosition(b).x - w.characterPosition(a).x));
+        }
+        return std::make_pair(closest, w.characterPosition(b).x - w.characterPosition(a).x);
+    };
+    // Solid, 3 m apart: they meet and stop, capsules touching (2 x 0.3 m), never swapping sides.
+    const auto [closest, gap] = run(true, 3.0f);
+    EXPECT_GT(closest, 0.55f);
+    EXPECT_GT(gap, 0.0f);
+    // Solid, starting inside each other (0.1 m apart): pushed out within half a second, then held apart.
+    const auto [closest2, gap2] = run(true, 0.1f);
+    EXPECT_GT(closest2, 0.5f);
+    EXPECT_GT(gap2, 0.0f);
+    // Not solid: they walk through each other.
+    const auto [closest3, gap3] = run(false, 3.0f);
+    EXPECT_LT(gap3, -1.0f);
+    (void)closest3;
+}
+
+TEST(RigidWorld, RemovingASolidCharacterLetsTheOthersThrough) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidWorld::CharacterDesc cd;
+    cd.solidToCharacters = true;
+    cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
+    auto a = w.addCharacter(cd);
+    cd.position = glm::vec3(2.0f, 0.05f, 0.0f);
+    auto b = w.addCharacter(cd);
+    w.removeCharacter(b);
+    kke::RigidWorld::CharacterInput in;
+    in.move = glm::vec3(2.0f, 0.0f, 0.0f);
+    for (int i = 0; i < 120; ++i) { w.setCharacterInput(a, in); w.step(1.0f / 60.0f); }
+    EXPECT_GT(w.characterPosition(a).x, 3.0f); // nothing left where b stood
 }
 
 TEST(RigidWorld, CrouchingFitsUnderALowCeilingAndStandingUpThereIsRefused) {
