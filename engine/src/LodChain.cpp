@@ -144,4 +144,15 @@ uint32_t lodLevelsPossible(const LodLimits& l, const glm::vec3& lo, const glm::v
     return mask;
 }
 
+std::vector<size_t> countLodLevels(const LodLimits& limits, const std::vector<glm::vec4>& spheres, const glm::vec3& eye, int levels,
+                                   const std::vector<int>& last) {
+    std::vector<size_t> out(size_t(std::max(levels, 0)) + 1, 0);
+    for (size_t i = 0; i < spheres.size(); ++i) {
+        const int from = i < last.size() ? last[i] : 0;
+        const int l = selectLodExact(limits, glm::vec3(spheres[i]), spheres[i].w, eye, from, levels);
+        ++out[size_t(std::clamp(l, 0, std::max(levels, 0)))];
+    }
+    return out;
+}
+
 } // namespace kke

@@ -317,8 +317,16 @@ public:
     // Last frame: instances drawn below full detail, and the triangles that saved.
     size_t lodInstancesLastFrame() const { return m_lodInstances; }
     size_t lodTrianglesSavedLastFrame() const { return m_lodSaved; }
-    // The level of an instance now (0 = full detail).
+    // The level of an instance now (0 = full detail). A copy the GPU culls has its level picked in the shader, so
+    // this works it out the same way from the view that drew last (task 158-14: it used to stay where it was).
     int lodOf(InstanceId instance) const;
+    // Every shown copy's level now, as lodOf (the editor's LOD panel, task 158-14): copies per level
+    // (0 .. impostorLevel()), how many are below full, and the triangles that saves against drawing them in full.
+    struct LodCensus {
+        std::vector<size_t> perLevel;
+        size_t shown = 0, simpler = 0, trianglesSaved = 0;
+    };
+    LodCensus lodCensus() const;
     // Task 194b round 2: what the levels can do for the scene, for benches (GPU culling picks levels on the GPU, so
     // the per-frame counts above miss those copies). Copies and their triangles at full detail; at the coarsest level
     // their model has (built so far); how many models got levels, how many tried and kept their full mesh, and the
@@ -534,6 +542,9 @@ private:
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
+    // An instance's level now: its own (picked on the CPU), or for a GPU-culled copy worked out as the shader
+    // picks it from the last view (m_lodEye). lodOf and lodCensus.
+    int lodNow(const Instance& inst) const;
     // Per-instance data for the instanced pipelines (binding 1). keep: the dither
     // range of a cross-fade (kke::lodFadeKeep; x, y; z, w unused).
     struct InstanceGpu { glm::mat4 model; glm::vec4 tint; glm::vec4 keep; };
@@ -701,6 +712,11 @@ private:
     float m_lodBias = 2.0f; // graphics.lodBias's default
     float m_lodBiasNow = 2.0f; // what levels are picked with (busySceneLodBias), set every frame
     int m_lodBusyCopies = 10000; // graphics.lodBusyCopies's default
+    // The first view's eye and field of view the levels were last picked with (updateLods): lodOf and lodCensus
+    // work a GPU-culled copy's level out from them as the shader did.
+    glm::vec3 m_lodEye{ 0.0f };
+    float m_lodTanHalf = 0.0f;
+    bool m_lodEyeKnown = false;
     float m_lodFade = 0.25f;
     float m_gpuFadeStep = 0.0f;   // GPU culling: this frame's fade step (update), consumed by recordGpuCulling
     uint32_t m_gpuFadePass = ~0u; // GPU culling: the cross-fade pass (view 0's fading copies), ~0u when fades are off

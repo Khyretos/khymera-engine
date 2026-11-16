@@ -1,9 +1,11 @@
 // The editor's LOD panel (task 125, EditorLodUi.cpp): its level names and the
 // copies-per-level counts it shows.
+#include "kke/LodChain.h"
 #include "kke/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -54,4 +56,26 @@ TEST(EditorLod, LabelsThatWouldOverlapAreLeftOut) {
         rowSize.emplace_back(20.0f, 14.0f);
     }
     EXPECT_EQ(EditorModule::lodLabelsThatFit(row, rowSize, 2.0f).size(), 20u);
+}
+
+TEST(EditorLod, FullShareDropsWhenTheCameraFliesAway) {
+    // Task 158-14: the panel's bars come from countLodLevels with the eye that drew the view. A level of 400 pieces
+    // (2 m across) on a 100 m square, seen from 5 m off its edge, then from where Fly away ends (about 300 m back).
+    const kke::LodLimits limits = kke::lodLimits({ 0.08f, 0.04f, 0.02f }, std::tan(glm::radians(30.0f)), 2.0f);
+    std::vector<glm::vec4> spheres;
+    for (int x = 0; x < 20; ++x)
+        for (int z = 0; z < 20; ++z) spheres.emplace_back(float(x) * 5.0f, 1.0f, float(z) * 5.0f, 1.0f);
+    const glm::vec3 near(50.0f, 5.0f, -5.0f), far = near + glm::vec3(0.0f, 75.0f, -300.0f);
+    const std::vector<size_t> a = kke::countLodLevels(limits, spheres, near, 3), b = kke::countLodLevels(limits, spheres, far, 3);
+    ASSERT_EQ(a.size(), 4u);
+    EXPECT_EQ(a[0] + a[1] + a[2] + a[3], spheres.size());
+    EXPECT_EQ(b[0] + b[1] + b[2] + b[3], spheres.size());
+    EXPECT_GT(a[0], spheres.size() / 10); // near: some at full detail
+    EXPECT_LT(b[0], a[0]);                // flown away: the full share drops ...
+    EXPECT_GT(b[3], a[3]);                // ... and the coarsest level grows
+    EXPECT_EQ(b[0], 0u);                  // 300 m away, nothing 2 m across is at full detail
+    // Picked again from their last levels (the panel passes them), the counts are the same.
+    std::vector<int> last;
+    for (const glm::vec4& s : spheres) last.push_back(kke::selectLodExact(limits, glm::vec3(s), s.w, far, 0, 3));
+    EXPECT_EQ(kke::countLodLevels(limits, spheres, far, 3, last), b);
 }
