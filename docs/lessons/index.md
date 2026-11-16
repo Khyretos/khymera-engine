@@ -239,7 +239,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (32)
+### world (33)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -264,6 +264,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
 | [Vary buildings with a grammar on the modular kit's grid, from one seed](world/buildings-from-a-grammar-on-the-kit-grid.md) | technique | 156b | Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges. |
 | [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
+| [Check the dependency graph before it ships; name the soft lock in plain words](world/dependency-graph-names-the-soft-lock.md) | technique | 211 | Rule books (195) check a generated grid, not the puzzle side: which goals, keys, locks, puzzles, fights and rooms need which. A small key used up on the wrong door, a key behind its own door or a co-op button the goal needs went unnoticed. |
 | [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |
 | [Every dungeon can be finished: a rule book checks every state; broken ones are made again](world/every-dungeon-can-be-finished.md) | technique | 195 | In wfc_demo seed 162 the player stood in the middle of the dungeon, walled in. No generator promised a start, an end and a way between them, and nothing stopped a used-up item (a bomb on the wrong wall) from stranding a player. |
 | [Split houses and flats into rooms by growing them on the kit's grid, doors as a tree](world/floor-plans-grown-on-the-kit-grid.md) | technique | 156c, 156e | Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind. |

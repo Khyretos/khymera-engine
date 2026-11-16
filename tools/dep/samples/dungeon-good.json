@@ -1,0 +1,63 @@
+{
+  "name": "Sunken crypt",
+  "goal": "lich",
+  "players": 1,
+  "nodes": [
+    { "id": "gate",       "kind": "start",  "label": "Crypt gate" },
+    { "id": "entrance",   "kind": "area",   "label": "Entrance hall", "minutes": 0.5 },
+    { "id": "hall",       "kind": "area",   "label": "Great hall", "minutes": 0.5 },
+
+    { "id": "west",       "kind": "area",   "label": "West ossuary", "minutes": 0.5 },
+    { "id": "skeletons",  "kind": "slay",   "label": "Skeleton guards", "amount": 4, "room": "west", "minutes": 2 },
+    { "id": "small_key",  "kind": "key",    "label": "Small key", "count": 1, "room": "west", "minutes": 0.2 },
+
+    { "id": "east",       "kind": "area",   "label": "East cistern", "minutes": 0.5 },
+    { "id": "block",      "kind": "task",   "label": "Push the stone block", "room": "east", "minutes": 1.5 },
+    { "id": "plate",      "kind": "button", "label": "Weighted plate", "amount": 1, "room": "east" },
+    { "id": "water_gate", "kind": "lock",   "label": "Water gate", "room": "east", "minutes": 0.2 },
+    { "id": "lantern",    "kind": "item",   "label": "Lantern", "room": "east", "minutes": 0.2 },
+
+    { "id": "iron_door",  "kind": "lock",   "label": "Iron door", "room": "hall", "minutes": 0.2 },
+    { "id": "crypt",      "kind": "area",   "label": "Dark crypt", "need": "all", "minutes": 0.5 },
+
+    { "id": "statues",    "kind": "puzzle", "label": "Turn the three statues", "room": "crypt", "minutes": 3 },
+    { "id": "big_key",    "kind": "key",    "label": "Big key", "room": "crypt", "minutes": 0.2 },
+    { "id": "ghouls",     "kind": "slay",   "label": "Ghouls", "amount": 6, "room": "crypt", "minutes": 2.5 },
+    { "id": "boss_door",  "kind": "lock",   "label": "Boss door", "room": "crypt", "minutes": 0.2 },
+    { "id": "boss_room",  "kind": "area",   "label": "Lich's tomb" },
+    { "id": "lich",       "kind": "goal",   "label": "Defeat the Lich", "room": "boss_room", "minutes": 4 },
+
+    { "id": "twin_levers","kind": "button", "label": "Twin levers", "minPlayers": 2, "optional": true, "room": "hall", "minutes": 0.5 },
+    { "id": "treasure",   "kind": "item",   "label": "Bonus treasure", "optional": true, "room": "hall" }
+  ],
+  "edges": [
+    { "from": "gate",       "to": "entrance",  "kind": "leads-to" },
+    { "from": "entrance",   "to": "hall",      "kind": "leads-to" },
+    { "from": "hall",       "to": "west",      "kind": "leads-to" },
+    { "from": "hall",       "to": "east",      "kind": "leads-to" },
+
+    { "from": "west",       "to": "skeletons", "kind": "needs" },
+    { "from": "skeletons",  "to": "small_key", "kind": "needs", "label": "drops" },
+
+    { "from": "east",       "to": "block",     "kind": "needs" },
+    { "from": "block",      "to": "plate",     "kind": "needs" },
+    { "from": "plate",      "to": "water_gate","kind": "unlocks" },
+    { "from": "water_gate", "to": "lantern",   "kind": "needs" },
+
+    { "from": "hall",       "to": "iron_door", "kind": "needs" },
+    { "from": "small_key",  "to": "iron_door", "kind": "uses" },
+    { "from": "iron_door",  "to": "crypt",     "kind": "leads-to" },
+    { "from": "lantern",    "to": "crypt",     "kind": "needs", "label": "too dark without it" },
+
+    { "from": "crypt",      "to": "statues",   "kind": "needs" },
+    { "from": "statues",    "to": "big_key",   "kind": "needs", "label": "chest opens" },
+    { "from": "crypt",      "to": "ghouls",    "kind": "needs" },
+    { "from": "big_key",    "to": "boss_door", "kind": "unlocks" },
+    { "from": "ghouls",     "to": "boss_door", "kind": "needs" },
+    { "from": "boss_door",  "to": "boss_room", "kind": "leads-to", "oneWay": true },
+    { "from": "boss_room",  "to": "lich",      "kind": "needs" },
+
+    { "from": "hall",       "to": "twin_levers", "kind": "needs" },
+    { "from": "twin_levers","to": "treasure",    "kind": "needs" }
+  ]
+}

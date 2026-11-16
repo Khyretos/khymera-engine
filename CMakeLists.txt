@@ -1524,6 +1524,7 @@ add_subdirectory(engine)
 # hardware actually has more than one.
 add_subdirectory(tools/model_info)
 add_subdirectory(tools/gen) # kke_gen: ./kke gen dungeon --seed 42 (docs/WORLD_GENERATORS.md)
+add_subdirectory(tools/dep) # kke_dep: ./kke dep check samples/dungeon-good.json (docs/DEPENDENCY_GRAPHS.md)
 if(ENGINE_ENABLE_LUA)
     add_subdirectory(tools/lua_check)
 endif()

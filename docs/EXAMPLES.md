@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 226 of the engine's 686 Lua functions, from 52 of its 62 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+65 examples call 226 of the engine's 690 Lua functions, from 52 of its 63 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -201,6 +201,7 @@ so the gaps are plain to see.
 | `controls` | none yet: see its functions in the Lua API reference |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
 | `decal` | [decals.lua](cookbook/recipes/decals.lua) |
+| `dep` | none yet: see its functions in the Lua API reference |
 | `editor` | [editing.lua](cookbook/recipes/editing.lua) |
 | `face` | [talking_head.lua](cookbook/recipes/talking_head.lua) |
 | `fsm` | [guard_states.lua](cookbook/recipes/guard_states.lua) |
