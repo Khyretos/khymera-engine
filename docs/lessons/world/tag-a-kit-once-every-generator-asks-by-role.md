@@ -3,7 +3,7 @@ id: world/tag-a-kit-once-every-generator-asks-by-role
 title: "Tag a pack once: generators ask for pieces by role and tag, on the kit's own grid"
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [171]
 tags: [procedural, generator, kit, synty, dungeon, city, tags, grid, module, weapons, grip, editor]
