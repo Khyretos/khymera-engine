@@ -3,7 +3,7 @@ id: network/a-joiner-that-rebuilds-gets-the-breaks-again
 title: A joiner that builds the host's level gets the host's breaks and start again
 area: network
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [181b]
 tags: [co-op, online, wfc, layout, breakables, crates, rebuild, late join, dungeon]
@@ -48,3 +48,7 @@ after: both log `online world v0 checksum 0e185f1a`, the joiner `stepped aside t
 When a client throws its level away to build the host's, replay everything the
 host already said about the level, and place the player again: scripts that
 only run once at start won't.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 7929186c (3203 pass). Proof: showcase/3d-gameplay/task181b/ (torch-both-screens.mp4, three-players.mp4, wfc-coop.mp4). The wfc layout (seed 5) stays in sync for a joiner that builds it itself.
