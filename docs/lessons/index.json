@@ -6163,7 +6163,7 @@
    "title": "A friend online is your own player, driven by the network",
    "area": "network",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "181"
@@ -6203,7 +6203,7 @@
    ],
    "proof": [],
    "path": "network/friends-body-is-your-player-driven-by-the-wire.md",
-   "words": 538
+   "words": 613
   },
   {
    "id": "network/replays-tape-the-wire",
