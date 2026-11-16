@@ -19,10 +19,19 @@
 //     braced (blocking) and taken -> Braced:  the guard leans into the hit and the feet slide
 //                                    back a little (slide), no step.
 //
-//   Animated --hit--> Reacting --steady--> Settling (skin back to the clip) --> Animated
+//   Animated --hit--> Reacting --steady, or its time is up--> Settling (skin back to the clip) --> Animated
 //                       |  off balance or Fall
 //                       v
 //                     Limp (tone) --still for riseDelay--> Rising (procedural get-up) --> Settling
+//
+// Task 196b (the 196 PC run: after one flinch the partner leaned back ~40 degrees, stiff, for
+// seconds, so the next swings passed over it): a reaction has a time. A flinch gives and is back
+// within reactSeconds, a stagger within staggerSeconds (its steps included); meanwhile the pelvis
+// and, after the first give, the chest are pulled back toward the clip (recover), the struck
+// joints' muscle dips and comes back, and the body turns back toward its attacker (turnRate). When
+// the time is up it hands back to the clip unless it is leaning past fallTilt: then it falls, and
+// fallCause() says why (a fall is never silent). A hit on the body (not a limb) steps back once,
+// the stance leg planted.
 //
 // Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
 // every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
@@ -72,7 +81,14 @@ struct PoweredRagdollSettings {
     // ---- falling and getting up
     float fallTilt = 50.0f;       // degrees the torso may lean from its target before it falls
     float fallDrop = 0.35f;       // share of the pelvis's height it may sink before it falls
-    float calmSeconds = 0.35f;    // steady this long = back to the clip
+    float calmSeconds = 0.2f;     // steady this long = back to the clip
+    // ---- coming back (task 196b)
+    float reactSeconds = 0.5f;    // s a flinch (or a braced block) lasts at most before the clip has it again
+    float staggerSeconds = 1.1f;  // s a stagger lasts at most (its steps included)
+    float recover = 1.0f;         // pull of pelvis and chest back toward the clip while reacting (ramps in)
+    float turnRate = 240.0f;      // degrees a second the body turns back toward its attacker
+    float stepBack = 0.12f;       // m a hit on the body (not a limb) steps back, plus stepPerPush x the push
+    float stepPerPush = 0.05f;
     float calmTilt = 18.0f;
     float riseDelay = 1.1f;       // s lying still before getting up
     float stillSpeed = 0.35f;     // m/s the pelvis may still move and count as still
@@ -83,6 +99,10 @@ struct PoweredRagdollSettings {
 
 enum class HitReaction : uint8_t { None, Flinch, Stagger, Fall, Braced };
 const char* toString(HitReaction r);
+// Why a body went limp: a hit past what it takes, the combat said so (knocked down, killed), or
+// while reacting it leaned past fallTilt, sank past fallDrop, or ran out of balance.
+enum class FallCause : uint8_t { None, Hit, Forced, Tilt, Drop, Balance, Limp };
+const char* toString(FallCause c);
 
 // The rule above, alone: what a push of `speed` m/s does to a body at `balance` 0..1 with a
 // guard braced `brace` 0..1. `forceFall` (the combat says knocked down or killed) always falls.
@@ -130,6 +150,14 @@ public:
     float balance() const { return m_balance; }
     float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
     float stateTime() const { return m_time; }
+    // Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
+    float reactBudget() const { return m_budget; }
+    // The torso's lean from its target (degrees), as the last update measured it.
+    float tilt() const { return m_tilt; }
+    // Why it last went limp (None until it has).
+    FallCause fallCause() const { return m_fallCause; }
+    // Falls so far (any cause): a game compares it to say "fall" once per fall.
+    int falls() const { return m_falls; }
 
     // Where the body stands (feet on the floor) and faces, for the game to put the character's
     // root (and its combat feet) there while the ragdoll is physical. Stepping moves it; a
@@ -157,6 +185,8 @@ public:
 
 private:
     void enter(State s);
+    void fall(FallCause why);
+    bool isLimb(int body) const;
     void planStep(const glm::vec3& capture);
     void weaken(int body, float speed);
     RagdollDesc m_desc;
@@ -168,7 +198,10 @@ private:
     std::vector<glm::mat4> m_targets, m_lying;
     std::vector<glm::vec3> m_pushes;
     int m_pelvis = 0, m_torso = -1;
-    float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f;
+    float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f, m_budget = 0.0f, m_tilt = 0.0f;
+    glm::vec3 m_toward{0.0f};
+    FallCause m_fallCause = FallCause::None;
+    int m_falls = 0;
     glm::vec3 m_leanAxis{1.0f, 0.0f, 0.0f};
     glm::vec3 m_root{0.0f}, m_facing{0.0f, 0.0f, 1.0f}, m_lastPelvis{0.0f};
     bool m_haveLast = false, m_faceUp = true;

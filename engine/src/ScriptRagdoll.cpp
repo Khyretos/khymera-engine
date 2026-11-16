@@ -79,6 +79,9 @@ bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string
     s.stepTime = std::clamp(num(j, "stepTime", s.stepTime), 0.08f, 1.0f);
     s.riseDelay = std::clamp(num(j, "riseDelay", s.riseDelay), 0.0f, 10.0f);
     s.riseSeconds = std::clamp(num(j, "riseSeconds", s.riseSeconds), 0.3f, 5.0f);
+    s.reactSeconds = std::clamp(num(j, "reactSeconds", s.reactSeconds), 0.1f, 5.0f);
+    s.staggerSeconds = std::clamp(num(j, "staggerSeconds", s.staggerSeconds), 0.2f, 5.0f);
+    s.turnRate = std::clamp(num(j, "turnRate", s.turnRate), 30.0f, 1440.0f);
     if (auto it = j.find("joints"); it != j.end()) {
         if (!it->is_object()) {
             if (error) *error = "joints must be an object of joint name -> {rest, tone, stiffness, min, max, swing, side, twist}";
@@ -116,6 +119,9 @@ void ragdollTuningToJson(const RagdollTuning& t, nlohmann::json& j) {
     j["stepTime"] = s.stepTime;
     j["riseDelay"] = s.riseDelay;
     j["riseSeconds"] = s.riseSeconds;
+    j["reactSeconds"] = s.reactSeconds;
+    j["staggerSeconds"] = s.staggerSeconds;
+    j["turnRate"] = s.turnRate;
     nlohmann::json joints = nlohmann::json::object();
     for (const auto& [name, v] : t.joints) {
         nlohmann::json o = nlohmann::json::object();
@@ -267,6 +273,35 @@ bool ScriptRagdoll::saveTuning(uint32_t instance, std::filesystem::path* written
     if (written) *written = p;
     return true;
 }
+bool ScriptRagdoll::knockDown(uint32_t instance) {
+    auto it = m_bodies.find(instance);
+    ModelModule* mm = m_models ? m_models() : nullptr;
+    IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+    if (it == m_bodies.end() || !mm || !physics) return false;
+    Body& b = it->second;
+    if (!b.handle && !start(b, *mm, *physics)) return false;
+    b.powered.goLimp();
+    ++b.falls;
+    return true;
+}
+
+bool ScriptRagdoll::testHit(uint32_t instance, float push) {
+    auto it = m_bodies.find(instance);
+    ModelModule* mm = m_models ? m_models() : nullptr;
+    IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+    if (it == m_bodies.end() || !mm || !physics || !(push > 0.0f)) return false;
+    Body& b = it->second;
+    if (!b.handle && !start(b, *mm, *physics)) return false;
+    const int chest = std::max(0, b.powered.desc().findBody("torso"));
+    const glm::vec3 front = b.powered.facing();
+    const HitReaction r = b.powered.hit(chest, -front * std::min(push, 40.0f), 0.0f, false, front);
+    const std::vector<glm::vec3>& pushes = b.powered.pushes();
+    for (size_t i = 0; i < pushes.size(); ++i)
+        if (glm::length(pushes[i]) > 1e-4f) physics->pushRagdollBody(b.handle, static_cast<int>(i), pushes[i]);
+    if (r == HitReaction::Fall) ++b.falls;
+    return r != HitReaction::None;
+}
+
 ScriptRagdoll::~ScriptRagdoll() = default;
 
 void ScriptRagdoll::setFolders(std::vector<std::filesystem::path> folders) {
@@ -579,11 +614,11 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         return 0;
     });
 
-    // ragdoll.info(body) -> {state, physical, feet, facing, balance, rise, faceUp, falls, rises, steps, stepping}
+    // ragdoll.info(body) -> {state, physical, feet, facing, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}
     vm.registerFunction("ragdoll", "info", [this](lua_State* L) {
         Body* b = body(L, 1, "ragdoll.info");
         const bool on = b->handle != 0 && b->powered.physical();
-        lua_createtable(L, 0, 12);
+        lua_createtable(L, 0, 14);
         lua_pushstring(L, on ? stateText(b->powered.state()) : "animated");
         lua_setfield(L, -2, "state");
         lua_pushboolean(L, on);
@@ -606,6 +641,12 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         lua_setfield(L, -2, "steps");
         lua_pushboolean(L, on && b->powered.steppingLeg() >= 0);
         lua_setfield(L, -2, "stepping");
+        // Task 196b: why it last fell (none, hit, knocked down, leaned too far, legs gave, lost its
+        // balance, went limp) and how far its torso leans from the clip's now (degrees).
+        lua_pushstring(L, toString(b->powered.fallCause()));
+        lua_setfield(L, -2, "fallCause");
+        lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.tilt() : 0.0f));
+        lua_setfield(L, -2, "tilt");
         return 1;
     });
 

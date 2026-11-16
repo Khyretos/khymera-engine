@@ -14,6 +14,8 @@
 // under absorb (x balance) the legs step to catch the body (stepTime s a step, at most maxStep m);
 // more falls loose. A braced guard takes braceAbsorb more, leans braceLean degrees into the blow and
 // slides back braceSlide x the push. Down, it lies riseDelay s still, then gets up in riseSeconds.
+// Task 196b: a flinch or a block is back with its clip within reactSeconds, a stagger within
+// staggerSeconds; meanwhile it turns back toward its attacker at turnRate degrees a second.
 {
   "tone": 0.07,
   "toneStiffness": 0.45,
@@ -27,6 +29,9 @@
   "stepTime": 0.26,
   "riseDelay": 1.1,
   "riseSeconds": 1.4,
+  "reactSeconds": 0.5,
+  "staggerSeconds": 1.1,
+  "turnRate": 240,
   "joints": {
     "knee":     { "rest": 12, "tone": 0.08, "stiffness": 1.0, "min": -3, "max": 140 },
     "elbow":    { "rest": 15, "tone": 0.06, "stiffness": 0.9, "min": -3, "max": 145 },

@@ -585,12 +585,16 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
     ahead.y = 0.0f;
     float ceiling = 99.0f;
+    // Task 196b (the 196 PC run: the player ended on hands and knees in the spar): a ceiling is the
+    // level's (static or kinematic), never a moving body over you, such as a sparring partner's
+    // ragdoll leaning in, a thrown crate or a swinging lamp.
+    const auto level = [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m != kke::RigidWorld::Motion::Dynamic; };
     for (const float d : { 0.0f, 0.45f, 0.85f }) {
         const glm::vec3 from = feet + ahead * d + glm::vec3(0.0f, 0.3f, 0.0f);
         // Only where the body could go: a point ahead inside a wall or a block (a plinth's inside,
         // whose top a ray from within reads as a roof) is not a ceiling over the way.
         if (d > 0.0f && world.raycast(feet + glm::vec3(0.0f, 0.3f, 0.0f), ahead, d + 0.3f).hit) continue;
-        const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, 1, 0), 2.0f);
+        const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, 1, 0), 2.0f, level);
         if (h.hit && h.normal.y < -0.3f) ceiling = std::min(ceiling, h.distance + 0.3f);
     }
     m_ceiling = ceiling;

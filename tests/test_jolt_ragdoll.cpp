@@ -1,5 +1,6 @@
 // Ragdolls on Jolt (RigidWorld::addRagdoll, issue #31): limits, limb
 // self-collision, settling, cleanup.
+#include "kke/PoweredRagdoll.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/Ragdoll.h"
 #include "kke/RigidWorld.h"
@@ -399,4 +400,83 @@ TEST(JoltRagdoll, BallJointMotorsReachTheirTarget) {
     const glm::quat got = glm::inverse(rot(now[static_cast<size_t>(pelvis)])) * rot(now[static_cast<size_t>(torso)]);
     const glm::quat want = glm::inverse(rot(drive.targets[static_cast<size_t>(pelvis)])) * rot(drive.targets[static_cast<size_t>(torso)]);
     EXPECT_LT(glm::degrees(glm::angle(glm::normalize(glm::inverse(want) * got))), 6.0f);
+}
+
+// Task 196b (the 196 PC run): after a light hit on the chest the partner leaned back about 40
+// degrees, stiff, for seconds, feet planted, so the next swings passed over it. On Jolt now: a
+// flinch gives and is back with the clip within about half a second, a stagger steps and is back
+// within its time, standing, and neither falls; a big blow falls and says so.
+namespace {
+struct ChestHit {
+    float maxTilt = 0.0f, tiltAtHalf = -1.0f, physicalFor = 0.0f, headAtEnd = 0.0f;
+    int falls = 0;
+    kke::HitReaction reaction = kke::HitReaction::None;
+};
+ChestHit hitTheChest(float push) {
+    ChestHit out;
+    kke::RigidWorld w(single());
+    ground(w);
+    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    auto id = w.addRagdoll(d, glm::vec3(0.0f));
+    if (!id) return out;
+    kke::PoweredRagdoll r(d);
+    r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
+    r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
+    std::vector<glm::mat4> clip;
+    for (const auto& b : d.bodies) clip.push_back(b.transform);
+    const int torso = d.findBody("torso");
+    // The attacker in front (+z), the blow pushing back.
+    out.reaction = r.hit(torso, glm::vec3(0, 0, -push), 0.0f, false, glm::vec3(0, 0, 1.5f));
+    const auto bodies = w.ragdollBodies(id);
+    for (size_t i = 0; i < r.pushes().size(); ++i)
+        if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
+    std::vector<glm::mat4> now;
+    float t = 0.0f;
+    for (int f = 0; f < 240; ++f) {
+        if (!w.ragdollTransforms(id, now)) break;
+        if (r.physical()) {
+            // The clip's targets at the ragdoll's root (it may have stepped back).
+            std::vector<glm::mat4> targets = clip;
+            for (auto& m : targets) m[3] += glm::vec4(r.root(), 0.0f);
+            r.update(1.0f / 60.0f, now, targets);
+            if (r.physical()) {
+                w.driveRagdoll(id, r.drive());
+                out.physicalFor = t;
+            }
+        }
+        out.maxTilt = std::max(out.maxTilt, r.tilt());
+        if (out.tiltAtHalf < 0.0f && t >= 0.5f) out.tiltAtHalf = r.state() == kke::PoweredRagdoll::State::Reacting ? r.tilt() : 0.0f;
+        w.step(1.0f / 60.0f);
+        t += 1.0f / 60.0f;
+    }
+    if (w.ragdollTransforms(id, now)) out.headAtEnd = now[static_cast<size_t>(d.findBody("head"))][3].y;
+    out.falls = r.falls();
+    return out;
+}
+} // namespace
+
+TEST(JoltRagdoll, AChestFlinchGivesAndIsBackWithinHalfASecond) {
+    const ChestHit h = hitTheChest(1.2f);
+    EXPECT_EQ(h.reaction, kke::HitReaction::Flinch);
+    EXPECT_EQ(h.falls, 0);
+    EXPECT_LT(h.physicalFor, 0.5f + 0.26f + 0.25f + 0.05f) << "a flinch held the body for " << h.physicalFor << " s";
+    EXPECT_LT(h.tiltAtHalf, 18.0f);
+    EXPECT_GT(h.headAtEnd, 1.4f) << "it should stand";
+}
+
+TEST(JoltRagdoll, AChestStaggerStepsAndIsBackStanding) {
+    const ChestHit h = hitTheChest(3.0f);
+    EXPECT_EQ(h.reaction, kke::HitReaction::Stagger);
+    EXPECT_EQ(h.falls, 0);
+    EXPECT_LT(h.physicalFor, 1.1f + 0.26f + 0.25f + 0.05f);
+    // (Before 196b it leaned on to 50 degrees and fell, with no word in the log.)
+    EXPECT_LT(h.maxTilt, 40.0f);
+    EXPECT_LT(h.tiltAtHalf, 20.0f);
+    EXPECT_GT(h.headAtEnd, 1.4f);
+}
+
+TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
+    const ChestHit h = hitTheChest(6.0f);
+    EXPECT_EQ(h.reaction, kke::HitReaction::Fall);
+    EXPECT_GE(h.falls, 1);
 }
