@@ -3,7 +3,7 @@ id: platforms/let-tag-files-through-the-art-guard
 title: The package's art guard lets tag files through by rule, not by loosening it
 area: platforms
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [171]
 tags: [packaging, art, synty, licence, kit, guard, release]
