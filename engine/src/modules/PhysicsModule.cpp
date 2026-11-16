@@ -739,9 +739,11 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshWithOptions(const TetMesh
     }
     ObjectHandle h = spawnTetMeshInternal(mesh, position, material, options.fracture, options.velocity, options.plastic,
                                           options.tetFlags.empty() ? nullptr : &options.tetFlags, options.drawOnlyCracks,
-                                          options.armFractureAfterSeconds, options.pinnedVerts.empty() ? nullptr : &options.pinnedVerts);
+                                          options.armFractureAfterSeconds, options.pinnedVerts.empty() ? nullptr : &options.pinnedVerts,
+                                          options.collisionGroup, options.solverIterations);
     if (h != kInvalidHandle) {
         SpawnedTet& obj = *m_objects[h];
+        if (options.color.a >= 0.0f) obj.color = glm::vec3(options.color);
         if (options.vertexUVs.size() == mesh.vertices.size()) obj.vertexUVs = options.vertexUVs;
         if (options.tetStrength.size() == mesh.tets.size()) {
             obj.tetStrength = options.tetStrength;
@@ -1117,7 +1119,8 @@ void PhysicsModule::updateBreakables() {
 PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshData& mesh, const glm::vec3& position, const Material& material, bool enableFracture,
                                                                   const glm::vec3& initialVelocity, bool enablePlasticity,
                                                                   const std::vector<uint16_t>* tetFlags, bool drawOnlyCracks,
-                                                                  float armFractureAfterSeconds, const std::vector<uint32_t>* pinnedVerts) {
+                                                                  float armFractureAfterSeconds, const std::vector<uint32_t>* pinnedVerts,
+                                                                  uint32_t collisionGroup, uint32_t solverIterations) {
     if (m_objects.size() >= kMaxObjects) {
         log::get(name())->warn("spawnTetMesh: at cap ({}), ignoring", kMaxObjects);
         return kInvalidHandle;
@@ -1226,7 +1229,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     meshParams.maxVerts = bounds.maxVerts;
     meshParams.maxExteriorFaces = bounds.maxExteriorFaces;
     meshParams.maxTetMeshes = bounds.maxTetMeshes;
-    meshParams.collisionGroup = 0;
+    meshParams.collisionGroup = collisionGroup < 32 ? collisionGroup : 0;
     meshParams.enablePlasticity = enablePlasticity;
     meshParams.enableFracture = enableFracture;
     meshParams.isKinematic = false;
@@ -1249,6 +1252,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
                           AMD::FmInitVector3(initialVelocity.x, initialVelocity.y, initialVelocity.z));
 
     AMD::FmTetMaterialParams femfxMaterial = toFemfx(material);
+    if (solverIterations > 0) femfxMaterial.maxUnconstrainedSolveIterations = solverIterations;
     if (enableFracture && armFractureAfterSeconds > 0.0f) {
         // Unbreakable until armed (see TetSpawnOptions); fixedUpdate()
         // applies the real threshold after the delay.

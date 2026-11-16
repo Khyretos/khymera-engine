@@ -16,8 +16,17 @@
 //       Worst-case "run from the erupting volcano" load: breakable rocks
 //       raining onto the ground at a fixed rate, debris kept under a
 //       budget (oldest pieces removed), timed per step. See docs/SCALING.md.
+//   kke_physics_lab bodies [threads] [counts] [csv]
+//       The soft-body lab (task 182, kke/SoftBodyLabScene.h): 1, 2, 4, 8
+//       people (counts "1,2,4,8") with FEM muscle cages, shields and swords;
+//       each count settles, idles, takes every hit at once (sword on the
+//       shield, arrow through the thigh), then sways with nothing asleep.
+//       Step times per phase to stdout and to csv (default perf.csv).
+//   kke_physics_lab bodycase [shield|arm|arrow|all] [threads]
+//       One person, one case: what it did (chips, bend, arrow speeds).
 #include "AMD_FEMFX.h"
 #include "kke/BreakGraph.h"
+#include "kke/SoftBodyLabScene.h"
 #include "kke/ParticleFluid.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
@@ -34,6 +43,9 @@
 #endif
 #include <cstring>
 #include <deque>
+#include <fstream>
+#include <map>
+#include <memory>
 #include <functional>
 #include <mutex>
 #include <queue>
@@ -655,6 +667,142 @@ int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCo
     return 0;
 }
 
+
+// ---------------------------------------------------------------- soft-body lab (task 182)
+
+struct PhaseResult {
+    std::string phase;
+    int steps = 0;
+    double avg = 0.0, max = 0.0, p95 = 0.0, labMs = 0.0;
+    double awakeTetsAvg = 0.0;
+    uint32_t awakeTetsPeak = 0;
+};
+
+PhaseResult runPhase(kke::softlab::Lab& lab, FmScene* scene, const char* name, int steps) {
+    const float dt = 1.0f / 60.0f;
+    std::vector<double> ms;
+    PhaseResult r;
+    r.phase = name;
+    double labTotal = 0.0, awakeSum = 0.0;
+    for (int i = 0; i < steps; ++i) {
+        const double t0 = nowMs();
+        lab.step(dt);
+        const double t1 = nowMs();
+        FmUpdateScene(scene, dt);
+        const double t2 = nowMs();
+        ms.push_back(t2 - t1 + (t1 - t0));
+        labTotal += t1 - t0;
+        const kke::softlab::Lab::Stats st = lab.stats();
+        awakeSum += st.awakeTets;
+        r.awakeTetsPeak = std::max(r.awakeTetsPeak, st.awakeTets);
+    }
+    r.steps = steps;
+    double sum = 0.0;
+    for (double v : ms) { sum += v; r.max = std::max(r.max, v); }
+    r.avg = sum / std::max(1, steps);
+    std::vector<double> sorted = ms;
+    std::sort(sorted.begin(), sorted.end());
+    r.p95 = sorted.empty() ? 0.0 : sorted[static_cast<size_t>(0.95 * static_cast<double>(sorted.size() - 1))];
+    r.labMs = labTotal / std::max(1, steps);
+    r.awakeTetsAvg = awakeSum / std::max(1, steps);
+    return r;
+}
+
+FmScene* makeLabScene(int threads, int bodies) {
+    const uint objects = static_cast<uint>(bodies * 16 + 8);
+    return makeScene(threads, objects, objects + static_cast<uint>(bodies) * 600u);
+}
+
+void printStats(const kke::softlab::Lab::Stats& s) {
+    if (s.spawnFailures) std::printf("  %u parts failed to spawn\n", s.spawnFailures);
+    std::printf("  tets %u (flesh %u), awake %u, parts awake %u/%u, shield chips %u, sword bend now %.3f m max %.3f m\n", s.tets, s.fleshTets,
+                s.awakeTets, s.partsAwake, s.parts, s.shieldChips, static_cast<double>(s.swordBend), static_cast<double>(s.swordBendMax));
+    std::printf("  arrow: entry %.1f m/s exit %.1f m/s now %.1f m/s, %s%s\n", static_cast<double>(s.arrowEntry), static_cast<double>(s.arrowExit),
+                static_cast<double>(s.arrowSpeed), s.arrowStuck ? "stuck in " : "flying", s.arrowStuckIn.c_str());
+}
+
+int runBodyCase(const std::string& which, int threads) {
+    ThreadPool pool(std::max(1, threads));
+    g_pool = &pool;
+    kke::softlab::Case c = kke::softlab::Case::All;
+    if (!kke::softlab::parseCase(which, c)) { std::printf("unknown case %s (shield, arm, arrow, all)\n", which.c_str()); return 2; }
+    FmScene* scene = makeLabScene(threads, 1);
+    {
+        kke::softlab::BareHost host(scene);
+        kke::softlab::LabOptions o;
+        if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = std::atoi(e) != 0;
+        if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(std::atof(e));
+        if (const char* e = std::getenv("LAB_STEEL")) o.steel.stiffness = static_cast<float>(std::atof(e));
+        if (const char* e = std::getenv("LAB_FLESH")) o.flesh.stiffness = static_cast<float>(std::atof(e));
+        if (const char* e = std::getenv("LAB_CELL")) o.cage.cellSize = static_cast<float>(std::atof(e));
+        if (const char* e = std::getenv("LAB_PRESS")) o.swordPress = static_cast<float>(std::atof(e));
+        if (std::getenv("LAB_NOSLEEP")) o.sleep.seconds = 1e9f;
+        kke::softlab::Lab lab(host, o);
+        lab.build();
+        PhaseResult settle = runPhase(lab, scene, "settle", 90);
+        std::printf("settle: %.2f ms avg\n", settle.avg);
+        printStats(lab.stats());
+        lab.start(c);
+        for (int i = 0; i < 10; ++i) {
+            PhaseResult r = runPhase(lab, scene, "case", 12);
+            std::printf("t=%.1f s: %.2f ms avg %.2f max\n", 0.2 * (i + 1), r.avg, r.max);
+            printStats(lab.stats());
+        }
+        PhaseResult after = runPhase(lab, scene, "after", 120);
+        std::printf("2 s later: %.2f ms avg\n", after.avg);
+        printStats(lab.stats());
+    }
+    FmDestroyScene(scene);
+    return 0;
+}
+
+int runBodies(int threads, const std::string& counts, const std::string& csvPath) {
+    ThreadPool pool(std::max(1, threads));
+    g_pool = &pool;
+    std::vector<int> ns;
+    for (size_t i = 0; i < counts.size();) {
+        size_t j = counts.find(',', i);
+        if (j == std::string::npos) j = counts.size();
+        const int n = std::atoi(counts.substr(i, j - i).c_str());
+        if (n > 0) ns.push_back(n);
+        i = j + 1;
+    }
+    std::ofstream csv(csvPath);
+    csv << "bodies,phase,steps,avg_ms,p95_ms,max_ms,lab_ms,tets,flesh_tets,awake_tets_avg,awake_tets_peak,threads,shield_chips,sword_bend_max_m,arrow_entry_ms,arrow_exit_ms,arrow_stuck_in\n";
+    std::printf("%-6s %-7s %8s %8s %8s %8s %7s %11s %11s\n", "bodies", "phase", "avg ms", "p95 ms", "max ms", "lab ms", "tets", "awake avg", "awake peak");
+    for (int n : ns) {
+        FmScene* scene = makeLabScene(threads, n);
+        {
+            kke::softlab::BareHost host(scene);
+            kke::softlab::LabOptions o;
+            o.bodies = n;
+            kke::softlab::Lab lab(host, o);
+            lab.build();
+            std::vector<PhaseResult> results;
+            results.push_back(runPhase(lab, scene, "settle", 90));
+            results.push_back(runPhase(lab, scene, "idle", 60));
+            lab.start(kke::softlab::Case::All);
+            results.push_back(runPhase(lab, scene, "hit", 180));
+            const kke::softlab::Lab::Stats hitStats = lab.stats();
+            lab.options().allAwake = true;
+            results.push_back(runPhase(lab, scene, "awake", 120));
+            const kke::softlab::Lab::Stats s = lab.stats();
+            for (const PhaseResult& r : results) {
+                std::printf("%-6d %-7s %8.2f %8.2f %8.2f %8.3f %7u %11.0f %11u\n", n, r.phase.c_str(), r.avg, r.p95, r.max, r.labMs, s.tets,
+                            r.awakeTetsAvg, r.awakeTetsPeak);
+                csv << n << ',' << r.phase << ',' << r.steps << ',' << r.avg << ',' << r.p95 << ',' << r.max << ',' << r.labMs << ',' << s.tets << ','
+                    << s.fleshTets << ',' << r.awakeTetsAvg << ',' << r.awakeTetsPeak << ',' << threads << ',' << hitStats.shieldChips << ','
+                    << hitStats.swordBendMax << ',' << hitStats.arrowEntry << ',' << hitStats.arrowExit << ',' << hitStats.arrowStuckIn << '\n';
+            }
+            printStats(hitStats);
+        }
+        FmDestroyScene(scene);
+    }
+    std::printf("wrote %s\n", csvPath.c_str());
+    return 0;
+}
+
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -686,6 +834,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (mode == "rest") return runRest(argc > 2 ? std::atoi(argv[2]) : 3);
+    if (mode == "bodies") return runBodies(argc > 2 ? std::atoi(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
+    if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? std::atoi(argv[3]) : 1);
     std::printf("usage: kke_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");
     return 2;
 }

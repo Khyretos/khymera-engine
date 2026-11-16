@@ -1,5 +1,7 @@
 #include "PhysicsDemoModule.h"
 
+#include "BodiesLab.h"
+
 #include "kke/Application.h"
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -32,6 +34,11 @@ const struct { Scene scene; const char* label; } kScenes[] = {
     { Scene::PlasticCube, "Plastic cube" },
 };
 
+// The last scene in the list: the soft-body lab (BodiesLab.h), not a
+// PhysicsModule scene.
+constexpr const char* kBodiesLabLabel = "Bodies lab";
+constexpr int kSceneCount = static_cast<int>(sizeof(kScenes) / sizeof(kScenes[0]));
+
 } // namespace
 
 std::vector<kke::ModuleDependency> PhysicsDemoModule::dependencies() const {
@@ -39,7 +46,8 @@ std::vector<kke::ModuleDependency> PhysicsDemoModule::dependencies() const {
              { std::type_index(typeid(kke::InputModule)), true, "controller and keyboard controls" },
              { std::type_index(typeid(kke::RigidBodyModule)), true, "the floor the player walks on" },
              { std::type_index(typeid(kke::PhysicsBridgeModule)), false, "FEMFX pieces bumping into the player" },
-             { std::type_index(typeid(starter::PlayerModule)), false, "the player things drop in front of" } };
+             { std::type_index(typeid(starter::PlayerModule)), false, "the player things drop in front of" },
+             { std::type_index(typeid(BodiesLabModule)), false, "the Bodies lab scene" } };
 }
 
 // FEMFX has its own floor plane at y = 0 (PhysicsModule draws it); Jolt,
@@ -85,19 +93,37 @@ void PhysicsDemoModule::init(kke::Application& app) {
     // The controls every demo shares (kke/DemoControls.h): R2 / a left
     // click drops a tetrahedron, X / F the chosen scene, the d-pad or the
     // number keys pick the material, LB/RB or Tab the scene, R clears.
+    BodiesLabModule* lab = app.getModule<BodiesLabModule>();
+    m_lab = lab;
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
+        auto inLab = [lab] { return lab && lab->active(); };
+        auto notInLab = [lab] { return !lab || !lab->active(); };
         std::vector<std::string> materials;
         for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
         c->items("Material", materials, [this] { return m_material; }, [this](int i) {
             m_material = i;
             applyMaterial();
-        });
+        }, notInLab);
+        // In the lab the number keys (and the d-pad) run a case each.
+        if (lab)
+            c->items("Case", BodiesLabModule::caseLabels(), [lab] { return lab->chosenCase(); }, [lab](int i) {
+                lab->chooseCase(i);
+                lab->runChosen();
+            }, inLab);
         std::vector<std::string> scenes;
         for (const auto& sc : kScenes) scenes.push_back(sc.label);
+        if (lab) scenes.push_back(kBodiesLabLabel);
         c->scenes(scenes, [this] { return m_scene; }, [this](int i) { m_scene = i; });
-        c->onPress("fire", "drop a tetrahedron", [this] { dropInFront(); });
+        c->onPress("fire", "drop a tetrahedron", [this] { dropInFront(); }, notInLab);
         c->onPress(kke::demo_controls::kUse, "drop the chosen scene", [this] { spawnChosenScene(); });
-        c->onPress(kke::demo_controls::kReset, "clear everything", [physics] { physics->clearAll(); });
+        c->onPress(kke::demo_controls::kReset, "clear everything", [physics, lab] {
+            if (lab) lab->tearDown();
+            physics->clearAll();
+        });
+        if (lab) {
+            c->onPress("fire", "run the case again", [lab] { lab->runChosen(); }, inLab);
+            c->onPress("interact", "1, 2, 4 or 8 people", [lab] { lab->nextBodyCount(); }, inLab);
+        }
         c->relabel("fire", "Drop a tetrahedron");
         c->relabel(kke::demo_controls::kUse, "Drop the chosen scene");
         c->relabel(kke::demo_controls::kReset, "Clear everything");
@@ -107,7 +133,7 @@ void PhysicsDemoModule::init(kke::Application& app) {
     // interact do nothing here), so they leave the view free. Jump is the
     // mannequin's (PlayerModule reads it).
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
-        c->touchButtons({ "fire", kke::demo_controls::kUse, "jump", kke::demo_controls::kItemNext, kke::demo_controls::kSceneNext,
+        c->touchButtons({ "fire", kke::demo_controls::kUse, "interact", "jump", kke::demo_controls::kItemNext, kke::demo_controls::kSceneNext,
                           kke::demo_controls::kReset });
         c->uses("jump");
     }
@@ -122,9 +148,13 @@ void PhysicsDemoModule::init(kke::Application& app) {
     s.button("Spawn tetrahedron", [this] { dropInFront(); });
     std::vector<std::string> scenes;
     for (const auto& sc : kScenes) scenes.push_back(sc.label);
+    if (lab) scenes.push_back(kBodiesLabLabel);
     s.choice("Scene", &m_scene, scenes);
     s.button("Spawn scene", [this] { spawnChosenScene(); });
-    s.button("Clear all", [physics] { physics->clearAll(); });
+    s.button("Clear all", [physics, lab] {
+        if (lab) lab->tearDown();
+        physics->clearAll();
+    });
     s.slider("Debris budget", &m_debris, 0, 500, [this, physics] { physics->setDebrisBudget(static_cast<uint32_t>(m_debris)); });
     // The world's fracture seed (was only in the ImGui Physics window,
     // BUG-082): the same seed breaks the same way again (HW-014).
@@ -173,9 +203,18 @@ void PhysicsDemoModule::update(const kke::UpdateContext&) {
             panel->setState(kke::DemoPanelModule::State::Collapsed);
     }
     m_touchSeen = touch;
+    // Started in the lab (KKE_OPTION_LAB): the scene list says so too.
+    const bool labOn = m_lab && m_lab->active();
+    if (labOn && !m_labWasOn) m_scene = kSceneCount;
+    m_labWasOn = labOn;
 }
 
 void PhysicsDemoModule::spawnChosenScene() {
+    if (m_scene >= kSceneCount) {
+        if (m_lab) m_lab->setUp();
+        return;
+    }
+    if (m_lab && m_lab->active()) m_lab->tearDown();
     m_app->getModule<kke::PhysicsModule>()->spawnScene(kScenes[m_scene].scene);
 }
 

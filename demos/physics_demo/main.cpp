@@ -15,6 +15,8 @@
 #include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/PhysicsModule.h"
 #include "PhysicsDemoModule.h"
+#include "BodiesLab.h"
+#include "kke/modules/DebugDrawModule.h"
 #include "PlayerModule.h" // games/template: the starter game's player
 #endif
 
@@ -100,6 +102,10 @@ int main() {
         app.addModule<kke::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Physics", "Break, bend and crush things");
+        // The Bodies lab scene (task 182): FEM muscle cages, a chipping
+        // shield, a bending sword, an arrow through a thigh, and what it costs.
+        app.addModule<kke::DebugDrawModule>();
+        app.addModule<kke_physics_demo::BodiesLabModule>();
         app.addModule<kke_physics_demo::PhysicsDemoModule>();
         // F1 is the player's developer-panels key already (PlayerModule):
         // with the panel's own F1 too, one press would show and hide them.

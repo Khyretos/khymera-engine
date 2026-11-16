@@ -34,6 +34,14 @@ void PhysicsModule::forEachPiece(ObjectHandle handle, Fn&& fn) const {
         if (AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*it->second->tetMeshBuffer, m)) fn(*piece);
 }
 
+void PhysicsModule::forEachTetMesh(ObjectHandle handle, const std::function<void(AMD::FmTetMesh&)>& fn) const {
+    if (fn) forEachPiece(handle, fn);
+}
+
+void PhysicsModule::setGroupsCanCollide(uint32_t a, uint32_t b, bool collide) {
+    if (m_scene && a < 32 && b < 32) AMD::FmSetGroupsCanCollide(m_scene, a, b, collide);
+}
+
 std::vector<PhysicsModule::ObjectView> PhysicsModule::objectsView() const {
     std::vector<ObjectView> out;
     out.reserve(m_objects.size());
