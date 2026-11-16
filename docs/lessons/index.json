@@ -1302,7 +1302,7 @@
    "title": "A hit lands on the part it touches; the balance decides what the body does",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "196"
@@ -1327,7 +1327,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/hits-land-on-the-part-and-the-balance-decides.md",
-   "words": 75
+   "words": 143
   },
   {
    "id": "animation/hits-push-bodies-and-parries-push-back",
@@ -1699,7 +1699,7 @@
    "title": "Limp bodies keep muscle tone: soft knees and elbows, curled fingers",
    "area": "animation",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "196"
@@ -1721,7 +1721,7 @@
     "animation/human-joint-limits"
    ],
    "path": "animation/limp-bodies-keep-muscle-tone.md",
-   "words": 19
+   "words": 66
   },
   {
    "id": "animation/look-at-what-you-act-on",
@@ -2091,7 +2091,7 @@
    "title": "Weapons strike with their surface: the edge, the face or the point leads",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "196"
@@ -2114,7 +2114,7 @@
     "feel/no-clipping"
    ],
    "path": "animation/weapons-strike-with-their-surface.md",
-   "words": 91
+   "words": 128
   },
   {
    "id": "animation/weight-means-intention-not-slowness",
@@ -8860,7 +8860,7 @@
    "title": "The demos' help panel stays small: under half the screen width",
    "area": "ui",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "196"
@@ -8881,7 +8881,7 @@
     "ui/prompts-stay-clear-of-dev-panels"
    ],
    "path": "ui/help-panel-stays-small.md",
-   "words": 14
+   "words": 48
   },
   {
    "id": "ui/one-list-drives-the-settings-menu",
