@@ -321,7 +321,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (19)
+### performance (22)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -332,8 +332,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Flat-shaded levels of detail pick each corner's closest normal](performance/flat-shaded-lods-pick-the-closest-normal.md) | fix | 194b | After task 194 the crowd town (./kke demo crowd, 51k rigid copies) fell from 134 to 33-39 fps on the RX 9070 XT: GPU 6.5 -> 21 ms, about 3x the triangles. |
 | [Free GPU things after the frames that still use them](performance/free-gpu-things-after-the-frames-that-use-them.md) | fix | 165b | Switching between the worlds demo's voxel, marching and dual small demos logged 20 Vulkan validation errors (vkDestroyBuffer and vkDestroyPipeline "currently in use by VkCommandBuffer"). |
 | [Levels of detail never collapse across a hard edge](performance/lod-never-collapses-across-hard-edges.md) | fix | 194 | Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face. |
+| [Long work mid-game goes behind the load screen; the start logs where its time went](performance/long-work-mid-game-goes-behind-the-load-screen.md) | fix | 217b | Tab between the crowd town and the plane froze the picture for 1-4 s when the island had to be made again (erosion, some 20,000 trees), which looks like a hang. The start took about 3 s to the first picture, with no way to see which step. |
 | [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
+| [Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share](performance/streamed-work-takes-what-the-frame-has-left.md) | fix | 217b | The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
+| [Uploads never wait for the GPU queue: a fence per upload, staging kept until done](performance/uploads-never-wait-for-the-gpu-queue.md) | fix | 217b | The crowd town streamed in behind the menu in 4-8 s where it builds in 0.3 s at once, and the menu ran at 21-24 fps meanwhile: every new device-local buffer (each mesh part, each level of detail) waited twice for the whole graphics queue (Buffer::createDeviceLocal, 522 waits in one start). In a running frame each wait costs what the GPU still has to draw. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |
 | [The cheapest work is the work nobody needs](performance/the-cheapest-work-is-unneeded-work.md) | technique | PF2d | Voice chat cleaned the microphone every frame even offline, where nobody heard it. |
 | [Threads may look, one thread decides](performance/threads-may-look-one-thread-decides.md) | technique | PF3 | Untangling cloth cannot simply be split over threads because each step changes what the next sees. |

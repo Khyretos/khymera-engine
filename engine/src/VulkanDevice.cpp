@@ -4,6 +4,7 @@
 #include "kke/VulkanCheck.h"
 #include "kke/Log.h"
 #include "kke/PipelineCache.h"
+#include "kke/UploadQueue.h"
 
 #if KKE_ENABLE_GPU_PROFILER
 #include <VkProfilerEXT.h>
@@ -224,6 +225,7 @@ VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
 
     createAllocator();
     createCommandPool();
+    m_uploads = std::make_unique<UploadQueue>(*this);
     loadGpuProfilerFunctions();
     pipelinecache::open(m_physicalDevice, m_device);
 }
@@ -233,6 +235,7 @@ VulkanDevice::~VulkanDevice() {
     if (m_validationEnabled)
         log::get("VulkanDevice")->info("validation summary: {} error(s), GPU-assisted {}", validationErrors(),
                                        m_gpuAssistedValidation ? "on" : "off");
+    m_uploads.reset(); // waits for its last uploads, frees their staging buffers while the allocator is still there
     if (m_device) pipelinecache::close(m_device);
     if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);
     if (m_allocator) vmaDestroyAllocator(m_allocator);

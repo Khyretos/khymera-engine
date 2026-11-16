@@ -3,6 +3,7 @@
 #include <volk.h>
 #include <vk_mem_alloc.h>
 #include <cstddef>
+#include <cstdint>
 #include <source_location>
 
 namespace kke {
@@ -42,15 +43,22 @@ public:
     // device with buffer device addresses, VulkanDevice::rayQuery()).
     VkDeviceAddress deviceAddress() const;
 
-    // Creates a device-local buffer and fills it via a staging buffer + copy command.
+    // Creates a device-local buffer and fills it via a staging buffer + copy
+    // command, without waiting (task 217b, kke/UploadQueue.h): the copy runs
+    // on the GPU before anything submitted after it. `where` is kept for
+    // callers that name it; no queue wait is counted any more.
     static Buffer createDeviceLocal(VulkanDevice& device, const void* data, VkDeviceSize size, VkBufferUsageFlags usage,
                                     std::source_location where = std::source_location::current());
+    // The upload that fills it (0: none or done); its destructor waits for that one only.
+    uint64_t uploadTicket() const { return m_uploadTicket; }
 
 private:
     VulkanDevice& m_device;
     VkBuffer m_buffer = VK_NULL_HANDLE;
     VmaAllocation m_allocation = VK_NULL_HANDLE;
     VkDeviceSize m_size = 0;
+    uint64_t m_uploadTicket = 0;
+    void waitForUpload();
 };
 
 } // namespace kke

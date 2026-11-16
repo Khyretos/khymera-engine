@@ -22,9 +22,9 @@ settings:
     range: 0 or 1
     does: the town goes up a little each frame behind the menu; 0 builds it all at once
   - name: KKE_TOWN_BUDGET_MS
-    default: 6
+    default: "unset: the share follows the frame (task 217b, performance/streamed-work-takes-what-the-frame-has-left)"
     range: 0.5 to 100 ms
-    does: the main thread's share of each frame while the town builds
+    does: a fixed share of each frame while the town builds
 proof: [showcase/3d-gameplay/task217/]
 related: [performance/make-first-use-things-while-loading, performance/decode-sounds-off-the-frame]
 ---

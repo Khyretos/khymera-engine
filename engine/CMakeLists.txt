@@ -358,6 +358,7 @@ set(ENGINE_SOURCES
     src/Printf.cpp
     src/Profiler.cpp
     src/QueueWait.cpp
+    src/UploadQueue.cpp
     src/Bidi.cpp
     src/Localization.cpp
     src/Accessibility.cpp

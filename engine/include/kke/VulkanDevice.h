@@ -7,6 +7,7 @@
 #include <optional>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -21,6 +22,7 @@
 namespace kke {
 
 class Window;
+class UploadQueue;
 
 // What a VR headset's runtime needs of the Vulkan device (kke/Xr.h, ENG-F20):
 // its instance and device extensions, and the GPU the headset is plugged
@@ -103,6 +105,9 @@ public:
     const QueueFamilyIndices& queueFamilies() const { return m_queueFamilies; }
 
     VkCommandPool commandPool() const { return m_commandPool; }
+    // Uploads that never stall the CPU (task 217b, kke/UploadQueue.h):
+    // Buffer::createDeviceLocal and texture uploads go through it.
+    UploadQueue& uploads() { return *m_uploads; }
 
     uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
 
@@ -216,6 +221,7 @@ private:
     QueueFamilyIndices m_queueFamilies;
 
     VkCommandPool m_commandPool = VK_NULL_HANDLE;
+    std::unique_ptr<UploadQueue> m_uploads;
 
     double m_timestampPeriodNs = 1.0;
     bool m_largePointsSupported = false;
