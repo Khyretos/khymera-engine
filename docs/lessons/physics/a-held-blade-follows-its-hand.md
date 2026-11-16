@@ -3,7 +3,7 @@ id: physics/a-held-blade-follows-its-hand
 title: A stiff FEM blade held at the grip follows the hand, it does not trail like a rope
 area: physics
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [182]
 tags: [femfx, fem, sword, held item, kinematic, pinned, cg, solver, iterations, whip, bend]
@@ -31,3 +31,7 @@ stiffness; with 300 it rose with the grip within 4 steps; with 2000 at once.
 Kinematic vertices themselves are fine: FEMFX moves them by the velocity you
 set (aim it at where the driver will be after the step, from where the vertex
 is now, so nothing drifts).
+
+## Soucouyant result (2026-11-16)
+
+Merged at fa7a271d (0 warnings, 3181 pass). Proof: showcase/physics/task182/ (videos, perf.csv). Open (182c): the clips need re-recording without the player in front of the camera.

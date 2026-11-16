@@ -3,7 +3,7 @@ id: physics/a-kinematic-hand-is-not-infinitely-strong
 title: A scripted hand gives when its blade meets a shield, or the shield shatters
 area: physics
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [182]
 tags: [femfx, fracture, shield, wood, sword, kinematic, chips, stress]
@@ -31,3 +31,7 @@ board carried the load. With it, the blade's point bends ~11 cm, the hand
 stops, chips come off round the impact only, and the step costs ~5 ms on one
 cloud core while the chips fly (1.5 ms a few tenths of a second later, 0 once
 they sleep).
+
+## Soucouyant result (2026-11-16)
+
+Merged at fa7a271d (0 warnings, 3181 pass). Proof: showcase/physics/task182/ (videos, perf.csv). Every phase holds 60 fps.
