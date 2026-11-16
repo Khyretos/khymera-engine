@@ -187,6 +187,9 @@ TEST(SoftBodyLab, ASleepTimerFiresOnceAfterBeingStillLongEnough) {
     EXPECT_FALSE(t.slept());
 }
 
+#if KKE_ENABLE_FEMFX
+
+// The case names live in SoftBodyLabScene (FEMFX builds only).
 TEST(SoftBodyLab, CasesHaveNamesBothWays) {
     for (Case c : { Case::ShieldBlock, Case::SwordOnArm, Case::Arrow, Case::All }) {
         Case back;
@@ -197,8 +200,6 @@ TEST(SoftBodyLab, CasesHaveNamesBothWays) {
     Case x;
     EXPECT_FALSE(parseCase("catapult", x));
 }
-
-#if KKE_ENABLE_FEMFX
 
 namespace {
 
