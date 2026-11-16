@@ -3,7 +3,7 @@ id: animation/a-riser-is-climbed-eased-never-in-one-frame
 title: "Stairs: a foot never goes up a riser in one frame, even with its sole still down"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122h]
 tags: [stairs, steps, foot, knee, pop, shaking, ik]
@@ -38,3 +38,7 @@ Pose pops made after the clip 22 -> 2 (the 2 left are the station's start,
 the landing from the spawn); while walking 0. Unit test
 AnimRig.AFloorComingUpARiserAtOnceIsClimbedEased: first frame under 3 cm
 (the old rule: the whole 0.2 m), on the step after.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 17d7d978 (0 warnings, 3184 pass). check_log passes for route, end, throw, riser and settle-after. Proof: showcase/3d-gameplay/task122h/. No pose pops on the stairs (10 in total, 7 after the clip; was 30).

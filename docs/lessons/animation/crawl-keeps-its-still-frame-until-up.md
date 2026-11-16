@@ -3,7 +3,7 @@ id: animation/crawl-keeps-its-still-frame-until-up
 title: "Getting up from a crawl: the still frame stays until the crawl has faded out"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122h]
 tags: [crawl, pop, blend, getting-up]
@@ -31,3 +31,7 @@ half in") can be wrong on the way out. Give it a direction.
 Cloud, walk_demo from the gap through the crawl to the run (1500 frames):
 crawl limbs at most 9.54 -> 4.23 m/s. Unit test
 PlayerCrawl.StandingUpIntoAnotherClipDoesNotPop.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 17d7d978 (0 warnings, 3184 pass). check_log passes for route, end, throw, riser and settle-after. Proof: showcase/3d-gameplay/task122h/. Crawl at 5.97 m/s; no stand-up pop.

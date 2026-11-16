@@ -3,7 +3,7 @@ id: camera/frame-a-throw-over-the-shoulder
 title: "A tour's throw: turn to the target, film it over the shoulder, arm the targets"
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122h]
 tags: [camera, throw, tour, video, breakable, reset]
@@ -31,3 +31,7 @@ side with nothing in the way.
 
 Cloud, walk_demo bell station: "walk: vase 3 broken" 0.4 s after the throw;
 stills show the stone in flight and the vase breaking.
+
+## Soucouyant result (2026-11-16)
+
+Merged at 17d7d978 (0 warnings, 3184 pass). check_log passes for route, end, throw, riser and settle-after. Proof: showcase/3d-gameplay/task122h/. The throw breaks vases 2 and 3; Reset puts the camera behind her.

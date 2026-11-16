@@ -829,7 +829,7 @@
    "title": "A held (locked) foot settles onto the ground under it, not at the height it was taken at",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122h"
@@ -876,14 +876,14 @@
     "animation/a-riser-is-climbed-eased-never-in-one-frame"
    ],
    "path": "animation/a-held-foot-settles-onto-the-ground.md",
-   "words": 108
+   "words": 156
   },
   {
    "id": "animation/a-riser-is-climbed-eased-never-in-one-frame",
    "title": "Stairs: a foot never goes up a riser in one frame, even with its sole still down",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122h"
@@ -923,7 +923,7 @@
     "animation/a-held-foot-settles-onto-the-ground"
    ],
    "path": "animation/a-riser-is-climbed-eased-never-in-one-frame.md",
-   "words": 106
+   "words": 143
   },
   {
    "id": "animation/a-standing-step-starts-where-the-foot-is",
@@ -1053,7 +1053,7 @@
    "title": "Getting up from a crawl: the still frame stays until the crawl has faded out",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122h"
@@ -1083,7 +1083,7 @@
     "animation/a-held-foot-settles-onto-the-ground"
    ],
    "path": "animation/crawl-keeps-its-still-frame-until-up.md",
-   "words": 57
+   "words": 86
   },
   {
    "id": "animation/crawl-through-low-spaces",
@@ -2885,7 +2885,7 @@
    "title": "A tour's throw: turn to the target, film it over the shoulder, arm the targets",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "122h"
@@ -2916,7 +2916,7 @@
     "destruction/a-thrown-stone-is-a-rigid-sphere"
    ],
    "path": "camera/frame-a-throw-over-the-shoulder.md",
-   "words": 59
+   "words": 94
   },
   {
    "id": "camera/free-camera-flies-like-a-drone",
