@@ -16,6 +16,8 @@
 #include "kke/TaskPool.h"
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/DroneCameraModule.h"
+#include "kke/modules/LoadingBarModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -41,6 +43,7 @@
 #include <exception>
 #include <string>
 #include <filesystem>
+#include <future>
 #include <numeric>
 #include <optional>
 #include <thread>
@@ -84,12 +87,56 @@ std::string thousands(uint64_t n) {
 
 } // namespace
 
+// Task 217: the town is planned on a worker thread (with the model files it needs parsed there too),
+// then built on the main thread a few milliseconds a frame, so the window, the title menu and the island
+// keep running at full speed while it goes up (Kees 2026-11-15: a start that looks frozen gets cancelled).
+// At the start the load screen covers the planning (its bar moves); KKE_TOWN_STREAM=0 builds it all at once.
+struct CrowdDemoModule::TownBuild {
+    enum class Phase : uint8_t { Plan, Setup, Pieces, Kit, Rest, Done };
+    struct Plan {
+        TownLayout layout;
+        std::map<std::string, kke::ModelData> models; // asset path -> parsed on the worker
+        double planMs = 0.0, parseMs = 0.0;
+    };
+    Phase phase = Phase::Plan;
+    std::future<Plan> plan;
+    std::map<std::string, kke::ModelData> models;
+    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+    size_t piece = 0, kit = 0;
+    std::vector<glm::mat4> pieceAt;
+    std::vector<float> tops;
+    std::set<std::string> sizeChecked;
+    int sizeOff = 0;
+    // How far along the whole build is, 0..1 (the bar).
+    float fraction(const TownLayout& l) const {
+        switch (phase) {
+        case Phase::Plan: return 0.0f;
+        case Phase::Setup: return 0.20f;
+        case Phase::Pieces: return 0.25f + 0.40f * static_cast<float>(piece) / static_cast<float>(std::max<size_t>(1, l.pieces.size()));
+        case Phase::Kit: return 0.65f + 0.30f * static_cast<float>(kit) / static_cast<float>(std::max<size_t>(1, l.kit.size()));
+        case Phase::Rest: return 0.95f;
+        case Phase::Done: return 1.0f;
+        }
+        return 1.0f;
+    }
+    const char* label() const {
+        switch (phase) {
+        case Phase::Plan: return "Planning the town";
+        case Phase::Setup: return "Laying out the streets";
+        case Phase::Pieces: return "Placing the furniture and street things";
+        case Phase::Kit: return "Putting up the buildings";
+        default: return "Bringing the town to life";
+        }
+    }
+};
+
 CrowdDemoModule::CrowdDemoModule() = default;
 CrowdDemoModule::~CrowdDemoModule() = default;
 
 std::vector<kke::ModuleDependency> CrowdDemoModule::dependencies() const {
     return { { std::type_index(typeid(kke::ModelModule)), true, "draws the town" },
-             { std::type_index(typeid(kke::BigCrowdModule)), true, "draws the people" } };
+             { std::type_index(typeid(kke::BigCrowdModule)), true, "draws the people" },
+             { std::type_index(typeid(kke::ScriptModule)), false, "the island and the sky (scripts/island.lua)" } };
 }
 
 // ---------------------------------------------------------------- assets and bodies
@@ -268,6 +315,16 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
     for (const char* pack : kCityPacks)
         if (!a) a = m_catalog.find(model, { pack });
     if (!a && model.find('/') == std::string::npos) a = m_catalog.find(model);
+    if (a && m_build) {
+        // Parsed already on the town's worker (task 217): only the GPU part is left for this thread.
+        if (auto pre = m_build->models.find(a->path); pre != m_build->models.end()) {
+            id = m_models->find(a->path);
+            if (!id) id = m_models->add(std::move(pre->second), a->path);
+            m_build->models.erase(pre);
+            m_modelIds[model] = id;
+            return id;
+        }
+    }
     if (a) {
         try {
             id = m_models->load(a->path, kke::packLoadOptions(m_catalog, *a));
@@ -382,6 +439,7 @@ void CrowdDemoModule::updateSignals() {
 // ---------------------------------------------------------------- scenes
 
 void CrowdDemoModule::clearScene() {
+    m_build.reset(); // a town still going up stops here
     for (kke::ModelModule::InstanceId i : m_instances)
         if (i) m_models->remove(i);
     m_instances.clear();
@@ -406,6 +464,7 @@ void CrowdDemoModule::clearScene() {
 }
 
 void CrowdDemoModule::buildTown() {
+    m_build.reset(); // a town still building: dropped (its worker finishes first)
     TownOptions o;
     if (const char* v = std::getenv("KKE_TOWN_FLATS"); v && *v) o.furnishFlats = std::atoi(v) != 0;
     // Task 156b (TownGrammar.h): KKE_TOWN_VARIED=0 the old ring of alike shops, KKE_TOWN_SUBURB=0 no
@@ -457,143 +516,257 @@ void CrowdDemoModule::buildTown() {
         for (const std::string& n : notes) kke::log::get(name())->info("furniture fitted to its model: {}", n);
         kke::log::get(name())->info("furniture fitted to its models: {} rules took their model's own size", changed);
     }
-    m_layout = kke_crowd::buildTown(o);
-    {
-        const kke_crowd::TownCheck& c = m_layout.check;
-        kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
-                                    c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
-        kke::log::get(name())->info("town circulation: {} problems; {} buildings of 2+ storeys, {} stairs, {} lifts, {} halls and landings, {} corridors",
-                                    c.circulationProblems, c.multiStorey, c.stairs, c.lifts, c.halls, c.corridors);
-        kke::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
-                                    c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems, c.clutterFailed);
-        for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
-    }
-    m_planSpots.clear();
-    m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
-    // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
-    if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
-    startEdge(); // the island digs the lake and grows the meadows it names
-    addTrails();
-    islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
-    // What the follow camera keeps clear of.
-    for (const TownPiece& p : m_layout.pieces) {
-        const float r = p.model.find("Tree") != std::string::npos        ? 1.6f
-                        : p.model.find("LightPole") != std::string::npos ? 0.35f
-                        : p.model.find("Hydrant") != std::string::npos   ? 0.3f
-                                                                          : 0.0f;
-        if (r > 0.0f) m_poles.emplace_back(p.pos.x + p.nudge.x, p.pos.z + p.nudge.z, r);
-    }
-    std::vector<glm::mat4> pieceAt(m_layout.pieces.size(), glm::mat4(1.0f)); // where each piece went (the street lamps' bulbs)
-    for (size_t k = 0; k < m_layout.pieces.size(); ++k)
-        pieceAt[k] = glm::rotate(glm::translate(glm::mat4(1.0f), m_layout.pieces[k].pos), glm::radians(m_layout.pieces[k].yaw), glm::vec3(0, 1, 0));
-    m_pieceSpawned.assign(m_layout.pieces.size(), 0);
-    if (m_city) {
-        std::vector<float> tops(m_layout.pieces.size(), 0.0f);
-        std::set<std::string> sizeChecked;
-        int sizeOff = 0;
-        for (size_t k = 0; k < m_layout.pieces.size(); ++k) {
-            TownPiece p = m_layout.pieces[k];
-            // On a piece that isn't there (its pack missing): nothing to stand on (task 156d's tops).
-            if (p.stackOn >= 0 && !m_pieceSpawned[static_cast<size_t>(p.stackOn)]) continue;
-            // A room's or garden's things from their own pack when it has them (task 156g: by bare name the
-            // rugs and the stool came from POLYGON Dungeon, the drawers from Heist).
-            kke::ModelModule::ModelId id = 0;
-            if (!p.preferPack.empty() && p.model.find('/') == std::string::npos) {
-                const std::string qualified = p.preferPack + "/" + p.model;
-                if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
-            }
-            if (!id) id = modelFor(p.model, !p.fallback.empty());
-            if (!id && !p.fallback.empty()) {
-                id = modelFor(p.fallback);
-                p.scale = p.fallbackScale;
-                p.pos.y += p.fallbackLift;
-                p.fitHeight = 0.0f;
-            }
-            if (!id) continue;
-            const kke::ModelData* d = m_models->model(id);
-            if (!d) continue;
-            m_pieceSpawned[k] = 1;
-            // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
-            const glm::vec3 size = d->boundsMax - d->boundsMin;
-            // A plan's furniture (task 156e): its model's own footprint against the one its rule planned
-            // (TownRules.h), once a model; one that is bigger reaches past the wall it was set against,
-            // one turned (its width along z) faces sideways.
-            if (p.planSize.x > 0.0f && p.stretchTo.x <= 0.0f && sizeChecked.insert(p.model).second) {
-                // As placed: its rule's ModelFit turned and scaled it (task 156g).
-                const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
-                const glm::vec2 own = (across ? glm::vec2(size.z, size.x) : glm::vec2(size.x, size.z)) * p.fitScale;
-                const glm::vec2 plan = p.planSize;
-                const float straight = std::max(std::fabs(own.x - plan.x), std::fabs(own.y - plan.y));
-                const float turned = std::max(std::fabs(own.x - plan.y), std::fabs(own.y - plan.x));
-                if (straight > 0.12f) {
-                    ++sizeOff;
-                    kke::log::get(name())->warn("furniture size: {} ({}) is {:.2f} x {:.2f} m (width x depth, {:.2f} high), its rule says {:.2f} x {:.2f}{}", p.model,
-                                                d->sourcePath, own.x, own.y, size.y * p.fitScale, plan.x, plan.y,
-                                                turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
-                }
-            }
-            glm::vec3 scale(p.scale);
-            if (p.fitHeight > 0.0f) scale = glm::vec3(p.fitHeight / std::max(size.y, 0.001f));
-            if (p.stretch) scale = glm::vec3(5.0f / std::max(size.x, 0.01f), 1.0f, 5.0f / std::max(size.z, 0.01f));
-            if (p.stretchTo.x > 0.0f) {
-                // Task 156j: a rug to its spot along each side (ModelFit::stretch), as thin as it was.
-                const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
-                const glm::vec2 want = across ? glm::vec2(p.stretchTo.y, p.stretchTo.x) : p.stretchTo;
-                scale = glm::vec3(want.x / std::max(size.x, 0.01f), 1.0f, want.y / std::max(size.z, 0.01f));
-                scale.y = std::min(scale.x, scale.z);
-            }
-            const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
-            glm::vec3 pos = p.pos;
-            if (p.stackOn >= 0) pos.y = tops[static_cast<size_t>(p.stackOn)];
-            tops[k] = pos.y + size.y * scale.y;
-            pos += p.nudge;
-            glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
-            t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
-            t = glm::scale(t, scale);
-            if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
-            pieceAt[k] = t;
-            m_instances.push_back(m_models->spawn(id, t));
-            // A flat's furniture and the shops' ceiling lights go with the walls in the walls-off view.
-            bool hidesWithWalls = false;
-            if (p.room >= 0) {
-                const KitRoom& r = m_layout.rooms[static_cast<size_t>(p.room)];
-                hidesWithWalls = r.storey > 0 || p.model.find("Ceiling") != std::string::npos;
-                if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
-            }
-            if (p.interior) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
+    // KKE_TOWN_STREAM=0: all at once. Off by default for benchmarks and recorded runs (their frames count from a whole town).
+    const bool recorded = std::getenv("KKE_SHOTS") || std::getenv("KKE_FIXED_DT") || !m_bench.empty();
+    if (const char* v = std::getenv("KKE_TOWN_STREAM"); v && *v) m_streamTown = std::atoi(v) != 0;
+    else m_streamTown = !recorded;
+    if (const char* v = std::getenv("KKE_TOWN_BUDGET_MS"); v && *v) m_townBudgetMs = std::clamp(std::atof(v), 0.5, 100.0);
+    m_build = std::make_unique<TownBuild>();
+    // The worker: the plan, then every model file its pieces name, parsed (not the GPU part). It only reads the
+    // catalog, which nothing changes while the demo runs.
+    const kke::AssetCatalog* catalog = &m_catalog;
+    const bool city = m_city;
+    std::set<std::string> have;
+    for (const auto& [key, id] : m_modelIds) have.insert(key);
+    m_build->plan = std::async(std::launch::async, [o, catalog, city, have] {
+        TownBuild::Plan out;
+        const auto t0 = std::chrono::steady_clock::now();
+        out.layout = kke_crowd::buildTown(o);
+        const auto t1 = std::chrono::steady_clock::now();
+        out.planMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        if (!city) return out;
+        std::vector<const kke::CatalogAsset*> assets;
+        std::set<std::string> seen;
+        auto want = [&](const std::string& model) {
+            if (model.empty() || have.count(model)) return;
+            const kke::CatalogAsset* a = nullptr;
+            if (model.find('/') != std::string::npos) a = catalog->findQualified(model);
+            for (const char* pack : kCityPacks)
+                if (!a) a = catalog->find(model, { pack });
+            if (!a && model.find('/') == std::string::npos) a = catalog->find(model);
+            if (a && seen.insert(a->path).second) assets.push_back(a);
+        };
+        for (const TownPiece& p : out.layout.pieces) {
+            if (!p.preferPack.empty() && p.model.find('/') == std::string::npos) want(p.preferPack + "/" + p.model);
+            want(p.model);
+            want(p.fallback);
         }
-        if (!sizeChecked.empty())
-            kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", sizeChecked.size(), sizeOff);
-        // The shops and flats, wall by wall (TownKit.h).
-        m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
-        spawnKit(m_layout.kit);
-        kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
-                                    m_layout.rooms.size(), m_dresser.stats.fromPack, m_dresser.stats.office, m_dresser.stats.boxes);
-        kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
-        kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
-        makeSignals();
-        applyWalls();
-    } else {
-        // No pack: the town's ground as a grey board (the people still walk its pavements), the
-        // buildings as plain boxes of the kit's sizes (rooms, windows and lights all the same).
-        makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
-        m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
-        spawnKit(m_layout.kit);
-        applyWalls();
+        std::vector<kke::ModelData> parsed(assets.size());
+        std::vector<char> ok(assets.size(), 0);
+        kke::TaskPool pool(static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 6u)));
+        pool.run(assets.size(), [&](size_t i) {
+            try {
+                parsed[i] = kke::loadModel(assets[i]->path, kke::packLoadOptions(*catalog, *assets[i]));
+                ok[i] = 1;
+            } catch (const std::exception&) {
+                // modelFor() loads it again on the main thread and logs why
+            }
+        });
+        for (size_t i = 0; i < assets.size(); ++i)
+            if (ok[i]) out.models.emplace(assets[i]->path, std::move(parsed[i]));
+        out.parseMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
+        return out;
+    });
+    // At the start the load screen is up: wait for the plan here, keeping its bar moving (and the window answering).
+    if (m_app && m_app->loadScreenShown()) {
+        while (m_build->plan.wait_for(std::chrono::milliseconds(8)) != std::future_status::ready) {
+            const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_build->started).count();
+            m_app->reportLoading(0.6f * (1.0f - std::exp(-secs / 3.0f)), "Planning the town (on its own thread)");
+        }
     }
-    makeLamps(pieceAt);
-    makeTour();
-    m_town.setMap(m_layout.map);
-    m_town.setSpots(m_layout.spots);
-    {
-        TownLife life = makeTownLife(m_layout, m_town, 11);
-        addEdgeLife(life);
-        m_life.setPlaces(std::move(life.places), std::move(life.jobs));
+    if (!m_streamTown) {
+        m_build->plan.wait();
+        townStep(1e9);
+        return;
     }
-    kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
-                                m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
-    populateTown();
-    if (!m_island) placeEdge(); // on the flat ground (with the island: once it stands, applyIsland)
+    // Planned already (the start): set up now, under the load screen, so the island is made there too.
+    if (m_build->plan.wait_for(std::chrono::seconds(0)) == std::future_status::ready) townStep(0.0);
+}
+
+// One frame's share of the town: false once it is all built (m_build is gone then).
+bool CrowdDemoModule::townStep(double budgetMs) {
+    if (!m_build) return false;
+    TownBuild& b = *m_build;
+    const auto start = std::chrono::steady_clock::now();
+    auto spent = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); };
+    if (b.phase == TownBuild::Phase::Plan) {
+        if (b.plan.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true;
+        TownBuild::Plan plan = b.plan.get();
+        m_layout = std::move(plan.layout);
+        b.models = std::move(plan.models);
+        kke::log::get(name())->info("town planned on a worker in {:.0f} ms; {} model files parsed there in {:.0f} ms", plan.planMs, b.models.size(), plan.parseMs);
+        {
+            const kke_crowd::TownCheck& c = m_layout.check;
+            kke::log::get(name())->info("town checks: {} buildings, {} shell problems, {} plan problems, {} plans drawn again, {} pieces of furniture left out", c.buildings,
+                                        c.shellProblems, c.planProblems, c.plansRetried, c.furnitureDropped);
+            kke::log::get(name())->info("town circulation: {} problems; {} buildings of 2+ storeys, {} stairs, {} lifts, {} halls and landings, {} corridors",
+                                        c.circulationProblems, c.multiStorey, c.stairs, c.lifts, c.halls, c.corridors);
+            kke::log::get(name())->info("town dressing: {} small things in rooms (WFC), {} on furniture, {} pictures, {} garden things; {} rooms the solver gave up on",
+                                        c.clutterPlaced, c.topsPlaced, c.artHung, c.gardenItems, c.clutterFailed);
+            for (const std::string& n : c.notes) kke::log::get(name())->warn("town check: {}", n);
+        }
+        b.phase = TownBuild::Phase::Setup;
+    }
+    if (b.phase == TownBuild::Phase::Setup) {
+        m_planSpots.clear();
+        m_app->camera().farPlane = std::max(600.0f, m_layout.extent * 3.0f);
+        // Beyond the town: the island (its plain under the town), or a plain ground to the horizon.
+        if (!m_island) makeGround(m_layout.extent * 6.0f, -0.02f, 1.0f, glm::vec3(0.36f, 0.38f, 0.34f), glm::vec3(0.36f, 0.38f, 0.34f));
+        startEdge(); // the island digs the lake and grows the meadows it names
+        addTrails();
+        islandFor(m_layout.extent * 0.5f * 1.4143f + 15.0f);
+        // What the follow camera keeps clear of.
+        for (const TownPiece& p : m_layout.pieces) {
+            const float r = p.model.find("Tree") != std::string::npos        ? 1.6f
+                            : p.model.find("LightPole") != std::string::npos ? 0.35f
+                            : p.model.find("Hydrant") != std::string::npos   ? 0.3f
+                                                                              : 0.0f;
+            if (r > 0.0f) m_poles.emplace_back(p.pos.x + p.nudge.x, p.pos.z + p.nudge.z, r);
+        }
+        std::vector<glm::mat4>& pieceAt = m_build->pieceAt; // where each piece went (the street lamps' bulbs)
+        pieceAt.assign(m_layout.pieces.size(), glm::mat4(1.0f));
+        for (size_t k = 0; k < m_layout.pieces.size(); ++k)
+            pieceAt[k] = glm::rotate(glm::translate(glm::mat4(1.0f), m_layout.pieces[k].pos), glm::radians(m_layout.pieces[k].yaw), glm::vec3(0, 1, 0));
+        m_pieceSpawned.assign(m_layout.pieces.size(), 0);
+        b.tops.assign(m_layout.pieces.size(), 0.0f);
+        b.phase = m_city ? TownBuild::Phase::Pieces : TownBuild::Phase::Kit;
+        m_dresser.stats.fromPack = m_dresser.stats.boxes = 0;
+        if (!m_city) {
+            // No pack: the town's ground as a grey board (the people still walk its pavements), the
+            // buildings as plain boxes of the kit's sizes (rooms, windows and lights all the same).
+            makeGround(m_layout.extent, 0.0f, m_layout.extent / 5.0f, glm::vec3(0.30f), glm::vec3(0.42f));
+        }
+    }
+    while (b.phase == TownBuild::Phase::Pieces) {
+        if (b.piece >= m_layout.pieces.size()) {
+            if (!b.sizeChecked.empty())
+                kke::log::get(name())->info("furniture sizes: {} models checked against their rules, {} off by more than 12 cm", b.sizeChecked.size(), b.sizeOff);
+            b.phase = TownBuild::Phase::Kit;
+            break;
+        }
+        spawnTownPiece(b.piece++);
+        if (spent() > budgetMs) return true;
+    }
+    while (b.phase == TownBuild::Phase::Kit) {
+        if (b.kit >= m_layout.kit.size()) {
+            if (m_city) {
+                // The shops and flats, wall by wall (TownKit.h).
+                kke::log::get(name())->info("buildings: {} kit pieces, {} rooms ({} kinds from the packs, {} of them POLYGON Office walls; {} plain stand-ins)", m_kitPieces,
+                                            m_layout.rooms.size(), m_dresser.stats.fromPack, m_dresser.stats.office, m_dresser.stats.boxes);
+                kke::log::get(name())->info("buildings: Shops wall bricks (A_Wall materials): {} with their own image, {} in a plain brick colour (no image found)", m_dresser.stats.wallImages, m_dresser.stats.plainWalls);
+                kke::log::get(name())->info("buildings: {} tiling surfaces mapped to run on over the joints (seamless {})", m_dresser.stats.seamlessSurfaces, m_dresser.seamless ? "on" : "off");
+                makeSignals();
+                applyWalls();
+            } else {
+                applyWalls();
+            }
+            b.phase = TownBuild::Phase::Rest;
+            break;
+        }
+        // The shops and flats, wall by wall (TownKit.h), 32 at a time.
+        const size_t end = std::min(m_layout.kit.size(), b.kit + 32);
+        spawnKit(m_layout.kit, b.kit, end);
+        b.kit = end;
+        if (spent() > budgetMs) return true;
+    }
+    if (b.phase == TownBuild::Phase::Rest) {
+        makeLamps(m_build->pieceAt);
+        makeTour();
+        m_town.setMap(m_layout.map);
+        m_town.setSpots(m_layout.spots);
+        {
+            TownLife life = makeTownLife(m_layout, m_town, 11);
+            addEdgeLife(life);
+            m_life.setPlaces(std::move(life.places), std::move(life.jobs));
+        }
+        kke::log::get(name())->info("town: {:.0f} x {:.0f} m, {} pieces, {} pavement points, {} links, {} places to stop", m_layout.extent, m_layout.extent,
+                                    m_layout.pieces.size(), m_layout.map.nodes.size(), m_layout.map.links.size(), m_layout.spots.size());
+        populateTown();
+        if (!m_island) placeEdge(); // on the flat ground (with the island: once it stands, applyIsland)
+        const float secs = std::chrono::duration<float>(std::chrono::steady_clock::now() - b.started).count();
+        kke::log::get(name())->info("town built in {:.1f} s ({})", secs, m_streamTown ? "a little each frame" : "all at once");
+        m_build.reset();
+        return false;
+    }
+    return true;
+}
+
+// One of the layout's pieces into the world (townStep, a few a frame).
+void CrowdDemoModule::spawnTownPiece(size_t k) {
+    TownBuild& b = *m_build;
+    std::vector<float>& tops = b.tops;
+    std::set<std::string>& sizeChecked = b.sizeChecked;
+    int& sizeOff = b.sizeOff;
+    std::vector<glm::mat4>& pieceAt = b.pieceAt;
+    TownPiece p = m_layout.pieces[k];
+    // On a piece that isn't there (its pack missing): nothing to stand on (task 156d's tops).
+    if (p.stackOn >= 0 && !m_pieceSpawned[static_cast<size_t>(p.stackOn)]) return;
+    // A room's or garden's things from their own pack when it has them (task 156g: by bare name the
+    // rugs and the stool came from POLYGON Dungeon, the drawers from Heist).
+    kke::ModelModule::ModelId id = 0;
+    if (!p.preferPack.empty() && p.model.find('/') == std::string::npos) {
+        const std::string qualified = p.preferPack + "/" + p.model;
+        if (m_modelIds.count(qualified) || m_catalog.findQualified(qualified)) id = modelFor(qualified);
+    }
+    if (!id) id = modelFor(p.model, !p.fallback.empty());
+    if (!id && !p.fallback.empty()) {
+        id = modelFor(p.fallback);
+        p.scale = p.fallbackScale;
+        p.pos.y += p.fallbackLift;
+        p.fitHeight = 0.0f;
+    }
+    if (!id) return;
+    const kke::ModelData* d = m_models->model(id);
+    if (!d) return;
+    m_pieceSpawned[k] = 1;
+    // Placed by its bounds (Synty pivots vary): footprint centred on pos, bottom at pos.y.
+    const glm::vec3 size = d->boundsMax - d->boundsMin;
+    // A plan's furniture (task 156e): its model's own footprint against the one its rule planned
+    // (TownRules.h), once a model; one that is bigger reaches past the wall it was set against,
+    // one turned (its width along z) faces sideways.
+    if (p.planSize.x > 0.0f && p.stretchTo.x <= 0.0f && sizeChecked.insert(p.model).second) {
+        // As placed: its rule's ModelFit turned and scaled it (task 156g).
+        const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
+        const glm::vec2 own = (across ? glm::vec2(size.z, size.x) : glm::vec2(size.x, size.z)) * p.fitScale;
+        const glm::vec2 plan = p.planSize;
+        const float straight = std::max(std::fabs(own.x - plan.x), std::fabs(own.y - plan.y));
+        const float turned = std::max(std::fabs(own.x - plan.y), std::fabs(own.y - plan.x));
+        if (straight > 0.12f) {
+            ++sizeOff;
+            kke::log::get(name())->warn("furniture size: {} ({}) is {:.2f} x {:.2f} m (width x depth, {:.2f} high), its rule says {:.2f} x {:.2f}{}", p.model,
+                                        d->sourcePath, own.x, own.y, size.y * p.fitScale, plan.x, plan.y,
+                                        turned + 0.05f < straight ? " (it fits turned: its front is not +z)" : "");
+        }
+    }
+    glm::vec3 scale(p.scale);
+    if (p.fitHeight > 0.0f) scale = glm::vec3(p.fitHeight / std::max(size.y, 0.001f));
+    if (p.stretch) scale = glm::vec3(5.0f / std::max(size.x, 0.01f), 1.0f, 5.0f / std::max(size.z, 0.01f));
+    if (p.stretchTo.x > 0.0f) {
+        // Task 156j: a rug to its spot along each side (ModelFit::stretch), as thin as it was.
+        const bool across = std::fabs(std::remainder(p.fitTurn, 180.0f)) > 45.0f;
+        const glm::vec2 want = across ? glm::vec2(p.stretchTo.y, p.stretchTo.x) : p.stretchTo;
+        scale = glm::vec3(want.x / std::max(size.x, 0.01f), 1.0f, want.y / std::max(size.z, 0.01f));
+        scale.y = std::min(scale.x, scale.z);
+    }
+    const glm::vec3 centre = (d->boundsMin + d->boundsMax) * 0.5f;
+    glm::vec3 pos = p.pos;
+    if (p.stackOn >= 0) pos.y = tops[static_cast<size_t>(p.stackOn)];
+    tops[k] = pos.y + size.y * scale.y;
+    pos += p.nudge;
+    glm::mat4 t = glm::translate(glm::mat4(1.0f), pos);
+    t = glm::rotate(t, glm::radians(p.yaw), glm::vec3(0, 1, 0));
+    t = glm::scale(t, scale);
+    if (!p.keepPivot) t = glm::translate(t, glm::vec3(-centre.x, -d->boundsMin.y, -centre.z));
+    pieceAt[k] = t;
+    m_instances.push_back(m_models->spawn(id, t));
+    // A flat's furniture and the shops' ceiling lights go with the walls in the walls-off view.
+    bool hidesWithWalls = false;
+    if (p.room >= 0) {
+        const KitRoom& r = m_layout.rooms[static_cast<size_t>(p.room)];
+        hidesWithWalls = r.storey > 0 || p.model.find("Ceiling") != std::string::npos;
+        if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
+    }
+    if (p.interior) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
 }
 
 void CrowdDemoModule::populateTown() {
@@ -1015,6 +1188,21 @@ void CrowdDemoModule::init(kke::Application& app) {
     m_crowd = app.getModule<kke::BigCrowdModule>();
     m_orbit = app.getModule<kke::OrbitCameraModule>();
     m_scripts = app.getModule<kke::ScriptModule>();
+    m_bar = app.getModule<kke::LoadingBarModule>();
+    // The Free view is the engine's drone camera (task 217): it climbs, glides and turns smoothly. Leaving it
+    // (F4, Share, B) goes back to the flight over the town.
+    m_drone = app.getModule<kke::DroneCameraModule>();
+    if (m_drone) {
+        m_drone->setGround([this](float x, float z, float& y) {
+            y = groundAt(x, z);
+            return true;
+        });
+        m_drone->onChange = [this](bool flying) {
+            if (m_droneGuard) return;
+            if (flying && m_view != View::Free) setView(View::Free);
+            else if (!flying && m_view == View::Free) setView(View::FlyOver);
+        };
+    }
     m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
     findAssets();
     bakeBodies();
@@ -1115,6 +1303,8 @@ void CrowdDemoModule::init(kke::Application& app) {
     app.setCameraDirector([this](kke::Camera& camera, float dt) {
         const bool directed = directCamera(camera, dt);
         m_shotEye = camera.position; // where this frame is seen from (updateLampShadows, next frame)
+        m_shotLook = camera.target;
+        m_shotFov = camera.fovDegrees;
         m_shotEyeSet = true;
         return directed;
     });
@@ -1126,13 +1316,21 @@ void CrowdDemoModule::init(kke::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: walk around", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
-        c->note("Walk or turn ({move} or the right stick) and the camera goes free.");
+        c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return !m_drone || !m_drone->flying(); });
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
         if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && std::atoi(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
             c->setBar(kke::DemoControlsModule::Bar::Hidden);
     }
+}
+
+// The scripts are read in ScriptModule::afterInit: the island is made here, still under the load screen
+// (its erosion moves the bar), instead of in the first frame behind the menu (3 s still, task 217).
+void CrowdDemoModule::afterInit(kke::Application& app) {
+    app.reportLoading(0.9f, "Raising the island");
+    applySky();
+    applyIsland();
 }
 
 void CrowdDemoModule::shutdown() {
@@ -1198,11 +1396,29 @@ void CrowdDemoModule::measure(float /*dt*/) {
     }
 }
 
+void CrowdDemoModule::frameStart(const kke::UpdateContext& /*ctx*/) {
+    // The town going up: a few milliseconds of it a frame, behind the title menu or under the player (task 217).
+    if (!m_build) {
+        if (m_bar && m_bar->shown()) m_bar->hide();
+        return;
+    }
+    const bool more = townStep(m_townBudgetMs);
+    if (m_bar) {
+        if (more && m_build) m_bar->show(m_build->label(), m_build->fraction(m_layout));
+        else m_bar->hide();
+    }
+}
+
 void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     if (!m_fpsApplied) {
         // On in this demo (after the settings have been read: the player can turn it off there).
         m_fpsApplied = true;
         m_app->debugUi().setFpsCounter(m_fpsMode);
+    }
+    // KKE_CROWD_VIEW=free: the drone camera from the first frame (task 217).
+    if (m_frameNo == 0 && m_view == View::Free && m_drone && !m_drone->flying() && !std::getenv("KKE_CROWD_FREE_EYE")) {
+        m_view = View::FlyOver;
+        setView(View::Free);
     }
     if (m_frameNo++ == m_switchAt) setScene(m_scene == Scene::Town ? Scene::Plane : Scene::Town);
     // A player who walks or turns takes the camera: the flights and the
@@ -1365,6 +1581,23 @@ void CrowdDemoModule::setView(View view) {
     // Space / A up and C / B down, Shift faster, right-drag or the right stick to look, middle-drag to
     // slide, the wheel to zoom.
     if (m_orbit) m_orbit->setControls(view == View::Free ? kke::OrbitCameraModule::Controls::Editor : kke::OrbitCameraModule::Controls::Viewer);
+    // Task 217: Free is the drone camera, from where the last shot was (a close-up from KKE_CROWD_FREE_EYE keeps the orbit).
+    if (m_drone && !std::getenv("KKE_CROWD_FREE_EYE")) {
+        m_droneGuard = true;
+        if (view == View::Free && !m_drone->flying()) {
+            m_drone->setFlying(true);
+            if (m_shotEyeSet && m_drone->flying()) {
+                kke::Camera c = m_app->camera();
+                c.position = m_shotEye;
+                c.target = m_shotLook;
+                c.fovDegrees = m_shotFov;
+                m_drone->drone().placeAt(c);
+            }
+        } else if (view != View::Free && m_drone->flying()) {
+            m_drone->setFlying(false);
+        }
+        m_droneGuard = false;
+    }
     // Floor plans (task 156c): the walls off, so each building's rooms show from above; back as they were
     // when the camera leaves it (task 156e: left off, the town showed shops with no roofs, stairs with no
     // floor over them).
@@ -2115,7 +2348,7 @@ void CrowdDemoModule::buildPanel() {
     m_sceneChoice = static_cast<int>(m_scene);
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
-    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free (mouse)", "Drone (plane)", "Follow someone (town)",
+    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)",
                                                  "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });

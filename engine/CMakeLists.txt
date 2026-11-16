@@ -156,6 +156,8 @@ set(ENGINE_SOURCES
     src/Buoyancy.cpp
     src/CameraRig.cpp
     src/CameraDirector.cpp
+    src/DroneCamera.cpp
+    src/LoadProgress.cpp
     src/SceneFile.cpp
     src/ai/Steering.cpp
     src/ai/Perception.cpp
@@ -392,6 +394,8 @@ set(ENGINE_SOURCES
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp
     src/modules/OrbitCameraModule.cpp
+    src/modules/DroneCameraModule.cpp
+    src/modules/LoadingBarModule.cpp
     src/modules/DemoControlsModule.cpp
     src/modules/UiModule.cpp
     src/modules/MarketplaceUiModule.cpp

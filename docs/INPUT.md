@@ -237,6 +237,33 @@ and so is a touch button whose words are not its prompt's); `tools/ci/check_demo
 so and fails on a finding, and `tests/test_demo_controls.cpp` checks the
 layout itself (one press one shot, the sprint stopping at rest, hold Y).
 
+## Drone camera
+
+Every developer build has a free camera that flies like a camera drone
+(kke::DroneCameraModule, task 217): **F4**, or the controller's **Share /
+Capture** button (the PlayStation touchpad press), lifts it off wherever
+the game's camera is; the same button (or B) puts the game's camera back.
+The game keeps running underneath, and while paused it is a photo mode.
+
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| fly level | W A S D | left stick |
+| up / down | Space or E / C or Q | right trigger / left trigger |
+| turn | right-drag, or the arrow keys | right stick |
+| slide the view | middle-drag | - |
+| closer / further | wheel, + / - | d-pad up / down |
+| faster | Shift | click the left stick |
+
+It speeds up and glides to a stop instead of starting and stopping dead,
+keeps the picture level, turns smoothly and goes faster the higher it is
+(kke/DroneCamera.h has how). The speeds and every smoothing time are on
+Settings, Controls, "Drone camera"; `KKE_DRONE=1` starts flying, and
+`KKE_DRONE_SPEED`, `_ACCEL`, `_BRAKE`, `_TURN`, `_LOOK` set them for one
+run. Its actions live in the "drone" context, so the player does not walk
+under it, and the toggle in "drone.toggle", which is always on. A game
+that wants its ground respected calls `setGround()` (the crowd demo does);
+`setToggleKey(false)` takes the key back for a game's own use.
+
 ## Button prompts
 
 Prompts show a picture of the button to press, on the device the player

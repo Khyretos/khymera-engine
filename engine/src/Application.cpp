@@ -18,6 +18,7 @@
 #include "CloudNoiseTextures.h"
 #include "CloudPass.h"
 #include "kke/modules/EditorModule.h"
+#include "kke/modules/DroneCameraModule.h"
 #include "kke/EditorWatch.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
@@ -908,6 +909,86 @@ void Application::playIntro() {
             std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
     }
     waitDeviceIdle(device().device());
+    intro->skip();
+    m_loadIntro = std::move(intro); // its last frame stays up as the load screen (startLoadScreen)
+}
+
+// The load screen (task 217): the finished logo and a bar, redrawn between
+// the modules' init() and from reportLoading(), so a long start never
+// looks like a frozen window (Kees cancelled starts that only needed time).
+void Application::startLoadScreen() {
+    const char* env = dev::env("KKE_LOAD_SCREEN");
+    const bool off = (env && std::string(env) == "0") || m_bench || m_glFrame;
+    if (off) {
+        if (m_loadIntro) {
+            waitDeviceIdle(device().device());
+            m_loadIntro.reset();
+        }
+        return;
+    }
+    if (!m_loadIntro) {
+        try {
+            m_loadIntro = std::make_unique<LogoIntro>(*this);
+            m_loadIntro->skip(); // straight to the finished logo
+        } catch (const std::exception& e) {
+            log::get("Loading")->warn("no load screen: {}", e.what());
+            return;
+        }
+        m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
+    }
+    m_loadIntro->update(0.0f);
+    std::vector<std::string> names;
+    for (Module* m : m_initOrder) names.emplace_back(m->name());
+    // How long each module took last time: the bar moves at an even pace.
+    std::string title = SDL_GetWindowTitle(m_window.handle()) ? SDL_GetWindowTitle(m_window.handle()) : "game";
+    for (char& c : title)
+        if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
+    if (const std::string dir = platform::userCacheDir(); !dir.empty())
+        m_loadTimesPath = (std::filesystem::path(dir) / "kk-engine" / "load-times" / (title + ".txt")).string();
+    std::map<std::string, double> last;
+    if (!m_loadTimesPath.empty())
+        if (std::ifstream f(m_loadTimesPath); f) last = LoadProgress::load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
+    m_loadProgress.begin(names, last);
+    m_loadLastDraw = std::chrono::steady_clock::now();
+    drawLoadFrame(true);
+}
+
+void Application::drawLoadFrame(bool force) {
+    if (!m_loadIntro) return;
+    const auto now = std::chrono::steady_clock::now();
+    const float dt = std::chrono::duration<float>(now - m_loadLastDraw).count();
+    if (!force && dt < 1.0f / 60.0f) return;
+    m_loadLastDraw = now;
+    m_loadClock += std::min(dt, 0.1f);
+    // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
+    m_window.pollEvents();
+    m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
+    if (m_renderer->beginFrame()) {
+        m_renderer->beginRenderPass();
+        m_commandList.reset(m_renderer->currentCommandBuffer());
+        m_loadIntro->render(m_commandList);
+        m_renderer->endFrame();
+    }
+}
+
+void Application::reportLoading(float fraction, const std::string& what) {
+    if (!m_loadIntro) return;
+    m_loadProgress.sub(fraction, what);
+    drawLoadFrame(false);
+}
+
+void Application::endLoadScreen() {
+    if (!m_loadIntro) return;
+    m_loadProgress.step(m_loadProgress.steps() ? m_loadProgress.steps() - 1 : 0);
+    m_loadProgress.sub(1.0f);
+    drawLoadFrame(true);
+    if (!m_loadTimesPath.empty()) {
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::path(m_loadTimesPath).parent_path(), ec);
+        if (std::ofstream f(m_loadTimesPath); f) f << LoadProgress::save(m_loadProgress.measured());
+    }
+    waitDeviceIdle(device().device());
+    m_loadIntro.reset();
 }
 
 bool Application::setMood(const std::string& nameOrPath, std::string* error) {
@@ -1248,6 +1329,10 @@ void Application::run() {
         bool have = false;
         for (const auto& m : m_modules) have = have || dynamic_cast<EditorModule*>(m.get()) != nullptr;
         if (!have) addModule<EditorModule>();
+        // The drone camera (task 217): F4 or Share flies a free camera in every game.
+        bool drone = false;
+        for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
+        if (!drone) addModule<DroneCameraModule>();
     }
     resolveInitOrder();
     // The profiler (kke/Profiler.h): this thread is "main"; a capture also
@@ -1327,10 +1412,15 @@ void Application::run() {
     if (!m_bench)
         if (auto options = BenchRecorder::fromEnvironment()) startBenchmark(*options);
     if (m_introEnabled && !m_bench && !m_glFrame) playIntro();
+    startLoadScreen();
+    const auto loadStart = std::chrono::steady_clock::now();
     using BenchClock = std::chrono::steady_clock;
     auto msSince = [](BenchClock::time_point a, BenchClock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     std::vector<double> initMs;
-    for (Module* m : m_initOrder) {
+    for (size_t step = 0; step < m_initOrder.size(); ++step) {
+        Module* m = m_initOrder[step];
+        m_loadProgress.step(step);
+        drawLoadFrame(false);
         const auto initStart = BenchClock::now();
         // A module that throws during init() is disabled the same as any
         // other stage — see safeInvoke(). One real caveat worth stating:
@@ -1345,6 +1435,7 @@ void Application::run() {
         // eliminate it for code this engine doesn't control.
         safeInvoke(m, "init", [&] { m->init(*this); });
         initMs.push_back(msSince(initStart, BenchClock::now()));
+        m_loadProgress.finished(step, initMs.back());
     }
     // Then afterInit(), once every module is there (a module that failed init() is skipped).
     for (size_t i = 0; i < m_initOrder.size(); ++i) {
@@ -1352,7 +1443,11 @@ void Application::run() {
         const auto afterStart = BenchClock::now();
         safeInvoke(m, "afterInit", [&] { m->afterInit(*this); });
         initMs[i] += msSince(afterStart, BenchClock::now());
+        m_loadProgress.finished(i, initMs[i]);
+        drawLoadFrame(false);
     }
+    endLoadScreen();
+    log::get("Loading")->info("started in {:.0f} ms (the modules' init and afterInit)", msSince(loadStart, BenchClock::now()));
     // KKE_REPLAY_VERIFY=verdict.json (with KKE_REPLAY): check the run instead
     // of watching it, as fast as the machine goes; the recorded time steps keep it exact.
     if (const char* verdict = dev::env("KKE_REPLAY_VERIFY"); verdict && *verdict && m_replay->playing) {

@@ -377,6 +377,7 @@ Terrain::Rect Terrain::erode(const Erosion& e) {
     const float evaporate = std::clamp(e.evaporation, 0.0f, 1.0f);
     Rect touched{ n, n, -1, -1 };
     for (int d = 0; d < e.droplets; ++d) {
+        if (e.progress && (d & 4095) == 0) e.progress(float(d) / float(e.droplets));
         float px = rand01() * float(n - 2), pz = rand01() * float(n - 2);
         float dx = 0.0f, dz = 0.0f, speed = 1.0f, water = 1.0f, sediment = 0.0f;
         for (int step = 0; step < std::max(1, e.lifetime); ++step) {

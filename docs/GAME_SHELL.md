@@ -134,6 +134,23 @@ The recipe `docs/cookbook/recipes/settings_menu.lua` is a lamp that follows
 three settings of its own ([docs/api/lua/settings.yaml](api/lua/settings.yaml)
 has every call).
 
+## Load screen
+
+From the first second every game shows a window (task 217): the intro's
+finished logo stays up with a progress bar under the name while the
+modules start, redrawn between them and whenever a slow `init()` calls
+`app.reportLoading(fraction, "what it is doing")`, at most 60 times a
+second, with the window's events answered (a close ends the game once it
+has loaded). Each module's share of the bar is how long it took last
+time (`kk-engine/load-times/<title>.txt` in the user cache folder), so the bar runs
+evenly from the second start on. `KKE_LOAD_SCREEN=0` turns it off;
+benchmarks and the GL tier never show it.
+
+Work after the start belongs on a worker thread with its results handed
+over a little each frame; `kke::LoadingBarModule` shows a bar over the
+menus meanwhile (the crowd demo's town: `bar->show("Building the town",
+0.4f)` each frame, `bar->hide()` at the end).
+
 ## Keys
 
 | | Controller | Keyboard | Mouse |

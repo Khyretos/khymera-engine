@@ -1010,6 +1010,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         e.evaporation = ScriptVM::fieldNumber(L, 1, "evaporation", e.evaporation);
         e.radius = std::clamp(int(ScriptVM::fieldNumber(L, 1, "radius", float(e.radius))), 1, 8);
     }
+    if (m_app) e.progress = [app = m_app](float done) { app->reportLoading(done, "Wearing the land down (erosion)"); };
     touched(t.erode(e));
     return 0;
     });

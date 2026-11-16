@@ -5,6 +5,7 @@
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/LoadingBarModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -43,6 +44,8 @@ int main() {
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<kke_crowd::CrowdDemoModule>();
         app.addModule<kke::DemoPanelModule>("Crowds");
+        // The bar over the menu while the town goes up a little each frame (task 217).
+        app.addModule<kke::LoadingBarModule>();
         app.addModule<kke::DebugControlModule>().setUiVisible(false);
         app.addModule<kke::StatsModule>();
         app.run();

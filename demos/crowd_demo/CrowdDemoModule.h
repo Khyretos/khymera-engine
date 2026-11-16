@@ -28,6 +28,8 @@
 #include <vector>
 
 namespace kke {
+class DroneCameraModule;
+class LoadingBarModule;
 class TaskPool;
 class OrbitCameraModule;
 class ScriptModule;
@@ -44,7 +46,10 @@ public:
     const char* name() const override { return "CrowdDemo"; }
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
+    void afterInit(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
+    // Task 217: the town builds a little each frame (the title menu runs meanwhile, paused or not).
+    void frameStart(const kke::UpdateContext& ctx) override;
     void shutdown() override;
     void renderTranslucent(const kke::RenderContext& ctx) override; // the town's glass (task 156j)
 
@@ -56,6 +61,17 @@ private:
     void bakeBodies();
     void clearScene();
     void buildTown();
+    // Task 217: the town in steps (planTown on a worker; the rest a few milliseconds a frame).
+    struct TownBuild;
+    bool townStep(double budgetMs);
+    void spawnTownPiece(size_t k);
+    bool townBuilding() const { return m_build != nullptr; }
+    std::unique_ptr<TownBuild> m_build;
+    bool m_streamTown = true;   // KKE_TOWN_STREAM=0: the whole town at once, as before
+    double m_townBudgetMs = 6.0; // KKE_TOWN_BUDGET_MS: the main thread's share of a frame while it builds
+    bool m_droneGuard = false;
+    kke::DroneCameraModule* m_drone = nullptr; // the engine's drone camera: the Free view (task 217)
+    kke::LoadingBarModule* m_bar = nullptr;
     void buildPlane();
     void setScene(Scene scene);
     void populateTown();
@@ -194,6 +210,7 @@ private:
     TownDresser m_dresser;
     void placeFreeCamera(); // task 156i: KKE_CROWD_FREE_EYE / KKE_CROWD_FREE_LOOK
     void spawnKit(const std::vector<KitPiece>& pieces);
+    void spawnKit(const std::vector<KitPiece>& pieces, size_t begin, size_t end); // pieces[begin, end) (task 217: a few a frame)
     size_t m_kitPieces = 0;
     // The walls-off view hides these: the buildings' walls, ceilings and upper storeys, the flats' furniture.
     std::vector<kke::ModelModule::InstanceId> m_wallsHide;
@@ -310,6 +327,8 @@ private:
     // module's update (Application::setCameraDirector), so during updateLampShadows camera() is still
     // the orbit camera's. Task 133i: the shadowed lamps were picked near that one, not near the view.
     glm::vec3 m_shotEye{ 0.0f };
+    glm::vec3 m_shotLook{ 0.0f, 0.0f, -1.0f }; // and where it looked (task 217: the drone starts there)
+    float m_shotFov = 60.0f;
     bool m_shotEyeSet = false;
     int m_moonChoice = 0;           // index into kMoons: full
     float m_moonLight = 1.0f;       // kke::DayNight::moonLight
