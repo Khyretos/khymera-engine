@@ -33,8 +33,8 @@ not (for example a WFC seed with no answer: try another), 2 a mistake on the com
 
 | Generator | Makes | Knobs (besides `seed`) | Where |
 |---|---|---|---|
-| `dungeon` | Rooms and corridors: rooms dropped without touching, joined as a tree (Prim's minimum spanning tree) with a few extra links for loops, L-shaped corridors, doorways. Entrance = the room nearest the bottom edge; boss = the room most steps away; each room's intensity = its steps over the most. Tags: `torch-room`, `chest` (dead ends), `kill-quota` (intensity 0.5 and up), `mist` (0.75 and up), `boss`. Markers: spawn, boss, chests, doors, torches, enemies. | `width` `height` (cells), `rooms`, `roomMin` `roomMax`, `loops` 0..1, `torchEvery`, `cell` (m), `wallHeight`, `theme` | `engine/src/GenDungeon.cpp` |
-| `wfc` | Task 162's Wave Function Collapse dungeon (the world builder demo's tiles and rules): corridor blocks, rooms, a path from the entrance to the far room | `width` `height` (blocks of 3 x 3 cells), `minRooms`, `maxCross`, `tries`, `cell`, `wallHeight`, `theme` | `engine/src/GenDungeon.cpp` |
+| `dungeon` | Rooms and corridors: rooms dropped without touching, joined as a tree (Prim's minimum spanning tree) with a few extra links for loops, L-shaped corridors, doorways. Entrance = the room nearest the bottom edge; boss = the room most steps away; each room's intensity = its steps over the most. Tags: `torch-room`, `chest` (dead ends), `kill-quota` (intensity 0.5 and up), `mist` (0.75 and up), `boss`. Markers: spawn, boss, chests, doors, torches, enemies. | `width` `height` (cells), `rooms`, `roomMin` `roomMax`, `loops` 0..1, `torchEvery`, `cell` (m, 0 = the kit's module), `wallHeight`, `theme`, `kit` | `engine/src/GenDungeon.cpp` |
+| `wfc` | Task 162's Wave Function Collapse dungeon (the world builder demo's tiles and rules): corridor blocks, rooms, a path from the entrance to the far room | `width` `height` (blocks of 3 x 3 cells), `minRooms`, `maxCross`, `tries`, `cell`, `wallHeight`, `theme`, `kit` | `engine/src/GenDungeon.cpp` |
 | `city` | The crowd demo's living town (task 156): blocks of shops and flats in lots of their own sizes, a suburb of houses, floor plans, furniture, dressing; its checks (shell, plan problems) become the stats | `blocks`, `varied`, `suburb`, `plans`, `dress`, `furnishFlats` | `demos/crowd_demo/CityGen.cpp` (in `./kke gen`, the tests and any program that registers it) |
 
 Times on the cloud machine (one core of a shared server, `--repeat 20`): `dungeon` default 0.2 ms,
@@ -73,10 +73,11 @@ a ground under the grid. The tool prints how to walk it:
 turned the wrong way, gaps between tiles), add `KKE_EDITOR_VIEW=top`: the editor opens looking
 straight down on the whole level, north at the top; Numpad 7 goes back to that view any time.
 
-Honest limits of the dungeon's pieces today: the floor tiles and walls assume a 4 m module and a
-wall whose length runs along its local x (as the WFC demo found for `SM_Env_Wall_01`). Task 171's
-kit tagger measures each piece once (footprint, front axis, pivot) and the generators will read it;
-until then `--cell` and `--theme none` (markers and colliders only) are the knobs. The `city`
+The dungeon's pieces come from the pack's kit tags (task 171, [KITS.md](KITS.md)): `--kit` (default
+POLYGON_Dungeon, `none` for task 170's built-in names) picks floors, walls, gates and props by role and
+tag, and `--cell 0` (the default) is the kit's module: 5 m, the plainest wall's measured width (task
+170 assumed 4 m, so walls overlapped a metre at the corners). A measured floor or wall that is not one
+cell wide is scaled to the cell. `--theme none` still gives markers and colliders only. The `city`
 layout keeps the buildings' modular pieces as `kit.*` markers (the crowd demo picks their models),
 so its scene file has the street pieces only.
 

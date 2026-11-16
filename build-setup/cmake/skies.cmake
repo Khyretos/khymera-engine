@@ -85,6 +85,12 @@ function(kke_add_moods TARGET)
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/ragdoll/${n})
     endforeach()
+    # The packs' kit tags (kke/Kit.h, ./kke kit; task 171): generators pick pieces by role and tag.
+    file(GLOB kit_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/kits/*.kit.json)
+    foreach(f ${kit_files})
+        get_filename_component(n ${f} NAME)
+        engine_copy_runtime_file(${TARGET} ${f} assets/kits/${n})
+    endforeach()
     # The moods' colour LUTs (ENG-F10; made by tools/luts/make_luts.py).
     file(GLOB lut_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/luts/*.cube)
     foreach(f ${lut_files})

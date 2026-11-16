@@ -8,6 +8,7 @@
 #   ./kke demo cloth            a feature demo  (bin/demos/; "_demo" may be left out)
 #   ./kke tool kke_cook ...     a helper program (bin/tools/)
 #   ./kke gen dungeon --seed 42 make a world: dungeon, wfc, city (./kke gen list)
+#   ./kke kit report POLYGON_Dungeon   a pack's kit tags: roles, hit rate (docs/KITS.md)
 #   ./kke tests                 the unit tests  (bin/tests/kke_tests)
 #   ./kke benchmark             play every demo and write a report
 #   ./kke list                  every program, by kind
@@ -48,7 +49,7 @@ list() {
 }
 
 usage() {
-	sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	echo
 	list
 }
@@ -114,6 +115,7 @@ game | games) [ $# -gt 0 ] || die "which game? $(programs games | tr '\n' ' ')";
 demo | demos) [ $# -gt 0 ] || die "which demo? $(programs demos | tr '\n' ' ')"; n="$1"; shift; run demos "$n" "$@" ;;
 tool | tools) [ $# -gt 0 ] || die "which tool? $(programs tools | tr '\n' ' ')"; n="$1"; shift; run tools "$n" "$@" ;;
 gen) run tools kke_gen "$@" ;;
+kit) run tools kke_kit "$@" ;;
 tests | test) run tests kke_tests "$@" ;;
 benchmark) run benchmark kke_benchmark "$@" ;;
 list) list ;;

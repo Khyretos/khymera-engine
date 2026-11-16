@@ -16,6 +16,7 @@ script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
 | Tool | What it's for | Who needs it |
 |---|---|---|
 | `kke_gen` (`./kke gen`) | One command makes a world: a dungeon, a WFC level or the town, from a seed; prints the map, writes a level file | Anyone making levels ([WORLD_GENERATORS.md](WORLD_GENERATORS.md)) |
+| `kke_kit` (`./kke kit`) | Tag a pack's pieces once (role, tags, grid cells, sockets, weapon grips) so every generator can ask for them; report the hit rate and what a dungeon or city lacks | Anyone adding a pack ([KITS.md](KITS.md)) |
 | [kke_assets](#kke_assets) | What's in your asset folders, and what each game still needs | Anyone with art packs; before every bake |
 | [kke_model_info](#kke_model_info) | What's inside a model file: parts, bones, animations | Anyone adding art to a game |
 | [kke_seal](#kke_seal) | Proves a game's files weren't changed (and makes the keys `kke_license` uses) | Developers releasing a game |

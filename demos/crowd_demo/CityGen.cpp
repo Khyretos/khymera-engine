@@ -1,6 +1,7 @@
 // The crowd demo's town as a world generator (CityGen.h, task 170).
 #include "CityGen.h"
 
+#include "CityKit.h"
 #include "TownLayout.h"
 
 #include <deque>
@@ -100,6 +101,13 @@ void collect(kke::gen::Context& ctx) {
     l.stats["furniture-dropped"] = t.check.furnitureDropped;
     l.stats["clutter-placed"] = t.check.clutterPlaced;
     for (const std::string& n : t.check.notes) l.notes.push_back(n);
+    // Task 171: the street pieces come from POLYGON_City's kit tags (CityKit.h).
+    std::string kitPack;
+    const int picks = cityKitPicks(&kitPack);
+    l.stats["kit-picks"] = picks;
+    ctx.note(kitPack.empty() ? std::string("no kit file for POLYGON_City: the built-in street piece names (./kke kit report POLYGON_City)")
+                             : "street pieces from the kit tags of " + kitPack + ": " + std::to_string(picks) + " of " +
+                                   std::to_string(static_cast<int>(CityThing::Count)) + " things picked by role and tag");
     ctx.note("the buildings' kit pieces are markers (kit.*): the crowd demo (and city.kit in the worlds demo) picks their models; a scene file made from this holds the street pieces only");
     if (t.check.shellProblems + t.check.planProblems > 0) ctx.note("the town's checks found problems: see the stats");
 }

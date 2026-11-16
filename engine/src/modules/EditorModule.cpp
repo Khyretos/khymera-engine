@@ -934,6 +934,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.kit"); kitPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {

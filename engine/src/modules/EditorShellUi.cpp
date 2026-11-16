@@ -489,6 +489,10 @@ void EditorModule::registerCommands() {
     add("lod.flyAway", "View", "Levels of Detail: Fly Away", "", nf::CodRocket,
         "Opens the levels of detail panel and flies the scene camera back for five seconds, faster and faster: the bars and the history line show copies dropping to simpler levels.",
         [this] { lodFlyAway(); });
+    add("view.kit", "View", "Kit", "", nf::CodTag,
+        "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
+        "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",
+        [this] { showKit(); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

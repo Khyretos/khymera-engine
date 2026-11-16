@@ -69,6 +69,7 @@ set(ENGINE_SOURCES
     src/Isosurface.cpp
     src/WfcRecipe.cpp
     src/Gen.cpp
+    src/Kit.cpp
     src/GenDungeon.cpp
     src/RuleBook.cpp
     src/SceneBake.cpp
@@ -395,6 +396,7 @@ set(ENGINE_SOURCES
     src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp
     src/modules/EditorEventsUi.cpp
     src/modules/EditorLodUi.cpp
+    src/modules/EditorKitUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

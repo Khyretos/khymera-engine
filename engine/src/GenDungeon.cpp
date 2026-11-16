@@ -15,8 +15,13 @@
 // Both write the same glyph grid ('#' rock, '.' room floor, ',' corridor, '+' doorway) and share
 // dress(): POLYGON_Dungeon pieces on it (floor tiles, walls on every side that faces rock,
 // torches, chests), one collider per run of wall cells, markers for a game or a theme to use.
+// The pieces come from the pack's kit tags (kke/Kit.h, task 171): a floor is "the plainest
+// floor", a locked door "a door with bars", a torch "a torch that is not hand-held". The grid's
+// cell is the kit's module (the plainest wall's width: 5 m in POLYGON_Dungeon), and a measured
+// piece that is not one cell wide is scaled to it, so walls neither overlap nor leave gaps.
 
 #include "kke/Gen.h"
+#include "kke/Kit.h"
 #include "kke/Wfc.h"
 #include "kke/WfcModels.h"
 #include "kke/WfcRecipe.h"
@@ -46,23 +51,87 @@ struct Side {
 };
 constexpr std::array<Side, 4> kSides{ { { 0, -1, 0.0f }, { 0, 1, 180.0f }, { -1, 0, 90.0f }, { 1, 0, 270.0f } } };
 
+// The pieces a dungeon is dressed with, picked from the kit by role and tags (names: the
+// built-in ones of task 170 when the pack has no kit file or no piece for a want).
+struct Pieces {
+    std::string floor = "SM_Env_Tiles_01", wall = "SM_Env_Wall_01";
+    std::string lockedDoor = "SM_Env_Door_Bars_01", outsideGate = "SM_Env_Door_Large_Stone_01", cracked = "SM_Env_CrackedRock_01";
+    std::string torch = "SM_Prop_Torch_Ornate_01", key = "SM_Env_Gem_Large_01", bombs = "SM_Item_Chr_Bags_01";
+    std::string flower = "SM_Env_Flowers_01", crawl = "SM_Env_Rubble_01", chest = "SM_Prop_Chest_01", boss = "SM_Prop_Brazier_01";
+    // Measured sizes (x, z; 0 unknown) of the floor and the wall, to scale them to the cell.
+    glm::vec2 floorSize{ 0.0f }, wallSize{ 0.0f };
+    std::string kit;        // the kit's pack ("" none found: built-in names)
+    int fromTags = 0, builtIn = 0;
+    std::vector<std::string> misses; // wants the kit had no piece for
+};
+
 struct Theme {
     bool pieces = true; // false: markers and colliders only
     float cell = 4.0f, wallHeight = 4.0f;
+    Pieces use;
 };
+
+Pieces piecesFrom(const std::string& pack) {
+    Pieces u;
+    const kit::Kit* k = pack.empty() ? nullptr : kit::find(pack);
+    if (!k) return u;
+    u.kit = k->pack;
+    using kit::Role;
+    auto take = [&](std::string& out, const char* what, kit::Want want, glm::vec2* size = nullptr) {
+        if (const kit::Piece* p = kit::pick(*k, want)) {
+            out = p->name;
+            ++u.fromTags;
+            if (size && p->bounds.known) *size = { p->bounds.size().x, p->bounds.size().z };
+        } else {
+            ++u.builtIn;
+            u.misses.push_back(what);
+        }
+    };
+    // The plain pieces leave out another look of the same (texture-variant), two-sided copies and caves.
+    const std::vector<std::string> plain = { "texture-variant", "double-sided", "cave", "broken", "alt" };
+    take(u.floor, "floor", { Role::Floor, {}, plain, false }, &u.floorSize);
+    take(u.wall, "wall", { Role::Wall, {}, plain, false }, &u.wallSize);
+    take(u.lockedDoor, "locked door (door, bars)", { Role::Door, { "bars" }, {}, false });
+    take(u.outsideGate, "outside gate (door, large, stone)", { Role::Door, { "large", "stone" }, { "frame" }, false });
+    take(u.cracked, "cracked wall (rock, cracked)", { Role::Rock, { "cracked" }, {}, false });
+    take(u.torch, "torch (light, torch, not handheld)", { Role::Light, { "torch" }, { "handheld" }, false });
+    take(u.key, "key stand-in (prop, gem, large)", { Role::Prop, { "gem", "large" }, {}, false });
+    take(u.bombs, "bombs (container, bags)", { Role::Container, { "bags" }, {}, false });
+    take(u.flower, "bomb flower (plant, flowers)", { Role::Plant, { "flowers" }, {}, false });
+    take(u.crawl, "crawl hole (rock, rubble)", { Role::Rock, { "rubble" }, {}, false });
+    take(u.chest, "chest (container, chest)", { Role::Container, { "chest" }, { "wood" }, false });
+    take(u.boss, "boss marker (light, brazier)", { Role::Light, { "brazier" }, {}, false });
+    return u;
+}
+
+const std::string& kitPackOf(const Params& p) { return p.text("kit"); }
 
 Theme themeOf(const Params& p) {
     Theme t;
     t.pieces = p.text("theme") != "none";
-    t.cell = static_cast<float>(p.real("cell"));
-    t.wallHeight = static_cast<float>(p.real("wallHeight"));
+    const std::string& pack = kitPackOf(p);
+    t.use = piecesFrom(pack == "none" ? std::string() : pack);
+    const kit::Kit* k = t.use.kit.empty() ? nullptr : kit::find(t.use.kit);
+    const double cell = p.real("cell"), wall = p.real("wallHeight");
+    // 0: the kit's module and storey (the plainest wall's width and height), else task 170's 4 m.
+    t.cell = cell > 0.0 ? static_cast<float>(cell) : (k && k->module > 0.0f ? k->module : 4.0f);
+    t.wallHeight = wall > 0.0 ? static_cast<float>(wall) : (k && k->height > 0.0f ? k->height : 4.0f);
     return t;
 }
 
-void addThemeParams(Generator& g, double cell) {
-    g.params.push_back(Param::real("cell", cell, 1.0, 10.0, "metres a grid cell (POLYGON_Dungeon's floor tile is the module)"));
-    g.params.push_back(Param::real("wallHeight", 4.0, 2.0, 10.0, "metres, for the walls' colliders"));
+void addThemeParams(Generator& g) {
+    g.params.push_back(Param::real("cell", 0.0, 0.0, 10.0, "metres a grid cell; 0: the kit's module (POLYGON_Dungeon's walls are 5 m), 4 without a kit"));
+    g.params.push_back(Param::real("wallHeight", 0.0, 0.0, 10.0, "metres, for the walls' colliders; 0: the kit's wall height"));
     g.params.push_back(Param::choice("theme", { "polygon-dungeon", "none" }, "polygon-dungeon", "which pieces dress it (none: markers and colliders only)"));
+    g.params.push_back(Param::text("kit", "POLYGON_Dungeon", "the pack whose kit tags pick the pieces (assets/kits/<pack>.kit.json; none: built-in names)"));
+}
+
+// The scale that makes a measured piece exactly `cell` across (x, and z for a floor), within 3%: as it is.
+glm::vec3 fitScale(glm::vec2 size, float cell, bool both) {
+    glm::vec3 s{ 1.0f };
+    if (size.x > 0.5f && std::abs(size.x / cell - 1.0f) > 0.03f) s.x = cell / size.x;
+    if (both && size.y > 0.5f && std::abs(size.y / cell - 1.0f) > 0.03f) s.z = cell / size.y;
+    return s;
 }
 
 // One torch: on a wall of cell (x, y), facing into the cell.
@@ -124,7 +193,7 @@ void dress(Context& ctx, const Theme& theme) {
             ++gates;
             if (!theme.pieces) continue;
             Placement piece;
-            piece.asset = door ? "SM_Env_Door_Bars_01" : (c == '=' ? "SM_Env_CrackedRock_01" : "SM_Env_Door_Large_Stone_01");
+            piece.asset = door ? theme.use.lockedDoor : (c == '=' ? theme.use.cracked : theme.use.outsideGate);
             piece.pack = kDungeonPack;
             piece.pos = l.cellPos(x, y);
             piece.yaw = alongX ? 90.0f : 0.0f;
@@ -140,17 +209,20 @@ void dress(Context& ctx, const Theme& theme) {
         }
     l.stats["gates"] = gates;
     int floors = 0, walls = 0;
+    const glm::vec3 floorScale = fitScale(theme.use.floorSize, l.cell, true);
+    const glm::vec3 wallScale = fitScale(theme.use.wallSize, l.cell, false);
     for (int y = 0; y < l.height; ++y) {
         for (int x = 0; x < l.width; ++x) {
             if (!open(l.at(x, y))) continue;
             ++floors;
             if (!theme.pieces) continue;
             Placement f;
-            f.asset = "SM_Env_Tiles_01";
+            f.asset = theme.use.floor;
             f.pack = kDungeonPack;
             f.pos = l.cellPos(x, y);
+            f.scale = floorScale;
             f.stage = ctx.stage();
-            f.rule = "floor: an open cell gets a floor tile";
+            f.rule = "floor: an open cell gets the kit's plainest floor";
             f.cell = { x, y };
             f.node = l.nodeAt(x, y);
             f.source = l.sourceAt(x, y);
@@ -158,7 +230,8 @@ void dress(Context& ctx, const Theme& theme) {
             for (const Side& s : kSides) {
                 if (open(l.at(x + s.dx, y + s.dy))) continue;
                 Placement w;
-                w.asset = "SM_Env_Wall_01";
+                w.asset = theme.use.wall;
+                w.scale = wallScale;
                 w.pack = kDungeonPack;
                 w.pos = l.cellPos(x, y) + glm::vec3(static_cast<float>(s.dx), 0.0f, static_cast<float>(s.dy)) * (l.cell * 0.5f);
                 w.yaw = s.yaw;
@@ -175,17 +248,17 @@ void dress(Context& ctx, const Theme& theme) {
     }
     if (theme.pieces) {
         for (const Marker& m : l.markers) {
-            const char* asset = nullptr;
-            if (m.kind == "torch") asset = "SM_Prop_Torch_Ornate_01";
-            else if (m.kind == "key") asset = "SM_Env_Gem_Large_01";
-            else if (m.kind == "bombs") asset = "SM_Item_Chr_Bags_01";
-            else if (m.kind == "bomb-flower") asset = "SM_Env_Flowers_01";
-            else if (m.kind == "crawl-hole") asset = "SM_Env_Rubble_01";
-            else if (m.kind == "chest") asset = "SM_Prop_Chest_01";
-            else if (m.kind == "boss") asset = "SM_Prop_Brazier_01";
+            const std::string* asset = nullptr;
+            if (m.kind == "torch") asset = &theme.use.torch;
+            else if (m.kind == "key") asset = &theme.use.key;
+            else if (m.kind == "bombs") asset = &theme.use.bombs;
+            else if (m.kind == "bomb-flower") asset = &theme.use.flower;
+            else if (m.kind == "crawl-hole") asset = &theme.use.crawl;
+            else if (m.kind == "chest") asset = &theme.use.chest;
+            else if (m.kind == "boss") asset = &theme.use.boss;
             if (!asset) continue;
             Placement p;
-            p.asset = asset;
+            p.asset = *asset;
             p.pack = kDungeonPack;
             p.pos = m.pos;
             p.yaw = m.yaw;
@@ -199,6 +272,14 @@ void dress(Context& ctx, const Theme& theme) {
             l.placements.push_back(p);
         }
         l.packs = { kDungeonPack };
+        if (theme.use.kit.empty()) ctx.note("no kit file for the pack: the built-in piece names of task 170 (./kke kit report POLYGON_Dungeon)");
+        else {
+            ctx.note("pieces from the kit tags of " + theme.use.kit + ": " + std::to_string(theme.use.fromTags) + " of " +
+                     std::to_string(theme.use.fromTags + theme.use.builtIn) + " wants picked by role and tag");
+            for (const std::string& miss : theme.use.misses) ctx.note("the kit has no " + miss + ": its built-in name stands in");
+        }
+        l.stats["kit-picks"] = theme.use.fromTags;
+        l.stats["kit-misses"] = theme.use.builtIn;
     }
     l.legend = kLegend;
     l.stats["floor-cells"] = floors;
@@ -231,6 +312,9 @@ int manhattan(glm::ivec2 a, glm::ivec2 b) { return std::abs(a.x - b.x) + std::ab
 void placeRooms(Context& ctx) {
     const Params& p = ctx.params();
     Layout& l = ctx.layout();
+    // The cell size from the first stage on: the rule book's keys and gates (task 195) are placed
+    // before dress, and were put on a 1 m grid while the pieces stood on 4 m (task 171).
+    l.cell = themeOf(p).cell;
     Rooms& rs = roomsOf(ctx);
     const int w = p.integer("width"), h = p.integer("height");
     int lo = p.integer("roomMin"), hi = p.integer("roomMax");
@@ -566,6 +650,7 @@ void wfcSolve(Context& ctx) {
 void wfcMap(Context& ctx) {
     WfcScratch& s = wfcOf(ctx);
     Layout& l = ctx.layout();
+    l.cell = themeOf(ctx.params()).cell; // before the rule book places its markers (as placeRooms)
     l.fill(s.W * 3, s.H * 3, '#');
     l.cellSource.assign(static_cast<size_t>(l.width) * static_cast<size_t>(l.height), std::string()); // which tile made each cell (158-8)
     const wfc::TileSet& set = *s.built.tiles;
@@ -655,7 +740,7 @@ Generator dungeonGenerator() {
     g.name = "dungeon";
     g.title = "Rooms and corridors dungeon";
     g.tip = "rooms joined as a tree with a few loops; entrance at the bottom, the boss room the most steps away";
-    g.version = 2; // 2: the rule book (task 195)
+    g.version = 3; // 2: the rule book (task 195); 3: pieces from the kit tags, the cell from the kit (task 171)
     g.params = {
         Param::integer("seed", 1, 0, 2147483647, "the same seed always makes the same dungeon"),
         Param::integer("width", 48, 16, 256, "grid cells across"),
@@ -666,7 +751,7 @@ Generator dungeonGenerator() {
         Param::real("loops", 0.25, 0.0, 1.0, "chance a room also joins a near room: 0 a tree, 1 many ways round"),
         Param::integer("torchEvery", 6, 0, 64, "a torch every this many corridor cells (0 none)"),
     };
-    addThemeParams(g, 4.0);
+    addThemeParams(g);
     addRuleParams(g);
     g.stages = {
         { "rooms", "drop the rooms on the grid, a cell of rock between any two", placeRooms },
@@ -684,7 +769,7 @@ Generator wfcDungeonGenerator() {
     g.name = "wfc";
     g.title = "Wave Function Collapse dungeon";
     g.tip = "corridors and rooms from task 162's WFC tiles; the entrance at the bottom joined to the far room";
-    g.version = 2; // 2: the rule book (task 195)
+    g.version = 3; // 2: the rule book (task 195); 3: pieces from the kit tags, the cell from the kit (task 171)
     g.params = {
         Param::integer("seed", 162, 0, 2147483647, "the same seed always makes the same dungeon"),
         Param::integer("width", 9, 3, 40, "blocks across (3 x 3 cells each, a ring of rock round them)"),
@@ -693,7 +778,7 @@ Generator wfcDungeonGenerator() {
         Param::integer("maxCross", 2, 0, 400, "crossings at most"),
         Param::integer("tries", 4, 1, 64, "fresh starts with a new seed before it gives up"),
     };
-    addThemeParams(g, 4.0);
+    addThemeParams(g);
     addRuleParams(g);
     g.stages = {
         { "solve", "Wave Function Collapse over the blocks, path from the entrance to the far room", wfcSolve },

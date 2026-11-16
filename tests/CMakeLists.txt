@@ -113,6 +113,7 @@ add_executable(kke_tests
     test_floor_plan.cpp
     test_town_rules.cpp
     test_gen.cpp
+    test_kit.cpp
     test_rulebook.cpp
     test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
@@ -120,6 +121,7 @@ add_executable(kke_tests
     test_town_156j.cpp
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
