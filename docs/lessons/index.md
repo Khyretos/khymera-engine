@@ -290,7 +290,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (22)
+### editor (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -298,6 +298,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The inspector shows what drives a thing](editor/inspector-shows-what-drives-it.md) | fix | 158 | A character's inspector showed only where it stands and its file; its animations, state machine and scripts were in other panels with nothing pointing there. The Output log looked like plain text, not a console. |
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |
+| [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
 | [Systems list themselves so the editor can show every demo](editor/systems-list-themselves.md) | fix | 158 | Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
@@ -314,6 +315,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Prefabs - a model that brings its own light, flame, sound and handles](editor/prefabs-carry-their-parts.md) | technique | 158 | Every torch in a level needed its light, flame and sound placed by hand next to it, and scripts guessed where a hand holds a sword or a muzzle flash starts. |
 | [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
 | [Surfaces - see a model's materials and faces, swap its texture per copy or per asset](editor/surfaces-faces-and-textures.md) | technique | 158 | The editor could not say what a model is painted with or which way its faces point, and recolouring a wall meant another file or a script line. |
+| [Tags per copy - one generated piece can be garbage while its asset is not](editor/tags-per-copy.md) | technique | 158 | Tags were per asset only, so every crate in a level had the same tags; a generator could not be told "this one goes in the bin" and its rules could not read tags while placing. |
 | [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 

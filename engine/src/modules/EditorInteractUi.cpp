@@ -289,6 +289,43 @@ void EditorModule::interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, co
     }
 }
 
+// ---------------------------------------------------------------- tags, every copy or only this one (task 158-10)
+
+bool EditorModule::putTags(uint32_t instance, bool thisCopy, const std::vector<std::string>* tags, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return false;
+    std::string key;
+    if (thisCopy) {
+        const std::string copy = scripts->copyKey(instance);
+        if (copy.empty()) {
+            if (why) *why = "this copy has no key to file its own tags under (neither a generator nor a script placed it)";
+            return false;
+        }
+        key = "copy:" + copy;
+    } else {
+        scripts->interactionsOf(instance, &key);
+        if (key.empty()) {
+            if (why) *why = "its file is in neither a pack nor the game's folder";
+            return false;
+        }
+    }
+    interact::Table& table = scripts->interactions();
+    const interact::Entry* found = table.get(key);
+    const interact::Entry before = found ? *found : interact::Entry{};
+    interact::Entry after = before;
+    if (thisCopy) after = tags ? interact::ownTagsEntry(*tags) : interact::Entry{}; // none: follows its asset again
+    else after.tags = tags ? *tags : std::vector<std::string>{};
+    auto apply = [this, key](const interact::Entry& e) {
+        if (auto* s = m_app->getModule<ScriptModule>()) {
+            s->interactions().put(key, e);
+            m_interactDirty = true;
+        }
+    };
+    apply(after);
+    m_undo.push({ key + ": tags", [apply, before] { apply(before); }, [apply, after] { apply(after); } });
+    return true;
+}
+
 // ---------------------------------------------------------------- the inspector's Interactions section
 
 void EditorModule::interactInspector(const Item& item) {
@@ -340,18 +377,43 @@ void EditorModule::interactInspector(const Item& item) {
                       } });
     };
 
-    // Tags: the usual ones to click on and off, then any others it has, then a box for a new word.
+    // Tags: the usual ones to click on and off, then any others it has, then a box for a new word. Every copy of the asset
+    // shares them, or (Only this copy, task 158-10) this copy keeps its own list under "copy:<key>".
     ImGui::Spacing();
     ImGui::TextDisabled("Tags");
     ui::explain("Tags", "Words the game's rules read: pickup (it can be taken), inventory (it goes in the bag), garbage (it goes in a bin), sittable, "
-                        "openable... Lua: interact.has(inst, \"pickup\"), interact.near(pos, 2, \"sittable\").");
+                        "openable... Lua: interact.has(inst, \"pickup\"), interact.near(pos, 2, \"sittable\"); a generator's gen.place "
+                        "ontag = { garbage = function(inst) ... end } runs for each placed piece with that tag.");
+    const std::string copy = scripts->copyKey(item.id);
+    bool ownTags = false;
+    const std::vector<std::string> tagsNow = scripts->tagsOf(item.id, &ownTags);
+    if (!copy.empty()) {
+        bool only = ownTags;
+        if (ui::toggle(nf::CodPinned, "Only this copy", &only, "Only this copy",
+                       "On: this copy keeps its own tags (a crate that is garbage here but not in the shop), filed under its copy key; a "
+                       "generated piece's key is its generator, seed and placement, so the same seed tags the same piece again. Off: it "
+                       "follows its asset's tags like every other copy.")) {
+            putTags(item.id, true, only ? &tagsNow : nullptr); // on: starts from the tags it has now
+            ownTags = only;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", copy.c_str());
+        ui::tip("This copy's key: generated pieces \"gen:<generator>/<seed>#<placement>\", script-placed ones \"<script>#<n>\".");
+    }
     std::vector<std::string> shown = interact::suggestedTags();
-    for (const std::string& t : cur.tags)
+    for (const std::string& t : tagsNow)
         if (std::find(shown.begin(), shown.end(), t) == shown.end()) shown.push_back(t);
+    auto hasNow = [&tagsNow](const std::string& t) { return std::find(tagsNow.begin(), tagsNow.end(), t) != tagsNow.end(); };
+    auto setTag = [&](const std::string& t, bool on) {
+        std::vector<std::string> next = tagsNow;
+        if (on) next.push_back(t);
+        else next.erase(std::remove(next.begin(), next.end(), t), next.end());
+        putTags(item.id, ownTags, &next);
+    };
     float x = 0.0f;
     const float avail = ImGui::GetContentRegionAvail().x;
     for (const std::string& t : shown) {
-        const bool on = cur.hasTag(t);
+        const bool on = hasNow(t);
         const float wdt = ImGui::CalcTextSize(t.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
         if (x > 0.0f && x + wdt < avail) ImGui::SameLine();
         else x = 0.0f;
@@ -361,22 +423,14 @@ void EditorModule::interactInspector(const Item& item) {
         ImGui::PushStyleColor(ImGuiCol_Text, on ? ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Night)) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
         const bool clicked = ImGui::Button(t.c_str());
         ImGui::PopStyleColor(2);
-        if (clicked) {
-            interact::Entry next = cur;
-            if (on) next.tags.erase(std::remove(next.tags.begin(), next.tags.end(), t), next.tags.end());
-            else next.tags.push_back(t);
-            change(cur, next);
-        }
-        ui::tip(on ? "On: click to take this tag off (every copy)." : "Off: click to give it this tag (every copy).");
+        if (clicked) setTag(t, !on);
+        if (ownTags) ui::tip(on ? "On: click to take this tag off (this copy only)." : "Off: click to give it this tag (this copy only).");
+        else ui::tip(on ? "On: click to take this tag off (every copy)." : "Off: click to give it this tag (every copy).");
     }
     static char newTag[64] = "";
     ImGui::SetNextItemWidth(fs * 10.0f);
     if (ImGui::InputTextWithHint("##newtag", "another tag, Enter", newTag, sizeof newTag, ImGuiInputTextFlags_EnterReturnsTrue) && *newTag) {
-        if (!cur.hasTag(newTag)) {
-            interact::Entry next = cur;
-            next.tags.push_back(newTag);
-            change(cur, next);
-        }
+        if (!hasNow(newTag) && std::string(newTag) != interact::kOwnTagsMarker) setTag(newTag, true);
         newTag[0] = 0;
     }
     ui::explain("New tag", "Any word your game's rules read (\"fuel\", \"key\", \"food\"). Enter adds it.");

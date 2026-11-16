@@ -69,6 +69,18 @@ const interact::Entry* ScriptModule::interactionsOfModel(ModelModule::ModelId mo
     return asset.empty() ? nullptr : interactions().get(asset);
 }
 
+std::string ScriptModule::copyKey(ModelModule::InstanceId instance) const {
+    if (const GenOrigin* o = generatedBy(instance); o && !o->generator.empty() && o->index > 0)
+        return "gen:" + o->generator + "/" + std::to_string(o->seed) + "#" + std::to_string(o->index);
+    return placedKey(instance);
+}
+
+std::vector<std::string> ScriptModule::tagsOf(ModelModule::InstanceId instance, bool* own) {
+    std::string asset;
+    interactionsOf(instance, &asset); // a prefab copy's own entry, else its model's (the key it is filed under)
+    return interact::tagsFor(interactions(), asset, copyKey(instance), own);
+}
+
 void ScriptModule::updateInteractions(float dt) {
     if (!dev::kEnabled || m_interactions.file().empty()) return;
     if ((m_interactScan -= double(dt)) > 0.0) return;
@@ -89,19 +101,18 @@ void ScriptModule::bindInteractions() {
     };
     // interact.tags(inst) -> { "pickup", ... } (empty when it has none).
     vm.registerFunction("interact", "tags", [this, instanceArg](lua_State* L) {
-        const interact::Entry* e = interactionsOf(instanceArg(L, "interact.tags"));
-        lua_createtable(L, e ? int(e->tags.size()) : 0, 0);
-        if (e)
-            for (size_t i = 0; i < e->tags.size(); ++i) {
-                lua_pushstring(L, e->tags[i].c_str());
-                lua_rawseti(L, -2, lua_Integer(i) + 1);
-            }
+        const std::vector<std::string> tags = tagsOf(instanceArg(L, "interact.tags")); // this copy's own, else its asset's
+        lua_createtable(L, int(tags.size()), 0);
+        for (size_t i = 0; i < tags.size(); ++i) {
+            lua_pushstring(L, tags[i].c_str());
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
         return 1;
     });
     // interact.has(inst, tag) -> boolean.
     vm.registerFunction("interact", "has", [this, instanceArg](lua_State* L) {
-        const interact::Entry* e = interactionsOf(instanceArg(L, "interact.has"));
-        lua_pushboolean(L, e && e->hasTag(luaL_checkstring(L, 2)));
+        const std::vector<std::string> tags = tagsOf(instanceArg(L, "interact.has"));
+        lua_pushboolean(L, std::find(tags.begin(), tags.end(), std::string(luaL_checkstring(L, 2))) != tags.end());
         return 1;
     });
     // interact.points(inst [, kind]) -> { {name, kind, pos, forward, up, half, hand, hands}, ... } where they are now.
@@ -169,8 +180,12 @@ void ScriptModule::bindInteractions() {
             const glm::vec3 d = glm::vec3(models->transform(id)[3]) - pos;
             const float d2 = glm::dot(d, d);
             if (d2 > r2) continue;
-            const interact::Entry* e = interactionsOf(id);
-            if (!e || (!tag.empty() && !e->hasTag(tag))) continue;
+            if (tag.empty()) {
+                if (!interactionsOf(id) && !interactions().get("copy:" + copyKey(id))) continue;
+            } else {
+                const std::vector<std::string> tags = tagsOf(id);
+                if (std::find(tags.begin(), tags.end(), tag) == tags.end()) continue;
+            }
             found.emplace_back(d2, id);
         }
         std::sort(found.begin(), found.end());

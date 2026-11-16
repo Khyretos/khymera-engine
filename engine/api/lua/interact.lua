@@ -26,7 +26,7 @@ function interact.add(thing) end
 ---@return string name Its name
 function interact.focus() end
 
---- Reads the tags of the instance's asset in interactions.json.
+--- Reads the copy's own tags when the editor gave it some (Only this copy), else its asset's, in interactions.json.
 ---@param inst InstanceId The model
 ---@param tag string "pickup", "sittable", any word
 ---@return boolean has It has the tag
@@ -71,7 +71,7 @@ function interact.remove(id) end
 ---@param changes table {enabled = false}, {pos = Vec}, {actions = {...}}
 function interact.set(id, changes) end
 
---- The tags of the instance's asset in interactions.json, in the file's order.
+--- The copy's own tags when the editor gave it some (Only this copy, "copy:<key>" in interactions.json), else its asset's, in the file's order.
 ---@param inst InstanceId The model
 ---@return table tags Tag names
 function interact.tags(inst) end

@@ -126,7 +126,7 @@ Without the `>`, Ctrl+P jumps to a scene node by name.
 | F2 | Close the editor | `editor.close` |
 | Q / W / E / R | Select, move, rotate, scale tool (mouse over the scene) | `scene.select`, `scene.move`, `scene.rotate`, `scene.scale` |
 | T | Local or world axes | `scene.local` |
-| F | Frame the selection | `scene.frame` |
+| F | Frame the selection: as close as keeps its whole box in 80% of the view | `scene.frame` |
 | Numpad 7 | Top view: the free camera straight above everything shown, north at the top (a level's plan) | `scene.top` |
 | Ctrl+G | Game input on or off | `scene.gameInput` |
 
@@ -138,7 +138,10 @@ Other ids include `view.files`, `view.systems`, `view.welcome`, `view.code`, `vi
 `scene.freeCamera`.
 
 `KKE_EDITOR_RUN=view.settings,view.files` runs commands once, a few
-frames after the editor opens. An unknown id logs a warning.
+frames after the editor opens. An unknown id logs a warning. An entry with
+a frame number first waits for it: `KKE_EDITOR_RUN=ui.toggle,120:lod.flyAway`
+starts the fly-away at the editor's 120th frame (after a show script has
+framed its scene).
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
 text, else the first whose name has all its words in any order (`door
 shop`); `a|b|c` tries each choice in turn, so one picture job works with
@@ -416,12 +419,18 @@ has an **Interactions** section.
 | Part | What it does |
 |---|---|
 | Tags | Click the usual ones on and off (interactable, pickup, inventory, garbage, sittable, openable, breakable, climbable) or type any word. The game's rules read them: `interact.has(inst, "pickup")`. |
+| Only this copy | (task 158-10) This copy keeps its own tags instead of its asset's: a crate that is garbage in the street but not in the shop. Filed as `"copy:<key>"` in `interactions.json`; a generated piece's key is its generator, seed and placement (`gen:wfc/7#12`), so the same seed tags the same piece again; a script's model uses its script key (`level.lua#3`). Off: it follows its asset again. Lua: `editor.tag(inst, tag, on, thisCopy)`. |
 | Grab point | Where a hand holds it and how. Its centre is on the handle's axis (y along the handle), the palm comes from +z. **Hand**: power grip (a torch, a sword), pinch (a key, a cup's ear), two hands on the sides (a crate), by the leg (a chair), by the handle, hooked (a bucket, a lantern's ring). **Who**: either, right, left or both hands. The scene view shows a **ghost hand** closing round it as that shape does. |
 | Sit area | Where a body sits: a box, or a plane when its height is 0 (a seat's top). The arrow is the way the sitter faces. |
 | Use zone | Where a body stands to use it (a door's handle side, a lever's front), facing the arrow. |
 | Move a shape | Click it in the list: the gizmo moves and turns it. Its place, turn and half size are under the list. One undo step per drag. |
 | Add | **Grab point** (a third of the way up), **Sit area** (on top), **Use zone** (in front), placed for the model's size. |
 | Save | **Save interactions** or Ctrl+S writes `interactions.json`. A dev build reads the file again within half a second when it is edited by hand. |
+
+A generator's rules read the tags: `gen.place(level, { ontag = { garbage =
+function(inst, tag) ... end } })` runs once per placed piece per tag it has
+(its own, else its asset's), and `gen.tagged(pieces, "bin")` lists the
+pieces with a tag.
 
 Any shape works on any object: a square torch can be held like a box.
 Scripts read them with `interact.points(inst [, kind])` (where each shape is
@@ -517,11 +526,13 @@ the scene right now:
 
 | Part | What it does |
 |---|---|
-| Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
+| Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner; default 2), **Busy above** (more copies than this shrink the bias in use; shown as "in use"), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
 | Last frame | Copies drawn simpler, triangles saved, copies cross-fading, copies drawn as cards. |
 | Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted twice a second. |
 | Picked model | Its level now and whether its file has an impostor card. |
-| Show levels in the scene | Writes each copy's level over it in the scene view: L1 green, L2 lime, L3 amber, card violet; full detail unmarked (at most 1500 labels). |
+| History | The share of copies below full over the last 20 seconds, newest on the right: it climbs as the camera flies away. |
+| Fly away | The scene camera flies back (and a little up) from where it is for five seconds, faster and faster: the bars and the history show detail dropping. Palette **Levels of Detail: Fly Away**. |
+| Show levels in the scene | Writes each copy's level over it in the scene view, larger than the panel's text on a dark plate: L1 green, L2 lime, L3 amber, card violet; full detail unmarked. Nearest first, and a label that would cover another is left out, so a level seen from above stays readable (at most 1500). |
 
 Palette **Levels of Detail: Drop Detail Sooner** sets the bias to 0.25 and
 turns the labels on, to see what the simpler levels look like up close.
@@ -537,7 +548,9 @@ shows every view in turn (scene tree, files, search, systems, problems,
 output, console, animation, state machine, clips, lighting, voxels, WFC,
 assets, welcome, settings, code, node graph, UI, the palette) while ImGui's
 item hooks list each control drawn, and writes the ones that had no tooltip.
-It runs once with nothing picked and once per pick (`KKE_TIP_PICKS`, default
+After the views it brings every other docked panel to the front in turn (a
+module's Performance window, a demo's settings), since a panel behind a tab
+draws nothing. It runs once with nothing picked and once per pick (`KKE_TIP_PICKS`, default
 a model, a light and a sound) so the inspector's sections are seen too, and
 fails on any gap. CI runs it on the dungeon demo and the editor.
 

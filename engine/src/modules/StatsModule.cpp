@@ -39,7 +39,7 @@ void StatsModule::update(const UpdateContext& ctx) {
 }
 
 namespace {
-void plotWithStats(const char* label, const std::deque<float>& samples, const char* unit) {
+void plotWithStats(const char* label, const std::deque<float>& samples, const char* unit, const char* tip) {
     if (samples.empty()) {
         ImGui::Text("%s: (no data yet)", label);
         return;
@@ -52,6 +52,7 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
     ImGui::Text("%s: %.2f %s (avg)  %.2f %s (max)", label, static_cast<double>(avg), unit, static_cast<double>(maxV), unit);
     ImGui::PlotLines(("##" + std::string(label)).c_str(), flat.data(), static_cast<int>(flat.size()),
                       0, nullptr, 0.0f, maxV * 1.2f, ImVec2(280, 50));
+    kke::ui::tip(tip);
 }
 } // namespace
 
@@ -111,9 +112,11 @@ void StatsModule::renderUi() {
     ImGui::Text("FPS: %.1f", static_cast<double>(fps));
     ImGui::Separator();
 
-    plotWithStats("CPU frame time", m_cpuFrameTimesMs, "ms");
+    plotWithStats("CPU frame time", m_cpuFrameTimesMs, "ms",
+                  "How long each of the last frames took on the CPU, newest on the right. Flat under 16.7 ms holds 60 fps; a spike is one slow frame (a hitch).");
     ImGui::Spacing();
-    plotWithStats("GPU frame time", m_gpuFrameTimesMs, "ms");
+    plotWithStats("GPU frame time", m_gpuFrameTimesMs, "ms",
+                  "How long the graphics card took to draw each of the last frames, newest on the right. Above the CPU line: the picture is what holds the frame rate back.");
 
     // Where the CPU time goes: every module's calls, timed by Application
     // every frame (kke/Profiler.h), and a capture of them for Perfetto.

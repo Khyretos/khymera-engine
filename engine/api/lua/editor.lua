@@ -98,6 +98,15 @@ function editor.select(inst) end
 ---@return boolean ok The selected model's asset has that shape
 function editor.shape(name) end
 
+--- As the Interactions section's tag buttons (one undo step; Save writes interactions.json). With thisCopy the copy keeps its own list, filed under its copy key (a generated piece's generator, seed and placement; a script's key otherwise), and stops following its asset.
+---@param inst InstanceId The model
+---@param tag string "garbage", "pickup", any word
+---@param on boolean Give it (true) or take it off
+---@param thisCopy? boolean Only this copy (default: every copy of its asset)
+---@return boolean ok The tag was set
+---@return string why When not: why (no key to file it under)
+function editor.tag(inst, tag, on, thisCopy) end
+
 --- As Surfaces > Texture in the inspector (one undo step). A path in the game's or the packs' folder, or a full path; "" puts its own back. A model the game's C++ made can only take one for every copy.
 ---@param file string The texture ("" for its own)
 ---@param everyCopy? boolean Every copy of its asset (default false)

@@ -88,6 +88,11 @@ public:
     // cardLevel = ModelModule::impostorLevel()), and how many of `levels` sit at each, [0] full .. [cardLevel] card.
     static std::string lodLevelName(int level, int cardLevel);
     static std::vector<size_t> lodHistogram(const std::vector<int>& levels, int cardLevel);
+    // How far lod.flyAway has gone back after `seconds` (metres): slow at first, then faster, about 300 m at 5 s.
+    static float lodFlyDistance(float seconds);
+    // Which labels the scene view writes: each at `at` (its centre top, pixels) with `size`, in order, skipping one that
+    // would overlap one already kept (so a level seen from above stays readable). Returns the kept indices.
+    static std::vector<size_t> lodLabelsThatFit(const std::vector<glm::vec2>& at, const std::vector<glm::vec2>& size, float pad);
     // The inspector's properties for an item (kke/EditorProps.h): every value
     // with what it means, its unit and range, and how to change it.
     std::vector<editor::Prop> props(const Item& item) const;
@@ -218,6 +223,7 @@ public:
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
     bool showEvents(); // the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
+    void lodFlyAway(); // the scene camera flies back for 5 s: the panel's bars and history show detail dropping (EditorLodUi.cpp)
     void lodDropSooner(); // bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
     bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
     bool showRagdolls(); // EditorRagdollUi.cpp
@@ -455,6 +461,9 @@ private:
     // its asset in interactions.json), the picked shape on the gizmo, the
     // shapes and a ghost hand in the scene view.
     void interactInspector(const Item& item);
+    // Sets a model's tags (task 158-10): for every copy of its asset, or (thisCopy) as this copy's own list; nullptr
+    // with thisCopy drops its own list so it follows its asset again. One undo step; Save writes interactions.json.
+    bool putTags(uint32_t instance, bool thisCopy, const std::vector<std::string>* tags, std::string* why = nullptr);
     void interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     bool gizmoInteractShape(uint32_t instance, GizmoTarget& out); // the picked shape, when one is
 public:
@@ -530,6 +539,7 @@ private:
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran
     std::string m_tipAuditPath;           // KKE_EDITOR_TIP_AUDIT: where the tooltip audit's report goes (158-11)
     int m_tipAuditStep = -1, m_tipAuditFrames = 0;
+    std::vector<std::string> m_tipAuditWindows; // then every other docked panel in turn (a module's Performance, a demo's settings)
     void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
     bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
     int m_workLightSlot = -1;             // its many-lights slot, while on
@@ -570,6 +580,8 @@ private:
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;
     std::string m_ragdollNote;
+    float m_lodFlyAway = -1.0f;                 // lod.flyAway: seconds flown back so far (< 0: not flying)
+    glm::vec3 m_lodFlyFrom{0.0f};               // where the fly-away started
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
     std::shared_ptr<UiTabState> m_uiTab;

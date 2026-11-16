@@ -233,6 +233,13 @@ public:
     // The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
     const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
+    // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in
+    // interactions.json as "copy:<copyKey>" (the first tag "=" marks the list as this copy's own).
+    // (interact::ownTagsEntry / tagsFor). copyKey: a generated piece's generator, seed and placement ("gen:wfc/7#12": the same seed makes
+    // the same piece again), else the key a script placed it under ("level.lua#3"); "" for neither.
+    std::string copyKey(ModelModule::InstanceId instance) const;
+    // The tags that count for a copy: its own when it has them (`own` true), else its asset's.
+    std::vector<std::string> tagsOf(ModelModule::InstanceId instance, bool* own = nullptr);
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;

@@ -70,6 +70,33 @@ glm::mat4 Shape::local() const {
     return m;
 }
 
+Entry ownTagsEntry(const std::vector<std::string>& tags) {
+    Entry e;
+    e.tags.reserve(tags.size() + 1);
+    e.tags.emplace_back(kOwnTagsMarker);
+    for (const std::string& t : tags)
+        if (t != kOwnTagsMarker) e.tags.push_back(t);
+    return e;
+}
+
+bool ownTags(const Entry& entry, std::vector<std::string>* out) {
+    if (entry.tags.empty() || entry.tags.front() != kOwnTagsMarker) return false;
+    if (out) out->assign(entry.tags.begin() + 1, entry.tags.end());
+    return true;
+}
+
+std::vector<std::string> tagsFor(const Table& table, const std::string& asset, const std::string& copyKey, bool* own) {
+    if (own) *own = false;
+    std::vector<std::string> tags;
+    if (!copyKey.empty())
+        if (const Entry* e = table.get("copy:" + copyKey); e && ownTags(*e, &tags)) {
+            if (own) *own = true;
+            return tags;
+        }
+    if (const Entry* e = asset.empty() ? nullptr : table.get(asset)) tags = e->tags;
+    return tags;
+}
+
 bool Entry::hasTag(const std::string& tag) const {
     for (const std::string& t : tags)
         if (t == tag) return true;

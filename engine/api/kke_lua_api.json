@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 684,
-  "documented": 684,
+  "functions": 686,
+  "documented": 686,
   "draft": 0,
   "missing": 0
  },
@@ -7034,7 +7034,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:233"
+      "engine/src/modules/EditorModule.cpp:235"
      ],
      "stability": "stable",
      "examples": [
@@ -7075,7 +7075,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:311"
+      "engine/src/modules/EditorModule.cpp:333"
      ],
      "stability": "stable",
      "errors": [
@@ -7099,7 +7099,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:323"
+      "engine/src/modules/EditorModule.cpp:345"
      ],
      "stability": "stable",
      "examples": [
@@ -7132,7 +7132,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:316"
+      "engine/src/modules/EditorModule.cpp:338"
      ],
      "stability": "stable",
      "errors": [
@@ -7167,7 +7167,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:301"
+      "engine/src/modules/EditorModule.cpp:323"
      ],
      "stability": "stable",
      "errors": [
@@ -7191,7 +7191,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:270"
+      "engine/src/modules/EditorModule.cpp:272"
      ],
      "stability": "stable",
      "examples": [
@@ -7223,7 +7223,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:224"
+      "engine/src/modules/EditorModule.cpp:226"
      ],
      "stability": "stable",
      "errors": [
@@ -7284,7 +7284,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:206"
+      "engine/src/modules/EditorModule.cpp:208"
      ],
      "stability": "stable",
      "errors": [
@@ -7352,7 +7352,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:186"
+      "engine/src/modules/EditorModule.cpp:188"
      ],
      "stability": "stable",
      "errors": [
@@ -7387,7 +7387,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:279"
+      "engine/src/modules/EditorModule.cpp:301"
      ],
      "stability": "stable"
     },
@@ -7415,7 +7415,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:156"
+      "engine/src/modules/EditorModule.cpp:158"
      ],
      "stability": "stable"
     },
@@ -7442,7 +7442,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:246"
+      "engine/src/modules/EditorModule.cpp:248"
      ],
      "stability": "stable",
      "examples": [
@@ -7512,7 +7512,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:162"
+      "engine/src/modules/EditorModule.cpp:164"
      ],
      "stability": "stable",
      "errors": [
@@ -7543,7 +7543,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:322"
+      "engine/src/modules/EditorModule.cpp:344"
      ],
      "stability": "stable",
      "examples": [
@@ -7576,13 +7576,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:256"
+      "engine/src/modules/EditorModule.cpp:258"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 36
+       "line": 43
       },
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
@@ -7620,7 +7620,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:325"
+      "engine/src/modules/EditorModule.cpp:347"
      ],
      "stability": "stable",
      "examples": [
@@ -7647,7 +7647,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:297"
+      "engine/src/modules/EditorModule.cpp:319"
      ],
      "stability": "stable",
      "errors": [
@@ -7656,7 +7656,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 35
+       "line": 36
       },
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
@@ -7695,13 +7695,67 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:275"
+      "engine/src/modules/EditorModule.cpp:277"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
        "line": 23
+      }
+     ]
+    },
+    {
+     "id": "lua:editor.tag",
+     "name": "tag",
+     "qualified": "editor.tag",
+     "signature": "editor.tag(inst, tag, on, thisCopy?) -> ok, why",
+     "tip": "Gives a model a tag or takes it off, for every copy of its asset or only this copy.",
+     "doc": "As the Interactions section's tag buttons (one undo step; Save writes interactions.json). With thisCopy the copy keeps its own list, filed under its copy key (a generated piece's generator, seed and placement; a script's key otherwise), and stops following its asset.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      },
+      {
+       "name": "tag",
+       "type": "string",
+       "doc": "\"garbage\", \"pickup\", any word"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Give it (true) or take it off"
+      },
+      {
+       "name": "thisCopy",
+       "type": "boolean",
+       "optional": true,
+       "doc": "Only this copy (default: every copy of its asset)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The tag was set"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "When not: why (no key to file it under)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:283"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/generated_show.lua",
+       "line": 39
       }
      ]
     },
@@ -7740,7 +7794,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:261"
+      "engine/src/modules/EditorModule.cpp:263"
      ],
      "stability": "stable",
      "examples": [
@@ -7767,7 +7821,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:321"
+      "engine/src/modules/EditorModule.cpp:343"
      ],
      "stability": "stable",
      "examples": [
@@ -9259,14 +9313,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:223"
+      "engine/src/modules/ScriptGenPlace.cpp:264"
      ],
      "stability": "stable",
      "example": "local o = gen.origin(pieces[1])\nif o then print(o.generator .. \" seed \" .. o.seed .. \": \" .. o.rule) end\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 26
+       "line": 27
       }
      ]
     },
@@ -9317,7 +9371,7 @@
        "name": "options",
        "type": "table",
        "optional": true,
-       "doc": "{origin = Vec (where the layout's centre goes), group = \"Dungeon\", fallback = \"models/crate.obj\"}"
+       "doc": "{origin = Vec (where the layout's centre goes), group = \"Dungeon\", fallback = \"models/crate.obj\", ontag = {garbage = function(inst, tag) end} (runs once per placed piece per tag it has: the generator's rules read the editor's tags)}"
       }
      ],
      "returns": [
@@ -9334,10 +9388,10 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:77"
+      "engine/src/modules/ScriptGenPlace.cpp:78"
      ],
      "stability": "stable",
-     "example": "local level = gen.run(\"wfc\", { seed = 7 })\nlocal pieces, missing = gen.place(level, { origin = Vec(0, 0, 0), group = \"Level\" })\nprint(#pieces .. \" pieces, \" .. missing .. \" not installed\")\n",
+     "example": "local level = gen.run(\"wfc\", { seed = 7 })\nlocal pieces, missing = gen.place(level, { origin = Vec(0, 0, 0), group = \"Level\" })\nprint(#pieces .. \" pieces, \" .. missing .. \" not installed\")\n-- the generator's rules read the tags the editor gave the pieces (task 158-10)\ngen.place(level, { ontag = { garbage = function(inst) models.tint(inst, Vec(0.6, 0.5, 0.4)) end } })\n",
      "errors": [
       "the first argument is not a layout",
       "the script already has maxModelsPerScript models"
@@ -9345,7 +9399,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 21
+       "line": 22
       }
      ]
     },
@@ -9419,7 +9473,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 14
+       "line": 15
       },
       {
        "path": "demos/worlds_demo/scripts/scene_09_dungeon.lua",
@@ -9473,6 +9527,45 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 197
+      }
+     ]
+    },
+    {
+     "id": "lua:gen.tagged",
+     "name": "tagged",
+     "qualified": "gen.tagged",
+     "signature": "gen.tagged(pieces, tag) -> instances",
+     "tip": "The placed pieces that carry a tag (their own, else their asset's).",
+     "doc": "Filters gen.place's list by tag, in order. Tags come from the editor's Interactions section (interactions.json); a piece with its own tags (Only this copy) uses those.",
+     "params": [
+      {
+       "name": "pieces",
+       "type": "table",
+       "doc": "Instances, as gen.place returns them"
+      },
+      {
+       "name": "tag",
+       "type": "string",
+       "doc": "\"garbage\", \"pickup\", any word"
+      }
+     ],
+     "returns": [
+      {
+       "name": "instances",
+       "type": "table",
+       "doc": "The ones with that tag"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptGenPlace.cpp:245"
+     ],
+     "stability": "stable",
+     "example": "for _, bin in ipairs(gen.tagged(pieces, \"bin\")) do print(\"a bin at \" .. tostring(models.position(bin))) end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/generated_show.lua",
+       "line": 41
       }
      ]
     }
@@ -10170,7 +10263,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:308"
+      "engine/src/modules/ScriptInteractions.cpp:323"
      ],
      "stability": "stable",
      "errors": [
@@ -10212,7 +10305,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:370"
+      "engine/src/modules/ScriptInteractions.cpp:385"
      ],
      "stability": "stable"
     },
@@ -10221,8 +10314,8 @@
      "name": "has",
      "qualified": "interact.has",
      "signature": "interact.has(inst, tag) -> has",
-     "tip": "True when a model's asset has that tag.",
-     "doc": "Reads the tags of the instance's asset in interactions.json.",
+     "tip": "True when a model has that tag (its own, else its asset's).",
+     "doc": "Reads the copy's own tags when the editor gave it some (Only this copy), else its asset's, in interactions.json.",
      "params": [
       {
        "name": "inst",
@@ -10244,7 +10337,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:102"
+      "engine/src/modules/ScriptInteractions.cpp:113"
      ],
      "stability": "stable",
      "errors": [
@@ -10290,7 +10383,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:145"
+      "engine/src/modules/ScriptInteractions.cpp:156"
      ],
      "stability": "stable",
      "errors": [
@@ -10322,7 +10415,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:385"
+      "engine/src/modules/ScriptInteractions.cpp:400"
      ],
      "stability": "stable"
     },
@@ -10360,7 +10453,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:157"
+      "engine/src/modules/ScriptInteractions.cpp:168"
      ],
      "stability": "stable",
      "examples": [
@@ -10399,7 +10492,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:108"
+      "engine/src/modules/ScriptInteractions.cpp:119"
      ],
      "stability": "stable",
      "errors": [
@@ -10430,7 +10523,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:361"
+      "engine/src/modules/ScriptInteractions.cpp:376"
      ],
      "stability": "stable",
      "errors": [
@@ -10459,7 +10552,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:352"
+      "engine/src/modules/ScriptInteractions.cpp:367"
      ],
      "stability": "stable",
      "errors": [
@@ -10478,7 +10571,7 @@
      "qualified": "interact.tags",
      "signature": "interact.tags(inst) -> tags",
      "tip": "A model's tags (an empty list when it has none).",
-     "doc": "The tags of the instance's asset in interactions.json, in the file's order.",
+     "doc": "The copy's own tags when the editor gave it some (Only this copy, \"copy:<key>\" in interactions.json), else its asset's, in the file's order.",
      "params": [
       {
        "name": "inst",
@@ -10495,7 +10588,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:91"
+      "engine/src/modules/ScriptInteractions.cpp:103"
      ],
      "stability": "stable",
      "errors": [

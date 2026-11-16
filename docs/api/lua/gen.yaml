@@ -87,7 +87,7 @@ functions:
     installed is left out (or replaced by fallback) and counted; the log names them once.
   params:
   - {name: layout, type: table, doc: "From gen.run, gen.poll or gen.start's callback"}
-  - {name: options, type: table, optional: true, doc: "{origin = Vec (where the layout's centre goes), group = \"Dungeon\", fallback = \"models/crate.obj\"}"}
+  - {name: options, type: table, optional: true, doc: "{origin = Vec (where the layout's centre goes), group = \"Dungeon\", fallback = \"models/crate.obj\", ontag = {garbage = function(inst, tag) end} (runs once per placed piece per tag it has: the generator's rules read the editor's tags)}"}
   returns:
   - {name: instances, type: table, doc: "The placed models, in the order of the layout's placements"}
   - {name: missing, type: integer, doc: "How many pieces are not installed (left out, or the fallback stands in)"}
@@ -96,6 +96,17 @@ functions:
     local level = gen.run("wfc", { seed = 7 })
     local pieces, missing = gen.place(level, { origin = Vec(0, 0, 0), group = "Level" })
     print(#pieces .. " pieces, " .. missing .. " not installed")
+    -- the generator's rules read the tags the editor gave the pieces (task 158-10)
+    gen.place(level, { ontag = { garbage = function(inst) models.tint(inst, Vec(0.6, 0.5, 0.4)) end } })
+- name: tagged
+  tip: The placed pieces that carry a tag (their own, else their asset's).
+  doc: Filters gen.place's list by tag, in order. Tags come from the editor's Interactions section (interactions.json); a piece with its own tags (Only this copy) uses those.
+  params:
+  - {name: pieces, type: table, doc: "Instances, as gen.place returns them"}
+  - {name: tag, type: string, doc: "\"garbage\", \"pickup\", any word"}
+  returns: [{name: instances, type: table, doc: "The ones with that tag"}]
+  example: |
+    for _, bin in ipairs(gen.tagged(pieces, "bin")) do print("a bin at " .. tostring(models.position(bin))) end
 - name: origin
   tip: What made a placed piece - generator, seed, rule, WFC tile, cell, room.
   doc: For a model gen.place put down (or a game's C++ generator marked); nil for any other.

@@ -76,6 +76,31 @@ void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees
     focus = std::clamp(distance, 0.5f, kMaxFocus);
 }
 
+void FlyCamera::frameTight(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect, float fill) {
+    const glm::vec3 centre = (lo + hi) * 0.5f, fwd = forward();
+    const float a = aspect > 0.0f ? aspect : 16.0f / 9.0f, limit = std::clamp(fill, 0.1f, 1.0f);
+    const float tanV = std::tan(glm::radians(std::clamp(fovDegrees, 5.0f, 170.0f)) * 0.5f), tanH = tanV * a;
+    const glm::vec3 r = right(), u = glm::cross(r, fwd);
+    // Fits at distance d when every corner, in the camera's own axes, is inside the view's angles times `fill`.
+    auto fits = [&](float d) {
+        const glm::vec3 eye = centre - fwd * d;
+        for (int i = 0; i < 8; ++i) {
+            const glm::vec3 c = glm::vec3((i & 1) ? hi.x : lo.x, (i & 2) ? hi.y : lo.y, (i & 4) ? hi.z : lo.z) - eye;
+            const float z = glm::dot(c, fwd);
+            if (z < 0.05f || std::fabs(glm::dot(c, r)) > z * tanH * limit || std::fabs(glm::dot(c, u)) > z * tanV * limit) return false;
+        }
+        return true;
+    };
+    float nearD = 0.05f, farD = std::max(glm::length(hi - lo), 0.2f) * 4.0f;
+    while (!fits(farD) && farD < kMaxFocus) farD *= 2.0f;
+    for (int i = 0; i < 40; ++i) {
+        const float mid = (nearD + farD) * 0.5f;
+        (fits(mid) ? farD : nearD) = mid;
+    }
+    position = centre - fwd * farD;
+    focus = std::clamp(farD, 0.5f, kMaxFocus);
+}
+
 void FlyCamera::lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect) {
     yaw = 0.0f;
     pitch = -kMaxPitch;
