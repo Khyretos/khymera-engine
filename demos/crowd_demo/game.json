@@ -15,6 +15,7 @@
     "Scripts",
     "CrowdDemo",
     "DemoPanel",
+    "LoadingBar",
     "DebugControl",
     "Stats",
     "DemoControls"

@@ -70,6 +70,7 @@
 #include <optional>
 #include <map>
 #include <fstream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #include <system_error>
 #include <thread>
