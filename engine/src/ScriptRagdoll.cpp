@@ -5,12 +5,12 @@
 #include "kke/Capabilities.h"
 #include "kke/DataFile.h"
 #include "kke/Log.h"
+#include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <lauxlib.h>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
