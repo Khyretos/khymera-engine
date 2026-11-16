@@ -3011,7 +3011,7 @@
    "title": "The shared controls hold one item list; a second items() call replaces the first",
    "area": "controls",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "182"
@@ -3039,7 +3039,7 @@
     "physics/a-kinematic-hand-is-not-infinitely-strong"
    ],
    "path": "controls/one-item-list-swap-it-per-mode.md",
-   "words": 38
+   "words": 64
   },
   {
    "id": "controls/one-shared-layout",
@@ -6937,7 +6937,7 @@
    "title": "Soft bodies cost almost nothing until hit, and only the part that is hit wakes",
    "area": "performance",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "182"
@@ -6982,7 +6982,7 @@
     "physics/a-held-blade-follows-its-hand"
    ],
    "path": "performance/soft-bodies-wake-only-where-hit.md",
-   "words": 175
+   "words": 230
   },
   {
    "id": "performance/take-a-level-down-in-one-call",
@@ -7220,7 +7220,7 @@
    "title": "A stiff FEM blade held at the grip follows the hand, it does not trail like a rope",
    "area": "physics",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "182"
@@ -7263,14 +7263,14 @@
     "performance/soft-bodies-wake-only-where-hit"
    ],
    "path": "physics/a-held-blade-follows-its-hand.md",
-   "words": 95
+   "words": 124
   },
   {
    "id": "physics/a-kinematic-hand-is-not-infinitely-strong",
    "title": "A scripted hand gives when its blade meets a shield, or the shield shatters",
    "area": "physics",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "182"
@@ -7310,7 +7310,7 @@
     "physics/hits-add-up-on-femfx-breakables"
    ],
    "path": "physics/a-kinematic-hand-is-not-infinitely-strong.md",
-   "words": 86
+   "words": 106
   },
   {
    "id": "physics/add-up-in-the-same-order",

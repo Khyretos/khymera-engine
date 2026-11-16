@@ -3,7 +3,7 @@ id: controls/one-item-list-swap-it-per-mode
 title: The shared controls hold one item list; a second items() call replaces the first
 area: controls
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [182]
 tags: [demo-controls, items, number-keys, touch, item.next, check_demo_controls]
@@ -23,3 +23,7 @@ related: [physics/a-kinematic-hand-is-not-infinitely-strong]
 `DemoControlsModule::items()` assigns its one `List`; there is no stack of
 lists. Calling it again is the way to change the list (title, names, get,
 set); the bar and the touch buttons follow on the next frame.
+
+## Soucouyant result (2026-11-16)
+
+Merged at fa7a271d (0 warnings, 3181 pass). Proof: showcase/physics/task182/ (videos, perf.csv). The physics demo's number keys work outside the lab again (182b).

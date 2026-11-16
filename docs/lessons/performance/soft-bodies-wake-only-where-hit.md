@@ -3,7 +3,7 @@ id: performance/soft-bodies-wake-only-where-hit
 title: Soft bodies cost almost nothing until hit, and only the part that is hit wakes
 area: performance
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [182]
 tags: [femfx, fem, sleep, wake, muscle, cage, budget, bodies, performance]
@@ -40,3 +40,7 @@ threads, 80 ms on one), not from the flesh: chips are new FEMFX pieces, all
 awake at once. A real fight has one or two hits at a time, not eight in the
 same step. The lab's own work (driving pins, arrows, sleep checks) is 0.01-0.3
 ms.
+
+## Soucouyant result (2026-11-16)
+
+Merged at fa7a271d (0 warnings, 3181 pass). Proof: showcase/physics/task182/ (videos, perf.csv). Idle bodies cost about 0; 8 people awake cost 4.1 ms in the demo (3.1 ms headless on 8 threads, 15.7 ms on 1 thread); every phase holds 60 fps. Open (182c): spawning 8 people spikes once to 81 ms.
