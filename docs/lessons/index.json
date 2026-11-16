@@ -4460,7 +4460,7 @@
    "title": "Fire is a few soft tongues with a hot core, not many dots",
    "area": "effects",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-15",
    "tasks": [
     "203"
@@ -4553,7 +4553,7 @@
     "effects/see-through-surfaces-and-screen-passes"
    ],
    "path": "effects/fire-is-tongues-not-dots.md",
-   "words": 644
+   "words": 708
   },
   {
    "id": "effects/gpu-sorted-particles-and-trails",
