@@ -5,6 +5,7 @@
 
 #include "CrowdDemoModule.h"
 #include "KitUv.h"
+#include "TownWalk.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -556,6 +557,37 @@ void CrowdDemoModule::makeTour() {
         if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
             const float frontToPost = glm::dot(threshold - glm::vec3(counter.x, threshold.y, counter.z), out);
             if (frontToPost > 3.3f) inside = threshold - out * (frontToPost - 2.4f) + along * (x * 0.5f) + up;
+        }
+        // Task 156k: across the counter from the clerks' post (the way they face), in their room with a clear
+        // line to them, reached by the doorways (TownWalk.h): from the front, the clerks could be behind
+        // a wall of the shop's floor plan (the cloud still at frame 600 faced a plain wall).
+        if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
+            const kke::CrowdSpot& post = m_layout.spots[static_cast<size_t>(p.post)];
+            const glm::vec2 at(post.pos.x, post.pos.z);
+            const WalkPlan walls = walkPlan(m_layout.kit, r.storey, at, 14.0f);
+            bool placed = false;
+            for (float dist : { 2.4f, 2.0f, 1.6f })
+                for (float sign : { 1.0f, -1.0f }) {
+                    if (placed) break;
+                    const glm::vec2 face = glm::vec2(std::sin(post.yaw), std::cos(post.yaw)) * sign;
+                    const glm::vec2 c = at + face * dist;
+                    if (!insideRoom(r, glm::vec3(c.x, r.mid.y + 0.5f, c.y), 0.3f) || !walkClear(walls, c, at + face * 0.6f, 0.2f) ||
+                        glm::length(walkKeepClear(walls, c, 0.4f) - c) > 1e-3f)
+                        continue;
+                    inside = glm::vec3(c.x, r.mid.y + kEye, c.y);
+                    placed = true;
+                }
+            kke::log::get(name())->info("shop tour: place {} unit {} storey {}: before the counter {} (post yaw {:.0f}, {} walls)", i, r.unit, r.storey,
+                                        placed ? "across from the clerks" : "from the front (no clear spot)", glm::degrees(post.yaw), walls.walls.size());
+            // From just inside the door to there, by the doorways.
+            const glm::vec3 in = threshold - out * 0.6f;
+            const std::vector<glm::vec2> route = walkRoute(walls, glm::vec2(in.x, in.z), glm::vec2(inside.x, inside.z), 0.3f);
+            glm::vec3 from = threshold + out * 0.4f;
+            for (size_t k = 0; k + 1 < route.size(); ++k) {
+                const glm::vec3 step(route[k].x, r.mid.y + kEye, route[k].y);
+                m_tour.push_back({ step, glm::vec3(route[k + 1].x, r.mid.y + 1.2f, route[k + 1].y), std::max(0.8f, glm::length(step - from) / 1.2f) });
+                from = step;
+            }
         }
         m_tour.push_back({ inside, counter, 2.5f });                                                // inside, before the counter
         // Task 156k: held on the clerks 3 s (8 to 11 s into the tour: the shop-clerk still at frame 600 is

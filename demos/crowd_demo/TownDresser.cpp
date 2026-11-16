@@ -933,6 +933,14 @@ bool TownDresser::piece(const KitPiece& p, Piece& out) {
     out.tinted = tintedByStyle(p.role) && (district || p.style != 0) && set != 2;
     const std::array<glm::vec3, 6>& tints = facade == FacadeKit::Office ? kOfficeTints : facade == FacadeKit::Mall ? kMallTints : kStyleTints;
     out.tint = out.tinted ? tints[p.style % tints.size()] : glm::vec3(1.0f);
+    // Task 156k: the districts' roofs in their own colour, since from above a town is mostly its roofs
+    // (PC run 2026-11-15 21:20: the overview with and without the district kits still barely differed,
+    // the wall paints show only from the street): the office row slate blue, the shopping streets
+    // terracotta; the centre keeps the grey. KKE_TOWN_DISTRICT_KITS=0: grey everywhere, as before.
+    if (district && p.role == KitRole::Roof) { // the plain slab (the parapet keeps its pack's look)
+        out.tinted = true;
+        out.tint = facade == FacadeKit::Office ? glm::vec3(0.66f, 0.82f, 1.10f) : glm::vec3(1.10f, 0.68f, 0.48f); // under 1.1: nothing glows
+    }
     ++stats.pieces;
     return true;
 }

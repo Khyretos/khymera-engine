@@ -1531,6 +1531,8 @@ void CrowdDemoModule::placeFreeCamera() {
                         const glm::vec2 e2 = at + dir * dist;
                         const glm::vec3 e3(e2.x, p.pos.y + 1.55f, e2.y);
                         if (!insideRoom(room, glm::vec3(e2.x, room.mid.y + 0.5f, e2.y), 0.35f) || !walkClear(walls, e2, at + dir * 0.8f, 0.25f)) continue;
+                        // Not in a doorway or against a wall: half a metre clear all round.
+                        if (glm::length(walkKeepClear(walls, e2, 0.5f) - e2) > 1e-3f) continue;
                         eye = e3;
                         look = p.pos + glm::vec3(0.0f, 0.55f, 0.0f);
                         haveEye = haveLook = found = true;
