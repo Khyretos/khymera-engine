@@ -486,6 +486,10 @@ void EditorModule::registerCommands() {
     add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", nf::CodLayers,
         "Sets the bias to 0.25 (simpler levels four times closer) and writes each model's level in the scene, to see what the levels look like. Defaults in the panel puts it back.",
         [this] { lodDropSooner(); });
+    add("view.kit", "View", "Kit", "", nf::CodTag,
+        "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
+        "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",
+        [this] { showKit(); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

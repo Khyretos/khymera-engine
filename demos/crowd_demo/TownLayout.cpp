@@ -1,5 +1,6 @@
 #include "TownLayout.h"
 
+#include "CityKit.h"
 #include "FloorPlan.h"
 #include "Interiors.h"
 #include "RoomClutter.h"
@@ -141,7 +142,7 @@ struct Builder {
     // A bench at `pos` facing `dir`, and its two seats (the first's spot index is returned).
     int bench(glm::vec3 pos, glm::vec2 dir) {
         const float yaw = facing(dir);
-        add("SM_Prop_ParkBench_01", pos, yaw);
+        add(cityPiece(CityThing::ParkBench), pos, yaw);
         const glm::vec2 side(dir.y, -dir.x);
         for (float s : { -0.5f, 0.5f }) {
             const glm::vec3 seat = pos + glm::vec3(side.x * s + dir.x * 0.12f, 0.0f, side.y * s + dir.y * 0.12f);
@@ -427,17 +428,17 @@ TownLayout buildTown(const TownOptions& o) {
         for (int i = 0; i < b.N; ++i) {
             const bool ri = roadPos(i), rj = roadPos(j);
             if (!ri && !rj) {
-                b.tile("SM_Env_Sidewalk_01", i, j);
+                b.tile(cityPiece(CityThing::Sidewalk), i, j);
                 continue;
             }
             if (ri && rj) {
-                b.tile("SM_Env_Road_Bare_01", i, j);
+                b.tile(cityPiece(CityThing::RoadBare), i, j);
                 continue;
             }
             // A road running along Z (ri) or along X (rj); zebra crossings where the pavements meet across it.
-            if (ri && innerRoad(i) && crossingRow(j)) b.tile("SM_Env_Road_Crossing_01", i, j, 0.0f);
-            else if (rj && innerRoad(j) && crossingRow(i)) b.tile("SM_Env_Road_Crossing_01", i, j, 90.0f);
-            else b.tile("SM_Env_Road_01", i, j, ri ? 0.0f : 90.0f);
+            if (ri && innerRoad(i) && crossingRow(j)) b.tile(cityPiece(CityThing::Crossing), i, j, 0.0f);
+            else if (rj && innerRoad(j) && crossingRow(i)) b.tile(cityPiece(CityThing::Crossing), i, j, 90.0f);
+            else b.tile(cityPiece(CityThing::Road), i, j, ri ? 0.0f : 90.0f);
         }
 
     // ---- each block: its pavement ring's walking line, its buildings, its props and spots
@@ -482,7 +483,7 @@ TownLayout buildTown(const TownOptions& o) {
                 for (int lx : { 0, 5 }) map.link(ringNode(bx, bz, lx, 5), ringNode(bx, bz + 1, lx, 0), 1);
         }
 
-    const std::array<const char*, 3> trees{ "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03" };
+    const std::array<std::string, 3> trees{ cityPiece(CityThing::Tree1), cityPiece(CityThing::Tree2), cityPiece(CityThing::Tree3) };
     for (int bz = 0; bz < blocks; ++bz)
         for (int bx = 0; bx < blocks; ++bx) {
             const Block k = kindAt(bx, bz);
@@ -505,14 +506,14 @@ TownLayout buildTown(const TownOptions& o) {
                 for (float along : { 7.5f, 22.5f }) {
                     TownLamp lamp;
                     lamp.kind = TownLamp::Kind::Street;
-                    lamp.piece = b.add("SM_Prop_LightPole_Base_01", sd.p(along, 0.45f), facing(sd.out) + 90.0f);
+                    lamp.piece = b.add(cityPiece(CityThing::StreetLamp), sd.p(along, 0.45f), facing(sd.out) + 90.0f);
                     lamp.pos = kStreetBulb;
                     b.out.lamps.push_back(lamp);
                 }
                 if (k != Block::Plaza) b.add(trees[b.rng.below(3)], sd.p(15.0f, 0.8f), b.rng.range(0.0f, 360.0f));
-                b.add(b.rng.chance(0.5f) ? "SM_Prop_Trashbin_01" : "SM_Prop_Trashbin_02", sd.p(10.6f, 0.5f), facing(in));
-                if (s == 0 || s == 2) b.add("SM_Prop_Hydrant_01", sd.p(19.5f, 0.45f), facing(in));
-                if (s == 1) b.add("SM_Prop_Mailbox_01", sd.p(12.0f, 0.5f), facing(in));
+                b.add(b.rng.chance(0.5f) ? cityPiece(CityThing::Bin1) : cityPiece(CityThing::Bin2), sd.p(10.6f, 0.5f), facing(in));
+                if (s == 0 || s == 2) b.add(cityPiece(CityThing::Hydrant), sd.p(19.5f, 0.45f), facing(in));
+                if (s == 1) b.add(cityPiece(CityThing::Mailbox), sd.p(12.0f, 0.5f), facing(in));
                 if (k != Block::Suburb) b.bench(sd.p(18.0f, 0.62f), in);
                 else b.add(trees[b.rng.below(3)], sd.p(25.5f, 0.8f), b.rng.range(0.0f, 360.0f)); // a quieter street: trees, no benches
                 // Crossing lights at the corners where people cross.
@@ -521,8 +522,8 @@ TownLayout buildTown(const TownOptions& o) {
                 {
                     const glm::vec3 pole = sd.p(2.0f, 0.35f);
                     const float yaw = facing(sd.out);
-                    b.add("SM_Prop_LightPole_Base_02", pole, yaw);
-                    const int box = b.add("SM_Prop_LightPole_CrossLights_01", pole + glm::vec3(0.0f, kPavementTop, 0.0f), yaw);
+                    b.add(cityPiece(CityThing::PostLamp), pole, yaw);
+                    const int box = b.add(cityPiece(CityThing::CrossLights), pole + glm::vec3(0.0f, kPavementTop, 0.0f), yaw);
                     b.out.pieces[static_cast<size_t>(box)].keepPivot = true;
                     // From its pivot the box's face (0.46 x 0.40) is at x 0.24, y 2.65, facing +z at
                     // z 0.28 (its clamp round the pole at z 0): the lens sits on that face.
@@ -534,7 +535,7 @@ TownLayout buildTown(const TownOptions& o) {
                 // A chat on the pavement now and then.
                 if (k != Block::Suburb) b.spot(sd.p(5.0f, kRingInset), kke::CrowdAction::Talk, 0.7f, 3, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
                 if (s == 0 && (bx + bz) % 2 == 0 && (k != Block::Suburb || bx == blocks / 2)) {
-                    b.add("SM_Prop_BusStop_01", sd.p(25.0f, 0.75f), facing(in));
+                    b.add(cityPiece(CityThing::BusStop), sd.p(25.0f, 0.75f), facing(in));
                     b.spot(sd.p(25.0f, 2.3f), kke::CrowdAction::Idle, 1.4f, 5, 15.0f, 45.0f, 0.0f, sd.p(25.0f, -3.0f));
                     b.place(kke::LifePlaceKind::BusStop, sd.p(25.0f, kRingInset), bz * blocks + bx);
                 }
@@ -822,7 +823,7 @@ TownLayout buildTown(const TownOptions& o) {
                     }
                     const glm::vec2 gateLocal = glm::vec2(doorMid.x - origin.x, doorMid.z - origin.z) + face * (kKitModule - 0.1f);
                     const glm::vec3 across(face.y, 0.0f, -face.x);
-                    b.add("SM_Prop_Mailbox_01", origin + glm::vec3(gateLocal.x, kPavementTop, gateLocal.y) + across * 1.0f + glm::vec3(face.x, 0.0f, face.y) * 0.35f, facing(face));
+                    b.add(cityPiece(CityThing::Mailbox), origin + glm::vec3(gateLocal.x, kPavementTop, gateLocal.y) + across * 1.0f + glm::vec3(face.x, 0.0f, face.y) * 0.35f, facing(face));
                     if (o.dress) b.dressGarden(o.rules.gardens, h, origin, innerCorner, o.seed * 6364136223846793005ull + static_cast<uint64_t>(unit) * 1442695040888963407ull);
                     // The household: its door on the pavement's walking line in front of the gate.
                     const glm::vec2 onLine = gateLocal + face * (T - kRingInset + 0.1f); // the lot's edge is a tile (5 m) in from the kerb
@@ -858,11 +859,11 @@ TownLayout buildTown(const TownOptions& o) {
                 // meeting at the corner, pivot at the tower's middle): four copies turned round the pivot
                 // make it, its roof quarters on top. One alone stood as two loose glass walls.
                 const bool square = b.rng.chance(0.5f);
-                const char* const wall = square ? "SM_Bld_OfficeSquare_01" : "SM_Bld_OfficeOld_Large_01";
+                const std::string& wall = square ? cityPiece(CityThing::OfficeSquare) : cityPiece(CityThing::OfficeOld);
                 // Task 156i: the old office's own roof file draws a pyramid in each quarter (four peaks, a
                 // pinwheel: PC batch 17); both towers take the square office's flat roof quarter, the old
                 // one's a little larger (its walls reach 0.16 of the file's units, the roof 0.15).
-                const char* const roof = "SM_Bld_OfficeSquare_Roof_01";
+                const std::string& roof = cityPiece(CityThing::OfficeSquareRoof);
                 const float roofScale = square ? kOfficeScale : kOfficeScale * (0.16f / 0.15f);
                 const float turn = 90.0f * static_cast<float>(b.rng.below(4));
                 for (int q = 0; q < 4; ++q) {
@@ -876,8 +877,8 @@ TownLayout buildTown(const TownOptions& o) {
                 b.place(kke::LifePlaceKind::Office, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 for (int s = 0; s < 4; ++s) {
                     const Side& sd = sides[static_cast<size_t>(s)];
-                    b.add("SM_Prop_Planter_01", sd.p(10.0f, 5.6f), facing(sd.out));
-                    b.add("SM_Prop_Planter_01", sd.p(20.0f, 5.6f), facing(sd.out));
+                    b.add(cityPiece(CityThing::Planter1), sd.p(10.0f, 5.6f), facing(sd.out));
+                    b.add(cityPiece(CityThing::Planter1), sd.p(20.0f, 5.6f), facing(sd.out));
                     b.spot(sd.p(15.0f, 4.2f), kke::CrowdAction::Talk, 0.9f, 4, 10.0f, 30.0f, 0.0f, glm::vec3(0.0f), true);
                 }
                 break;
@@ -885,7 +886,7 @@ TownLayout buildTown(const TownOptions& o) {
             case Block::Hall: {
                 glm::vec3 pos = mid;
                 pos.y = kPavementTop;
-                b.add("SM_Bld_CityHall_01", pos, 0.0f, 100.0f);
+                b.add(cityPiece(CityThing::CityHall), pos, 0.0f, 100.0f);
                 b.place(kke::LifePlaceKind::CityHall, sides[0].p(15.0f, kRingInset), bz * blocks + bx);
                 b.spot(sides[0].p(15.0f, 4.0f), kke::CrowdAction::Cheer, 2.0f, 10, 10.0f, 30.0f, 0.0f, mid + glm::vec3(0, 3.0f, 0));
                 break;
@@ -917,7 +918,7 @@ TownLayout buildTown(const TownOptions& o) {
                     // (The paths run along 7.5, 12.5, 17.5 and 22.5 m: everything else stands between them.)
                     const int b1 = b.bench(at(bx, bz, 10.0f, 15.0f), { 1, 0 });
                     const int b2 = b.bench(at(bx, bz, 20.0f, 15.0f), { -1, 0 });
-                    b.add("SM_Prop_PotPlant_02", at(bx, bz, 15.0f, 15.0f), 0.0f);
+                    b.add(cityPiece(CityThing::PotPlant2), at(bx, bz, 15.0f, 15.0f), 0.0f);
                     b.spot(at(bx, bz, 15.0f, 10.0f), kke::CrowdAction::Talk, 1.0f, 4, 10.0f, 35.0f, 0.0f, glm::vec3(0.0f), true);
                     const int chat = b.lastSpot();
                     b.spot(at(bx, bz, 15.0f, 20.0f), kke::CrowdAction::Dance, 1.6f, 6, 10.0f, 30.0f);
@@ -934,7 +935,7 @@ TownLayout buildTown(const TownOptions& o) {
                     b.spot(busker + glm::vec3(0, 0, -4.5f), kke::CrowdAction::Cheer, 2.6f, 16, 10.0f, 40.0f, 0.0f, busker + glm::vec3(0, 1.2f, 0));
                     b.out.spots.back().needs = pitchSpot;
                     const int audience = b.lastSpot();
-                    b.add("SM_Prop_HotdogStand_01", at(bx, bz, 8.0f, 22.0f), 180.0f);
+                    b.add(cityPiece(CityThing::HotdogStand), at(bx, bz, 8.0f, 22.0f), 180.0f);
                     // Behind the stand, its vendor; in front, the queue (only while someone is serving).
                     b.spot(at(bx, bz, 8.0f, 23.4f), kke::CrowdAction::Idle, 0.0f, 1, 30.0f, 90.0f, 0.0f, at(bx, bz, 8.0f, 19.0f) + glm::vec3(0, 1.6f, 0));
                     const int vendor = b.lastSpot();
@@ -949,7 +950,7 @@ TownLayout buildTown(const TownOptions& o) {
                     plaza.seats = { audience };
                     for (const glm::vec2& p : { glm::vec2(20.5f, 21.0f), glm::vec2(23.0f, 9.0f) }) {
                         const glm::vec3 c = at(bx, bz, p.x, p.y);
-                        b.add("SM_Prop_PicnicTable_01", c, 0.0f);
+                        b.add(cityPiece(CityThing::PicnicTable), c, 0.0f);
                         // A café parasol (POLYGON Shops) through the table, 2.6 m tall. Without that pack,
                         // City's walking umbrella (1.6 m across, its crook at the bottom), open and upright
                         // at 1.8x: a 2.9 m parasol whose stick stands on the table, its rim about 2.8 m up.
@@ -968,9 +969,9 @@ TownLayout buildTown(const TownOptions& o) {
                     }
                     for (const int seat : { b.bench(at(bx, bz, 7.5f, 9.0f), { 0, 1 }), b.bench(at(bx, bz, 22.5f, 15.5f), { -1, 0 }) })
                         for (int half = 0; half < 2; ++half) b.out.places.back().seats.push_back(seat + half);
-                    for (float t : { 6.5f, 23.5f }) b.add("SM_Prop_Planter_02", at(bx, bz, t, 6.5f), 0.0f);
-                    b.add("SM_Prop_PotPlant_01", at(bx, bz, 6.5f, 23.5f), 0.0f);
-                    b.add("SM_Prop_PotPlant_01", at(bx, bz, 23.5f, 23.5f), 0.0f);
+                    for (float t : { 6.5f, 23.5f }) b.add(cityPiece(CityThing::Planter2), at(bx, bz, t, 6.5f), 0.0f);
+                    b.add(cityPiece(CityThing::PotPlant1), at(bx, bz, 6.5f, 23.5f), 0.0f);
+                    b.add(cityPiece(CityThing::PotPlant1), at(bx, bz, 23.5f, 23.5f), 0.0f);
                 }
                 break;
             }

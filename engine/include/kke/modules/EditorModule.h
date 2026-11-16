@@ -220,6 +220,7 @@ public:
     bool showEvents(); // the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
     void lodDropSooner(); // bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
     bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
+    bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -311,6 +312,7 @@ private:
     void voxelsPanel(); // EditorVoxelUi.cpp
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
+    void kitPanel(); // EditorKitUi.cpp
     void lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     WfcViewState& wfcView() const;
     void weatherSide();
@@ -563,6 +565,7 @@ private:
     mutable std::shared_ptr<WeatherViewState> m_weatherView;
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
+    bool m_showKit = false; // the Kit panel (EditorKitUi.cpp)
     bool m_showVoxels = false, m_voxelsSeen = false;
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
