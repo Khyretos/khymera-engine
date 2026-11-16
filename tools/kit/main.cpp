@@ -18,6 +18,7 @@
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -26,6 +27,7 @@
 #include <map>
 #include <regex>
 #include <set>
+#include <system_error>
 #include <sstream>
 #include <string>
 #include <vector>
