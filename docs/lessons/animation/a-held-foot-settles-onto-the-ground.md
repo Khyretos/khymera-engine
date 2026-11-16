@@ -3,7 +3,7 @@ id: animation/a-held-foot-settles-onto-the-ground
 title: "A held (locked) foot settles onto the ground under it, not at the height it was taken at"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [122h]
 tags: [foot, lock, float, knee, dunes, slope, stance, ik]
@@ -41,3 +41,7 @@ ground under that spot. Hold the place, let the height settle.
 | dunes (1250 frames) | 14.5 (57) -> 4.8 (51) mm | 146.7 -> 152.9 |
 | narrow wall (900) | 17.0 (74) -> 6.6 (36) mm | 149.6 -> 150.9 |
 | run, jump, lantern (2400) | 8.8 (121) -> 4.1 (27) mm | 148.7 -> 148.0 |
+
+## Soucouyant result (2026-11-16)
+
+Merged at 17d7d978 (0 warnings, 3184 pass). check_log passes for route, end, throw, riser and settle-after. Proof: showcase/3d-gameplay/task122h/. Soles sit 2.5 mm off the ground. Later, 122i's stair gait brought back foot slides of 14-44 cm on stairs; that is being fixed in 122i-fix.
