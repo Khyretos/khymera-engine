@@ -3,7 +3,7 @@ id: editor/proof-pictures-fill-the-frame
 title: Proof pictures fill the frame - fit the box's corners, not its sphere
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, camera, frame, proof pictures, work light, tooltip audit, lod labels]

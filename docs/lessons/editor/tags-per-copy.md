@@ -3,7 +3,7 @@ id: editor/tags-per-copy
 title: Tags per copy - one generated piece can be garbage while its asset is not
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-15
 tasks: [158]
 tags: [editor, tags, interactions, generated, generator rules, gen.place, copy key]
