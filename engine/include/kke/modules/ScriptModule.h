@@ -217,6 +217,10 @@ public:
     // One change (Remove, Restore, Wall, Door ...) to a world's blueprint: saved, and the 3D view follows at once
     // (the piece goes, or the new one stands). False (and why) for a key it does not know.
     bool editBlueprint(const std::string& fingerprint, const std::string& key, blueprint::Change change, std::string* why = nullptr);
+    // The hand edits kept for a generator and seed (<game folder>/blueprints/...), whether or not the world is placed
+    // (the World Blueprint view, task 174, edits worlds it only shows); empty when there are none.
+    blueprint::Edits blueprintEditsOnDisk(const std::string& generator, uint64_t seed) const;
+    bool saveBlueprintEditsOnDisk(const std::string& generator, uint64_t seed, const blueprint::Edits& edits);
     // Runs the script that placed the world again: the generator makes it anew and the hand edits are laid over it.
     bool regenerate(const std::string& fingerprint, std::string* why = nullptr);
     // The level builder (task 158-4): models placed in the editor itself,

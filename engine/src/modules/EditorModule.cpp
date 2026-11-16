@@ -907,7 +907,8 @@ void EditorModule::renderUi() {
             if (w->DockId != 0 || (w->Flags & notPanel) || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0 ||
                 std::strncmp(w->Name, "WindowOverViewport", 18) == 0 || std::strstr(w->Name, kSideBar) || std::strstr(w->Name, kInspector) ||
                 std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
-                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo))
+                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo) ||
+                std::strstr(w->Name, kWorldBlueprint)) // three panes side by side: big, over the scene (task 174)
                 continue;
             if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
@@ -930,6 +931,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.worldBlueprint"); worldBlueprintPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
@@ -1002,7 +1004,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels",
-                                              "view.wfc", "view.events", "view.lod", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
+                                              "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "palette.open" };
     static constexpr int kFramesPerView = 12;
     constexpr int views = int(sizeof kViews / sizeof kViews[0]);

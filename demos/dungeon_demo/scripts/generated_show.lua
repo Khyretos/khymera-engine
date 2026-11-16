@@ -7,6 +7,7 @@
 -- The wall is tagged "garbage" for this copy only (Interactions > Only this copy, task 158-10). Without the switch this script does nothing.
 -- KKE_OPTION_BLUEPRINT=1 as well (task 158-9, "One building model"): no tagging; the picked wall is the one the
 -- editor's commands take out of the blueprint (blueprint.remove), and scene.regenerate runs this script again.
+-- KKE_OPTION_GENERATOR=dungeon makes the rooms-and-corridors dungeon instead of the WFC level.
 local opt = kke.option or function() return nil end
 if opt("generated") ~= "1" then return end
 
@@ -14,7 +15,9 @@ local n = 0
 hook.Add("Think", "generated_show", function()
   n = n + 1
   if n ~= 40 or not (editor and editor.select) then return end
-  local level = gen.run("wfc", { seed = 7 })
+  -- KKE_OPTION_GENERATOR=dungeon: the rooms-and-corridors dungeon instead (more rooms in the World Blueprint's graph, task 174).
+  local which = opt("generator") == "dungeon" and "dungeon" or "wfc"
+  local level = gen.run(which, { seed = 7 })
   if not level.ok then
     print("generated_show: " .. tostring(level.error))
     return
@@ -27,7 +30,7 @@ hook.Add("Think", "generated_show", function()
   local pick = pieces[1]
   for _, inst in ipairs(pieces) do
     local o = gen.origin(inst)
-    if o and o.stage == "dress" and o.source and o.rule:find("^wall") then
+    if o and o.stage == "dress" and (o.source or which == "dungeon") and o.rule:find("^wall") then
       pick = inst
       break
     end

@@ -19,4 +19,5 @@ inline constexpr const char* kVoxels = "###Voxels"; // EditorVoxelUi.cpp
 inline constexpr const char* kEvents = "###EventsGraph"; // EditorEventsUi.cpp
 inline constexpr const char* kLod = "###LevelsOfDetail"; // EditorLodUi.cpp
 inline constexpr const char* kRagdoll = "###Ragdolls"; // EditorRagdollUi.cpp
+inline constexpr const char* kWorldBlueprint = "###WorldBlueprint"; // EditorWorldBlueprintUi.cpp
 } // namespace kke::editor_windows

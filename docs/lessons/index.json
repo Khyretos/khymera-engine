@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 26
+   "count": 27
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 269,
+ "count": 270,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -564,6 +564,7 @@
    "world/generators-emit-markers-not-meshes"
   ],
   "174": [
+   "editor/world-blueprint-three-panes",
    "world/generators-emit-markers-not-meshes"
   ],
   "175": [
@@ -4710,6 +4711,52 @@
    ],
    "path": "editor/ui-tab-shows-how-a-page-is-built.md",
    "words": 264
+  },
+  {
+   "id": "editor/world-blueprint-three-panes",
+   "title": "World Blueprint - graph, grid and 3D of one generated world, picked and edited together",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "174"
+   ],
+   "tags": [
+    "editor",
+    "world blueprint",
+    "generator",
+    "graph",
+    "grid",
+    "navmesh",
+    "colliders",
+    "stage slider",
+    "playtest",
+    "gen"
+   ],
+   "what": "A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage.",
+   "why": "Kees: the blueprint editing of worlds where you can see the buildings and the collisions and everything together, working together and generating as well.",
+   "how": "kke/WorldBlueprint.h turns one layout plus its hand edits into a graph (nodes by depth, hand-edit counts, links a removed wall opened), 3D boxes (floors, blueprint walls and doors, items, colliders) and navmesh input. EditorWorldBlueprintUi.cpp runs the generator up to the slider's stage and builds the navmesh on a worker (std::async), and draws the three panes with one shared pick (room, cell, wall key). Edits go through the same blueprint edits as 158-9 (the scene's world when placed, else the file). worldview::setGraphSource is the hook for kke::dep.",
+   "purpose": "See and fix a generated world's structure, walls and walkability in one place while it generates.",
+   "settings": [
+    {
+     "name": "navmesh cell",
+     "default": "layout cell / 12 (at least 0.2 m)",
+     "range": "EditorWorldBlueprintUi.cpp dress()",
+     "does": "fine enough that a wall stays a wall in the navmesh"
+    },
+    {
+     "name": "play stages step",
+     "default": "0.8 s",
+     "range": "worldBlueprintPlayStages",
+     "does": "how long each stage shows while Play stages runs"
+    }
+   ],
+   "proof": [
+    "showcase/editor/task174/"
+   ],
+   "path": "editor/world-blueprint-three-panes.md",
+   "words": 190
   },
   {
    "id": "editor/zoom-follows-what-you-look-at",
