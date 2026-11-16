@@ -10,13 +10,16 @@ with bars" or "a torch that is not hand-held", and takes the grid from the kit's
 ## The files
 
 One file a pack: `assets/kits/<pack>.kit.json` (format `kke.kit` v1). Only names and numbers, never a
-mesh: the packs stay on the PC. The build copies the files to `bin/runtime/assets/kits`.
+mesh: the packs stay on the PC. The build copies the files to `bin/runtime/assets/kits`, and packages
+ship them: the art guard (`tools/packaging/art_guard.sh`) lets through a file directly in
+`runtime/assets/kits/` named `*.kit.json` that starts with `"format": "kke.kit"`, and still refuses
+every mesh, texture and pack path next to it (tests/test_art_guard.cpp).
 
 | Pack | File | Pieces |
 |---|---|---|
 | POLYGON_Dungeon | `POLYGON_Dungeon.kit.json` | 830 |
 | POLYGON_City (folder `POLYGON_City_SourceFiles`) | `POLYGON_City_SourceFiles.kit.json` | 357 |
-| Polytope Low Poly Medieval Weapons (Unity, `unity:` assets) | `Low Poly Medieval Weapons.kit.json` | 273 |
+| Polytope Low Poly Medieval Weapons (Unity, `unity:` assets) | `Low_Poly_Medieval_Weapons.kit.json` | 273 |
 
 The head says the pack, its aliases, its **module** (metres a grid cell: the plainest measured wall's
 width, rounded to half a metre, because pieces overlap a few centimetres at the joints) and storey

@@ -128,13 +128,9 @@ if [ -n "$cooked" ]; then
 		die "the cooked sound library has no SOUND_CREDITS.txt (kke_cook --sounds writes it)"
 	fi
 fi
-# Sounds from the sound library (runtime/assets/sounds) count as art here:
-# their packs allow them inside a game only, so only cooked ones pass.
-leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
-	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
-	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
-	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
-	while IFS= read -r f; do [ "$(head -c 8 "$f")" = KKECOOK2 ] || echo "$f"; done)"
+# Paid or third-party art must not be in the package (tools/packaging/art_guard.sh
+# says what is let through: cooked files, the CC0 animation set, kit tag files).
+leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die "the art check could not run on $stage"
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 
