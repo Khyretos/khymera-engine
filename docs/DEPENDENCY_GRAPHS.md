@@ -1,0 +1,100 @@
+# Dependency graphs: can this game be finished?
+
+`kke::dep` (`engine/include/kke/DepGraph.h`, task 211) checks what a player must do, get and reach
+before the end, as a graph. It says in plain words when a game can't be finished or when a choice
+the player makes strands them (a soft lock), and measures the shape: the critical path, how many
+things are open at once, the acts and whether each act is a small diamond.
+
+Run it: `./kke dep check samples/dungeon-good.json` (and `samples/dungeon-broken.json`). In Lua:
+`dep.check(graph)` ([api](api/lua/dep.yaml)). Rule books ([RULE_BOOKS.md](RULE_BOOKS.md)) check the
+cells of a generated map; dependency graphs check the progression on top of it (Dormans: the
+mission apart from the space).
+
+## The graph
+
+```json
+{ "name": "Sunken crypt", "goal": "lich", "players": 1,
+  "nodes": [
+    { "id": "gate", "kind": "start" },
+    { "id": "west", "kind": "area", "label": "West ossuary" },
+    { "id": "skeletons", "kind": "slay", "amount": 4, "needs": ["west"] },
+    { "id": "small_key", "kind": "key", "label": "Small key", "needs": ["skeletons"] },
+    { "id": "iron_door", "kind": "lock", "label": "Iron door", "uses": ["small_key"] },
+    { "id": "lich", "kind": "goal", "minutes": 4, "needs": ["iron_door"] } ],
+  "edges": [ { "from": "gate", "to": "west", "kind": "leads-to" } ] }
+```
+
+| Node kind | What | Fields that matter |
+|---|---|---|
+| `start`, `goal` | where it begins and ends (`"goal"` names the final one; other goal nodes are sub-goals) | |
+| `task`, `puzzle`, `event`, `beat` | something to do, a puzzle, something that happens, a story point | `minutes` |
+| `item`, `key` | something you get | `count` (copies), `refill` (comes back) |
+| `lock` | something a key opens | |
+| `area` | a room or region | `room` on other nodes says which area they stand in |
+| `slay` | defeat enemies | `amount` |
+| `button` | a (weighted) button or plate | `amount` = weight |
+| `and`, `or` | gates: all needs / any one need | |
+
+Every node: `label`, `need` (`all` default, `any`), `optional` (a side quest), `minutes`, `lane`,
+`act`, `room`, `minPlayers` (a co-op step), `tags`, and the shorthands `needs` / `uses` (lists of ids).
+
+| Edge kind | Meaning (from comes first) |
+|---|---|
+| `needs` | `to` needs `from` done or held |
+| `uses` | `to` needs `from` and uses it up (a small key, a bomb, a rope) |
+| `unlocks` | key `from` opens lock `to` (the key is kept) |
+| `leads-to` | walk from area `from` to `to`; two-way unless `"oneWay": true` |
+
+A node is reached when its needs are met (all, or any for `need: any` and `or`) and, when walking
+ways were drawn into it, one of them is reached. The way back of a two-way walk is another way in,
+never a requirement.
+
+## What it checks
+
+| Code | Severity | Plain words |
+|---|---|---|
+| `cycle` | error (warning when nothing the goal needs is in it) | "'a' needs 'b' and 'b' needs 'a', so none of them can ever happen." |
+| `goal-unreached` | error | walks back along what's missing to the first need nothing gives |
+| `key-behind-lock` | error | "The key 'Red key' is behind its own lock 'Red door'" |
+| `used-up-twice`, `needed-after-use` | error (warning when not needed for the goal) | "Soft lock: if you use the only 'Small key' on 'Bone gate' first, you can't open 'Iron door' any more ..." with the fixes (another copy, a refill, keep it, an order) |
+| `coop-required` | error | the goal can only be reached with more players: co-op is a bonus, never the only way |
+| `never-reached`, `no-use` | warning | can never be done; doesn't help finish (mark `optional` for side quests) |
+| `lock-no-key` | warning | nothing opens a lock |
+| `linear`, `too-wide` | warning | an act with 4+ single steps in a row, or more than 6 things open at once |
+| `needs-players`, `tangled` | note | a step for more players; sub-plots that share many steps |
+
+The soft-lock checks look at items that get used up only: everything else only ever grows, so the
+reachability fixpoint settles it in linear time. The full search over every state (where the player
+stands, what they hold) for the shortest way to get stuck is task 212.
+
+## What it measures
+
+- **Layers**: the earliest step each node can be done; the width per layer is the number of things
+  in flight (Weinberg, GDC 2016).
+- **Critical path**: the chain that sets the play time, by `minutes` when given (else steps). An
+  and/or graph, so it uses Knuth's generalised Dijkstra (all = latest need, any = earliest).
+- **Acts**: the dominators of the goal (Cooper, Harvey and Kennedy 2001) are the choke points every
+  way passes; acts end at them (Gilbert's acts ending in a bottleneck). Choke points straight after
+  each other (a corridor of rooms) don't make acts of their own.
+- **Diamond score** per act: per layer between choke points 1 for 2-4 things open, 0.6 for 5-6, 0.2
+  wider, 0 for one; the mean. Small diamonds are the healthy shape (Gilbert 2014; The Dreams of
+  Gerontius 2019).
+- **Sub-plot coupling**: the goal's sub-goals (other goal nodes, or what the goal needs), what feeds
+  each, and the share of steps that feed more than one (Weinberg on Day of the Tentacle).
+
+## From a generated dungeon
+
+The layered generator (task 210: rooms, then things, then puzzles, then this graph) builds one per
+layout with `Graph::addNode` / `addEdge` (`Node::room` names the room each step stands in), sets
+`players`, and keeps the layout only when `check(graph).ok`. Conditions a room can ask for are node
+kinds: slay N (`slay`, `amount`), solve a puzzle (`puzzle`), the key from room X (`key` with
+`room`), a weighted button (`button`, `amount`), a co-op action (`minPlayers` 2+, always optional or
+with a way for one player).
+
+## Sources (ideas only, written anew)
+
+Gilbert, "Puzzle Dependency Charts" (Grumpy Gamer, 2014); Weinberg, "Journey into the DAG" (GDC
+2016); Geoff, "Puzzle Dependency Charts" (The Dreams of Gerontius, 2019); Fonseca, "Puzzle
+dependency charts"; Dormans, "Adventures in Level Design" (PCGames 2010); Kahn 1962; Knuth 1977, "A
+generalization of Dijkstra's algorithm"; Cooper, Harvey and Kennedy 2001, "A Simple, Fast Dominance
+Algorithm". Research notes: research/puzzle-dependency-graphs.md in the project files.

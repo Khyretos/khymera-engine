@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 688,
-  "documented": 688,
+  "functions": 692,
+  "documented": 692,
   "draft": 0,
   "missing": 0
  },
@@ -6987,6 +6987,155 @@
    ]
   },
   {
+   "id": "lua-table:dep",
+   "name": "dep",
+   "module": "ScriptGen",
+   "tip": "Dependency graphs - can a game be finished? Soft locks, keys behind their doors, acts and diamonds.",
+   "doc": "Dependency graphs (kke/DepGraph.h, docs/DEPENDENCY_GRAPHS.md, task 211): what a player must do, get\nand reach before the end. Nodes are start, goal, task, puzzle, item, key, lock, area, event, beat,\nand, or, slay (amount = how many enemies) and button (amount = the weight it needs); a node with\nminPlayers > 1 is a co-op step, a bonus that is never allowed to be required. Edges point from what\ncomes first: needs, uses (needs and uses up: a small key, a bomb), unlocks (a key opens a lock) and\nleads-to (walking; two-way unless oneWay). A generator builds one per layout (room names where each\nnode stands) and keeps the layout only when dep.check says ok. Ideas from Ron Gilbert's puzzle\ndependency charts and Dormans' missions and spaces; written anew. This is not rulebook.* (which\nchecks the cells of a generated grid).\n",
+   "page": "docs/DEPENDENCY_GRAPHS.md",
+   "functions": [
+    {
+     "id": "lua:dep.check",
+     "name": "check",
+     "qualified": "dep.check",
+     "signature": "dep.check(graph, opts?) -> report",
+     "tip": "Can the graph be finished? Problems in plain words, the critical path and the acts.",
+     "doc": "The graph is a table or its JSON/YAML text: {name, goal, players, nodes = {{id, kind, label, need,\noptional, refill, count, minutes, room, amount, minPlayers, needs = {ids}, uses = {ids}}},\nedges = {{from, to, kind, oneWay, label}}}. Problems come errors first: cycle, goal-unreached,\nkey-behind-lock, used-up-twice and needed-after-use (a soft lock: the order that gets stuck is\nnamed), coop-required; warnings: never-reached, no-use, lock-no-key, linear, too-wide; notes:\nneeds-players, tangled. Node references in the result are ids.\n",
+     "params": [
+      {
+       "name": "graph",
+       "type": "table|string",
+       "doc": "The graph, or its JSON/YAML text"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Options",
+       "fields": [
+        {
+         "name": "players",
+         "type": "integer",
+         "optional": true,
+         "default": "the graph's (1)",
+         "doc": "How many play (1-8)"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "report",
+       "type": "table",
+       "doc": "{ok, errors, warnings, problems = {{severity, code, message, fix, nodes}}, critical = {nodes, steps, minutes}, layers = {id = n}, widths, order, chokes, acts = {{opens, closes, nodes, widths, diamond, shape}}, subGoals, shared, coupling, text}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptDep.cpp:80"
+     ],
+     "stability": "stable",
+     "example": "local r = dep.check({\n  goal = \"boss\",\n  nodes = {\n    { id = \"start\", kind = \"start\" },\n    { id = \"key\", kind = \"key\", label = \"Small key\", needs = { \"start\" } },\n    { id = \"door\", kind = \"lock\", label = \"Iron door\", uses = { \"key\" } },\n    { id = \"boss\", kind = \"goal\", needs = { \"door\" } },\n  },\n})\nif not r.ok then print(r.problems[1].message) end\n",
+     "errors": [
+      "a graph that is not a table or JSON/YAML text",
+      "an unknown node or edge kind",
+      "an edge naming a missing node",
+      "players outside 1-8"
+     ]
+    },
+    {
+     "id": "lua:dep.dot",
+     "name": "dot",
+     "qualified": "dep.dot",
+     "signature": "dep.dot(graph, opts?) -> text",
+     "tip": "The graph as Graphviz text, coloured by the check (problems red, critical path bold).",
+     "doc": "Text only (no Graphviz inside the engine); `dot -Tsvg` or any Graphviz viewer draws it.",
+     "params": [
+      {
+       "name": "graph",
+       "type": "table|string",
+       "doc": "The graph, or its JSON/YAML text"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "players"
+      }
+     ],
+     "returns": [
+      {
+       "name": "text",
+       "type": "string",
+       "doc": "digraph ... { ... }"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptDep.cpp:89"
+     ],
+     "stability": "stable",
+     "example": "local text = dep.dot(graph)\n",
+     "errors": [
+      "as check"
+     ]
+    },
+    {
+     "id": "lua:dep.json",
+     "name": "json",
+     "qualified": "dep.json",
+     "signature": "dep.json(graph) -> text",
+     "tip": "The graph as tidy JSON text, ready to save.",
+     "doc": "Every edge in the edges list (needs/uses shorthands written out), defaults left out.",
+     "params": [
+      {
+       "name": "graph",
+       "type": "table|string",
+       "doc": "The graph, or its JSON/YAML text"
+      }
+     ],
+     "returns": [
+      {
+       "name": "text",
+       "type": "string",
+       "doc": "JSON"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptDep.cpp:97"
+     ],
+     "stability": "stable",
+     "example": "print(dep.json(graph))\n",
+     "errors": [
+      "as check"
+     ]
+    },
+    {
+     "id": "lua:dep.kinds",
+     "name": "kinds",
+     "qualified": "dep.kinds",
+     "signature": "dep.kinds() -> kinds",
+     "tip": "The node and edge kinds a graph can use.",
+     "doc": "For editors and menus.",
+     "params": [],
+     "returns": [
+      {
+       "name": "kinds",
+       "type": "table",
+       "doc": "{nodes = {\"start\", \"goal\", ...}, edges = {\"needs\", \"uses\", \"unlocks\", \"leads-to\"}}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptDep.cpp:104"
+     ],
+     "stability": "stable",
+     "example": "for _, k in ipairs(dep.kinds().nodes) do print(k) end\n"
+    }
+   ]
+  },
+  {
    "id": "lua-table:editor",
    "name": "editor",
    "module": "EditorModule",
@@ -9262,7 +9411,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:590"
+      "engine/src/ScriptGen.cpp:592"
      ],
      "stability": "stable"
     },
@@ -9295,7 +9444,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:602"
+      "engine/src/ScriptGen.cpp:604"
      ],
      "stability": "stable",
      "errors": [
@@ -9362,7 +9511,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:522"
+      "engine/src/ScriptGen.cpp:524"
      ],
      "stability": "stable",
      "example": "for _, g in ipairs(gen.list()) do print(g.name, g.title) end\n"
@@ -9424,7 +9573,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:532"
+      "engine/src/ScriptGen.cpp:534"
      ],
      "stability": "stable",
      "errors": [
@@ -9503,7 +9652,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:573"
+      "engine/src/ScriptGen.cpp:575"
      ],
      "stability": "stable",
      "errors": [
@@ -9539,7 +9688,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:538"
+      "engine/src/ScriptGen.cpp:540"
      ],
      "stability": "stable",
      "example": "local d = gen.run(\"dungeon\", { seed = 42, rooms = 12 })\nfor _, row in ipairs(d.map) do print(row) end\nfor _, m in ipairs(d.markers) do\n  if m.kind == \"torch\" then light.point({ pos = m.pos + Vec(0, 0.5, 0), color = Vec(1, 0.6, 0.3), intensity = 8, range = 10 }) end\nend\n",
@@ -9593,7 +9742,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:552"
+      "engine/src/ScriptGen.cpp:554"
      ],
      "stability": "stable",
      "example": "gen.start(\"wfc\", { seed = 7 }, function(level)\n  if level.ok then build(level) end\nend)\n",
@@ -18846,7 +18995,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:310"
+      "engine/src/ScriptGen.cpp:311"
      ],
      "stability": "stable",
      "example": "for _, b in ipairs(rulebook.books()) do print(b.name, b.tip) end\n"
@@ -18879,7 +19028,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:349"
+      "engine/src/ScriptGen.cpp:350"
      ],
      "stability": "stable",
      "example": "local r = rulebook.check({ \"#####\", \"#S.E#\", \"#####\" }, { start = { 2, 2 }, finish = { 4, 2 } })\nprint(r.ok, r.report)\n",
@@ -18973,7 +19122,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:329"
+      "engine/src/ScriptGen.cpp:330"
      ],
      "stability": "stable",
      "example": "local p = rulebook.plan(rows, { start = { 5, 20 }, finish = { 5, 2 }, seed = 7 })\nif not p.ok then print(\"make another: \" .. p.why) end\n",

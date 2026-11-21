@@ -2,6 +2,7 @@
 #include "kke/ScriptGen.h"
 
 #include "kke/LuaAux.h"
+#include "kke/DepGraph.h"
 #include "kke/RuleBook.h"
 #include "kke/ScriptVM.h"
 
@@ -518,6 +519,7 @@ void ScriptGen::keep(const Job& job, gen::Result result) {
 void ScriptGen::bind(ScriptVM& vm) {
     m_vm = &vm;
     bindRuleBook(vm);
+    dep::bindLua(vm);
     // gen.list() -> every generator: {name, title, tip, version, stages, params}
     vm.registerFunction("gen", "list", [](lua_State* L) {
         const auto all = gen::registry().all();

@@ -1,0 +1,113 @@
+// dep.* for Lua scripts: check a dependency graph (task 211, kke/DepGraph.h, docs/api/lua/dep.yaml).
+//
+//   local r = dep.check({ goal = "boss", nodes = {...}, edges = {...} }, { players = 2 })
+//   if not r.ok then print(r.text) end
+#include "kke/DepGraph.h"
+#include "kke/DataFile.h"
+#include "kke/ScriptVM.h"
+
+#include <lauxlib.h>
+#include <lua.h>
+#include <nlohmann/json.hpp>
+
+#include <string>
+
+namespace kke::dep {
+
+namespace {
+
+void pushJson(lua_State* L, const nlohmann::json& j, int depth = 0) {
+    if (depth > 64) {
+        lua_pushnil(L);
+        return;
+    }
+    switch (j.type()) {
+    case nlohmann::json::value_t::boolean: lua_pushboolean(L, j.get<bool>() ? 1 : 0); return;
+    case nlohmann::json::value_t::number_integer:
+    case nlohmann::json::value_t::number_unsigned: lua_pushinteger(L, static_cast<lua_Integer>(j.get<long long>())); return;
+    case nlohmann::json::value_t::number_float: lua_pushnumber(L, j.get<double>()); return;
+    case nlohmann::json::value_t::string: lua_pushstring(L, j.get_ref<const std::string&>().c_str()); return;
+    case nlohmann::json::value_t::array:
+        lua_createtable(L, static_cast<int>(j.size()), 0);
+        for (size_t i = 0; i < j.size(); ++i) {
+            pushJson(L, j[i], depth + 1);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return;
+    case nlohmann::json::value_t::object:
+        lua_createtable(L, 0, static_cast<int>(j.size()));
+        for (const auto& [key, value] : j.items()) {
+            pushJson(L, value, depth + 1);
+            lua_setfield(L, -2, key.c_str());
+        }
+        return;
+    default: lua_pushnil(L); return;
+    }
+}
+
+// Argument `index`: a graph table, or JSON/YAML text. Options at index + 1 ({players = n}).
+Graph readGraph(lua_State* L, const char* fn, int index) {
+    nlohmann::json data;
+    if (lua_type(L, index) == LUA_TSTRING) {
+        std::string why;
+        if (!datafile::parseAny(lua_tostring(L, index), data, &why)) luaL_error(L, "%s: the text is not JSON or YAML: %s", fn, why.c_str());
+    } else if (lua_istable(L, index)) {
+        data = ScriptVM::toJson(L, index);
+        // An empty Lua table is an array in toJson; a graph is always an object.
+        if (data.is_array() && data.empty()) data = nlohmann::json::object();
+    } else {
+        luaL_error(L, "%s: give a graph table or its JSON text", fn);
+    }
+    Graph g;
+    std::string why;
+    if (!fromJson(data, g, &why)) luaL_error(L, "%s: %s", fn, why.c_str());
+    if (lua_istable(L, index + 1)) {
+        lua_getfield(L, index + 1, "players");
+        if (lua_isnumber(L, -1)) {
+            const lua_Integer p = lua_tointeger(L, -1);
+            if (p < 1 || p > 8) luaL_error(L, "%s: players is 1 to 8", fn);
+            g.players = static_cast<int>(p);
+        }
+        lua_pop(L, 1);
+    }
+    return g;
+}
+
+} // namespace
+
+void bindLua(ScriptVM& vm) {
+    // dep.check(graph [, {players}]) -> report
+    vm.registerFunction("dep", "check", [](lua_State* L) {
+        const Graph g = readGraph(L, "dep.check", 1);
+        const Report r = check(g);
+        nlohmann::json j = r.toJson(g);
+        j["text"] = r.text(g);
+        pushJson(L, j);
+        return 1;
+    });
+    // dep.dot(graph [, {players}]) -> Graphviz text, coloured by the check
+    vm.registerFunction("dep", "dot", [](lua_State* L) {
+        const Graph g = readGraph(L, "dep.dot", 1);
+        const Report r = check(g);
+        const std::string dot = toDot(g, &r);
+        lua_pushlstring(L, dot.data(), dot.size());
+        return 1;
+    });
+    // dep.json(graph) -> the graph as tidy JSON text (to save it)
+    vm.registerFunction("dep", "json", [](lua_State* L) {
+        const Graph g = readGraph(L, "dep.json", 1);
+        const std::string text = toJson(g).dump(2);
+        lua_pushlstring(L, text.data(), text.size());
+        return 1;
+    });
+    // dep.kinds() -> {nodes = {...}, edges = {...}}
+    vm.registerFunction("dep", "kinds", [](lua_State* L) {
+        nlohmann::json j = {{"nodes", nlohmann::json::array()}, {"edges", nlohmann::json::array()}};
+        for (int k = 0; k <= static_cast<int>(NodeKind::Button); ++k) j["nodes"].push_back(toString(static_cast<NodeKind>(k)));
+        for (int k = 0; k <= static_cast<int>(EdgeKind::LeadsTo); ++k) j["edges"].push_back(toString(static_cast<EdgeKind>(k)));
+        pushJson(L, j);
+        return 1;
+    });
+}
+
+} // namespace kke::dep
