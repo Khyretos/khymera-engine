@@ -311,6 +311,15 @@ void CrowdDemoModule::bakeAnimals() {
     log->info("wildlife: {} of {} species drawn", drawn, n);
 }
 
+// Synty's wall pieces are one-sided sheets facing out: from inside a room the wall is not drawn (culled) and you
+// see straight out (Kees 2026-11-21, task 218-13). Each wall mesh gets its triangles again facing the other way
+// (kke::makeTwoSided leaves a mesh that already has its backs alone).
+static void wallsBothSides(kke::ModelData& d, const std::string& assetName) {
+    if (assetName.find("Wall") == std::string::npos) return;
+    for (kke::ModelMesh& m : d.meshes)
+        if (!m.skinned && m.morphs.empty()) kke::makeTwoSided(m);
+}
+
 kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
     auto it = m_modelIds.find(model);
     if (it != m_modelIds.end()) return it->second;
@@ -324,7 +333,7 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
         // Parsed already on the town's worker (task 217): only the GPU part is left for this thread.
         if (auto pre = m_build->models.find(a->path); pre != m_build->models.end()) {
             id = m_models->find(a->path);
-            if (!id) id = m_models->add(std::move(pre->second), a->path);
+            if (!id) id = m_models->add(std::move(pre->second), a->path); // its walls were doubled on the worker
             m_build->models.erase(pre);
             m_modelIds[model] = id;
             return id;
@@ -332,7 +341,13 @@ kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bo
     }
     if (a) {
         try {
-            id = m_models->load(a->path, kke::packLoadOptions(m_catalog, *a));
+            if (!m_models->find(a->path)) {
+                kke::ModelData d = kke::loadModel(a->path, kke::packLoadOptions(m_catalog, *a));
+                wallsBothSides(d, a->name);
+                id = m_models->add(std::move(d), a->path);
+            } else {
+                id = m_models->find(a->path);
+            }
         } catch (const std::exception& e) {
             kke::log::get(name())->warn("{}: {}", model, e.what());
         }
@@ -565,6 +580,7 @@ void CrowdDemoModule::buildTown() {
         pool.run(assets.size(), [&](size_t i) {
             try {
                 parsed[i] = kke::loadModel(assets[i]->path, kke::packLoadOptions(*catalog, *assets[i]));
+                wallsBothSides(parsed[i], assets[i]->name);
                 ok[i] = 1;
             } catch (const std::exception&) {
                 // modelFor() loads it again on the main thread and logs why
