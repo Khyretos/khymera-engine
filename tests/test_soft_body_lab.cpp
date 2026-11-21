@@ -10,10 +10,12 @@
 #include "kke/SoftBodyLabScene.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <string>
 
 using namespace kke::softlab;
 
@@ -332,6 +334,96 @@ TEST(SoftBodyLabScene, TheHeldBladeFollowsItsHandInsteadOfTrailingLikeARope) {
         worst = std::max(worst, w.lab->stats().swordBend);
     }
     EXPECT_LT(worst, 0.08f) << "a free swing whips a little, it doesn't flop";
+}
+
+// Task 182c: the swordsman's arm and blade are in the shot too (in 182's
+// clips the camera never showed where the blade came from).
+TEST(SoftBodyLabScene, TheShieldShotShowsTheArmAndTheBlade) {
+    LabWorld w;
+    const Shot shot = w.lab->shot(Case::ShieldBlock, 16.0f / 9.0f, 45.0f, 0.25f);
+    const glm::mat4 vp = glm::perspective(glm::radians(45.0f), 16.0f / 9.0f, 0.1f, 200.0f) * glm::lookAt(shot.eye, shot.target, glm::vec3(0, 1, 0));
+    for (const glm::mat4& grip : w.lab->hands()) {
+        const glm::vec3 hand(grip[3]);
+        const glm::vec4 q = vp * glm::vec4(hand, 1.0f);
+        ASSERT_GT(q.w, 0.1f);
+        // At rest the hand is up and back, ready to swing: it may be out of the shot then;
+        // the shoulder it swings from is always in.
+        const glm::vec3 shoulder = hand - glm::vec3(grip[1]) * 0.55f;
+        const glm::vec4 s = vp * glm::vec4(shoulder, 1.0f);
+        EXPECT_GT(s.x / s.w, -0.5f - 1e-3f) << "right of the panel";
+        EXPECT_LT(s.x / s.w, 1.0f);
+        EXPECT_LT(std::abs(s.y / s.w), 1.0f);
+    }
+}
+
+// Task 182c: 8 people at once was one 81 ms frame. Spread over frames, the
+// lab ends up the same, part for part.
+TEST(SoftBodyLabScene, ABuildSpreadOverFramesGivesTheSameLab) {
+    LabOptions o;
+    o.bodies = 2;
+    LabWorld whole(o);
+    const Lab::Stats a = whole.lab->stats();
+    LabWorld spread(o);
+    spread.lab->beginBuild();
+    EXPECT_TRUE(spread.lab->building());
+    EXPECT_EQ(spread.lab->stats().tets, 0u) << "beginBuild() spawns nothing yet";
+    int frames = 0;
+    while (!spread.lab->buildSome(6)) {
+        ++frames;
+        ASSERT_LT(frames, 100);
+        EXPECT_LE(spread.lab->stats().pieces, static_cast<uint32_t>(6 * (frames)));
+    }
+    EXPECT_GE(frames, 3) << "2 people are 26 parts: at 6 a frame, 5 frames";
+    const Lab::Stats b = spread.lab->stats();
+    EXPECT_EQ(b.spawnFailures, 0u);
+    EXPECT_EQ(b.tets, a.tets);
+    EXPECT_EQ(b.parts, a.parts);
+    EXPECT_EQ(b.pieces, a.pieces);
+    // A case asked for mid-build finishes the build first.
+    spread.lab->beginBuild();
+    spread.lab->buildSome(3);
+    spread.lab->start(Case::ShieldBlock);
+    EXPECT_FALSE(spread.lab->building());
+    EXPECT_EQ(spread.lab->stats().tets, a.tets);
+}
+
+// Task 182c: each case's camera frames its people: the box it is about is
+// all in the frame and fills most of its height or width.
+TEST(SoftBodyLabScene, EveryCaseShotFramesItsPeopleAndFillsTheFrame) {
+    for (int bodies : { 1, 2, 4, 8 })
+        for (Case c : { Case::ShieldBlock, Case::SwordOnArm, Case::Arrow, Case::All })
+            for (float aspect : { 16.0f / 9.0f, 9.0f / 16.0f })
+            for (float share : { 0.0f, 0.3f }) {
+                LabOptions o;
+                o.bodies = bodies;
+                o.origin = glm::vec3(0.0f, 0.0f, -2.0f);
+                const Shot shot = cameraShot(o, c, aspect, 45.0f, share);
+                glm::vec3 lo, hi;
+                shotBox(o, c, lo, hi);
+                const glm::mat4 vp = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 200.0f) * glm::lookAt(shot.eye, shot.target, glm::vec3(0, 1, 0));
+                glm::vec2 slo(1e9f), shi(-1e9f);
+                for (int k = 0; k < 8; ++k) {
+                    const glm::vec4 q = vp * glm::vec4((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z, 1.0f);
+                    ASSERT_GT(q.w, 0.1f) << caseName(c) << " " << bodies;
+                    const glm::vec2 ndc(q.x / q.w, q.y / q.w);
+                    slo = glm::min(slo, ndc);
+                    shi = glm::max(shi, ndc);
+                }
+                SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + std::to_string(aspect) +
+                             ", panel " + std::to_string(share));
+                EXPECT_GE(slo.x, -1.0f + 2.0f * share - 1e-3f) << "not behind the panel";
+                EXPECT_GE(slo.y, -1.0f);
+                EXPECT_LE(shi.x, 1.0f);
+                EXPECT_LE(shi.y, 1.0f);
+                EXPECT_GT(std::max((shi.x - slo.x) / (1.0f - share), shi.y - slo.y), 1.6f) << "fills at least 80 % of the frame one way";
+                if (c == Case::Arrow) {
+                    // From the side of the last person: nobody stands between.
+                    EXPECT_GT(shot.eye.x, personBase(o, bodies - 1).x + 1.0f);
+                }
+                if (c != Case::Arrow) {
+                    EXPECT_GT(shot.eye.z, o.origin.z + 1.0f) << "from in front of them";
+                }
+            }
 }
 
 #endif // KKE_ENABLE_FEMFX

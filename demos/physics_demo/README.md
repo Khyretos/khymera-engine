@@ -201,6 +201,20 @@ parts sway: the cost without wake-where-hit), sword stays bent (plasticity),
 flesh, steel and shield strength, blade press, arrow speed, the flesh's grip
 on the arrow, flesh cell size, sleep speed.
 
+**The lab camera (task 182c).** In the lab the camera is the lab's own, with
+one framing per case (`softlab::cameraShot`): the shield and upper body of the
+middle person from the front right for 1, the right upper arm from the front
+for 2, the last person in the row from the side for 3 (thigh to back wall, the
+wall drawn as a frame), the whole row for 4. Changing case glides to the new
+framing. The player is parked out of the shot meanwhile; the panel's "Lab
+camera" off brings him back to walk among them (`KKE_OPTION_LAB_CAMERA=0`
+starts that way). People are spawned a few parts a frame ("Parts spawned a
+frame", 2 by default, a person is 13 parts: 8 people take 0.9 s), so 8 of them
+no longer stop one frame for 81 ms; `KKE_OPTION_CASE` counts its 1.5 s from
+when everyone is there; a case asked for while they are still coming starts once
+everyone is there. `kke_physics_lab bodyspawn` measures the slowest frame of
+both ways headless.
+
 What it shows and costs (cloud numbers in the lesson
 [performance/soft-bodies-wake-only-where-hit](../../docs/lessons/performance/soft-bodies-wake-only-where-hit.md);
 `kke_physics_lab bodies` measures the same headless): asleep it costs almost

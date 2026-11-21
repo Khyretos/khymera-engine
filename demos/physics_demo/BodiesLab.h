@@ -27,7 +27,7 @@ namespace kke_physics_demo {
 // Options for videos and the measurement (developer builds):
 //   KKE_OPTION_LAB=bodies          start in the lab
 //   KKE_OPTION_BODIES=<n>          people (default 1)
-//   KKE_OPTION_CASE=shield|arm|arrow|all   run this case 1.5 s after the start
+//   KKE_OPTION_CASE=shield|arm|arrow|all   run this case 1.5 s after everyone is there
 //   KKE_OPTION_SLOWMO=<0.05..1>    slow motion while a case runs (default 1;
 //                                   the arrow case alone slows to 0.1 itself)
 //   KKE_OPTION_LAB_BENCH=1         measure 1, 2, 4, 8 people (settle, idle,
@@ -35,6 +35,12 @@ namespace kke_physics_demo {
 //                                   KKE_OPTION_LAB_CSV (default bodies-perf.csv)
 //                                   and quit
 //   KKE_OPTION_AWAKE=1             nothing sleeps (the parts sway)
+//   KKE_OPTION_LAB_CAMERA=0        walk among them instead of the lab camera
+//
+// The lab camera (task 182c): one framing per case (softlab::cameraShot), the
+// people filling the frame; the player is parked out of the way meanwhile
+// (panel: "Lab camera" off brings him back). People are spawned a few parts a
+// frame, so 8 of them no longer stop one frame for 81 ms.
 class BodiesLabModule : public kke::Module {
 public:
     BodiesLabModule();
@@ -68,6 +74,8 @@ private:
     void sampleFrame(float realDt);
     void benchUpdate(float realDt);
     void drawHelpers();
+    void updateCamera(float realDt);
+    void setLabCamera(bool on);
     std::string statusLine() const;
 
     kke::Application* m_app = nullptr;
@@ -82,6 +90,15 @@ private:
     float m_slowmo = 1.0f;
     bool m_arrowSlowmo = true;
     float m_autoCaseIn = -1.0f; // KKE_OPTION_CASE: seconds left
+    int m_runWhenBuilt = -1;    // a case asked for while people are still being spawned
+    int m_buildParts = 2;       // parts spawned a frame while setting up (kke_physics_lab bodyspawn)
+    double m_buildMsMax = 0.0;  // the slowest set-up frame of the last set-up
+    // The lab camera (task 182c)
+    bool m_labCamera = true;
+    bool m_playerParked = false;
+    bool m_rebuilding = false; // setUp() tearing the old lab down
+    bool m_snapCamera = true;
+    glm::vec3 m_eye{ 0.0f }, m_target{ 0.0f };
     double m_labStepMs = 0.0;   // this tick's lab.step()
     // Averages over the last second, for the panel.
     Perf m_shown, m_acc;

@@ -249,6 +249,7 @@ void Lab::clear() {
     m_parts.clear();
     m_people.clear();
     m_caseTime = -1.0f;
+    m_buildJobs = m_buildNext = 0;
 }
 
 void Lab::setupGroups() {
@@ -304,105 +305,282 @@ Swing Lab::swingFor(const Person& person, Case c) const {
     return s;
 }
 
+glm::vec3 personBase(const LabOptions& options, int i) {
+    const int n = std::max(1, options.bodies);
+    return options.origin + glm::vec3((static_cast<float>(i) - 0.5f * static_cast<float>(n - 1)) * options.spacing, 0.0f, 0.0f);
+}
+
+namespace {
+
+void grow(glm::vec3& lo, glm::vec3& hi, const glm::vec3& a, const glm::vec3& b) {
+    lo = glm::min(lo, glm::min(a, b));
+    hi = glm::max(hi, glm::max(a, b));
+}
+
+// A person's upper body, head to belt, arms and shield included.
+void growUpperBody(glm::vec3& lo, glm::vec3& hi, const glm::vec3& base) {
+    grow(lo, hi, base + glm::vec3(-0.45f, 0.8f, -0.25f), base + glm::vec3(0.45f, 1.95f, 0.45f));
+}
+
+glm::vec3 shotDirection(Case c) {
+    // From the target towards the eye.
+    switch (c) {
+    case Case::ShieldBlock: return glm::normalize(glm::vec3(0.7f, 0.3f, 1.0f));
+    case Case::SwordOnArm: return glm::normalize(glm::vec3(0.25f, 0.25f, 1.0f));
+    case Case::Arrow: return glm::normalize(glm::vec3(1.0f, 0.2f, 0.35f));
+    case Case::All: break;
+    }
+    return glm::normalize(glm::vec3(0.55f, 0.4f, 1.0f));
+}
+
+} // namespace
+
+void shotBox(const LabOptions& options, Case c, glm::vec3& lo, glm::vec3& hi) {
+    const std::vector<Segment> segs = humanoidSegments();
+    const int n = std::max(1, options.bodies);
+    const glm::vec3 mid = personBase(options, (n - 1) / 2);
+    lo = glm::vec3(1e30f);
+    hi = glm::vec3(-1e30f);
+    switch (c) {
+    case Case::ShieldBlock: {
+        const Segment& fore = segs[static_cast<size_t>(findSegment(segs, "forearm_l"))];
+        const glm::vec3 shield = mid + fore.b + glm::vec3(0.0f, 0.02f, 0.06f);
+        const float r = 0.5f * options.shield.diameter;
+        growUpperBody(lo, hi, mid);
+        // The board, and room in front of it for the blade coming down onto it.
+        grow(lo, hi, shield - glm::vec3(r, r, 0.1f), shield + glm::vec3(r, r + 0.25f, 0.45f));
+        break;
+    }
+    case Case::SwordOnArm: {
+        const Segment& arm = segs[static_cast<size_t>(findSegment(segs, "upper_arm_r"))];
+        const glm::vec3 m = mid + 0.5f * (arm.a + arm.b);
+        growUpperBody(lo, hi, mid);
+        grow(lo, hi, m - glm::vec3(0.45f, 0.3f, 0.2f), m + glm::vec3(0.2f, 0.45f, 0.5f)); // the blade comes from the outside
+        break;
+    }
+    case Case::Arrow: {
+        const glm::vec3 last = personBase(options, n - 1);
+        // The whole person, the thigh to the back wall, and the last metre of the flight.
+        grow(lo, hi, last + glm::vec3(-0.4f, 0.0f, options.wallZ - 0.1f), last + glm::vec3(0.4f, 1.9f, 1.2f));
+        break;
+    }
+    case Case::All: {
+        const glm::vec3 first = personBase(options, 0), last = personBase(options, n - 1);
+        grow(lo, hi, first + glm::vec3(-0.6f, 0.0f, -0.35f), last + glm::vec3(0.6f, 1.95f, 0.6f));
+        break;
+    }
+    }
+}
+
+Shot cameraShot(const LabOptions& options, Case c, float aspect, float fovDegrees, float leftShare, const std::vector<glm::vec3>& extra) {
+    glm::vec3 lo, hi;
+    shotBox(options, c, lo, hi);
+    for (const glm::vec3& p : extra) grow(lo, hi, p, p);
+    leftShare = std::clamp(leftShare, 0.0f, 0.45f);
+    Shot shot;
+    shot.target = 0.5f * (lo + hi);
+    const glm::vec3 toEye = shotDirection(c);
+    const glm::vec3 f = -toEye;
+    const glm::vec3 r = glm::normalize(glm::cross(f, glm::vec3(0.0f, 1.0f, 0.0f)));
+    // The box fills 90 % of the frame's height or width, whichever it meets first.
+    const float ty = 0.9f * std::tan(glm::radians(0.5f * fovDegrees));
+    const float txFull = ty * std::max(0.1f, aspect);
+    const float tx = txFull * (1.0f - leftShare); // the part of the width left to frame in
+    // The picture's middle: the middle of what the panel leaves (tan units).
+    // The view turns left by that much, so the box, framed round it, sits there.
+    const float centre = leftShare * txFull / 0.9f;
+    const glm::vec3 f2 = glm::normalize(f - r * centre);
+    const glm::vec3 r2 = glm::normalize(glm::cross(f2, glm::vec3(0.0f, 1.0f, 0.0f)));
+    const glm::vec3 u2 = glm::cross(r2, f2);
+    // Seen in perspective the box's near side looks bigger than its far side,
+    // so its middle is not the middle of the picture: fit, then move the
+    // target so the picture of the box sits on `centre`, a few times.
+    float distance = 1.0f;
+    for (int pass = 0; pass < 6; ++pass) {
+        distance = 1.0f;
+        for (int k = 0; k < 8; ++k) {
+            const glm::vec3 corner((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z);
+            const glm::vec3 d = corner - shot.target;
+            const float z = glm::dot(d, f2), x = glm::dot(d, r2);
+            // At distance D the corner is D + z in front of the eye, seen at x / (D + z):
+            // between centre - tx and centre + tx.
+            distance = std::max(distance, x / (tx + centre) - z);
+            distance = std::max(distance, -x / (tx - centre) - z);
+            distance = std::max(distance, std::abs(glm::dot(d, u2)) / ty - z);
+        }
+        if (pass == 5) break;
+        glm::vec2 sLo(1e30f), sHi(-1e30f);
+        for (int k = 0; k < 8; ++k) {
+            const glm::vec3 corner((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z);
+            const glm::vec3 d = corner - shot.target;
+            const float depth = std::max(0.05f, distance + glm::dot(d, f2));
+            const glm::vec2 p(glm::dot(d, r2) / depth, glm::dot(d, u2) / depth);
+            sLo = glm::min(sLo, p);
+            sHi = glm::max(sHi, p);
+        }
+        const glm::vec2 mid = 0.5f * (sLo + sHi) - glm::vec2(centre, 0.0f);
+        shot.target += (r2 * mid.x + u2 * mid.y) * distance;
+    }
+    shot.eye = shot.target - f2 * distance;
+    return shot;
+}
+
+Shot Lab::shot(Case c, float aspect, float fovDegrees, float leftShare) const {
+    std::vector<glm::vec3> extra;
+    if (c != Case::Arrow && !m_people.empty()) {
+        const Case swingCase = c == Case::SwordOnArm ? Case::SwordOnArm : Case::ShieldBlock;
+        const int n = static_cast<int>(m_people.size());
+        const float blade = m_options.sword.gripLength + m_options.sword.bladeLength;
+        for (int i : { (n - 1) / 2, 0, n - 1 }) {
+            if (c != Case::All && i != (n - 1) / 2) continue;
+            // The arm and blade where the swing meets the shield or arm: the hand stops there.
+            const Swing s = swingFor(m_people[static_cast<size_t>(i)], swingCase);
+            const glm::mat4 grip = s.gripAt(s.swingSeconds);
+            const glm::vec3 hand(grip[3]), along(grip[1]);
+            extra.push_back(s.shoulder);
+            extra.push_back(hand);
+            extra.push_back(hand + along * blade);
+        }
+    }
+    return cameraShot(m_options, c, aspect, fovDegrees, leftShare, extra);
+}
+
 void Lab::build() {
+    beginBuild();
+    buildSome(m_buildJobs);
+}
+
+void Lab::beginBuild() {
     clear();
     m_spawnFailures = 0;
     setupGroups();
     const int n = std::max(1, m_options.bodies);
     m_people.resize(static_cast<size_t>(n));
-    const int fore = findSegment(m_segments, "forearm_l");
     for (int i = 0; i < n; ++i) {
         Person& person = m_people[static_cast<size_t>(i)];
-        person.base = m_options.origin + glm::vec3((static_cast<float>(i) - 0.5f * static_cast<float>(n - 1)) * m_options.spacing, 0.0f, 0.0f);
-        const uint32_t group = kFleshGroup0 + static_cast<uint32_t>(i) % kFleshGroups;
-        for (size_t s = 0; s < m_segments.size(); ++s) {
-            Cage cage = buildMuscleCage(m_segments[s], m_options.cage);
-            for (glm::vec3& v : cage.mesh.vertices) v += person.base;
-            Host::SpawnOptions so;
-            so.pinned = cage.pinned;
-            so.collisionGroup = group;
-            so.color = glm::vec3(0.86f, 0.58f, 0.5f);
-            Part part;
-            part.handle = m_host.spawn(cage.mesh, m_options.flesh, so);
-            part.body = i;
-            part.segment = static_cast<int>(s);
-            part.kind = Part::Flesh;
-            part.restFrame = translated(cage.restFrame, person.base);
-            part.tets = static_cast<uint32_t>(cage.mesh.tets.size());
-            if (!part.handle) {
-                ++m_spawnFailures;
-                continue;
-            }
-            person.parts.push_back(static_cast<int>(m_parts.size()));
-            m_parts.push_back(std::move(part));
-        }
-        // The shield on the left forearm: board facing forward, strapped a few
-        // cm in front of the fist.
-        {
-            HeldMesh shield = buildShield(m_options.shield);
-            const glm::vec3 center = person.base + m_segments[static_cast<size_t>(fore)].b + glm::vec3(0.0f, 0.02f, 0.06f);
-            for (glm::vec3& v : shield.mesh.vertices) v += center;
-            Host::SpawnOptions so;
-            so.fracture = true;
-            so.pinned = shield.grip;
-            so.collisionGroup = kShieldGroup;
-            so.color = glm::vec3(0.55f, 0.36f, 0.18f);
-            // Tets on the handle stay with it when the board breaks.
-            std::vector<bool> isGrip(shield.mesh.vertices.size(), false);
-            for (uint32_t g : shield.grip) isGrip[g] = true;
-            so.tetFlags.assign(shield.mesh.tets.size(), 0);
-            for (size_t t = 0; t < shield.mesh.tets.size(); ++t)
-                for (uint32_t v : shield.mesh.tets[t])
-                    if (isGrip[v]) so.tetFlags[t] = FM_TET_FLAG_KINEMATIC;
-            Material unarmed = m_options.wood;
-            unarmed.fractureStressThreshold = kNoFracture;
-            Part part;
-            part.handle = m_host.spawn(shield.mesh, unarmed, so);
-            part.body = i;
-            part.kind = Part::Shield;
-            part.tets = static_cast<uint32_t>(shield.mesh.tets.size());
-            part.settlePeak.assign(shield.mesh.tets.size(), 0.0f);
-            if (!part.handle) ++m_spawnFailures;
-            if (part.handle) {
-                person.shield = static_cast<int>(m_parts.size());
-                person.parts.push_back(person.shield);
-                m_parts.push_back(std::move(part));
-            }
-        }
+        person.base = personBase(m_options, i);
         person.swing = swingFor(person, Case::ShieldBlock);
     }
-    // Swords last (so a respawn keeps the parts' order stable).
-    for (Person& person : m_people) {
-        HeldMesh sword = buildSword(m_options.sword);
-        const glm::mat4 grip = person.swing.gripAt(0.0f);
-        const uint32_t tip = swordTipVertex(sword.mesh);
-        for (glm::vec3& v : sword.mesh.vertices) v = glm::vec3(grip * glm::vec4(v, 1.0f));
-        Host::SpawnOptions so;
-        so.plastic = m_options.swordStaysBent;
-        so.solverIterations = m_options.swordIterations;
-        so.pinned = sword.grip;
-        so.collisionGroup = kSwordGroup;
-        so.color = glm::vec3(0.72f, 0.74f, 0.78f);
-        Material steel = m_options.steel;
-        if (!m_options.swordStaysBent) steel.plasticYieldThreshold = kNoFracture;
-        Part part;
-        part.handle = m_host.spawn(sword.mesh, steel, so);
-        part.body = static_cast<int>(&person - m_people.data());
-        part.kind = Part::Sword;
-        part.restFrame = grip;
-        part.tets = static_cast<uint32_t>(sword.mesh.tets.size());
-        part.restTip = sword.mesh.vertices[tip];
-        if (!part.handle) ++m_spawnFailures;
-        if (part.handle) {
-            person.sword = static_cast<int>(m_parts.size());
-            person.parts.push_back(person.sword);
-            m_parts.push_back(std::move(part));
-        }
-    }
+    const int perPerson = static_cast<int>(m_segments.size()) + 1; // the segments, then the shield
+    m_buildJobs = n * perPerson + n;                                // then every sword
+    m_buildNext = 0;
+    m_cageCache.assign(m_segments.size(), Cage{});
+    m_cageCached.assign(m_segments.size(), false);
     m_time = 0.0f;
 }
 
+bool Lab::buildSome(int parts) {
+    const int n = static_cast<int>(m_people.size());
+    const int perPerson = static_cast<int>(m_segments.size()) + 1;
+    for (int k = 0; k < parts && m_buildNext < m_buildJobs; ++k, ++m_buildNext) {
+        const int j = m_buildNext;
+        if (j >= n * perPerson) {
+            spawnSword(j - n * perPerson); // swords last (so a respawn keeps the parts' order stable)
+            continue;
+        }
+        const int person = j / perPerson, slot = j % perPerson;
+        if (slot < static_cast<int>(m_segments.size())) spawnFlesh(person, static_cast<size_t>(slot));
+        else spawnShield(person);
+    }
+    return !building();
+}
+
+void Lab::spawnFlesh(int i, size_t s) {
+    Person& person = m_people[static_cast<size_t>(i)];
+    if (!m_cageCached[s]) {
+        m_cageCache[s] = buildMuscleCage(m_segments[s], m_options.cage);
+        m_cageCached[s] = true;
+    }
+    Cage cage = m_cageCache[s];
+    for (glm::vec3& v : cage.mesh.vertices) v += person.base;
+    Host::SpawnOptions so;
+    so.pinned = cage.pinned;
+    so.collisionGroup = kFleshGroup0 + static_cast<uint32_t>(i) % kFleshGroups;
+    so.color = glm::vec3(0.86f, 0.58f, 0.5f);
+    Part part;
+    part.handle = m_host.spawn(cage.mesh, m_options.flesh, so);
+    part.body = i;
+    part.segment = static_cast<int>(s);
+    part.kind = Part::Flesh;
+    part.restFrame = translated(cage.restFrame, person.base);
+    part.tets = static_cast<uint32_t>(cage.mesh.tets.size());
+    if (!part.handle) {
+        ++m_spawnFailures;
+        return;
+    }
+    person.parts.push_back(static_cast<int>(m_parts.size()));
+    m_parts.push_back(std::move(part));
+}
+
+void Lab::spawnShield(int i) {
+    // The shield on the left forearm: board facing forward, strapped a few
+    // cm in front of the fist.
+    Person& person = m_people[static_cast<size_t>(i)];
+    const int fore = findSegment(m_segments, "forearm_l");
+    HeldMesh shield = buildShield(m_options.shield);
+    const glm::vec3 center = person.base + m_segments[static_cast<size_t>(fore)].b + glm::vec3(0.0f, 0.02f, 0.06f);
+    for (glm::vec3& v : shield.mesh.vertices) v += center;
+    Host::SpawnOptions so;
+    so.fracture = true;
+    so.pinned = shield.grip;
+    so.collisionGroup = kShieldGroup;
+    so.color = glm::vec3(0.55f, 0.36f, 0.18f);
+    // Tets on the handle stay with it when the board breaks.
+    std::vector<bool> isGrip(shield.mesh.vertices.size(), false);
+    for (uint32_t g : shield.grip) isGrip[g] = true;
+    so.tetFlags.assign(shield.mesh.tets.size(), 0);
+    for (size_t t = 0; t < shield.mesh.tets.size(); ++t)
+        for (uint32_t v : shield.mesh.tets[t])
+            if (isGrip[v]) so.tetFlags[t] = FM_TET_FLAG_KINEMATIC;
+    Material unarmed = m_options.wood;
+    unarmed.fractureStressThreshold = kNoFracture;
+    Part part;
+    part.handle = m_host.spawn(shield.mesh, unarmed, so);
+    part.body = i;
+    part.kind = Part::Shield;
+    part.tets = static_cast<uint32_t>(shield.mesh.tets.size());
+    part.settlePeak.assign(shield.mesh.tets.size(), 0.0f);
+    if (!part.handle) {
+        ++m_spawnFailures;
+        return;
+    }
+    person.shield = static_cast<int>(m_parts.size());
+    person.parts.push_back(person.shield);
+    m_parts.push_back(std::move(part));
+}
+
+void Lab::spawnSword(int i) {
+    Person& person = m_people[static_cast<size_t>(i)];
+    HeldMesh sword = buildSword(m_options.sword);
+    const glm::mat4 grip = person.swing.gripAt(0.0f);
+    const uint32_t tip = swordTipVertex(sword.mesh);
+    for (glm::vec3& v : sword.mesh.vertices) v = glm::vec3(grip * glm::vec4(v, 1.0f));
+    Host::SpawnOptions so;
+    so.plastic = m_options.swordStaysBent;
+    so.solverIterations = m_options.swordIterations;
+    so.pinned = sword.grip;
+    so.collisionGroup = kSwordGroup;
+    so.color = glm::vec3(0.72f, 0.74f, 0.78f);
+    Material steel = m_options.steel;
+    if (!m_options.swordStaysBent) steel.plasticYieldThreshold = kNoFracture;
+    Part part;
+    part.handle = m_host.spawn(sword.mesh, steel, so);
+    part.body = i;
+    part.kind = Part::Sword;
+    part.restFrame = grip;
+    part.tets = static_cast<uint32_t>(sword.mesh.tets.size());
+    part.restTip = sword.mesh.vertices[tip];
+    if (!part.handle) {
+        ++m_spawnFailures;
+        return;
+    }
+    person.sword = static_cast<int>(m_parts.size());
+    person.parts.push_back(person.sword);
+    m_parts.push_back(std::move(part));
+}
+
 void Lab::start(Case c) {
+    if (building()) buildSome(m_buildJobs); // a case needs everyone there
     const bool swordCase = c != Case::Arrow;
     const Case swingCase = c == Case::SwordOnArm ? Case::SwordOnArm : Case::ShieldBlock;
     for (Person& person : m_people) {

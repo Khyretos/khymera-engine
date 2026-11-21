@@ -158,10 +158,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 
-### camera (4)
+### camera (5)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A lab or test scene films what it is about, with the player parked out of the shot](camera/a-lab-films-its-subject-not-the-player.md) | fix | 182c | Every task 182 clip showed the demo's own player mannequin in front of the camera and the lab people half hidden 5 to 8 m away: the lab used the player's follow camera, and the player stood between it and the row. |
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
 | [A tour's throw: turn to the target, film it over the shoulder, arm the targets](camera/frame-a-throw-over-the-shoulder.md) | fix | 122h | The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
@@ -339,7 +340,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (23)
+### performance (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -352,6 +353,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Levels of detail never collapse across a hard edge](performance/lod-never-collapses-across-hard-edges.md) | fix | 194 | Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face. |
 | [Long work mid-game goes behind the load screen; the start logs where its time went](performance/long-work-mid-game-goes-behind-the-load-screen.md) | fix | 217b | Tab between the crowd town and the plane froze the picture for 1-4 s when the island had to be made again (erosion, some 20,000 trees), which looks like a hang. The start took about 3 s to the first picture, with no way to see which step. |
 | [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
+| [Spawn many soft bodies a few parts a frame, and make each shape once](performance/spawn-many-soft-bodies-over-frames.md) | fix | 182c | Setting up 8 lab people (104 FEMFX objects, 43k tets) in one frame stopped it for 81 ms on soucouyant (194 ms in the cloud); then all 43k tets settled awake together (14 ms a step) and fell asleep in the same step (46 ms in the cloud). |
 | [Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share](performance/streamed-work-takes-what-the-frame-has-left.md) | fix | 217b | The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Uploads never wait for the GPU queue: a fence per upload, staging kept until done](performance/uploads-never-wait-for-the-gpu-queue.md) | fix | 217b | The crowd town streamed in behind the menu in 4-8 s where it builds in 0.3 s at once, and the menu ran at 21-24 fps meanwhile: every new device-local buffer (each mesh part, each level of detail) waited twice for the whole graphics queue (Buffer::createDeviceLocal, 522 waits in one start). In a running frame each wait costs what the GPU still has to draw. |

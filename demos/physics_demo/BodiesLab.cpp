@@ -4,6 +4,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/Renderer.h"
+#include "kke/Window.h"
 #include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/PhysicsModule.h"
@@ -14,9 +15,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <string>
 #include <typeindex>
 
 namespace kke_physics_demo {
@@ -93,6 +96,7 @@ void BodiesLabModule::init(kke::Application& app) {
         }
     }
     if (const char* v = kke::dev::env("KKE_OPTION_LAB_CSV"); v && *v) m_benchCsv = v;
+    if (const char* v = kke::dev::env("KKE_OPTION_LAB_CAMERA"); v && *v) m_labCamera = std::atoi(v) != 0;
     if (const char* v = kke::dev::env("KKE_OPTION_LAB_BENCH"); v && *v && std::atoi(v) != 0) {
         m_bench = true;
         m_bodies = kBenchCounts[0];
@@ -103,27 +107,80 @@ void BodiesLabModule::init(kke::Application& app) {
 }
 
 void BodiesLabModule::setUp() {
+    m_rebuilding = true; // the player stays parked through the rebuild
     tearDown();
+    m_rebuilding = false;
     m_physics->clearAll();
     m_options.bodies = m_bodies;
     m_lab = std::make_unique<kke::softlab::Lab>(*m_host, m_options);
-    m_lab->build();
+    // A few parts a frame (update()): all at once, 8 people stopped one frame for 81 ms.
+    m_lab->beginBuild();
+    m_buildMsMax = 0.0;
     m_active = true;
-    if (auto* player = m_app->getModule<starter::PlayerModule>()) player->teleport(m_options.origin + glm::vec3(1.3f, 0.1f, 3.0f));
-    const kke::softlab::Lab::Stats s = m_lab->stats();
-    kke::log::get(name())->info("bodies lab: {} people, {} tets ({} flesh)", m_bodies, s.tets, s.fleshTets);
+    m_snapCamera = true;
+    if (m_labCamera) setLabCamera(true);
+    else if (auto* player = m_app->getModule<starter::PlayerModule>()) player->teleport(m_options.origin + glm::vec3(1.3f, 0.1f, 3.0f));
+}
+
+void BodiesLabModule::setLabCamera(bool on) {
+    m_labCamera = on;
+    auto* player = m_app->getModule<starter::PlayerModule>();
+    if (!player) return;
+    if (on && m_active && !m_playerParked) {
+        // Out of the shot: he stood between the camera and the people (task 182c).
+        player->park();
+        m_playerParked = player->parked();
+        m_snapCamera = true;
+    } else if ((!on || !m_active) && m_playerParked) {
+        // Back where he can see them, a few steps in front of the row, facing it.
+        player->start(m_options.origin + glm::vec3(1.3f, 0.1f, 3.0f), 0.0f);
+        m_playerParked = false;
+    }
+}
+
+void BodiesLabModule::updateCamera(float realDt) {
+    if (!m_labCamera || !m_lab) return;
+    kke::Camera& cam = m_app->camera();
+    int w = 16, h = 9;
+    if (!SDL_GetWindowSizeInPixels(m_app->window().handle(), &w, &h) || w <= 0 || h <= 0) {
+        w = 16;
+        h = 9;
+    }
+    // The panel covers the left of the window while it is open: frame in the rest.
+    float share = 0.0f;
+    if (auto* panel = m_app->getModule<kke::DemoPanelModule>()) share = panel->screenShare();
+    const kke::softlab::Shot shot = m_lab->shot(static_cast<Case>(m_case), static_cast<float>(w) / static_cast<float>(h), cam.fovDegrees, share);
+    if (m_snapCamera) {
+        m_eye = shot.eye;
+        m_target = shot.target;
+        m_snapCamera = false;
+    } else {
+        // A new case glides to its framing in about half a second.
+        const float k = 1.0f - std::exp(-6.0f * realDt);
+        m_eye += (shot.eye - m_eye) * k;
+        m_target += (shot.target - m_target) * k;
+    }
+    cam.position = m_eye;
+    cam.target = m_target;
+    cam.up = glm::vec3(0.0f, 1.0f, 0.0f);
 }
 
 void BodiesLabModule::tearDown() {
     if (m_lab) m_lab->clear();
     m_lab.reset();
     m_active = false;
+    m_runWhenBuilt = -1;
     m_app->setTimeScale(1.0f);
+    if (m_playerParked && !m_rebuilding) setLabCamera(m_labCamera); // not in the lab any more: he walks again
 }
 
 void BodiesLabModule::run(Case c) {
     if (!m_active) setUp();
     m_case = static_cast<int>(c);
+    if (m_lab->building()) {
+        m_runWhenBuilt = m_case; // once everyone is there, without one long frame
+        return;
+    }
     m_lab->start(c);
 }
 
@@ -151,8 +208,22 @@ void BodiesLabModule::update(const kke::UpdateContext& ctx) {
         setUp();
     }
     const float realDt = ctx.dt / std::max(0.01f, m_app->timeScale());
+    if (m_active && m_lab && m_lab->building()) {
+        const double t0 = nowMs();
+        if (m_lab->buildSome(m_buildParts)) {
+            const kke::softlab::Lab::Stats s = m_lab->stats();
+            kke::log::get(name())->info("bodies lab: {} people, {} tets ({} flesh), slowest set-up frame {:.1f} ms", m_bodies, s.tets, s.fleshTets,
+                                        std::max(m_buildMsMax, nowMs() - t0));
+            if (m_runWhenBuilt >= 0) {
+                const int c = m_runWhenBuilt;
+                m_runWhenBuilt = -1;
+                run(static_cast<Case>(c));
+            }
+        }
+        m_buildMsMax = std::max(m_buildMsMax, nowMs() - t0);
+    }
     if (m_active && m_lab) {
-        if (m_autoCaseIn > 0.0f && (m_autoCaseIn -= realDt) <= 0.0f) runChosen();
+        if (m_autoCaseIn > 0.0f && !m_lab->building() && (m_autoCaseIn -= realDt) <= 0.0f) runChosen();
         // Slow motion while a case runs: the arrow is through a thigh in 3 ms,
         // a blade rings for a tenth of a second.
         float scale = 1.0f;
@@ -163,6 +234,7 @@ void BodiesLabModule::update(const kke::UpdateContext& ctx) {
         }
         m_app->setTimeScale(scale);
         drawHelpers();
+        updateCamera(realDt);
     }
     sampleFrame(realDt);
     if (m_bench) benchUpdate(realDt);
@@ -267,6 +339,16 @@ void BodiesLabModule::drawHelpers() {
         const glm::vec3 along(grip[1]);
         draw->capsule(hand - along * 0.55f, hand, 0.045f, glm::vec3(0.35f, 0.4f, 0.5f), 0.012f);
     }
+    // The back wall the arrows stop in (a plane in the lab): drawn as a grid,
+    // so a stuck arrow is seen stuck in something, from the side too.
+    {
+        const kke::softlab::LabOptions& o = m_lab->options();
+        const glm::vec3 first = kke::softlab::personBase(o, 0), last = kke::softlab::personBase(o, std::max(1, o.bodies) - 1);
+        const float z = o.origin.z + o.wallZ, x0 = first.x - 1.0f, x1 = last.x + 1.0f, top = 2.2f;
+        const glm::vec3 c(0.45f, 0.42f, 0.38f);
+        for (float y = 0.0f; y <= top + 1e-3f; y += 0.25f) draw->line(glm::vec3(x0, y, z), glm::vec3(x1, y, z), c, 0.012f);
+        for (float x = x0; x <= x1 + 1e-3f; x += 0.25f) draw->line(glm::vec3(x, 0.0f, z), glm::vec3(x, top, z), c, 0.012f);
+    }
     for (const kke::softlab::Lab::ArrowView& a : m_lab->arrows()) {
         const glm::vec3 nock = a.tip - a.dir * a.length;
         // Drawn thicker than a real 8 mm shaft, so it can be followed in flight.
@@ -279,6 +361,7 @@ void BodiesLabModule::drawHelpers() {
 std::string BodiesLabModule::statusLine() const {
     if (!m_lab) return "Not set up: pick the Bodies lab scene and press F.";
     const kke::softlab::Lab::Stats s = m_lab->stats();
+    if (m_lab->building()) return "Setting up " + std::to_string(m_bodies) + " people...";
     char gpu[32] = "?";
     if (m_shown.gpuMs >= 0.0) std::snprintf(gpu, sizeof(gpu), "%.2f", m_shown.gpuMs);
     char buf[512];
@@ -308,6 +391,8 @@ void BodiesLabModule::addPanel() {
     s.choice("Case", &m_case, caseLabels(), [this] { runChosen(); });
     s.slider("People", &m_bodies, 1, 8, [this] { setUp(); });
     s.text([this] { return statusLine(); });
+    s.toggle("Lab camera (off: walk among them)", &m_labCamera, [this] { setLabCamera(m_labCamera); });
+    s.slider("Parts spawned a frame", &m_buildParts, 1, 40);
     s.slider("Slow motion", &m_slowmo, 0.05f, 1.0f, "%.2f");
     s.toggle("Slow down for the arrow", &m_arrowSlowmo);
     s.toggle("Nothing sleeps (parts sway)", &m_options.allAwake, [this] { if (m_lab) m_lab->options().allAwake = m_options.allAwake; });
