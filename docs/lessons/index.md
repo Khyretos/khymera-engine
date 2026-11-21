@@ -309,7 +309,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (27)
+### editor (28)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -319,6 +319,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [LOD panel reads the levels the GPU picked - work them out from the view that drew](editor/lod-panel-reads-gpu-levels.md) | fix | 158 | After Fly away the PC's lod-near and lod-far pictures showed the same bars (61% full, 39% L3); the panel never followed the camera. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
+| [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KKE_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
 | [Systems list themselves so the editor can show every demo](editor/systems-list-themselves.md) | fix | 158 | Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |

@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 27
+   "count": 28
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 296,
+ "count": 297,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -497,6 +497,7 @@
    "editor/play-means-the-editor-steps-aside",
    "editor/prefabs-carry-their-parts",
    "editor/proof-pictures-fill-the-frame",
+   "editor/run-toggles-need-absolute-switches",
    "editor/surfaces-faces-and-textures",
    "editor/systems-list-themselves",
    "editor/tags-per-copy",
@@ -5005,6 +5006,38 @@
    "source": "job sheet TEST-128.md",
    "path": "editor/rebuild-what-can-change-behind-a-copy.md",
    "words": 118
+  },
+  {
+   "id": "editor/run-toggles-need-absolute-switches",
+   "title": "Editor run commands that toggle a saved pref give different pictures per machine",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "screenshots",
+    "blueprint",
+    "prefs"
+   ],
+   "what": "KKE_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view",
+   "why": "a proof picture has to look the same on every machine, or \"done\" cannot be checked",
+   "how": "KKE_EDITOR_BLUEPRINT=1 or 0 sets the layout for that run only and never saves it",
+   "purpose": "a run that must show the Blueprint layout gets it every time, whatever the machine's saved choice",
+   "settings": [
+    {
+     "name": "KKE_EDITOR_BLUEPRINT",
+     "default": "unset",
+     "range": "1 on, 0 off",
+     "does": "sets the Blueprint 2D-plan layout for this run, not saved"
+    }
+   ],
+   "proof": [],
+   "path": "editor/run-toggles-need-absolute-switches.md",
+   "words": 105
   },
   {
    "id": "editor/surfaces-faces-and-textures",
