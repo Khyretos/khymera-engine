@@ -185,12 +185,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
 | [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
 
-### controls (7)
+### controls (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [One interaction system: a white outline, the prompt where you are, a list for several](controls/one-interaction-system.md) | direction | 208 | Each demo showed what you could use its own way (kke_demo's HUD pickup prompt, the walk demo's controls bar, the script buttons' prompt) and nothing marked the thing itself. With the mouse grabbed, menus could not be reached. |
 | [Every demo uses the same third-person controls, shown on screen](controls/one-shared-layout.md) | direction | 131 | All demos and games share one layout: left stick walks, click left stick or hold Shift sprints, right stick or mouse moves the camera, L2/right mouse aims, R2/left click shoots or acts (one press = one shot), d-pad or number keys change items. An on-screen prompt bar shows the buttons and lights up when pressed. |
+| [Backtick hides the panel, F1 brings the mouse, the editor gives the panels back](controls/panel-keys.md) | direction | 218, 218g | F1 toggled the developer panels, so the mouse had no obvious key and the scenario panel could not be hidden; after F2 (editor) and back, the bottom bar (Rigid body, Performance, Network, Scripts, Lua) stayed for good. |
 | [Mini-games start and stop at a button in the world, never with a hidden key](controls/start-stop-in-the-world.md) | direction | 166 | Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing. |
 | [The shared controls hold one item list; a second items() call replaces the first](controls/one-item-list-swap-it-per-mode.md) | fix | 182 | The physics demo registered two item lists (Material, and the Bodies lab's Case), each with its own `when`. DemoControlsModule keeps only one list, so the second call replaced the first: outside the lab the number keys and item.next did nothing, and check_demo_controls.sh reported the touch button item.next as idle. |
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
@@ -352,12 +353,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (3)
+### ui (4)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
+| [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
 ### performance (24)
@@ -454,12 +456,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (7)
+### network (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A joiner that builds the host's level gets the host's breaks and start again](network/a-joiner-that-rebuilds-gets-the-breaks-again.md) | fix | 181b | With the host on the wfc layout, a joiner (drawn layout) built the host's dungeon itself, but a crate the host broke before the join stayed whole on the joiner (checksums 0e185f1a against e88e472c, and an error "won't follow the host's breaks"); and the joiner stood 12 m from the host, where its own start had been, inside the host's level. |
 | [A friend's torch always gets a light, and its flame goes on after the hand](network/friends-torch-needs-a-light-to-borrow.md) | fix | 181b | In the 181 PC run the friend's torch flame did not show on the host's screen. In the cloud the host's log said "Friend carries a torch (flame on, light MISSING)" in the wfc layout, and the flame trailed beside the torch, not on it. |
+| [The hot potato never stays with a player who is already out](network/hot-potato-no-dead-holder.md) | fix | 218, 218j | Online, a player who had just gone out could still be given the bomb. |
 | [Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it](network/nobody-stands-in-anybody.md) | fix | 181b | In the 181 PC run the host's and the friend's bodies overlapped for a moment where the joiner came in. Jolt's virtual characters don't collide with each other unless asked, so two players could also walk straight through each other. |
 | [A friend online is your own player, driven by the network](network/friends-body-is-your-player-driven-by-the-wire.md) | technique | 181 | The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real. |
 | [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |

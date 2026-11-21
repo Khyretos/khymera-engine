@@ -906,6 +906,41 @@ void Application::resolveInitOrder() {
     }
 }
 
+// What a press during the intro/load screen leaves for later (task 218-7): the press itself skips the intro, but
+// its motion and release would reach the menu as the end of a press it never saw begin.
+void Application::noteIntroEvent(const SDL_Event& e) {
+    if (e.type == SDL_EVENT_FINGER_DOWN) m_introFingers.push_back(static_cast<uint64_t>(e.tfinger.fingerID));
+    else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) m_introMouse = true;
+    else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) m_introKeys.push_back(e.key.key);
+}
+
+// True for those: dropped by the event loop. The release ends the bookkeeping.
+bool Application::introLeftover(const SDL_Event& e) {
+    if (m_introFingers.empty() && !m_introMouse && m_introKeys.empty()) return false;
+    switch (e.type) {
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED: {
+        const auto it = std::find(m_introFingers.begin(), m_introFingers.end(), static_cast<uint64_t>(e.tfinger.fingerID));
+        if (it == m_introFingers.end()) return false;
+        if (e.type != SDL_EVENT_FINGER_MOTION) m_introFingers.erase(it);
+        return true;
+    }
+    case SDL_EVENT_MOUSE_MOTION: return m_introMouse && (e.motion.state != 0);
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (!m_introMouse) return false;
+        m_introMouse = false;
+        return true;
+    case SDL_EVENT_KEY_UP: {
+        const auto it = std::find(m_introKeys.begin(), m_introKeys.end(), e.key.key);
+        if (it == m_introKeys.end()) return false;
+        m_introKeys.erase(it);
+        return true;
+    }
+    default: return false;
+    }
+}
+
 void Application::playIntro() {
     if (dev::flag("KKE_SKIP_INTRO")) return;
     std::unique_ptr<LogoIntro> intro;
@@ -927,6 +962,7 @@ void Application::playIntro() {
     bool playing = true, skipped = false;
     while (playing) {
         if (!m_window.pollEvents([&](const SDL_Event& e) {
+                noteIntroEvent(e);
                 if ((e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
                     e.type == SDL_EVENT_FINGER_DOWN)
                     skipped = true;
@@ -1003,7 +1039,7 @@ void Application::drawLoadFrame(bool force) {
     m_loadLastDraw = now;
     m_loadClock += std::min(dt, 0.1f);
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
-    m_window.pollEvents();
+    m_window.pollEvents([this](const SDL_Event& e) { noteIntroEvent(e); });
     m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
@@ -1733,6 +1769,7 @@ void Application::run() {
             else if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
                 m_bench->addEvent("window resized to " + std::to_string(e.window.data1) + "x" + std::to_string(e.window.data2));
         }
+        if (introLeftover(e)) return; // the end of the press that skipped the intro
         for (const auto& [id, claim] : m_eventClaims)
             if (claim(e)) return;
         if (m_debugUi) m_debugUi->processEvent(e);

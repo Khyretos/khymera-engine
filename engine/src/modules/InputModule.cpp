@@ -110,6 +110,7 @@ void InputModule::defineUiActions(InputMap& m) {
     // its own that no menu or game turns off.
     m.defineAction({ kCursorFree, "Free the mouse (menus, panels)", "Menus", "cursor" });
     m.addBinding(bind(kCursorFree, key(SDL_SCANCODE_F6)));
+    m.addBinding(bind(kCursorFree, key(SDL_SCANCODE_F1))); // F1 brings the mouse back (task 218-9)
     m.addBinding(bind("ui.up", pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
     m.addBinding(bind("ui.down", pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
     m.addBinding(bind("ui.left", pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
@@ -840,7 +841,7 @@ void InputModule::setCursorFree(bool free) {
         m_cursorWasGrabbed = SDL_GetWindowRelativeMouseMode(w);
         SDL_SetWindowRelativeMouseMode(w, false);
         m_mouseMasked = true;
-        log::get(name())->info("mouse: free (F6, a click in the game or a controller button takes it back)");
+        log::get(name())->info("mouse: free (F1 or F6, a click in the game or a controller button takes it back)");
     } else {
         if (m_cursorWasGrabbed) SDL_SetWindowRelativeMouseMode(w, true);
         m_cursorWasGrabbed = false;

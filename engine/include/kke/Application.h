@@ -952,6 +952,13 @@ private:
     void drawLoadFrame(bool force);
     void endLoadScreen();
     std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
+    // A tap that began during the intro or the load screen (it skipped the intro): the rest of that touch, mouse
+    // click or key press must not reach the game (task 218-7: it left the menu stuck).
+    std::vector<uint64_t> m_introFingers;
+    bool m_introMouse = false;
+    std::vector<SDL_Keycode> m_introKeys;
+    void noteIntroEvent(const SDL_Event& e);
+    bool introLeftover(const SDL_Event& e);
     bool m_loadMidGame = false; // showLoadScreen's, not the start's
     LoadProgress m_loadProgress;
     std::chrono::steady_clock::time_point m_loadLastDraw{};
