@@ -498,6 +498,11 @@ void EditorModule::blueprintPanes() {
             ImGui::PushID(k);
             ImGui::InvisibleButton("##plan", ImVec2(r.z, r.w), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
             const bool hovered = ImGui::IsItemHovered();
+            ui::tip(k == 0 ? "Top plan: the scene seen from above, every model as its outline. Left click picks, right or middle drag pans, the wheel zooms."
+                           : k == 1 ? "Front plan: a section of the scene seen along -z, only what lies near the pick. Left click picks, right or middle drag pans, the wheel zooms, "
+                                      "Shift+wheel widens the slice."
+                                    : "Side plan: a section of the scene seen along -x, only what lies near the pick. Left click picks, right or middle drag pans, the wheel zooms, "
+                                      "Shift+wheel widens the slice.");
             ImGui::PopID();
             dl->PushClipRect(lo, hi, true);
             // Blueprint paper and its grid: lines at least 14 px apart, every fifth stronger.
