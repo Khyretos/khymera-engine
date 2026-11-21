@@ -251,6 +251,8 @@ set(ENGINE_SOURCES
     src/modules/WebAudioOutput.cpp
     src/backends/audio/MiniaudioBackend.cpp
     src/ui/Page.cpp
+    src/CodeSyntax.cpp
+    src/CodeApiNames.cpp
     src/backends/audio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
     src/ParticleFluid.cpp
