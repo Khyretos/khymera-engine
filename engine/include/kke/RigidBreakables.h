@@ -283,6 +283,10 @@ public:
     size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
 
     size_t maxDebris = 600;           // single pieces across all objects
+    // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
+    // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
+    // single piece. Whole held parts are never removed. 0 = no cap.
+    size_t maxBodiesPerObject = 500;
     // Each loose piece on its own: slower than restSpeed (m/s, and turning
     // slower than 1 rad/s) for restAfter seconds, it goes still: it stops
     // being simulated (kinematic, at rest) and lies where it is, something

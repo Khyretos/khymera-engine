@@ -4,6 +4,7 @@
 // a pile on its footprint, not standing a storey lower.
 #include "Demolition.h"
 
+#include "kke/BulletDamage.h"
 #include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
@@ -542,4 +543,111 @@ TEST(Demolition, TheChiselStandsOnTopOfTheFloorNotInACrack) {
                                          [lump](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return b != lump; }).y, 0.0f, 0.01f);
     EXPECT_NEAR(kke_destruct::chiselRest(world, { 0.0f, 0.3f, 0.0f }, 0.0f, 0.8f, 1.8f).y, 0.0f, 0.01f);
     EXPECT_FALSE(kke_destruct::chiselRest(world, { 0.0f, -5.0f, 0.0f }, foot, 0.1f, 0.5f).hit);
+}
+
+// Task 218-1 / 218-12 (Kees 2026-11-16: "I threw a lot of impact grenades at the
+// house and the demo died with 'munmap_chunk(): invalid pointer'"; "max 300-500
+// pieces per breakable parent"): the demo's brick house, 60 grenades (blast,
+// shatter the pieces next to it, 48 fragments striking and wearing pieces), the
+// meshes rebuilt every step. It must run to the end, and no breakable ever holds
+// more bodies than RigidBreakables::maxBodiesPerObject.
+TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
+    kke::RigidWorld::Settings settings;
+    settings.threads = 0;
+    kke::RigidWorld world(settings);
+    kke::ScriptBreakables breakables(world);
+    kke::PieceWear wear(breakables);
+    kke::RigidWorld::BodyDesc g;
+    g.shape = kke::RigidWorld::Shape::Box;
+    g.motion = kke::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    // The house of DestructionDemoModule::addHouse: steel posts, brick walls, steel ring beam, concrete roof.
+    const float w = 6.0f, d = 4.5f, h = 2.8f, t = 0.3f, beam = 0.2f, roof = 0.2f;
+    std::vector<kke::RigidFracture::Material> mats(3);
+    kke::structureMaterial("brick", mats[0]);
+    kke::structureMaterial("steel", mats[1]);
+    kke::structureMaterial("concrete", mats[2]);
+    std::vector<kke::StructurePart> parts;
+    uint32_t seed = 31;
+    auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
+        kke::StructurePart p;
+        p.centre = c;
+        p.size = size;
+        p.material = mat;
+        p.chunk = chunk;
+        p.seed = seed++;
+        parts.push_back(p);
+    };
+    const float wx = w * 0.5f, dz = d * 0.5f;
+    for (float sx : { -1.0f, 1.0f })
+        for (float sz : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(t, h, t), 1, 0.0f);
+    for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w - 2.0f * t, h, t), 0, 0.22f);
+    for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, 0.0f), glm::vec3(t, h, d - 2.0f * t), 0, 0.22f);
+    for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h + beam * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w, beam, t), 1, 0.0f);
+    for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h + beam * 0.5f, 0.0f), glm::vec3(t, beam, d - 2.0f * t), 1, 0.0f);
+    part(glm::vec3(0.0f, h + beam + roof * 0.5f, 0.0f), glm::vec3(w, roof, d), 2, 1.2f);
+    kke::StructureOptions so;
+    so.cell = 0.06f;
+    so.maxPiecesPerPart = 400;
+    kke::RigidBreakables::Options o;
+    o.fracture.enabled = true;
+    o.fracture.blasts = true;
+    o.fracture.smallest = 0.04f;
+    o.fracture.dust = 0.018f;
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 1.0f;
+    o.anchorBottom = 0.05f;
+    o.maxStressBreaks = 12;
+    o.stressIterations = 48;
+    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
+    const uint32_t house = breakables.makeStructure(std::move(fr), glm::vec3(0.0f, 0.0f, -2.5f), o, std::move(colours), "house");
+    ASSERT_NE(house, 0u);
+    kke::RigidBreakables& rb = breakables.rigid();
+    ASSERT_EQ(rb.maxBodiesPerObject, 500u);
+    uint32_t rng = 7;
+    auto next = [&rng](float lo, float hi) {
+        rng = rng * 1664525u + 1013904223u;
+        return lo + (hi - lo) * float(rng >> 8) / float(1u << 24);
+    };
+    std::vector<uint32_t> objects{ house };
+    size_t mostBodies = 0;
+    auto step = [&] {
+        world.step(1.0f / 60.0f);
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+        const std::vector<kke::Vertex>*a, *b, *c, *e;
+        breakables.meshLists(a, b, c, e);
+        for (uint32_t id : breakables.ids()) mostBodies = std::max(mostBodies, rb.bodyCount(id));
+    };
+    for (int i = 0; i < 90; ++i) step();
+    for (int n = 0; n < 60; ++n) {
+        const glm::vec3 at(next(-3.5f, 3.5f), next(0.2f, 3.0f), next(-5.0f, 0.0f));
+        rb.blast(at, 700.0f, 1.8f, 5.0f);
+        std::vector<std::pair<uint32_t, uint32_t>> close;
+        for (uint32_t id : std::vector<uint32_t>(objects)) {
+            const kke::RigidFracture* f = rb.fracture(id);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (rb.chunkPresent(id, c) && glm::length(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)) - at) < 0.7f) close.emplace_back(id, c);
+        }
+        if (close.size() > 10) close.resize(10);
+        for (const auto& [id, c] : close)
+            if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
+        for (int k = 0; k < 48; ++k) { // the fragments
+            const uint32_t id = objects[next(0.0f, float(objects.size()) - 0.01f)];
+            const kke::RigidFracture* f = rb.fracture(id);
+            if (!f || f->chunks.empty()) continue;
+            const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));
+            if (!rb.chunkPresent(id, c)) continue;
+            const glm::vec3 pt = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            const glm::vec3 dir = glm::normalize(glm::vec3(next(-1.0f, 1.0f), next(-1.0f, 1.0f), next(-1.0f, 1.0f)) + glm::vec3(0.01f));
+            rb.strike(id, pt, dir * 0.7f, 0.0f, 650.0f);
+            if (rb.chunkPresent(id, c)) wear.add(id, c, 630.0f, pt, dir, -dir);
+        }
+        for (int i = 0; i < 6; ++i) step();
+    }
+    for (int i = 0; i < 300; ++i) step();
+    EXPECT_LE(mostBodies, rb.maxBodiesPerObject) << "an object grew past its piece cap";
 }

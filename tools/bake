@@ -212,7 +212,7 @@ if [ "$want_windows" = 1 ]; then
     in_docker -e KKE_BUILD_TYPE=Release -e KKE_VERSION_NAME="$name" -e RUN_TESTS=0 windows
     step "Windows download"
     tools/packaging/package.sh --bin dist/windows --platform windows --version "$name" --out dist \
-        --deps build-docker/windows/_deps ${cooked:+--cooked "$cooked"}
+        --deps build-docker/windows/_deps --strip "$(command -v x86_64-w64-mingw32-strip || command -v strip)" ${cooked:+--cooked "$cooked"}
     made+=("dist/kk-engine-$name-windows-x86_64.zip")
 fi
 
