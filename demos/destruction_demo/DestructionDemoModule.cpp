@@ -235,7 +235,7 @@ bool DestructionDemoModule::grabClick(const char* action) const {
     const kke::InputMap& m = m_input->map(0);
     for (size_t i : m.bindingsFor(action)) {
         const kke::InputSource& src = m.bindings()[i].source;
-        if (src.kind == kke::SourceKind::MouseButton && src.code == SDL_BUTTON_LEFT) return true;
+        if (src.kind == kke::SourceKind::MouseButton && src.code == int(kke::MouseButton::Left)) return true;
     }
     return false;
 }

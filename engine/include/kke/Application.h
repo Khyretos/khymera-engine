@@ -881,6 +881,8 @@ public:
     // The ImGui developer overlay (Performance, Physics, Camera panels...).
     DebugUi& debugUi() { return *m_debugUi; }
     bool uiCapturesMouse() const { return m_uiCapturesMouse; }
+    // The developer panels (the debug UI) want the mouse: a game does not take a click they are using.
+    bool toolsCaptureMouse() const;
 
     bool isPaused() const { return m_paused; }
     void setPaused(bool paused) { m_paused = paused; }

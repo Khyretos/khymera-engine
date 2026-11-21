@@ -17,7 +17,6 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -530,7 +529,7 @@ void ClimbRaceModule::backToLobby() {
     showHowTo(false);
     clearRocks();
     m_captured = false;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+    m_app->window().setMouseCaptured(false);
     resetRace();
     m_phase = Phase::Lobby;
     m_rosterChanged = false;

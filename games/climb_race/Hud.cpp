@@ -12,7 +12,6 @@
 #include "kke/modules/UiModule.h"
 #include "kke/ui/Page.h"
 
-#include <SDL3/SDL.h>
 
 #include <cmath>
 #include <cstdio>

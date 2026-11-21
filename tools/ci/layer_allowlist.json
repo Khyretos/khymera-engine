@@ -13,13 +13,6 @@
   "demos/crowd_demo/CrowdDemoModule.cpp": [
    "sdl"
   ],
-  "demos/destruction_demo/PlayerBody.cpp": [
-   "sdl"
-  ],
-  "demos/destruction_demo/PlayerModule.cpp": [
-   "imgui",
-   "sdl"
-  ],
   "demos/dungeon_demo/Coop.cpp": [
    "sdl"
   ],
@@ -259,18 +252,6 @@
   ],
   "engine/include/kke/rhi/VulkanPipelineState.h": [
    "vulkan"
-  ],
-  "games/climb_race/Body.cpp": [
-   "sdl"
-  ],
-  "games/climb_race/ClimbRaceModule.cpp": [
-   "sdl"
-  ],
-  "games/climb_race/Hud.cpp": [
-   "sdl"
-  ],
-  "games/climb_race/Lobby.cpp": [
-   "sdl"
   ],
   "games/command_kit/CommandHud.cpp": [
    "rmlui",
