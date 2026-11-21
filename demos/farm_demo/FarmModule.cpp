@@ -10,7 +10,6 @@
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/InputModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include "kke/modules/DemoPanelModule.h"
 
@@ -593,14 +592,14 @@ void FarmModule::buildPanel() {
         s.text([this, i] { return m_ai.describe(m_animals[i].id); }).showIf([this] { return m_showDebug; });
 }
 
-void FarmModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT) {
+void FarmModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left) {
         m_captured = true;
         m_grabClick = true; // this click grabbed the mouse: it is not a bark
         m_app->window().setMouseCaptured(true);
-    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) {
+    } else if (e.type == kke::EventType::MouseUp && e.button == kke::MouseButton::Left) {
         m_grabClick = false;
-    } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && m_captured) {
+    } else if (e.type == kke::EventType::KeyDown && e.key == kke::Key::Escape && m_captured) {
         // Esc lets go of the mouse; the game shell opens its pause menu (Quit
         // is there; kke::GameShellModule).
         m_captured = false;

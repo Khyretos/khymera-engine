@@ -15,7 +15,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/XrModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>

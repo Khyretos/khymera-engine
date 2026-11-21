@@ -1,9 +1,6 @@
 {
  "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
  "files": {
-  "demos/anim_demo/AnimDemoModule.cpp": [
-   "sdl"
-  ],
   "demos/audio_demo/AudioDemoModule.cpp": [
    "imgui"
   ],
@@ -16,39 +13,20 @@
   "demos/dungeon_demo/Coop.cpp": [
    "sdl"
   ],
-  "demos/farm_demo/FarmModule.cpp": [
-   "sdl"
-  ],
-  "demos/flying_demo/FlyingModule.cpp": [
-   "sdl"
-  ],
   "demos/flying_demo/FlyingModule.h": [
    "rmlui"
   ],
   "demos/flying_demo/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "demos/flying_demo/Planes.cpp": [
-   "sdl"
+   "rmlui"
   ],
   "demos/flying_demo/Players.cpp": [
    "rmlui",
-   "sdl"
-  ],
-  "demos/flying_demo/World.cpp": [
    "sdl"
   ],
   "demos/imgui_demo/ImGuiShowcaseModule.cpp": [
    "imgui"
   ],
   "demos/jiggle_demo/JiggleDemoModule.cpp": [
-   "sdl"
-  ],
-  "demos/melt_demo/MeltDemoModule.cpp": [
-   "sdl"
-  ],
-  "demos/particles_demo/ParticlesDemoModule.cpp": [
    "sdl"
   ],
   "demos/physics_demo/BodiesLab.cpp": [
@@ -78,14 +56,8 @@
    "imgui",
    "sdl"
   ],
-  "demos/sea_demo/Ships.cpp": [
-   "sdl"
-  ],
   "demos/unity_import_demo/UnityImportDemoModule.cpp": [
    "imgui",
-   "sdl"
-  ],
-  "demos/water_demo/WaterDemoModule.cpp": [
    "sdl"
   ],
   "engine/include/engine/Buffer.h": [
@@ -254,29 +226,12 @@
    "vulkan"
   ],
   "games/command_kit/CommandHud.cpp": [
-   "rmlui",
-   "sdl"
+   "rmlui"
   ],
   "games/command_kit/CommandHud.h": [
    "rmlui"
   ],
   "games/command_kit/CommandInput.h": [
-   "sdl"
-  ],
-  "games/command_kit/Humanoid.cpp": [
-   "sdl"
-  ],
-  "games/command_kit/Scenery.cpp": [
-   "sdl"
-  ],
-  "games/cookbook/CookbookPlayer.cpp": [
-   "imgui",
-   "sdl"
-  ],
-  "games/cookbook/Mannequin.cpp": [
-   "sdl"
-  ],
-  "games/duel/Body.cpp": [
    "sdl"
   ],
   "games/duel/DuelModule.cpp": [
@@ -287,38 +242,13 @@
    "rmlui"
   ],
   "games/duel/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/goblin_horde/Art.cpp": [
-   "sdl"
-  ],
-  "games/goblin_horde/HordeModule.cpp": [
-   "imgui",
-   "sdl"
+   "rmlui"
   ],
   "games/goblin_horde/HordeModule.h": [
    "rmlui"
   ],
   "games/goblin_horde/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/party/Beans.cpp": [
-   "sdl"
-  ],
-  "games/party/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/party/PartyModule.cpp": [
-   "sdl"
-  ],
-  "games/party/PartyModule.h": [
    "rmlui"
-  ],
-  "games/party/People.cpp": [
-   "sdl"
   ],
   "games/pet_companion/PetModule.cpp": [
    "sdl"
@@ -330,11 +260,7 @@
    "sdl"
   ],
   "games/racing/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/racing/Race.cpp": [
-   "sdl"
+   "rmlui"
   ],
   "games/racing/RacingModule.cpp": [
    "sdl"
@@ -343,8 +269,7 @@
    "rmlui"
   ],
   "games/rollback_fight/Hud.cpp": [
-   "rmlui",
-   "sdl"
+   "rmlui"
   ],
   "games/rollback_fight/RollbackFightModule.cpp": [
    "rmlui",
@@ -371,21 +296,11 @@
   "games/sandbox/Toys.cpp": [
    "imgui"
   ],
-  "games/sandbox/Walker.cpp": [
-   "sdl"
-  ],
   "games/showcase/Hud.cpp": [
-   "rmlui",
-   "sdl"
+   "rmlui"
   ],
   "games/showcase/InventoryScreen.cpp": [
    "rmlui",
-   "sdl"
-  ],
-  "games/showcase/Items.cpp": [
-   "sdl"
-  ],
-  "games/showcase/Nature.cpp": [
    "sdl"
   ],
   "games/showcase/ShowcaseModule.cpp": [
@@ -399,35 +314,15 @@
    "rmlui",
    "sdl"
   ],
-  "games/showcase/Stations.cpp": [
-   "sdl"
-  ],
-  "games/showcase/StressTest.cpp": [
-   "sdl"
-  ],
-  "games/showcase/Vehicles.cpp": [
-   "sdl"
-  ],
   "games/showcase/World.cpp": [
    "rmlui",
    "sdl"
   ],
-  "games/template/PlayerBody.cpp": [
-   "sdl"
-  ],
   "games/template/PlayerModule.cpp": [
-   "imgui",
-   "sdl"
-  ],
-  "games/tennis/Body.cpp": [
    "sdl"
   ],
   "games/tennis/Hud.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/tennis/TennisModule.cpp": [
-   "sdl"
+   "rmlui"
   ],
   "games/tennis/TennisModule.h": [
    "rmlui"

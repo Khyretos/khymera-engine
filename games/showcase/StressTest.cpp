@@ -13,7 +13,6 @@
 #include "kke/Log.h"
 #include "kke/modules/PhysicsModule.h"
 #include "kke/modules/RigidBodyModule.h"
-#include <SDL3/SDL.h>
 
 #include <chrono>
 #include <cmath>

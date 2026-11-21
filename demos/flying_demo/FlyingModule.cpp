@@ -21,7 +21,6 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

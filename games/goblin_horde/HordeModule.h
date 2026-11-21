@@ -89,7 +89,7 @@ public:
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void renderTranslucent(const kke::RenderContext& ctx) override;
-    void onEvent(const SDL_Event& e) override;
+    void onInput(const kke::InputEvent& e) override;
     void shutdown() override;
 
     // ---- Shared by the parts (public so the helpers in each .cpp reach them)

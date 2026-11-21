@@ -10,7 +10,6 @@
 #include "kke/Locomotion.h"
 #include "kke/Log.h"
 
-#include <SDL3/SDL.h>
 #include <chrono>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
