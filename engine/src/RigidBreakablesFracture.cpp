@@ -85,6 +85,12 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
     // cell's corner leaves on a piece's edge).
     {
         ImpactCut kept;
+        // Where `dust` and the dust volume stood before this cut: the way back if nothing is worth cutting (a
+        // piece moved into `kept` below reads as volume 0 afterwards, so counting the small ones again by their
+        // volume popped too many: from an empty `dust` that wrote through a vector whose end was below its begin,
+        // the heap error of task 218-1).
+        const size_t dustBefore = dust.size();
+        const float dustVolumeBefore = m_dustVolume;
         const float d = o.options.fracture.dust;
         const float dustVolume = d * d * d;
         for (size_t k = 0; k < cut.pieces.size(); ++k) {
@@ -101,11 +107,8 @@ std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const Imp
         }
         if (kept.pieces.size() < 2) {
             // Nothing worth cutting after all: the dust stays part of it.
-            for (size_t k = 0; k < cut.pieces.size(); ++k)
-                if (cut.pieces[k].volume() < dustVolume) {
-                    dust.pop_back();
-                    m_dustVolume -= cut.pieces[k].volume();
-                }
+            dust.resize(dustBefore);
+            m_dustVolume = dustVolumeBefore;
             return {};
         }
         cut = std::move(kept);
