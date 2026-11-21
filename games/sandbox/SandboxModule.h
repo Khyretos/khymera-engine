@@ -16,11 +16,12 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ThumbnailModule.h"
 
-#include "FormPanel.h"
-#include "PlayPalette.h"
+#include "kke/ui/FormPanel.h"
+#include "kke/ui/PlayPalette.h"
 #include "Walker.h"
 
-#include <SDL3/SDL.h>
+#include "kke/InputEvent.h"
+#include "kke/VirtualPad.h"
 #include <glm/glm.hpp>
 #include <cstdint>
 #include <memory>
@@ -36,6 +37,9 @@ class ParticleLibrary;
 }
 
 namespace kke_sandbox {
+
+using kke::ui::FormPanel;
+using kke::ui::PlayPalette;
 
 // A mini level editor / toy box over whatever asset packs are on disk:
 // browse them, place pieces on a snapping grid, select / move / rotate /
@@ -79,7 +83,7 @@ public:
     void renderUi() override;
     void renderTranslucent(const kke::RenderContext& ctx) override; // flames, smoke, sparks
     void frameStart(const kke::UpdateContext& ctx) override;        // Walk mode's mouse while paused
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
 
     // Scan a folder of packs (also used by the "Use this folder" field).
@@ -381,8 +385,8 @@ private:
     bool graphEditorOpen() const;
     void closeGraphEditor();
     void openLookFromEnv(); // KKE_SANDBOX_LOOK, after the level has loaded                   // keeps what was made
-    bool graphEditorKey(SDL_Keycode key);      // Esc, Delete: true if the editor took it
-    bool graphEditorPadButton(uint8_t button, bool down);
+    bool graphEditorKey(kke::Key key);      // Esc, Delete: true if the editor took it
+    bool graphEditorPadButton(kke::PadButton button, bool down);
     bool graphEditorPadSticks(float dt, const glm::vec2& rightStick, float zoom); // true: the editor took them
     void graphsToScene(kke::SceneFile& scene) const;
     void graphsFromScene(const kke::SceneFile& scene);
@@ -420,10 +424,9 @@ private:
     bool swingBatAt(const glm::vec3& target, const glm::vec3* exact = nullptr);
 
     // Touch and gamepads (Play mode).
-    void openGamepad(SDL_JoystickID id);
     void updatePad(float dt);
-    void padButton(uint8_t button, bool down);
-    void buildPadButton(uint8_t button, bool down);
+    void padButton(kke::PadButton button, bool down);
+    void buildPadButton(kke::PadButton button, bool down);
     void pointerButton(bool down);        // a left mouse press/release at the cursor
     void warpPointer(const glm::vec2& p); // moves the real mouse (SDL fakes it where it can't)
     void dropFingerDrag();                // a second finger landed: let go of what the first was dragging
@@ -535,9 +538,6 @@ private:
 
     // Touch and gamepads
     kke::TouchGestures m_touches;        // only to know when a second finger lands
-    std::vector<SDL_Gamepad*> m_pads;
-    SDL_JoystickID m_firstPadId = 0; // m_pads.front()'s id (SDL_GetGamepadID takes SDL's joystick lock)
-    bool m_gamepadSubsystem = false;
     glm::vec2 m_padCursor{-1.0f};        // where the gamepad's cursor is (window points); x < 0: not placed yet
     double m_padLastUsed = -1e9;         // seconds; the cursor is drawn while a pad is in use
     bool m_padPressing = false;
@@ -560,8 +560,7 @@ private:
     std::vector<ReplayStep> m_replay;
     size_t m_replayNext = 0;
     float m_replayTime = 0.0f;
-    SDL_Joystick* m_replayPad = nullptr; // a virtual gamepad the replay drives
-    SDL_JoystickID m_replayPadId = 0;
+    kke::VirtualPad m_replayPad; // the replay's gamepad
 
     // Toys (Toys.cpp)
     kke::GameShellModule* m_shell = nullptr;

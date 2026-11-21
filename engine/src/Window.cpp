@@ -485,6 +485,51 @@ uint16_t Window::heldMods() const {
     return r;
 }
 
+void Window::warpMouse(float x, float y) {
+    if (m_window) SDL_WarpMouseInWindow(m_window, x, y);
+}
+
+void Window::injectMouseButton(MouseButton button, bool down) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+    e.button.timestamp = SDL_GetTicksNS();
+    e.button.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    e.button.which = 0; // not SDL_TOUCH_MOUSEID: the tools treat it as a mouse
+    e.button.button = static_cast<Uint8>(button);
+    e.button.down = down;
+    e.button.clicks = 1;
+    e.button.x = m_mouseState.x;
+    e.button.y = m_mouseState.y;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected mouse button lost: {}", SDL_GetError());
+}
+
+void Window::injectKey(Key key, bool down) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.timestamp = SDL_GetTicksNS();
+    e.key.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    e.key.scancode = static_cast<SDL_Scancode>(key); // kke::Key has SDL's numbers
+    e.key.key = SDL_GetKeyFromScancode(e.key.scancode, SDL_KMOD_NONE, false);
+    e.key.down = down;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected key lost: {}", SDL_GetError());
+}
+
+void Window::injectTouch(EventType type, uint64_t finger, float x, float y) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = type == EventType::TouchDown ? SDL_EVENT_FINGER_DOWN : type == EventType::TouchUp ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;
+    e.tfinger.timestamp = SDL_GetTicksNS();
+    e.tfinger.touchID = 1;
+    e.tfinger.fingerID = finger;
+    e.tfinger.x = x;
+    e.tfinger.y = y;
+    e.tfinger.pressure = type == EventType::TouchUp ? 0.0f : 1.0f;
+    e.tfinger.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected touch lost: {}", SDL_GetError());
+}
+
 bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }
 
 void Window::setTextInput(bool on) {

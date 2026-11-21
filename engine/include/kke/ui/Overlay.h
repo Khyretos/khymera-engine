@@ -1,0 +1,28 @@
+#pragma once
+
+// Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and
+// keyboard. For a pad pointer, a crosshair, a hint next to the player. Call the draw functions while the frame's tool UI is built
+// (Module::ui). Points are window points; colours come from kke::ui::rgba (kke/EditorUi.h).
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+
+namespace kke::ui::overlay {
+
+glm::vec2 displaySize();
+glm::vec2 mousePos();
+float scale(); // 1 at the default text size: multiply sizes by it so the overlay follows the UI scale
+
+void circle(glm::vec2 center, float radius, float thickness, uint32_t colour);
+void circleFilled(glm::vec2 center, float radius, uint32_t colour);
+void rectFilled(glm::vec2 min, glm::vec2 max, uint32_t colour, float rounding = 0.0f);
+void text(glm::vec2 at, const std::string& s, uint32_t colour);
+glm::vec2 textSize(const std::string& s);
+
+// Is the mouse over a tool window now (even mid-drag)? Does a tool field want typed text?
+bool mouseOverToolWindow();
+bool toolWantsText();
+
+} // namespace kke::ui::overlay

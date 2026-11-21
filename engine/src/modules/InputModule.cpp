@@ -862,6 +862,31 @@ uint32_t InputModule::sanityControl(const SDL_Event& e) {
     }
 }
 
+static const InputDevices::Device* nthPad(const InputDevices& devices, int pad) {
+    int n = 0;
+    for (const auto& d : devices.devices())
+        if (d.connected && d.kind == InputDevices::Kind::Gamepad && n++ == pad) return &d;
+    return nullptr;
+}
+
+int InputModule::padCount() const {
+    int n = 0;
+    for (const auto& d : m_devices.devices())
+        if (d.connected && d.kind == InputDevices::Kind::Gamepad) ++n;
+    return n;
+}
+
+float InputModule::padAxisValue(PadAxis axis, int pad) const {
+    const auto* d = nthPad(m_devices, pad);
+    const size_t i = static_cast<size_t>(axis);
+    return d && i < d->padAxes.size() ? d->padAxes[i] : 0.0f;
+}
+
+std::string InputModule::padName(int pad) const {
+    const auto* d = nthPad(m_devices, pad);
+    return d ? d->label() : std::string();
+}
+
 bool InputModule::screenButtonEvent(const SDL_Event& event) {
     auto press = [&](const HeldScreenButton& b, bool down) {
         if (b.player >= 0 && b.player < players()) m_maps[static_cast<size_t>(b.player)]->setScreenButton(b.action, down);

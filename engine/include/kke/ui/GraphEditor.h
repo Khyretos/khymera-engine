@@ -23,7 +23,7 @@ namespace kke {
 class UiModule;
 }
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 class GraphWires;
 
@@ -200,4 +200,4 @@ private:
     bool m_allowToLua = false, m_toLuaAsked = false;
 };
 
-} // namespace kke_sandbox
+} // namespace kke::ui

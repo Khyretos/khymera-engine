@@ -278,24 +278,6 @@
   "games/rollback_fight/RollbackFightModule.h": [
    "rmlui"
   ],
-  "games/sandbox/FormPanel.cpp": [
-   "rmlui"
-  ],
-  "games/sandbox/GraphEditor.cpp": [
-   "rmlui"
-  ],
-  "games/sandbox/PlayPalette.cpp": [
-   "rmlui"
-  ],
-  "games/sandbox/SandboxModule.cpp": [
-   "imgui"
-  ],
-  "games/sandbox/SandboxModule.h": [
-   "sdl"
-  ],
-  "games/sandbox/Toys.cpp": [
-   "imgui"
-  ],
   "games/showcase/Hud.cpp": [
    "rmlui"
   ],
