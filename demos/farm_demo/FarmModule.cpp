@@ -248,7 +248,10 @@ void FarmModule::buildNavMesh() {
 
 kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
     const kke::CatalogAsset* asset = m_catalog.find("Unity_SK_Animals_Dog_01");
-    if (!asset) return 0;
+    if (!asset) {
+        kke::log::get(name())->warn("dog: 'Unity_SK_Animals_Dog_01' is not in the POLYGON_Dogs pack (pack missing from the assets folder?)");
+        return 0;
+    }
     kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
     opts.loadAnimations = true;
     kke::ModelData d;
@@ -264,7 +267,10 @@ kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
         const std::string& mat = m.material < d.materials.size() ? d.materials[m.material].name : std::string();
         if (mat.rfind(breed + "_", 0) == 0) keep.push_back(std::move(m));
     }
-    if (keep.empty()) return 0;
+    if (keep.empty()) {
+        kke::log::get(name())->warn("dog: no mesh with a '{}_' material in {}", breed, asset->path);
+        return 0;
+    }
     d.meshes = std::move(keep);
     d.animations.clear();
     const fs::path anims = fs::path(asset->path).parent_path() / "Animations";
