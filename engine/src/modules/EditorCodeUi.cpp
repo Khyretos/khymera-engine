@@ -98,12 +98,51 @@ std::string plain(std::string s) {
     return s;
 }
 
+// "| a | b |" rows as a grid: the "|---|---|" row only marks the header.
+void drawTable(const std::vector<std::string>& rows) {
+    auto cells = [](const std::string& row) {
+        std::vector<std::string> out;
+        size_t i = row.find('|');
+        while (i != std::string::npos) {
+            const size_t j = row.find('|', i + 1);
+            if (j == std::string::npos) break;
+            std::string c = row.substr(i + 1, j - i - 1);
+            const size_t a = c.find_first_not_of(" \t"), b = c.find_last_not_of(" \t");
+            out.push_back(a == std::string::npos ? "" : c.substr(a, b - a + 1));
+            i = j;
+        }
+        return out;
+    };
+    const auto isRule = [&](const std::vector<std::string>& c) {
+        for (const auto& x : c)
+            if (x.find_first_not_of("-: ") != std::string::npos) return false;
+        return !c.empty();
+    };
+    const size_t columns = cells(rows[0]).size();
+    if (columns == 0) return;
+    static int tableId = 0;
+    if (!ImGui::BeginTable(("##mdtable" + std::to_string(tableId++ % 64)).c_str(), int(columns),
+                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
+        return;
+    for (size_t r = 0; r < rows.size(); ++r) {
+        const auto c = cells(rows[r]);
+        if (isRule(c)) continue;
+        ImGui::TableNextRow(r == 0 ? ImGuiTableRowFlags_Headers : 0);
+        for (size_t k = 0; k < columns; ++k) {
+            ImGui::TableSetColumnIndex(int(k));
+            ImGui::TextUnformatted(plain(k < c.size() ? c[k] : "").c_str());
+        }
+    }
+    ImGui::EndTable();
+}
+
 // A small Markdown reader for the preview: headings, bullets, numbered lines, quotes, code fences,
 // rules and tables (shown as text). Lines of one paragraph are joined, as Markdown does.
 void drawMarkdown(const std::string& text) {
     const float fs = ImGui::GetFontSize();
     std::istringstream in(text);
     std::string line, para;
+    std::vector<std::string> table;
     bool fence = false;
     // What `para` is: a bullet or sub-bullet keeps taking the lines wrapped under it, as Markdown does.
     enum class Block { Para, Bullet, Sub } block = Block::Para;
@@ -120,6 +159,10 @@ void drawMarkdown(const std::string& text) {
     };
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!table.empty() && (line.empty() || line[0] != '|')) {
+            drawTable(table);
+            table.clear();
+        }
         if (line.rfind("```", 0) == 0) {
             flush();
             fence = !fence;
@@ -160,18 +203,22 @@ void drawMarkdown(const std::string& text) {
             ImGui::Separator();
         } else if (!line.empty() && line[0] == '|') {
             flush();
-            ui::pushFont(ui::font(ui::Font::Code));
-            ImGui::TextUnformatted(line.c_str());
-            ImGui::PopFont();
+            // A table row: collected until the table ends, then drawn as a grid (drawTable).
+            table.push_back(line);
+            continue;
         } else if (line.empty()) {
             flush();
             ImGui::Dummy(ImVec2(0, fs * 0.4f));
         } else {
+            // Joined with one space: the source's own indent and trailing blanks are not part of the text.
+            const size_t first = line.find_first_not_of(" \t");
+            const size_t last = line.find_last_not_of(" \t");
             if (!para.empty()) para += ' ';
-            para += line;
+            para += line.substr(first, last - first + 1);
         }
     }
     flush();
+    if (!table.empty()) drawTable(table);
     ImGui::PopTextWrapPos();
 }
 
