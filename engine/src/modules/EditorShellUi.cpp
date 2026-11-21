@@ -509,6 +509,38 @@ void EditorModule::registerCommands() {
         "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
         "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",
         [this] { showKit(); });
+    add("view.dependencies", "View", "Dependencies", "", nf::CodTypeHierarchy,
+        "The Dependencies window: a game's dependency graph (what must be done, got and reached before the end) laid out by itself, with "
+        "swimlanes, a matrix and a time view, checked live (green: it can be finished) with one-click fixes, and a kids mode.",
+        [this] { showDependencies(); });
+    add("dependencies.openBroken", "View", "Dependencies: Open the Broken Sample", "", nf::CodTypeHierarchy,
+        "Opens samples/dungeon-broken.json: a crypt with one small key and two doors that use it up, so the check is red.",
+        [this] { dependenciesAction("openBroken"); });
+    add("dependencies.openGood", "View", "Dependencies: Open the Good Sample", "", nf::CodTypeHierarchy,
+        "Opens samples/dungeon-good.json: the same crypt done right, so the check is green.",
+        [this] { dependenciesAction("openGood"); });
+    add("dependencies.openDungeon", "View", "Dependencies: Open a Generated Dungeon", "", nf::CodSymbolArray,
+        "Makes a dungeon (rule book zelda, the seed in the window) and opens its rooms, locked doors and keys as a dependency graph.",
+        [this] { dependenciesAction("openDungeon"); });
+    add("dependencies.fixFirst", "View", "Dependencies: Apply the First Fix", "", nf::CodLightbulbAutofix,
+        "Applies the first fix the check suggests (for the broken sample: a spare small key), and checks again.",
+        [this] { dependenciesAction("fixFirst"); });
+    add("dependencies.graph", "View", "Dependencies: Graph View", "", nf::CodTypeHierarchy, "Shows the laid-out graph.",
+        [this] { dependenciesAction("graph"); });
+    add("dependencies.matrix", "View", "Dependencies: Matrix View", "", nf::CodTable, "Shows the dependency matrix (who needs whom, in play order).",
+        [this] { dependenciesAction("matrix"); });
+    add("dependencies.time", "View", "Dependencies: Time View", "", nf::CodGraphLeft, "Shows the time view: earliest starts and the critical path.",
+        [this] { dependenciesAction("time"); });
+    add("dependencies.lanes", "View", "Dependencies: Next Swimlanes", "", nf::CodTypeHierarchy, "Swimlanes by room, then by player, then by act, then none.",
+        [this] { dependenciesAction("lanes"); });
+    add("dependencies.kids", "View", "Dependencies: Kids Mode", "", nf::CodSmiley,
+        "Kids mode on or off: big nodes, few words, and a need that would make a loop is refused with the reason.",
+        [this] { dependenciesAction("kids"); });
+    add("dependencies.tryLoop", "View", "Dependencies: Try a Loop", "", nf::CodSmiley,
+        "Tries to make the start need the goal: kids mode refuses it and says why (outside kids mode the check turns red instead).",
+        [this] { dependenciesAction("tryLoop"); });
+    add("dependencies.undo", "View", "Dependencies: Undo", "", nf::CodDiscard, "Takes the last change in the Dependencies window back.",
+        [this] { dependenciesAction("undo"); });
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });

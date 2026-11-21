@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 27
+   "count": 28
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 299,
+ "count": 300,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -485,6 +485,7 @@
    "world/city-feels-lived-in"
   ],
   "158": [
+   "editor/dependency-view-lays-itself-out",
    "editor/events-graph-who-runs-who-listens",
    "editor/every-control-has-a-tooltip",
    "editor/every-demo-opens-in-the-editor",
@@ -697,7 +698,11 @@
    "controls/one-interaction-system"
   ],
   "211": [
+   "editor/dependency-view-lays-itself-out",
    "world/dependency-graph-names-the-soft-lock"
+  ],
+  "214": [
+   "editor/dependency-view-lays-itself-out"
   ],
   "217": [
    "camera/free-camera-flies-like-a-drone",
@@ -4355,6 +4360,51 @@
    "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
    "path": "editor/data-driven-picture-blocks.md",
    "words": 312
+  },
+  {
+   "id": "editor/dependency-view-lays-itself-out",
+   "title": "Dependencies window - the graph lays itself out, checks live and fixes in a click",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "214",
+    "211",
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "dependency graph",
+    "puzzle",
+    "sugiyama",
+    "layout",
+    "swimlanes",
+    "dsm",
+    "kids mode",
+    "soft lock"
+   ],
+   "what": "A kke::dep graph had only a terminal report and Graphviz text, so a maker could not see or fix a soft lock while editing, and a child could not use it at all.",
+   "why": "Kees (task 209 vision): a node language for games, always finishable, simple enough for his daughter; the editor shows problems as they are made.",
+   "how": "kke/DepLayout.h is pure and tested: layOut breaks loops with a DFS (back edges turned round), longest-path layers, a waypoint per layer a long edge passes, barycentre sweeps keeping the order with the fewest crossings (sorted by lane first, so swimlanes stay bands), then rows pulled to the neighbours' middle without passing the next node. dsm and timeline come from Report::order. fixesFor reads each Problem's nodes (used-up-twice: item, victim, first users) and offers data-only Fix records; apply rebuilds the Graph (it has no remove). EditorDependenciesUi.cpp re-runs check + layOut on every change (dirty flag), keeps JSON snapshots for undo, and in kids mode asks wouldMakeCycle before adding a hard edge.",
+   "purpose": "See a game's dependencies laid out, know at once whether it can be finished, and fix a soft lock in one click.",
+   "source": "task 214 thread (editor thread 158)",
+   "settings": [
+    {
+     "name": "sweeps",
+     "default": "12",
+     "range": "1 .. 30",
+     "does": "barycentre sweeps; the best order is kept, so more only costs time"
+    },
+    {
+     "name": "unknown minutes",
+     "default": "0.25",
+     "range": "> 0",
+     "does": "the length the time view gives a step without minutes (drawn striped)"
+    }
+   ],
+   "path": "editor/dependency-view-lays-itself-out.md",
+   "words": 253
   },
   {
    "id": "editor/events-graph-who-runs-who-listens",

@@ -1,0 +1,947 @@
+// The editor's Dependencies window (task 214, docs/EDITOR.md "Dependencies"): a game's
+// dependency graph (kke/DepGraph.h: what the player must do, get and reach before the end) laid
+// out by itself (kke/DepLayout.h: layers left to right, crossings swept out, swimlanes per room,
+// player or act), with a matrix view and a time view beside it. Every change is checked at once:
+// the bar turns green when the game can be finished and red when it can't, each node is ringed
+// red or amber for the problems it is in, and each problem says in plain words what goes wrong
+// (a soft lock: "use the only Small key on the Bone gate first and the Iron door can't be
+// opened") with buttons that fix it. Kids mode: big nodes, few words, and a new need that would
+// make a loop is refused with the reason. The graph is the truth; positions are only a view.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/AssetCatalog.h"
+#include "kke/DepGraph.h"
+#include "kke/DepLayout.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Gen.h"
+#include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
+
+#include <imgui.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+namespace fs = std::filesystem;
+
+namespace {
+
+enum class View : int { Graph, Matrix, Time };
+
+// The window's own state (one editor a program).
+struct DepView {
+    dep::Graph graph;
+    dep::Report report;
+    dep::Drawing drawing;
+    dep::Matrix matrix;
+    dep::Timeline time;
+    std::vector<dep::Fix> fixes;
+    bool loaded = false, dirty = true, fit = true, changed = false;
+    std::string source;              // the file it came from, or "dungeon 7"
+    char path[512] = {};             // Save writes here
+    std::vector<std::string> undo, redo;
+    View view = View::Graph;
+    dep::Lanes lanes = dep::Lanes::Room;
+    bool kids = false;
+    dep::EdgeKind newKind = dep::EdgeKind::Needs;
+    dep::NodeKind addKind = dep::NodeKind::Task;
+    int selected = -1;
+    int hoverProblem = -1;
+    int dragFrom = -1;               // a link being drawn from this node
+    ImVec2 pan{ 0.0f, 0.0f };
+    float zoom = 1.0f;
+    float stretch = 1.0f;            // rows spread out to fill a tall view (a wide graph leaves room)
+    std::string refused;             // kids mode: why the last link was refused
+    std::vector<int> refusedLoop;    // the nodes of the loop it would have made
+    int refusedFrames = 0;
+    std::string note;                // the last action, for the status line
+    int dungeonSeed = 7;
+};
+DepView& state() {
+    static DepView v;
+    return v;
+}
+
+std::string samplesDir() {
+    const char* base = runtimeBasePath();
+    return findAssetFolder("samples", { "KKE_DEP_SAMPLES" }, base ? base : "");
+}
+
+std::vector<std::string> sampleFiles() {
+    std::vector<std::string> out;
+    const std::string dir = samplesDir();
+    if (dir.empty()) return out;
+    std::error_code ec;
+    for (const auto& e : fs::directory_iterator(dir, ec))
+        if (e.path().extension() == ".json") out.push_back(e.path().string());
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+void recheck(DepView& v) {
+    v.report = dep::check(v.graph);
+    v.drawing = dep::layOut(v.graph, { v.lanes, 12 }, &v.report);
+    v.matrix = dep::dsm(v.graph, v.report);
+    v.time = dep::timeline(v.graph, v.report);
+    v.fixes = dep::fixesFor(v.graph, v.report);
+    if (v.selected >= static_cast<int>(v.graph.size())) v.selected = -1;
+    v.dirty = false;
+}
+
+void take(DepView& v, dep::Graph g, std::string source) {
+    v.graph = std::move(g);
+    v.source = std::move(source);
+    v.loaded = true;
+    v.dirty = true;
+    v.fit = true;
+    v.changed = false;
+    v.selected = -1;
+    v.undo.clear();
+    v.redo.clear();
+    v.refused.clear();
+}
+
+bool openFile(DepView& v, const std::string& file) {
+    dep::Graph g;
+    std::string error;
+    if (!dep::loadFile(file, g, &error)) {
+        v.note = "Could not open " + file + ": " + error;
+        log::get("editor")->warn("Dependencies: {}", v.note);
+        return false;
+    }
+    take(v, std::move(g), fs::path(file).filename().string());
+    std::snprintf(v.path, sizeof v.path, "%s", file.c_str());
+    v.note = "Opened " + file;
+    return true;
+}
+
+bool openSample(DepView& v, const char* name) {
+    const std::string dir = samplesDir();
+    if (dir.empty()) {
+        v.note = "No samples folder next to the program (bin/samples).";
+        return false;
+    }
+    return openFile(v, (fs::path(dir) / name).string());
+}
+
+bool openDungeon(DepView& v) {
+    const gen::Generator* g = gen::registry().find("dungeon");
+    if (!g) return false;
+    const gen::Result r = gen::run(*g, { { "seed", std::to_string(v.dungeonSeed) }, { "rules", "zelda" } });
+    if (!r.ok) {
+        v.note = "The dungeon generator failed: " + r.error;
+        return false;
+    }
+    take(v, dep::fromLayout(r.layout), "dungeon seed " + std::to_string(v.dungeonSeed));
+    std::snprintf(v.path, sizeof v.path, "dependencies/dungeon-%d.json", v.dungeonSeed);
+    v.note = "Made from ./kke gen dungeon --seed " + std::to_string(v.dungeonSeed) + " --rules zelda";
+    return true;
+}
+
+// Before a change: keep the graph for Ctrl+Z.
+void remember(DepView& v) {
+    v.undo.push_back(dep::toJson(v.graph).dump());
+    if (v.undo.size() > 200) v.undo.erase(v.undo.begin());
+    v.redo.clear();
+    v.changed = true;
+    v.dirty = true;
+}
+
+bool restore(DepView& v, std::vector<std::string>& from, std::vector<std::string>& to) {
+    if (from.empty()) return false;
+    to.push_back(dep::toJson(v.graph).dump());
+    dep::Graph g;
+    dep::fromJson(nlohmann::json::parse(from.back()), g);
+    from.pop_back();
+    v.graph = std::move(g);
+    v.dirty = true;
+    return true;
+}
+
+bool depSaveFile(DepView& v) {
+    if (!v.path[0]) return false;
+    std::error_code ec;
+    const fs::path p(v.path);
+    if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
+    std::ofstream out(p);
+    out << dep::toJson(v.graph).dump(2) << "\n";
+    v.note = out ? "Saved " + p.string() : "Could not write " + p.string();
+    if (out) v.changed = false;
+    return static_cast<bool>(out);
+}
+
+bool applyFix(DepView& v, const dep::Fix& f) {
+    dep::Graph next = v.graph;
+    std::string error;
+    if (!dep::apply(next, f, &error)) {
+        v.note = "That fix no longer fits: " + error;
+        return false;
+    }
+    remember(v);
+    v.graph = std::move(next);
+    v.note = "Fixed: " + f.label;
+    return true;
+}
+
+// A new link from -> to; kids mode refuses one that would make a loop, and says why.
+bool link(DepView& v, int from, int to) {
+    if (from == to) return false;
+    std::vector<int> loop;
+    if (dep::wouldMakeCycle(v.graph, from, to, v.newKind, &loop)) {
+        const std::string a = v.graph.node(from).name(), b = v.graph.node(to).name();
+        if (v.kids) {
+            v.refused = "No loops! \"" + a + "\" already needs \"" + b + "\" (" + std::to_string(loop.size()) +
+                        " steps), so \"" + b + "\" can't need \"" + a + "\". Nobody could ever do either.";
+            v.refusedLoop = loop;
+            v.refusedFrames = 240;
+            v.note = "Refused a loop";
+            return false;
+        }
+    }
+    remember(v);
+    std::string error;
+    if (!v.graph.addEdge(v.graph.node(from).id, v.graph.node(to).id, v.newKind, &error)) {
+        v.undo.pop_back();
+        v.note = error;
+        return false;
+    }
+    v.note = "Linked " + v.graph.node(from).name() + " -> " + v.graph.node(to).name();
+    return true;
+}
+
+int addNode(DepView& v) {
+    remember(v);
+    dep::Node n;
+    n.kind = v.addKind;
+    n.id = dep::freeId(v.graph, dep::toString(v.addKind));
+    n.label = "New " + std::string(dep::toString(v.addKind));
+    if (v.selected >= 0) n.room = v.graph.node(v.selected).kind == dep::NodeKind::Area ? v.graph.node(v.selected).id : v.graph.node(v.selected).room;
+    const int at = v.graph.addNode(n);
+    if (at >= 0 && v.selected >= 0) v.graph.addEdge(v.graph.node(v.selected).id, n.id, v.newKind);
+    v.selected = at;
+    v.note = "Added " + n.id;
+    return at;
+}
+
+void removeNode(DepView& v, int node) {
+    if (node < 0) return;
+    remember(v);
+    v.note = "Removed " + v.graph.node(node).name();
+    v.graph = dep::without(v.graph, node, -1);
+    v.selected = -1;
+}
+
+// ---------------------------------------------------------------- colours
+
+uint32_t kindColour(dep::NodeKind k) {
+    using K = dep::NodeKind;
+    switch (k) {
+    case K::Start: case K::Goal: return ui::colour(ui::Colour::Violet);
+    case K::Key: case K::Item: return ui::colour(ui::Colour::Teal);
+    case K::Lock: return ui::colour(ui::Colour::Orange);
+    case K::Area: return ui::colour(ui::Colour::Slate);
+    case K::Slay: case K::Button: return ui::colour(ui::Colour::Magenta);
+    case K::Puzzle: case K::Task: return ui::colour(ui::Colour::Periwinkle);
+    default: return ui::colour(ui::Colour::Plum);
+    }
+}
+
+uint32_t edgeColour(dep::EdgeKind k, float a = 1.0f) {
+    switch (k) {
+    case dep::EdgeKind::Needs: return ui::colour(ui::Colour::Mist, 0.75f * a);
+    case dep::EdgeKind::Uses: return ui::colour(ui::Colour::Orange, a);
+    case dep::EdgeKind::Unlocks: return ui::colour(ui::Colour::Lime, a);
+    case dep::EdgeKind::LeadsTo: return ui::colour(ui::Colour::Cyan, 0.7f * a);
+    }
+    return ui::colour(ui::Colour::Mist, a);
+}
+
+const char* edgeWord(dep::EdgeKind k, bool kids) {
+    switch (k) {
+    case dep::EdgeKind::Needs: return kids ? "needs" : "needs";
+    case dep::EdgeKind::Uses: return kids ? "uses up" : "uses";
+    case dep::EdgeKind::Unlocks: return kids ? "opens" : "unlocks";
+    case dep::EdgeKind::LeadsTo: return kids ? "walk to" : "leads to";
+    }
+    return "";
+}
+
+// Per node: 2 an error is about it, 1 a warning, 0 fine.
+std::vector<int> trouble(const DepView& v) {
+    std::vector<int> t(v.graph.size(), 0);
+    for (const dep::Problem& p : v.report.problems) {
+        const int level = p.severity == dep::Severity::Error ? 2 : p.severity == dep::Severity::Warning ? 1 : 0;
+        for (int n : p.nodes)
+            if (n >= 0 && static_cast<size_t>(n) < t.size()) t[static_cast<size_t>(n)] = std::max(t[static_cast<size_t>(n)], level);
+    }
+    return t;
+}
+
+bool inList(const std::vector<int>& list, int v) { return std::find(list.begin(), list.end(), v) != list.end(); }
+
+// ---------------------------------------------------------------- the graph view
+
+void depGraphView(DepView& v, ImVec2 size) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##depCanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+    ui::tip("The dependency graph, laid out by itself: what comes first is on the left. Click a node to pick it; drag from one node to "
+            "another to link them (the link kind is set above); right-drag pans, the wheel zooms, Delete removes the picked node.");
+    const bool hovered = ImGui::IsItemHovered();
+    dl->PushClipRect(o, ImVec2(o.x + size.x, o.y + size.y), true);
+    dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), ui::colour(ui::Colour::Night));
+
+    const float big = v.kids ? 1.7f : 1.0f;
+    const float fs = ImGui::GetFontSize();
+    const float nodeW = fs * 8.0f * big, nodeH = fs * 2.6f * big;
+    const float colW = nodeW * 1.32f;
+    float rowH = nodeH * 1.05f;
+    const dep::Drawing& d = v.drawing;
+    const float contentW = static_cast<float>(std::max(1, d.layers)) * colW, contentH = std::max(1.0f, d.rows) * rowH;
+    const float laneLabel = d.lanes.empty() ? 0.0f : fs * 6.5f;
+    if (v.fit) {
+        v.zoom = std::clamp(std::min((size.x - laneLabel - fs * 2.0f) / contentW, (size.y - fs * 2.0f) / contentH), 0.15f, 1.5f);
+        // Kids mode keeps its nodes big: a wide graph starts at the start and pans (right-drag).
+        const bool overflow = v.kids && v.zoom < 0.45f;
+        if (overflow) v.zoom = 0.45f;
+        v.stretch = std::clamp((size.y - fs * 2.0f) / (contentH * v.zoom), 1.0f, 2.2f);
+        v.pan = ImVec2(overflow ? laneLabel + fs : laneLabel + (size.x - laneLabel - contentW * v.zoom) * 0.5f, (size.y - contentH * v.zoom * v.stretch) * 0.5f);
+        v.fit = false;
+    }
+    if (hovered && ImGui::GetIO().MouseWheel != 0.0f) {
+        const ImVec2 m(ImGui::GetIO().MousePos.x - o.x, ImGui::GetIO().MousePos.y - o.y);
+        const float z = std::clamp(v.zoom * std::pow(1.15f, ImGui::GetIO().MouseWheel), 0.15f, 3.0f);
+        v.pan = ImVec2(m.x - (m.x - v.pan.x) * z / v.zoom, m.y - (m.y - v.pan.y) * z / v.zoom);
+        v.zoom = z;
+    }
+    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Right)) {
+        v.pan.x += ImGui::GetIO().MouseDelta.x;
+        v.pan.y += ImGui::GetIO().MouseDelta.y;
+    }
+    const float z = v.zoom;
+    rowH *= v.stretch;
+    auto at = [&](glm::vec2 p) { return ImVec2(o.x + v.pan.x + (p.x * colW + nodeW * 0.5f) * z, o.y + v.pan.y + p.y * rowH * z); };
+    const float hw = nodeW * 0.5f * z, hh = nodeH * 0.42f * z * std::min(v.stretch, 1.8f);
+
+    // Lanes: bands with their names on the left.
+    for (size_t k = 0; k < d.lanes.size(); ++k) {
+        const float y0 = o.y + v.pan.y + d.laneTop[k] * rowH * z, y1 = o.y + v.pan.y + d.laneBottom[k] * rowH * z;
+        dl->AddRectFilled(ImVec2(o.x, y0), ImVec2(o.x + size.x, y1), ui::colour(k % 2 ? ui::Colour::Panel : ui::Colour::Plum, 0.55f));
+        dl->AddLine(ImVec2(o.x, y1), ImVec2(o.x + size.x, y1), ui::colour(ui::Colour::Muted, 0.35f));
+        dl->AddText(ImVec2(o.x + fs * 0.4f, y0 + fs * 0.2f), ui::colour(ui::Colour::Muted), d.lanes[k].c_str());
+    }
+
+    const std::vector<int> bad = trouble(v);
+    const dep::Problem* lit = v.hoverProblem >= 0 && static_cast<size_t>(v.hoverProblem) < v.report.problems.size()
+                                  ? &v.report.problems[static_cast<size_t>(v.hoverProblem)] : nullptr;
+    // Wires: through their waypoints, a curve between neighbouring layers, an arrow at the end.
+    for (const dep::Wire& w : d.wires) {
+        if (w.points.size() < 2) continue;
+        const dep::Edge& e = v.graph.edges()[static_cast<size_t>(w.edge)];
+        const bool crit = inList(v.report.critical, e.from) && inList(v.report.critical, e.to);
+        const bool pick = v.selected == e.from || v.selected == e.to;
+        const float th = (crit ? 3.0f : 1.6f) * std::max(0.6f, z) * big;
+        const uint32_t col = w.reversed ? ui::colour(ui::Colour::Bad) : edgeColour(e.kind, pick ? 1.0f : 0.85f);
+        for (size_t i = 0; i + 1 < w.points.size(); ++i) {
+            ImVec2 a = at(w.points[i]), b = at(w.points[i + 1]);
+            const bool fwd = b.x >= a.x;
+            if (i == 0) a.x += fwd ? hw : -hw;
+            if (i + 2 == w.points.size()) b.x -= fwd ? hw : -hw;
+            const float dx = (b.x - a.x) * 0.5f;
+            if (e.kind == dep::EdgeKind::LeadsTo) {
+                // Walking: dotted.
+                const int steps = 18;
+                for (int s = 0; s < steps; s += 2) {
+                    auto bez = [&](float t) {
+                        const float u = 1.0f - t;
+                        return ImVec2(u * u * u * a.x + 3 * u * u * t * (a.x + dx) + 3 * u * t * t * (b.x - dx) + t * t * t * b.x,
+                                      u * u * u * a.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * b.y);
+                    };
+                    dl->AddLine(bez(static_cast<float>(s) / steps), bez(static_cast<float>(s + 1) / steps), col, th);
+                }
+            } else {
+                dl->AddBezierCubic(a, ImVec2(a.x + dx, a.y), ImVec2(b.x - dx, b.y), b, col, th);
+            }
+            if (i + 2 == w.points.size()) {
+                const float s = 6.0f * std::max(0.7f, z) * big, dir = fwd ? 1.0f : -1.0f;
+                dl->AddTriangleFilled(b, ImVec2(b.x - s * dir, b.y - s * 0.6f), ImVec2(b.x - s * dir, b.y + s * 0.6f), col);
+            }
+        }
+    }
+
+    // Nodes.
+    int hoverNode = -1;
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    ImFont* font = ImGui::GetFont();
+    for (size_t i = 0; i < v.graph.size(); ++i) {
+        const int n = static_cast<int>(i);
+        const dep::Node& node = v.graph.node(n);
+        const ImVec2 c = at(glm::vec2(static_cast<float>(d.layer[i]), d.row[i]));
+        const ImVec2 a(c.x - hw, c.y - hh), b(c.x + hw, c.y + hh);
+        if (hovered && mouse.x >= a.x && mouse.x <= b.x && mouse.y >= a.y && mouse.y <= b.y) hoverNode = n;
+        const bool reached = i < v.report.reached.size() && v.report.reached[i];
+        const bool round = node.kind == dep::NodeKind::Start || node.kind == dep::NodeKind::Goal;
+        const float rounding = round ? hh : 4.0f * z;
+        dl->AddRectFilled(a, b, reached ? kindColour(node.kind) : ui::colour(ui::Colour::Panel), rounding);
+        // The live check: red for an error, amber for a warning, green when it is fine and reached.
+        const uint32_t ring = bad[i] == 2 ? ui::colour(ui::Colour::Bad) : bad[i] == 1 ? ui::colour(ui::Colour::Warn)
+                              : reached ? ui::colour(ui::Colour::Good, 0.8f) : ui::colour(ui::Colour::Muted);
+        float th = (bad[i] ? 3.0f : 1.5f) * std::max(0.7f, z) * big;
+        if (lit && inList(lit->nodes, n)) th *= 2.0f;
+        dl->AddRect(a, b, ring, rounding, th);
+        if (inList(v.report.critical, n)) dl->AddRect(ImVec2(a.x - 3, a.y - 3), ImVec2(b.x + 3, b.y + 3), ui::colour(ui::Colour::Neon, 0.6f), rounding + 3, 1.0f);
+        if (v.selected == n) dl->AddRect(ImVec2(a.x - 5, a.y - 5), ImVec2(b.x + 5, b.y + 5), ui::colour(ui::Colour::Cyan), rounding + 5, 2.0f);
+        if (v.refusedFrames > 0 && inList(v.refusedLoop, n))
+            dl->AddRect(ImVec2(a.x - 7, a.y - 7), ImVec2(b.x + 7, b.y + 7), ui::colour(ui::Colour::Bad, std::min(1.0f, static_cast<float>(v.refusedFrames) / 60.0f)), rounding + 7, 4.0f);
+        // The words: its name, and under it its kind (and count, minutes) when there is room.
+        // The words: its name in up to three lines, and under it its kind when there is room.
+        const float textSize = fs * std::clamp(z * 1.25f, 0.72f, 1.4f) * (v.kids ? 1.35f : 1.0f);
+        const float maxW = hw * 2.0f - 6.0f;
+        const int maxLines = std::max(1, std::min(3, static_cast<int>(hh * 2.0f / (textSize * 1.05f))));
+        std::vector<std::string> lines;
+        {
+            std::string rest = node.name(), cur;
+            size_t at = 0;
+            while (at <= rest.size()) {
+                size_t sp = rest.find(' ', at);
+                if (sp == std::string::npos) sp = rest.size();
+                const std::string word = rest.substr(at, sp - at);
+                const std::string tryLine = cur.empty() ? word : cur + " " + word;
+                if (!cur.empty() && font->CalcTextSizeA(textSize, FLT_MAX, 0.0f, tryLine.c_str()).x > maxW) {
+                    lines.push_back(cur);
+                    cur = word;
+                } else {
+                    cur = tryLine;
+                }
+                at = sp + 1;
+            }
+            if (!cur.empty()) lines.push_back(cur);
+            if (static_cast<int>(lines.size()) > maxLines) {
+                lines.resize(static_cast<size_t>(maxLines));
+                lines.back() += "..";
+            }
+            for (std::string& l : lines)
+                while (l.size() > 3 && font->CalcTextSizeA(textSize, FLT_MAX, 0.0f, l.c_str()).x > maxW) l = l.substr(0, l.size() - 3) + "..";
+        }
+        const bool sub = static_cast<int>(lines.size()) < maxLines;
+        const float lineH = textSize * 1.02f;
+        const float block = lineH * static_cast<float>(lines.size()) + (sub ? textSize * 0.85f : 0.0f);
+        float ty = c.y - block * 0.5f;
+        const uint32_t ink = reached ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
+        for (const std::string& l : lines) {
+            const ImVec2 ts = font->CalcTextSizeA(textSize, FLT_MAX, 0.0f, l.c_str());
+            dl->AddText(font, textSize, ImVec2(c.x - ts.x * 0.5f, ty), ink, l.c_str());
+            ty += lineH;
+        }
+        if (sub) {
+            char line[96];
+            std::snprintf(line, sizeof line, "%s%s%s", dep::toString(node.kind),
+                          node.count > 1 ? (" x" + std::to_string(node.count)).c_str() : "",
+                          bad[i] == 2 ? "  !" : node.optional ? "  (side)" : "");
+            const float ss = textSize * 0.8f;
+            const ImVec2 s2 = font->CalcTextSizeA(ss, FLT_MAX, 0.0f, line);
+            dl->AddText(font, ss, ImVec2(c.x - s2.x * 0.5f, ty), ui::colour(ui::Colour::Muted), line);
+        }
+    }
+
+    // Picking and linking.
+    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        v.dragFrom = hoverNode;
+        v.selected = hoverNode;
+    }
+    if (v.dragFrom >= 0 && static_cast<size_t>(v.dragFrom) < v.graph.size()) {
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+                const size_t f = static_cast<size_t>(v.dragFrom);
+                const ImVec2 c = at(glm::vec2(static_cast<float>(d.layer[f]), d.row[f]));
+                dl->AddLine(ImVec2(c.x + hw, c.y), mouse, edgeColour(v.newKind), 2.5f * big);
+            }
+        } else {
+            if (hoverNode >= 0 && hoverNode != v.dragFrom) link(v, v.dragFrom, hoverNode);
+            v.dragFrom = -1;
+        }
+    }
+    if (hoverNode >= 0) {
+        const dep::Node& node = v.graph.node(hoverNode);
+        ImGui::SetTooltip("%s (%s)%s%s", node.name().c_str(), dep::toString(node.kind), node.room.empty() ? "" : ", in ", node.room.c_str());
+    }
+    if (v.refusedFrames > 0) {
+        --v.refusedFrames;
+        const float a = std::min(1.0f, static_cast<float>(v.refusedFrames) / 60.0f);
+        const ImVec2 p(o.x + fs, o.y + size.y - fs * 4.2f);
+        dl->AddRectFilled(p, ImVec2(o.x + size.x - fs, p.y + fs * 3.4f), ui::colour(ui::Colour::Bad, 0.85f * a), 6.0f);
+        dl->AddText(font, fs * (v.kids ? 1.4f : 1.0f), ImVec2(p.x + fs * 0.6f, p.y + fs * 0.4f), ui::colour(ui::Colour::Mist, a), v.refused.c_str(), nullptr,
+                    size.x - fs * 3.2f);
+    }
+    dl->PopClipRect();
+}
+
+// ---------------------------------------------------------------- the matrix view
+
+void matrixView(DepView& v, ImVec2 size) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##depMatrix", size);
+    ui::tip("The dependency matrix: a row and a column per node, in play order. A mark in a row says that node needs the column's node. "
+            "In a good order every mark is under the diagonal; a red cell above it is a loop or a need on a later step. Click a row to pick it.");
+    const dep::Matrix& m = v.matrix;
+    const size_t n = m.order.size();
+    dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), ui::colour(ui::Colour::Night));
+    if (n == 0) return;
+    const float fs = ImGui::GetFontSize();
+    const float label = fs * 11.0f;
+    const float cell = std::clamp(std::min((size.x - label - fs) / static_cast<float>(n), (size.y - fs * 4.0f) / static_cast<float>(n)), 6.0f, fs * 2.2f);
+    const ImVec2 g0(o.x + label, o.y + fs * 2.0f);
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hoverRow = -1;
+    for (size_t r = 0; r < n; ++r) {
+        const int node = m.order[r];
+        const float y = g0.y + static_cast<float>(r) * cell;
+        if (mouse.y >= y && mouse.y < y + cell && mouse.x >= o.x && mouse.x < g0.x + cell * static_cast<float>(n)) hoverRow = node;
+        const bool pick = v.selected == node;
+        std::string name = v.graph.node(node).name();
+        if (name.size() > 22) name = name.substr(0, 20) + "..";
+        if (cell >= fs * 0.75f) dl->AddText(ImVec2(o.x + 4, y + (cell - fs) * 0.5f), pick ? ui::colour(ui::Colour::Cyan) : ui::colour(ui::Colour::Mist), name.c_str());
+        char num[24];
+        std::snprintf(num, sizeof num, "%zu", r + 1);
+        if (cell >= fs * 0.9f) dl->AddText(ImVec2(g0.x + static_cast<float>(r) * cell + 2, o.y + 2), ui::colour(ui::Colour::Muted), num);
+        for (size_t c = 0; c < n; ++c) {
+            const ImVec2 a(g0.x + static_cast<float>(c) * cell, y), b(a.x + cell - 1, a.y + cell - 1);
+            const uint8_t k = m.cell[r][c];
+            uint32_t col = r == c ? ui::colour(ui::Colour::Muted, 0.5f) : (pick || v.selected == m.order[c]) ? ui::colour(ui::Colour::Panel) : ui::colour(ui::Colour::Plum, 0.6f);
+            if (k) col = c > r ? ui::colour(ui::Colour::Bad) : edgeColour(static_cast<dep::EdgeKind>(k - 1));
+            dl->AddRectFilled(a, b, col);
+        }
+    }
+    if (ImGui::IsItemClicked() && hoverRow >= 0) v.selected = hoverRow;
+    char line[128];
+    std::snprintf(line, sizeof line, "%zu nodes, %d marks above the diagonal", n, m.above);
+    dl->AddText(ImVec2(o.x + 4, g0.y + cell * static_cast<float>(n) + fs * 0.4f), m.above ? ui::colour(ui::Colour::Bad) : ui::colour(ui::Colour::Good), line);
+}
+
+// ---------------------------------------------------------------- the time view
+
+void timeView(DepView& v, ImVec2 size) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##depTime", size);
+    ui::tip("The time view: each step starts when its needs are done, at the earliest, and lasts its minutes (striped: no minutes given, "
+            "a quarter minute guessed). The bright bars are the critical path: the chain that sets the shortest play time.");
+    dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), ui::colour(ui::Colour::Night));
+    const float fs = ImGui::GetFontSize();
+    const float label = fs * 11.0f;
+    std::vector<int> rows;
+    for (int nIdx : v.report.order)
+        if (static_cast<size_t>(nIdx) < v.time.bars.size() && v.time.bars[static_cast<size_t>(nIdx)].shown) rows.push_back(nIdx);
+    std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) { return v.time.bars[static_cast<size_t>(a)].start < v.time.bars[static_cast<size_t>(b)].start; });
+    if (rows.empty() || v.time.total <= 0.0f) {
+        dl->AddText(ImVec2(o.x + 6, o.y + 6), ui::colour(ui::Colour::Muted), "Nothing can be played yet: the start reaches nothing.");
+        return;
+    }
+    const float rowH = std::clamp((size.y - fs * 3.0f) / static_cast<float>(rows.size()), 4.0f, fs * 1.6f);
+    const float perMin = (size.x - label - fs * 2.0f) / v.time.total;
+    const ImVec2 g0(o.x + label, o.y + fs * 1.8f);
+    // Minute ticks.
+    const float step = v.time.total > 30.0f ? 5.0f : v.time.total > 8.0f ? 1.0f : 0.5f;
+    for (float t = 0.0f; t <= v.time.total + 1e-3f; t += step) {
+        const float x = g0.x + t * perMin;
+        dl->AddLine(ImVec2(x, g0.y), ImVec2(x, g0.y + rowH * static_cast<float>(rows.size())), ui::colour(ui::Colour::Muted, 0.25f));
+        char tick[16];
+        std::snprintf(tick, sizeof tick, "%g", static_cast<double>(t));
+        dl->AddText(ImVec2(x - 4, o.y + 2), ui::colour(ui::Colour::Muted), tick);
+    }
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    for (size_t r = 0; r < rows.size(); ++r) {
+        const int node = rows[r];
+        const dep::Bar& b = v.time.bars[static_cast<size_t>(node)];
+        const float y = g0.y + static_cast<float>(r) * rowH;
+        if (rowH >= fs * 0.7f) {
+            std::string name = v.graph.node(node).name();
+            if (name.size() > 22) name = name.substr(0, 20) + "..";
+            dl->AddText(ImVec2(o.x + 4, y + (rowH - fs) * 0.5f), v.selected == node ? ui::colour(ui::Colour::Cyan) : ui::colour(ui::Colour::Mist), name.c_str());
+        }
+        const ImVec2 a(g0.x + b.start * perMin, y + 1), e(g0.x + (b.start + std::max(b.length, 0.02f)) * perMin, y + rowH - 2);
+        const uint32_t col = b.critical ? ui::colour(ui::Colour::Neon) : ui::colour(ui::Colour::Slate);
+        dl->AddRectFilled(a, e, b.guessed ? (col & 0x00ffffffu) | 0x70000000u : col, 2.0f);
+        if (b.guessed)
+            for (float x = a.x; x < e.x; x += 6.0f) dl->AddLine(ImVec2(x, e.y), ImVec2(std::min(x + 4.0f, e.x), a.y), ui::colour(ui::Colour::Night, 0.6f));
+        if (v.selected == node) dl->AddRect(ImVec2(a.x - 2, a.y - 2), ImVec2(e.x + 2, e.y + 2), ui::colour(ui::Colour::Cyan), 2.0f, 2.0f);
+        if (ImGui::IsItemClicked() && mouse.y >= y && mouse.y < y + rowH) v.selected = node;
+    }
+    char line[160];
+    std::snprintf(line, sizeof line, "%.1f min at the quickest; the critical path has %d steps", static_cast<double>(v.time.total), v.report.criticalSteps);
+    dl->AddText(ImVec2(o.x + 4, o.y + size.y - fs * 1.2f), ui::colour(ui::Colour::Mist), line);
+}
+
+// ---------------------------------------------------------------- the side: problems, the picked node
+
+void problemsList(DepView& v) {
+    v.hoverProblem = -1;
+    if (v.report.problems.empty()) {
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Good)), "%s", v.kids ? "All good: it can be finished!" : "No problems.");
+        return;
+    }
+    for (size_t i = 0; i < v.report.problems.size(); ++i) {
+        const dep::Problem& p = v.report.problems[i];
+        if (v.kids && p.severity == dep::Severity::Note) continue;
+        ImGui::PushID(static_cast<int>(i));
+        const ui::Colour c = p.severity == dep::Severity::Error ? ui::Colour::Bad : p.severity == dep::Severity::Warning ? ui::Colour::Warn : ui::Colour::Info;
+        ui::icon(p.severity == dep::Severity::Error ? nf::CodError : p.severity == dep::Severity::Warning ? nf::CodWarning : nf::CodLightbulb, ui::colour(c));
+        ImGui::SameLine();
+        ImGui::BeginGroup();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextUnformatted(p.message.c_str());
+        if (!v.kids && !p.fix.empty()) ImGui::TextDisabled("%s", p.fix.c_str());
+        ImGui::PopTextWrapPos();
+        for (const dep::Fix& f : v.fixes) {
+            if (f.problem != static_cast<int>(i)) continue;
+            ImGui::PushID(&f);
+            const bool clicked = ui::button(nf::CodLightbulbAutofix, f.label.c_str(), "Change the graph this way (Ctrl+Z takes it back); the check runs again at once.");
+            ImGui::PopID();
+            if (clicked) {
+                applyFix(v, f);
+                ImGui::EndGroup();
+                ImGui::PopID();
+                return; // the fixes list changed
+            }
+        }
+        ImGui::EndGroup();
+        if (ImGui::IsItemHovered()) v.hoverProblem = static_cast<int>(i);
+        ImGui::Separator();
+        ImGui::PopID();
+    }
+}
+
+bool kindCombo(const char* label, dep::NodeKind& kind, const char* tip) {
+    bool changed = false;
+    const bool open = ImGui::BeginCombo(label, dep::toString(kind));
+    ui::tip(tip);
+    if (open) {
+        for (int k = 0; k <= static_cast<int>(dep::NodeKind::Button); ++k) {
+            const auto nk = static_cast<dep::NodeKind>(k);
+            if (ImGui::Selectable(dep::toString(nk), nk == kind)) {
+                kind = nk;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+void pickedNode(DepView& v) {
+    if (v.selected < 0 || static_cast<size_t>(v.selected) >= v.graph.size()) {
+        ImGui::TextDisabled("Click a node to change it.");
+        return;
+    }
+    dep::Node& n = v.graph.node(v.selected);
+    ImGui::Text("%s", n.id.c_str());
+    ui::itemTip("Its id: what links name. Change the label for people instead.");
+    // Edits: remember first, so each field's change is one undo step.
+    auto edited = [&](bool changed) {
+        if (ImGui::IsItemActivated()) remember(v);
+        if (changed) v.dirty = true;
+    };
+    char buf[128];
+    std::snprintf(buf, sizeof buf, "%s", n.label.c_str());
+    ImGui::SetNextItemWidth(-1);
+    const bool lab = ImGui::InputText("##label", buf, sizeof buf);
+    ui::tip("Its name for people.");
+    edited(lab);
+    if (lab) n.label = buf;
+    dep::NodeKind k = n.kind;
+    if (kindCombo("Kind", k, "What it is: start, goal, task, puzzle, item, key, lock, area, event, beat, and/or gates, slay N, a weighted button.")) {
+        remember(v);
+        v.graph.node(v.selected).kind = k;
+    }
+    if (v.kids) {
+        bool opt = n.optional;
+        if (ImGui::Checkbox("Just for fun (not needed)", &opt)) {
+            remember(v);
+            v.graph.node(v.selected).optional = opt;
+        }
+        ui::tip("A side quest: the end doesn't need it.");
+    } else {
+        int count = n.count;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        const bool cnt = ImGui::InputInt("Count", &count);
+        ui::tip("Items and keys: how many copies the game has (a used-up item runs out).");
+        edited(cnt);
+        if (cnt) v.graph.node(v.selected).count = std::max(1, count);
+        float minutes = n.minutes;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        const bool mins = ImGui::DragFloat("Minutes", &minutes, 0.05f, 0.0f, 120.0f, "%.2f");
+        ui::tip("How long it takes to do: the time view and the critical path add these up.");
+        edited(mins);
+        if (mins) v.graph.node(v.selected).minutes = std::max(0.0f, minutes);
+        std::snprintf(buf, sizeof buf, "%s", n.room.c_str());
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
+        const bool room = ImGui::InputText("Room", buf, sizeof buf);
+        ui::tip("The room or area it stands in (an area's id): the room swimlanes group by this.");
+        edited(room);
+        if (room) v.graph.node(v.selected).room = buf;
+        std::snprintf(buf, sizeof buf, "%s", n.lane.c_str());
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
+        const bool lane = ImGui::InputText("Player", buf, sizeof buf);
+        ui::tip("Which player or character does it (free text): the player swimlanes group by this.");
+        edited(lane);
+        if (lane) v.graph.node(v.selected).lane = buf;
+        int players = n.minPlayers;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        const bool pl = ImGui::InputInt("Players", &players);
+        ui::tip("A co-op step needs this many players. The check proves one player can still finish: co-op is a bonus.");
+        edited(pl);
+        if (pl) v.graph.node(v.selected).minPlayers = std::clamp(players, 1, 8);
+        bool opt = n.optional, refill = n.refill, any = n.any;
+        if (ImGui::Checkbox("Optional", &opt)) { remember(v); v.graph.node(v.selected).optional = opt; }
+        ui::tip("A side quest: no warning when it helps nothing towards the goal.");
+        ImGui::SameLine();
+        if (ImGui::Checkbox("Comes back", &refill)) { remember(v); v.graph.node(v.selected).refill = refill; }
+        ui::tip("An item that never runs out (a bomb flower, a shop): using it up is fine.");
+        ImGui::SameLine();
+        if (ImGui::Checkbox("Any need", &any)) { remember(v); v.graph.node(v.selected).any = any; }
+        ui::tip("One of its needs is enough (an or), instead of all of them.");
+    }
+    // Its links, each with a button to take it away.
+    const dep::Graph& g = v.graph;
+    for (int pass = 0; pass < 2; ++pass)
+        for (int e : pass == 0 ? g.in(v.selected) : g.out(v.selected)) {
+            const dep::Edge& ed = g.edges()[static_cast<size_t>(e)];
+            ImGui::PushID(e);
+            const bool x = ui::iconButton(nf::CodTrash, "##unlink", "Take this link away.");
+            ImGui::PopID();
+            ImGui::SameLine();
+            if (pass == 0) ImGui::Text("%s %s it", g.node(ed.from).name().c_str(), edgeWord(ed.kind, v.kids));
+            else ImGui::Text("it %s %s", edgeWord(ed.kind, v.kids), g.node(ed.to).name().c_str());
+            if (x) {
+                remember(v);
+                v.graph = dep::without(v.graph, -1, e);
+                return;
+            }
+        }
+    if (ui::button(nf::CodTrash, "Remove node", "Take this node and its links out (Ctrl+Z puts it back).")) removeNode(v, v.selected);
+}
+
+} // namespace
+
+bool EditorModule::showDependencies() {
+    m_showDependencies = true;
+    m_dependenciesPlace = true;
+    focusWindow(editor_windows::kDependencies);
+    DepView& v = state();
+    if (!v.loaded) {
+        if (const char* file = dev::env("KKE_DEP_FILE"); file && *file) openFile(v, file);
+        else openSample(v, "dungeon-broken.json");
+    }
+    return true;
+}
+
+bool EditorModule::dependenciesAction(const char* action) {
+    DepView& v = state();
+    const std::string a = action;
+    if (a != "kids" && a != "tryLoop") showDependencies();
+    if (a == "openBroken") return openSample(v, "dungeon-broken.json");
+    if (a == "openGood") return openSample(v, "dungeon-good.json");
+    if (a == "openDungeon") return openDungeon(v);
+    if (a == "graph") { v.view = View::Graph; return true; }
+    if (a == "matrix") { v.view = View::Matrix; return true; }
+    if (a == "time") { v.view = View::Time; return true; }
+    if (a == "lanes") {
+        v.lanes = static_cast<dep::Lanes>((static_cast<int>(v.lanes) + 1) % 4);
+        v.dirty = v.fit = true;
+        return true;
+    }
+    if (a == "kids") {
+        showDependencies();
+        v.kids = !v.kids;
+        v.fit = true;
+        if (v.kids) v.view = View::Graph;
+        return true;
+    }
+    if (a == "fixFirst") {
+        if (v.dirty) recheck(v);
+        return !v.fixes.empty() && applyFix(v, v.fixes.front());
+    }
+    if (a == "undo") return restore(v, v.undo, v.redo);
+    if (a == "tryLoop") {
+        // Kids mode's guard, shown: the goal asked to come before the start.
+        showDependencies();
+        if (v.dirty) recheck(v);
+        const int s = v.graph.start(), g = v.graph.goal();
+        if (s < 0 || g < 0) return false;
+        const dep::EdgeKind keep = v.newKind;
+        v.newKind = dep::EdgeKind::Needs;
+        link(v, g, s);
+        v.newKind = keep;
+        return true;
+    }
+    return false;
+}
+
+void EditorModule::dependenciesPanel() {
+    if (!m_showDependencies) return;
+    DepView& v = state();
+    if (m_dependenciesPlace) {
+        // Big and in the middle: a graph needs room, so it floats over the scene instead of docking in the bottom panel.
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.86f, vp->WorkSize.y * 0.84f), ImGuiCond_Always);
+        m_dependenciesPlace = false;
+    }
+    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Dependencies" + (v.source.empty() ? "" : ": " + v.source) +
+                              (v.changed ? " *" : "") + editor_windows::kDependencies;
+    if (!ImGui::Begin(title.c_str(), &m_showDependencies)) {
+        ImGui::End();
+        return;
+    }
+    if (!v.loaded) openSample(v, "dungeon-broken.json");
+    if (v.dirty) recheck(v);
+    const bool bigFont = v.kids;
+    if (bigFont) ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.3f);
+    const float fs = ImGui::GetFontSize();
+
+    // ---- the bar: open, save, undo; the view, lanes, link kind, kids mode
+    {
+        const std::vector<std::string> samples = sampleFiles();
+        ImGui::SetNextItemWidth(fs * 13.0f);
+        const bool open = ImGui::BeginCombo("##depOpen", v.source.empty() ? "Open..." : v.source.c_str());
+        ui::tip("Open a dependency graph: the samples next to the program (bin/samples: dungeon-good, dungeon-broken) or the file in the path box.");
+        if (open) {
+            for (const std::string& f : samples)
+                if (ImGui::Selectable(fs::path(f).filename().string().c_str(), false)) openFile(v, f);
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        if (ui::button(nf::CodSymbolArray, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
+            openDungeon(v);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(fs * 4.0f);
+        ImGui::InputInt("##depSeed", &v.dungeonSeed, 0);
+        ui::tip("The dungeon's seed: the same seed gives the same dungeon.");
+        if (!v.kids) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 14.0f);
+            ImGui::InputText("##depPath", v.path, sizeof v.path);
+            ui::tip("The file Save writes (and Open file reads): a path from the folder the program runs in, or a full path.");
+            ImGui::SameLine();
+            if (ui::iconButton(nf::CodFolderOpened, "##depOpenFile", "Open the file in the path box.")) openFile(v, v.path);
+        }
+        ImGui::SameLine();
+        if (ui::iconButton(nf::CodSave, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(v.undo.empty());
+        if (ui::iconButton(nf::CodDiscard, "##depUndo", "Undo the last change (Ctrl+Z).")) restore(v, v.undo, v.redo);
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(v.redo.empty());
+        if (ui::iconButton(nf::CodDebugRerun, "##depRedo", "Redo (Ctrl+Y).")) restore(v, v.redo, v.undo);
+        ImGui::EndDisabled();
+
+        ImGui::SameLine(0.0f, fs * 1.5f);
+        if (ui::selectable(nf::CodTypeHierarchy, "Graph", v.view == View::Graph, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
+        if (!v.kids) {
+            ImGui::SameLine();
+            if (ui::selectable(nf::CodTable, "Matrix", v.view == View::Matrix, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
+            ImGui::SameLine();
+            if (ui::selectable(nf::CodGraphLeft, "Time", v.view == View::Time, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 7.0f);
+            int lanes = static_cast<int>(v.lanes);
+            static const char* laneNames[] = { "No lanes", "Rooms", "Players", "Acts" };
+            if (ImGui::Combo("##depLanes", &lanes, laneNames, 4)) {
+                v.lanes = static_cast<dep::Lanes>(lanes);
+                v.dirty = v.fit = true;
+            }
+            ui::tip("Swimlanes: a band per room (or area), per player or character, or per act (the choke points cut the game into acts).");
+        }
+        ImGui::SameLine();
+        if (ui::toggle(nf::CodSmiley, "Kids", &v.kids, "Kids mode: big nodes, few words, and a need that would make a loop is refused (with the reason).")) v.fit = true;
+        ImGui::SameLine();
+        if (ui::iconButton(nf::CodScreenFull, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
+    }
+
+    // ---- the check: one line, green or red
+    {
+        const int errors = v.report.errors(), warnings = v.report.warnings();
+        const bool ok = v.report.ok;
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float w = ImGui::GetContentRegionAvail().x, h = fs * 1.9f;
+        ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ui::colour(ok ? ui::Colour::Good : ui::Colour::Bad, 0.85f), 5.0f);
+        char line[256];
+        if (v.kids)
+            std::snprintf(line, sizeof line, "%s", ok ? "It can be finished!" : "Stuck! Look at the red boxes.");
+        else if (ok)
+            std::snprintf(line, sizeof line, "Can be finished. %d warning(s). Critical path %d steps%s; %d acts; %d crossings (%d before sweeping)", warnings,
+                          v.report.criticalSteps, v.report.criticalMinutes > 0.0f ? (", " + std::to_string(static_cast<int>(std::lround(v.report.criticalMinutes))) + " min").c_str() : "",
+                          static_cast<int>(v.report.acts.size()), v.drawing.crossings, v.drawing.crossingsBefore);
+        else
+            std::snprintf(line, sizeof line, "Can't be finished: %d error(s), %d warning(s). The red nodes are in them; the fixes are on the right.", errors, warnings);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + fs * 0.6f, p.y + (h - fs) * 0.5f));
+        ui::icon(ok ? nf::CodPassFilled : nf::CodError, ui::colour(ui::Colour::Mist));
+        ImGui::SameLine();
+        ImGui::TextUnformatted(line);
+        ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + fs * 0.3f));
+        ImGui::Dummy(ImVec2(w, 1.0f));
+        ui::itemTip("The live check (kke::dep): it runs on every change. Green: some order of play reaches the goal and nothing gets stuck.");
+    }
+
+    // ---- the body: the view on the left, the problems and the picked node on the right
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float side = std::max(fs * 18.0f, avail.x * (v.kids ? 0.28f : 0.23f));
+    const ImVec2 viewSize(std::max(100.0f, avail.x - side - fs * 0.5f), std::max(100.0f, avail.y - (v.note.empty() ? 0.0f : fs * 1.4f)));
+    ImGui::BeginChild("##depView", viewSize, false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    if (v.view == View::Graph || v.kids) depGraphView(v, ImGui::GetContentRegionAvail());
+    else if (v.view == View::Matrix) matrixView(v, ImGui::GetContentRegionAvail());
+    else timeView(v, ImGui::GetContentRegionAvail());
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("##depSide", ImVec2(0.0f, viewSize.y), true);
+    ui::heading(nf::CodDebugAll, v.kids ? "What's wrong" : "Problems");
+    problemsList(v);
+    ImGui::Spacing();
+    ui::heading(nf::CodAdd, v.kids ? "Make" : "Add and link");
+    {
+        ImGui::SetNextItemWidth(fs * 8.0f);
+        kindCombo("##addKind", v.addKind, "The kind of node Add makes.");
+        ImGui::SameLine();
+        if (ui::button(nf::CodAdd, "Add", "Add a node of this kind; with a node picked, the new one is linked after it with the link kind below.")) addNode(v);
+        ImGui::SetNextItemWidth(fs * 8.0f);
+        int kind = static_cast<int>(v.newKind);
+        const char* words[] = { edgeWord(dep::EdgeKind::Needs, v.kids), edgeWord(dep::EdgeKind::Uses, v.kids), edgeWord(dep::EdgeKind::Unlocks, v.kids),
+                                edgeWord(dep::EdgeKind::LeadsTo, v.kids) };
+        if (ImGui::Combo("New links", &kind, words, 4)) v.newKind = static_cast<dep::EdgeKind>(kind);
+        ui::tip("What a link drawn from node A to node B means: B needs A, B uses A up, key A unlocks lock B, area A leads to area B.");
+    }
+    ImGui::Spacing();
+    ui::heading(nf::CodSymbolProperty, v.kids ? "This one" : "Picked node");
+    pickedNode(v);
+    ImGui::EndChild();
+    if (!v.note.empty()) ImGui::TextDisabled("%s", v.note.c_str());
+
+    // Keys while the window has focus.
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
+        const bool ctrl = ImGui::GetIO().KeyCtrl;
+        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z)) restore(v, v.undo, v.redo);
+        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y)) restore(v, v.redo, v.undo);
+        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) depSaveFile(v);
+        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && v.selected >= 0) removeNode(v, v.selected);
+    }
+    if (bigFont) ImGui::PopFont();
+    ImGui::End();
+}
+
+} // namespace kke

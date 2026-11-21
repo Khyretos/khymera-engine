@@ -55,7 +55,7 @@ for name in "${programs[@]}"; do
 		rm -f "$report"
 		(
 			cd "$(dirname "$exe")" || exit 1
-			run env KKE_EDITOR=1 KKE_EDITOR_TIP_AUDIT="$report" ${pick:+"KKE_EDITOR_SELECT=$pick"} KKE_QUIT_AT_FRAME=480 KKE_FIXED_DT=60 \
+			run env KKE_EDITOR=1 KKE_EDITOR_TIP_AUDIT="$report" ${pick:+"KKE_EDITOR_SELECT=$pick"} KKE_QUIT_AT_FRAME=500 KKE_FIXED_DT=60 \
 				KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_WINDOW="$window" timeout -k 10 900 "$exe"
 		) >"$out/$name-$n.log" 2>&1
 		if [ -f "$report" ]; then

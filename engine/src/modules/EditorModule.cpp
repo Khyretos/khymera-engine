@@ -908,7 +908,8 @@ void EditorModule::renderUi() {
                 std::strncmp(w->Name, "WindowOverViewport", 18) == 0 || std::strstr(w->Name, kSideBar) || std::strstr(w->Name, kInspector) ||
                 std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
                 std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo) ||
-                std::strstr(w->Name, kWorldBlueprint)) // three panes side by side: big, over the scene (task 174)
+                std::strstr(w->Name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
+                std::strstr(w->Name, kDependencies))
                 continue;
             if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
@@ -937,6 +938,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.kit"); kitPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.dependencies"); dependenciesPanel(); }
         demoSettingsPanel();
     }
     if (m_tallFrames > 0) {
@@ -1006,7 +1008,8 @@ void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels",
                                               "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
-                                              "view.ui", "view.sceneTab", "palette.open" };
+                                              "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
+                                              "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };
     static constexpr int kFramesPerView = 12;
     constexpr int views = int(sizeof kViews / sizeof kViews[0]);
     if (m_tipAuditFrames++ % kFramesPerView != 0) return;

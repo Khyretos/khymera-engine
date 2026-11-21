@@ -75,6 +75,7 @@ set(ENGINE_SOURCES
     src/GenDungeon.cpp
     src/RuleBook.cpp
     src/DepGraph.cpp
+    src/DepLayout.cpp
     src/SceneBake.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp
@@ -401,6 +402,7 @@ set(ENGINE_SOURCES
     src/modules/EditorEventsUi.cpp
     src/modules/EditorLodUi.cpp
     src/modules/EditorKitUi.cpp
+    src/modules/EditorDependenciesUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

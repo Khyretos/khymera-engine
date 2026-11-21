@@ -21,4 +21,5 @@ inline constexpr const char* kLod = "###LevelsOfDetail"; // EditorLodUi.cpp
 inline constexpr const char* kRagdoll = "###Ragdolls"; // EditorRagdollUi.cpp
 inline constexpr const char* kKit = "###Kit"; // EditorKitUi.cpp (task 171)
 inline constexpr const char* kWorldBlueprint = "###WorldBlueprint"; // EditorWorldBlueprintUi.cpp
+inline constexpr const char* kDependencies = "###Dependencies"; // EditorDependenciesUi.cpp (task 214)
 } // namespace kke::editor_windows

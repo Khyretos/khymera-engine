@@ -565,6 +565,43 @@ generator; `kke::worldview::setGraphSource` lets the dependency graphs of
 task 211 (`kke::dep`) supply their own. Palette commands for scripts and
 proof runs: World Blueprint: Play the Stages, Pick the Wall, Take Out the
 Picked Wall, Playtest.
+## Dependencies (task 214)
+
+View > **Dependencies** (palette: "Dependencies") shows a game's dependency graph
+(`kke/DepGraph.h`, [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)): what the player must do,
+get and reach before the end. Nobody drags boxes: the graph is the truth, the drawing is made
+from it every time it changes (`kke/DepLayout.h`).
+
+- **Graph:** layers left to right (what comes first is on the left), crossings swept out
+  (barycentre sweeps, the best order kept; the status line says how many before and after),
+  long links through waypoints, loops drawn with one link turned round in red.
+  **Swimlanes** split the rows into bands: per room (or area), per player, or per act.
+- **Matrix:** a row and a column per node in play order; a mark says the row needs the column.
+  Every mark under the diagonal is a good order; a red mark above it is a loop.
+- **Time:** each step starts when its needs are done, at the earliest, for its minutes;
+  the critical path is bright. Steps without minutes get a striped quarter minute.
+
+The **check** runs on every change: the bar is green when the game can be finished and red
+when it can't. Each node is ringed red (an error is about it), amber (a warning) or green
+(reached and fine). Each problem is in plain words, a soft lock included ("if you use the only
+Small key on the Bone gate first, you can't open the Iron door any more"), with buttons that fix
+it: add a spare key, make it come back, make the door keep it, move a key in front of its lock,
+add a key, take a loop's need away, mark a side quest, let one player do a co-op step. Rest the
+mouse on a problem to light its nodes. Ctrl+Z takes any change back.
+
+Editing: click a node to pick it and change it on the right; drag from one node to another to
+link them (the kind under **New links**); **Add** makes a node linked after the picked one;
+Delete removes it. **Save** writes kke::dep's JSON (`./kke dep check` reads it). **Generated
+dungeon** makes a dungeon (rule book zelda, the seed beside it) and opens its rooms, locked
+doors and keys (`dep::fromLayout`).
+
+**Kids mode:** big nodes and text, few words, the graph view only, and a need that would make a
+loop is refused with the reason ("No loops! ... Nobody could ever do either"), its loop ringed.
+
+Palette: `view.dependencies`, `dependencies.openBroken`, `dependencies.openGood`,
+`dependencies.openDungeon`, `dependencies.fixFirst`, `dependencies.graph` / `matrix` / `time`,
+`dependencies.lanes`, `dependencies.kids`, `dependencies.tryLoop`, `dependencies.undo`.
+`KKE_DEP_FILE=path` opens a file the first time the window opens.
 
 ## The events graph
 
