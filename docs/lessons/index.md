@@ -104,7 +104,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 <!-- LESSONS-INDEX-START -->
 <!-- Written by tools/lessons/lessons.py index. -->
 
-### feel (8)
+### feel (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -116,6 +116,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [No dither or grain in the default look](feel/no-dither-by-default.md) | direction | 15b, PF10 | Kees hates dither patterns and grain. The default look stays noise-free; dithered or noisy techniques exist only as options that are off by default. |
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
+| [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 
 ### animation (34)
 
@@ -245,7 +246,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (33)
+### world (35)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -264,6 +265,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The ground sits a little under the pieces placed on it](world/ground-sits-under-placed-pieces.md) | fix | 162, 162b | In the world builder's town the grass plane and the road and pavement tiles were at the same height; seen from above the whole block was striped with crawling triangles. |
 | [Interiors and counters stand inside their buildings](world/interiors-inside-their-rooms.md) | fix | 133 | Shop interiors and counters stood outside the buildings, and some prefab buildings had no windows or floors and looked wrong from afar. |
 | [A lift's doors slide open for whoever stands at them, and its car rides with its rider](world/lifts-open-ride-and-shut.md) | fix | 156j | PC batch 22 (156i): the lift doors never opened, so the interior walk passed through them and spent about 8 s in a dark close-up in the shaft; the car stayed at the foot while the camera rose past it; lift-door.png showed no door (its camera stood on the shaft's side of a wall that faced either way). |
+| [Markers made before the dress stage need the layout's cell size](world/markers-in-metres-before-dress.md) | fix | 210 | Doorway and rule-book markers made before the dress stage sat a quarter of the way to the middle (cell size 1 instead of 4 m). |
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
 | [Take a room's furniture from one named pack, and fit each model to its real footprint](world/room-furniture-from-one-pack-at-real-size.md) | fix | 156g | 14 town furniture models were over 12 cm off their rule (a rug 5.86 m long, a laundry bin 1 m wide). Six were another pack's model of the same name: by bare name the first pack wins, so the rugs and stool were POLYGON Dungeon's, the drawers Heist's. The rest were POLYGON Town's own, some bigger than real. |
 | [A living town is a schedule, not a brain](world/a-living-town-is-a-schedule.md) | technique | earlier | 3,000 people should look like they live in a town without thinking every frame. |
@@ -272,6 +274,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
 | [Check the dependency graph before it ships; name the soft lock in plain words](world/dependency-graph-names-the-soft-lock.md) | technique | 211 | Rule books (195) check a generated grid, not the puzzle side: which goals, keys, locks, puzzles, fights and rooms need which. A small key used up on the wrong door, a key behind its own door or a co-op button the goal needs went unnoticed. |
 | [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |
+| [Generate a dungeon in layers and keep it only when the dep graph passes](world/dungeon-rule-book-layers.md) | technique | 210 | A dungeon of a chosen size (easy 3-5 rooms to epic 20) with sections, forks that meet again and no bare dead ends, that can always be finished. |
 | [Every dungeon can be finished: a rule book checks every state; broken ones are made again](world/every-dungeon-can-be-finished.md) | technique | 195 | In wfc_demo seed 162 the player stood in the middle of the dungeon, walled in. No generator promised a start, an end and a way between them, and nothing stopped a used-up item (a bomb on the wrong wall) from stranding a player. |
 | [Split houses and flats into rooms by growing them on the kit's grid, doors as a tree](world/floor-plans-grown-on-the-kit-grid.md) | technique | 156c, 156e | Every storey of a house or a flat was one big room with a few pieces of furniture in it. Now each house has a hall, living room, kitchen, bedrooms and a bathroom, with inside walls, doorways and a stair behind the front door; the flats over the wider shops have their own street door, a stair core with a landing on every floor and a flat off it; every room gets furniture of its kind. |
 | [Creatures over nav links, and your own node-graph blocks](world/nav-links-and-own-blocks.md) | technique | earlier | Walking stops at the nav mesh's edge, so creatures move over a link by time; games add their own graph blocks. |

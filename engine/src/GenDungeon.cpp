@@ -16,6 +16,7 @@
 // dress(): POLYGON_Dungeon pieces on it (floor tiles, walls on every side that faces rock,
 // torches, chests), one collider per run of wall cells, markers for a game or a theme to use.
 
+#include "kke/DungeonRules.h"
 #include "kke/Gen.h"
 #include "kke/Wfc.h"
 #include "kke/WfcModels.h"
@@ -200,7 +201,7 @@ void dress(Context& ctx, const Theme& theme) {
         }
         l.packs = { kDungeonPack };
     }
-    l.legend = kLegend;
+    l.legend = std::string(kLegend) + l.legend; // the rule book's glyphs (puzzles stage, before dress) stay
     l.stats["floor-cells"] = floors;
     l.stats["wall-pieces"] = walls;
     l.stats["wall-cells"] = wallCells;
@@ -232,10 +233,23 @@ void placeRooms(Context& ctx) {
     const Params& p = ctx.params();
     Layout& l = ctx.layout();
     Rooms& rs = roomsOf(ctx);
-    const int w = p.integer("width"), h = p.integer("height");
+    int w = p.integer("width"), h = p.integer("height");
     int lo = p.integer("roomMin"), hi = p.integer("roomMax");
     if (hi < lo) std::swap(lo, hi);
-    const int want = p.integer("rooms");
+    int want = p.integer("rooms");
+    // Task 210: a tier sets the rooms (players included) and a grid they fit on; a parameter set to
+    // something other than its default still wins.
+    const rules::Wanted tier = rules::wanted(p);
+    if (tier.rooms > 0 && want == 10) want = tier.rooms;
+    if (tier.rooms > 0) {
+        const double side = (lo + hi) * 0.5 + 2.0;
+        const int needW = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(want) * side * side * 2.4 * 4.0 / 3.0)));
+        if (w == 48 && h == 36) {
+            w = std::max(24, needW);
+            h = std::max(18, needW * 3 / 4);
+        }
+    }
+    l.cell = themeOf(p).cell; // markers made before dress (doors, the rule book's) are in metres too
     l.fill(w, h, '#');
     Rng rng = ctx.rng();
     const int tries = want * 60;
@@ -306,7 +320,10 @@ void linkRooms(Context& ctx) {
         }
     }
     // Loops: each room may also join one of its two nearest rooms it isn't joined to yet.
-    const double loops = ctx.params().real("loops");
+    double loops = ctx.params().real("loops");
+    // Task 210: a tiered dungeon keeps few loops of its own (each loop takes away a narrow room a
+    // section can close); its forks add the loops it wants.
+    if (rules::wanted(ctx.params()).active && loops == 0.25) loops = 0.08;
     Rng rng = ctx.rng();
     for (int a = 0; a < n; ++a) {
         std::vector<std::pair<int, int>> near;
@@ -431,8 +448,14 @@ void dressDungeon(Context& ctx) {
     l.spawn = l.cellPos(e.mid().x, e.mid().y, 0.1f);
     l.spawnYaw = 180.0f; // facing -z: up the map, into the dungeon
     l.markers.push_back({ "spawn", l.spawn, l.spawnYaw, rs.entrance });
-    l.set(b.mid().x, b.mid().y, 'B');
-    l.markers.push_back({ "boss", l.cellPos(b.mid().x, b.mid().y), 0.0f, rs.boss });
+    const rules::Wanted want = rules::wanted(ctx.params());
+    if (want.active && want.goal == "treasure") {
+        l.set(b.mid().x, b.mid().y, 'C'); // task 210: the end is the treasure
+        l.markers.push_back({ "treasure", l.cellPos(b.mid().x, b.mid().y), 0.0f, rs.boss });
+    } else {
+        l.set(b.mid().x, b.mid().y, 'B');
+        l.markers.push_back({ "boss", l.cellPos(b.mid().x, b.mid().y), 0.0f, rs.boss });
+    }
     // Chests in the dead ends, against the far wall.
     for (size_t i = 0; i < l.nodes.size(); ++i) {
         const Node& n = l.nodes[i];
@@ -459,6 +482,10 @@ void dressDungeon(Context& ctx) {
 }
 
 void spawnDungeon(Context& ctx) {
+    if (rules::wanted(ctx.params()).active) {
+        rules::populateStage().run(ctx); // task 210: by the rules
+        return;
+    }
     Layout& l = ctx.layout();
     Rooms& rs = roomsOf(ctx);
     int enemies = 0;
@@ -520,6 +547,7 @@ void wfcSolve(Context& ctx) {
     const Params& p = ctx.params();
     WfcScratch& s = wfcOf(ctx);
     // A ring of rock round the grid, so no corridor runs into the edge; the entrance at the bottom.
+    ctx.layout().cell = themeOf(p).cell; // the rule book's markers come before dress
     s.W = p.integer("width") + 2;
     s.H = p.integer("height") + 2;
     s.mid = s.W / 2; // 0-based column of the entrance and the far room
@@ -655,7 +683,7 @@ Generator dungeonGenerator() {
     g.name = "dungeon";
     g.title = "Rooms and corridors dungeon";
     g.tip = "rooms joined as a tree with a few loops; entrance at the bottom, the boss room the most steps away";
-    g.version = 2; // 2: the rule book (task 195)
+    g.version = 3; // 2: the rule book (task 195); 3: tiers, sections, forks, floors, the dep check (task 210)
     g.params = {
         Param::integer("seed", 1, 0, 2147483647, "the same seed always makes the same dungeon"),
         Param::integer("width", 48, 16, 256, "grid cells across"),
@@ -668,13 +696,17 @@ Generator dungeonGenerator() {
     };
     addThemeParams(g, 4.0);
     addRuleParams(g);
+    rules::addParams(g); // task 210: tier, players, sections, goal, forks, style, floors, ...
     g.stages = {
         { "rooms", "drop the rooms on the grid, a cell of rock between any two", placeRooms },
         { "graph", "join them: spanning tree + loops; entrance, boss, depth, intensity, room tags", linkRooms },
+        rules::missionStage(),
         { "corridors", "carve each link as an L-shaped corridor; doorways where one enters a room", carveCorridors },
         rulesStage(),
+        rules::puzzlesStage(),
         { "dress", "entrance, boss, chests, torches; kit pieces and wall colliders", dressDungeon },
-        { "spawns", "enemies in the kill-quota rooms, the boss in its room", spawnDungeon },
+        { "spawns", "enemies in the kill-quota rooms, the boss in its room (task 210: by the rules, with props and a fortress's heights)", spawnDungeon },
+        rules::checkStage(),
     };
     return g;
 }

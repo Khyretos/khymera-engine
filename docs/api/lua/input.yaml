@@ -40,6 +40,18 @@ functions:
   doc: The action's analogue value for player 1 (a key or button is 0 or 1).
   params: [{name: id, type: string, doc: "An action"}]
   returns: [{name: value, type: number, doc: "0..1"}]
+- name: axis
+  tip: A stick's two ways now, x and y, -1..1 ("move", "look").
+  doc: |
+    A two-way action for player 1: "move" (left stick, WASD) gives x right and y forward; "look" (right
+    stick, the mouse) its two ways. Task 210: a held door is pushed or pulled with the stick.
+  params: [{name: id, type: string, doc: "A two-way action"}]
+  returns:
+  - {name: x, type: number, doc: "-1..1, right"}
+  - {name: y, type: number, doc: "-1..1, forward / up"}
+  example: |
+    local x, y = input.axis("move")
+    if input.held("interact") and y > 0.3 then print("pushing") end
 - name: style
   tip: Which device the player uses now ("keyboard", "xbox", "touch"...).
   doc: |

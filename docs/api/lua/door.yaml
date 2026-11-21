@@ -1,0 +1,95 @@
+table: door
+module: ScriptModule
+tip: Doors you open on purpose - hold, push or pull with the stick; locked, rusty and barred doors.
+doc: |
+  Doors (kke/Door.h, docs/DUNGEON_RULES.md "Doors you open on purpose", task 210). Pure logic: the game
+  turns its model to the door's angle (about the hinge, yaw - angle) and drops its collider when
+  passable. Hold interact near the handle and the stick pushes the door (towards it) or pulls it; it
+  only swings its own way (away from its push side). A locked door (lock = "key") budges and after a
+  moment says "Locked. We need a key."; the key of its level opens it. A rusty door says it could be
+  forced: run into it from the push side and it bursts open, loudly. A barred door opens only from
+  inside (door.open, or a step with inside = true).
+page: docs/DUNGEON_RULES.md
+functions:
+- name: add
+  tip: A door - its hinge, which way it opens and its lock.
+  doc: The closed door runs from the hinge along (cos yaw, 0, -sin yaw) for width metres.
+  params:
+  - name: opts
+    type: table
+    doc: "The door"
+    fields:
+    - {name: hinge, type: Vec, doc: "The hinge's foot"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Degrees: the push direction (0 = +z, 90 = +x)"}
+    - {name: width, type: number, optional: true, default: "1.2", doc: "Hinge to edge, metres"}
+    - {name: handle, type: number, optional: true, default: "1.0", doc: "The handle's height"}
+    - {name: maxAngle, type: number, optional: true, default: "100", doc: "Fully open, degrees"}
+    - {name: lock, type: string, optional: true, default: "\"none\"", doc: "none, key, rusty or barred"}
+    - {name: level, type: integer, optional: true, default: "0", doc: "lock = key: the key level that opens it"}
+  returns: [{name: id, type: integer, doc: "For step, get, open and remove"}]
+  errors: ["an unknown lock"]
+  example: |
+    local d = door.add{hinge = Vec(-0.7, 0, 4), yaw = 0, width = 1.4, lock = "key", level = 1}
+- name: step
+  tip: One frame of the player at a door - returns the door and what happened.
+  doc: |
+    The result has the door's fields (as door.get) and: reach (held and in reach: put the hand on
+    `hand`, player.reach), hand, pushSide, budge (it rattles but won't move), say (a bubble to show now,
+    "" none), noise (dB at 1 m made this frame, for hearing.noise), bashed, unlockedNow.
+  params:
+  - {name: id, type: integer, doc: "The door"}
+  - name: input
+    type: table
+    doc: "What the player does"
+    fields:
+    - {name: hold, type: boolean, optional: true, default: "false", doc: "Interact held"}
+    - {name: stick, type: number, optional: true, default: "0", doc: "-1 pull .. 1 push: the move stick towards the door"}
+    - {name: player, type: Vec, doc: "The player's feet"}
+    - {name: velocity, type: Vec, optional: true, doc: "m/s (a run at it bashes)"}
+    - {name: keys, type: "integer[]", optional: true, doc: "The key levels carried"}
+    - {name: inside, type: boolean, optional: true, default: "false", doc: "From the other side (opens a barred door)"}
+  - {name: dt, type: number, optional: true, default: "1/60", doc: "Seconds"}
+  returns: [{name: result, type: table, doc: "{id, angle, passable, lock, level, unlocked, broken, handle, middle, hinge, yaw, width, reach, hand, pushSide, budge, say, noise, bashed, unlockedNow}"}]
+  errors: ["not a door"]
+  example: |
+    local x, y = input.axis("move")
+    local r = door.step(d, {hold = input.held("interact"), stick = y, player = player.position(), keys = {1}}, dt)
+    if r.reach then player.reach(r.hand, {hand = "left", hold = 0.15}) end
+- name: get
+  tip: A door's state, or nil.
+  doc: Its angle, whether it is passable, its lock and where its handle is.
+  params: [{name: id, type: integer, doc: "The door"}]
+  returns: [{name: door, type: "table|nil", doc: "{id, angle, passable, lock, level, unlocked, broken, handle, middle, hinge, yaw, width}"}]
+  example: |
+    if door.get(d).passable then physics.remove(body) end
+- name: open
+  tip: A script swings it (the guard from inside, a lever).
+  doc: To the angle given (default fully); a barred door opened this way is unbarred.
+  params:
+  - {name: id, type: integer, doc: "The door"}
+  - {name: angle, type: number, optional: true, doc: "Degrees (default maxAngle)"}
+  returns: []
+  errors: ["not a door"]
+  example: |
+    door.open(d)
+- name: remove
+  tip: Takes a door away.
+  doc: Its number is not used again.
+  params: [{name: id, type: integer, doc: "The door"}]
+  returns: []
+  example: |
+    door.remove(d)
+- name: clear
+  tip: Takes every door away.
+  doc: A new level.
+  params: []
+  returns: []
+  example: |
+    door.clear()
+- name: texts
+  tip: The bubbles' words (locked, rusty, barred, unlock), to translate.
+  doc: Plain English; a game may show its own.
+  params: []
+  returns: [{name: texts, type: table, doc: "{locked, rusty, barred, unlock}"}]
+  example: |
+    print(door.texts().locked)

@@ -10,6 +10,13 @@
 --- player's pads (docs/INPUT.md "Haptics"). Player numbers start at 1; left out, it is player 1.
 input = {}
 
+--- A two-way action for player 1: "move" (left stick, WASD) gives x right and y forward; "look" (right
+--- stick, the mouse) its two ways. Task 210: a held door is pushed or pulled with the stick.
+---@param id string A two-way action
+---@return number x -1..1, right
+---@return number y -1..1, forward / up
+function input.axis(id) end
+
 --- Adds an action to the game's input map, listed in the rebinding screen under "Scripts".
 --- Defining an action that already exists does nothing (the player's bindings stay). Keys are
 --- SDL key names ("Space", "E", "Left Shift"); pad buttons are a, b, x, y, lb, rb, lt, rt, start,

@@ -1,0 +1,156 @@
+table: hearing
+module: ScriptModule
+tip: Noise that travels only through open ways - who hears a sound, how loud, and how alert they get.
+doc: |
+  Hearing (kke/Hearing.h, docs/DUNGEON_RULES.md "Noise and stealth", task 210). A level is cut into
+  zones joined by portals (doorways): open, closed (a door: 35 dB off), window (6 dB off) or sealed
+  (nothing through). A sound has a level in dB at 1 m; it reaches a listener along the quietest way
+  through the portals, losing 20 log10(distance) and a little to the air on the way. A listener hears
+  it when it is over its threshold (from a listening radius: 60 - 20 log10(radius)). The sound engine's
+  own path (AudioModule::soundPath) is used too when it knows the rooms. One hearing world is shared by
+  every script of the game.
+page: docs/DUNGEON_RULES.md
+functions:
+- name: grid
+  tip: Builds the zones and portals from a map of letters (a generated layout's map).
+  doc: |
+    Every open cell belongs to a zone; '#' is rock; the letters named become portals between zones.
+    Replaces what was there. Defaults: open "+", closed "123456789&", window "w!", sealed "$=".
+  params:
+  - {name: rows, type: "string[]", doc: "The map's rows (gen.run's r.map)"}
+  - {name: cell, type: number, optional: true, default: "4", doc: "Metres a cell (> 0)"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Which letters are which portal"
+    fields:
+    - {name: open, type: string, optional: true, default: "\"+\"", doc: "Letters of open doorways"}
+    - {name: closed, type: string, optional: true, default: "\"123456789&\"", doc: "Letters of closed doors"}
+    - {name: window, type: string, optional: true, default: "\"w!\"", doc: "Letters of windows and bars"}
+    - {name: sealed, type: string, optional: true, default: "\"$=\"", doc: "Letters of walls that stop it all"}
+  returns:
+  - {name: zones, type: integer, doc: "How many zones"}
+  - {name: portals, type: integer, doc: "How many portals"}
+  errors: ["cell not > 0"]
+  example: |
+    local r = gen.run("dungeon", {seed = 42, tier = "hard"})
+    hearing.grid(r.map, 4)
+- name: zone
+  tip: Adds a box zone (a hand-made level).
+  doc: A room as a box; zones are numbered from 0 in the order added.
+  params:
+  - name: opts
+    type: table
+    doc: "The box"
+    fields:
+    - {name: lo, type: Vec, doc: "One corner"}
+    - {name: hi, type: Vec, doc: "The other corner"}
+    - {name: name, type: string, optional: true, doc: "For the log"}
+  returns: [{name: zone, type: integer, doc: "Its number"}]
+  example: |
+    local hall = hearing.zone{lo = Vec(-5, 0, -5), hi = Vec(5, 4, 5), name = "hall"}
+- name: portal
+  tip: Joins two zones with a doorway.
+  doc: A doorway, door or window between zones a and b at pos.
+  params:
+  - name: opts
+    type: table
+    doc: "The portal"
+    fields:
+    - {name: a, type: integer, doc: "A zone"}
+    - {name: b, type: integer, doc: "The other zone"}
+    - {name: pos, type: Vec, doc: "Where it is"}
+    - {name: state, type: string, optional: true, default: "\"open\"", doc: "open, closed, window or sealed"}
+    - {name: closedLoss, type: number, optional: true, default: "35", doc: "dB a closed door takes off"}
+    - {name: windowLoss, type: number, optional: true, default: "6", doc: "dB a window takes off"}
+  returns: [{name: portal, type: integer, doc: "Its number"}]
+  errors: ["a or b not a zone", "an unknown state"]
+  example: |
+    local door = hearing.portal{a = hall, b = cellar, pos = Vec(5, 0, 0), state = "closed"}
+- name: set
+  tip: A door opened, closed or broken - by number or the portal nearest a position.
+  doc: Changes one portal's state.
+  params:
+  - {name: portal, type: "integer|Vec", doc: "Its number, or a position (the nearest portal)"}
+  - {name: state, type: string, doc: "open, closed, window or sealed"}
+  returns: [{name: portal, type: integer, doc: "The portal changed"}]
+  errors: ["no such portal", "an unknown state"]
+  example: |
+    hearing.set(doorPos, "open")
+- name: portals
+  tip: Every portal and its state.
+  doc: For debug drawing and the log.
+  params: []
+  returns: [{name: portals, type: table, doc: "{{pos, state, a, b}}"}]
+  example: |
+    for _, p in ipairs(hearing.portals()) do print(p.state) end
+- name: zoneAt
+  tip: The zone a position is in, or nil.
+  doc: In a grid world the cell's zone; else the first box that holds it.
+  params: [{name: pos, type: Vec, doc: "A position"}]
+  returns: [{name: zone, type: "integer|nil", doc: "Its number"}]
+  example: |
+    local z = hearing.zoneAt(player.position())
+- name: listen
+  tip: Places (or moves) a listener - a guard, a foe.
+  doc: Call again each time it moves; the threshold stays.
+  params:
+  - {name: id, type: integer, doc: "Your number for it"}
+  - {name: pos, type: Vec, doc: "Its ears"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How well it hears"
+    fields:
+    - {name: radius, type: number, optional: true, doc: "Metres it hears a 60 dB sound from in the open"}
+    - {name: threshold, type: number, optional: true, default: "24.4", doc: "dB it needs (instead of radius; the default hears a 60 dB sound 60 m off)"}
+  returns: []
+  example: |
+    hearing.listen(7, guardPos + Vec(0, 1.6, 0), {radius = 14})
+- name: forget
+  tip: Removes a listener (and its alert).
+  doc: A foe that is down.
+  params: [{name: id, type: integer, doc: "The listener"}]
+  returns: []
+  example: |
+    hearing.forget(7)
+- name: noise
+  tip: A sound now - who hears it, loudest first.
+  doc: |
+    Each entry: id (the listener), level (dB where it is), over (dB over its threshold), from (where it
+    seems to come from: the last portal on the way), path (metres), portals (how many on the way),
+    direct (in the same zone). Only listeners that hear it are listed.
+  params:
+  - {name: pos, type: Vec, doc: "Where the sound is"}
+  - {name: dB, type: number, doc: "Its level at 1 m (a knock 80, a bomb 110)"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Options"
+    fields:
+    - {name: rays, type: boolean, optional: true, default: "true", doc: "Also ask the sound engine's paths"}
+  returns: [{name: heard, type: table, doc: "{{id, level, over, from, path, portals, direct}}"}]
+  example: |
+    for _, h in ipairs(hearing.noise(doorPos, 80)) do print(h.id, h.over) end
+- name: alert
+  tip: A listener's alert after what it heard this frame (calm, curious, alerted).
+  doc: |
+    Pass the entry hearing.noise gave for it (or nil when it heard nothing) every frame: the alert rises
+    with how far over its threshold the sound was and falls slowly with time.
+  params:
+  - {name: id, type: integer, doc: "The listener"}
+  - {name: heard, type: "table|nil", doc: "Its entry from hearing.noise, or nil"}
+  - {name: dt, type: number, optional: true, default: "0", doc: "Seconds since the last call"}
+  returns:
+  - {name: state, type: string, doc: "calm, curious or alerted"}
+  - {name: level, type: number, doc: "0..1"}
+  - {name: lastHeard, type: Vec, doc: "Where the last sound seemed to come from"}
+  example: |
+    local state, level, from = hearing.alert(7, heard[7], dt)
+- name: clear
+  tip: Removes every zone, portal, listener and alert.
+  doc: A new level.
+  params: []
+  returns: []
+  example: |
+    hearing.clear()

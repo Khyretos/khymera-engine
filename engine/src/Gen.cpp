@@ -1,5 +1,6 @@
 // World generators as bricks of one shape (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170).
 #include "kke/Gen.h"
+#include "kke/DungeonRules.h"
 
 #include "kke/Hash.h"
 #include "kke/RuleBook.h"
@@ -672,6 +673,11 @@ void runRules(Context& ctx) {
     opt.seed = ctx.seed();
     opt.keys = p.integer("keys");
     opt.cracked = p.integer("cracked");
+    // Task 210: a tiered dungeon's key sections are the book's keys, its tier the cracked walls.
+    if (const rules::Wanted w = rules::wanted(p); w.active) {
+        if (opt.keys < 0) opt.keys = w.keys;
+        if (opt.cracked < 0) opt.cracked = w.cracked;
+    }
     opt.shortcuts = p.integer("shortcuts");
     if (p.text("fallback") != "book") opt.fallback = p.text("fallback");
     const rulebook::PlanResult r = rulebook::plan(grid, *book, opt);
