@@ -3,7 +3,7 @@
 #include "kke/BenchRecorder.h"
 #include "kke/Platform.h"
 
-#include "ClothSystem.h"
+#include "JoltCloth.h"
 
 #include "kke/Hash.h"
 #include "kke/ProceduralAnim.h"
@@ -298,6 +298,9 @@ RigidWorld::RigidWorld(const Settings& settings) : m(std::make_unique<Impl>()) {
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
 }
+
+// Jolt does all of it.
+bool RigidWorld::supports(Feature) const { return true; }
 
 RigidWorld::~RigidWorld() {
     for (auto& [id, v] : m->vehicles) {

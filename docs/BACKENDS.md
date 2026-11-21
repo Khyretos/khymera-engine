@@ -14,7 +14,7 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Input | `kke/InputKeys.h` (Key, PadButton, PadAxis, MouseButton), `kke/InputEvent.h` | SDL, `src/InputEvent.cpp`, `src/Window.cpp` | write `toInputEvent` for the new window library |
 | Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, `decodeAudio` | miniaudio, `src/backends/audio/MiniaudioBackend.cpp` (browser: `WebAudioBackend.cpp`) | replace the backend file in `engine/CMakeLists.txt` |
 | Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats) | ENet `EnetTransport`; WebSocket, Loopback, Secure also implement it | add an `ITransport`, pick it where `NetModule` makes one |
-| Physics | `kke/RigidWorld.h` | Jolt, `src/RigidWorld.cpp`, `src/ClothSystem.*` | in progress: split core from cloth/vehicles, then build option |
+| Physics | `kke/RigidWorld.h` | Jolt, `src/backends/physics/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write `RigidWorld`'s core, say what else you do in `supports(Feature)`; swap the file set in `engine/CMakeLists.txt` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
 | Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2 |
 | UI (game) | `kke/modules/UiModule.h` | RmlUi | in progress: a UI interface so RmlUi is one backend |
