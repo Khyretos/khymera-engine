@@ -105,10 +105,18 @@ void drawMarkdown(const std::string& text) {
     std::istringstream in(text);
     std::string line, para;
     bool fence = false;
+    // What `para` is: a bullet or sub-bullet keeps taking the lines wrapped under it, as Markdown does.
+    enum class Block { Para, Bullet, Sub } block = Block::Para;
     ImGui::PushTextWrapPos(0.0f);
     auto flush = [&] {
-        if (!para.empty()) ImGui::TextUnformatted(plain(para).c_str());
+        if (!para.empty()) {
+            if (block == Block::Sub) ImGui::Indent(fs * 1.2f);
+            if (block != Block::Para) ImGui::Bullet();
+            ImGui::TextUnformatted(plain(para).c_str());
+            if (block == Block::Sub) ImGui::Unindent(fs * 1.2f);
+        }
         para.clear();
+        block = Block::Para;
     };
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -136,14 +144,12 @@ void drawMarkdown(const std::string& text) {
             if (h <= 2) ImGui::Separator();
         } else if (bullet) {
             flush();
-            ImGui::Bullet();
-            ImGui::TextUnformatted(plain(line.substr(2)).c_str());
+            block = Block::Bullet;
+            para = line.substr(2);
         } else if (sub) {
             flush();
-            ImGui::Indent(fs * 1.2f);
-            ImGui::Bullet();
-            ImGui::TextUnformatted(plain(line.substr(4)).c_str());
-            ImGui::Unindent(fs * 1.2f);
+            block = Block::Sub;
+            para = line.substr(4);
         } else if (line.rfind("> ", 0) == 0) {
             flush();
             ImGui::Indent(fs * 0.8f);
