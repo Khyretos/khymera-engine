@@ -1370,6 +1370,34 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
         detonate();
         breach();
     }
+    // KKE_DESTRUCT_HUNT=N (crash hunts, 218-1): every N frames six blasts on
+    // random pieces still standing plus one beside the player, while the
+    // player walks about; the scene is rebuilt every 15 rounds.
+    static const int hunt = std::getenv("KKE_DESTRUCT_HUNT") ? std::atoi(std::getenv("KKE_DESTRUCT_HUNT")) : 0;
+    if (hunt > 0 && m_player) {
+        static glm::vec3 walk(1.0f, 0.0f, 0.0f);
+        if (frame % 120 == 0) {
+            const float a = m_rng.range(0.0f, 6.2831853f);
+            walk = glm::vec3(std::cos(a), 0.0f, std::sin(a));
+        }
+        m_player->autoWalk(walk, walk);
+        if (frame % hunt == 0) {
+            static int round = 0;
+            if (++round % 15 == 0) loadScene(m_scene);
+            kke::RigidBreakables& rb = m_breakables->rigid();
+            std::vector<glm::vec3> spots;
+            for (uint32_t id : m_objects) {
+                const kke::RigidFracture* f = rb.fracture(id);
+                for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                    if (rb.chunkPresent(id, c)) spots.push_back(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+            }
+            for (int k = 0; k < 6 && !spots.empty(); ++k)
+                explode(spots[size_t(m_rng.range(0.0f, float(spots.size()) - 0.01f))]);
+            explode(m_player->feet() + walk * 2.5f + glm::vec3(0.0f, 0.5f, 0.0f));
+            std::printf("[destruct] hunt round %d: %zu pieces standing\n", round, spots.size());
+            std::fflush(stdout);
+        }
+    }
     static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(std::atof(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
     m_crane.reach = std::clamp(m_crane.reach + craneSpin * dt, 4.0f, 18.0f);
     // KKE_DESTRUCT_SWING=m/s[@frame]: at that frame (90 if not given) the
