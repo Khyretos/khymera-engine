@@ -3,7 +3,7 @@ id: editor/lod-panel-reads-gpu-levels
 title: LOD panel reads the levels the GPU picked - work them out from the view that drew
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [158]
 tags: [editor, lod, gpu culling, levels of detail, camera, fly away]
