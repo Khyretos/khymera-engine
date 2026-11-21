@@ -117,6 +117,7 @@ add_executable(kke_tests
     test_art_guard.cpp
     test_rulebook.cpp
     test_depgraph.cpp
+    test_deplayout.cpp
     test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     test_town_circulation.cpp

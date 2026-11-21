@@ -228,6 +228,8 @@ public:
     bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
     bool showRagdolls(); // EditorRagdollUi.cpp
     bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
+    bool showDependencies(); // the Dependencies window: a kke::dep graph laid out, checked live, fixed in a click (EditorDependenciesUi.cpp, task 214)
+    bool dependenciesAction(const char* action); // its palette commands ("openBroken", "fixFirst", "kids", ...)
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -320,6 +322,7 @@ private:
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp
+    void dependenciesPanel(); // EditorDependenciesUi.cpp
     void lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     void ragdollPanel(); // EditorRagdollUi.cpp
     WfcViewState& wfcView() const;
@@ -578,6 +581,7 @@ private:
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
     bool m_showKit = false; // the Kit panel (EditorKitUi.cpp)
+    bool m_showDependencies = false, m_dependenciesPlace = false; // the Dependencies window, and placing it big the next frame
     bool m_showVoxels = false, m_voxelsSeen = false;
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view

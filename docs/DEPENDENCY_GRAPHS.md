@@ -91,6 +91,13 @@ kinds: slay N (`slay`, `amount`), solve a puzzle (`puzzle`), the key from room X
 `room`), a weighted button (`button`, `amount`), a co-op action (`minPlayers` 2+, always optional or
 with a way for one player).
 
+## In the editor (task 214)
+
+View > Dependencies lays a graph out by itself (layers, crossings swept out, swimlanes per room,
+player or act), with a matrix and a time view, checks it on every change and offers one-click
+fixes; kids mode refuses loops. `dep::fromLayout` turns a generated dungeon into a graph. See
+[EDITOR.md](EDITOR.md) "Dependencies" and `kke/DepLayout.h`.
+
 ## Sources (ideas only, written anew)
 
 Gilbert, "Puzzle Dependency Charts" (Grumpy Gamer, 2014); Weinberg, "Journey into the DAG" (GDC

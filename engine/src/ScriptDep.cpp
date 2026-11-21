@@ -4,9 +4,9 @@
 //   if not r.ok then print(r.text) end
 #include "kke/DepGraph.h"
 #include "kke/DataFile.h"
+#include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #include <nlohmann/json.hpp>
 
