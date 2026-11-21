@@ -4366,7 +4366,7 @@
    "title": "Dependencies window - the graph lays itself out, checks live and fixes in a click",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "214",

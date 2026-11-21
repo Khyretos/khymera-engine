@@ -3,7 +3,7 @@ id: editor/dependency-view-lays-itself-out
 title: Dependencies window - the graph lays itself out, checks live and fixes in a click
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [214, 211, 158]
 tags: [editor, dependency graph, puzzle, sugiyama, layout, swimlanes, dsm, kids mode, soft lock]
