@@ -903,6 +903,38 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
 }
 
 void RigidBreakables::trimDebris() {
+    // One object may not grow past maxBodiesPerObject: its oldest single pieces (resting first) go.
+    if (maxBodiesPerObject > 0)
+        for (auto& [id, o] : m_objects) {
+            if (o.bodies.size() <= maxBodiesPerObject) continue;
+            bool removed = false;
+            while (o.bodies.size() > maxBodiesPerObject) {
+                size_t best = o.bodies.size();
+                double bestBorn = 1e300;
+                bool bestResting = false;
+                for (size_t b = 0; b < o.bodies.size(); ++b) {
+                    const Piece& p = o.bodies[b];
+                    if (p.chunks.size() != 1 || p.fixed) continue;
+                    const bool resting = !m_world.isActive(p.body);
+                    if (best == o.bodies.size() || (resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
+                        best = b;
+                        bestBorn = p.born;
+                        bestResting = resting;
+                    }
+                }
+                if (best == o.bodies.size()) break; // nothing loose to take: the rest are held parts
+                m_owner.erase(o.bodies[best].body);
+                m_world.remove(o.bodies[best].body);
+                o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(best));
+                if (m_debris) --m_debris;
+                removed = true;
+            }
+            if (removed) {
+                reindex(o);
+                ++o.version;
+                o.stressDirty = true;
+            }
+        }
     while (m_debris > maxDebris) {
         // The oldest single piece at rest; the oldest of all if none rests.
         ObjectId bestObject = 0;
