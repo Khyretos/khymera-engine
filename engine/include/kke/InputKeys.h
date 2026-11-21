@@ -263,6 +263,7 @@ enum class Key : int32_t {
 };
 
 enum class PadButton : int32_t {
+    Invalid = -1, // no button: an unbound slot
     South = 0,
     East = 1,
     West = 2,

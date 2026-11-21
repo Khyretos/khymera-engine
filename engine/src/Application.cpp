@@ -1776,6 +1776,9 @@ void Application::run() {
         for (Module* m : m_initOrder) {
             safeInvoke(m, "onEvent", [&] { m->onEvent(e); });
         }
+        InputEvent in;
+        if (toInputEvent(e, in))
+            for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->onInput(in); });
     })) {
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();

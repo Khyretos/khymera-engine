@@ -1,4 +1,5 @@
 #include "kke/Window.h"
+#include "kke/InputEvent.h"
 
 #include "kke/PadReader.h"
 #include "kke/GlFrame.h"
@@ -457,6 +458,39 @@ float Window::pixelsPerPoint() const {
     SDL_GetWindowSize(m_window, &w, &h);
     SDL_GetWindowSizeInPixels(m_window, &pw, &ph);
     return (w > 0 && pw > 0) ? static_cast<float>(pw) / static_cast<float>(w) : 1.0f;
+}
+
+} // namespace kke
+
+namespace kke {
+
+void Window::size(int& width, int& height) const {
+    width = height = 0;
+    if (m_window) SDL_GetWindowSize(m_window, &width, &height);
+}
+
+void Window::setMouseCaptured(bool captured) {
+    if (m_window) SDL_SetWindowRelativeMouseMode(m_window, captured);
+}
+
+bool Window::mouseCaptured() const { return m_window && SDL_GetWindowRelativeMouseMode(m_window); }
+
+uint16_t Window::heldMods() const {
+    const SDL_Keymod m = SDL_GetModState();
+    uint16_t r = 0;
+    if (m & SDL_KMOD_SHIFT) r |= static_cast<uint16_t>(Mod::Shift);
+    if (m & SDL_KMOD_CTRL) r |= static_cast<uint16_t>(Mod::Ctrl);
+    if (m & SDL_KMOD_ALT) r |= static_cast<uint16_t>(Mod::Alt);
+    if (m & SDL_KMOD_GUI) r |= static_cast<uint16_t>(Mod::Super);
+    return r;
+}
+
+bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }
+
+void Window::setTextInput(bool on) {
+    if (!m_window) return;
+    if (on) SDL_StartTextInput(m_window);
+    else SDL_StopTextInput(m_window);
 }
 
 } // namespace kke

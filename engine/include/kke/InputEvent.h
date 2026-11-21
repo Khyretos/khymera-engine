@@ -1,0 +1,76 @@
+#pragma once
+
+// What a game hears from the player: one small struct, no library types (task 158-21).
+// A module overrides Module::onInput(const InputEvent&) and switches on `type`. Names follow SDL's, minus the prefix,
+// so what you know from SDL carries over. Keys, pad buttons and so on are the enums of kke/InputKeys.h.
+
+#include "kke/InputKeys.h"
+
+#include <cstdint>
+#include <string>
+
+union SDL_Event; // the engine's own side only: a game never sees it
+
+namespace kke {
+
+enum class EventType : uint8_t {
+    None,
+    Quit,
+    KeyDown,
+    KeyUp,
+    TextInput,
+    MouseMove,
+    MouseDown,
+    MouseUp,
+    MouseWheel,
+    PadButtonDown,
+    PadButtonUp,
+    PadAxisMove,
+    PadAdded,
+    PadRemoved,
+    TouchDown,
+    TouchUp,
+    TouchMove,
+    WindowResized,
+    WindowFocusGained,
+    WindowFocusLost,
+};
+
+// Held modifier keys, as bit flags: `if (e.mods & Mod::Ctrl)`.
+enum class Mod : uint16_t {
+    None = 0,
+    Shift = 1,
+    Ctrl = 2,
+    Alt = 4,
+    Super = 8,
+};
+constexpr uint16_t operator&(uint16_t a, Mod b) { return a & static_cast<uint16_t>(b); }
+constexpr uint16_t operator|(Mod a, Mod b) { return static_cast<uint16_t>(a) | static_cast<uint16_t>(b); }
+
+struct InputEvent {
+    EventType type = EventType::None;
+    uint16_t mods = 0;       // Mod flags held when it happened (keys and mouse buttons)
+    uint32_t device = 0;     // which pad, or which touch device
+    // Key
+    Key key = Key::Unknown;
+    bool repeat = false;     // KeyDown from holding the key, not a new press
+    // Mouse and touch (window points; Move gives the change in dx, dy, Wheel the scroll in dx, dy)
+    MouseButton button = MouseButton::Left;
+    int clicks = 0;          // 1 single, 2 double ...
+    float x = 0.0f, y = 0.0f;
+    float dx = 0.0f, dy = 0.0f;
+    uint64_t finger = 0;     // which finger, for Touch*
+    float pressure = 0.0f;
+    // Pad
+    PadButton padButton = PadButton::Invalid;
+    PadAxis padAxis = PadAxis::LeftX;
+    float value = 0.0f;      // PadAxisMove: -1 to 1 (triggers 0 to 1)
+    // TextInput
+    std::string text;
+    // WindowResized: the new size in pixels in x, y
+};
+
+// Engine side: false when the event is one a game doesn't get (a mouse hover over another window ...).
+bool toInputEvent(const SDL_Event& source, InputEvent& out);
+
+} // namespace kke

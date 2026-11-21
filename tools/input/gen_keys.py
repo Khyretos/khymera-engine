@@ -94,7 +94,8 @@ def main(inc):
         n = key_name(sdl)
         h.append("    %s = %d," % (n, val))
         mapping[sdl] = "kke::Key::" + n
-    h += ["};", "", "enum class PadButton : int32_t {"]
+    h += ["};", "", "enum class PadButton : int32_t {", "    Invalid = -1, // no button: an unbound slot"]
+    mapping["SDL_GAMEPAD_BUTTON_INVALID"] = "kke::PadButton::Invalid"
     for i, sdl in enumerate(buttons):
         n = pad_name(sdl)
         h.append("    %s = %d," % (n, i))

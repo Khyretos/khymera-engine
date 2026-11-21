@@ -17,6 +17,7 @@
  "SDL_GAMEPAD_BUTTON_DPAD_UP": "kke::PadButton::DpadUp",
  "SDL_GAMEPAD_BUTTON_EAST": "kke::PadButton::East",
  "SDL_GAMEPAD_BUTTON_GUIDE": "kke::PadButton::Guide",
+ "SDL_GAMEPAD_BUTTON_INVALID": "kke::PadButton::Invalid",
  "SDL_GAMEPAD_BUTTON_LEFT_PADDLE1": "kke::PadButton::LeftPaddle1",
  "SDL_GAMEPAD_BUTTON_LEFT_PADDLE2": "kke::PadButton::LeftPaddle2",
  "SDL_GAMEPAD_BUTTON_LEFT_SHOULDER": "kke::PadButton::LeftShoulder",
