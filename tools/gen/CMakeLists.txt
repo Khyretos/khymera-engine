@@ -5,6 +5,7 @@ add_executable(kke_gen
     main.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownBlueprint.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
