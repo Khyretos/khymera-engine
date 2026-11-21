@@ -3,7 +3,7 @@ id: destruction/piece-cap-per-breakable
 title: A breakable never holds more than 500 bodies
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218a]
 tags: [pieces, cap, grenade, house, crash, debris, bodies]

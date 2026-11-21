@@ -4038,7 +4038,7 @@
    "title": "A breakable never holds more than 500 bodies",
    "area": "destruction",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "218",
@@ -9001,7 +9001,7 @@
    "title": "Debug info is compressed and the Windows download is stripped",
    "area": "platforms",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "218",

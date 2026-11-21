@@ -3,7 +3,7 @@ id: platforms/smaller-debug-info
 title: Debug info is compressed and the Windows download is stripped
 area: platforms
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218b]
 tags: [size, debug info, strip, windows, bake, package, dwarf]
