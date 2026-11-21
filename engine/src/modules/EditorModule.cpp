@@ -860,6 +860,9 @@ void EditorModule::renderUi() {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
         if (const char* w = dev::env("KKE_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
+        // scene.blueprint TOGGLES a saved pref, so a run on a machine whose pref is already on switched it OFF (158-9's
+        // pictures): this sets it either way, for this run only (not saved).
+        if (const char* b = dev::env("KKE_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
         if (const char* audit = dev::env("KKE_EDITOR_TIP_AUDIT"); audit && *audit) {
             m_tipAuditPath = audit;
             m_tipAuditStep = 0;
