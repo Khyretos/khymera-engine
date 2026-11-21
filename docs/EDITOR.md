@@ -527,8 +527,8 @@ the scene right now:
 | Part | What it does |
 |---|---|
 | Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner; default 2), **Busy above** (more copies than this shrink the bias in use; shown as "in use"), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
-| Last frame | Copies drawn simpler, triangles saved, copies cross-fading, copies drawn as cards. |
-| Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted twice a second. |
+| Now | Copies drawn simpler and triangles saved, counted every frame from the levels the view drew (copies the GPU culls included: their level is worked out as the shader picks it), copies cross-fading, copies drawn as cards last frame. |
+| Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted every frame as the view drew them (GPU-culled copies too). |
 | Picked model | Its level now and whether its file has an impostor card. |
 | History | The share of copies below full over the last 20 seconds, newest on the right: it climbs as the camera flies away. |
 | Fly away | The scene camera flies back (and a little up) from where it is for five seconds, faster and faster: the bars and the history show detail dropping. Palette **Levels of Detail: Fly Away**. |

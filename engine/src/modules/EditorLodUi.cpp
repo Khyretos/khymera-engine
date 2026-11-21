@@ -7,7 +7,7 @@
 //
 // Editor side only: everything here goes through ModelModule's public LOD
 // calls (setAutoLod, setLodBias, setLodFade, setImpostors, lodOf,
-// lodInstancesLastFrame, lodTrianglesSavedLastFrame, lodFadingNow,
+// lodCensus (every copy's level as the view drew it, GPU-culled ones too), lodFadingNow,
 // impostorsLastFrame); the LOD and simplify code itself is not touched.
 #include "kke/modules/EditorModule.h"
 
@@ -59,13 +59,16 @@ std::string thousands(size_t n) {
     return b;
 }
 
-// How many copies sit at each level, counted twice a second (not every frame).
+// How many copies sit at each level, counted every frame (not every frame).
 struct LodCounts {
     std::vector<size_t> perLevel; // [0] full ... [card]
-    size_t total = 0;
+    size_t total = 0, simpler = 0, saved = 0;
     double at = -1.0;
 };
 LodCounts g_counts;
+// Up to this many copies the counts are taken every frame; a bigger scene four times a second.
+constexpr size_t kEveryFrameUpTo = 20000;
+double g_historyAt = -1.0;
 
 // The share of shown copies below full detail, a sample every quarter second (the last 20 s).
 constexpr size_t kHistory = 80;
@@ -159,16 +162,21 @@ void EditorModule::lodPanel() {
     }
     // The counts and their history go on behind another tab too.
     const double now = ImGui::GetTime();
-    if (lodModels && now - g_counts.at > 0.25) {
+    // Every frame (task 158-14: the bars follow the camera as it moves), from the levels as the view drew them:
+    // ModelModule::lodCensus works out the GPU-culled copies' levels the way the shader picked them.
+    if (lodModels && (lodModels->instanceCount() <= kEveryFrameUpTo || now - g_counts.at > 0.25)) {
+        const ModelModule::LodCensus census = lodModels->lodCensus();
         g_counts = LodCounts{};
         g_counts.at = now;
-        std::vector<int> levels;
-        for (ModelModule::InstanceId id : lodModels->instanceIds())
-            if (lodModels->instanceVisible(id)) levels.push_back(lodModels->lodOf(id));
-        g_counts.perLevel = lodHistogram(levels, lodModels->impostorLevel());
-        g_counts.total = levels.size();
+        g_counts.perLevel = census.perLevel;
+        g_counts.total = census.shown;
+        g_counts.simpler = census.simpler;
+        g_counts.saved = census.trianglesSaved;
+    }
+    if (lodModels && now - g_historyAt > 0.25) {
+        g_historyAt = now;
         if (g_belowFull.size() >= kHistory) g_belowFull.erase(g_belowFull.begin());
-        g_belowFull.push_back(g_counts.total ? 100.0f * float(g_counts.total - g_counts.perLevel[0]) / float(g_counts.total) : 0.0f);
+        g_belowFull.push_back(g_counts.total ? 100.0f * float(g_counts.simpler) / float(g_counts.total) : 0.0f);
     }
     const std::string title = std::string(ui::utf8(nf::CodLayers).s) + "  Levels of detail" + editor_windows::kLod;
     if (!ImGui::Begin(title.c_str(), &m_showLod)) {
@@ -234,12 +242,13 @@ void EditorModule::lodPanel() {
 
     // What it did last frame.
     ImGui::Spacing();
-    ui::heading(nf::CodPulse, "Last frame");
-    const size_t simpler = models->lodInstancesLastFrame(), saved = models->lodTrianglesSavedLastFrame();
+    ui::heading(nf::CodPulse, "Now");
+    const size_t simpler = g_counts.simpler, saved = g_counts.saved;
     const size_t fading = models->lodFadingNow(), cardsDrawn = models->impostorsLastFrame();
-    ui::field("Drawn simpler", thousands(simpler).c_str(), "Model copies drawn below full detail last frame (cards included).");
+    ui::field("Drawn simpler", thousands(simpler).c_str(), "Shown model copies below full detail now (cards included), as the view that drew last picked them, "
+                                                         "on the CPU or on the GPU.");
     ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
-    ui::field("Triangles saved", thousands(saved).c_str(), "Triangles the simpler levels left out last frame, against drawing everything in full.");
+    ui::field("Triangles saved", thousands(saved).c_str(), "Triangles the simpler levels leave out now, against drawing every shown copy in full.");
     ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
     ui::field("Fading", thousands(fading).c_str(), "Copies in the middle of a cross-fade between two levels now.");
     ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);

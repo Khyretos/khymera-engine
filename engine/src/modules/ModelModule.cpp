@@ -2346,7 +2346,51 @@ ModelModule::LodReport ModelModule::lodReport() const {
 
 int ModelModule::lodOf(InstanceId id) const {
     const auto it = m_instances.find(id);
-    return it == m_instances.end() ? 0 : it->second.lod;
+    return it == m_instances.end() ? 0 : lodNow(it->second);
+}
+
+int ModelModule::lodNow(const Instance& inst) const {
+    // A copy the GPU draws never has its level written back (gpu_cull.comp picks it each frame), so the CPU's is
+    // whatever it was before; the same choice from the same sphere, eye and limits gives the shader's level.
+    if (!m_gpuCulling || !m_lodEyeKnown || !m_autoLod || !inst.visible || inst.gpuSlot < 0 || inst.drawSlot.group < 0) return inst.lod;
+    const auto& groups = m_drawGroups.groups();
+    if (static_cast<size_t>(inst.drawSlot.group) >= groups.size() ||
+        !(groups[static_cast<size_t>(inst.drawSlot.group)].flags[inst.drawSlot.index] & kDrawGpu))
+        return inst.lod;
+    const GpuCullSlot& slot = m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot));
+    if (!(slot.info.y & kGpuCullDrawn)) return inst.lod;
+    const auto m = m_models.find(inst.model);
+    if (m == m_models.end() || !m->second->anyLod) return 0;
+    const LoadedModel& lm = *m->second;
+    const LodLimits limits = lodLimits(lm.impostor ? lm.lodSwitch : m_lodSwitch, m_lodTanHalf, m_lodBiasNow);
+    return selectLodExact(limits, glm::vec3(slot.sphere), slot.sphere.w, m_lodEye, inst.mainLod, LodLimits::kMax);
+}
+
+ModelModule::LodCensus ModelModule::lodCensus() const {
+    LodCensus c;
+    const int card = impostorLevel();
+    c.perLevel.assign(static_cast<size_t>(card) + 1, 0);
+    for (const auto& [id, inst] : m_instances) {
+        if (!inst.visible) continue;
+        ++c.shown;
+        const int l = std::clamp(lodNow(inst), 0, card);
+        ++c.perLevel[static_cast<size_t>(l)];
+        if (l == 0) continue;
+        ++c.simpler;
+        const auto m = m_models.find(inst.model);
+        if (m == m_models.end()) continue;
+        const LoadedModel& lm = *m->second;
+        const bool isCard = lm.impostor && l == card;
+        size_t saved = 0;
+        for (const GpuMesh& gm : lm.meshes) {
+            const size_t full = lm.data.meshes[gm.meshIndex].indices.size() / 3;
+            if (isCard) saved += full;
+            else if (const GpuLod* level = lodIndices(gm, l)) saved += full - level->count / 3;
+        }
+        if (isCard) saved -= std::min<size_t>(saved, 2); // the card's own two triangles
+        c.trianglesSaved += saved;
+    }
+    return c;
 }
 
 // Each part's simpler index lists, built once per model. Level i of the model is the coarsest list of the part
@@ -2433,6 +2477,11 @@ void ModelModule::ensureLods(LoadedModel& lm) {
 void ModelModule::updateLods(const glm::vec3& eye, const glm::mat4& proj, bool firstView) {
     if (firstView) m_lodInstances = m_lodSaved = 0;
     const float tanHalf = proj[1][1] != 0.0f ? 1.0f / std::fabs(proj[1][1]) : 0.0f;
+    if (firstView) {
+        m_lodEye = eye;
+        m_lodTanHalf = tanHalf;
+        m_lodEyeKnown = true;
+    }
     // The exact form of selectLod (kke/LodChain.h), the one gpu_cull.comp uses: same levels either way.
     const LodLimits limits = lodLimits(m_lodSwitch, tanHalf, m_lodBiasNow);
     std::unordered_map<uint32_t, LodLimits> impostorLimits; // per model with impostors: its own switch sizes
