@@ -24,6 +24,9 @@
 --                    gem, walltorch, walltorch_side, props
 --   LAYOUT=wfc       the layout made by Wave Function Collapse instead of the drawn map (task 162);
 --                    SEED=<n> for another one
+--   LAYOUT=gen       the rule book's dungeon (task 210, `./kke gen dungeon`): TIER=easy|medium|hard|epic,
+--                    PLAYERS=<n>, SEED=<n>; scripts/rule_book.lua plays its doors, bars, keys, seal,
+--                    hidden walls, guard and noise
 --   SPAR=1|auto      a sparring partner in the hall, swords drawn (scripts/sparring.lua, task 175):
 --                    starts in the hall with every light lit and leaves the torch on the wall
 --   CLOSE=1          AT=hall, then every close shot for 3 s, one after another; the log says the
@@ -41,7 +44,7 @@
 local rawOpt = kke.option or function() return nil end
 -- Task 181: joined online, the host's world options win (WORLD_KEYS), so this screen builds the
 -- host's dungeon: the same layout, seed and fight. Every other option stays this screen's own.
-local WORLD_KEYS = { layout = true, seed = true, spar = true, foe = true, foe_build = true }
+local WORLD_KEYS = { layout = true, seed = true, spar = true, foe = true, foe_build = true, tier = true, players = true, style = true, rusty = true }
 local function opt(k)
   if WORLD_KEYS[k] and online then
     local has, v = online.option(k)
@@ -224,6 +227,43 @@ if opt("layout") == "wfc" then
       break
     end
     wseed = wseed + 1
+  end
+end
+-- LAYOUT=gen (task 210): the dungeon the rule book made (gen.run("dungeon", ...), the same as
+-- `./kke gen dungeon --seed 42 --tier easy`), its letters turned into this map's: walls and floor,
+-- S the entrance (the torch on the wall beside it), t wall torches, C chests, B the boss's brazier.
+-- Everything the rule book adds (doors, bars, keys, the seal, hidden walls, the guard) is floor here;
+-- scripts/rule_book.lua builds and plays those on the same cells.
+if opt("layout") == "gen" then
+  local r = gen.run("dungeon", { seed = tonumber(opt("seed") or "") or 42, tier = opt("tier") or "easy",
+    players = tonumber(opt("players") or "") or 1, style = "cave", theme = "none", rusty = tonumber(opt("rusty") or "") })
+  if r.ok then
+    local rows = {}
+    for y, row in ipairs(r.map) do
+      local out = {}
+      for x = 1, #row do
+        local ch = row:sub(x, x)
+        out[x] = (ch == "#" and "#") or (ch == "S" and "S") or (ch == "t" and "L") or (ch == "B" and "F") or "."
+      end
+      rows[y] = out
+    end
+    -- The torch to take: on a floor cell next to the entrance.
+    for y, row in ipairs(rows) do
+      for x = 1, #row do
+        if row[x] == "S" then
+          for _, d in ipairs({ { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } }) do
+            local ry = rows[y + d[2]]
+            if ry and ry[x + d[1]] == "." then ry[x + d[1]] = "T" break end
+          end
+        end
+      end
+    end
+    MAP = {}
+    for y, row in ipairs(rows) do MAP[y] = table.concat(row) end
+    kke.log(string.format("dungeon: the rule book's dungeon, %s, seed %d, %d rooms, %d x %d cells, made in %.2f ms",
+      opt("tier") or "easy", r.seed, #r.nodes, r.width, r.height, r.ms))
+  else
+    kke.log("dungeon: the rule book's dungeon failed: " .. tostring(r.error))
   end
 end
 local ROWS, COLS = #MAP, #MAP[1]
@@ -976,7 +1016,7 @@ local function v3(p) return { p.x, p.y, p.z } end
 local function fromV3(t) return type(t) == "table" and Vec(tonumber(t[1]) or 0, tonumber(t[2]) or 0, tonumber(t[3]) or 0) or nil end
 local function send(name, data) if net_ and net_.send then net_.send(name, data) end end
 if online then
-  online.setWorld { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "" }
+  online.setWorld { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "", tier = opt("tier") or "", players = opt("players") or "", style = opt("style") or "" }
   if #crates > 0 then online.replicateCrates(crates) end
 end
 
@@ -1097,7 +1137,7 @@ local function worldNow()
   for _, t in ipairs(things) do if t.lit then lit[#lit + 1] = t.key end end
   for _, d in ipairs(doors) do if d.opened then open_[#open_ + 1] = d.key end end
   for _, g in ipairs(shards) do if g.by then gems[g.key] = g.by end end
-  return { opts = { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "" },
+  return { opts = { layout = opt("layout") or "", seed = opt("seed") or "", spar = opt("spar") or "", foe = opt("foe") or "", foe_build = opt("foe_build") or "", tier = opt("tier") or "", players = opt("players") or "", style = opt("style") or "" },
            lit = lit, doors = open_, gems = gems, torch = NW.torchBy or -1, v = NW.v }
 end
 

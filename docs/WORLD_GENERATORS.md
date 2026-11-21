@@ -103,7 +103,9 @@ a fallback, then a check of every state a player can be in; a layout that breaks
 again with the next try's seed (`--attempts`). `--rules static|zelda|diggable|none` picks the book.
 `./kke gen` prints the report and the traced way as `*`. A new grid generator adds the same with
 `gen::addRuleParams(g)` and `gen::rulesStage()` after its map stage (it sets `startCell` and `endCell`).
-See [RULE_BOOKS.md](RULE_BOOKS.md). The puzzle side (keys, locks, fights, buttons, what needs what) is checked by dependency graphs: [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md).
+See [RULE_BOOKS.md](RULE_BOOKS.md). The dungeon's second round (task 210) adds tiers (`--tier easy|medium|hard|epic`),
+sections (key, slay, torches, button, lure, boss), forks that meet again, fortress floors, players, doors you
+push and noise that travels: [DUNGEON_RULES.md](DUNGEON_RULES.md). The puzzle side (keys, locks, fights, buttons, what needs what) is checked by dependency graphs: [DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md).
 
 ## Adding a generator: the brick
 

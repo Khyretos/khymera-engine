@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 226,
-  "functions": 692,
+  "functions": 711,
   "tables_shown": 52,
-  "tables": 63
+  "tables": 65
  },
  "chapters": [
   {
@@ -2342,6 +2342,7 @@
    "example:cookbook/recipes/decals"
   ],
   "dep": [],
+  "door": [],
   "editor": [
    "example:cookbook/recipes/editing"
   ],
@@ -2355,6 +2356,7 @@
    "example:cookbook/recipes/effects"
   ],
   "gen": [],
+  "hearing": [],
   "hook": [
    "example:cookbook/recipes/pyramid",
    "example:cookbook/recipes/prompts",
@@ -3745,7 +3747,9 @@
   "combat",
   "controls",
   "dep",
+  "door",
   "gen",
+  "hearing",
   "interact",
   "prefab",
   "ragdoll",

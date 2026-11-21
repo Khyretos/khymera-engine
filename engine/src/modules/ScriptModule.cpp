@@ -27,6 +27,7 @@
 #if KKE_ENABLE_JOLT
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
+#include "kke/Hearing.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVoxels.h"
@@ -812,6 +813,14 @@ void ScriptModule::bindAll() {
         vm.registerFunction("input", "pressed", [in](lua_State* L) { lua_pushboolean(L, in->map(0).pressed(luaL_checkstring(L, 1))); return 1; });
         vm.registerFunction("input", "held", [in](lua_State* L) { lua_pushboolean(L, in->map(0).held(luaL_checkstring(L, 1))); return 1; });
         vm.registerFunction("input", "value", [in](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(in->map(0).state(luaL_checkstring(L, 1)).value)); return 1; });
+        // input.axis(id) -> x, y: a two-way action (a stick: "move", "look") for player 1 (task 210: a door
+        // held and pushed or pulled with the stick).
+        vm.registerFunction("input", "axis", [in](lua_State* L) {
+            const glm::vec2 v = in->map(0).axis2(luaL_checkstring(L, 1));
+            lua_pushnumber(L, static_cast<lua_Number>(v.x));
+            lua_pushnumber(L, static_cast<lua_Number>(v.y));
+            return 2;
+        });
         // Button prompts (kke/ButtonPrompts.h): what the player is holding,
         // and pictures of the buttons to press on it.
         auto playerArg = [in](lua_State* L, int idx) {
@@ -1202,6 +1211,12 @@ void ScriptModule::bindAll() {
     bindInteractions();
     bindInteractables();
     bindGenPlace();
+    // hearing.* and door.* (task 210, kke/Hearing.h, kke/Door.h): the straight way a noise takes is
+    // the sound engine's own ray-traced path (walls by material, openings, edges) when there is one.
+    hearing::bindLua(*m_vm, [this](const glm::vec3& from, const glm::vec3& to) {
+        auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+        return audio ? audio->soundPath(to, from).transmission : 0.0f;
+    });
     bindAnim();
     bindBreakables();
     bindUi();

@@ -9,11 +9,16 @@
 //   ./kke gen wfc --seed 9 --stage map      stops after a stage
 //   ./kke gen dungeon --seed 42 --check     makes it three times (one on another thread) and
 //                                           fails unless all three are the same bytes
+//   ./kke gen dungeon --tier hard --dep     the dungeon's dependency graph check in full (task 210)
+//   ./kke gen dungeon --tier hard --dot g.dot   the graph as Graphviz text
+//   ./kke gen dungeon --tier hard --seeds 200   seeds 1-200: one line each, a count at the end
 //
 // Exit code 0 when it worked, 1 when the generator failed or a check found a difference,
 // 2 for a mistake on the command line (the message says which and what is allowed).
 #include "CityGen.h"
 
+#include "kke/DepGraph.h"
+#include "kke/DungeonRules.h"
 #include "kke/Gen.h"
 #include "kke/SceneFile.h"
 
@@ -45,6 +50,9 @@ int usage() {
                 "    --check         make it 3 times (one on another thread): fail unless identical\n"
                 "    --repeat N      make it N times and print the median time\n"
                 "    --no-map        leave the map out of the summary\n"
+                "    --dep           print the dependency graph check in full (kke::dep, task 210)\n"
+                "    --dot FILE      write the dependency graph as Graphviz text\n"
+                "    --seeds N       make seeds SEED..SEED+N-1 (SEED from --seed, else 1): a line each\n"
                 "  a true/false parameter can be given as --NAME (true) or --no-NAME (false)\n\n"
                 "generators:\n");
     for (const gen::Generator* g : gen::registry().all()) std::printf("  %-10s %s\n", g->name.c_str(), g->title.c_str());
@@ -110,9 +118,9 @@ void summary(const gen::Generator& g, const gen::Params& params, const gen::Resu
 
 int runOne(const gen::Generator& g, int argc, char** argv) {
     std::map<std::string, std::string> given;
-    std::string out, scene, stage;
-    bool json = false, check = false, map = true;
-    int repeat = 1;
+    std::string out, scene, stage, dot;
+    bool json = false, check = false, map = true, depFull = false;
+    int repeat = 1, seeds = 0;
     auto value = [&](int& i, const std::string& flag) -> std::string {
         if (i + 1 >= argc) {
             std::fprintf(stderr, "kke gen: %s needs a value\n", flag.c_str());
@@ -141,6 +149,9 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         else if (a == "json") json = true;
         else if (a == "check") check = true;
         else if (a == "no-map") map = false;
+        else if (a == "dep") depFull = true;
+        else if (a == "dot") dot = hasValue ? v : value(i, "--dot");
+        else if (a == "seeds") seeds = std::max(1, std::atoi((hasValue ? v : value(i, "--seeds")).c_str()));
         else {
             const gen::Param* p = g.param(a);
             if (!p && a.rfind("no-", 0) == 0 && g.param(a.substr(3)) && g.param(a.substr(3))->type == gen::ParamType::Bool) {
@@ -162,6 +173,42 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     }
     gen::RunOptions options;
     options.stopAfter = stage;
+    if (seeds > 0) {
+        // Task 210: every seed of a range through every layer; a line each, then the count.
+        const long first = given.count("seed") ? std::atol(given["seed"].c_str()) : 1;
+        int ok = 0, failed = 0;
+        for (long s = first; s < first + seeds; ++s) {
+            std::map<std::string, std::string> one = given;
+            one["seed"] = std::to_string(s);
+            gen::Params ps;
+            if (!gen::resolve(g, one, ps, error)) {
+                std::fprintf(stderr, "kke gen: %s\n", error.c_str());
+                return 2;
+            }
+            const gen::Result rs = gen::run(g, ps, options);
+            if (!rs.ok) {
+                std::printf("seed %ld: FAILED (%s)\n", s, rs.error.c_str());
+                ++failed;
+                continue;
+            }
+            const gen::Layout& l = rs.layout;
+            auto stat = [&](const char* k) { auto it = l.stats.find(k); return it == l.stats.end() ? 0.0 : it->second; };
+            const kke::dep::Report dr = kke::dep::check(kke::gen::rules::depGraph(l));
+            const auto own = kke::gen::rules::checkRules(l, kke::gen::rules::depGraph(l), dr);
+            bool allOwn = true;
+            for (const auto& f : own) allOwn = allOwn && f.ok;
+            const bool pass = dr.ok && allOwn;
+            (pass ? ok : failed)++;
+            std::printf("seed %ld: %s  rooms %d, sections %d+%d bonus, keys %d, forks %d, floors %d, dead-end rewards %d (%d hidden), doors %d (%d rusty), enemies %d, dep %zu nodes, %d acts, ~%.0f min, tries %d, %s\n",
+                        s, pass ? "ok  " : "FAIL", static_cast<int>(l.nodes.size()), static_cast<int>(stat("sections-required")), static_cast<int>(stat("sections-bonus")),
+                        static_cast<int>(stat("keys")), static_cast<int>(stat("forks")), std::max(1, static_cast<int>(stat("floors"))), static_cast<int>(stat("rewards") + stat("hidden-walls")),
+                        static_cast<int>(stat("hidden-walls")), static_cast<int>(stat("doors-swing") + stat("doors-rusty")), static_cast<int>(stat("doors-rusty")), static_cast<int>(stat("enemies")),
+                        kke::gen::rules::depGraph(l).size(), static_cast<int>(dr.acts.size()), static_cast<double>(dr.criticalMinutes), static_cast<int>(stat("attempts")),
+                        gen::fingerprintHex(l).c_str());
+        }
+        std::printf("%d of %d seeds passed every layer (dep check and the rule book), %d failed\n", ok, seeds, failed);
+        return failed == 0 ? 0 : 1;
+    }
     gen::Result r = gen::run(g, params, options);
     if (!r.ok) {
         std::fprintf(stderr, "kke gen: %s\n", r.error.c_str());
@@ -190,6 +237,18 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         std::fputs(gen::toJson(r.layout, true).c_str(), stdout);
     } else if (!check || repeat == 1) {
         summary(g, params, r, map);
+    }
+    if (depFull || !dot.empty()) {
+        const kke::dep::Graph dg = kke::gen::rules::depGraph(r.layout);
+        const kke::dep::Report dr = kke::dep::check(dg);
+        if (depFull) std::printf("\ndependency graph (kke::dep):\n%s", dr.text(dg).c_str());
+        if (!dot.empty()) {
+            if (!writeFile(dot, kke::dep::toDot(dg, &dr))) {
+                std::fprintf(stderr, "kke gen: could not write %s\n", dot.c_str());
+                return 1;
+            }
+            std::printf("wrote %s\n", dot.c_str());
+        }
     }
     if (!out.empty()) {
         if (!writeFile(out, gen::toJson(r.layout, true))) {

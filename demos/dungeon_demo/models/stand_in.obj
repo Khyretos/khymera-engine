@@ -1,0 +1,16 @@
+# A plain stand-in figure (task 210): 1 x 1 x 1, centred, the bottom at y = 0; scaled
+# and tinted for the rule book's enemies, guard and boss until they get real bodies.
+v -0.500000 0.000000 -0.500000
+v -0.500000 0.000000 0.500000
+v -0.500000 1.000000 -0.500000
+v -0.500000 1.000000 0.500000
+v 0.500000 0.000000 -0.500000
+v 0.500000 0.000000 0.500000
+v 0.500000 1.000000 -0.500000
+v 0.500000 1.000000 0.500000
+f 1 2 4 3
+f 5 7 8 6
+f 1 5 6 2
+f 3 4 8 7
+f 1 3 7 5
+f 2 6 8 4

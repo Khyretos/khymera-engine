@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 692,
-  "documented": 692,
+  "functions": 711,
+  "documented": 711,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:453",
+      "engine/src/modules/ScriptModule.cpp:454",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -278,7 +278,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:442",
+      "engine/src/modules/ScriptModule.cpp:443",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -333,7 +333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:424"
+      "engine/src/modules/ScriptModule.cpp:425"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:459"
+      "engine/src/modules/ScriptModule.cpp:460"
      ],
      "stability": "stable",
      "example": "if kke.option(\"tour\") then kke.quit() end",
@@ -386,7 +386,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:452",
+      "engine/src/modules/ScriptModule.cpp:453",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2647,7 +2647,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 625
+       "line": 665
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 303
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -2664,10 +2668,6 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 458
-      },
-      {
-       "path": "demos/worlds_demo/scripts/scene_02_voxels.lua",
-       "line": 68
       }
      ]
     },
@@ -2700,7 +2700,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:933"
+      "engine/src/modules/ScriptModule.cpp:942"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2736,7 +2736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:946"
+      "engine/src/modules/ScriptModule.cpp:955"
      ],
      "stability": "stable",
      "examples": [
@@ -2750,7 +2750,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 59
+       "line": 62
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -2797,7 +2797,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1219
+       "line": 1259
       }
      ]
     },
@@ -3147,7 +3147,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 623
+       "line": 663
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3257,7 +3257,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 733
+       "line": 773
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -3440,7 +3440,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 717
+       "line": 757
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3567,7 +3567,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 563
+       "line": 603
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -3620,7 +3620,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1112
+       "line": 1152
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -4323,7 +4323,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:558"
+      "engine/src/modules/ScriptModule.cpp:559"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -4358,7 +4358,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:603"
+      "engine/src/modules/ScriptModule.cpp:604"
      ],
      "stability": "stable"
     },
@@ -4391,7 +4391,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:581"
+      "engine/src/modules/ScriptModule.cpp:582"
      ],
      "stability": "stable",
      "errors": [
@@ -4420,7 +4420,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:577"
+      "engine/src/modules/ScriptModule.cpp:578"
      ],
      "stability": "stable",
      "errors": [
@@ -4455,7 +4455,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:587"
+      "engine/src/modules/ScriptModule.cpp:588"
      ],
      "stability": "stable",
      "errors": [
@@ -4479,7 +4479,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:598"
+      "engine/src/modules/ScriptModule.cpp:599"
      ],
      "stability": "stable"
     },
@@ -4500,7 +4500,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:591"
+      "engine/src/modules/ScriptModule.cpp:592"
      ],
      "stability": "stable",
      "errors": [
@@ -4687,7 +4687,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 942
+       "line": 982
       }
      ]
     },
@@ -4901,7 +4901,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 937
+       "line": 977
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 498
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -4914,10 +4918,6 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 891
-      },
-      {
-       "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 334
       }
      ]
     },
@@ -4956,7 +4956,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 721
+       "line": 761
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 525
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -5032,6 +5036,10 @@
      "stability": "stable",
      "example": "local x, y = camera.toScreen(Vec(0, 2, 0))\nif x then print(x, y) end\n",
      "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 719
+      },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 644
@@ -6174,7 +6182,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1368
+       "line": 1408
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -6219,7 +6227,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1481
+       "line": 1521
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 447
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -6236,10 +6248,6 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 785
-      },
-      {
-       "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 529
       }
      ]
     },
@@ -6270,7 +6278,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1356
+       "line": 1396
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -6740,7 +6748,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:656"
+      "engine/src/modules/ScriptModule.cpp:657"
      ],
      "stability": "stable"
     },
@@ -6761,7 +6769,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:660"
+      "engine/src/modules/ScriptModule.cpp:661"
      ],
      "stability": "stable"
     },
@@ -6869,7 +6877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:609"
+      "engine/src/modules/ScriptModule.cpp:610"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -6880,7 +6888,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 496
+       "line": 536
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -6919,7 +6927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:635"
+      "engine/src/modules/ScriptModule.cpp:636"
      ],
      "stability": "stable",
      "example": "decal.prepare(\"scorch\", \"crack\")",
@@ -6953,7 +6961,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:652"
+      "engine/src/modules/ScriptModule.cpp:653"
      ],
      "stability": "stable"
     },
@@ -6974,7 +6982,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:664"
+      "engine/src/modules/ScriptModule.cpp:665"
      ],
      "stability": "stable",
      "examples": [
@@ -7132,6 +7140,332 @@
      ],
      "stability": "stable",
      "example": "for _, k in ipairs(dep.kinds().nodes) do print(k) end\n"
+    }
+   ]
+  },
+  {
+   "id": "lua-table:door",
+   "name": "door",
+   "module": "ScriptModule",
+   "tip": "Doors you open on purpose - hold, push or pull with the stick; locked, rusty and barred doors.",
+   "doc": "Doors (kke/Door.h, docs/DUNGEON_RULES.md \"Doors you open on purpose\", task 210). Pure logic: the game\nturns its model to the door's angle (about the hinge, yaw - angle) and drops its collider when\npassable. Hold interact near the handle and the stick pushes the door (towards it) or pulls it; it\nonly swings its own way (away from its push side). A locked door (lock = \"key\") budges and after a\nmoment says \"Locked. We need a key.\"; the key of its level opens it. A rusty door says it could be\nforced: run into it from the push side and it bursts open, loudly. A barred door opens only from\ninside (door.open, or a step with inside = true).\n",
+   "page": "docs/DUNGEON_RULES.md",
+   "functions": [
+    {
+     "id": "lua:door.add",
+     "name": "add",
+     "qualified": "door.add",
+     "signature": "door.add(opts) -> id",
+     "tip": "A door - its hinge, which way it opens and its lock.",
+     "doc": "The closed door runs from the hinge along (cos yaw, 0, -sin yaw) for width metres.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The door",
+       "fields": [
+        {
+         "name": "hinge",
+         "type": "Vec",
+         "doc": "The hinge's foot"
+        },
+        {
+         "name": "yaw",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Degrees: the push direction (0 = +z, 90 = +x)"
+        },
+        {
+         "name": "width",
+         "type": "number",
+         "optional": true,
+         "default": "1.2",
+         "doc": "Hinge to edge, metres"
+        },
+        {
+         "name": "handle",
+         "type": "number",
+         "optional": true,
+         "default": "1.0",
+         "doc": "The handle's height"
+        },
+        {
+         "name": "maxAngle",
+         "type": "number",
+         "optional": true,
+         "default": "100",
+         "doc": "Fully open, degrees"
+        },
+        {
+         "name": "lock",
+         "type": "string",
+         "optional": true,
+         "default": "\"none\"",
+         "doc": "none, key, rusty or barred"
+        },
+        {
+         "name": "level",
+         "type": "integer",
+         "optional": true,
+         "default": "0",
+         "doc": "lock = key: the key level that opens it"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "For step, get, open and remove"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:254"
+     ],
+     "stability": "stable",
+     "example": "local d = door.add{hinge = Vec(-0.7, 0, 4), yaw = 0, width = 1.4, lock = \"key\", level = 1}\n",
+     "errors": [
+      "an unknown lock"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 142
+      }
+     ]
+    },
+    {
+     "id": "lua:door.clear",
+     "name": "clear",
+     "qualified": "door.clear",
+     "signature": "door.clear()",
+     "tip": "Takes every door away.",
+     "doc": "A new level.",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:331"
+     ],
+     "stability": "stable",
+     "example": "door.clear()\n"
+    },
+    {
+     "id": "lua:door.get",
+     "name": "get",
+     "qualified": "door.get",
+     "signature": "door.get(id) -> door",
+     "tip": "A door's state, or nil.",
+     "doc": "Its angle, whether it is passable, its lock and where its handle is.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The door"
+      }
+     ],
+     "returns": [
+      {
+       "name": "door",
+       "type": "table|nil",
+       "doc": "{id, angle, passable, lock, level, unlocked, broken, handle, middle, hinge, yaw, width}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:307"
+     ],
+     "stability": "stable",
+     "example": "if door.get(d).passable then physics.remove(body) end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 541
+      }
+     ]
+    },
+    {
+     "id": "lua:door.open",
+     "name": "open",
+     "qualified": "door.open",
+     "signature": "door.open(id, angle?)",
+     "tip": "A script swings it (the guard from inside, a lever).",
+     "doc": "To the angle given (default fully); a barred door opened this way is unbarred.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The door"
+      },
+      {
+       "name": "angle",
+       "type": "number",
+       "optional": true,
+       "doc": "Degrees (default maxAngle)"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:318"
+     ],
+     "stability": "stable",
+     "example": "door.open(d)\n",
+     "errors": [
+      "not a door"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1027
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 177
+      }
+     ]
+    },
+    {
+     "id": "lua:door.remove",
+     "name": "remove",
+     "qualified": "door.remove",
+     "signature": "door.remove(id)",
+     "tip": "Takes a door away.",
+     "doc": "Its number is not used again.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The door"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:327"
+     ],
+     "stability": "stable",
+     "example": "door.remove(d)\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 383
+      }
+     ]
+    },
+    {
+     "id": "lua:door.step",
+     "name": "step",
+     "qualified": "door.step",
+     "signature": "door.step(id, input, dt?) -> result",
+     "tip": "One frame of the player at a door - returns the door and what happened.",
+     "doc": "The result has the door's fields (as door.get) and: reach (held and in reach: put the hand on\n`hand`, player.reach), hand, pushSide, budge (it rattles but won't move), say (a bubble to show now,\n\"\" none), noise (dB at 1 m made this frame, for hearing.noise), bashed, unlockedNow.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The door"
+      },
+      {
+       "name": "input",
+       "type": "table",
+       "doc": "What the player does",
+       "fields": [
+        {
+         "name": "hold",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Interact held"
+        },
+        {
+         "name": "stick",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "-1 pull .. 1 push: the move stick towards the door"
+        },
+        {
+         "name": "player",
+         "type": "Vec",
+         "doc": "The player's feet"
+        },
+        {
+         "name": "velocity",
+         "type": "Vec",
+         "optional": true,
+         "doc": "m/s (a run at it bashes)"
+        },
+        {
+         "name": "keys",
+         "type": "integer[]",
+         "optional": true,
+         "doc": "The key levels carried"
+        },
+        {
+         "name": "inside",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "From the other side (opens a barred door)"
+        }
+       ]
+      },
+      {
+       "name": "dt",
+       "type": "number",
+       "optional": true,
+       "default": "1/60",
+       "doc": "Seconds"
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table",
+       "doc": "{id, angle, passable, lock, level, unlocked, broken, handle, middle, hinge, yaw, width, reach, hand, pushSide, budge, say, noise, bashed, unlockedNow}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:271"
+     ],
+     "stability": "stable",
+     "example": "local x, y = input.axis(\"move\")\nlocal r = door.step(d, {hold = input.held(\"interact\"), stick = y, player = player.position(), keys = {1}}, dt)\nif r.reach then player.reach(r.hand, {hand = \"left\", hold = 0.15}) end\n",
+     "errors": [
+      "not a door"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 517
+      }
+     ]
+    },
+    {
+     "id": "lua:door.texts",
+     "name": "texts",
+     "qualified": "door.texts",
+     "signature": "door.texts() -> texts",
+     "tip": "The bubbles' words (locked, rusty, barred, unlock), to translate.",
+     "doc": "Plain English; a game may show its own.",
+     "params": [],
+     "returns": [
+      {
+       "name": "texts",
+       "type": "table",
+       "doc": "{locked, rusty, barred, unlock}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:337"
+     ],
+     "stability": "stable",
+     "example": "print(door.texts().locked)\n"
     }
    ]
   },
@@ -8937,7 +9271,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:720"
+      "engine/src/modules/ScriptModule.cpp:721"
      ],
      "stability": "stable"
     },
@@ -8974,7 +9308,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:742"
+      "engine/src/modules/ScriptModule.cpp:743"
      ],
      "stability": "stable",
      "examples": [
@@ -9007,7 +9341,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:762"
+      "engine/src/modules/ScriptModule.cpp:763"
      ],
      "stability": "stable"
     },
@@ -9039,7 +9373,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:709"
+      "engine/src/modules/ScriptModule.cpp:710"
      ],
      "stability": "stable",
      "errors": [
@@ -9052,7 +9386,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1218
+       "line": 1258
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9077,7 +9411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:733"
+      "engine/src/modules/ScriptModule.cpp:734"
      ],
      "stability": "stable"
     },
@@ -9150,7 +9484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:690"
+      "engine/src/modules/ScriptModule.cpp:691"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -9161,7 +9495,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 716
+       "line": 756
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -9204,7 +9538,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:726"
+      "engine/src/modules/ScriptModule.cpp:727"
      ],
      "stability": "stable",
      "example": "fx.prepare(\"torch\", \"campfire\")",
@@ -9254,7 +9588,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:696"
+      "engine/src/modules/ScriptModule.cpp:697"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -9265,7 +9599,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 695
+       "line": 735
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -9302,7 +9636,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:714"
+      "engine/src/modules/ScriptModule.cpp:715"
      ],
      "stability": "stable",
      "errors": [
@@ -9311,7 +9645,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 732
+       "line": 772
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -9336,7 +9670,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:756"
+      "engine/src/modules/ScriptModule.cpp:757"
      ],
      "stability": "stable",
      "examples": [
@@ -9698,8 +10032,16 @@
      ],
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 238
+      },
+      {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
        "line": 20
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 40
       },
       {
        "path": "demos/worlds_demo/scripts/scene_09_dungeon.lua",
@@ -9798,6 +10140,518 @@
    ]
   },
   {
+   "id": "lua-table:hearing",
+   "name": "hearing",
+   "module": "ScriptModule",
+   "tip": "Noise that travels only through open ways - who hears a sound, how loud, and how alert they get.",
+   "doc": "Hearing (kke/Hearing.h, docs/DUNGEON_RULES.md \"Noise and stealth\", task 210). A level is cut into\nzones joined by portals (doorways): open, closed (a door: 35 dB off), window (6 dB off) or sealed\n(nothing through). A sound has a level in dB at 1 m; it reaches a listener along the quietest way\nthrough the portals, losing 20 log10(distance) and a little to the air on the way. A listener hears\nit when it is over its threshold (from a listening radius: 60 - 20 log10(radius)). The sound engine's\nown path (AudioModule::soundPath) is used too when it knows the rooms. One hearing world is shared by\nevery script of the game.\n",
+   "page": "docs/DUNGEON_RULES.md",
+   "functions": [
+    {
+     "id": "lua:hearing.alert",
+     "name": "alert",
+     "qualified": "hearing.alert",
+     "signature": "hearing.alert(id, heard, dt?) -> state, level, lastHeard",
+     "tip": "A listener's alert after what it heard this frame (calm, curious, alerted).",
+     "doc": "Pass the entry hearing.noise gave for it (or nil when it heard nothing) every frame: the alert rises\nwith how far over its threshold the sound was and falls slowly with time.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The listener"
+      },
+      {
+       "name": "heard",
+       "type": "table|nil",
+       "doc": "Its entry from hearing.noise, or nil"
+      },
+      {
+       "name": "dt",
+       "type": "number",
+       "optional": true,
+       "default": "0",
+       "doc": "Seconds since the last call"
+      }
+     ],
+     "returns": [
+      {
+       "name": "state",
+       "type": "string",
+       "doc": "calm, curious or alerted"
+      },
+      {
+       "name": "level",
+       "type": "number",
+       "doc": "0..1"
+      },
+      {
+       "name": "lastHeard",
+       "type": "Vec",
+       "doc": "Where the last sound seemed to come from"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:230"
+     ],
+     "stability": "stable",
+     "example": "local state, level, from = hearing.alert(7, heard[7], dt)\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 688
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.clear",
+     "name": "clear",
+     "qualified": "hearing.clear",
+     "signature": "hearing.clear()",
+     "tip": "Removes every zone, portal, listener and alert.",
+     "doc": "A new level.",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:246"
+     ],
+     "stability": "stable",
+     "example": "hearing.clear()\n"
+    },
+    {
+     "id": "lua:hearing.forget",
+     "name": "forget",
+     "qualified": "hearing.forget",
+     "signature": "hearing.forget(id)",
+     "tip": "Removes a listener (and its alert).",
+     "doc": "A foe that is down.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The listener"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:208"
+     ],
+     "stability": "stable",
+     "example": "hearing.forget(7)\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 667
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.grid",
+     "name": "grid",
+     "qualified": "hearing.grid",
+     "signature": "hearing.grid(rows, cell?, opts?) -> zones, portals",
+     "tip": "Builds the zones and portals from a map of letters (a generated layout's map).",
+     "doc": "Every open cell belongs to a zone; '#' is rock; the letters named become portals between zones.\nReplaces what was there. Defaults: open \"+\", closed \"123456789&\", window \"w!\", sealed \"$=\".\n",
+     "params": [
+      {
+       "name": "rows",
+       "type": "string[]",
+       "doc": "The map's rows (gen.run's r.map)"
+      },
+      {
+       "name": "cell",
+       "type": "number",
+       "optional": true,
+       "default": "4",
+       "doc": "Metres a cell (> 0)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Which letters are which portal",
+       "fields": [
+        {
+         "name": "open",
+         "type": "string",
+         "optional": true,
+         "default": "\"+\"",
+         "doc": "Letters of open doorways"
+        },
+        {
+         "name": "closed",
+         "type": "string",
+         "optional": true,
+         "default": "\"123456789&\"",
+         "doc": "Letters of closed doors"
+        },
+        {
+         "name": "window",
+         "type": "string",
+         "optional": true,
+         "default": "\"w!\"",
+         "doc": "Letters of windows and bars"
+        },
+        {
+         "name": "sealed",
+         "type": "string",
+         "optional": true,
+         "default": "\"$=\"",
+         "doc": "Letters of walls that stop it all"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "zones",
+       "type": "integer",
+       "doc": "How many zones"
+      },
+      {
+       "name": "portals",
+       "type": "integer",
+       "doc": "How many portals"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:96"
+     ],
+     "stability": "stable",
+     "example": "local r = gen.run(\"dungeon\", {seed = 42, tier = \"hard\"})\nhearing.grid(r.map, 4)\n",
+     "errors": [
+      "cell not > 0"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 110
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.listen",
+     "name": "listen",
+     "qualified": "hearing.listen",
+     "signature": "hearing.listen(id, pos, opts?)",
+     "tip": "Places (or moves) a listener - a guard, a foe.",
+     "doc": "Call again each time it moves; the threshold stays.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "Your number for it"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Its ears"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "How well it hears",
+       "fields": [
+        {
+         "name": "radius",
+         "type": "number",
+         "optional": true,
+         "doc": "Metres it hears a 60 dB sound from in the open"
+        },
+        {
+         "name": "threshold",
+         "type": "number",
+         "optional": true,
+         "default": "24.4",
+         "doc": "dB it needs (instead of radius; the default hears a 60 dB sound 60 m off)"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:195"
+     ],
+     "stability": "stable",
+     "example": "hearing.listen(7, guardPos + Vec(0, 1.6, 0), {radius = 14})\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 260
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.noise",
+     "name": "noise",
+     "qualified": "hearing.noise",
+     "signature": "hearing.noise(pos, dB, opts?) -> heard",
+     "tip": "A sound now - who hears it, loudest first.",
+     "doc": "Each entry: id (the listener), level (dB where it is), over (dB over its threshold), from (where it\nseems to come from: the last portal on the way), path (metres), portals (how many on the way),\ndirect (in the same zone). Only listeners that hear it are listed.\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where the sound is"
+      },
+      {
+       "name": "dB",
+       "type": "number",
+       "doc": "Its level at 1 m (a knock 80, a bomb 110)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Options",
+       "fields": [
+        {
+         "name": "rays",
+         "type": "boolean",
+         "optional": true,
+         "default": "true",
+         "doc": "Also ask the sound engine's paths"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "heard",
+       "type": "table",
+       "doc": "{{id, level, over, from, path, portals, direct}}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:215"
+     ],
+     "stability": "stable",
+     "example": "for _, h in ipairs(hearing.noise(doorPos, 80)) do print(h.id, h.over) end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 679
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.portal",
+     "name": "portal",
+     "qualified": "hearing.portal",
+     "signature": "hearing.portal(opts) -> portal",
+     "tip": "Joins two zones with a doorway.",
+     "doc": "A doorway, door or window between zones a and b at pos.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The portal",
+       "fields": [
+        {
+         "name": "a",
+         "type": "integer",
+         "doc": "A zone"
+        },
+        {
+         "name": "b",
+         "type": "integer",
+         "doc": "The other zone"
+        },
+        {
+         "name": "pos",
+         "type": "Vec",
+         "doc": "Where it is"
+        },
+        {
+         "name": "state",
+         "type": "string",
+         "optional": true,
+         "default": "\"open\"",
+         "doc": "open, closed, window or sealed"
+        },
+        {
+         "name": "closedLoss",
+         "type": "number",
+         "optional": true,
+         "default": "35",
+         "doc": "dB a closed door takes off"
+        },
+        {
+         "name": "windowLoss",
+         "type": "number",
+         "optional": true,
+         "default": "6",
+         "doc": "dB a window takes off"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "portal",
+       "type": "integer",
+       "doc": "Its number"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:136"
+     ],
+     "stability": "stable",
+     "example": "local door = hearing.portal{a = hall, b = cellar, pos = Vec(5, 0, 0), state = \"closed\"}\n",
+     "errors": [
+      "a or b not a zone",
+      "an unknown state"
+     ]
+    },
+    {
+     "id": "lua:hearing.portals",
+     "name": "portals",
+     "qualified": "hearing.portals",
+     "signature": "hearing.portals() -> portals",
+     "tip": "Every portal and its state.",
+     "doc": "For debug drawing and the log.",
+     "params": [],
+     "returns": [
+      {
+       "name": "portals",
+       "type": "table",
+       "doc": "{{pos, state, a, b}}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:172"
+     ],
+     "stability": "stable",
+     "example": "for _, p in ipairs(hearing.portals()) do print(p.state) end\n"
+    },
+    {
+     "id": "lua:hearing.set",
+     "name": "set",
+     "qualified": "hearing.set",
+     "signature": "hearing.set(portal, state) -> portal",
+     "tip": "A door opened, closed or broken - by number or the portal nearest a position.",
+     "doc": "Changes one portal's state.",
+     "params": [
+      {
+       "name": "portal",
+       "type": "integer|Vec",
+       "doc": "Its number, or a position (the nearest portal)"
+      },
+      {
+       "name": "state",
+       "type": "string",
+       "doc": "open, closed, window or sealed"
+      }
+     ],
+     "returns": [
+      {
+       "name": "portal",
+       "type": "integer",
+       "doc": "The portal changed"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:152"
+     ],
+     "stability": "stable",
+     "example": "hearing.set(doorPos, \"open\")\n",
+     "errors": [
+      "no such portal",
+      "an unknown state"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 180
+      }
+     ]
+    },
+    {
+     "id": "lua:hearing.zone",
+     "name": "zone",
+     "qualified": "hearing.zone",
+     "signature": "hearing.zone(opts) -> zone",
+     "tip": "Adds a box zone (a hand-made level).",
+     "doc": "A room as a box; zones are numbered from 0 in the order added.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The box",
+       "fields": [
+        {
+         "name": "lo",
+         "type": "Vec",
+         "doc": "One corner"
+        },
+        {
+         "name": "hi",
+         "type": "Vec",
+         "doc": "The other corner"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "optional": true,
+         "doc": "For the log"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "zone",
+       "type": "integer",
+       "doc": "Its number"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:126"
+     ],
+     "stability": "stable",
+     "example": "local hall = hearing.zone{lo = Vec(-5, 0, -5), hi = Vec(5, 4, 5), name = \"hall\"}\n"
+    },
+    {
+     "id": "lua:hearing.zoneAt",
+     "name": "zoneAt",
+     "qualified": "hearing.zoneAt",
+     "signature": "hearing.zoneAt(pos) -> zone",
+     "tip": "The zone a position is in, or nil.",
+     "doc": "In a grid world the cell's zone; else the first box that holds it.",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "A position"
+      }
+     ],
+     "returns": [
+      {
+       "name": "zone",
+       "type": "integer|nil",
+       "doc": "Its number"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptHearing.cpp:188"
+     ],
+     "stability": "stable",
+     "example": "local z = hearing.zoneAt(player.position())\n"
+    }
+   ]
+  },
+  {
    "id": "lua-table:input",
    "name": "input",
    "module": "ScriptModule",
@@ -9805,6 +10659,45 @@
    "doc": "Actions (kke/InputMap.h): a script names an action and its default key and pad button, then\nasks whether it was pressed this frame, is held, or how far (a trigger, a stick). Players can\nrebind every action in the settings, so ask about actions, never keys. Button prompts show the\nkey or button for an action as the player's current device draws it. Haptics rumble the\nplayer's pads (docs/INPUT.md \"Haptics\"). Player numbers start at 1; left out, it is player 1.\n",
    "page": "docs/INPUT.md",
    "functions": [
+    {
+     "id": "lua:input.axis",
+     "name": "axis",
+     "qualified": "input.axis",
+     "signature": "input.axis(id) -> x, y",
+     "tip": "A stick's two ways now, x and y, -1..1 (\"move\", \"look\").",
+     "doc": "A two-way action for player 1: \"move\" (left stick, WASD) gives x right and y forward; \"look\" (right\nstick, the mouse) its two ways. Task 210: a held door is pushed or pulled with the stick.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "A two-way action"
+      }
+     ],
+     "returns": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "-1..1, right"
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "-1..1, forward / up"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:818"
+     ],
+     "stability": "stable",
+     "example": "local x, y = input.axis(\"move\")\nif input.held(\"interact\") and y > 0.3 then print(\"pushing\") end\n",
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 446
+      }
+     ]
+    },
     {
      "id": "lua:input.define",
      "name": "define",
@@ -9840,7 +10733,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:787"
+      "engine/src/modules/ScriptModule.cpp:788"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -9897,7 +10790,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:852"
+      "engine/src/modules/ScriptModule.cpp:861"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -9922,7 +10815,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:860"
+      "engine/src/modules/ScriptModule.cpp:869"
      ],
      "stability": "stable"
     },
@@ -9960,7 +10853,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:898"
+      "engine/src/modules/ScriptModule.cpp:907"
      ],
      "stability": "stable",
      "errors": [
@@ -10002,7 +10895,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:875"
+      "engine/src/modules/ScriptModule.cpp:884"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -10038,7 +10931,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:879"
+      "engine/src/modules/ScriptModule.cpp:888"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -10069,7 +10962,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:813"
+      "engine/src/modules/ScriptModule.cpp:814"
      ],
      "stability": "stable",
      "examples": [
@@ -10086,16 +10979,16 @@
        "line": 26
       },
       {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 445
+      },
+      {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 769
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
        "line": 63
-      },
-      {
-       "path": "demos/voxel_demo/scripts/voxels.lua",
-       "line": 544
       }
      ]
     },
@@ -10122,7 +11015,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:812"
+      "engine/src/modules/ScriptModule.cpp:813"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -10188,7 +11081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:919"
+      "engine/src/modules/ScriptModule.cpp:928"
      ],
      "stability": "stable"
     },
@@ -10221,7 +11114,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:925"
+      "engine/src/modules/ScriptModule.cpp:934"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -10267,13 +11160,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:823"
+      "engine/src/modules/ScriptModule.cpp:832"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 680
+       "line": 720
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -10332,7 +11225,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:832"
+      "engine/src/modules/ScriptModule.cpp:841"
      ],
      "stability": "stable"
     },
@@ -10354,7 +11247,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:884"
+      "engine/src/modules/ScriptModule.cpp:893"
      ],
      "stability": "stable"
     },
@@ -10382,7 +11275,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:894"
+      "engine/src/modules/ScriptModule.cpp:903"
      ],
      "stability": "stable",
      "errors": [
@@ -10418,7 +11311,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:814"
+      "engine/src/modules/ScriptModule.cpp:815"
      ],
      "stability": "stable"
     },
@@ -10452,7 +11345,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:888"
+      "engine/src/modules/ScriptModule.cpp:897"
      ],
      "stability": "stable"
     }
@@ -10848,7 +11741,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:550"
+      "engine/src/modules/ScriptModule.cpp:551"
      ],
      "stability": "stable"
     },
@@ -10874,7 +11767,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:528"
+      "engine/src/modules/ScriptModule.cpp:529"
      ],
      "stability": "stable",
      "errors": [
@@ -10891,7 +11784,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 948
+       "line": 988
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 338
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -10982,7 +11879,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:493"
+      "engine/src/modules/ScriptModule.cpp:494"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -11030,7 +11927,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:544"
+      "engine/src/modules/ScriptModule.cpp:545"
      ],
      "stability": "stable",
      "errors": [
@@ -11039,7 +11936,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1196
+       "line": 1236
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11113,7 +12010,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:532"
+      "engine/src/modules/ScriptModule.cpp:533"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -11140,7 +12037,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 431
+       "line": 471
       }
      ]
     }
@@ -11758,7 +12655,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 643
+       "line": 683
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11807,7 +12704,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1293
+       "line": 1333
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -11991,7 +12888,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 641
+       "line": 681
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -12172,7 +13069,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 252
+       "line": 292
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 50
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12232,7 +13133,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 324
+       "line": 364
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -12425,7 +13326,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 537
+       "line": 577
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -12791,19 +13692,19 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1318
+       "line": 1358
       },
       {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
        "line": 31
       },
       {
-       "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 338
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 337
       },
       {
-       "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 472
+       "path": "demos/dungeon_demo/scripts/sparring.lua",
+       "line": 338
       }
      ]
     },
@@ -12901,7 +13802,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 584
+       "line": 624
       }
      ]
     },
@@ -12931,7 +13832,11 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 676
+       "line": 716
+      },
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 568
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -13258,6 +14163,12 @@
      "stability": "stable",
      "errors": [
       "not a model spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 386
+      }
      ]
     },
     {
@@ -13328,7 +14239,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 363
+       "line": 403
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -13363,7 +14274,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:481"
+      "engine/src/modules/ScriptModule.cpp:482"
      ],
      "stability": "stable",
      "examples": [
@@ -13390,7 +14301,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:482"
+      "engine/src/modules/ScriptModule.cpp:483"
      ],
      "stability": "stable",
      "examples": [
@@ -13428,7 +14339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:471"
+      "engine/src/modules/ScriptModule.cpp:472"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -13443,7 +14354,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 53
+       "line": 56
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -15597,7 +16508,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1007",
+      "engine/src/modules/ScriptModule.cpp:1016",
       "engine/src/server/ServerScripts.cpp:661"
      ],
      "stability": "stable",
@@ -15650,7 +16561,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1103",
+      "engine/src/modules/ScriptModule.cpp:1112",
       "engine/src/server/ServerScripts.cpp:700"
      ],
      "stability": "stable",
@@ -15738,7 +16649,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1012"
+      "engine/src/modules/ScriptModule.cpp:1021"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -15785,7 +16696,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1082",
+      "engine/src/modules/ScriptModule.cpp:1091",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -15900,7 +16811,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1107"
+      "engine/src/modules/ScriptModule.cpp:1116"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -15940,7 +16851,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1187"
+      "engine/src/modules/ScriptModule.cpp:1196"
      ],
      "stability": "stable",
      "errors": [
@@ -15981,7 +16892,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1176"
+      "engine/src/modules/ScriptModule.cpp:1185"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -16014,7 +16925,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1079",
+      "engine/src/modules/ScriptModule.cpp:1088",
       "engine/src/server/ServerScripts.cpp:673"
      ],
      "stability": "stable",
@@ -16079,7 +16990,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1087",
+      "engine/src/modules/ScriptModule.cpp:1096",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -16124,7 +17035,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1048",
+      "engine/src/modules/ScriptModule.cpp:1057",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -16176,7 +17087,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1191"
+      "engine/src/modules/ScriptModule.cpp:1200"
      ],
      "stability": "stable"
     },
@@ -16202,7 +17113,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1081",
+      "engine/src/modules/ScriptModule.cpp:1090",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -16260,7 +17171,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1043"
+      "engine/src/modules/ScriptModule.cpp:1052"
      ],
      "stability": "stable",
      "examples": [
@@ -16386,7 +17297,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1008",
+      "engine/src/modules/ScriptModule.cpp:1017",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -16445,7 +17356,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1080",
+      "engine/src/modules/ScriptModule.cpp:1089",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -17732,7 +18643,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 633
+       "line": 673
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -18056,7 +18967,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 632
+       "line": 672
       }
      ]
     }
@@ -18718,7 +19629,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 652
+       "line": 692
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -18767,7 +19678,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 657
+       "line": 697
       }
      ]
     }
@@ -20335,7 +21246,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 436
+       "line": 476
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20380,7 +21291,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 640
+       "line": 680
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20981,7 +21892,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 702
+       "line": 742
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -21059,7 +21970,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 706
+       "line": 746
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -21158,7 +22069,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1491
+       "line": 1531
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -26032,6 +26943,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 715
+      },
+      {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 655
       },
@@ -26169,16 +27084,16 @@
        "line": 9
       },
       {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 88
+      },
+      {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 611
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 326
-      },
-      {
-       "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 251
       }
      ]
     },
@@ -26244,6 +27159,10 @@
       "the document has no element with id"
      ],
      "examples": [
+      {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 721
+      },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 646
@@ -26339,6 +27258,10 @@
      ],
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 715
+      },
+      {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 655
       },
@@ -26405,16 +27328,16 @@
        "line": 30
       },
       {
+       "path": "demos/dungeon_demo/scripts/rule_book.lua",
+       "line": 105
+      },
+      {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 675
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 373
-      },
-      {
-       "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 291
       }
      ]
     }
@@ -28810,7 +29733,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 218
+       "line": 221
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
