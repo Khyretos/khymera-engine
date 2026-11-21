@@ -852,10 +852,7 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
             int crashes = 0;
             for (const Pilot& p : m_pilots) crashes += p.crashes;
             kke::log::get(name())->info("quitting after {:.0f} s: {} crashes in all", m_runTime, crashes);
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }

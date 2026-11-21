@@ -868,10 +868,7 @@ void FlyingModule::pauseAction(int row) {
         backToLobby();
         break;
     case 5: {
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
         break;
     }
     default: break;

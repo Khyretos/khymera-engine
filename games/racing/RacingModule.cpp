@@ -468,10 +468,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
         if (m_clock >= m_quitAfter) {
             kke::log::get(name())->info("particles {} of {}, skid marks {}, debris {}", m_fx->count(), m_fx->capacity(), m_skids.size(),
                                         m_debris.size());
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }

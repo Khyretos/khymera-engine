@@ -646,10 +646,7 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     if (m_quitAfter > 0.0f && m_clock >= m_quitAfter) {
         kke::log::get(name())->info("quitting after {:.0f} s (KKE_PARTY_QUIT): round {} of {}, {}", m_clock, m_show.round + 1, m_show.rounds,
                                     m_game ? m_game->title() : "podium");
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
         m_quitAfter = -1.0f;
     }
 }

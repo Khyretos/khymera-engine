@@ -1957,10 +1957,7 @@ void CrowdDemoModule::benchStep(float dt) {
     if (++m_benchAt >= m_bench.size()) {
         m_benchDone = true;
         kke::log::get(name())->info("bench done: {}", m_benchFile);
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
         return;
     }
     m_benchSettle = true;

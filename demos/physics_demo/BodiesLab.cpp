@@ -324,10 +324,7 @@ void BodiesLabModule::benchUpdate(float realDt) {
             << r.arrowExit << '\n';
     kke::log::get(name())->info("bench written to {}", m_benchCsv);
     m_bench = false;
-    SDL_Event quit;
-    SDL_zero(quit);
-    quit.type = SDL_EVENT_QUIT;
-    SDL_PushEvent(&quit);
+    m_app->window().requestClose();
 }
 
 void BodiesLabModule::drawHelpers() {

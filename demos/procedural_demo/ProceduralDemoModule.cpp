@@ -683,10 +683,7 @@ void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
             kke::log::get(name())->info("{:.0f} s: {}", m_time, line);
         }
         if (m_time >= m_quitAfter) {
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }
