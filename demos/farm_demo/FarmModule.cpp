@@ -254,6 +254,10 @@ kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
     }
     kke::ModelLoadOptions opts = kke::packLoadOptions(m_catalog, *asset);
     opts.loadAnimations = true;
+    // The pack's MaterialList would give every part a material named after its image: the breeds are told apart by
+    // material name below, so the parts keep the file's own (each still gets its texture by name: textureForMaterial).
+    opts.textureForMesh = nullptr;
+    opts.splitFoliage = false;
     kke::ModelData d;
     try {
         d = kke::loadModel(asset->path, opts);
@@ -268,7 +272,10 @@ kke::ModelModule::ModelId FarmModule::loadDog(const std::string& breed) {
         if (mat.rfind(breed + "_", 0) == 0) keep.push_back(std::move(m));
     }
     if (keep.empty()) {
-        kke::log::get(name())->warn("dog: no mesh with a '{}_' material in {}", breed, asset->path);
+        std::string names;
+        for (size_t i = 0; i < d.materials.size() && i < 6; ++i) names += (i ? ", " : "") + d.materials[i].name;
+        kke::log::get(name())->warn("dog: no mesh with a '{}_' material in {} ({} parts, {} materials: {} ...)", breed, asset->path, d.meshes.size(),
+                                    d.materials.size(), names);
         return 0;
     }
     d.meshes = std::move(keep);
