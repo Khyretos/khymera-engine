@@ -249,6 +249,8 @@ set(ENGINE_SOURCES
     src/WavFile.cpp
     src/modules/AudioModule.cpp
     src/modules/WebAudioOutput.cpp
+    src/backends/audio/MiniaudioBackend.cpp
+    src/backends/audio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
     src/ParticleFluid.cpp
     src/TaskPool.cpp

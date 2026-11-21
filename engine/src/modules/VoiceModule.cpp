@@ -13,7 +13,6 @@
 #ifdef __EMSCRIPTEN__
 #include "kke/modules/WebMicInput.h"
 #else
-#include <miniaudio.h>
 #endif
 
 #include <algorithm>
@@ -37,7 +36,7 @@ struct VoiceModule::Capture {
 };
 #else
 struct VoiceModule::Capture {
-    ma_device device;
+    std::unique_ptr<AudioInput> input; // the microphone, through the audio backend (kke/AudioBackend.h)
 };
 #endif
 
@@ -58,13 +57,6 @@ struct VoiceModule::Worker {
 };
 
 namespace {
-
-#ifndef __EMSCRIPTEN__
-void captureCallback(ma_device* device, void*, const void* input, ma_uint32 frames) {
-    auto* stream = static_cast<AudioStream*>(device->pUserData);
-    if (input && stream) stream->push(static_cast<const float*>(input), frames);
-}
-#endif
 
 constexpr double kSpeakingSeconds = 0.3;
 constexpr size_t kMinCushion = size_t{2} * voice::kFrameSamples; // decoded audio kept ahead of the mixer, at least
@@ -92,10 +84,7 @@ void VoiceModule::stopWorker() {
 
 void VoiceModule::stopCapture() {
 #ifndef __EMSCRIPTEN__
-    if (m_capture && m_captureRunning) {
-        ma_device_stop(&m_capture->device); // see AudioModule::shutdown()
-        ma_device_uninit(&m_capture->device);
-    }
+    if (m_capture && m_captureRunning) m_capture->input->stop();
 #endif
     m_capture.reset(); // the browser's microphone stops with it
     m_captureRunning = false;
@@ -109,20 +98,12 @@ bool VoiceModule::startCapture() {
     if (m_captureRunning) m_captureName = "the browser's (it asks the player first)";
     else log::get(name())->warn("No microphone: {}", error);
 #else
-    ma_device_config cfg = ma_device_config_init(ma_device_type_capture);
-    cfg.capture.format = ma_format_f32;
-    cfg.capture.channels = 1;
-    cfg.sampleRate = voice::kSampleRate;
-    cfg.dataCallback = captureCallback;
-    cfg.pUserData = m_captured.get();
-    cfg.periodSizeInMilliseconds = 10;
-    if (ma_device_init(nullptr, &cfg, &m_capture->device) == MA_SUCCESS) {
-        if (ma_device_start(&m_capture->device) == MA_SUCCESS) {
-            m_captureRunning = true;
-            m_captureName = m_capture->device.capture.name;
-        } else {
-            ma_device_uninit(&m_capture->device);
-        }
+    m_capture->input = makeAudioInput();
+    AudioStream* stream = m_captured.get();
+    std::string why;
+    if (m_capture->input->start(voice::kSampleRate, [stream](const float* mono, int frames) { stream->push(mono, size_t(frames)); }, &why)) {
+        m_captureRunning = true;
+        m_captureName = m_capture->input->name();
     }
 #endif
     if (!m_captureRunning) m_capture.reset();

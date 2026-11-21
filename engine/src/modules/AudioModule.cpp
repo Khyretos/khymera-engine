@@ -1,9 +1,9 @@
 #include "kke/Timers.h"
 #include "kke/modules/AudioModule.h"
 
-#include "WebAudioOutput.h"
 
 #include "kke/Application.h"
+#include "kke/AudioBackend.h"
 #include "kke/AudioDiffraction.h"
 #include "kke/CookedFile.h"
 #include "kke/DevTools.h"
@@ -26,7 +26,6 @@
 
 #include <glm/gtc/constants.hpp>
 #include <imgui.h>
-#include <miniaudio.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -47,47 +46,6 @@ namespace kke {
 
 namespace fa = ui::icons::fa;
 
-struct AudioModule::Device {
-    ma_device device{};
-#ifdef __EMSCRIPTEN__
-    WebAudioOutput web; // a browser plays through this instead (WebAudioOutput.h)
-#endif
-};
-
-namespace {
-void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameCount) {
-    auto* mixer = static_cast<AudioMixer*>(device->pUserData);
-    mixer->mix(static_cast<float*>(output), int(frameCount));
-}
-
-#if defined(__linux__)
-// On a machine with libasound but no sound card (CI, containers, servers)
-// miniaudio's ALSA probe makes libasound print a dozen "ALSA lib ... cannot
-// find card '0'" lines straight to stderr before it falls back. Route
-// libasound's messages into the engine log at debug level instead; the
-// outcome (the device we got, or "running silent") is logged by init().
-__attribute__((format(printf, 5, 6)))
-void alsaMessage(const char* file, int line, const char* function, int err, const char* fmt, ...) {
-    char text[512];
-    va_list args;
-    va_start(args, fmt);
-    std::vsnprintf(text, sizeof(text), fmt, args);
-    va_end(args);
-    log::get("Audio")->debug("ALSA {}:{} {}: {} ({})", file, line, function, text, err);
-}
-
-void routeAlsaMessages() {
-    using Handler = void (*)(const char*, int, const char*, int, const char*, ...);
-    // Kept open: the handler is process-wide in libasound, which miniaudio
-    // opens (and may close) on its own.
-    static void* lib = dlopen("libasound.so.2", RTLD_NOW | RTLD_GLOBAL);
-    if (!lib) return; // no ALSA here: nothing to quiet
-    using SetHandler = int (*)(Handler);
-    if (auto set = reinterpret_cast<SetHandler>(dlsym(lib, "snd_lib_error_set_handler")))
-        set(&alsaMessage);
-}
-#endif
-} // namespace
 
 bool AudioModule::wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv) {
     const auto is = [audioEnv](const char* v) { return audioEnv && std::strcmp(audioEnv, v) == 0; };
@@ -100,14 +58,7 @@ AudioModule::AudioModule() : AudioModule(Settings{}) {}
 AudioModule::AudioModule(const Settings& s) : settings(s) {}
 AudioModule::~AudioModule() {
     // Only the device, if shutdown() never ran: nothing else (logging) is safe this late.
-    if (m_device && m_deviceRunning) {
-#ifdef __EMSCRIPTEN__
-        m_device->web.stop();
-#else
-        ma_device_stop(&m_device->device); // see shutdown()
-        ma_device_uninit(&m_device->device);
-#endif
-    }
+    if (m_device && m_deviceRunning) m_device->stop();
 }
 
 void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused) {
@@ -147,41 +98,15 @@ void AudioModule::init(Application& app) {
     if (settings.openDevice && !wantDevice && fixedDt && *fixedDt)
         log->info("Fixed frame time: no output device, sound follows the game clock (KKE_AUDIO=on to hear it anyway)");
     if (wantDevice) {
-#if defined(__linux__)
-        routeAlsaMessages();
-#endif
-        m_device = std::make_unique<Device>();
-        ma_device_config cfg = ma_device_config_init(ma_device_type_playback);
-        cfg.playback.format = ma_format_f32;
-        cfg.playback.channels = 2;
-        cfg.sampleRate = ma_uint32(settings.sampleRate);
-        cfg.dataCallback = dataCallback;
-        cfg.pUserData = m_mixer.get();
-        // ~10 ms blocks: low latency for impacts without starving a 1-core machine.
-        cfg.periodSizeInMilliseconds = 10;
-#ifdef __EMSCRIPTEN__
-        (void)cfg;
-        std::string why;
+        m_device = makeAudioOutput();
         AudioMixer* mixer = m_mixer.get();
-        if (m_device->web.start(settings.sampleRate, [mixer](float* out, int frames) { mixer->mix(out, frames); }, &why)) {
+        std::string why;
+        if (m_device->start(settings.sampleRate, [mixer](float* out, int frames) { mixer->mix(out, frames); }, &why)) {
             m_deviceRunning = true;
-            m_deviceName = WebAudioOutput::name();
+            m_deviceName = m_device->name();
         } else {
-            log->warn("No sound in this browser: {}", why);
+            log->warn("No audio output: {}", why);
         }
-#else
-        if (ma_device_init(nullptr, &cfg, &m_device->device) == MA_SUCCESS) {
-            if (ma_device_start(&m_device->device) == MA_SUCCESS) {
-                m_deviceRunning = true;
-                m_deviceName = m_device->device.playback.name;
-                m_deviceName += " (";
-                m_deviceName += ma_get_backend_name(m_device->device.pContext->backend);
-                m_deviceName += ")";
-            } else {
-                ma_device_uninit(&m_device->device);
-            }
-        }
-#endif
         if (!m_deviceRunning) {
             m_device.reset();
             log->warn("No audio output device; running silent (sounds are still mixed for the visualizer)");
@@ -860,18 +785,12 @@ SoundHandle AudioModule::decodeSound(const std::string& path, int sampleRate, st
         if (why) *why = "could not read it: " + readWhy;
         return nullptr;
     }
-    ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(sampleRate));
-    ma_uint64 frames = 0;
-    void* data = nullptr;
-    if (ma_decode_memory(bytes.data(), bytes.size(), &cfg, &frames, &data) != MA_SUCCESS) {
-        if (why) *why = "could not decode it";
-        return nullptr;
-    }
+    std::vector<float> mono;
+    if (!decodeAudio(bytes.data(), bytes.size(), sampleRate, mono, why)) return nullptr;
     auto buf = std::make_shared<SoundBuffer>();
     buf->sampleRate = sampleRate;
-    buf->samples.assign(static_cast<float*>(data), static_cast<float*>(data) + frames);
+    buf->samples = std::move(mono);
     buf->name = path; // what the editor's scene tree calls it
-    ma_free(data, nullptr);
     return buf;
 }
 
@@ -1043,19 +962,8 @@ void AudioModule::shutdown() {
                                m_room.rt60, m_room.wet);
     if (m_device) {
         if (m_deviceRunning) {
-            // Stopped first: ma_device_uninit() alone doesn't wake
-            // PulseAudio's worker thread, which waits in the backend's own
-            // loop for the stream's next event. When none comes (soucouyant,
-            // PipeWire with an echo-cancel sink as the output), uninit
-            // waited for it forever and quitting hung until the watchdog
-            // ended the process 8 s later. Stopping wakes the loop.
-#ifdef __EMSCRIPTEN__
-            if (const uint32_t gaps = m_device->web.underruns()) log::get(name())->info("Audio: the browser found the ring empty {} time(s)", gaps);
-            m_device->web.stop();
-#else
-            ma_device_stop(&m_device->device);
-            ma_device_uninit(&m_device->device);
-#endif
+            if (const uint32_t gaps = m_device->underruns()) log::get(name())->info("Audio: the output ran dry {} time(s)", gaps);
+            m_device->stop();
         }
         m_device.reset();
         m_deviceRunning = false;
