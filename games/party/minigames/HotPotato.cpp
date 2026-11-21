@@ -118,6 +118,11 @@ public:
                 }
             } else if (m_holder >= 0 && t >= m_bangAt) {
                 a.event(kEventBang, m_holder, 0);
+            } else if (m_holder >= 0 && (!beans[static_cast<size_t>(m_holder)].active || beans[static_cast<size_t>(m_holder)].out) && a.activeCount() > 0) {
+                // The bomb went to someone already out (online their "I'm out" and the pass crossed on the way):
+                // the host hands it to someone still in, with the same fuse (task 218-5).
+                const int pick = pickHolder(a);
+                if (pick >= 0) a.event(kEventNew, pick, static_cast<int>(std::lround(m_bangAt * 100.0f)));
             }
         }
         // The holder's machine: touch someone, and it's theirs.
@@ -126,7 +131,7 @@ public:
             if (!h.remote && h.active) {
                 const glm::vec3 p = h.feet(w);
                 for (Bean& o : beans) {
-                    if (&o == &h || !o.active || o.hidden || (o.index == m_from && t < m_passAt + kNoPassBack)) continue;
+                    if (&o == &h || !o.active || o.out || o.hidden || (o.index == m_from && t < m_passAt + kNoPassBack)) continue;
                     const glm::vec3 q = o.remote ? o.drawFeet : o.feet(w);
                     if (glm::length(q - p) < kPassReach + (h.dive > 0.0f ? 0.4f : 0.0f)) {
                         a.event(kEventPass, h.index, o.index);

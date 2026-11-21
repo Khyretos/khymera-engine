@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 7
+   "count": 8
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 292,
+ "count": 293,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -695,6 +695,7 @@
    "destruction/c4-blast-reaches-round-it",
    "destruction/piece-cap-per-breakable",
    "destruction/whole-ground-breaks",
+   "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
    "ui/tap-that-skips-the-intro",
    "world/walls-seen-from-inside"
@@ -722,6 +723,9 @@
   ],
   "218i": [
    "ui/tap-that-skips-the-intro"
+  ],
+  "218j": [
+   "network/hot-potato-no-dead-holder"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -7194,6 +7198,37 @@
    "proof": [],
    "path": "network/friends-torch-needs-a-light-to-borrow.md",
    "words": 405
+  },
+  {
+   "id": "network/hot-potato-no-dead-holder",
+   "title": "The hot potato never stays with a player who is already out",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "218",
+    "218j"
+   ],
+   "tags": [
+    "party",
+    "hot potato",
+    "online",
+    "elimination",
+    "bomb",
+    "host"
+   ],
+   "what": "Online, a player who had just gone out could still be given the bomb.",
+   "why": "Each machine decides when its own bean is out and the host orders it later; a pass sent from the holder's machine used the holder's view of the target, which did not yet know the target was out.",
+   "how": "The passing machine skips targets marked out as well as inactive. The host also moves the bomb, with the same fuse, to a player still in when it finds the holder is out.",
+   "purpose": "The bomb is only ever held by someone who can still lose.",
+   "kees": "hot potato lets dead players take the bomb",
+   "source": "Kees voice note 28, 2026-11-21 (task 218-5)",
+   "settings": [],
+   "proof": [],
+   "related": [],
+   "path": "network/hot-potato-no-dead-holder.md",
+   "words": 94
   },
   {
    "id": "network/nobody-stands-in-anybody",
