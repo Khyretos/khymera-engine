@@ -18,6 +18,8 @@
 #include "kke/ai/Clips.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
+#include "kke/VirtualPad.h"
+#include "kke/ui/Overlay.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -32,7 +34,6 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <imgui.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -157,10 +158,6 @@ void SandboxModule::init(kke::Application& app) {
         if (std::strcmp(mode, "build") == 0) m_mode = Mode::Build;
         else if (std::strcmp(mode, "play") != 0) kke::log::get(name())->warn("KKE_SANDBOX_MODE='{}' is not 'play' or 'build'; starting in play", mode);
     }
-    // Gamepads: the ones plugged in now arrive as SDL_EVENT_GAMEPAD_ADDED.
-    kke::InputDevices::finishEarly(); // not beside the early start's own SDL_InitSubSystem
-    m_gamepadSubsystem = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
-    if (!m_gamepadSubsystem) kke::log::get(name())->warn("no gamepad support: {}", SDL_GetError());
     if (const char* replay = std::getenv("KKE_SANDBOX_REPLAY"); replay && *replay) loadReplay(replay);
     const char* base = kke::runtimeBasePath();
     std::string folder = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, base ? base : "", &m_searched);
@@ -854,7 +851,7 @@ void SandboxModule::beginDrag(Handle h) {
 
 void SandboxModule::updateDrag() {
     const kke::Ray ray = mouseRay();
-    const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0; // Shift: no snapping
+    const bool fine = (m_app->window().heldMods() & kke::Mod::Shift) != 0; // Shift: no snapping
     for (const DragStart& g : m_dragStart) {
         Object* o = find(g.id);
         if (!o) continue;
@@ -927,7 +924,7 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
     const bool play = m_mode == Mode::Play;
     if (ctx.dt > 0.0f) m_fps += (1.0f / ctx.dt - m_fps) * std::min(1.0f, ctx.dt * 2.0f); // shown in the panel, smoothed
     updatePad(ctx.dt); // the pad pointer, view and zoom, in Play and Build
-    bool mouseFree = play ? !mouseOverUi() : !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && !mouseOverUi();
+    bool mouseFree = play ? !mouseOverUi() : !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && !mouseOverUi();
 
     // Ground grid around the camera target, snapped so it doesn't swim.
     glm::vec3 target = m_app->camera().target;
@@ -1038,55 +1035,39 @@ void SandboxModule::update(const kke::UpdateContext& ctx) {
     drawGizmo();
 }
 
-void SandboxModule::onEvent(const SDL_Event& event) {
-    ImGuiIO& io = ImGui::GetIO();
-    if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
-        openGamepad(event.gdevice.which);
-        return;
-    }
-    if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
-        for (SDL_Gamepad*& pad : m_pads) {
-            if (pad && SDL_GetGamepadID(pad) == event.gdevice.which) {
-                SDL_CloseGamepad(pad);
-                pad = nullptr;
-            }
-        }
-        std::erase(m_pads, nullptr);
-        m_firstPadId = m_pads.empty() ? 0 : SDL_GetGamepadID(m_pads.front());
-        return;
-    }
+void SandboxModule::onInput(const kke::InputEvent& event) {
     // The title or pause menu is up: it has the keys, the mouse and the pads.
     if (m_shell && m_shell->menuOpen()) return;
     if (m_mode == Mode::Play && m_view == View::Walk) {
         // Walk mode: moving, looking and the tool are InputModule actions
         // (updateWalker). Here only what isn't: a click that takes the
         // mouse back, the number keys for the palette, Esc, F1/F2.
-        if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-            graphEditorPadButton(event.gbutton.button, event.gbutton.down);
+        if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
+            graphEditorPadButton(event.padButton, event.type == kke::EventType::PadButtonDown);
             return;
         }
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT && !m_captured && !mouseOverUi()) {
+        if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left && !m_captured && !mouseOverUi()) {
             setCaptured(true);
             m_swallowFire = true;
             return;
         }
-        if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || typingInUi()) return;
-        if (graphEditorKey(event.key.key)) return;
-        if (event.key.key >= SDLK_1 && event.key.key <= SDLK_9) {
-            const size_t cell = static_cast<size_t>(event.key.key - SDLK_1);
+        if (event.type != kke::EventType::KeyDown || event.repeat || typingInUi()) return;
+        if (graphEditorKey(event.key)) return;
+        if (event.key >= kke::Key::Num1 && event.key <= kke::Key::Num9) {
+            const size_t cell = static_cast<size_t>(static_cast<int>(event.key) - static_cast<int>(kke::Key::Num1));
             if (cell < m_cellIds.size()) palettePressed(m_cellIds[cell]);
             return;
         }
-        switch (event.key.key) {
-        case SDLK_ESCAPE:
+        switch (event.key) {
+        case kke::Key::Escape:
             if (m_tool == Tool::Place) cancelPlacing();
             else if (m_playing) stopPlaying();
             break;
-        case SDLK_F1:
+        case kke::Key::F1:
             m_showEnginePanels = !m_showEnginePanels;
             for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
             break;
-        case SDLK_F2:
+        case kke::Key::F2:
             setMode(Mode::Build);
             break;
         default:
@@ -1101,38 +1082,38 @@ void SandboxModule::onEvent(const SDL_Event& event) {
         // Fingers on the node graph editor move and zoom it instead.
         int w = 1, h = 1;
         m_app->window().size(w, h);
-        const glm::vec2 finger(event.tfinger.x * static_cast<float>(w), event.tfinger.y * static_cast<float>(h)); // window points
-        if (event.type == SDL_EVENT_FINGER_DOWN) {
+        const glm::vec2 finger(event.x * static_cast<float>(w), event.y * static_cast<float>(h)); // window points
+        if (event.type == kke::EventType::TouchDown) {
             if (m_touches.fingers() == 0) m_graphTouch = graphEditorContains(finger);
             if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) camera->setTouchGestures(!m_graphTouch);
-            m_touches.fingerDown(event.tfinger.fingerID, finger);
+            m_touches.fingerDown(event.finger, finger);
             if (m_touches.multiTouch()) dropFingerDrag();
             return;
         }
-        if (event.type == SDL_EVENT_FINGER_MOTION) {
-            m_touches.fingerMove(event.tfinger.fingerID, finger);
+        if (event.type == kke::EventType::TouchMove) {
+            m_touches.fingerMove(event.finger, finger);
             return;
         }
-        if (event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED) {
-            m_touches.fingerUp(event.tfinger.fingerID);
+        if (event.type == kke::EventType::TouchUp) {
+            m_touches.fingerUp(event.finger);
             if (m_touches.fingers() == 0 && m_graphTouch) {
                 m_graphTouch = false;
                 if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) camera->setTouchGestures(true);
             }
             return;
         }
-        if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-            padButton(event.gbutton.button, event.gbutton.down);
+        if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
+            padButton(event.padButton, event.type == kke::EventType::PadButtonDown);
             return;
         }
         // Simple mode: click or drag, nothing to remember. Placing that
         // started with a press (on a palette picture, or on something in
         // the world to pick it up) ends where the mouse is let go.
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT) {
+        if (event.type == kke::EventType::MouseUp && event.button == kke::MouseButton::Left) {
             // Pressed on a thing with the hand and let go without moving:
             // a tap, which graphs hear as "When tapped". It stays put.
             if (m_tapThing && m_dropOnRelease && m_tool == Tool::Place && m_movingId == m_tapThing &&
-                glm::length(glm::vec2(event.button.x, event.button.y) - m_tapStart) < 8.0f) {
+                glm::length(glm::vec2(event.x, event.y) - m_tapStart) < 8.0f) {
                 const uint32_t tapped = m_tapThing;
                 m_tapThing = 0;
                 m_dropOnRelease = false;
@@ -1149,7 +1130,7 @@ void SandboxModule::onEvent(const SDL_Event& event) {
             m_dropOnRelease = false;
             return;
         }
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
+        if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left) {
             if (mouseOverUi() || m_touches.multiTouch()) return;
             if (m_tool == Tool::Place) commitPlacement(false);
             else if (m_tool == Tool::Bat) swingBat();
@@ -1170,30 +1151,30 @@ void SandboxModule::onEvent(const SDL_Event& event) {
                     o->bodyTried = false;
                 }
                 m_tapThing = o->id;
-                m_tapStart = glm::vec2(event.button.x, event.button.y);
+                m_tapStart = glm::vec2(event.x, event.y);
                 beginPlacing(o->asset, o->yawDegrees, o->id, o->pack);
                 m_dropOnRelease = true;
             }
             return;
         }
-        if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || io.WantTextInput) return;
-        if (graphEditorKey(event.key.key)) return;
-        switch (event.key.key) {
-        case SDLK_ESCAPE: // only when the menu didn't take it (escWouldCancel)
+        if (event.type != kke::EventType::KeyDown || event.repeat || kke::ui::overlay::toolWantsText()) return;
+        if (graphEditorKey(event.key)) return;
+        switch (event.key) {
+        case kke::Key::Escape: // only when the menu didn't take it (escWouldCancel)
             if (m_tool == Tool::Place) cancelPlacing();
             else if (m_playing) stopPlaying();
             break;
-        case SDLK_SPACE:
+        case kke::Key::Space:
             if (m_tool == Tool::Bat) swingBat();
             break;
-        case SDLK_Z:
-            if (event.key.mod & SDL_KMOD_CTRL) undo();
+        case kke::Key::Z:
+            if (event.mods & kke::Mod::Ctrl) undo();
             break;
-        case SDLK_F1:
+        case kke::Key::F1:
             m_showEnginePanels = !m_showEnginePanels;
             for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
             break;
-        case SDLK_F2:
+        case kke::Key::F2:
             setMode(Mode::Build);
             break;
         default:
@@ -1201,27 +1182,27 @@ void SandboxModule::onEvent(const SDL_Event& event) {
         }
         return;
     }
-    if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-        buildPadButton(event.gbutton.button, event.gbutton.down);
+    if (event.type == kke::EventType::PadButtonDown || event.type == kke::EventType::PadButtonUp) {
+        buildPadButton(event.padButton, event.type == kke::EventType::PadButtonDown);
         return;
     }
-    if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT && m_drag != Handle::None) {
+    if (event.type == kke::EventType::MouseUp && event.button == kke::MouseButton::Left && m_drag != Handle::None) {
         m_drag = Handle::None;
         if (!m_dragMoved && !m_undo.empty()) m_undo.pop_back(); // a click on a handle is not an edit
         else m_redo.clear();
         return;
     }
-    if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
-        if (io.WantCaptureMouse || m_app->uiCapturesMouse() || mouseOverUi()) return;
-        bool shift = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
+    if (event.type == kke::EventType::MouseDown && event.button == kke::MouseButton::Left) {
+        if (m_app->toolsCaptureMouse() || m_app->uiCapturesMouse() || mouseOverUi()) return;
+        bool shift = (m_app->window().heldMods() & kke::Mod::Shift) != 0;
         if (m_tool == Tool::Place) commitPlacement(/*keepPlacing=*/shift);
         else if (m_tool == Tool::Shoot) throwBall();
         else if (Handle h = hoverHandle(); h != Handle::None) beginDrag(h);
         else select(pickObject(), shift);
         return;
     }
-    if (event.type == SDL_EVENT_MOUSE_WHEEL && m_tool == Tool::Place && (SDL_GetModState() & SDL_KMOD_CTRL)) {
-        m_placeYaw += event.wheel.y > 0 ? m_rotateStep : -m_rotateStep;
+    if (event.type == kke::EventType::MouseWheel && m_tool == Tool::Place && (m_app->window().heldMods() & kke::Mod::Ctrl)) {
+        m_placeYaw += event.dy > 0 ? m_rotateStep : -m_rotateStep;
         return;
     }
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
@@ -1229,76 +1210,76 @@ void SandboxModule::onEvent(const SDL_Event& event) {
     // asset), which silently swallowed F/Del/R. Only typing into a text
     // field should block the shortcuts (BUG-041). A text field in the
     // panels has the keyboard the same way; Enter or Esc gives it back.
-    if (event.type == SDL_EVENT_KEY_DOWN && (m_assetsPanel.typing() || m_toolsPanel.typing()) &&
-        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER || event.key.key == SDLK_ESCAPE)) {
+    if (event.type == kke::EventType::KeyDown && (m_assetsPanel.typing() || m_toolsPanel.typing()) &&
+        (event.key == kke::Key::Return || event.key == kke::Key::KeypadEnter || event.key == kke::Key::Escape)) {
         m_assetsPanel.blur();
         m_toolsPanel.blur();
         return;
     }
-    if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || typingInUi()) return;
-    bool ctrl = (event.key.mod & SDL_KMOD_CTRL) != 0;
-    bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+    if (event.type != kke::EventType::KeyDown || event.repeat || typingInUi()) return;
+    bool ctrl = (event.mods & kke::Mod::Ctrl) != 0;
+    bool shift = (event.mods & kke::Mod::Shift) != 0;
     Object* sel = find(m_selected);
-    switch (event.key.key) {
-    case SDLK_ESCAPE:
+    switch (event.key) {
+    case kke::Key::Escape:
         if (m_tool == Tool::Place) cancelPlacing();
         else if (m_tool == Tool::Shoot) m_tool = Tool::Select;
         else clearSelection();
         break;
-    case SDLK_1:
+    case kke::Key::Num1:
         cancelPlacing();
         m_tool = Tool::Select;
         break;
-    case SDLK_2:
+    case kke::Key::Num2:
         cancelPlacing();
         if (m_hasFemfx) m_tool = Tool::Shoot;
         break;
-    case SDLK_TAB:
+    case kke::Key::Tab:
         // Gizmo: move -> rotate -> scale.
         m_gizmo = m_gizmo == Gizmo::Move ? Gizmo::Rotate : m_gizmo == Gizmo::Rotate ? Gizmo::Scale : Gizmo::Move;
         break;
-    case SDLK_SPACE:
+    case kke::Key::Space:
         throwBall();
         break;
-    case SDLK_R:
+    case kke::Key::R:
         if (m_tool == Tool::Place) m_placeYaw += shift ? -m_rotateStep : m_rotateStep;
         else rotateSelection(shift ? -m_rotateStep : m_rotateStep);
         break;
-    case SDLK_DELETE:
-    case SDLK_BACKSPACE:
+    case kke::Key::Delete:
+    case kke::Key::Backspace:
         if (m_tool == Tool::Select) deleteSelection();
         break;
-    case SDLK_G:
+    case kke::Key::G:
         if (sel && !sel->ragdoll && !sel->proxy) beginPlacing(sel->asset, sel->yawDegrees, sel->id, sel->pack);
         break;
-    case SDLK_D:
+    case kke::Key::D:
         if (ctrl) duplicateSelection();
         break;
-    case SDLK_A:
+    case kke::Key::A:
         if (ctrl) {
             clearSelection();
             for (const Object& o : m_objects) m_selection.push_back(o.id);
             m_selected = m_selection.empty() ? 0 : m_selection.back();
         }
         break;
-    case SDLK_Z:
+    case kke::Key::Z:
         if (ctrl && shift) redo();
         else if (ctrl) undo();
         break;
-    case SDLK_Y:
+    case kke::Key::Y:
         if (ctrl) redo();
         break;
-    case SDLK_F1:
+    case kke::Key::F1:
         m_showEnginePanels = !m_showEnginePanels;
         for (kke::Module* m : m_enginePanels) m->setUiVisible(m_showEnginePanels);
         break;
-    case SDLK_F2:
+    case kke::Key::F2:
         setMode(Mode::Play);
         break;
-    case SDLK_F:
+    case kke::Key::F:
         throwBall();
         break;
-    case SDLK_K:
+    case kke::Key::K:
         if (sel && sel->character) {
             if (sel->ragdoll) standUp(*sel);
             else {
@@ -1309,17 +1290,17 @@ void SandboxModule::onEvent(const SDL_Event& event) {
             }
         }
         break;
-    case SDLK_X:
+    case kke::Key::X:
         if (sel && !sel->character) {
             pushUndo();
             if (sel->proxy) restoreProp(*sel);
             else makeBreakable(*sel);
         }
         break;
-    case SDLK_S:
+    case kke::Key::S:
         if (ctrl) saveLayout(m_layoutPath);
         break;
-    case SDLK_L:
+    case kke::Key::L:
         if (ctrl) loadLayout(m_layoutPath);
         break;
     default:
@@ -1831,7 +1812,7 @@ void SandboxModule::folderNotFoundUi() {
     p.text("No asset packs found. Extract your packs (any layout, e.g. POLYGON_Town/{Characters,FBX,Textures}) into assets/synty/, "
            "set KKE_ASSETS_DIR, or type a folder below. Assets are never committed to git: they're licensed per user.");
     p.textField("Folder", m_folderInput);
-    if (!m_pads.empty()) folderKeyboardUi(); // a pad can't type: keys on screen
+    if (auto* in = m_app->getModule<kke::InputModule>(); in && in->padCount() > 0) folderKeyboardUi(); // a pad can't type: keys on screen
     if (p.button("Use this folder")) openAssetFolder(m_folderInput);
     if (p.section("Places searched", false))
         for (const std::string& place : m_searched) p.text(place, FormPanel::Tone::Muted);
@@ -2058,11 +2039,10 @@ void SandboxModule::inspectorUi() {
             if (o && o->character) {
                 if (!m_ragdolls) p.text("Ragdolls need a physics module (Jolt or FEMFX)", Tone::Muted);
                 else if (p.button(o->ragdoll ? "Stand up (K)" : "Ragdoll (K)")) {
-                    SDL_Event e;
-                    SDL_zero(e);
-                    e.type = SDL_EVENT_KEY_DOWN;
-                    e.key.key = SDLK_K;
-                    onEvent(e);
+                    kke::InputEvent e;
+                    e.type = kke::EventType::KeyDown;
+                    e.key = kke::Key::K;
+                    onInput(e);
                 }
             } else if (o) {
                 if (!m_canBreak) {
@@ -2324,13 +2304,13 @@ bool SandboxModule::mouseOverUi() const {
     // (RmlUi's own "mouse interacting" stays on while the press lasts).
     const auto& mouse = m_app->window().mouseState();
     const glm::vec2 p(mouse.x, mouse.y);
-    return ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||
+    return kke::ui::overlay::mouseOverToolWindow() ||
            m_palette.contains(p) || graphEditorContains(p) || m_assetsPanel.contains(p) || m_toolsPanel.contains(p) ||
            m_modePanel.contains(p);
 }
 
 bool SandboxModule::typingInUi() const {
-    return ImGui::GetIO().WantTextInput || m_assetsPanel.typing() || m_toolsPanel.typing();
+    return kke::ui::overlay::toolWantsText() || m_assetsPanel.typing() || m_toolsPanel.typing();
 }
 
 void SandboxModule::placeBlock(size_t block) {
@@ -2527,7 +2507,7 @@ void SandboxModule::updatePalette() {
     if (anyoneDown) cells.push_back({ "getup", "Get up", "Up!", "", false });
     if (!m_objects.empty()) cells.push_back({ "clear", "Clear", "Empty", "", false });
     // Walking with a controller: LB/RB point at a picture, X presses it.
-    if (walk && m_pads.size() > 0 && !cells.empty()) {
+    if (walk && (m_app->getModule<kke::InputModule>() && m_app->getModule<kke::InputModule>()->padCount() > 0) && !cells.empty()) {
         m_walkCell = std::clamp(m_walkCell, 0, static_cast<int>(cells.size()) - 1);
         cells[static_cast<size_t>(m_walkCell)].on = true;
     }
@@ -2631,58 +2611,58 @@ std::string SandboxModule::paletteImage(const kke::CatalogAsset* asset, std::str
 // while A is held).
 void SandboxModule::padCursorUi() {
     if (static_cast<double>(m_app->frameTime()) - m_padLastUsed >= 5.0) return;
-    const float s = ImGui::GetFontSize() / 13.0f;
-    const ImVec2 c = ImGui::GetIO().MousePos;
-    ImDrawList* fg = ImGui::GetForegroundDrawList();
-    fg->AddCircle(c, 15.0f * s, kke::ui::rgba(20, 20, 30, 220), 0, 6.0f * s);
-    fg->AddCircle(c, 15.0f * s, kke::ui::rgba(255, 230, 120, 255), 0, 3.0f * s);
-    if (m_padPressing) fg->AddCircleFilled(c, 8.0f * s, kke::ui::rgba(255, 230, 120, 255));
+    namespace ov = kke::ui::overlay;
+    const float s = ov::scale();
+    const glm::vec2 c = ov::mousePos();
+    ov::circle(c, 15.0f * s, 6.0f * s, kke::ui::rgba(20, 20, 30, 220));
+    ov::circle(c, 15.0f * s, 3.0f * s, kke::ui::rgba(255, 230, 120, 255));
+    if (m_padPressing) ov::circleFilled(c, 8.0f * s, kke::ui::rgba(255, 230, 120, 255));
 }
 
 // Build mode on a controller: the left stick is the mouse pointer and A
 // its left button (the same as in Play), so the panels, the gizmo and
 // placing work as with a mouse; the other buttons are the editor's keys.
-void SandboxModule::buildPadButton(uint8_t button, bool down) {
+void SandboxModule::buildPadButton(kke::PadButton button, bool down) {
     m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
         m_padCursor = glm::vec2(mouse.x, mouse.y);
     }
-    if (button == SDL_GAMEPAD_BUTTON_SOUTH) { // A: click, hold to drag
+    if (button == kke::PadButton::South) { // A: click, hold to drag
         if (down != m_padPressing) pointerButton(down);
         return;
     }
     if (!down) return;
     switch (button) {
-    case SDL_GAMEPAD_BUTTON_EAST: // B: like Esc
+    case kke::PadButton::East: // B: like Esc
         if (m_padPressing) pointerButton(false);
         if (m_tool == Tool::Place) cancelPlacing();
         else if (m_tool == Tool::Shoot) m_tool = Tool::Select;
         else clearSelection();
         break;
-    case SDL_GAMEPAD_BUTTON_WEST: // X: delete
+    case kke::PadButton::West: // X: delete
         if (m_tool == Tool::Select) deleteSelection();
         break;
-    case SDL_GAMEPAD_BUTTON_NORTH: // Y: duplicate
+    case kke::PadButton::North: // Y: duplicate
         duplicateSelection();
         break;
-    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: // LB / RB: turn (R / Shift+R)
-    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: {
-        const float step = button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER ? m_rotateStep : -m_rotateStep;
+    case kke::PadButton::LeftShoulder: // LB / RB: turn (R / Shift+R)
+    case kke::PadButton::RightShoulder: {
+        const float step = button == kke::PadButton::RightShoulder ? m_rotateStep : -m_rotateStep;
         if (m_tool == Tool::Place) m_placeYaw += step;
         else rotateSelection(step);
         break;
     }
-    case SDL_GAMEPAD_BUTTON_DPAD_UP: // the gizmo: move -> rotate -> scale (Tab)
+    case kke::PadButton::DpadUp: // the gizmo: move -> rotate -> scale (Tab)
         m_gizmo = m_gizmo == Gizmo::Move ? Gizmo::Rotate : m_gizmo == Gizmo::Rotate ? Gizmo::Scale : Gizmo::Move;
         break;
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: // undo / redo (Ctrl+Z / Ctrl+Y)
+    case kke::PadButton::DpadLeft: // undo / redo (Ctrl+Z / Ctrl+Y)
         undo();
         break;
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+    case kke::PadButton::DpadRight:
         redo();
         break;
-    case SDL_GAMEPAD_BUTTON_START: // back to Play (F2)
+    case kke::PadButton::Start: // back to Play (F2)
         if (m_padPressing) pointerButton(false);
         setMode(Mode::Play);
         break;
@@ -2699,46 +2679,19 @@ void SandboxModule::dropFingerDrag() {
     m_dropOnRelease = false;
 }
 
-void SandboxModule::openGamepad(SDL_JoystickID id) {
-    for (SDL_Gamepad* pad : m_pads)
-        if (SDL_GetGamepadID(pad) == id) return;
-    SDL_Gamepad* pad = SDL_OpenGamepad(id);
-    if (!pad) {
-        kke::log::get(name())->warn("could not open gamepad {}: {}", id, SDL_GetError());
-        return;
-    }
-    const char* padName = SDL_GetGamepadName(pad);
-    kke::log::get(name())->info("gamepad: {}", padName ? padName : "(unnamed)");
-    m_pads.push_back(pad);
-    if (m_pads.size() == 1) m_firstPadId = id;
-}
-
 void SandboxModule::warpPointer(const glm::vec2& p) {
     m_padCursor = p;
-    SDL_WarpMouseInWindow(m_app->window().handle(), p.x, p.y);
+    m_app->window().warpMouse(p.x, p.y);
 }
 
 // The same event a mouse click makes, so the palette and panels (RmlUi), dragging
 // and the bat can't tell a gamepad from a mouse.
 void SandboxModule::pointerButton(bool down) {
-    SDL_Window* window = m_app->window().handle();
-    SDL_Event e;
-    SDL_zero(e);
-    e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
-    e.button.timestamp = SDL_GetTicksNS();
-    e.button.windowID = SDL_GetWindowID(window);
-    e.button.which = 0; // not SDL_TOUCH_MOUSEID: ImGui treats it as a mouse
-    e.button.button = SDL_BUTTON_LEFT;
-    e.button.down = down;
-    e.button.clicks = 1;
-    const auto& mouse = m_app->window().mouseState();
-    e.button.x = mouse.x;
-    e.button.y = mouse.y;
-    if (!SDL_PushEvent(&e)) kke::log::get(name())->warn("gamepad press lost: {}", SDL_GetError());
+    m_app->window().injectMouseButton(kke::MouseButton::Left, down);
     m_padPressing = down;
 }
 
-void SandboxModule::padButton(uint8_t button, bool down) {
+void SandboxModule::padButton(kke::PadButton button, bool down) {
     m_padLastUsed = static_cast<double>(m_app->frameTime());
     if (m_padCursor.x < 0.0f) {
         const auto& mouse = m_app->window().mouseState();
@@ -2747,27 +2700,27 @@ void SandboxModule::padButton(uint8_t button, bool down) {
     if (graphEditorPadButton(button, down)) return; // B closes it, X removes, Y shows everything
     if (m_view == View::Walk) return; // Walk mode's buttons are InputModule actions (updateWalker)
     switch (button) {
-    case SDL_GAMEPAD_BUTTON_SOUTH: // A: press, hold and move to drag, let go to drop
+    case kke::PadButton::South: // A: press, hold and move to drag, let go to drop
         if (down != m_padPressing) pointerButton(down);
         break;
-    case SDL_GAMEPAD_BUTTON_EAST:  // B: put it back / back to the hand
+    case kke::PadButton::East:  // B: put it back / back to the hand
         if (!down) break;
         if (m_padPressing) pointerButton(false);
         if (m_tool == Tool::Place) cancelPlacing();
         m_tool = Tool::Select;
         m_dropOnRelease = false;
         break;
-    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
-    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: {
+    case kke::PadButton::LeftShoulder:
+    case kke::PadButton::DpadLeft:
+    case kke::PadButton::RightShoulder:
+    case kke::PadButton::DpadRight: {
         if (!down) break;
-        const bool right = button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER || button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+        const bool right = button == kke::PadButton::RightShoulder || button == kke::PadButton::DpadRight;
         const int cell = kke::stepPaletteCell(m_paletteCells, m_padCursor, right ? 1 : -1);
         if (cell >= 0) warpPointer(m_paletteCells[static_cast<size_t>(cell)]);
         break;
     }
-    case SDL_GAMEPAD_BUTTON_NORTH: // Y: everyone up
+    case kke::PadButton::North: // Y: everyone up
         if (down) standEveryoneUp();
         break;
     default: // Start and Select: the pause menu (GameShellModule), where Build mode is
@@ -2776,22 +2729,12 @@ void SandboxModule::padButton(uint8_t button, bool down) {
 }
 
 void SandboxModule::updatePad(float dt) {
-    SDL_Gamepad* pad = m_pads.empty() ? nullptr : m_pads.front();
-    if (!pad || (m_view == View::Walk && m_mode == Mode::Play)) return; // walking: the sticks move you and the view
-
-    // The pad thread's copy when there is one (kke/PadReader.h): SDL_GetGamepadAxis
-    // waits on SDL's joystick lock, which a slow controller can hold for ~15 ms.
-    const kke::InputDevices::Device* dev = nullptr;
-    if (auto* input = m_app->getModule<kke::InputModule>())
-        for (const auto& d : input->devices().devices())
-            if (d.connected && d.sdlId == m_firstPadId) dev = &d;
-    auto axis = [&](SDL_GamepadAxis a) {
-        if (dev && dev->gamepad) return dev->padAxes[static_cast<size_t>(a)];
-        return static_cast<float>(SDL_GetGamepadAxis(pad, a)) / 32767.0f;
-    };
+    auto* input = m_app->getModule<kke::InputModule>();
+    if (!input || input->padCount() == 0 || (m_view == View::Walk && m_mode == Mode::Play)) return; // walking: the sticks move you and the view
+    auto axis = [&](kke::PadAxis a) { return input->padAxisValue(a); };
     int w = 1, h = 1;
     m_app->window().size(w, h);
-    const glm::vec2 step = kke::padPointerStep({ axis(SDL_GAMEPAD_AXIS_LEFTX), axis(SDL_GAMEPAD_AXIS_LEFTY) }, dt, static_cast<float>(h));
+    const glm::vec2 step = kke::padPointerStep({ axis(kke::PadAxis::LeftX), axis(kke::PadAxis::LeftY) }, dt, static_cast<float>(h));
     if (step.x != 0.0f || step.y != 0.0f) {
         if (m_padCursor.x < 0.0f) {
             const auto& mouse = m_app->window().mouseState();
@@ -2804,8 +2747,8 @@ void SandboxModule::updatePad(float dt) {
     // Right stick turns the view, the triggers zoom (right in, left out);
     // over the node graph editor they move and zoom the graph instead.
     auto dead = [](float v) { return std::abs(v) < 0.2f ? 0.0f : (v - std::copysign(0.2f, v)) / 0.8f; };
-    const float rx = dead(axis(SDL_GAMEPAD_AXIS_RIGHTX)), ry = dead(axis(SDL_GAMEPAD_AXIS_RIGHTY));
-    const float zoom = axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) - axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    const float rx = dead(axis(kke::PadAxis::RightX)), ry = dead(axis(kke::PadAxis::RightY));
+    const float zoom = axis(kke::PadAxis::LeftTrigger) - axis(kke::PadAxis::RightTrigger);
     if (graphEditorPadSticks(dt, glm::vec2(rx, ry), std::abs(zoom) > 0.1f ? zoom : 0.0f)) return;
     // Over a Build panel the right stick scrolls it instead.
     if (m_mode != Mode::Play && (rx != 0.0f || ry != 0.0f)) {
@@ -2865,63 +2808,37 @@ bool SandboxModule::loadReplay(const std::string& path) {
 void SandboxModule::updateReplay(float dt) {
     if (m_replayNext >= m_replay.size()) return;
     m_replayTime += dt;
-    SDL_Window* window = m_app->window().handle();
     while (m_replayNext < m_replay.size() && m_replay[m_replayNext].time <= m_replayTime) {
         const ReplayStep& st = m_replay[m_replayNext++];
         if (st.kind == "finger") {
-            SDL_Event e;
-            SDL_zero(e);
-            e.type = st.what == "down" ? SDL_EVENT_FINGER_DOWN : st.what == "up" ? SDL_EVENT_FINGER_UP : SDL_EVENT_FINGER_MOTION;
-            e.tfinger.timestamp = SDL_GetTicksNS();
-            e.tfinger.touchID = 1;
-            e.tfinger.fingerID = st.finger;
-            e.tfinger.x = st.x;
-            e.tfinger.y = st.y;
-            e.tfinger.pressure = st.what == "up" ? 0.0f : 1.0f;
-            e.tfinger.windowID = SDL_GetWindowID(window);
-            if (!SDL_PushEvent(&e)) kke::log::get(name())->warn("replay line {}: {}", st.line, SDL_GetError());
+            m_app->window().injectTouch(st.what == "down" ? kke::EventType::TouchDown : st.what == "up" ? kke::EventType::TouchUp : kke::EventType::TouchMove,
+                                        st.finger, st.x, st.y);
             continue;
         }
         if (st.what == "attach") {
-            if (m_replayPad) continue;
-            SDL_VirtualJoystickDesc d;
-            SDL_INIT_INTERFACE(&d);
-            d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-            d.name = "KKE replay gamepad";
-            d.naxes = SDL_GAMEPAD_AXIS_COUNT;
-            d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-            for (int button = 0; button <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT; ++button) d.button_mask |= 1u << button;
-            d.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1u;
-            kke::InputDevices::finishEarly(); // SDL's joystick subsystem must be up
-            m_replayPadId = SDL_AttachVirtualJoystick(&d);
-            m_replayPad = m_replayPadId ? SDL_OpenJoystick(m_replayPadId) : nullptr;
-            if (!m_replayPad) {
-                kke::log::get(name())->error("replay line {}: virtual gamepad failed: {}", st.line, SDL_GetError());
-                continue;
-            }
-            // Triggers rest at the bottom of the axis (0 would read half pulled).
-            SDL_SetJoystickVirtualAxis(m_replayPad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
-            SDL_SetJoystickVirtualAxis(m_replayPad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
+            if (m_replayPad.attached()) continue;
+            if (!m_replayPad.attach("KKE replay gamepad"))
+                kke::log::get(name())->error("replay line {}: virtual gamepad failed: {}", st.line, m_replayPad.error());
             continue;
         }
-        if (!m_replayPad) {
+        if (!m_replayPad.attached()) {
             kke::log::get(name())->error("replay line {}: 'pad attach' must come first", st.line);
             continue;
         }
         if (st.what == "axis") {
-            static const std::pair<const char*, SDL_GamepadAxis> axes[] = { { "leftx", SDL_GAMEPAD_AXIS_LEFTX }, { "lefty", SDL_GAMEPAD_AXIS_LEFTY },
-                                                                            { "rightx", SDL_GAMEPAD_AXIS_RIGHTX }, { "righty", SDL_GAMEPAD_AXIS_RIGHTY } };
+            static const std::pair<const char*, kke::PadAxis> axes[] = { { "leftx", kke::PadAxis::LeftX }, { "lefty", kke::PadAxis::LeftY },
+                                                                         { "rightx", kke::PadAxis::RightX }, { "righty", kke::PadAxis::RightY } };
             const auto* a = std::find_if(std::begin(axes), std::end(axes), [&](const auto& x) { return st.name == x.first; });
             if (a == std::end(axes)) { kke::log::get(name())->error("replay line {}: unknown axis '{}'", st.line, st.name); continue; }
-            SDL_SetJoystickVirtualAxis(m_replayPad, a->second, static_cast<Sint16>(std::clamp(st.value, -1.0f, 1.0f) * 32767.0f));
+            m_replayPad.setAxis(a->second, st.value);
         } else {
-            static const std::pair<const char*, SDL_GamepadButton> buttons[] = {
-                { "a", SDL_GAMEPAD_BUTTON_SOUTH }, { "b", SDL_GAMEPAD_BUTTON_EAST }, { "x", SDL_GAMEPAD_BUTTON_WEST }, { "y", SDL_GAMEPAD_BUTTON_NORTH },
-                { "lb", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER }, { "rb", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER }, { "start", SDL_GAMEPAD_BUTTON_START },
-                { "left", SDL_GAMEPAD_BUTTON_DPAD_LEFT }, { "right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT } };
+            static const std::pair<const char*, kke::PadButton> buttons[] = {
+                { "a", kke::PadButton::South }, { "b", kke::PadButton::East }, { "x", kke::PadButton::West }, { "y", kke::PadButton::North },
+                { "lb", kke::PadButton::LeftShoulder }, { "rb", kke::PadButton::RightShoulder }, { "start", kke::PadButton::Start },
+                { "left", kke::PadButton::DpadLeft }, { "right", kke::PadButton::DpadRight } };
             const auto* b = std::find_if(std::begin(buttons), std::end(buttons), [&](const auto& x) { return st.name == x.first; });
             if (b == std::end(buttons)) { kke::log::get(name())->error("replay line {}: unknown button '{}'", st.line, st.name); continue; }
-            SDL_SetJoystickVirtualButton(m_replayPad, b->second, st.value > 0.5f);
+            m_replayPad.setButton(b->second, st.value > 0.5f);
         }
     }
 }
@@ -2938,15 +2855,7 @@ void SandboxModule::shutdown() {
     m_toolsPanel.detach();
     m_modePanel.detach();
     shutdownGraphs();
-    for (SDL_Gamepad* pad : m_pads) SDL_CloseGamepad(pad);
-    m_pads.clear();
-    m_firstPadId = 0;
-    if (m_replayPad) SDL_CloseJoystick(m_replayPad);
-    if (m_replayPadId) SDL_DetachVirtualJoystick(m_replayPadId);
-    m_replayPad = nullptr;
-    m_replayPadId = 0;
-    if (m_gamepadSubsystem) SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
-    m_gamepadSubsystem = false;
+    m_replayPad.detach();
 }
 
 void SandboxModule::renderUi() {

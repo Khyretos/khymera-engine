@@ -5,7 +5,7 @@
 // live. Recipes are the palette blocks' own graphs: the bat's is what
 // knocks people over.
 
-#include "GraphEditor.h"
+#include "kke/ui/GraphEditor.h"
 #include "SandboxModule.h"
 
 #include "kke/Application.h"
@@ -41,6 +41,8 @@
 #include <sstream>
 
 namespace kke_sandbox {
+
+using kke::ui::GraphEditor;
 
 namespace {
 
@@ -624,30 +626,30 @@ void SandboxModule::closeGraphEditor() {
     g.editingSource.clear();
 }
 
-bool SandboxModule::graphEditorKey(SDL_Keycode key) {
+bool SandboxModule::graphEditorKey(kke::Key key) {
     if (!graphEditorOpen()) return false;
-    if (key == SDLK_ESCAPE) {
+    if (key == kke::Key::Escape) {
         closeGraphEditor();
         return true;
     }
     // Not while typing a value into a block.
-    if ((key == SDLK_DELETE || key == SDLK_BACKSPACE) && !SDL_TextInputActive(m_app->window().handle())) {
+    if ((key == kke::Key::Delete || key == kke::Key::Backspace) && !m_app->window().textInputActive()) {
         m_graphs->editor.removeSelected();
         return true;
     }
     return false;
 }
 
-bool SandboxModule::graphEditorPadButton(uint8_t button, bool down) {
+bool SandboxModule::graphEditorPadButton(kke::PadButton button, bool down) {
     if (!graphEditorOpen()) return false;
     switch (button) {
-    case SDL_GAMEPAD_BUTTON_EAST: // B: done
+    case kke::PadButton::East: // B: done
         if (down) closeGraphEditor();
         return true;
-    case SDL_GAMEPAD_BUTTON_WEST: // X: remove what's selected
+    case kke::PadButton::West: // X: remove what's selected
         if (down) m_graphs->editor.removeSelected();
         return true;
-    case SDL_GAMEPAD_BUTTON_NORTH: // Y: everything in view
+    case kke::PadButton::North: // Y: everything in view
         if (down) m_graphs->editor.showAll();
         return true;
     default:

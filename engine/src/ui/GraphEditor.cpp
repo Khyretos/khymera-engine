@@ -1,4 +1,4 @@
-#include "GraphEditor.h"
+#include "kke/ui/GraphEditor.h"
 #include "kke/modules/UiModule.h"
 
 #include "kke/Log.h"
@@ -22,7 +22,7 @@
 #include <sstream>
 #include <cstdlib>
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 namespace {
 
@@ -1361,4 +1361,4 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
     return changed ? Result::Changed : m_moved ? Result::Moved : Result::None;
 }
 
-} // namespace kke_sandbox
+} // namespace kke::ui

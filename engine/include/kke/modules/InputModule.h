@@ -46,6 +46,11 @@ public:
     void shutdown() override;
 
     InputDevices& devices() { return m_devices; }
+    // The gamepads plugged in now, in the order they were found (0 is the first). For code that needs a raw stick or the pad
+    // itself (a pad as a pointer); actions and bindings (map()) are the usual way.
+    int padCount() const;
+    float padAxisValue(PadAxis axis, int pad = 0) const; // -1..1 (triggers 0..1); 0 if there is no such pad
+    std::string padName(int pad = 0) const;
     InputMap& map(int player = 0) { return *m_maps[static_cast<size_t>(player)]; }
     // Haptics (ENG-F48, kke/Haptics.h): what player `p`'s controllers feel.
     // Mixed and sent every frame to the pads the player uses (the assigned

@@ -16,7 +16,7 @@ namespace kke {
 class UiModule;
 }
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 class PlayPaletteListener;
 
@@ -72,4 +72,4 @@ private:
     std::string m_words; // said + score shown
 };
 
-} // namespace kke_sandbox
+} // namespace kke::ui

@@ -1,4 +1,4 @@
-#include "FormPanel.h"
+#include "kke/ui/FormPanel.h"
 #include "kke/modules/UiModule.h"
 
 #include "kke/Log.h"
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 namespace {
 
@@ -591,4 +591,4 @@ void FormPanel::blur() {
     m_context->GetFocusElement()->Blur();
 }
 
-} // namespace kke_sandbox
+} // namespace kke::ui

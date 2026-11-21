@@ -19,7 +19,7 @@ namespace kke {
 class UiModule;
 }
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 class FormPanelListener;
 
@@ -158,4 +158,4 @@ private:
     double m_holdNext = 0.0;
 };
 
-} // namespace kke_sandbox
+} // namespace kke::ui

@@ -17,6 +17,7 @@
 #include "kke/Application.h"
 #include "kke/Breakables.h"
 #include "kke/EditorUi.h"
+#include "kke/ui/Overlay.h"
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
@@ -34,7 +35,6 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <imgui.h>
 
 #include <algorithm>
 #include <cctype>
@@ -1332,13 +1332,13 @@ void SandboxModule::updateWalker(float dt) {
 
 void SandboxModule::toysUi() {
     if (m_mode != Mode::Play || m_view != View::Walk || (m_shell && m_shell->menuOpen())) return;
-    ImDrawList* fg = ImGui::GetForegroundDrawList();
-    const ImVec2 size = ImGui::GetIO().DisplaySize;
-    const ImVec2 c(size.x * 0.5f, size.y * 0.5f);
-    const float s = ImGui::GetFontSize() / 13.0f;
+    namespace ov = kke::ui::overlay;
+    const glm::vec2 size = ov::displaySize();
+    const glm::vec2 c(size.x * 0.5f, size.y * 0.5f);
+    const float s = ov::scale();
     if (m_captured) {
-        fg->AddCircle(c, 5.0f * s, kke::ui::rgba(20, 20, 30, 200), 0, 4.0f * s);
-        fg->AddCircle(c, 5.0f * s, kke::ui::rgba(255, 255, 255, 230), 0, 2.0f * s);
+        ov::circle(c, 5.0f * s, 4.0f * s, kke::ui::rgba(20, 20, 30, 200));
+        ov::circle(c, 5.0f * s, 2.0f * s, kke::ui::rgba(255, 255, 255, 230));
     }
     // Next to a tool lying on the ground: what E does (the nearest, as pickUpNearby).
     const glm::vec3 feet = m_walker.feet();
@@ -1355,11 +1355,10 @@ void SandboxModule::toysUi() {
         const Pickup& p = *nearest;
         const char* what = p.tool == Tool::Bat ? "the bat" : p.tool == Tool::Gun ? "the gun" : p.tool == Tool::Fire ? "the torch" : "the heat gun";
         const std::string text = std::string("E / Y: pick up ") + what;
-        const ImVec2 ts = ImGui::CalcTextSize(text.c_str());
-        const ImVec2 at(c.x - ts.x * 0.5f, c.y + 40.0f * s);
-        fg->AddRectFilled(ImVec2(at.x - 8.0f * s, at.y - 4.0f * s), ImVec2(at.x + ts.x + 8.0f * s, at.y + ts.y + 4.0f * s), kke::ui::rgba(20, 20, 30, 190),
-                          6.0f * s);
-        fg->AddText(at, kke::ui::rgba(255, 235, 150, 255), text.c_str());
+        const glm::vec2 ts = ov::textSize(text);
+        const glm::vec2 at(c.x - ts.x * 0.5f, c.y + 40.0f * s);
+        ov::rectFilled(at - glm::vec2(8.0f * s, 4.0f * s), at + ts + glm::vec2(8.0f * s, 4.0f * s), kke::ui::rgba(20, 20, 30, 190), 6.0f * s);
+        ov::text(at, text, kke::ui::rgba(255, 235, 150, 255));
     }
 }
 

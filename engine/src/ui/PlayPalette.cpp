@@ -1,4 +1,4 @@
-#include "PlayPalette.h"
+#include "kke/ui/PlayPalette.h"
 #include "kke/modules/UiModule.h"
 
 #include "kke/Log.h"
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace kke_sandbox {
+namespace kke::ui {
 
 namespace {
 
@@ -183,4 +183,4 @@ std::vector<glm::vec2> PlayPalette::cellCentres() const {
     return out;
 }
 
-} // namespace kke_sandbox
+} // namespace kke::ui

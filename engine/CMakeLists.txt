@@ -251,6 +251,10 @@ set(ENGINE_SOURCES
     src/modules/WebAudioOutput.cpp
     src/backends/audio/MiniaudioBackend.cpp
     src/ui/Page.cpp
+    src/ui/Overlay.cpp
+    src/ui/GraphEditor.cpp
+    src/ui/FormPanel.cpp
+    src/ui/PlayPalette.cpp
     src/CodeSyntax.cpp
     src/CodeApiNames.cpp
     src/backends/audio/WebAudioBackend.cpp
@@ -413,6 +417,7 @@ set(ENGINE_SOURCES
     src/modules/EditorDependenciesUi.cpp
     src/InputKeys.cpp
     src/InputEvent.cpp
+    src/VirtualPad.cpp
     src/modules/EditorCodeUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp

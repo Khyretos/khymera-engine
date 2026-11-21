@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/InputEvent.h"
+
 #include <volk.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -156,6 +158,13 @@ public:
     // The player is typing into a text field (kke::EventType::TextInput arrives).
     bool textInputActive() const;
     void setTextInput(bool on);
+    // Make the engine hear something the player didn't do, for pad-as-mouse, replays and on-screen buttons. It arrives like the real
+    // thing (onInput, the UI, the tools), one frame later. Points are window points.
+    void warpMouse(float x, float y);
+    void injectMouseButton(MouseButton button, bool down);
+    void injectKey(Key key, bool down);
+    // type: TouchDown, TouchUp or TouchMove; x, y 0..1 of the window.
+    void injectTouch(EventType type, uint64_t finger, float x, float y);
     bool isFullscreen() const;
     // Monitors (ENG-F46). Names are made unique (" (2)" on a second
     // identical one), so a saved name finds the same screen next time.
