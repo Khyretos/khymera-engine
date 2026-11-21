@@ -116,6 +116,7 @@ add_executable(kke_tests
     test_kit.cpp
     test_art_guard.cpp
     test_blueprint.cpp
+    test_world_blueprint.cpp
     test_rulebook.cpp
     test_depgraph.cpp
     test_script_fired_by.cpp

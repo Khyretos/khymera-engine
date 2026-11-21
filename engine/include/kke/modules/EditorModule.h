@@ -224,6 +224,14 @@ public:
     // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
+    // The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated
+    // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
+    // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
+    bool showWorldBlueprint();
+    void worldBlueprintPlayStages(); // the stage slider runs from the first stage to the last, one step at a time
+    bool worldBlueprintPickWall();   // picks the scene's picked generated wall in the view (else a wall of the middle room)
+    bool worldBlueprintRemovePicked(); // takes the view's picked wall out of the blueprint (all three panes and the scene follow)
+    bool worldBlueprintPlaytest();   // the world in the scene (placed if it is not), the player at its spawn, the game played
     bool showEvents(); // the events graph: who runs each hook event, who listens (EditorEventsUi.cpp)
     void lodFlyAway(); // the scene camera flies back for 5 s: the panel's bars and history show detail dropping (EditorLodUi.cpp)
     void lodDropSooner(); // bias 0.25 and the levels written in the scene: what the levels look like (EditorLodUi.cpp)
@@ -318,6 +326,8 @@ private:
     void lookMoodView();
     void weatherPanel();
     void wfcPanel(); // EditorWfcUi.cpp
+    void worldBlueprintPanel(); // EditorWorldBlueprintUi.cpp
+    bool m_showWorldBlueprint = false;
     void voxelsPanel(); // EditorVoxelUi.cpp
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp

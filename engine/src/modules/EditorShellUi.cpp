@@ -477,6 +477,22 @@ void EditorModule::registerCommands() {
     add("view.wfc", "View", "Wave Function Collapse", "", nf::CodSymbolArray,
         "The Wave Function Collapse view: the grids the game's scripts filled (wfc.solve), run again choice by choice; pieces and seeds to try.",
         [this] { showWfc(); });
+    add("view.worldBlueprint", "View", "World Blueprint", "", nf::CodMap,
+        "One generated world three ways side by side: its room graph, its grid plan and its 3D world with colliders and navmesh. A pick or a wall "
+        "taken out in one shows in the others; a stage slider builds it step by step; Rebuild, Playtest, Copy as command or Lua.",
+        [this] { showWorldBlueprint(); });
+    add("worldBlueprint.playStages", "View", "World Blueprint: Play the Stages", "", nf::CodPlay,
+        "Opens the World Blueprint and runs its stage slider from the first stage to the last, one step at a time: the world is built before your eyes.",
+        [this] { worldBlueprintPlayStages(); });
+    add("worldBlueprint.pickWall", "View", "World Blueprint: Pick the Wall", "", nf::CodTarget,
+        "Picks the scene's picked generated wall in the World Blueprint (else a wall of the middle room): all three panes ring it.",
+        [this] { worldBlueprintPickWall(); });
+    add("worldBlueprint.removePicked", "View", "World Blueprint: Take Out the Picked Wall", "", nf::CodTrash,
+        "Takes the World Blueprint's picked wall out of the blueprint: it goes from the grid, the 3D pane and the scene; its room in the graph shows the hand edit.",
+        [this] { worldBlueprintRemovePicked(); });
+    add("worldBlueprint.playtest", "View", "World Blueprint: Playtest", "", nf::CodDebugStart,
+        "Puts the World Blueprint's world in the scene (unless it is there already), the player at its spawn, and plays the game. F2 brings the editor back.",
+        [this] { worldBlueprintPlaytest(); });
     add("view.events", "View", "Events Graph", "", nf::CodSymbolEvent,
         "The events graph: what runs each hook event (the engine or a script), which scripts listen, how often; click to pick, double-click a listener to open it.",
         [this] { showEvents(); });

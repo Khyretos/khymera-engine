@@ -7731,7 +7731,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 50
+       "line": 53
       },
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
@@ -7805,7 +7805,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 43
+       "line": 46
       },
       {
        "path": "demos/dungeon_demo/scripts/interact_show.lua",
@@ -7904,7 +7904,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 46
+       "line": 49
       }
      ]
     },
@@ -9383,14 +9383,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:473"
+      "engine/src/modules/ScriptGenPlace.cpp:485"
      ],
      "stability": "stable",
      "example": "local bp = gen.blueprint(level)\nif bp then print(#bp.edges .. \" walls, \" .. #bp.removed .. \" taken out by hand (\" .. bp.file .. \")\") end\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 38
+       "line": 41
       }
      ]
     },
@@ -9489,7 +9489,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:460"
+      "engine/src/modules/ScriptGenPlace.cpp:472"
      ],
      "stability": "stable",
      "example": "local level = gen.run(\"wfc\", { seed = 7 })\nlocal pieces = gen.place(level)\nlocal o = gen.origin(pieces[2])\nif o and o.blueprint then print(gen.edit(level, o.blueprint, \"door\")) end\n"
@@ -9539,14 +9539,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:523"
+      "engine/src/modules/ScriptGenPlace.cpp:535"
      ],
      "stability": "stable",
      "example": "local o = gen.origin(pieces[1])\nif o then print(o.generator .. \" seed \" .. o.seed .. \": \" .. o.rule) end\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 29
+       "line": 32
       }
      ]
     },
@@ -9614,7 +9614,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:224"
+      "engine/src/modules/ScriptGenPlace.cpp:236"
      ],
      "stability": "stable",
      "example": "local level = gen.run(\"wfc\", { seed = 7 })\nlocal pieces, missing = gen.place(level, { origin = Vec(0, 0, 0), group = \"Level\" })\nprint(#pieces .. \" pieces, \" .. missing .. \" not installed\")\n-- the generator's rules read the tags the editor gave the pieces (task 158-10)\ngen.place(level, { ontag = { garbage = function(inst) models.tint(inst, Vec(0.6, 0.5, 0.4)) end } })\n",
@@ -9625,7 +9625,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 24
+       "line": 27
       }
      ]
     },
@@ -9699,7 +9699,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 17
+       "line": 20
       },
       {
        "path": "demos/worlds_demo/scripts/scene_09_dungeon.lua",
@@ -9784,14 +9784,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptGenPlace.cpp:440"
+      "engine/src/modules/ScriptGenPlace.cpp:452"
      ],
      "stability": "stable",
      "example": "for _, bin in ipairs(gen.tagged(pieces, \"bin\")) do print(\"a bin at \" .. tostring(models.position(bin))) end\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/generated_show.lua",
-       "line": 48
+       "line": 51
       }
      ]
     }

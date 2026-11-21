@@ -302,7 +302,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (26)
+### editor (27)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -331,6 +331,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Surfaces - see a model's materials and faces, swap its texture per copy or per asset](editor/surfaces-faces-and-textures.md) | technique | 158 | The editor could not say what a model is painted with or which way its faces point, and recolouring a wall meant another file or a script line. |
 | [Tags per copy - one generated piece can be garbage while its asset is not](editor/tags-per-copy.md) | technique | 158 | Tags were per asset only, so every crate in a level had the same tags; a generator could not be told "this one goes in the bin" and its rules could not read tags while placing. |
 | [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |
+| [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
 ### ui (3)

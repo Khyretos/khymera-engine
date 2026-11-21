@@ -531,6 +531,41 @@ The dungeon demo shows it: `KKE_OPTION_GENERATED=1 KKE_OPTION_BLUEPRINT=1`
 (see its README). The crowd demo's city (`FloorPlan`) does not write a
 blueprint yet; the World Blueprint view (task 174) reads this same document.
 
+## World Blueprint (task 174)
+
+View > **World Blueprint** (palette: World Blueprint) shows one generated
+world three ways side by side, all from the same layout and its blueprint
+(see "One building model"):
+
+| Pane | What it shows |
+|---|---|
+| Graph | The rooms by depth from the entrance (left to right) and the links between them: orange needs a key, dim is a second way round, yellow dashed was opened by a hand edit. A yellow ring and "n hand edits" mark rooms you changed. |
+| Grid | The cells from above: floors, rock, corridors, doorways, the walls (white as made, yellow added, orange doors, red dashed with a ring taken out), items (teal), the rule book's route (gold), start (green) and end (red). |
+| 3D | Floors, walls and doors, items, the colliders (cyan; gates orange) and the navmesh built from them (green), turned with a right-drag and zoomed with the wheel. |
+
+Click a room, a cell or a wall in any pane and the other two ring it.
+**Alt+click** a wall in the grid or the 3D pane takes it out (or puts it
+back), **Alt+Shift+click** makes a door: the same hand edits as the scene's
+top plan, saved in `blueprints/<generator>-<seed>.json`, so a world that
+stands in the scene loses the wall too, and the graph marks the room.
+
+The bar: the generator (dungeon or WFC) and its seed (**New seed** takes
+the next), the **Stage** slider (runs the generator only up to that stage,
+as `./kke gen ... --stopAfter`; **Play stages** steps through them),
+**Rebuild** (runs it again; a world standing in the scene is made again
+too), **Playtest** (puts the world in the scene unless it is there, moves
+the player to its spawn with `player.teleport`, runs `hook.Run("Playtest",
+pos, yaw)` and plays), **Copy as command** and **Copy as Lua**, and the
+Colliders and Navmesh switches. The generator and the navmesh run on a
+worker thread, so the editor keeps its frame rate while a world is made.
+
+It opens on the world the scene's picked piece belongs to, else the last
+dungeon or WFC run a script made. The graph pane takes its rooms from the
+generator; `kke::worldview::setGraphSource` lets the dependency graphs of
+task 211 (`kke::dep`) supply their own. Palette commands for scripts and
+proof runs: World Blueprint: Play the Stages, Pick the Wall, Take Out the
+Picked Wall, Playtest.
+
 ## The events graph
 
 View > **Events Graph** (or **Show in the events graph** on an event in the

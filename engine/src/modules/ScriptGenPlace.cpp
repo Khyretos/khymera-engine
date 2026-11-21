@@ -86,17 +86,29 @@ const ScriptModule::BlueprintWorld* ScriptModule::blueprintWorldOf(ModelModule::
 std::vector<std::string> ScriptModule::blueprintWorlds() const { return m_blueprintOrder; }
 
 void ScriptModule::saveBlueprintEdits(const BlueprintWorld& w) {
-    if (gameFolder().empty()) return;
-    const std::filesystem::path path = std::filesystem::path(gameFolder()) / w.file;
+    if (!saveBlueprintEditsOnDisk(w.world.generator, w.world.seed, w.edits)) log(w.source, "gen.edit: could not write " + w.file);
+}
+
+blueprint::Edits ScriptModule::blueprintEditsOnDisk(const std::string& generator, uint64_t seed) const {
+    blueprint::Edits edits;
+    if (gameFolder().empty()) return edits;
+    std::string text;
+    if (datafile::readText(std::filesystem::path(gameFolder()) / blueprint::editsFile(generator, seed), text)) blueprint::editsFromJson(text, edits);
+    return edits;
+}
+
+bool ScriptModule::saveBlueprintEditsOnDisk(const std::string& generator, uint64_t seed, const blueprint::Edits& edits) {
+    if (gameFolder().empty()) return false;
+    const std::filesystem::path path = std::filesystem::path(gameFolder()) / blueprint::editsFile(generator, seed);
     std::error_code ec;
-    if (w.edits.empty()) { // nothing by hand: no file, the generator's world as made
+    if (edits.empty()) { // nothing by hand: no file, the generator's world as made
         std::filesystem::remove(path, ec);
-        return;
+        return true;
     }
     std::filesystem::create_directories(path.parent_path(), ec);
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out << blueprint::editsToJson(w.edits) << '\n';
-    if (!out) log(w.source, "gen.edit: could not write " + path.string());
+    out << blueprint::editsToJson(edits) << '\n';
+    return bool(out);
 }
 
 ModelModule::InstanceId ScriptModule::spawnBlueprintPiece(BlueprintWorld& w, const std::string& key) {
