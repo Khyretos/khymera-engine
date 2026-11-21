@@ -45,6 +45,8 @@ public:
     void onEvent(const SDL_Event& event) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
+    // Stand the character at `feet` (a scene whose floor is raised, the slab, task 218-14).
+    void teleport(const glm::vec3& feet);
     // Something else has the sticks (the crane's cab): the character stands
     // still and only the camera turns.
     void setControlsTaken(bool taken) { m_controlsTaken = taken; }

@@ -64,7 +64,7 @@ public:
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void shutdown() override;
 
-    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSceneCount };
+    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kSceneCount };
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kToolCount };
 
     void loadScene(int scene);
@@ -137,6 +137,7 @@ private:
     void detonate();
     void updateCharges(float dt);
     void addStreet(const glm::vec3& centre);
+    void addSlab(const glm::vec3& centre, float side, float thick);
     void addShop(const glm::vec3& centre);
     void jackhammer(float dt);
     void streetWalk(float dt); // headless street runs: walk the breaker over the whole street
@@ -372,6 +373,14 @@ private:
     float m_fuse = 2.5f;             // s, a grenade's
     float m_grenadePower = 1.0f;     // x
     float m_breachSize = 1.2f;       // m, the C4 hole's width (1.35x as tall)
+    // The slab scene (task 218-14): the ground is one concrete block to break, a rain of explosions on it.
+    bool m_chainOn = false;
+    float m_chainRate = 4.0f;        // explosions a second
+    float m_chainReach = 9.0f;       // m round the player
+    float m_chainLeft = 0.0f;
+    float m_slabTop = 1.3f;          // m, where the player stands on it
+    size_t m_slabPieces = 0;
+    float m_breachBlast = 3.0f;      // m, how far a C4's blast works the joints and throws things (0 = just the hole)
     float m_crumbleSpeed = 7.0f;     // m/s: loose pieces hitting faster break up (0 = never)
     // Loose single pieces kept at most (RigidBreakables::maxDebris; past it the
     // oldest at rest go). The jackhammer street keeps fewer: each blow crumbles

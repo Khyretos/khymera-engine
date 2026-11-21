@@ -197,12 +197,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (11)
+### destruction (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
 | [A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment](destruction/a-thrown-stone-is-a-rigid-sphere.md) | fix | 122g | In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying. |
+| [A bullet that goes through a pane breaks it where it hits](destruction/bullets-break-glass.md) | fix | 218, 218c | A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards. |
+| [A C4 charge has a blast radius, not only a hole](destruction/c4-blast-reaches-round-it.md) | fix | 218, 218e | A C4 charge cut an oval hole where it sat and hurt nothing else: pieces, crates and balls next to it stood still. |
 | [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [A breakable never holds more than 500 bodies](destruction/piece-cap-per-breakable.md) | fix | 218, 218a | One breakable (the demo's house under 150 grenades) grew to 600+ loose bodies with no limit; only the loose single pieces over ALL objects were capped (maxDebris 600). |
 | [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
@@ -212,6 +214,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
+| [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
 ### effects (14)
 
@@ -254,7 +257,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (40)
+### world (41)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -281,6 +284,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Place pieces by the part that matters, measured on the vertices](world/place-by-the-part-that-matters.md) | fix | 133h | In the dungeon, feet and props sank into the floor tiles, and the torch flame sat beside the torch: every piece was placed by its box. |
 | [Take a room's furniture from one named pack, and fit each model to its real footprint](world/room-furniture-from-one-pack-at-real-size.md) | fix | 156g | 14 town furniture models were over 12 cm off their rule (a rug 5.86 m long, a laundry bin 1 m wide). Six were another pack's model of the same name: by bare name the first pack wins, so the rugs and stool were POLYGON Dungeon's, the drawers Heist's. The rest were POLYGON Town's own, some bigger than real. |
 | [Tag a pack once: generators ask for pieces by role and tag, on the kit's own grid](world/tag-a-kit-once-every-generator-asks-by-role.md) | fix | 171 | The dungeon generator named its pieces by file and assumed a 4 m cell; POLYGON_Dungeon's walls and tiles are 5 m, so walls overlapped a metre at every corner. The rule book's keys and gates were placed before the cell was set, on a 1 m grid. The town named its street pieces by file too. |
+| [One-sided wall pieces get their backs, so rooms are walled from inside](world/walls-seen-from-inside.md) | fix | 218, 218d | Inside the town's buildings (the lift, the flats) the walls were not drawn: from inside you saw straight out; from just outside you saw the inside. |
 | [A living town is a schedule, not a brain](world/a-living-town-is-a-schedule.md) | technique | earlier | 3,000 people should look like they live in a town without thinking every frame. |
 | [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
 | [Vary buildings with a grammar on the modular kit's grid, from one seed](world/buildings-from-a-grammar-on-the-kit-grid.md) | technique | 156b | Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges. |

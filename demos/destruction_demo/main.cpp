@@ -32,7 +32,7 @@ int main() {
         // The sky, sun, fog and colour look (assets/moods/playful.yaml): a bright
         // cartoon day. Try "golden_hour", "night" or any mood in assets/moods
         // (docs/MOODS.md), or run with KKE_MOOD=night to try one without editing.
-        app.setMood("playful");
+        app.setMood("clear_day"); // sky, sun, clouds and the meadow ambience (the destruction demo had a flat sky, task 218-14)
 
         app.addModule<kke::SettingsModule>("settings.json"); // graphics, audio, accessibility
         app.addModule<kke::InputModule>("destruction_demo_input.json");       // rebindable controls

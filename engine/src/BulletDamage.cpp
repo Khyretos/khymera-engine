@@ -99,7 +99,12 @@ void PieceWear::add(uint32_t object, uint32_t chunk, float energy, const glm::ve
     const std::string material = materialOf(object, chunk);
     const float tough = pieceToughness(material);
     if (tough <= 0.0f) return;
-    const float need = tough * scale * std::max(f->chunks[chunk].volume, 1e-6f);
+    // Brittle stuff gives way where it is hit, whatever the size of the piece:
+    // a pane's piece is a big sheet, but a bullet through it cracks it there
+    // (task 218-2: shots passed through a shop window and left it whole).
+    const bool brittle = material == "glass" || material == "ice";
+    const float vol = std::max(f->chunks[chunk].volume, 1e-6f);
+    const float need = tough * scale * (brittle ? std::min(vol, 4.0e-4f) : vol);
     float& w = m_worn[key(object, chunk)];
     w += energy;
     if (w < need) return;

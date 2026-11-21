@@ -106,6 +106,105 @@ float pieceWidth(const kke::RigidBreakables& rb, uint32_t object, uint32_t c) {
     return std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
 }
 
+
+// Kees 2026-11-21 (218-14): the demo's slab scene, one concrete block with chain explosions all over it. Thousands of
+// pieces and shards; run under address checking this is the stress that looks for the heap error (218-1).
+TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
+    kke::RigidWorld::Settings settings;
+    settings.threads = 0;
+    kke::RigidWorld world(settings);
+    kke::ScriptBreakables breakables(world);
+    kke::PieceWear wear(breakables);
+    kke::RigidWorld::BodyDesc g;
+    g.shape = kke::RigidWorld::Shape::Box;
+    g.motion = kke::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(60.0f, 0.5f, 60.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    std::vector<kke::RigidFracture::Material> mats(2);
+    kke::structureMaterial("concrete", mats[0]);
+    kke::structureMaterial("stone", mats[1]);
+    mats[1].name = "soil";
+    mats[1].density = 1600.0f;
+    const float side = 20.0f, thick = 1.2f, soil = 0.1f;
+    std::vector<kke::StructurePart> parts;
+    kke::StructurePart slab;
+    slab.centre = glm::vec3(0.0f, soil + thick * 0.5f, 0.0f);
+    slab.size = glm::vec3(side, thick, side);
+    slab.chunk = 0.6f;
+    slab.seed = 71;
+    parts.push_back(slab);
+    kke::StructurePart base;
+    base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
+    base.size = glm::vec3(side, soil, side);
+    base.material = 1;
+    base.anchor = true;
+    parts.push_back(base);
+    kke::StructureOptions so;
+    so.maxPiecesPerPart = 2600;
+    kke::RigidBreakables::Options o;
+    o.fracture.enabled = true;
+    o.fracture.blasts = true;
+    o.fracture.smallest = 0.04f;
+    o.fracture.dust = 0.018f;
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 0.5f;
+    o.anchorBottom = -1.0f;
+    o.mixedGrip = 1.0f;
+    kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
+    ASSERT_GT(fr.chunks.size(), 500u);
+    std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
+    const uint32_t id0 = breakables.makeStructure(std::move(fr), glm::vec3(0.0f, 0.0f, 0.0f), o, std::move(colours), "slab");
+    ASSERT_NE(id0, 0u);
+    kke::RigidBreakables& rb = breakables.rigid();
+    uint32_t rng = 11;
+    auto next = [&rng](float lo, float hi) {
+        rng = rng * 1664525u + 1013904223u;
+        return lo + (hi - lo) * float(rng >> 8) / float(1u << 24);
+    };
+    std::vector<uint32_t> objects{ id0 };
+    size_t mostBodies = 0, mostObjects = 0;
+    auto step = [&] {
+        world.step(1.0f / 60.0f);
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+        const std::vector<kke::Vertex>*a, *b, *c, *e;
+        breakables.meshLists(a, b, c, e);
+        for (uint32_t id : breakables.ids()) mostBodies = std::max(mostBodies, rb.bodyCount(id));
+        mostObjects = std::max(mostObjects, breakables.ids().size());
+    };
+    for (int i = 0; i < 60; ++i) step();
+    const float top = soil + thick;
+    for (int n = 0; n < 40; ++n) {
+        const glm::vec3 at(next(-9.0f, 9.0f), top + 0.05f, next(-9.0f, 9.0f));
+        rb.blast(at, 700.0f, 1.8f, 5.0f);
+        std::vector<std::pair<uint32_t, uint32_t>> close;
+        for (uint32_t id : std::vector<uint32_t>(objects)) {
+            const kke::RigidFracture* f = rb.fracture(id);
+            for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
+                if (rb.chunkPresent(id, c) && glm::length(glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)) - at) < 0.7f) close.emplace_back(id, c);
+        }
+        if (close.size() > 10) close.resize(10);
+        for (const auto& [id, c] : close)
+            if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
+        for (int k = 0; k < 48; ++k) {
+            const uint32_t id = objects[next(0.0f, float(objects.size()) - 0.01f)];
+            const kke::RigidFracture* f = rb.fracture(id);
+            if (!f || f->chunks.empty()) continue;
+            const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));
+            if (!rb.chunkPresent(id, c)) continue;
+            const glm::vec3 pt = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            const glm::vec3 dir = glm::normalize(glm::vec3(next(-1.0f, 1.0f), next(-1.0f, 1.0f), next(-1.0f, 1.0f)) + glm::vec3(0.01f));
+            rb.strike(id, pt, dir * 0.7f, 0.0f, 650.0f);
+            if (rb.chunkPresent(id, c)) wear.add(id, c, 630.0f, pt, dir, -dir);
+        }
+        for (int i = 0; i < 4; ++i) step();
+    }
+    for (int i = 0; i < 300; ++i) step();
+    EXPECT_LE(mostBodies, rb.maxBodiesPerObject) << "an object grew past its piece cap";
+    std::printf("slab stress: most bodies in one object %zu, most objects %zu\n", mostBodies, mostObjects);
+}
+
 } // namespace
 
 // Kees 2026-11-13: "In the jackhammer scene, some stones will just not
