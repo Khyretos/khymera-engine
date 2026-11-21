@@ -3,7 +3,7 @@ id: destruction/c4-blast-reaches-round-it
 title: A C4 charge has a blast radius, not only a hole
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218e]
 tags: [c4, breach, blast, radius, falloff, explosion]

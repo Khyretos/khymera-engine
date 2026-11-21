@@ -3,7 +3,7 @@ id: destruction/bullets-break-glass
 title: A bullet that goes through a pane breaks it where it hits
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218c]
 tags: [glass, bullets, pane, window, brittle, wear]
