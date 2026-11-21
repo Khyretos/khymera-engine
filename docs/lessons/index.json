@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 11
+   "count": 12
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 33
+   "count": 34
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 286,
+ "count": 288,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -690,14 +690,22 @@
    "performance/uploads-never-wait-for-the-gpu-queue"
   ],
   "218": [
+   "destruction/bullets-break-glass",
    "destruction/piece-cap-per-breakable",
-   "platforms/smaller-debug-info"
+   "platforms/smaller-debug-info",
+   "world/walls-seen-from-inside"
   ],
   "218a": [
    "destruction/piece-cap-per-breakable"
   ],
   "218b": [
    "platforms/smaller-debug-info"
+  ],
+  "218c": [
+   "destruction/bullets-break-glass"
+  ],
+  "218d": [
+   "world/walls-seen-from-inside"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -3717,6 +3725,48 @@
    "source": "thread lesson file lessons/breakables-bonds-on-a-rigid-engine.md",
    "path": "destruction/bonds-on-a-rigid-engine.md",
    "words": 407
+  },
+  {
+   "id": "destruction/bullets-break-glass",
+   "title": "A bullet that goes through a pane breaks it where it hits",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "218",
+    "218c"
+   ],
+   "tags": [
+    "glass",
+    "bullets",
+    "pane",
+    "window",
+    "brittle",
+    "wear"
+   ],
+   "what": "A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards.",
+   "why": "A piece wears down until it has taken tough x volume joules. A pane's piece is a big sheet (up to 1 m across, 0.02 m thick), so its volume asked for 3000+ J and a pistol round (570 J) never got there; the round passed through (thin glass soaks only ~30 J) and left no mark.",
+   "how": "PieceWear::add: for brittle stuff (glass, ice) the energy a piece needs counts at most 4e-4 m3 of it (about 60 J), whatever its size. The piece the bullet hits crumbles, the left-over energy wears its neighbours.",
+   "purpose": "Glass breaks where a bullet goes through it, as people expect, without making a whole pane a 570 J target.",
+   "kees": "the bullets went through the wall was mainly with the glass one ... I could see the line going through it and then hitting the floor and not actually breaking the glass",
+   "source": "Kees voice notes, 2026-11-21 (task 218-2)",
+   "settings": [
+    {
+     "name": "pieceToughness glass",
+     "default": "1.5e5",
+     "range": "J per m3",
+     "does": "unchanged; only the volume it is multiplied with is capped for glass and ice"
+    }
+   ],
+   "proof": [
+    "tests/test_bullet_damage.cpp BulletDamage.OnePistolRoundBreaksTheGlassWhereItHits"
+   ],
+   "related": [
+    "destruction/piece-cap-per-breakable"
+   ],
+   "path": "destruction/bullets-break-glass.md",
+   "words": 79
   },
   {
    "id": "destruction/chisel-rests-on-top",
@@ -11546,6 +11596,38 @@
    ],
    "path": "world/voxels-only-where-the-heightfield-cannot.md",
    "words": 526
+  },
+  {
+   "id": "world/walls-seen-from-inside",
+   "title": "One-sided wall pieces get their backs, so rooms are walled from inside",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "218",
+    "218d"
+   ],
+   "tags": [
+    "walls",
+    "culling",
+    "backface",
+    "interior",
+    "town",
+    "synty",
+    "two-sided"
+   ],
+   "what": "Inside the town's buildings (the lift, the flats) the walls were not drawn: from inside you saw straight out; from just outside you saw the inside.",
+   "why": "Synty's wall pieces are one-sided sheets facing out and the model pipeline culls back faces, so seen from behind they vanish.",
+   "how": "The crowd demo gives each building piece with 'Wall' in its name its triangles again facing the other way (kke::makeTwoSided, which leaves a mesh that already has its backs alone), on the town's worker thread.",
+   "purpose": "Every room has all its walls seen from inside, in any town.",
+   "kees": "the inside walls are transparent ... from the inside the face is either culled or inverted or not visible",
+   "source": "Kees voice notes, 2026-11-21 (task 218-13)",
+   "settings": [],
+   "proof": [],
+   "related": [],
+   "path": "world/walls-seen-from-inside.md",
+   "words": 46
   },
   {
    "id": "world/wfc-builds-from-kit-pieces",
