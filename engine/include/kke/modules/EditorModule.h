@@ -38,6 +38,7 @@ struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
 struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
 struct WfcViewState;     // its Wave Function Collapse view's (EditorWfcUi.cpp)
 struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
+struct CodeState;        // the Code tab's open files (EditorCodeUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 struct Mood;
@@ -271,6 +272,11 @@ private:
     void welcomePage();
     void settingsPage();
     void codePage();
+    // The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.
+    bool openCode(const std::string& path, std::string* error = nullptr);
+    bool saveCode(std::string* message = nullptr);
+    bool codeDirty() const;
+    CodeState& code() const;
     // The UI tab (task 158-12, EditorUiTab.cpp): the game's RmlUi pages in a
     // viewport outline, their elements, styles and files; add, move, size, save.
     glm::vec4 uiTabViewport(const glm::vec4& area) const; // where the game draws in it
@@ -619,6 +625,7 @@ private:
     glm::vec3 m_lodFlyFrom{0.0f};               // where the fly-away started
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
+    mutable std::shared_ptr<CodeState> m_code;
     std::shared_ptr<UiTabState> m_uiTab;
     int m_selectTries = 0;       // KKE_EDITOR_SELECT: frames tried
     bool m_selectGaveUp = false; // ... and said it found nothing

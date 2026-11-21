@@ -1,0 +1,362 @@
+// The Code tab (task 158-19): open the game's text files, edit them, save them. Lua, C++, JSON,
+// YAML, RML/RCSS and Markdown. Markdown files also show a rendered preview beside the text,
+// because each project keeps its design and idea notes as .md files (Kees, 2026-11-21).
+//
+// What it is not yet: no syntax colours, no autocomplete, no Lua checker underlines (docs/EDITOR.md
+// "Phases" lists them: they need the API index first). It is a real editor for the text itself:
+// tabs, unsaved marks, Ctrl+S, revert, reload when the file changed on disk.
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Log.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace kke {
+
+namespace fs = std::filesystem;
+namespace nf = ui::icons::nf;
+
+struct CodeFile {
+    std::string path;
+    std::string text; // what the editor holds (NUL terminated by std::string)
+    std::string saved; // what is on disk as of the last read or write
+    fs::file_time_type mtime{};
+    bool markdown = false;
+    bool preview = true; // Markdown: the rendered side
+    bool changedOnDisk = false;
+    std::string error;
+    bool dirty() const { return text != saved; }
+};
+
+struct CodeState {
+    std::vector<CodeFile> files;
+    int current = -1;
+    int pendingFocus = -1; // tab to select next frame
+    int askClose = -1;     // a dirty tab waiting for "discard?"
+    std::string status;
+};
+
+namespace {
+
+ImVec4 colourVec(ui::Colour c) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c)); }
+
+constexpr size_t kMaxBytes = 4u * 1024u * 1024u;
+
+bool isMarkdown(const std::string& path) {
+    std::string e = fs::path(path).extension().string();
+    std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return e == ".md" || e == ".markdown";
+}
+
+bool readFile(const std::string& path, std::string& out, std::string& error) {
+    std::error_code ec;
+    const auto size = fs::file_size(path, ec);
+    if (ec) {
+        error = "can't read " + path + ": " + ec.message();
+        return false;
+    }
+    if (size > kMaxBytes) {
+        error = path + " is " + std::to_string(size / 1024) + " KB: the editor opens text files up to 4 MB";
+        return false;
+    }
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    out = ss.str();
+    if (out.find('\0') != std::string::npos) {
+        error = path + " looks like a binary file, not text";
+        return false;
+    }
+    return true;
+}
+
+int resizeCallback(ImGuiInputTextCallbackData* data) {
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+        auto* s = static_cast<std::string*>(data->UserData);
+        s->resize(size_t(data->BufTextLen));
+        data->Buf = s->data();
+    }
+    return 0;
+}
+
+// Bold and code marks are dropped for the preview (the text beside it still has them).
+std::string plain(std::string s) {
+    for (const char* mark : { "**", "__", "`" })
+        for (size_t at; (at = s.find(mark)) != std::string::npos;) s.erase(at, std::strlen(mark));
+    return s;
+}
+
+// A small Markdown reader for the preview: headings, bullets, numbered lines, quotes, code fences,
+// rules and tables (shown as text). Lines of one paragraph are joined, as Markdown does.
+void drawMarkdown(const std::string& text) {
+    const float fs = ImGui::GetFontSize();
+    std::istringstream in(text);
+    std::string line, para;
+    bool fence = false;
+    ImGui::PushTextWrapPos(0.0f);
+    auto flush = [&] {
+        if (!para.empty()) ImGui::TextUnformatted(plain(para).c_str());
+        para.clear();
+    };
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("```", 0) == 0) {
+            flush();
+            fence = !fence;
+            continue;
+        }
+        if (fence) {
+            ui::pushFont(ui::font(ui::Font::Code));
+            ImGui::TextColored(colourVec(ui::Colour::Mist), "  %s", line.c_str());
+            ImGui::PopFont();
+            continue;
+        }
+        size_t h = 0;
+        while (h < line.size() && line[h] == '#') ++h;
+        const bool bullet = line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0;
+        const bool sub = line.rfind("  - ", 0) == 0 || line.rfind("  * ", 0) == 0;
+        if (h > 0 && h <= 6 && h < line.size() && line[h] == ' ') {
+            flush();
+            ImGui::Dummy(ImVec2(0, fs * 0.3f));
+            ui::pushFont(ui::font(ui::Font::Heading));
+            ImGui::TextColored(colourVec(h <= 2 ? ui::Colour::Cyan : ui::Colour::Periwinkle), "%s", plain(line.substr(h + 1)).c_str());
+            ImGui::PopFont();
+            if (h <= 2) ImGui::Separator();
+        } else if (bullet) {
+            flush();
+            ImGui::Bullet();
+            ImGui::TextUnformatted(plain(line.substr(2)).c_str());
+        } else if (sub) {
+            flush();
+            ImGui::Indent(fs * 1.2f);
+            ImGui::Bullet();
+            ImGui::TextUnformatted(plain(line.substr(4)).c_str());
+            ImGui::Unindent(fs * 1.2f);
+        } else if (line.rfind("> ", 0) == 0) {
+            flush();
+            ImGui::Indent(fs * 0.8f);
+            ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", plain(line.substr(2)).c_str());
+            ImGui::Unindent(fs * 0.8f);
+        } else if (line == "---" || line == "***") {
+            flush();
+            ImGui::Separator();
+        } else if (!line.empty() && line[0] == '|') {
+            flush();
+            ui::pushFont(ui::font(ui::Font::Code));
+            ImGui::TextUnformatted(line.c_str());
+            ImGui::PopFont();
+        } else if (line.empty()) {
+            flush();
+            ImGui::Dummy(ImVec2(0, fs * 0.4f));
+        } else {
+            if (!para.empty()) para += ' ';
+            para += line;
+        }
+    }
+    flush();
+    ImGui::PopTextWrapPos();
+}
+
+} // namespace
+
+CodeState& EditorModule::code() const {
+    if (!m_code) m_code = std::make_shared<CodeState>();
+    return *m_code;
+}
+
+bool EditorModule::openCode(const std::string& path, std::string* error) {
+    CodeState& c = code();
+    std::string why;
+    for (size_t i = 0; i < c.files.size(); ++i)
+        if (c.files[i].path == path) {
+            c.current = c.pendingFocus = int(i);
+            m_tab = Tab::Code;
+            return true;
+        }
+    CodeFile f;
+    f.path = path;
+    if (!readFile(path, f.text, why)) {
+        c.status = why;
+        if (error) *error = why;
+        log::get(name())->warn("Code: {}", why);
+        return false;
+    }
+    f.saved = f.text;
+    std::error_code ec;
+    f.mtime = fs::last_write_time(path, ec);
+    f.markdown = isMarkdown(path);
+    c.files.push_back(std::move(f));
+    c.current = c.pendingFocus = int(c.files.size()) - 1;
+    c.status.clear();
+    m_tab = Tab::Code;
+    return true;
+}
+
+bool EditorModule::saveCode(std::string* message) {
+    CodeState& c = code();
+    if (c.current < 0 || c.current >= int(c.files.size())) return false;
+    CodeFile& f = c.files[size_t(c.current)];
+    std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        c.status = "can't write " + f.path;
+        if (message) *message = c.status;
+        return false;
+    }
+    out << f.text;
+    out.close();
+    f.saved = f.text;
+    std::error_code ec;
+    f.mtime = fs::last_write_time(f.path, ec);
+    f.changedOnDisk = false;
+    c.status = "Saved " + fs::path(f.path).filename().string();
+    if (message) *message = c.status;
+    return true;
+}
+
+bool EditorModule::codeDirty() const {
+    if (!m_code) return false;
+    for (const CodeFile& f : m_code->files)
+        if (f.dirty()) return true;
+    return false;
+}
+
+void EditorModule::codePage() {
+    CodeState& c = code();
+    const float fs = ImGui::GetFontSize();
+    if (c.files.empty()) {
+        ui::heading(nf::CodCode, "Code editor");
+        ImGui::PushTextWrapPos(fs * 44.0f);
+        ImGui::TextUnformatted("Open a file from the Files view (the folder icon on the left): double-click it. Lua, C++, JSON, YAML, RML and Markdown open here; "
+                               "Markdown files also show a preview beside the text.");
+        ImGui::Dummy(ImVec2(0, fs * 0.5f));
+        ImGui::TextDisabled("Not here yet: syntax colours, autocomplete and the Lua checker's underlines. They need the engine's API index first.");
+        ImGui::PopTextWrapPos();
+        if (!c.status.empty()) ImGui::TextColored(colourVec(ui::Colour::Bad), "%s", c.status.c_str());
+        return;
+    }
+    // Files changed outside the editor (VS Code, git): noticed here, never overwritten silently.
+    for (CodeFile& f : c.files) {
+        std::error_code ec;
+        const auto now = fs::last_write_time(f.path, ec);
+        if (!ec && now != f.mtime) {
+            f.changedOnDisk = true;
+            f.mtime = now;
+        }
+    }
+
+    if (ImGui::BeginTabBar("##codeTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_Reorderable)) {
+        for (int i = 0; i < int(c.files.size()); ++i) {
+            CodeFile& f = c.files[size_t(i)];
+            bool open = true;
+            const std::string label = fs::path(f.path).filename().string() + (f.dirty() ? " *" : "") + "###code" + std::to_string(i);
+            ImGuiTabItemFlags flags = f.dirty() ? ImGuiTabItemFlags_UnsavedDocument : 0;
+            if (c.pendingFocus == i) flags |= ImGuiTabItemFlags_SetSelected;
+            if (ImGui::BeginTabItem(label.c_str(), &open, flags)) {
+                c.current = i;
+                ImGui::EndTabItem();
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", f.path.c_str());
+            if (!open) {
+                if (f.dirty()) c.askClose = i;
+                else {
+                    c.files.erase(c.files.begin() + i);
+                    c.current = std::min(c.current, int(c.files.size()) - 1);
+                    --i;
+                }
+            }
+        }
+        ImGui::EndTabBar();
+    }
+    c.pendingFocus = -1;
+    if (c.current < 0 || c.current >= int(c.files.size())) return;
+    CodeFile& f = c.files[size_t(c.current)];
+
+    if (ui::iconButton(nf::CodSave, "##codeSave", "Save", "Write the text to its file.", "Ctrl+S")) saveCode();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!f.dirty());
+    if (ui::iconButton(nf::CodDiscard, "##codeRevert", "Revert", "Throw away the edits and show the file as last saved.")) f.text = f.saved;
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ui::iconButton(nf::CodRefresh, "##codeReload", "Reload", "Read the file from disk again (after VS Code or git changed it). Unsaved edits are lost.")) {
+        std::string why;
+        if (readFile(f.path, f.text, why)) {
+            f.saved = f.text;
+            f.changedOnDisk = false;
+        } else {
+            c.status = why;
+        }
+    }
+    if (f.markdown) {
+        ImGui::SameLine();
+        ui::toggle(nf::CodPreview, "##codePreview", &f.preview, "Markdown preview", "Show the rendered Markdown beside the text.");
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", f.path.c_str());
+    if (f.changedOnDisk)
+        ImGui::TextColored(colourVec(ui::Colour::Warn), "This file changed on disk. Reload to see the new text (your edits here stay until you do).");
+    if (!c.status.empty()) ImGui::TextColored(colourVec(ui::Colour::Good), "%s", c.status.c_str());
+
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const bool both = f.markdown && f.preview;
+    const float editW = both ? avail.x * 0.5f - 4.0f : avail.x;
+    ui::pushFont(ui::font(ui::Font::Code));
+    f.text.reserve(f.text.size() + 1);
+    ImGui::InputTextMultiline("##codeText", f.text.data(), f.text.capacity() + 1, ImVec2(editW, avail.y - fs * 1.4f),
+                              ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_AllowTabInput, resizeCallback, &f.text);
+    ImGui::PopFont();
+    ui::tip("The file's text. Tab inserts a tab, Ctrl+S saves, Ctrl+Z undoes inside the text.");
+    if (both) {
+        ImGui::SameLine();
+        ImGui::BeginChild("##codePreviewPane", ImVec2(0, avail.y - fs * 1.4f), ImGuiChildFlags_Borders);
+        drawMarkdown(f.text);
+        ImGui::EndChild();
+    }
+    int lines = 1;
+    for (char ch : f.text)
+        if (ch == '\n') ++lines;
+    ImGui::TextDisabled("%d lines, %zu bytes%s", lines, f.text.size(), f.dirty() ? ", not saved" : "");
+
+    if (c.askClose >= 0) {
+        ImGui::OpenPopup("Unsaved changes##code");
+        c.askClose = -2 - c.askClose; // popup is open: remember which tab (as -2 - index)
+    }
+    if (ImGui::BeginPopupModal("Unsaved changes##code", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        const int idx = -2 - c.askClose;
+        const bool valid = idx >= 0 && idx < int(c.files.size());
+        ImGui::TextUnformatted(valid ? (fs::path(c.files[size_t(idx)].path).filename().string() + " has edits that are not saved.").c_str() : "");
+        if (ui::button(nf::CodSave, "Save and close", "Write the file, then close its tab.") && valid) {
+            c.current = idx;
+            saveCode();
+            c.files.erase(c.files.begin() + idx);
+            c.current = std::min(c.current, int(c.files.size()) - 1);
+            c.askClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ui::button(nf::CodTrash, "Discard", "Close the tab and throw the edits away.") && valid) {
+            c.files.erase(c.files.begin() + idx);
+            c.current = std::min(c.current, int(c.files.size()) - 1);
+            c.askClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ui::button(nf::CodClose, "Keep editing", "Leave the tab open.")) {
+            c.askClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+} // namespace kke
