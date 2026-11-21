@@ -3,7 +3,7 @@ id: lighting/window-glass-is-a-thin-pane
 title: Window glass is a thin pane, clear from both sides with the sky reflected, not a body
 area: lighting
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [glass, windows, translucent, refraction, fresnel, reflection, procedural city, shaders]

@@ -3,7 +3,7 @@ id: camera/tours-hold-on-what-they-show
 title: A camera tour holds on the thing it came to show, long enough for its still
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [camera, tour, shops, clerks, stills, procedural city]

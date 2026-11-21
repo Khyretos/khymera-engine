@@ -3,7 +3,7 @@ id: world/kit-pieces-fit-one-module
 title: A modular wall piece two modules wide is swapped or fitted to one, never placed as it is
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [modular kit, polygon office, windows, glass, procedural city, synty, clipping]

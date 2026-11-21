@@ -3,7 +3,7 @@ id: world/clutter-fits-its-cell
 title: A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [furniture, clutter, wfc, polygon town, procedural city, sizes]

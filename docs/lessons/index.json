@@ -3254,7 +3254,7 @@
    "title": "A camera tour holds on the thing it came to show, long enough for its still",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -3287,7 +3287,7 @@
    "title": "A scripted walk goes from doorway to doorway, a body's width off every wall, looking level",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -7166,7 +7166,7 @@
    "title": "Window glass is a thin pane, clear from both sides with the sky reflected, not a body",
    "area": "lighting",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -10742,7 +10742,7 @@
    "title": "A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -10867,7 +10867,7 @@
    "title": "From above a town is its roofs, so each district gets its own roof colour",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -11481,7 +11481,7 @@
    "title": "A modular wall piece two modules wide is swapped or fitted to one, never placed as it is",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"
@@ -11515,7 +11515,7 @@
    "title": "A lift wall stands on its doorway, faces its landing; its car has doors of its own",
    "area": "world",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "156k"

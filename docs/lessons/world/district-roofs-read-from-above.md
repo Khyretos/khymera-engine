@@ -3,7 +3,7 @@ id: world/district-roofs-read-from-above
 title: From above a town is its roofs, so each district gets its own roof colour
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [districts, roofs, procedural city, overview, colour]

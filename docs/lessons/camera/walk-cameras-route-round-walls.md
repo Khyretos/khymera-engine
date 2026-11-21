@@ -3,7 +3,7 @@ id: camera/walk-cameras-route-round-walls
 title: A scripted walk goes from doorway to doorway, a body's width off every wall, looking level
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [camera, clipping, interiors, walk, path, lift, procedural city]

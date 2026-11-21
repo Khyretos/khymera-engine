@@ -3,7 +3,7 @@ id: world/lift-walls-stand-on-their-doorway
 title: A lift wall stands on its doorway, faces its landing; its car has doors of its own
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [156k]
 tags: [lift, elevator, doors, polygon office, interiors, procedural city, camera]
