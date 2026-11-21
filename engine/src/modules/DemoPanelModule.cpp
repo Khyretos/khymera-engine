@@ -258,7 +258,7 @@ void DemoPanelModule::init(Application& app) {
             m.addBinding(InputModule::bind("panel.toggle", InputModule::key(SDL_SCANCODE_F3)));
         }
     }
-    if (m_devPanelsKey) app.debugUi().setVisible(false); // F1 shows them (onEvent)
+    if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onEvent)
     if (m_escapeMenu) {
         app.window().setQuitOnEscape(false); // Esc opens and closes the panel (onEvent)
         Row quit;
@@ -712,9 +712,13 @@ void DemoPanelModule::onEvent(const SDL_Event& e) {
     } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
         m_dragRow = -1;
     }
-    // Developer builds only: shipping builds never show the ImGui panels.
-    if (dev::kEnabled && m_devPanelsKey && m_app && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F1)
-        m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    // The key left of 1 (the console key of Morrowind and the Bethesda games, task 218-9): it hides and shows
+    // the settings and scenario panel; with Ctrl, in developer builds only (shipping builds never show the
+    // ImGui panels), the developer panels. F1 is the mouse (InputModule: it comes back on screen).
+    if (m_app && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_GRAVE && !m_editorOpen) {
+        if (dev::kEnabled && m_devPanelsKey && (e.key.mod & SDL_KMOD_CTRL)) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+        else if (m_visible && uiVisible() && m_hasContent) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
+    }
     // Esc is the pause-menu key (setEscapeMenu): it opens the panel with
     // the keyboard on it; while Active it goes back (below).
     if (m_escapeMenu && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE && m_state != State::Active &&

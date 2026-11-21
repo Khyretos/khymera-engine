@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 7
+   "count": 8
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 290,
+ "count": 291,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -690,6 +690,7 @@
    "performance/uploads-never-wait-for-the-gpu-queue"
   ],
   "218": [
+   "controls/panel-keys",
    "destruction/bullets-break-glass",
    "destruction/c4-blast-reaches-round-it",
    "destruction/piece-cap-per-breakable",
@@ -714,6 +715,9 @@
   ],
   "218f": [
    "destruction/whole-ground-breaks"
+  ],
+  "218g": [
+   "controls/panel-keys"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -3526,6 +3530,41 @@
    ],
    "path": "controls/one-shared-layout.md",
    "words": 82
+  },
+  {
+   "id": "controls/panel-keys",
+   "title": "Backtick hides the panel, F1 brings the mouse, the editor gives the panels back",
+   "area": "controls",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "218",
+    "218g"
+   ],
+   "tags": [
+    "keys",
+    "backtick",
+    "f1",
+    "f2",
+    "editor",
+    "panel",
+    "mouse",
+    "console"
+   ],
+   "what": "F1 toggled the developer panels, so the mouse had no obvious key and the scenario panel could not be hidden; after F2 (editor) and back, the bottom bar (Rigid body, Performance, Network, Scripts, Lua) stayed for good.",
+   "why": "Kees: like the console in Morrowind and the Bethesda games, the key left of 1 should toggle the menu; F1 is for the mouse when it disappears. The editor switched the developer panels on and never switched them back.",
+   "how": "DemoPanelModule: the key left of 1 (scancode grave) hides and shows the settings and scenario panel; with Ctrl, in developer builds, the developer panels. InputModule: F1 joins F6 on cursor.free (the mouse comes back, a click in the game takes it back). DemoControls: previous scene moves from that key to Page Up (Tab stays next scene). EditorModule: remembers whether the developer panels were on when it opened and restores that when it closes.",
+   "purpose": "One key hides the menu, one key frees the mouse, and leaving the editor leaves the screen as it was.",
+   "kees": "the console in Morrowind or Bethesda game that you press the wave button or the back tick, should be the one to close the menu, not F1. F1 should be reserved for the mouse to make it appear on screen when it disappears.",
+   "source": "Kees voice notes 7 and 29, 2026-11-21 (tasks 218-8, 218-9)",
+   "settings": [],
+   "proof": [
+    "tests/test_demo_controls.cpp"
+   ],
+   "related": [],
+   "path": "controls/panel-keys.md",
+   "words": 65
   },
   {
    "id": "controls/press-and-hold-clash",

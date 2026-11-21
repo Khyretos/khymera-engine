@@ -112,8 +112,8 @@ void define(InputMap& m) {
         m.addBinding(IM::bind(kSceneNext, IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
     });
     bindOnce(kScenePrev, [&] {
-        // The key left of 1 (` on a US keyboard), not Shift+Tab: see Z above.
-        m.addBinding(IM::bind(kScenePrev, IM::key(SDL_SCANCODE_GRAVE)));
+        // Page Up: the key left of 1 (`) is the panel's hide key now (task 218-9), and Shift+Tab: see Z above.
+        m.addBinding(IM::bind(kScenePrev, IM::key(SDL_SCANCODE_PAGEUP)));
         m.addBinding(IM::bind(kScenePrev, IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
     });
     bindOnce(kReset, [&] {

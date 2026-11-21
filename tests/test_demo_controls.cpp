@@ -141,7 +141,7 @@ TEST(DemoControls, KeyboardIsTheStandardLayout) {
     EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_Z, dc::kItemPrev));
     EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_3, "item.3"));
     EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_TAB, dc::kSceneNext));
-    EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_GRAVE, dc::kScenePrev));
+    EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_PAGEUP, dc::kScenePrev));
     EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_R, dc::kReset));
     EXPECT_TRUE(r.pressesKey(SDL_SCANCODE_SPACE, "jump"));
 }

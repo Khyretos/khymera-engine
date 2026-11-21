@@ -88,8 +88,10 @@ nobody is stuck in a game with no way out. A game that wants Esc for
 itself calls `setEscapeMenu(false)` before `init`.
 
 With a DemoPanelModule the engine's ImGui windows (Performance, Camera,
-Physics...) start hidden: F1 shows them, in developer builds only
-(`setDeveloperPanelsKey(false)` for a game that handles F1 itself).
+Physics...) start hidden: Ctrl+` shows them, in developer builds only
+(`setDeveloperPanelsKey(false)` for a game that handles that key itself).
+The key left of 1 (`` ` ``, like the console in Morrowind and the Bethesda games) hides
+and shows the panel itself; F1 only brings the mouse back (task 218-9).
 
 ## A camera for the controller
 

@@ -399,7 +399,12 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
 }
 
 void EditorModule::setOpen(bool open) {
+    // The editor shows the developer panels (the bar with Rigid body, Performance, Network, Scripts, Lua);
+    // leaving it puts them as they were (task 218-8: they stayed on screen for good).
+    if (open && !m_open && m_app) m_debugWasVisible = m_app->debugUi().visible();
+    const bool wasOpen = m_open;
     m_open = open;
+    if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
         if (auto* panel = m_app->getModule<DemoPanelModule>()) panel->setEditorOpen(false); // the demo's own panel is back
         m_app->debugUi().setFpsCorner(-1.0f, 0.0f);                                          // and the frame rate in the window's corner

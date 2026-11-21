@@ -389,6 +389,7 @@ private:
 
     Application* m_app = nullptr;
     bool m_open = false;
+    bool m_debugWasVisible = false; // the developer panels before the editor opened (restored when it closes)
     bool m_showInspector = true;
     bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false, m_luaBound = false;
     ScreenRect m_sceneRect; // the scene view in the frame's pixels (the game's area), set by centre()
