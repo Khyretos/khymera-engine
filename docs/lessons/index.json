@@ -4256,7 +4256,7 @@
    "title": "Cutting a piece that turns out not worth cutting must not pop dust it never pushed",
    "area": "destruction",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "218",

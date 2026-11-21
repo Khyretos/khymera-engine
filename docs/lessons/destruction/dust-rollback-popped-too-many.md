@@ -3,7 +3,7 @@ id: destruction/dust-rollback-popped-too-many
 title: Cutting a piece that turns out not worth cutting must not pop dust it never pushed
 area: destruction
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218h]
 tags: [crash, heap, dust, cutChunk, fracture, move, asan]
