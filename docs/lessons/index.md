@@ -336,12 +336,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (3)
+### ui (4)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
+| [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
 ### performance (23)
