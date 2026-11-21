@@ -208,6 +208,28 @@ void dress(Context& ctx, const Theme& theme) {
             l.placements.push_back(piece);
         }
     l.stats["gates"] = gates;
+    // The one building model (task 158-9, kke/Blueprint.h): the walls and items below, as a document the
+    // editor edits; its rooms are the generator's nodes.
+    l.blueprint = {};
+    l.blueprint.generator = l.generator;
+    l.blueprint.seed = l.seed;
+    l.blueprint.width = l.width;
+    l.blueprint.height = l.height;
+    l.blueprint.cell = l.cell;
+    l.blueprint.storeyHeight = theme.wallHeight;
+    if (theme.pieces) {
+        l.blueprint.pack = kDungeonPack;
+        l.blueprint.wallPiece = "SM_Env_Wall_01";
+        l.blueprint.doorPiece = "SM_Env_Door_Bars_01";
+    }
+    for (const Node& n : l.nodes) {
+        kke::blueprint::Room r;
+        r.kind = n.kind;
+        for (int y = n.cell.y; y < n.cell.y + n.size.y; ++y)
+            for (int x = n.cell.x; x < n.cell.x + n.size.x; ++x)
+                if (x >= 0 && y >= 0 && x < l.width && y < l.height && open(l.at(x, y))) r.cells.emplace_back(x, y);
+        l.blueprint.rooms.push_back(std::move(r));
+    }
     int floors = 0, walls = 0;
     const glm::vec3 floorScale = fitScale(theme.use.floorSize, l.cell, true);
     const glm::vec3 wallScale = fitScale(theme.use.wallSize, l.cell, false);
@@ -241,6 +263,11 @@ void dress(Context& ctx, const Theme& theme) {
                 w.cell = { x, y };
                 w.node = f.node;
                 w.source = f.source;
+                kke::blueprint::Edge edge;
+                edge.cell = { x, y };
+                edge.side = s.dx > 0 ? kke::blueprint::Side::East : s.dx < 0 ? kke::blueprint::Side::West : s.dy > 0 ? kke::blueprint::Side::South : kke::blueprint::Side::North;
+                w.blueprint = edge.key();
+                l.blueprint.edges.push_back(edge);
                 l.placements.push_back(w);
                 ++walls;
             }
@@ -269,6 +296,15 @@ void dress(Context& ctx, const Theme& theme) {
             p.cell = { std::clamp(static_cast<int>(std::floor(m.pos.x / l.cell + static_cast<float>(l.width) * 0.5f)), 0, l.width - 1),
                        std::clamp(static_cast<int>(std::floor(m.pos.z / l.cell + static_cast<float>(l.height) * 0.5f)), 0, l.height - 1) };
             p.source = l.sourceAt(p.cell.x, p.cell.y);
+            kke::blueprint::Item item;
+            item.kind = m.kind;
+            item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y);
+            for (int n = 2; l.blueprint.item(item.key()); ++n) item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y) + "#" + std::to_string(n);
+            item.asset = asset;
+            item.pos = m.pos;
+            item.yaw = m.yaw;
+            p.blueprint = item.key();
+            l.blueprint.items.push_back(item);
             l.placements.push_back(p);
         }
         l.packs = { kDungeonPack };

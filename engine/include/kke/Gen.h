@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/Blueprint.h"
+
 // World generators as bricks of one shape (task 170, docs/WORLD_GENERATORS.md; plan
 // research/souls-dungeon-tools.md section 3): one command makes a dungeon, a city or a level.
 //
@@ -137,6 +139,9 @@ struct Placement {
     std::string source;    // what made its cell, when the generator knows ("WFC tile 'bend', turned 90 deg ...")
     glm::ivec2 cell{ -1 }; // its grid cell (-1: none)
     int node = -1;         // its room or area (-1: none)
+    // The blueprint key it stands for (task 158-9, kke/Blueprint.h): "e:0:3,4:n" a wall, "i:torch@3,4" an
+    // item; "" a piece the blueprint does not track (a floor tile). Left out of the JSON and the fingerprint.
+    std::string blueprint;
 };
 
 struct Collider {
@@ -180,6 +185,9 @@ struct Layout {
     std::vector<glm::ivec2> route;
     std::string rules;       // the book's name ("" none ran)
     std::string rulesReport; // Report::text()
+    // The one building model (task 158-9): its walls, doors and items as a document the editor's plans and
+    // 3D view edit; hand edits are laid over it each run. Left out of the JSON and the fingerprint.
+    ::kke::blueprint::Document blueprint;
 
     // How long each stage took: not part of the result (left out of the fingerprint).
     std::vector<StageTime> timings;

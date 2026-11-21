@@ -379,6 +379,9 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
     setNumber(L, "ms", r.ms);
     if (!r.ok) return;
     setString(L, "fingerprint", gen::fingerprintHex(l));
+    // The one building model (task 158-9, kke/Blueprint.h), as JSON text: gen.place keeps it and lays the
+    // world's hand edits over it; gen.blueprint reads it back.
+    if (!l.blueprint.empty()) setString(L, "blueprint", blueprint::toJson(l.blueprint));
     setInt(L, "width", l.width);
     setInt(L, "height", l.height);
     setNumber(L, "cell", l.cell);
@@ -457,6 +460,8 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
             setInt(L, "cellY", p.cell.y + 1);
         }
         setInt(L, "node", p.node + 1); // 0: none
+        // Its blueprint key (task 158-9): gen.place lays the world's hand edits over it.
+        if (!p.blueprint.empty()) setString(L, "blueprint", p.blueprint);
         lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "placements");

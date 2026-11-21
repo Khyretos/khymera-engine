@@ -587,6 +587,40 @@ void EditorModule::registerCommands() {
     add("scene.generatedWorld", "Scene", "Show Its Whole World", "", nf::CodWand,
         "Look down on the whole level a generated piece belongs to, its cell outlined.", [this] { frameGenerated(true); },
         [this] { return m_hasSelection; });
+    // One building model (task 158-9, EditorBlueprintUi.cpp).
+    auto generatedPicked = [this] {
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        const ScriptModule::GenOrigin* o = scripts && m_hasSelection && m_selected.kind == Item::Kind::Model ? scripts->generatedBy(m_selected.id) : nullptr;
+        return o && !o->blueprint.empty();
+    };
+    add("blueprint.remove", "Scene", "Take Out of the Blueprint", "", nf::CodTrash,
+        "Take the picked generated wall or item out of its world's blueprint: it goes from the 3D view and the top plan, and stays out after Regenerate.",
+        [this] { blueprintSelected(blueprint::Change::Remove); }, generatedPicked);
+    add("blueprint.door", "Scene", "Make It a Door", "", nf::CodSignIn, "The picked generated wall becomes a door in its world's blueprint (kept after Regenerate).",
+        [this] { blueprintSelected(blueprint::Change::Door); }, generatedPicked);
+    add("blueprint.wall", "Scene", "Make It a Wall", "", nf::CodSymbolStructure, "The picked door or opening becomes a wall again in its world's blueprint.",
+        [this] { blueprintSelected(blueprint::Change::Wall); }, generatedPicked);
+    add("blueprint.restore", "Scene", "Put Back as Made", "", nf::CodDiscard, "Drop the hand edit of the picked piece's place: back to what the generator made.",
+        [this] { blueprintSelected(blueprint::Change::Restore); }, generatedPicked);
+    add("blueprint.restoreAll", "Scene", "Put the Whole World Back as Made", "", nf::CodDiscard,
+        "Drop every hand edit of a generated world's blueprint (the picked piece's world, else the last one placed): it stands as the generator made it.",
+        [this] {
+            auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+            if (!scripts) return;
+            std::string fp;
+            if (m_hasSelection && m_selected.kind == Item::Kind::Model)
+                if (const ScriptModule::GenOrigin* o = scripts->generatedBy(m_selected.id)) fp = o->fingerprint;
+            if (fp.empty() && !scripts->blueprintWorlds().empty()) fp = scripts->blueprintWorlds().back();
+            const ScriptModule::BlueprintWorld* w = scripts->blueprintWorld(fp);
+            if (!w) return;
+            std::vector<std::string> keys(w->edits.removed.begin(), w->edits.removed.end());
+            for (const auto& [k, e] : w->edits.edges) keys.push_back(k);
+            for (const auto& [k, i] : w->edits.items) keys.push_back(k);
+            for (const std::string& k : keys) blueprintChange(fp, k, blueprint::Change::Restore);
+        });
+    add("scene.regenerate", "Scene", "Regenerate the World", "", nf::CodRefresh,
+        "Make the picked piece's generated world again (else the last one placed): its script runs the generator anew and the blueprint's hand edits are laid over it.",
+        [this] { regenerateWorld(); });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
     add("run.play", "Run", "Play the Game", "F5", nf::CodPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",

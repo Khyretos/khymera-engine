@@ -300,7 +300,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (25)
+### editor (26)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -323,6 +323,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [LOD panel - the levels of detail live, with each copy's level written over it](editor/lod-panel-shows-levels-live.md) | technique | 125, 158 | The automatic levels of detail could only be tuned in the settings file and checked with KKE_LOD_DUMP, so nobody could see which copy dropped to which level or what a bias change did. |
 | [Name colours by their job; a theme is a table](editor/name-colours-by-their-job.md) | technique | themes | Four editor themes needed no change in any of the 12 panel files. |
 | [A node graph editor in Dear ImGui without a node library](editor/node-graph-without-a-library.md) | technique | earlier | Graphs on a canvas with pan, zoom, undo and the checker's findings. |
+| [One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating](editor/one-building-model.md) | technique | 158 | The generators gave only kit placements. Nothing said which wall stood where as an idea, so a wall taken out by hand came back the moment the level was made again, and the 2D plans only showed model boxes. |
 | [Prefabs - a model that brings its own light, flame, sound and handles](editor/prefabs-carry-their-parts.md) | technique | 158 | Every torch in a level needed its light, flame and sound placed by hand next to it, and scripts guessed where a hand holds a sword or a muzzle flash starts. |
 | [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
 | [Surfaces - see a model's materials and faces, swap its texture per copy or per asset](editor/surfaces-faces-and-textures.md) | technique | 158 | The editor could not say what a model is painted with or which way its faces point, and recolouring a wall meant another file or a script line. |

@@ -192,11 +192,33 @@ public:
         glm::vec3 nodeLo{ 0.0f }, nodeHi{ 0.0f };
         bool hasWorld = false;                    // the whole layout's corners on the ground (gen.place)
         glm::vec3 worldLo{ 0.0f }, worldHi{ 0.0f };
+        std::string blueprint; // the blueprint key it stands for (task 158-9): "e:0:3,4:n", "i:torch@3,4"; "" none
     };
     void markGenerated(ModelModule::InstanceId instance, GenOrigin origin);
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
     bool savePlacedOverrides(std::string* where, std::string* error);
+    // One building model (task 158-9, kke/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps
+    // its generator's blueprint and the hand edits laid over it (<game folder>/blueprints/<generator>-<seed>.json,
+    // read again each time it is placed, so they survive regenerating). The editor's plans and 3D view edit it.
+    struct BlueprintWorld {
+        blueprint::Document doc; // as the generator made it
+        blueprint::Edits edits;  // the hand edits
+        std::string fingerprint, source, file; // file: the edits file, relative to the game folder
+        GenOrigin world;                        // the generator, seed and command (no piece's own story)
+        glm::vec3 origin{ 0.0f };
+        std::string group, fallback;
+        std::map<std::string, ModelModule::InstanceId> pieces; // blueprint key -> the piece standing for it now
+        blueprint::Document now() const { return blueprint::apply(doc, edits); }
+    };
+    const BlueprintWorld* blueprintWorld(const std::string& fingerprint) const; // null: no such world placed
+    const BlueprintWorld* blueprintWorldOf(ModelModule::InstanceId instance) const;
+    std::vector<std::string> blueprintWorlds() const; // fingerprints, in the order they were placed
+    // One change (Remove, Restore, Wall, Door ...) to a world's blueprint: saved, and the 3D view follows at once
+    // (the piece goes, or the new one stands). False (and why) for a key it does not know.
+    bool editBlueprint(const std::string& fingerprint, const std::string& key, blueprint::Change change, std::string* why = nullptr);
+    // Runs the script that placed the world again: the generator makes it anew and the hand edits are laid over it.
+    bool regenerate(const std::string& fingerprint, std::string* why = nullptr);
     // The level builder (task 158-4): models placed in the editor itself,
     // saved in editor_placed.json ("added" + their placement under "models")
     // and placed again at the start of every run. `asset` is what models.load
@@ -465,7 +487,11 @@ private:
     void applyAssetSurfaces();                                                     // every instance's asset texture (start, C++ models)
     bool m_surfacesApplied = false;
     std::unordered_map<uint32_t, GenOrigin> m_genOrigins; // instance -> what generated it (ScriptGenPlace.cpp)
-    void bindGenPlace();                                  // gen.place, gen.origin
+    void bindGenPlace();                                  // gen.place, gen.origin, gen.edit, gen.blueprint
+    std::map<std::string, BlueprintWorld> m_blueprints;   // fingerprint -> world (task 158-9)
+    std::vector<std::string> m_blueprintOrder;
+    ModelModule::InstanceId spawnBlueprintPiece(BlueprintWorld& w, const std::string& key); // a hand-edited wall, door or item
+    void saveBlueprintEdits(const BlueprintWorld& w);
     Mods m_mods;
     std::vector<ScriptFile> m_files;
     std::vector<Body> m_bodies;

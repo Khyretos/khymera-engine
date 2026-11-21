@@ -463,6 +463,13 @@ void EditorModule::blueprintPanes() {
             PlanView& pv = m_plans[k];
             const ImVec2 lo(r.x, r.y), hi(r.x + r.z, r.y + r.w);
             const glm::vec2 mid(r.x + r.z * 0.5f, r.y + r.w * 0.5f);
+            if (k == 0 && m_planFitPending) { // Whole world: the top plan looks at the same level (task 158-9)
+                m_planFitPending = false;
+                pv.centre = glm::vec2((m_planFitLo[ax.right] + m_planFitHi[ax.right]) * 0.5f, (m_planFitLo[ax.down] + m_planFitHi[ax.down]) * 0.5f);
+                const float across = std::max({ m_planFitHi[ax.right] - m_planFitLo[ax.right], m_planFitHi[ax.down] - m_planFitLo[ax.down], 1.0f });
+                pv.scale = std::clamp(std::min(r.z, r.w) * 0.9f / across, 0.02f, 2000.0f);
+                pv.fitted = true;
+            }
             if (!pv.fitted) {
                 const glm::vec3 c = hasSel ? (selLo + selHi) * 0.5f : cam.target;
                 pv.centre = glm::vec2(c[ax.right], c[ax.down]);
@@ -538,6 +545,10 @@ void EditorModule::blueprintPanes() {
                 }
                 if (++drawn >= 40000) break;
             }
+            // The generated worlds' blueprints (task 158-9): walls, doors, items, and what was changed by hand.
+            const ImGuiIO& planIo = ImGui::GetIO();
+            const bool blueprintEditing = k == 0 && hovered && planIo.KeyAlt;
+            if (k == 0) blueprintPlanDraw(dl, toScreen, pv.scale, blueprintEditing, toPlane(planIo.MousePos));
             // Point lights, as small suns.
             for (const Item& it : frameItems()) {
                 if (it.kind != Kind::Light) continue;
@@ -604,7 +615,9 @@ void EditorModule::blueprintPanes() {
                     pv.centre -= glm::vec2(io.MouseDelta.x / (pv.scale * ax.rightSign), io.MouseDelta.y / (pv.scale * ax.downSign));
                 else m_planPan = -1;
             }
-            if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (k == 0 && hovered && io.KeyAlt && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                blueprintPlanClick(toPlane(io.MousePos), io.KeyShift); // one building model: the 3D view follows
+            } else if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const glm::vec2 at = toPlane(io.MousePos);
                 auto inside = [&](const glm::vec3& blo, const glm::vec3& bhi) {
                     return at.x >= blo[ax.right] && at.x <= bhi[ax.right] && at.y >= blo[ax.down] && at.y <= bhi[ax.down];
@@ -663,10 +676,13 @@ void EditorModule::blueprintPanes() {
             }
             if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
                 const glm::vec2 at = toPlane(io.MousePos);
-                char tip[320];
+                char tip[520];
                 std::snprintf(tip, sizeof tip, "%s plan: %.2f, %.2f m. Wheel zooms, right or middle drag pans, click picks, drag the picked one to move it (snaps "
-                              "with the toolbar's magnet; Ctrl flips). F frames the picked one.",
-                              ax.name, double(at.x), double(at.y));
+                              "with the toolbar's magnet; Ctrl flips). F frames the picked one.%s",
+                              ax.name, double(at.x), double(at.y),
+                              k == 0 ? " A generated world's walls: Alt+click takes one out or puts one in, Alt+Shift+click makes a door (red dashed: "
+                                       "taken out, yellow: added, orange: door)."
+                                     : "");
                 if (ImGui::BeginItemTooltip()) {
                     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
                     ImGui::TextUnformatted(tip);
