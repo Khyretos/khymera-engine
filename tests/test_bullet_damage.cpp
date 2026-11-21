@@ -132,4 +132,17 @@ TEST(BulletDamage, GlassTargetsAreGlassAndTheGroundIsNotAPiece) {
     EXPECT_EQ(bh.material, "glass");
 }
 
+// Kees 2026-11-21 (218-2): a bullet went through the shop window and the glass stayed whole.
+TEST(BulletDamage, OnePistolRoundBreaksTheGlassWhereItHits) {
+    Range r;
+    const uint32_t id = r.box(1, glm::vec3(0.01f, 0.7f, 0.7f), glm::vec3(0.0f, 0.36f, 0.0f));
+    ASSERT_NE(id, 0u);
+    r.step(5);
+    const kke::RigidWorld::RayHit h = r.world.raycastWithDebris(glm::vec3(-3.0f, 0.4f, 0.05f), glm::vec3(1, 0, 0), 10.0f);
+    ASSERT_TRUE(h.hit);
+    const kke::BulletHit bh = kke::bulletIntoBreakable(r.breakables, r.wear, h.body, h.point, glm::vec3(1, 0, 0), h.normal, kke::Projectiles::pistol().mass, 380.0f);
+    EXPECT_TRUE(bh.piece);
+    EXPECT_EQ(bh.broke.size(), 1u) << "a pistol round through a pane left it whole";
+}
+
 } // namespace
