@@ -3,7 +3,7 @@ id: animation/a-body-over-you-is-not-a-ceiling
 title: "A moving body over you is not a ceiling: crawl only under the level"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [196b]
 tags: [crawl, crouch, posture, ragdoll, combat, raycast]

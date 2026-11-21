@@ -3,7 +3,7 @@ id: animation/hit-reactions-have-a-time
 title: "A hit reaction has a time: the body gives and is back"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [196b]
 tags: [combat, active-ragdoll, hit-reaction, balance, recovery, facing]
