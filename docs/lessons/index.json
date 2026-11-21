@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 12
+   "count": 13
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 288,
+ "count": 289,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -691,6 +691,7 @@
   ],
   "218": [
    "destruction/bullets-break-glass",
+   "destruction/c4-blast-reaches-round-it",
    "destruction/piece-cap-per-breakable",
    "platforms/smaller-debug-info",
    "world/walls-seen-from-inside"
@@ -706,6 +707,9 @@
   ],
   "218d": [
    "world/walls-seen-from-inside"
+  ],
+  "218e": [
+   "destruction/c4-blast-reaches-round-it"
   ],
   "F06": [
    "performance/variable-rate-shading"
@@ -3767,6 +3771,46 @@
    ],
    "path": "destruction/bullets-break-glass.md",
    "words": 79
+  },
+  {
+   "id": "destruction/c4-blast-reaches-round-it",
+   "title": "A C4 charge has a blast radius, not only a hole",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "218",
+    "218e"
+   ],
+   "tags": [
+    "c4",
+    "breach",
+    "blast",
+    "radius",
+    "falloff",
+    "explosion"
+   ],
+   "what": "A C4 charge cut an oval hole where it sat and hurt nothing else: pieces, crates and balls next to it stood still.",
+   "why": "breach() only cut the pieces inside the hole; the radial blast (RigidBreakables::blast) was only called for grenades.",
+   "how": "After the hole, breach() calls rb.blast at the charge (impulse 450 x size, radius m_breachBlast = 3 m, push 4 m/s at the centre) and shoves loose crates, balls, chips and the car within the radius, less the further off. Panel slider 'Blast radius (C4)', 0 = just the hole.",
+   "purpose": "A charge works on what is round it, weaker with distance, as a blast does.",
+   "kees": "C4 only damaging what it touches ... needs a radius / falloff",
+   "source": "Kees voice notes, 2026-11-21 (task 218-3)",
+   "settings": [
+    {
+     "name": "Blast radius (C4)",
+     "default": "3.0",
+     "range": "0 to 6 m",
+     "does": "how far a C4's blast works the joints and throws loose things; 0 = only the hole"
+    }
+   ],
+   "proof": [],
+   "related": [
+    "destruction/bullets-break-glass"
+   ],
+   "path": "destruction/c4-blast-reaches-round-it.md",
+   "words": 42
   },
   {
    "id": "destruction/chisel-rests-on-top",

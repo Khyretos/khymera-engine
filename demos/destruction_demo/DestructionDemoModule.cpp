@@ -820,6 +820,7 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
     s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return grenadeTool(); });
     s.slider("Breach hole width", &m_breachSize, 0.6f, 2.5f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
+    s.slider("Blast radius (C4)", &m_breachBlast, 0.0f, 6.0f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
     s.toggle("Real fracture: cut where it is hit", &m_fractureOn, [this] { loadScene(m_scene); });
     s.toggle("Exact pieces (flat cracks)", &m_exactCut, [this] { loadScene(m_scene); });
     s.slider("Crater size", &m_craterScale, 0.3f, 3.0f, "x%.1f", [this] { loadScene(m_scene); }, 0.1f).showIf([this] { return m_fractureOn; });
@@ -1121,6 +1122,24 @@ void DestructionDemoModule::breach() {
                 if (body != kke::RigidWorld::kNoBody && !rb.anchored(id, k)) m_rigid->world().setVelocity(body, throwIt);
             }
             if (std::getenv("KKE_DESTRUCT_DEBUG")) std::printf("[destruct] breach: %zu pieces in the hole, %zu crumbled\n", inHole.size(), crumbled);
+        }
+        // The blast round the hole (task 218-3): the charge hurt only what it touched. Joints within
+        // m_breachBlast m weaken (less the further off), what came loose is thrown, and loose things
+        // (crates, balls, chips, the car) in reach are shoved, all falling off with the distance.
+        if (m_breachBlast > 0.0f) {
+            const float power = std::max(0.7f, m_breachSize / 1.2f);
+            rb.blast(at + n * 0.2f, 450.0f * power, m_breachBlast, 4.0f * power);
+            kke::RigidWorld& w = m_rigid->world();
+            auto shove = [&](kke::RigidWorld::BodyId bd) {
+                const glm::vec3 d = glm::vec3(w.transform(bd)[3]) - at;
+                const float dist = glm::length(d);
+                if (dist > m_breachBlast || dist < 1e-3f) return;
+                w.addImpulse(bd, d / dist * (w.mass(bd) * 8.0f * power * (1.0f - dist / m_breachBlast)), glm::vec3(w.transform(bd)[3]));
+            };
+            for (auto bd : m_crates) shove(bd);
+            for (const Ball& bl : m_balls) shove(bl.body);
+            for (const Chip& ch : m_chips) shove(ch.body);
+            if (m_car.body != kke::RigidWorld::kNoBody) shove(m_car.body);
         }
         m_fx->sparks(at, n, 50, 12.0f);
         boomAt(at, n, std::max(0.7f, m_breachSize / 1.2f));

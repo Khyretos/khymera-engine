@@ -372,6 +372,7 @@ private:
     float m_fuse = 2.5f;             // s, a grenade's
     float m_grenadePower = 1.0f;     // x
     float m_breachSize = 1.2f;       // m, the C4 hole's width (1.35x as tall)
+    float m_breachBlast = 3.0f;      // m, how far a C4's blast works the joints and throws things (0 = just the hole)
     float m_crumbleSpeed = 7.0f;     // m/s: loose pieces hitting faster break up (0 = never)
     // Loose single pieces kept at most (RigidBreakables::maxDebris; past it the
     // oldest at rest go). The jackhammer street keeps fewer: each blow crumbles
