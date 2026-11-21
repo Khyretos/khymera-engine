@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <deque>
 #include <unordered_set>
+#include <utility>
 
 namespace kke::code {
 
@@ -18,7 +20,7 @@ bool identChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c
 
 const std::unordered_set<std::string>& set(const std::vector<std::string>& v) {
     static thread_local std::vector<const std::vector<std::string>*> keys;
-    static thread_local std::vector<std::unordered_set<std::string>> sets;
+    static thread_local std::deque<std::unordered_set<std::string>> sets; // deque: a new set never moves the ones handed out
     for (size_t i = 0; i < keys.size(); ++i)
         if (keys[i] == &v) return sets[i];
     keys.push_back(&v);
