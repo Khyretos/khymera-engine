@@ -13,9 +13,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -185,13 +183,13 @@ void CookbookPlayer::registerLua() {
 
 void CookbookPlayer::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
-void CookbookPlayer::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT)
+void CookbookPlayer::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
         setCaptured(true);
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) setCaptured(false);
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }
 
 // --8<-- [start:forward]

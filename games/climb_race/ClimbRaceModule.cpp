@@ -15,7 +15,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -125,13 +124,13 @@ void ClimbRaceModule::init(kke::Application& app) {
         in.defineAction({ "menu", "Back to the menu (players, CPU climbers)", "Race", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
         in.defineAction({ "help", "How to play", "Race", "game" });
-        auto trigger = [&](const char* action, SDL_GamepadAxis axis) {
+        auto trigger = [&](const char* action, kke::PadAxis axis) {
             kke::Binding b = IM::bind(action, IM::padAxis(axis, 1), kke::Trigger::Continuous);
             b.deadzone = 0.05f;
             in.addBinding(b);
         };
-        trigger("grab.left", SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
-        trigger("grab.right", SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+        trigger("grab.left", kke::PadAxis::LeftTrigger);
+        trigger("grab.right", kke::PadAxis::RightTrigger);
         in.addBinding(IM::bind("grab.left", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
         in.addBinding(IM::bind("grab.right", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
         in.addBinding(IM::bind("grab.left", IM::key(kke::Key::Q), kke::Trigger::Continuous));
@@ -423,21 +422,21 @@ void ClimbRaceModule::showHowTo(bool on) {
     for (Racer& r : m_racers) r.jumpQueued = false;
     if (on && m_captured) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
     m_hud.howto = on;
-    if (m_hudModel) m_hudModel.DirtyVariable("howto");
+    if (m_hudPage && m_hudPage->loaded()) m_hudPage->set("howto", on);
 }
 
-void ClimbRaceModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
-        e.button.button == SDL_BUTTON_LEFT) {
+void ClimbRaceModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
+        e.button == kke::MouseButton::Left) {
         m_captured = true;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+        m_app->window().setMouseCaptured(true);
     }
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 
@@ -797,10 +796,7 @@ void ClimbRaceModule::update(const kke::UpdateContext& ctx) {
                     kke::log::get(name())->info("{}: hands on their holds within {:.1f} cm on average, {:.1f} cm at worst ({} samples)", r.name,
                                                 r.gripError.sum / static_cast<float>(r.gripError.samples) * 100.0f, r.gripError.worst * 100.0f,
                                                 r.gripError.samples);
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }

@@ -19,9 +19,7 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -629,15 +627,15 @@ void HordeModule::updateWaves(float dt) {
     if (!bossUp && m_toSpawn <= 0 && alive > 0 && alive <= std::max(2, m_waveSize / 8)) m_morale = std::min(m_morale, 0.1f);
 }
 
-void HordeModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && m_phase != Phase::Lobby && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() &&
-        e.button.button == SDL_BUTTON_LEFT) {
+void HordeModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() &&
+        e.button == kke::MouseButton::Left) {
         m_captured = true;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+        m_app->window().setMouseCaptured(true);
     }
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE && m_captured) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape && m_captured) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 
@@ -646,7 +644,7 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
     if (m_input->map(0).pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
     updateNet(dt);
     if (m_phase == Phase::Lobby && (!m_lobby || !m_lobby->isOpen()) && !netClient()) startFromLobby();
@@ -703,10 +701,7 @@ void HordeModule::report(float dt) {
         m_frames = 0;
     }
     if (m_clock >= m_quitAfter) {
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
         m_quitAfter = -1.0f;
     }
 }

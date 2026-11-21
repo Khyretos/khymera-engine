@@ -794,10 +794,7 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
             }
         }
         if (m_clock >= m_quitAfter) {
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }

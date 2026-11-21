@@ -1,4 +1,4 @@
-#include "ClothSystem.h"
+#include "JoltCloth.h"
 
 #include "kke/ClothGpu.h"
 #include "kke/Log.h"

@@ -683,10 +683,7 @@ void ProceduralDemoModule::update(const kke::UpdateContext& ctx) {
             kke::log::get(name())->info("{:.0f} s: {}", m_time, line);
         }
         if (m_time >= m_quitAfter) {
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             m_quitAfter = -1.0f;
         }
     }
@@ -733,7 +730,7 @@ void ProceduralDemoModule::defineInput() {
         if (keyboard()) SDL_GetMouseState(&x, &y);
         else {
             int w = 0, h = 0;
-            SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+            m_app->window().size(w, h);
             x = float(w) * 0.5f;
             y = float(h) * 0.5f;
         }

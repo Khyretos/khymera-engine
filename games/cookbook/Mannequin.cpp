@@ -10,7 +10,6 @@
 #include "kke/SphereImpostors.h"
 #include "kke/modules/RigidBodyModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

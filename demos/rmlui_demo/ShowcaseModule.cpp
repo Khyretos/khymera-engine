@@ -168,11 +168,8 @@ void ShowcaseModule::buildMenuModel() {
     c.Bind("show_credits", &m_showCredits);
     c.Bind("show_quit", &m_showQuit);
     c.BindEventCallback("go", &ShowcaseModule::onGo, this);
-    c.BindEventCallback("quit", [](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+    c.BindEventCallback("quit", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        m_app->window().requestClose();
     });
     m_menuModel = c.GetModelHandle();
 }
@@ -917,11 +914,11 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     }
 
     // nav: scale readout
-    VkExtent2D extent = m_app->renderer().extent();
-    if (static_cast<int>(extent.width) != m_width || static_cast<int>(extent.height) != m_height ||
+    glm::uvec2 extent = m_app->renderer().size();
+    if (static_cast<int>(extent.x) != m_width || static_cast<int>(extent.y) != m_height ||
         std::abs(m_uiScaleShown - m_ui->dpRatio()) > 1e-3f) {
-        m_width = static_cast<int>(extent.width);
-        m_height = static_cast<int>(extent.height);
+        m_width = static_cast<int>(extent.x);
+        m_height = static_cast<int>(extent.y);
         m_uiScaleShown = m_ui->dpRatio();
         m_navModel.DirtyVariable("width");
         m_navModel.DirtyVariable("height");

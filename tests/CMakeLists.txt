@@ -4,6 +4,7 @@
 # headlessly instead.
 add_executable(kke_tests
     test_rml_text_safety.cpp
+    test_code_syntax.cpp
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp
     test_marketplace_index.cpp

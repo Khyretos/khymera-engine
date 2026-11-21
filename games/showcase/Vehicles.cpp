@@ -30,7 +30,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>

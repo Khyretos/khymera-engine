@@ -454,7 +454,7 @@ kke::Ray SandboxModule::mouseRay() const {
     if (m_view == View::Walk && m_captured) return { cam.position, glm::normalize(cam.target - cam.position) };
     const auto& mouse = m_app->window().mouseState();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h); // points, same space as the mouse
+    m_app->window().size(w, h); // points, same space as the mouse
     glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
     glm::mat4 proj = kke::engineProjection(cam.fovDegrees, static_cast<float>(w) / static_cast<float>(std::max(h, 1)), cam.nearPlane, cam.farPlane);
     return kke::screenToRay({ mouse.x, mouse.y }, { static_cast<float>(w), static_cast<float>(h) }, view, proj);
@@ -1100,7 +1100,7 @@ void SandboxModule::onEvent(const SDL_Event& event) {
         // whatever the first was dragging is dropped back.
         // Fingers on the node graph editor move and zoom it instead.
         int w = 1, h = 1;
-        SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+        m_app->window().size(w, h);
         const glm::vec2 finger(event.tfinger.x * static_cast<float>(w), event.tfinger.y * static_cast<float>(h)); // window points
         if (event.type == SDL_EVENT_FINGER_DOWN) {
             if (m_touches.fingers() == 0) m_graphTouch = graphEditorContains(finger);
@@ -2790,7 +2790,7 @@ void SandboxModule::updatePad(float dt) {
         return static_cast<float>(SDL_GetGamepadAxis(pad, a)) / 32767.0f;
     };
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     const glm::vec2 step = kke::padPointerStep({ axis(SDL_GAMEPAD_AXIS_LEFTX), axis(SDL_GAMEPAD_AXIS_LEFTY) }, dt, static_cast<float>(h));
     if (step.x != 0.0f || step.y != 0.0f) {
         if (m_padCursor.x < 0.0f) {

@@ -291,4 +291,6 @@ void DebugUi::setVisible(bool visible) {
     else io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
 }
 
+bool DebugUi::wantsMouse() const { return ImGui::GetIO().WantCaptureMouse; }
+
 } // namespace kke

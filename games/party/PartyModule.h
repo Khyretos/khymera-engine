@@ -7,8 +7,7 @@
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include "kke/ui/Page.h"
 
 #include <memory>
 #include <string>
@@ -25,7 +24,6 @@ class RigidBodyModule;
 class VoiceModule;
 namespace net { struct GameEventMsg; }
 } // namespace kke
-namespace Rml { class ElementDocument; }
 
 namespace party {
 
@@ -53,7 +51,7 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
 
     // Arena (what the minigames use).
@@ -301,8 +299,7 @@ private:
         bool show = false, card = false, table = false, vote = false;
     };
     Hud m_hud;
-    Rml::DataModelHandle m_hudModel;
-    Rml::ElementDocument* m_hudDoc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_hudPage; // ui/party_hud.rml
 };
 
 } // namespace party

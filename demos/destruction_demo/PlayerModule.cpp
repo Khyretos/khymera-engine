@@ -10,9 +10,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
 #include <lua.h>
 
 #include <algorithm>
@@ -120,18 +118,18 @@ void PlayerModule::registerLua() {
 
 void PlayerModule::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
-void PlayerModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT) {
+void PlayerModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left) {
         setCaptured(true);
         m_grabClick = true; // this click grabbed the mouse: it is not a shot
     }
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) m_grabClick = false;
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) setCaptured(false);
+    if (e.type == kke::EventType::MouseUp && e.button == kke::MouseButton::Left) m_grabClick = false;
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }
 
 void PlayerModule::update(const kke::UpdateContext& ctx) {

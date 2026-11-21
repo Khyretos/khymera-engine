@@ -40,6 +40,12 @@ public:
     // every triangle touching it is taken away, a hole (kke::Terrain::hole).
     static constexpr float kHeightHole = 3.40282347e+38f; // FLT_MAX
 
+    // The physics backend is the one file set in engine/src/backends/physics/<library>/ (docs/BACKENDS.md).
+    // Core, every backend: bodies and their shapes, raycasts and boxes, contacts, step. Optional, asked with
+    // supports(): ragdolls, joints, characters, cloth, hair, vehicles. A game that needs one checks first.
+    enum class Feature : uint8_t { Ragdolls, Joints, Characters, Cloth, Hair, Vehicles };
+    bool supports(Feature feature) const;
+
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
     enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound };
 

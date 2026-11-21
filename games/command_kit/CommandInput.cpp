@@ -112,7 +112,7 @@ void CommandInput::openWheel(const glm::vec2& center, const glm::vec2& target, i
 const CommandInput::Frame& CommandInput::update(kke::InputMap& in, kke::Application& app, bool captured, float dt) {
     Frame f;
     int w = 1, h = 1;
-    SDL_GetWindowSize(app.window().handle(), &w, &h);
+    app.window().size(w, h);
     const glm::vec2 middle(float(w) * 0.5f, float(h) * 0.5f);
     f.reticle = captured || m_pad;
     f.pointer = f.reticle ? middle : m_mouse;

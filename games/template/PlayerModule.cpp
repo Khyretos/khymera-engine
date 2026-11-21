@@ -17,7 +17,6 @@
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
 #include "kke/LuaAux.h"
 
 #include <algorithm>
@@ -462,16 +461,16 @@ std::optional<glm::vec3> PlayerModule::heldHead() const {
 
 void PlayerModule::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets
 // it go.
-void PlayerModule::onEvent(const SDL_Event& e) {
+void PlayerModule::onInput(const kke::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT)
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
         setCaptured(true);
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) setCaptured(false);
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }
 
 void PlayerModule::update(const kke::UpdateContext& ctx) {
@@ -488,7 +487,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // sensitivity, stick speed, and the wheel or pad zooming the arm.
     // Task 179: player 2 (co-op) holds the mouse only when the window has it captured.
     m_sinceLook += dt;
-    const bool mouseHeld = inputPlayer == 0 ? m_captured : SDL_GetWindowRelativeMouseMode(m_app->window().handle());
+    const bool mouseHeld = inputPlayer == 0 ? m_captured : m_app->window().mouseCaptured();
     if (mouseHeld) {
         const glm::vec2 look = in.axis2("look");
         m_rig.addLook(look.x * m_mouseSensitivity, look.y * m_mouseSensitivity);

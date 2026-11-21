@@ -521,7 +521,7 @@ void PetModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* poin
 kke::PointerTarget PetModule::pick(const glm::vec2& pointer, int* obstacle) const {
     const kke::Camera& cam = m_app->camera();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     const glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
     const glm::mat4 proj = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
     const kke::Ray ray = kke::screenToRay(pointer, { float(w), float(h) }, view, proj);
@@ -1495,7 +1495,7 @@ void PetModule::onEvent(const SDL_Event& e) {
     // A finger on the screen: the pointer is the finger, not the reticle.
     if (e.type == SDL_EVENT_FINGER_DOWN && m_captured) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 
@@ -1503,17 +1503,14 @@ void PetModule::update(const kke::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
     m_clock += dt;
     if (m_quitAfter > 0.0f && m_clock > m_quitAfter) {
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
     }
     kke::InputMap& in = m_input->map(0);
     if (in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
     m_captured = SDL_GetWindowRelativeMouseMode(m_app->window().handle()); // the pause menu frees it
     if (in.pressed("pet.mouse")) {
         m_captured = !m_captured;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), m_captured);
+        m_app->window().setMouseCaptured(m_captured);
     }
 
     const command_kit::CommandInput::Frame& f = m_cmd.update(in, *m_app, m_captured, dt);
@@ -1781,10 +1778,7 @@ void PetModule::runDemo(float dt) {
         break;
     case 17:
         if (m_demoTimer > 2.0f) {
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_app->window().requestClose();
             ++m_demoStep;
         }
         break;

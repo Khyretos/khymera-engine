@@ -705,7 +705,7 @@ void SeaDemoModule::throwObject(int kind, bool atMouse) {
     const kke::Camera& cam = m_app->camera();
     const auto& mouse = m_app->window().mouseState();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
     glm::mat4 proj = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
     // The mouse throws where it points; a controller throws at the middle

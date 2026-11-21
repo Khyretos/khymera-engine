@@ -24,7 +24,6 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 

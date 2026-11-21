@@ -1085,7 +1085,7 @@ void SandboxModule::renderTranslucent(const kke::RenderContext& ctx) { renderToy
 void SandboxModule::setCaptured(bool on) {
     if (on == m_captured) return;
     m_captured = on;
-    if (m_app) SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    if (m_app) m_app->window().setMouseCaptured(on);
 }
 
 bool SandboxModule::escWouldCancel() const {

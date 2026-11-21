@@ -8,7 +8,6 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>

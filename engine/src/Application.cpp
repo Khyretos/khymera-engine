@@ -3754,4 +3754,6 @@ void Application::drawGlFrame(float time) {
     m_glFrame->swap(nullptr);
 }
 
+bool Application::toolsCaptureMouse() const { return m_debugUi && m_debugUi->wantsMouse(); }
+
 } // namespace kke
