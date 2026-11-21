@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 38
+   "count": 39
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 297,
+ "count": 298,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -503,7 +503,8 @@
    "editor/tags-per-copy",
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
-   "editor/zoom-follows-what-you-look-at"
+   "editor/zoom-follows-what-you-look-at",
+   "world/town-hand-edits-survive-regenerate"
   ],
   "159": [
    "testing/harness-work-matches-play"
@@ -11953,6 +11954,38 @@
    "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
    "path": "world/terrain-holes-and-control-maps.md",
    "words": 360
+  },
+  {
+   "id": "world/town-hand-edits-survive-regenerate",
+   "title": "The town's inside walls keep hand edits when the town is made again",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "city",
+    "blueprint",
+    "editor",
+    "regenerate"
+   ],
+   "what": "Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built",
+   "why": "a generated world is only a starting point when the edits you make by hand survive the next generate",
+   "how": "the floor plans become blueprint wall places (kke/Blueprint.h); an edits file is applied to them after the plan passes its checks",
+   "purpose": "a town you tuned by hand stays tuned when you change anything else and regenerate",
+   "settings": [
+    {
+     "name": "KKE_TOWN_EDITS",
+     "default": "data/blueprints/city-<seed>.json",
+     "range": "a file path",
+     "does": "the edits file laid over this town's inside walls"
+    }
+   ],
+   "proof": [],
+   "path": "world/town-hand-edits-survive-regenerate.md",
+   "words": 159
   },
   {
    "id": "world/voxels-only-where-the-heightfield-cannot",

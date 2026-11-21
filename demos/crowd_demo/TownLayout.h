@@ -23,6 +23,10 @@
 #include "TownKit.h"
 #include "TownRules.h"
 
+#include "kke/Blueprint.h"
+
+#include <memory>
+
 #include <glm/glm.hpp>
 
 #include <array>
@@ -159,6 +163,10 @@ struct TownOptions {
     // Task 156d (RoomClutter.h): each room's small things by WFC, what stands on the furniture, the
     // pictures, and the back gardens' things (KKE_TOWN_DRESS=0: the furniture only, as 156e).
     bool dress = true;
+    // Task 158-9b (TownBlueprint.h): hand edits to the inside walls (kke/Blueprint.h), laid over every
+    // building's floor plans as they are made, so a wall taken out stays out when the town is made again
+    // from the same seed. Empty: none.
+    std::shared_ptr<const kke::blueprint::Edits> edits;
 };
 
 TownLayout buildTown(const TownOptions& options);
