@@ -917,11 +917,11 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     }
 
     // nav: scale readout
-    VkExtent2D extent = m_app->renderer().extent();
-    if (static_cast<int>(extent.width) != m_width || static_cast<int>(extent.height) != m_height ||
+    glm::uvec2 extent = m_app->renderer().size();
+    if (static_cast<int>(extent.x) != m_width || static_cast<int>(extent.y) != m_height ||
         std::abs(m_uiScaleShown - m_ui->dpRatio()) > 1e-3f) {
-        m_width = static_cast<int>(extent.width);
-        m_height = static_cast<int>(extent.height);
+        m_width = static_cast<int>(extent.x);
+        m_height = static_cast<int>(extent.y);
         m_uiScaleShown = m_ui->dpRatio();
         m_navModel.DirtyVariable("width");
         m_navModel.DirtyVariable("height");

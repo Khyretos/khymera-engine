@@ -308,6 +308,10 @@ public:
     enum class PassKind : uint8_t { Whole, Split, Resume };
     VkRenderPass createSceneCompatiblePass(VkImageLayout colorFinalLayout, PassKind kind = PassKind::Whole);
     VkExtent2D extent() const { return m_swapChain->extent(); }
+    // The window's drawing size in pixels, as plain numbers (width, height): what a game asks for.
+    glm::uvec2 size() const { const VkExtent2D e = extent(); return { e.width, e.height }; }
+    // The size the scene is drawn at before upscaling (smaller than size() when FSR or the render scale is on).
+    glm::uvec2 renderSize() const { const VkExtent2D e = renderExtent(); return { e.width, e.height }; }
     bool hasStencil() const { return m_swapChain->hasStencil(); }
     // The scene pass's attachment formats: an offscreen pass with the same
     // ones (and the same subpass dependency) can use every scene pipeline.

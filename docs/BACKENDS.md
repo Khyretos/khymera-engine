@@ -16,7 +16,7 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats) | ENet `EnetTransport`; WebSocket, Loopback, Secure also implement it | add an `ITransport`, pick it where `NetModule` makes one |
 | Physics | `kke/RigidWorld.h` | Jolt, `src/backends/physics/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write `RigidWorld`'s core, say what else you do in `supports(Feature)`; swap the file set in `engine/CMakeLists.txt` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
-| Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2 |
+| Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers); the only Vulkan type a game still names is `compute(VkCommandBuffer)` in two GPU demos (jiggle, cloth) |
 | UI (game) | `kke/modules/UiModule.h` | RmlUi | in progress: a UI interface so RmlUi is one backend |
 | UI (tools) | ImGui in the editor and debug panels | ImGui | editor only; games never see it |
 

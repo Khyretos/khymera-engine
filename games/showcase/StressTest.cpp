@@ -187,14 +187,14 @@ void ShowcaseModule::finishStressTest() {
     kke::BenchmarkReport r;
     r.name = "stress";
     r.system = kke::collectSystemInfo(m_app->device().physicalDevice());
-    const VkExtent2D e = m_app->renderer().extent();
-    const VkExtent2D re = m_app->renderer().renderExtent();
+    const glm::uvec2 e = m_app->renderer().size();
+    const glm::uvec2 re = m_app->renderer().renderSize();
     r.config = {
         { "script", m_femfx ? "showcase stress test: walk (autopilot, animation + IK, shadows), crates (300 Jolt boxes rain), impacts (FEMFX iron balls breaking glass/wood/stone)"
                             : "showcase stress test: walk (autopilot, animation + IK, shadows), crates (300 Jolt boxes rain), impacts (Jolt iron blocks fired into the pile; FEMFX not in this build)" },
         { "phases_s", "warmup 2 (not recorded), walk 10, crates 12, impacts 12" },
-        { "resolution", std::to_string(e.width) + "x" + std::to_string(e.height) },
-        { "render_resolution", std::to_string(re.width) + "x" + std::to_string(re.height) },
+        { "resolution", std::to_string(e.x) + "x" + std::to_string(e.y) },
+        { "render_resolution", std::to_string(re.x) + "x" + std::to_string(re.y) },
         { "render_scale", std::to_string(m_stressSavedBudget.renderScale) },
         { "vsync_and_frame_cap", "off during the test (measures the machine, not the cap)" },
         { "worker_threads", std::to_string(m_stressSavedBudget.workerThreads) },

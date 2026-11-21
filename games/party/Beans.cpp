@@ -493,8 +493,8 @@ void PartyModule::updateCameras(float dt) {
         // A tall screen (a phone upright) sees less across: step back part
         // of the way (all of it would leave the beans tiny; the arena's
         // ends may be cut, the middle where they play is not).
-        const VkExtent2D e = m_app->renderer().extent();
-        const float aspect = e.height ? static_cast<float>(e.width) / static_cast<float>(e.height) : 1.0f;
+        const glm::uvec2 e = m_app->renderer().size();
+        const float aspect = e.y ? static_cast<float>(e.x) / static_cast<float>(e.y) : 1.0f;
         const float back = std::clamp(std::pow((16.0f / 9.0f) / std::max(0.1f, aspect), 0.35f), 1.0f, 1.6f);
         main.position = m_overview.target + (m_overview.position - m_overview.target) * back;
         main.target = m_overview.target;

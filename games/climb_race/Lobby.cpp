@@ -434,8 +434,8 @@ void ClimbRaceModule::updateLobby(float dt) {
     const glm::vec3 stage(0.0f, 0.0f, 12.0f);
     cam.position = stage + glm::vec3(0.0f, 1.6f, 9.0f);
     cam.target = cam.position + glm::vec3(0.0f, -std::tan(glm::radians(5.0f)) * 10.0f, -10.0f); // 5 degrees down
-    const VkExtent2D ext = m_app->renderer().extent();
-    const float aspect = ext.height > 0 ? static_cast<float>(ext.width) / static_cast<float>(ext.height) : 16.0f / 9.0f;
+    const glm::uvec2 ext = m_app->renderer().size();
+    const float aspect = ext.y > 0 ? static_cast<float>(ext.x) / static_cast<float>(ext.y) : 16.0f / 9.0f;
     const glm::vec3 fwd = glm::normalize(cam.target - cam.position);
     const glm::vec3 right = glm::normalize(glm::cross(fwd, glm::vec3(0, 1, 0)));
     const glm::vec3 up = glm::cross(right, fwd);
