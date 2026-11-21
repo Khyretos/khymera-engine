@@ -7,6 +7,7 @@
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/HeldKeys.h"
+#include "kke/HitboxView.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Mood.h"
@@ -567,6 +568,8 @@ private:
     int m_tipAuditStep = -1, m_tipAuditFrames = 0;
     std::vector<std::string> m_tipAuditWindows; // then every other docked panel in turn (a module's Performance, a demo's settings)
     void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
+    bool m_showHitboxes = false;          // hurt boxes and strike volumes drawn in the scene (158-15; EditorViewport.cpp)
+    HitboxView m_hitboxView;
     bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
     int m_workLightSlot = -1;             // its many-lights slot, while on
     void updateWorkLight();

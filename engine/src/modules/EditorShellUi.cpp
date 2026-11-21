@@ -587,6 +587,9 @@ void EditorModule::registerCommands() {
     add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", nf::CodSparkle,
         "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
         [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
+    add("scene.hitboxes", "Scene", "Toggle Hitboxes", "", nf::CodShield,
+        "Draws every fighter's hurt boxes by body zone and the strike volumes (orange while an attack is active), over the scene.",
+        [this] { m_showHitboxes = !m_showHitboxes; });
     add("scene.workLight", "Scene", "Toggle Work Light", "", nf::CodLightbulb,
         "A lamp at the camera that goes where it goes: see the pieces of a dark level while editing (the game's lights stay as they are).",
         [this] { m_workLight = !m_workLight; });
