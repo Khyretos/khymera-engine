@@ -3,7 +3,7 @@ id: editor/world-blueprint-three-panes
 title: World Blueprint - graph, grid and 3D of one generated world, picked and edited together
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [174]
 tags: [editor, world blueprint, generator, graph, grid, navmesh, colliders, stage slider, playtest, gen]

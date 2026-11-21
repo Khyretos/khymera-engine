@@ -3,7 +3,7 @@ id: editor/one-building-model
 title: One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating
 area: editor
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [158]
 tags: [editor, blueprint, generator, gen.place, gen.edit, regenerate, top plan, walls, doors, hand edits]

@@ -4776,7 +4776,7 @@
    "title": "One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "158"
@@ -5264,7 +5264,7 @@
    "title": "World Blueprint - graph, grid and 3D of one generated world, picked and edited together",
    "area": "editor",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "174"
