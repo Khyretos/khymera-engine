@@ -1,4 +1,4 @@
-// The race HUD (RmlUi, ui/climb_hud.rml): each player's clock, stamina bar
+// The race HUD (kke::ui::Page on ui/climb_hud.rml): each player's clock, stamina bar
 // and what each hand is doing, the countdown and the result in the middle,
 // and a line of controls at the bottom.
 
@@ -10,10 +10,8 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
 
 #include <cmath>
@@ -56,73 +54,60 @@ std::string hexColour(const glm::vec3& c) {
 std::string ClimbRaceModule::clockText(float seconds) { return clock(seconds); }
 
 void ClimbRaceModule::buildHud() {
-    auto* ui = m_app->getModule<kke::UiModule>();
-    if (!ui || !ui->context()) return;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("climb");
-    if (!c) return;
-    if (auto p = c.RegisterStruct<PlayerHud>()) {
-        p.RegisterMember("name", &PlayerHud::name);
-        p.RegisterMember("time", &PlayerHud::time);
-        p.RegisterMember("stamina", &PlayerHud::stamina);
-        p.RegisterMember("stamina_color", &PlayerHud::staminaColor);
-        p.RegisterMember("left", &PlayerHud::left);
-        p.RegisterMember("right", &PlayerHud::right);
-        p.RegisterMember("height", &PlayerHud::height);
-        p.RegisterMember("status", &PlayerHud::status);
-        p.RegisterMember("x", &PlayerHud::x);
-        p.RegisterMember("y", &PlayerHud::y);
-        p.RegisterMember("accent", &PlayerHud::accent);
-        p.RegisterMember("low", &PlayerHud::low);
-    }
-    c.RegisterArray<std::vector<PlayerHud>>();
-    if (auto r = c.RegisterStruct<RivalHud>()) {
-        r.RegisterMember("name", &RivalHud::name);
-        r.RegisterMember("height", &RivalHud::height);
-        r.RegisterMember("accent", &RivalHud::accent);
-        r.RegisterMember("status", &RivalHud::status);
-    }
-    c.RegisterArray<std::vector<RivalHud>>();
-    if (auto r = c.RegisterStruct<ResultHud>()) {
-        r.RegisterMember("place", &ResultHud::place);
-        r.RegisterMember("name", &ResultHud::name);
-        r.RegisterMember("result", &ResultHud::result);
-        r.RegisterMember("note", &ResultHud::note);
-        r.RegisterMember("accent", &ResultHud::accent);
-    }
-    c.RegisterArray<std::vector<ResultHud>>();
-    c.Bind("results", &m_hud.results);
-    c.Bind("players", &m_hud.players);
-    c.Bind("rivals", &m_hud.rivals);
-    c.Bind("banner", &m_hud.banner);
-    c.Bind("sub", &m_hud.sub);
-    c.Bind("hint", &m_hud.hint);
-    c.Bind("racing", &m_hud.racing);
-    c.Bind("howto", &m_hud.howto);
-    m_hudModel = c.GetModelHandle();
-
-    const char* base = kke::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "ui/climb_hud.rml";
-    m_hudDoc = ctx->LoadDocument(path);
-    if (!m_hudDoc) {
-        kke::log::get(name())->warn("HUD: could not load {}", path);
-        return;
-    }
-    m_hudDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    namespace ui = kke::ui;
+    m_hudPage = std::make_unique<ui::Page>(*m_app, "climb");
+    m_hudPage->declare("players", ui::Value::list());
+    m_hudPage->declare("rivals", ui::Value::list());
+    m_hudPage->declare("results", ui::Value::list());
+    for (const char* name : { "banner", "sub", "hint" }) m_hudPage->declare(name, std::string());
+    m_hudPage->declare("racing", false);
+    m_hudPage->declare("howto", false);
+    if (!m_hudPage->load("ui/climb_hud.rml")) return;
+    m_hudPage->show();
 }
 
 void ClimbRaceModule::updateHud(float) {
-    if (!m_hudModel) return;
+    if (!m_hudPage || !m_hudPage->loaded()) return;
+    namespace ui = kke::ui;
     const kke::RigidWorld& w = m_rigid->world();
     auto set = [this](std::string& field, const std::string& value, const char* var) {
         if (field == value) return;
         field = value;
-        m_hudModel.DirtyVariable(var);
+        m_hudPage->set(var, field);
+    };
+    auto playersValue = [](const std::vector<PlayerHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const PlayerHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["name"] = h.name; v["time"] = h.time; v["stamina"] = h.stamina; v["stamina_color"] = h.staminaColor;
+            v["left"] = h.left; v["right"] = h.right; v["height"] = h.height; v["status"] = h.status;
+            v["x"] = h.x; v["y"] = h.y; v["accent"] = h.accent; v["low"] = h.low;
+            list.push(std::move(v));
+        }
+        return list;
+    };
+    auto rivalsValue = [](const std::vector<RivalHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const RivalHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["name"] = h.name; v["height"] = h.height; v["accent"] = h.accent; v["status"] = h.status;
+            list.push(std::move(v));
+        }
+        return list;
+    };
+    auto resultsValue = [](const std::vector<ResultHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const ResultHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["place"] = h.place; v["name"] = h.name; v["result"] = h.result; v["note"] = h.note; v["accent"] = h.accent;
+            list.push(std::move(v));
+        }
+        return list;
     };
     const bool racing = m_phase != Phase::Lobby;
     if (m_hud.racing != racing) {
         m_hud.racing = racing;
-        m_hudModel.DirtyVariable("racing");
+        m_hudPage->set("racing", racing);
     }
     char buf[64];
     // A panel per player, in the top left corner of their view.
@@ -175,7 +160,7 @@ void ClimbRaceModule::updateHud(float) {
     }
     if (dirty) {
         m_hud.players = std::move(next);
-        m_hudModel.DirtyVariable("players");
+        m_hudPage->set("players", playersValue(m_hud.players));
     }
 
     // Everyone else, highest first.
@@ -200,7 +185,7 @@ void ClimbRaceModule::updateHud(float) {
                 rivals[i].accent != m_hud.rivals[i].accent;
     if (dirty) {
         m_hud.rivals = std::move(rivals);
-        m_hudModel.DirtyVariable("rivals");
+        m_hudPage->set("rivals", rivalsValue(m_hud.rivals));
     }
 
     // The finish screen: who topped out in what time, then everyone else
@@ -241,7 +226,7 @@ void ClimbRaceModule::updateHud(float) {
         dirty = results[i].name != m_hud.results[i].name || results[i].result != m_hud.results[i].result || results[i].note != m_hud.results[i].note;
     if (dirty) {
         m_hud.results = std::move(results);
-        m_hudModel.DirtyVariable("results");
+        m_hudPage->set("results", resultsValue(m_hud.results));
     }
 
     std::string banner, sub;

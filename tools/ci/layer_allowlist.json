@@ -266,11 +266,7 @@
   "games/climb_race/ClimbRaceModule.cpp": [
    "sdl"
   ],
-  "games/climb_race/ClimbRaceModule.h": [
-   "rmlui"
-  ],
   "games/climb_race/Hud.cpp": [
-   "rmlui",
    "sdl"
   ],
   "games/climb_race/Lobby.cpp": [

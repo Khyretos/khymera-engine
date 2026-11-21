@@ -18,9 +18,8 @@
 #include "Mountains.h"
 #include "Progress.h"
 #include "NetRace.h"
+#include "kke/ui/Page.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <filesystem>
 #include <map>
@@ -39,7 +38,6 @@ class RigidBodyModule;
 class UiModule;
 namespace net { struct RemotePlayer; }
 } // namespace kke
-namespace Rml { class ElementDocument; }
 
 namespace climb_race {
 
@@ -435,8 +433,7 @@ private:
         bool howto = false;         // the how-to-play screen is up
     };
     Hud m_hud;
-    Rml::DataModelHandle m_hudModel;
-    Rml::ElementDocument* m_hudDoc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_hudPage; // ui/climb_hud.rml
 };
 
 } // namespace climb_race

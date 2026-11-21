@@ -426,7 +426,7 @@ void ClimbRaceModule::showHowTo(bool on) {
         SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
     }
     m_hud.howto = on;
-    if (m_hudModel) m_hudModel.DirtyVariable("howto");
+    if (m_hudPage && m_hudPage->loaded()) m_hudPage->set("howto", on);
 }
 
 void ClimbRaceModule::onEvent(const SDL_Event& e) {
