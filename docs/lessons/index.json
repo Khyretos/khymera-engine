@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 36
+   "count": 37
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 296,
+ "count": 297,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -240,6 +240,7 @@
   ],
   "122i": [
    "animation/stairs-body-rises-after-the-foot",
+   "animation/stairs-feet-handed-over-in-the-air",
    "animation/stairs-tread-by-tread-gait"
   ],
   "124": [
@@ -2271,6 +2272,53 @@
    ],
    "path": "animation/stairs-body-rises-after-the-foot.md",
    "words": 66
+  },
+  {
+   "id": "animation/stairs-feet-handed-over-in-the-air",
+   "title": "Stairs: hand the feet over in the air, measure the feet that are drawn",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "122i"
+   ],
+   "tags": [
+    "stairs",
+    "foot slide",
+    "foot lock",
+    "meters",
+    "check_log",
+    "heel roll",
+    "knee"
+   ],
+   "what": "After 122i the PC check_log failed the stairs parts on slide, standing foot, soles, pelvis and knee. The meters took planted from the clip while the stair gait drew the feet, and entering/leaving the stairs mixed a planted stair foot with a moving clip foot; the heel roll slid the ball 3-5 cm.",
+   "why": "A foot that slides while it carries the body is the first thing a player sees as fake, and a meter that measures the wrong foot hides it or invents it.",
+   "how": "CharacterIk::footDown/footStepping answer from the stair gait for a foot it owns (stairFootWeight > 0.5), so GaitMeter and the slide meter read the drawn feet. Each foot has its own stair weight that only moves while that foot is in the air (rate 1 / (0.6 x the swing)), so a planted foot never changes hands; StairGait::holdWeight keeps the gait alive until both feet are handed back. The heel roll pivots on the ball (the ankle target moves by the rolled ball offset), landings sit on the ground under the sole's middle when heel..toe is one surface, stairStandReach 0.985 and a rise half-life of 0.12 s straighten the walk-up knee, and the stair pace is walk 1.2 / run 1.9 / sprint 2.4 m/s up, 1.1 / 1.3 / 1.8 down.",
+   "purpose": "Any procedural foot system that takes the feet from a clip for a while (stairs, ladders, ledges): hand over in the air and let the meters ask the system that draws the foot.",
+   "settings": [
+    {
+     "name": "CharacterIk stairStandReach",
+     "default": "0.985",
+     "range": "0.94 to 0.99",
+     "does": "how straight the standing leg gets on stairs (knee angle)"
+    },
+    {
+     "name": "CharacterIk stairRiseHalfLife",
+     "default": "0.12 s",
+     "range": "0.08 to 0.2",
+     "does": "how fast the hips follow the leg up"
+    },
+    {
+     "name": "StairGait::Settings cadence",
+     "default": "2.6 steps/s",
+     "range": "2.0 to 3.0",
+     "does": "steps a second at the stair pace"
+    }
+   ],
+   "proof": [],
+   "path": "animation/stairs-feet-handed-over-in-the-air.md",
+   "words": 240
   },
   {
    "id": "animation/stairs-one-foot-over-the-other",

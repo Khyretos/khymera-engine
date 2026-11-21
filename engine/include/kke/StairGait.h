@@ -60,7 +60,7 @@ public:
         float hipHeight = 0.9f;   // m the hips are over the floor when standing (the rig's)
         float maxReach = 0.96f;   // share of legLength a landing may need from the hip
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
-        float cadence = 2.0f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
+        float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step
         float minSwing = 0.22f, maxSwing = 0.7f; // s
@@ -76,7 +76,7 @@ public:
         float pushReach = 0.95f;
         float ballLength = 0.13f; // m from the ankle to the ball along the foot (the rig's)
         float runBody = 1.3f;     // m/s: faster, the body is carried up through each swing (bodyFloor), not after it
-        float quickSteps = 1.0f;  // m/s: faster, no pause on both feet between steps and quicker swings (a run)
+        float quickSteps = 1.0f;  // m/s: faster, no pause on both feet between steps (quicker swings over runBody)
     };
     // A ray straight down from `top` (world) for `length` m: the first walkable ground it hits.
     using Ground = std::function<bool(const glm::vec3& top, float length, glm::vec3& hit)>;
@@ -120,6 +120,11 @@ public:
     // 0 = the walk clip's feet, 1 = the stair gait's (eased in and out).
     float weight() const { return m_weight; }
     bool active() const { return m_active; }
+    // Handing the feet back to the clip (off the stairs, a jump, switched off).
+    bool fadingOut() const { return m_fadingOut; }
+    // The share of the feet still the gait's (CharacterIk, per foot): fading out never goes under it
+    // while the body moves on, so no standing foot is mixed with the clip's moving one.
+    void holdWeight(float w) { m_hold = w; }
     // The stairs go down ahead (the next riser along the walk is a drop).
     bool goingDown() const { return m_down; }
     const Foot& foot(int i) const { return m_foot[i & 1]; }
@@ -158,6 +163,8 @@ private:
     float m_weight = 0.0f;
     bool m_active = false;
     bool m_down = false;
+    bool m_fadingOut = false;
+    float m_hold = 0.0f, m_stillFor = 0.0f;
     glm::vec3 m_dir{0.0f, 0.0f, -1.0f}; // the walk's direction (horizontal unit)
     glm::vec3 m_origin{0.0f};           // where along-the-walk distances are measured from
     float m_speed = 0.0f;               // the body's speed along the walk, smoothed

@@ -174,11 +174,11 @@ public:
         // the walk clip's feet on the stairs, as before (KKE_STAIR_GAIT=0).
         StairGait::Settings stairs;
         float stairCrouchHalfLife = 0.07f;  // s: the hips going down so both legs reach their treads
-        float stairRiseHalfLife = 0.25f;
+        float stairRiseHalfLife = 0.12f;
         // On stairs the hips go up until the legs are this share of their length from them (nearly
         // straight), at most stairMaxRaise m over the walk clip's.
-        float stairStandReach = 0.94f;
-        float stairMaxRaise = 0.12f;
+        float stairStandReach = 0.985f;
+        float stairMaxRaise = 0.15f;
         float stairPelvisHalfLife = 0.08f; // s: the hips' height smoothed on stairs (no jolt a step)    // s: and back up
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
@@ -264,7 +264,13 @@ public:
     // The clip has this foot down this frame (low and not swinging forward),
     // whatever the lock made of it: what kke::StanceSlideMeter is fed.
     bool clipPlanted(Side side) const { return m_lock[side].planted; }
-    bool footStepping(Side side) const { return m_lock[side].state == LockState::Stepping; }
+    // Task 122i-b: whether a foot is standing, as drawn: on stairs the stair gait's (it plants the
+    // feet tread by tread, not where the clip has them down), elsewhere the clip's. The meters (foot
+    // slide, the gait's knees and soles) count with this: counting the clip's flags measured the
+    // stair feet mid-swing as "standing" (the 122i PC run: 14-44 cm of "slide").
+    float stairFootWeight(Side side) const { return m_stair.weight() > 0.0f ? m_stairFootW[side] : 0.0f; }
+    bool footDown(Side side) const { return m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f ? m_stair.foot(side).planted : m_lock[side].planted; }
+    bool footStepping(Side side) const { return !(m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f) && m_lock[side].state == LockState::Stepping; }
     float footLockWeight(Side side) const { return m_lock[side].weight; }
     // Task 122i: the floor (world height) under the foot that took hold last, while that foot is
     // still held; false when neither is. The body climbing stairs rises onto it (PlayerBody).
@@ -392,6 +398,7 @@ private:
     float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
     float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;
     bool m_stairPelvisOk = false;
+    float m_stairFootW[2] = {0.0f, 0.0f}; // per foot: the stair gait's share (changes only while that foot is in the air)
     float m_stairPelvisDown = 0.0f; // 0..1: the smoothing eased in going down
     glm::quat m_footRest[2] = { glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) }; // the feet's rest turn (model space): flat
     // Foot slide measuring.

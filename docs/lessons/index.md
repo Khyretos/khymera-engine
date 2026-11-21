@@ -117,7 +117,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
 
-### animation (36)
+### animation (37)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -148,6 +148,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Animations get weight: no pops, planted feet, a turn order](animation/real-weight-starts-stops-and-planted-feet.md) | fix | 121 | Movement felt weightless: arm flips on stairs, sliding feet, pops between clips. Kees: animations must feel heavy and grounded. |
 | [The run's stride matches the ground: slow the clip a little, shorten the steps](animation/run-stride-matches-the-ground.md) | fix | 122c | The UAL jog covers 5.9 m/s of ground but the player runs at 3.6 m/s, so the feet slid forward on every run step. |
 | [Stairs: the body rises after the foot lands, not with the capsule](animation/stairs-body-rises-after-the-foot.md) | fix | 122i | Going up stairs the character's body went up before its foot reached the step: it looked as if it hit air and was lifted by nothing. |
+| [Stairs: hand the feet over in the air, measure the feet that are drawn](animation/stairs-feet-handed-over-in-the-air.md) | fix | 122i | After 122i the PC check_log failed the stairs parts on slide, standing foot, soles, pelvis and knee. The meters took planted from the clip while the stair gait drew the feet, and entering/leaving the stairs mixed a planted stair foot with a moving clip foot; the heel roll slid the ball 3-5 cm. |
 | [Stairs: one foot over the other, the trailing leg lifts to clear the step](animation/stairs-one-foot-over-the-other.md) | fix | 122c | On stairs the character stepped like a small child: one foot up, then the other foot onto the same step, and the trailing leg did not lift over the step. |
 | [Stairs: step tread by tread, the back leg swinging past the front one](animation/stairs-tread-by-tread-gait.md) | fix | 122i | On walk_demo's stairs the walk clip's own steps (0.8 m, a fixed cadence) landed anywhere on the 0.4 m treads: feet side by side on one tread ("parallel"), a step back down, an early plant on the first stair ("a toddler"), toes up to 19 cm inside a riser, and the body shaking. |
 | [The stance leg carries the weight and stays planted](animation/stance-leg-carries-the-weight.md) | fix | 122b, 121 | Feet dragged over the ground on the walking tour. The stance leg must carry the weight and stay planted while the body is pushed from it. |
