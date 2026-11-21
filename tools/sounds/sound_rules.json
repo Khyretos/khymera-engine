@@ -159,6 +159,22 @@
       "files": ["*/bow attack *"],
       "not": ["ui", "button", "magic", "spell", "laser", "retro", "rainbow", "elbow", "blocked", "block", "impact", "hit", "put away", "take out"],
       "inName": true, "maxSeconds": 2.5,
-      "//": "task 175: an arrow let go. 175b: inName, so 'Bow Blocked 1' (in the folder 'Bow Attacks Hits and Blocks') is no longer a shot" }
+      "//": "task 175: an arrow let go. 175b: inName, so 'Bow Blocked 1' (in the folder 'Bow Attacks Hits and Blocks') is no longer a shot" },
+    { "event": "tennis.racket", "all": [["tennis", "racket", "racquet", "thwack", "pop"]],
+      "not": ["ui", "button", "spell", "fireball", "retro", "balloon", "gun", "cork"], "prefer": ["tennis", "racket"],
+      "maxSeconds": 1.5, "fallback": ["impact.rubber"],
+      "//": "task 199: the strings meet the ball; rubber ball impacts until a racket recording is in the library" },
+    { "event": "tennis.bounce", "all": [["bounce", "ball"]],
+      "not": ["ui", "button", "spell", "fireball", "jump", "retro", "balloon", "basketball"], "prefer": ["tennis", "ball"],
+      "maxSeconds": 1.5, "fallback": ["impact.rubber"],
+      "//": "task 199: the ball on the court" },
+    { "event": "tennis.net", "all": [["net", "rope", "fabric", "cloth", "canvas"], ["hit", "thud", "catch", "impact", "rustle", "flap"]],
+      "not": ["ui", "button", "network", "internet", "magnet", "cabinet", "planet"],
+      "maxSeconds": 2.0, "fallback": ["cloth.rustle"],
+      "//": "task 199: the ball into the net's mesh" },
+    { "event": "tennis.swing", "all": [["swing", "whoosh", "swoosh", "swish", "woosh"]],
+      "not": ["ui", "button", "magic", "spell", "laser", "retro", "voice", "door", "wind", "impact", "hit", "heavy"],
+      "inName": true, "maxSeconds": 1.0, "fallback": ["weapon.swing"],
+      "//": "task 199: the racket through the air on a hard swing" }
   ]
 }

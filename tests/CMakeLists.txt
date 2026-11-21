@@ -85,6 +85,7 @@ add_executable(kke_tests
     test_tennis.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Rules.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Court.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/Netting.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Shot.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Swing.cpp
     ${CMAKE_SOURCE_DIR}/games/tennis/Bot.cpp

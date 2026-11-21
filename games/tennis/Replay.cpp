@@ -118,10 +118,10 @@ void TennisModule::stepReplay(Match& m, float dt) {
     Ball& b = *m.ball;
     b.step(dt);
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
-    auto* audio = m_app->getModule<kke::AudioModule>();
     for (const Ball::Event& e : b.takeEvents())
-        if (audio && e.kind != Ball::Event::Kind::Out)
-            audio->playImpact(place.toWorld(e.at), kke::AudioMaterialTable::Rubber, std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
+        if (e.kind != Ball::Event::Kind::Out)
+            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), kke::AudioMaterialTable::Rubber,
+                      std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
     // Each step is a quarter of a recorded one: the frames advance every
     // fourth step, the ball flies on in between.
     r.part += m_app->timeScale();
@@ -133,8 +133,7 @@ void TennisModule::stepReplay(Match& m, float dt) {
             // The same hit again: the ball, the strings (FEMFX both), the sound.
             if (Player& p = player(h.hitter); p.look) p.look->hitStrings(place.toWorld(h.hit.at), place.dirToWorld(b.velocity()));
             b.strikeAt(h.hit.at, h.hit.velocity, h.hit.spin, h.hit.pull, h.hit.squash);
-            if (audio)
-                audio->playImpact(place.toWorld(h.hit.at), kke::AudioMaterialTable::Plastic, std::clamp(glm::length(h.hit.velocity) / 40.0f, 0.3f, 1.0f));
+            playSound("tennis.racket", place.toWorld(h.hit.at), kke::AudioMaterialTable::Plastic, std::clamp(glm::length(h.hit.velocity) / 40.0f, 0.3f, 1.0f));
         }
         if (r.at >= r.to) endReplay(m);
     }

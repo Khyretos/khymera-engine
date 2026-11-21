@@ -18,13 +18,16 @@
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace kke {
+class InteractionModule;
 class DynamicMeshRenderer;
 class TaskPool;
 class InputModule;
@@ -101,7 +104,11 @@ public:
         Stroke stroke = Stroke::Ready;
         bool backhand = false;
         float swingT = kSwingIdle;     // Swing.h's clock: -2..-1 takeback, -1..0 forward, 0..1 follow-through
-        glm::vec3 swingContact{0.0f};  // body frame
+        glm::vec3 swingContact{0.0f};  // body frame (net-facing): where the racket's middle meets the ball
+        glm::vec3 swingFace{0.0f, 0.0f, 1.0f}; // body frame, level: the way the strings face at contact (the shot's way)
+        float meetAt = -1.0f;          // on the swing's clock: when racket and ball meet (predicted; -1 not known)
+        float releasedAt = -1.0f;      // ... when the forward swing began
+        bool hitFrame = false;         // the ball was hit this step (the body logs how close the racket was: KKE_TENNIS_SWINGLOG)
         ShotKind armedKind = ShotKind::Topspin; // the shot button pressed
         float charge = 0.0f;           // 0..1 power built in the takeback
         float clock = 0.0f;            // s since the swing began
@@ -275,6 +282,9 @@ private:
     void endSwing(Player& p);
     float planeGap(const Match& m, const Player& p) const;
     float timeToSpot(const Match& m, const Player& p, glm::vec3* at = nullptr, float* bounceAge = nullptr) const;
+    glm::vec3 ballAhead(const Match& m, float ahead) const;
+    void playSound(const char* event, const glm::vec3& world, uint32_t material, float intensity);
+    glm::vec3 aimFace(const Match& m, const Player& p, const glm::vec3& at, bool serve) const;
     glm::vec3 bodyRel(const Match& m, const Player& p, const glm::vec3& at) const;
     glm::vec3 tossHand(const Match& m, const Player& p) const;
     void hitBall(Match& m, Player& p, const glm::vec3& contact, bool serve, float timingError);
@@ -336,6 +346,30 @@ private:
     void updateBodies();                // the players' (and updateWalkerBodies the crowd's) into m_bodyJobs
     void poseBodies(float dt);          // ... then all of them, over the threads
     void renderCourts(const kke::RenderContext& ctx);
+    void updateNets(float dt);           // the dented nets' meshes (Scene.cpp)
+    void offerGates();                   // the sport center's gates as interactables (Center.cpp, task 208)
+    kke::InteractionModule* m_interact = nullptr;
+    void rebuildNets();                  // every net again (the panel's Net mesh)
+    bool m_eyesOnBall = true;            // the players' gaze follows the ball (panel)
+    std::string m_lastContact = "Last hit: none yet"; // the panel's line: how close the last racket came
+    void aimSwing(const Match& m, const Player& p, const glm::vec3& feetWorld, SwingPose& sp) const;
+    std::vector<int> m_measured;         // players hit this frame: their racket's contact is logged
+    // Every contact's numbers over the run, per stroke (the end of the run
+    // logs them: KKE_TENNIS_SWINGLOG, task 199).
+    struct ContactStats {
+        struct Row { int n = 0; float gapSum = 0.0f, gapMax = 0.0f, faceSum = 0.0f, faceMax = 0.0f, penMax = 0.0f; };
+        std::map<std::string, Row> rows;
+        void add(Stroke s, bool backhand, const Body::ContactReport& r) {
+            Row& w = rows[std::string(backhand ? "backhand " : "") + strokeName(s)];
+            ++w.n;
+            w.gapSum += r.gap;
+            w.gapMax = std::max(w.gapMax, r.gap);
+            w.faceSum += r.faceDegrees;
+            w.faceMax = std::max(w.faceMax, r.faceDegrees);
+            w.penMax = std::max(w.penMax, std::max(r.penetration[0], r.penetration[1]));
+        }
+    };
+    ContactStats m_contacts;
 
     // The HUD (Hud.cpp, ui/tennis_hud.rml).
     void buildHud();
@@ -395,11 +429,20 @@ private:
     std::string m_ballTexture;
 
     // The world's look.
-    std::unique_ptr<kke::DynamicMeshRenderer> m_courtMesh, m_standMesh, m_fenceMesh;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_courtMesh, m_standMesh, m_fenceMesh, m_wireMesh;
+    // Each court's net (Netting.h): its cords, tape and strap, and the
+    // see-through veil, rebuilt only while a ball dents it.
+    struct CourtNet {
+        std::unique_ptr<kke::DynamicMeshRenderer> cords, fill;
+        float shownDepth = 0.0f, shownX = 0.0f, shownY = 0.5f; // what the meshes show
+    };
+    std::vector<CourtNet> m_nets;
     std::unique_ptr<kke::DynamicMeshRenderer> m_shadowMesh, m_markMesh; // Marks.cpp, rebuilt every frame
     std::vector<kke::Vertex> m_shadowVerts, m_markVerts;
     std::vector<uint32_t> m_shadowIdx, m_markIdx;
     std::vector<kke::RigidWorld::BodyId> m_statics;
+    std::vector<kke::RigidWorld::BodyId> m_seeThrough; // the fences' walls (sorted): cameras look through them
+    bool seeThrough(kke::RigidWorld::BodyId b) const { return std::binary_search(m_seeThrough.begin(), m_seeThrough.end(), b); }
 
     // Switches.
     bool m_allBots = false, m_doubles = false, m_inMenu = false;

@@ -8,11 +8,11 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 37
+   "count": 38
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 7
+   "count": 8
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 10
+   "count": 11
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 311,
+ "count": 314,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -680,6 +680,11 @@
   "196b": [
    "animation/a-body-over-you-is-not-a-ceiling",
    "animation/hit-reactions-have-a-time"
+  ],
+  "199": [
+   "animation/the-racket-meets-the-ball",
+   "camera/cameras-look-through-fences",
+   "physics/a-net-catches-like-a-pocket"
   ],
   "201": [
    "testing/run-it-the-way-the-person-runs-it"
@@ -2556,6 +2561,64 @@
    "words": 683
   },
   {
+   "id": "animation/the-racket-meets-the-ball",
+   "title": "The racket face meets the ball, on the ball's own frame",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "199"
+   ],
+   "tags": [
+    "tennis",
+    "racket",
+    "swing",
+    "contact",
+    "strike surface",
+    "ik",
+    "arm",
+    "gaze",
+    "timing"
+   ],
+   "what": "The racket swung past the ball: the stroke was timed to the swing's own clock and posed in body space, so the face was centimetres to half a metre away when the ball left it.",
+   "why": "Kees: the racket doesn't meet the ball correctly.",
+   "how": "Play.cpp predicts the meet point each step (ballAhead, flight plus bounce) and times the forward swing to reach t = 0 there; the hit frame snaps the swing clock to 0 and hands Body the exact contact point and face in world space. Body.cpp turns them into the body frame, aims the racket's StrikeSurface (task 196, the face as a two-sided plane) so its sweet spot sits one ball radius behind the ball along the shot, picks the most level shaft the arm can still reach (0.97 of arm length), then runs a closed loop of up to 4 IK passes that keeps the reached orientation and only shifts by the miss. Arms use the body-aware solveHumanArm (human limits, no penetration). Gaze turns the head to the ball.",
+   "purpose": "Any hit with a held tool (bat, sword, club) should be timed to the target's predicted point and closed with a reach-aware loop, not posed from a fixed path.",
+   "kees": "the racket doesn't meet the ball correctly",
+   "source": "cloud bot rallies, lavapipe, 90 s level 3",
+   "settings": [
+    {
+     "name": "Reach margin",
+     "does": "0.97 of arm length: the shaft is levelled only as far as the hand can still get there"
+    },
+    {
+     "name": "atContact blend",
+     "does": "smooth(-0.6, -0.05, t) in, 1 - smooth(0.05, 0.4, t) out: the face turns to the shot only round the hit"
+    },
+    {
+     "name": "Serve toss",
+     "does": "(0.4, 5.4, -0.35) m/s, s = side: comes down over the racket shoulder"
+    },
+    {
+     "name": "Serve planes",
+     "does": "flat 2.6, slice 2.5, kick 2.4 m"
+    },
+    {
+     "name": "KKE_TENNIS_SWINGLOG=1",
+     "does": "logs every contact and a per-stroke summary at quit"
+    }
+   ],
+   "proof": [
+    "tests/test_tennis.cpp"
+   ],
+   "related": [
+    "physics/a-net-catches-like-a-pocket"
+   ],
+   "path": "animation/the-racket-meets-the-ball.md",
+   "words": 65
+  },
+  {
    "id": "animation/walk-tall-with-a-straight-stance-knee",
    "title": "Walk tall: the stance knee is almost straight and the hips lead",
    "area": "animation",
@@ -3111,6 +3174,46 @@
    ],
    "path": "camera/a-lab-films-its-subject-not-the-player.md",
    "words": 173
+  },
+  {
+   "id": "camera/cameras-look-through-fences",
+   "title": "Cameras look through see-through fences",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "199"
+   ],
+   "tags": [
+    "tennis",
+    "fence",
+    "camera",
+    "raycast",
+    "see-through",
+    "windscreen",
+    "clipping"
+   ],
+   "what": "The court walls were solid panels with windscreens: they hid play, and the camera's wall check pulled it in front of them.",
+   "why": "Kees asked for clear walls that let you see play from every camera, with no clipping.",
+   "how": "Fences are posts, rails and a wire mesh of thin cords every 25 cm with a faint panel; no windscreens. Their solids are marked seeThrough and the player and walker camera raycasts skip them (RigidWorld::raycast accept filter), so the camera stays where it is and you watch through the wire, while the ball and players still collide.",
+   "purpose": "Anything you should see through (fences, glass, nets, grates) is skipped by camera collision but kept for physics.",
+   "kees": "see-through walls so play works well",
+   "settings": [
+    {
+     "name": "Wire spacing",
+     "does": "0.25 m"
+    },
+    {
+     "name": "Panel",
+     "does": "colour (0.4, 0.42, 0.43), density 0.12"
+    }
+   ],
+   "proof": [
+    "games/tennis/Scene.cpp"
+   ],
+   "path": "camera/cameras-look-through-fences.md",
+   "words": 54
   },
   {
    "id": "camera/close-up-frames-the-visible-part",
@@ -8802,6 +8905,57 @@
    ],
    "path": "physics/a-kinematic-hand-is-not-infinitely-strong.md",
    "words": 106
+  },
+  {
+   "id": "physics/a-net-catches-like-a-pocket",
+   "title": "A net catches the ball like a pocket and drops it",
+   "area": "physics",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "199"
+   ],
+   "tags": [
+    "tennis",
+    "net",
+    "mesh",
+    "spring",
+    "ball",
+    "collision",
+    "wobble"
+   ],
+   "what": "The net was a box: the ball bounced off it like a wall.",
+   "why": "Kees asked for a real net that stops and drops the ball.",
+   "how": "games/tennis/Netting.cpp: the ball pushes the mesh in as a damped spring on the dent's depth (stiff and lossy, stiffer near the posts and the ground), the cords take its speed along the mesh, and when the dent comes back to the plane the ball falls just in front on the hitter's side. The drawn cords are dented round the ball by a gaussian pinned at the posts and the ground, and wobble back once let go.",
+   "purpose": "Any soft catcher (goal nets, cargo nets, hammocks) can use the same pocket instead of a full cloth simulation.",
+   "kees": "a real net",
+   "settings": [
+    {
+     "name": "NetLook stiffness / damping",
+     "does": "55 rad/s, 0.6 of critical: about 25 cm deep for a 30 m/s drive"
+    },
+    {
+     "name": "NetLook slide",
+     "does": "10 1/s: how fast the mesh takes the ball's speed along it"
+    },
+    {
+     "name": "NetLook wobble / wobbleDamping",
+     "does": "26 rad/s, 0.18: the swing back once let go"
+    },
+    {
+     "name": "NetLook mesh",
+     "does": "0.09 m between cords (drawn coarser than real so it reads, not shimmers)"
+    }
+   ],
+   "proof": [
+    "tests/test_tennis.cpp"
+   ],
+   "related": [
+    "animation/the-racket-meets-the-ball"
+   ],
+   "path": "physics/a-net-catches-like-a-pocket.md",
+   "words": 14
   },
   {
    "id": "physics/add-up-in-the-same-order",

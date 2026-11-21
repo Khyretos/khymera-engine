@@ -5,7 +5,9 @@
 #include "kke/BodyShape.h"
 #include "kke/Equipment.h"
 #include "kke/ModelAsset.h"
+#include "kke/Moveset.h"
 #include "kke/Outfit.h"
+#include "kke/ProceduralAnim.h"
 #include "kke/PeopleLibrary.h"
 #include "kke/modules/ModelModule.h"
 
@@ -78,6 +80,9 @@ public:
     // by its handle ("main"); the left hand above it for a two-handed
     // backhand ("support") or cradling the throat while waiting ("throat").
     const kke::Equippable& racketItem() const { return m_racketItem; }
+    // What of the racket hits (task 199, the strike surface of task 196): a
+    // face, the strings from the throat to the tip, both sides.
+    const kke::StrikeSurface& racketStrike() const { return m_racketStrike; }
     int supportGrip() const { return m_supportGrip; }
     int throatGrip() const { return m_throatGrip; }
     const kke::TwoBoneChain& leg(int side) const { return m_leg[side]; }
@@ -105,6 +110,7 @@ private:
     kke::Equipment m_equip;
     kke::Equippable m_racketItem;
     int m_supportGrip = -1, m_throatGrip = -1;
+    kke::StrikeSurface m_racketStrike;
     void makeRacketItem();
     int m_pelvis = -1, m_spine[3] = { -1, -1, -1 };
     bool m_sideSteps = false;
@@ -129,6 +135,14 @@ struct SwingPose {
     float t = kSwingIdle;        // Swing.h's clock
     glm::vec3 contact{0.0f};     // the ball at contact, in the body's frame (x right, y up, z forward)
     bool tossing = false;        // serving: the other hand throws the ball up
+    // Task 199: the ball at contact and the way the shot goes, in the world
+    // (worldAim: these win over `contact`; the body works out its own frame).
+    bool worldAim = false;
+    glm::vec3 contactWorld{0.0f};
+    glm::vec3 faceWorld{0.0f, 0.0f, 1.0f};
+    bool seeBall = false;        // the eyes follow the ball...
+    glm::vec3 ballWorld{0.0f};   // ... here
+    bool measure = false;        // this frame is contact: note how close the racket came (Body::takeReport)
 };
 
 // One person on screen. Tennis players hold a racket; spectators sit,
@@ -172,6 +186,20 @@ public:
     // KKE_TENNIS_POSEDUMP: the same numbers as floats, to compare two builds.
     void dumpPose(std::vector<float>& out) const;
     float stringDepth() const { return m_bed ? m_bed->depth() : 0.0f; } // m (KKE_TENNIS_STRINGTEST)
+    // At contact (SwingPose::measure, task 199): how far the ball's centre
+    // was from where the hitting face puts it (m), how far the face turned
+    // from the shot's way (degrees), which side of the strings the ball was
+    // (m, + in front) and how deep each arm was in the body (m, 0 left, 1 right).
+    struct ContactReport {
+        bool fresh = false;
+        float gap = 0.0f, faceDegrees = 0.0f, ballInFront = 0.0f;
+        float penetration[2] = { 0.0f, 0.0f };
+    };
+    ContactReport takeReport() {
+        ContactReport r = m_report;
+        m_report.fresh = false;
+        return r;
+    }
 
     void render(const kke::RenderContext& ctx);
     void renderShadow(const kke::ShadowRenderContext& ctx);
@@ -203,6 +231,8 @@ private:
     std::vector<glm::mat4> m_world;           // update()'s bones in model space (kept, so no allocation a frame)
     bool m_bent = false;                      // draw m_bentStrings, not the rig's straight ones
     void updateStrings(float dt);
+    kke::Gaze m_gaze;                         // the eyes on the ball (players)
+    ContactReport m_report;
 };
 
 } // namespace tennis

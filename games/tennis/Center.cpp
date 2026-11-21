@@ -13,9 +13,12 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/RigidBodyModule.h"
+
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -292,6 +295,43 @@ void TennisModule::readWalker(Walker& w) {
     w.leave = w.leave || in.pressed("tennis.slice");
 }
 
+// The gates as things you use (task 208's shared interaction system): walk
+// up to a gate and it gets the white outline and the prompt ("E Play on
+// court 3"); waiting there, "Play the CPU now". The shot buttons still do
+// the same (readWalker). Only for the first person at this screen: the
+// prompt is one per screen.
+void TennisModule::offerGates() {
+    if (!m_interact || !m_inCenter) return;
+    for (size_t wi = 0; wi < m_walkers.size(); ++wi) {
+        Walker& w = m_walkers[wi];
+        if (w.cpu || w.remote || w.gone || w.playing >= 0 || !w.body || w.input != 0) continue;
+        const int gate = gateNear(m_rigid->world().characterPosition(w.body));
+        if (gate < 0) return;
+        kke::Interactable t;
+        t.owner = "tennis";
+        t.name = "gate of court " + std::to_string(gate + 1);
+        t.world = glm::translate(glm::mat4(1.0f), gatePoint(gate));
+        t.center = glm::vec3(0.0f, 1.1f, 0.0f);
+        t.half = glm::vec3(1.2f, 1.1f, 0.15f);
+        t.inReach = true; // gateNear already said so
+        bool taken = false;
+        for (auto& m : m_matches)
+            taken = taken || m->court == gate;
+        if (taken) return; // nothing to do at a court in play: no prompt
+        kke::InteractAction a;
+        a.id = w.queued == gate ? "cpu" : "play";
+        a.label = w.queued == gate ? "Play the CPU now" : "Play on court " + std::to_string(gate + 1);
+        t.actions.push_back(a);
+        t.onAction = [this, wi](const kke::Interactable&, const kke::InteractAction& act) {
+            if (wi >= m_walkers.size()) return;
+            if (act.id == "play") m_walkers[wi].play = true;
+            else m_walkers[wi].cpuNow = true;
+        };
+        m_interact->things().offer("gate", std::move(t));
+        return;
+    }
+}
+
 void TennisModule::stepCenter(float dt) {
     kke::RigidWorld& world = m_rigid->world();
     // Matches that are done: everyone off; CPU players give way to people.
@@ -539,11 +579,13 @@ void TennisModule::updateWalkerCameras(float dt, std::vector<kke::Camera*>& cams
         const float cy = glm::radians(w.camYaw);
         const glm::vec3 back(-std::sin(cy), 0.0f, -std::cos(cy));
         glm::vec3 pos = feet + back * 6.5f + glm::vec3(0.0f, 3.2f, 0.0f);
-        // Never inside a pole or a fence: in front of whatever is between.
+        // Never inside a pole: in front of whatever is between (the fences
+        // are see-through: the camera stays behind them, task 199).
         const glm::vec3 head = feet + glm::vec3(0.0f, 1.6f, 0.0f);
         const glm::vec3 ray = pos - head;
         const float len = glm::length(ray);
-        const kke::RigidWorld::RayHit hit = world.raycast(head, ray / len, len + 0.3f);
+        const kke::RigidWorld::RayHit hit =
+            world.raycast(head, ray / len, len + 0.3f, [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return !seeThrough(b); });
         if (hit.hit) pos = head + ray / len * std::max(0.4f, hit.distance - 0.35f);
         const glm::vec3 look = feet + glm::vec3(0.0f, 1.3f, 0.0f) - back * 3.0f;
         const float k = 1.0f - std::exp(-6.0f * dt);

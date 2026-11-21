@@ -1,4 +1,7 @@
 #include "TennisModule.h"
+
+#include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -59,6 +62,18 @@ void TennisModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_lobby = app.getModule<kke::LobbyModule>();
     m_net = app.getModule<kke::NetModule>();
+    m_interact = app.getModule<kke::InteractionModule>();
+    if (m_interact)
+        m_interact->setPlayerSource([this](kke::Interactables::Player& p) {
+            // The first person walking the sport center here (task 208's prompt and outline at the gates).
+            for (const Walker& w : m_walkers)
+                if (!w.cpu && !w.remote && !w.gone && w.playing < 0 && w.body && w.input == 0) {
+                    p.feet = m_rigid->world().characterPosition(w.body);
+                    p.facing = w.facing;
+                    return true;
+                }
+            return false;
+        });
 
     m_allBots = envOn("KKE_TENNIS_BOTS");
     m_doubles = envOn("KKE_TENNIS_DOUBLES");
@@ -102,6 +117,17 @@ void TennisModule::init(kke::Application& app) {
         m_rig->setPhysics(m_physics);
     }
     buildWorld();
+    // The panel (F3 / the pad's View button): the net and the swings (task 199).
+    if (auto* panel = app.getModule<kke::DemoPanelModule>()) {
+        auto& s = panel->section("Court and swings");
+        NetLook& net = netLook();
+        s.slider("Net give", &net.stiffness, 30.0f, 90.0f, "%.0f (lower: deeper pocket)");
+        s.slider("Net mesh", &net.mesh, 0.045f, 0.15f, "%.3f m", [this] { rebuildNets(); });
+        s.slider("Net wobble", &net.wobble, 10.0f, 50.0f, "%.0f");
+        s.toggle("Eyes on the ball", &m_eyesOnBall);
+        s.text([this] { return m_lastContact; });
+        panel->setState(kke::DemoPanelModule::State::Collapsed); // a game first: the title shows how to open it
+    }
     buildHud();
     setupLobby();
     setupBench();
@@ -554,6 +580,7 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
         }
         for (Walker& w : m_walkers)
             if (!w.cpu && !w.remote && !w.gone && w.playing < 0) readWalker(w);
+        offerGates();
     } else if (m_lobby && !m_ballTest) {
         for (int i = 0; i < m_input->players(); ++i)
             if (m_input->map(i).pressed("tennis.menu")) {
@@ -569,6 +596,7 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
     for (auto& m : m_matches)
         for (int idx : m->players)
             if (!player(idx).cpu && !player(idx).remote) readHuman(*m, player(idx));
+    updateNets(dt);
     updateBodies();
     updateWalkerBodies();
     poseBodies(dt);
@@ -628,6 +656,10 @@ void TennisModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void TennisModule::shutdown() {
+    if (m_swingLog)
+        for (const auto& [stroke, r] : m_contacts.rows)
+            kke::log::get(name())->info("contacts {}: {} hits, ball off the face's middle {:.1f} cm average, {:.1f} cm worst; face off the shot {:.0f} deg average, {:.0f} worst; arms in body {:.1f} cm worst",
+                                        stroke, r.n, 100.0f * r.gapSum / static_cast<float>(r.n), 100.0f * r.gapMax, r.faceSum / static_cast<float>(r.n), r.faceMax, 100.0f * r.penMax);
     clearPlayers();
     m_testBall.reset();
     m_testBed.reset();
@@ -639,6 +671,8 @@ void TennisModule::shutdown() {
     m_courtMesh.reset();
     m_standMesh.reset();
     m_fenceMesh.reset();
+    m_wireMesh.reset();
+    m_nets.clear();
     m_rig.reset();
     m_bodyPool.reset();
 }

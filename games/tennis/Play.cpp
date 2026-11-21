@@ -229,10 +229,10 @@ void TennisModule::stepMatch(Match& m, float dt) {
     m.phaseTime += dt;
     if (m.sinceBounce >= 0.0f) m.sinceBounce += dt;
     const CourtPlace& place = m_center.courts[static_cast<size_t>(m.court)];
-    auto* audio = m_app->getModule<kke::AudioModule>();
     for (const Ball::Event& e : b.takeEvents()) {
-        if (audio && e.kind != Ball::Event::Kind::Out)
-            audio->playImpact(place.toWorld(e.at), kke::AudioMaterialTable::Rubber, std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
+        if (e.kind != Ball::Event::Kind::Out)
+            playSound(e.kind == Ball::Event::Kind::Net ? "tennis.net" : "tennis.bounce", place.toWorld(e.at), kke::AudioMaterialTable::Rubber,
+                      std::clamp(glm::length(b.velocity()) / 25.0f, 0.15f, 1.0f));
         if (m.phase != Match::Phase::Rally) continue;
         Rally::Result r = Rally::Result::None;
         switch (e.kind) {
@@ -423,7 +423,9 @@ void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
             const bool cpuToss = p.cpu && m.phaseTime > 1.1f;
             if ((it.press && !p.cpu && m.phaseTime > 0.3f) || cpuToss) {
                 p.tossAge = 0.0f;
-                b.place(b.position() + glm::vec3(0.0f, 0.1f, 0.0f), glm::vec3(0.0f, 5.4f, -0.35f * s));
+                // Up and a little to the right (task 199): from the left hand it
+                // comes down over the racket shoulder, where the arm reaches it.
+                b.place(b.position() + glm::vec3(0.0f, 0.1f, 0.0f), glm::vec3(0.4f * s, 5.4f, -0.35f * s));
                 if (online() && m.netId)
                     m_net->sendEvent(net::kEventToss,
                                      net::encode(net::Toss{ m.netId, m.serial, static_cast<uint8_t>(indexInMatch(m, p)), b.position(), b.velocity() }));
@@ -476,8 +478,19 @@ void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
     // In the takeback the feet slow (a person's; the CPU sets its own pace).
     if (!p.cpu && p.swingT > kSwingIdle + 0.5f && p.contactAt < 0.0f) move *= kChargeSpeed / kRunSpeed;
 
-    // Facing: the net, unless running flat out somewhere.
+    // Facing: the net, turned toward the ball in a rally (task 199: people
+    // keep the ball in front of them; up to 35 degrees, the eyes do the
+    // rest), unless running flat out somewhere.
     glm::vec3 face(0.0f, 0.0f, -s);
+    if (m.phase == Match::Phase::Rally) {
+        glm::vec3 toBall = b.position() - p.feet;
+        toBall.y = 0.0f;
+        if (glm::length(toBall) > 0.6f) {
+            const float off = std::atan2(glm::dot(glm::cross(face, glm::normalize(toBall)), glm::vec3(0, 1, 0)), glm::dot(face, glm::normalize(toBall)));
+            const float turn = std::clamp(off, -glm::radians(35.0f), glm::radians(35.0f));
+            face = glm::vec3(face.x * std::cos(turn) + face.z * std::sin(turn), 0.0f, -face.x * std::sin(turn) + face.z * std::cos(turn));
+        }
+    }
     const float speed = glm::length(glm::vec2(move.x, move.z));
     if (speed > 4.5f && !m_rig->sideSteps()) face = glm::normalize(glm::vec3(move.x, 0.0f, move.z));
     const float k = 1.0f - std::exp(-10.0f * dt);
@@ -546,6 +559,39 @@ float TennisModule::timeToSpot(const Match& m, const Player& p, glm::vec3* at, f
     return t;
 }
 
+// Where the ball will be `ahead` s from now: its flight, and the bounce on
+// the way if it lands first (the swing's look aims the racket there).
+glm::vec3 TennisModule::ballAhead(const Match& m, float ahead) const {
+    const Flight f = m.ball->flight();
+    if (ahead <= 0.0f) return f.pos;
+    if (m.ball->rolling()) return f.pos + glm::vec3(f.vel.x, 0.0f, f.vel.z) * ahead;
+    const float land = f.timeDownTo(kBallRadius);
+    if (land >= 0.0f && land < ahead) {
+        const float after = kGravity + (f.gravity - kGravity) * kPullAfterBounce;
+        return bounce(f, land, m.ball->bounceModel(), after).at(ahead - land);
+    }
+    return f.at(ahead);
+}
+
+// The way the strings face at contact (body frame, level): toward where
+// this shot is meant to go, from where the ball will be met. A guess until
+// the hit (the aim's wobble comes at the hit); hitBall() sets the real one.
+glm::vec3 TennisModule::aimFace(const Match& m, const Player& p, const glm::vec3& at, bool serve) const {
+    const float s = static_cast<float>(m.score.sideOf(p.team));
+    const glm::vec2 aim = glm::clamp(p.intent.aim, glm::vec2(-1.0f), glm::vec2(1.0f));
+    glm::vec3 target;
+    if (serve) {
+        const float centre = m.score.deuceCourt() ? -2.05f : 2.05f;
+        target = { (centre + aim.x * 1.4f) * s, 0.0f, -s * 4.6f };
+    } else {
+        const float half = (m.rules.teamSize > 1 ? kDoublesHalfWidth : kSinglesHalfWidth) - 0.6f;
+        target = { aim.x * half * s, 0.0f, -s * (7.6f + aim.y * 1.9f) };
+    }
+    const glm::vec3 rel = bodyRel(m, p, target) - bodyRel(m, p, at);
+    glm::vec3 d(rel.x, 0.0f, rel.z);
+    return glm::length(d) > 1e-3f ? glm::normalize(d) : glm::vec3(0.0f, 0.0f, 1.0f);
+}
+
 void TennisModule::startSwing(Match& m, Player& p, ShotKind kind, bool serve) {
     p.armedKind = kind;
     p.clock = 0.0f;
@@ -575,6 +621,9 @@ void TennisModule::startSwing(Match& m, Player& p, ShotKind kind, bool serve) {
     }
     const StrokeShape& sh = shapeOf(p.stroke);
     p.swingContact = sh.contact * glm::vec3(p.backhand ? -1.0f : 1.0f, 1.0f, 1.0f);
+    p.swingFace = glm::vec3(0.0f, 0.0f, 1.0f);
+    p.releasedAt = -1.0f;
+    p.meetAt = -1.0f;
     // The CPU's timing: off by a little, more when it's tired.
     p.releaseLead = 0.0f;
     if (p.cpu && p.bot) p.releaseLead = noise(p.bot->skill().timing / std::max(0.3f, p.stamina.windowScale()));
@@ -582,6 +631,8 @@ void TennisModule::startSwing(Match& m, Player& p, ShotKind kind, bool serve) {
 
 void TennisModule::endSwing(Player& p) {
     p.swingT = kSwingIdle;
+    p.meetAt = -1.0f;
+    p.releasedAt = -1.0f;
     p.stroke = Stroke::Ready;
     p.contactAt = -1.0f;
     p.crossAt = -1.0f;
@@ -602,6 +653,7 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
         p.charge = std::min(std::min(1.0f, cap), p.charge + p.stamina.chargeRate() * dt);
         if (release) {
             p.contactAt = p.clock + sh.forward;
+            p.releasedAt = p.clock;
             p.swingT = -1.0f;
         }
         // Still re-reading the ball: a forehand can turn into a backhand.
@@ -616,8 +668,13 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
                 }
             }
         }
-    } else if (p.clock <= p.contactAt) {
-        p.swingT = -1.0f + (p.clock - (p.contactAt - sh.forward)) / sh.forward;
+    } else if (p.clock <= p.contactAt || (!p.swingDone && p.clock <= p.meetAt)) {
+        // The forward swing reaches contact when the racket really meets
+        // the ball (meetAt: an early swing waits for the ball, so it's a
+        // touch slower), not a step past it (task 199).
+        const float until = p.swingDone ? p.contactAt : std::max(p.contactAt, p.meetAt);
+        const float from = p.releasedAt >= 0.0f ? p.releasedAt : p.contactAt - sh.forward;
+        p.swingT = std::min(0.0f, -1.0f + (p.clock - from) / std::max(1e-3f, until - from));
     } else {
         p.swingT = (p.clock - p.contactAt) / sh.follow;
         if (p.swingT > 1.0f) {
@@ -641,6 +698,26 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
     }
     p.prevPlane = gap;
 
+    // Where and when the racket will meet the ball (task 199): the swing's
+    // look takes the racket's middle exactly there. The ball reaches the
+    // hitting spot at crossAt (or soon, by its flight); the racket at
+    // contactAt; they meet at the later of the two, where the ball is then.
+    {
+        glm::vec3 at = ball;
+        const float spot = timeToSpot(m, p, &at);
+        const float cross = p.crossAt >= 0.0f ? p.crossAt : spot >= 0.0f ? p.clock + spot : -1.0f;
+        if (p.contactAt >= 0.0f) {
+            p.meetAt = std::max(p.contactAt, cross);
+            at = ballAhead(m, p.meetAt - p.clock);
+        } else {
+            p.meetAt = cross;
+        }
+        if (cross >= 0.0f || p.contactAt >= 0.0f) {
+            p.swingContact = bodyRel(m, p, at);
+            p.swingFace = aimFace(m, p, at, serving);
+        }
+    }
+
     const float scale = p.stamina.windowScale() * m_timingScale;
     const float maxError = std::max(sh.window * 1.5f, sh.maxError * std::max(0.5f, scale));
     if (p.contactAt >= 0.0f && p.crossAt >= 0.0f) {
@@ -654,6 +731,10 @@ void TennisModule::stepSwing(Match& m, Player& p, bool serving, bool release, fl
         }
         if (p.clock + 1e-5f >= std::max(p.contactAt, p.crossAt)) {
             p.swingDone = true;
+            // This step is contact: the racket is there now (its forward
+            // swing ends here, the follow-through starts from here).
+            p.contactAt = p.clock;
+            p.swingT = 0.0f;
             hitBall(m, p, ball, serving, error);
         }
         return;
@@ -760,7 +841,13 @@ void TennisModule::hitBall(Match& m, Player& p, const glm::vec3& contact, bool s
     dir = glm::length(dir) > 1e-3f ? glm::normalize(dir) : glm::vec3(0.0f, 0.0f, -s);
     const glm::vec3 spin = glm::cross(glm::vec3(0, 1, 0), dir) * spinRate(flight);
     p.stamina.swing(charge, serve);
-    p.swingContact = glm::vec3(rel.x, contact.y, std::max(0.2f, rel.z));
+    p.swingContact = rel; // exactly where it was met: the racket's middle is there this step
+    {
+        const glm::vec3 out = bodyRel(m, p, contact + plan.velocity) - rel;
+        const glm::vec3 level(out.x, 0.0f, out.z);
+        if (glm::length(level) > 1e-3f) p.swingFace = glm::normalize(level);
+    }
+    p.hitFrame = true;
     p.charge = 0.0f;
 
 
@@ -794,9 +881,7 @@ void TennisModule::applyHit(Match& m, int hitter, const net::Hit& h) {
     // The strings take the ball as it comes in (FEMFX, Strings.h).
     if (Player& hp = player(hitter); hp.look) hp.look->hitStrings(place.toWorld(h.at), place.dirToWorld(b.velocity()));
     b.strikeAt(h.at, h.velocity, h.spin, h.pull, h.squash);
-    if (auto* audio = m_app->getModule<kke::AudioModule>())
-        audio->playImpact(place.toWorld(h.at), kke::AudioMaterialTable::Plastic,
-                          std::clamp(glm::length(h.velocity) / 40.0f, 0.3f, 1.0f));
+    playSound("tennis.racket", place.toWorld(h.at), kke::AudioMaterialTable::Plastic, std::clamp(glm::length(h.velocity) / 40.0f, 0.3f, 1.0f));
     m.rallyShots = h.shot + 1;
     m.lastHitter = hitter;
     if (m.replay && !m.replay->playing) {
@@ -818,6 +903,16 @@ void TennisModule::applyHit(Match& m, int hitter, const net::Hit& h) {
     }
     const Rally::Result r = m.rally.onHit(team);
     if (authority()) resolve(m, r);
+}
+
+// Kees's recorded sounds (task 199): the sound library's tennis event when
+// the mapping has one (tools/sounds/sound_rules.json: tennis.racket,
+// tennis.bounce, tennis.net), else the library's impact for the material.
+void TennisModule::playSound(const char* event, const glm::vec3& world, uint32_t material, float intensity) {
+    auto* audio = m_app->getModule<kke::AudioModule>();
+    if (!audio) return;
+    if (audio->library().find(event) && audio->playEvent(event, world, 1.0f, intensity) != 0) return;
+    audio->playImpact(world, material, intensity);
 }
 
 } // namespace tennis

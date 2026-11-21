@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Court.h"
+#include "Netting.h"
 #include "Shot.h"
 
 #include <cstdint>
@@ -71,19 +72,26 @@ public:
         glm::vec3 pos{0.0f}, vel{0.0f};
         float pull = 0.0f;
         bool rolling = false;
+        NetPocket net; // caught in the net's mesh (task 199)
     };
-    State state() const { return { m_pos, m_vel, m_pull, m_rolling }; }
+    State state() const { return { m_pos, m_vel, m_pull, m_rolling, m_net }; }
     void setState(const State& s) {
         place(s.pos, s.vel);
         m_pull = s.pull;
         m_rolling = s.rolling;
+        m_net = s.net;
     }
+    // The net's mesh as the ball pushes it (Netting.h): held, then
+    // wobbling back. Scene.cpp draws the net from it.
+    const NetPocket& netPocket() const { return m_net; }
+    // Look only: the dent swings back after the ball left it (per frame).
+    void relaxNet(float dt) { m_net.relax(dt); }
 
     // A network follower (a client's copy): take the host's flight when
     // it differs from ours (a shot, a correction).
     void follow(const Flight& target, bool rolling);
 
-    // The fence, the roof and the net, as FEMFX boxes (append to the list
+    // The fence and the roof, as FEMFX boxes (append to the list
     // PhysicsModule::setExternalBoxes gets). `key` numbers them.
     static void courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<kke::BridgeBox>& out);
 
@@ -103,6 +111,7 @@ private:
     bool m_rolling = false;
     std::vector<Event> m_events;
     BounceModel m_bounce;
+    NetPocket m_net;
 };
 
 } // namespace tennis

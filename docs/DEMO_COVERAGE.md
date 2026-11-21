@@ -119,7 +119,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sea_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
 | showcase | 29 of 40 | 0 | 0 | 11 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
 | template | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
-| tennis | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Tennis, Stats, GameShell, Voice, VoiceHud |
+| tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud |
 | two_d_demo (runs inside template) | 8 of 40 | 1 | 0 | 31 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
 | unity_import_demo | 6 of 40 | 0 | 0 | 34 | UnityImportDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | voxel_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
@@ -149,7 +149,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | NPCs and AI (`npcs`) | 7 of 38 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
 | Crowds (`crowd`) | 2 of 38 | hundreds of people at once (the BigCrowd module, LifeSim) |
 | Movement set (`movement`) | 13 of 38 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
-| IK and procedural animation (`ik`) | 17 of 38 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
+| IK and procedural animation (`ik`) | 18 of 38 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
 | Ragdolls (`ragdoll`) | 7 of 38 | bodies that fall as physics (kke::Ragdoll) |
 | People and faces (`people`) | 4 of 38 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
 | Terrain (`terrain`) | 5 of 38 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
@@ -208,7 +208,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sea_demo | no | no | no | no | no | no | no |
 | showcase | yes | no | no | yes | yes | yes | no |
 | template | yes | no | no | yes | yes | no | no |
-| tennis | yes | no | no | no | no | no | yes |
+| tennis | yes | no | no | no | yes | no | yes |
 | two_d_demo | stand-in | no | no | no | no | no | no |
 | unity_import_demo | yes | no | no | no | no | no | no |
 | voxel_demo | yes | no | no | yes | yes | no | no |
@@ -612,7 +612,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### tennis
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Rumble, Save game, Lua scripts.
+- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Movement set, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Rumble, Save game, Lua scripts.
 
 ### two_d_demo
 
