@@ -70,8 +70,11 @@ functions:
   doc: |
     state is animated, reacting, limp, rising or settling. While physical is true the body's root is
     the ragdoll's: put the character (and its combat feet) at feet facing facing.
+    fallCause says why it last fell (none, hit, knocked down, leaned too far, legs gave, lost its
+    balance, went limp); falls counts every fall, so a game can log one it didn't cause. tilt is
+    how far the torso leans from the clip's now, in degrees (task 196b).
   params: [{name: body, type: integer, doc: "The model instance"}]
-  returns: [{name: info, type: table, doc: "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping}"}]
+  returns: [{name: info, type: table, doc: "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}"}]
   example: |
     local s = ragdoll.info(foe)
     if s.physical then print(s.state, s.feet) end

@@ -258,6 +258,23 @@ lifted, then the skin blends back to the clip. Tuning:
 editor's Ragdolls view (View > Ragdolls), which saves the game's file.
 The dungeon demo's sparring partner uses all of it.
 
+Every reaction has a time (task 196b; the 196 PC run had the partner
+leaning back about 40 degrees, stiff, for seconds, so the next swings
+passed over it): a flinch or a braced block is back with its clip
+within `reactSeconds` (0.5), a stagger within `staggerSeconds` (1.1),
+its steps included. Meanwhile the struck joints' muscle dips and comes
+back, the pelvis is held and, after the first give, the chest is pulled
+back toward the clip (`recover`), and the body turns back toward its
+attacker at `turnRate` (240 degrees a second). A hit on the body (not a
+limb) steps back once, the other foot planted. When the time is up the
+clip has it again unless it leans past `fallTilt`: then it falls. A
+fall is never silent: `ragdoll.info(body).fallCause` says why (hit,
+knocked down, leaned too far, legs gave, lost its balance, went limp)
+and the spar logs `the partner: fall (<why>)`. The editor's Ragdolls
+view has Knock down, Light hit and Heavy hit buttons to try a tuning
+without a fight (a knockdown builds the ragdoll anew, so a changed rest
+bend or limit shows on the floor).
+
 ## Around it
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;

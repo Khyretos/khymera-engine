@@ -16,6 +16,8 @@
 --   BUILD=light|medium|heavy   your body (default medium); FOE_BUILD the partner's (default heavy)
 --   HAND=left       you are left-handed: every swing mirrored
 --   SPAR_CAM=follow the usual camera behind you in SPAR=auto (default: from the side, both bodies in view)
+--   SPAR_CAM=close  the side camera at 2 m (a close look at a hit or a get-up; task 196b)
+--   SPAR_TRACE=1    the partner's ragdoll state, lean and balance in the log four times a second (196b)
 --   SPAR_BOT=1      joined online (task 181): you close in on the host's partner and swing by yourself
 --                   (a light every 1.6 s, from a side that changes), for tests and the two-window video
 --   BLADE=0         a sphere in front of the swinger hits, as in 175 (default since 175b: the blade is
@@ -148,6 +150,8 @@ local bodyLoop = nil
 local foeDown, upUntil = false, 0
 local foeLook = nil -- where the partner faces now (eases toward you; task 196)
 local foeRag = "animated" -- the ragdoll's state last frame
+local trace, traceAt = opt("spar_trace") == "1", nil
+local foeFallsSaid = 0 -- falls already in the log (task 196b: a fall from leaning too far is never silent)
 -- Turns `from` toward `to` (flat unit vectors) at most 300 degrees a second: a person's quick turn.
 local function turnToward(from, to, dt)
   local a, b = math.atan(from.x, from.z), math.atan(to.x, to.z)
@@ -245,6 +249,9 @@ end
 -- SPAR_CAM=follow keeps the usual camera.
 local ringLamp, ringTried = nil, false
 local sideCam = auto and opt("spar_cam") ~= "follow"
+-- SPAR_CAM=close (task 196b): the side camera at 2 m, for a close look at a hit and a get-up.
+local camDist, camFov, camUp = 3.6, 50, 1.5
+if opt("spar_cam") == "close" then camDist, camFov, camUp = 2.0, 42, 1.3 end
 local function ring(pos)
   local mid = (pos + foePos) * 0.5
   if not ringTried then
@@ -257,7 +264,7 @@ local function ring(pos)
     local along = Vec(foePos.x - pos.x, 0, foePos.z - pos.z)
     along = along:length() > 0.01 and along:normalized() or Vec(0, 0, 1)
     local side_ = Vec(-along.z, 0, along.x)
-    camera.hold(mid + side_ * 3.6 + Vec(0, 1.5, 0), mid + Vec(0, 1.0, 0), { fov = 50, blend = 0 })
+    camera.hold(mid + side_ * camDist + Vec(0, camUp, 0), mid + Vec(0, 1.0, 0), { fov = camFov, blend = 0 })
   end
 end
 
@@ -312,6 +319,11 @@ local function partner(dt, now, pos, target)
   -- Task 196: while the ragdoll has the body (reeling, stepping, down, getting up) its feet are the
   -- partner's place, and it turns back toward you at a person's speed, never in one frame.
   local r = useRagdoll and body and ragdoll.info(body) or nil
+  -- SPAR_TRACE=1 (task 196b): the ragdoll's state four times a second while it has the body.
+  if trace and r and r.physical and now >= (traceAt or 0) then
+    traceAt = now + 0.25
+    kke.log(string.format("spar: trace %.2f %s tilt %.0f balance %.2f steps %d", now - (t0 or now), r.state, r.tilt or 0, r.balance, r.steps))
+  end
   if r and r.physical then
     foePos, step, foeVel = r.feet, 0, Vec(0, 0, 0)
     foeLook = r.facing
@@ -395,6 +407,7 @@ local function feel(e)
       local away = Vec(e.push.x, e.push.y, e.push.z)
       local r = ragdoll.hit(body, e.point, away * PART_PUSH, { brace = brace, fall = fall, from = player.position() })
       if r.reaction ~= "none" then say(string.format("the partner's %s: %s", r.part or "body", r.reaction)) end
+      if r.reaction == "fall" then foeFallsSaid = ragdoll.info(body).falls end
       if fall then foeDown, bodyLoop = true, nil end
     else
       -- The blow moves it (heavier bodies less: push already says how much).
@@ -683,6 +696,9 @@ hook.Add("Think", "sparring.frame", function(dt)
   local t = now - t0
   local pos, facing = player.position(), player.facing()
   combat.place(me, pos, facing)
+  -- Task 196b: in the spar crouch (C / B) is the dodge, not the crouch toggle: you stay on your feet
+  -- (a low roof still crouches or crawls you by itself; a partner leaning over you never does).
+  player.crouch(false)
 
   -- Your side: item before/after or 1-4.
   for i, s in ipairs(SIDES) do if controls.pressed("item." .. i) then side = s end end
@@ -821,6 +837,11 @@ hook.Add("Think", "sparring.frame", function(dt)
     -- Task 196: the ragdoll lies, then gets up by itself (procedural: from where it lies, through a
     -- crouch, muscles coming back); the clip under it is what it rises into.
     local r = ragdoll.info(body)
+    -- Task 196b: a fall that no hit said (it leaned too far, its legs gave) still goes in the log.
+    if r.falls > foeFallsSaid then
+      if r.state == "limp" then say("the partner: fall (" .. tostring(r.fallCause) .. ")") end
+      foeFallsSaid = r.falls
+    end
     if r.state ~= foeRag then
       if r.state == "limp" then
         foeDown, bodyLoop = true, nil

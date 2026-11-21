@@ -34,8 +34,11 @@ function ragdoll.hit(body, point, push, opts) end
 
 --- state is animated, reacting, limp, rising or settling. While physical is true the body's root is
 --- the ragdoll's: put the character (and its combat feet) at feet facing facing.
+--- fallCause says why it last fell (none, hit, knocked down, leaned too far, legs gave, lost its
+--- balance, went limp); falls counts every fall, so a game can log one it didn't cause. tilt is
+--- how far the torso leans from the clip's now, in degrees (task 196b).
 ---@param body integer The model instance
----@return table info {state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping}
+---@return table info {state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}
 function ragdoll.info(body) end
 
 --- Degrees; hinges have rest, min and max from straight, ball joints swing, side and twist.

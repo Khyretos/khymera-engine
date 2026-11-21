@@ -86,6 +86,11 @@ public:
     void retune(uint32_t instance);
     // Writes the body's tuning to the first folder (the game's); every body using that name takes it.
     bool saveTuning(uint32_t instance, std::filesystem::path* written, std::string* error);
+    // The editor's tests (task 196b): knock the body down (limp now, it gets up by itself) or hit
+    // its chest from the front with `push` m/s (the hit rules decide: flinch, stagger or fall).
+    // False when the game has no ragdoll physics or the body no humanoid skeleton.
+    bool knockDown(uint32_t instance);
+    bool testHit(uint32_t instance, float push);
 
 private:
     struct Body {

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <deque>
+#include <string>
 
 namespace kke {
 
@@ -58,6 +59,19 @@ HitReaction hitReaction(float speed, float balance, float brace, bool forceFall,
     if (speed >= takes) return HitReaction::Fall;
     if (brace > 0.0f) return HitReaction::Braced;
     return speed < s.flinchShare * takes ? HitReaction::Flinch : HitReaction::Stagger;
+}
+
+const char* toString(FallCause c) {
+    switch (c) {
+    case FallCause::None: return "none";
+    case FallCause::Hit: return "hit";
+    case FallCause::Forced: return "knocked down";
+    case FallCause::Tilt: return "leaned too far";
+    case FallCause::Drop: return "legs gave";
+    case FallCause::Balance: return "lost its balance";
+    case FallCause::Limp: return "went limp";
+    }
+    return "none";
 }
 
 glm::vec3 capturePoint(const glm::vec3& pelvisGround, const glm::vec3& velocity, float pelvisHeight) {
@@ -120,8 +134,22 @@ void PoweredRagdoll::enter(State s) {
     }
 }
 
+void PoweredRagdoll::fall(FallCause why) {
+    enter(State::Limp);
+    m_fallCause = why;
+    ++m_falls;
+}
+
 void PoweredRagdoll::goLimp() {
-    if (valid()) enter(State::Limp);
+    if (valid()) fall(FallCause::Limp);
+}
+
+bool PoweredRagdoll::isLimb(int body) const {
+    if (body < 0 || static_cast<size_t>(body) >= m_desc.bodies.size()) return false;
+    const std::string& n = m_desc.bodies[static_cast<size_t>(body)].name;
+    for (const char* k : { "arm", "hand", "thigh", "calf", "shin", "foot", "leg" })
+        if (n.find(k) != std::string::npos) return true;
+    return false;
 }
 
 void PoweredRagdoll::weaken(int body, float speed) {
@@ -155,7 +183,7 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
     const size_t b = static_cast<size_t>(body), pelvis = static_cast<size_t>(m_pelvis);
     // On the floor or getting up: any blow puts it (back) down, loose.
     if (m_state == State::Limp || m_state == State::Rising) {
-        enter(State::Limp);
+        fall(forceFall ? FallCause::Forced : FallCause::Hit);
         m_pushes[b] = push;
         return HitReaction::Fall;
     }
@@ -166,17 +194,32 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         enter(State::Reacting);
     }
     const glm::vec3 dir = speed > 1e-4f ? push / speed : glm::vec3(0.0f);
+    // Task 196b: every reaction has a time, and the body turns back toward whoever hit it.
+    m_time = 0.0f;
+    m_budget = r == HitReaction::Stagger ? m_s.staggerSeconds : m_s.reactSeconds;
+    if (glm::length(flat(towardAttacker)) > 1e-4f) m_toward = glm::normalize(flat(towardAttacker));
+    else if (glm::length(flat(dir)) > 1e-4f) m_toward = -glm::normalize(flat(dir));
+    // A blow on the body (not a limb) steps back once, the other foot planted.
+    auto stepBack = [&](float scale) {
+        if (m_stepLeg >= 0 || isLimb(body) || m_steps >= m_s.maxSteps) return;
+        glm::vec3 away = flat(dir);
+        if (glm::length(away) < 1e-4f) return;
+        const float len = std::min(m_s.maxStep, scale * (m_s.stepBack + m_s.stepPerPush * speed));
+        planStep((m_foot[0] + m_foot[1]) * 0.5f + glm::normalize(away) * len);
+    };
     switch (r) {
     case HitReaction::Flinch:
         weaken(body, speed);
         m_balance = std::max(0.05f, m_balance - m_s.balanceLoss * speed * 0.5f);
         m_pushes[b] = push;
+        stepBack(1.0f);
         break;
     case HitReaction::Stagger:
         weaken(body, speed);
         m_balance = std::max(0.05f, m_balance - m_s.balanceLoss * speed);
         m_pushes[b] = push;
         if (b != pelvis) m_pushes[pelvis] += push * 0.35f;
+        stepBack(1.5f);
         break;
     case HitReaction::Braced: {
         // The guard takes it: the arms give a little, the body leans in and slides back.
@@ -193,7 +236,7 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         break;
     }
     case HitReaction::Fall: {
-        enter(State::Limp);
+        fall(forceFall ? FallCause::Forced : FallCause::Hit);
         // What the balance couldn't take sends the whole body; the struck part takes the blow.
         const float takes = m_s.absorb * m_balance + m_s.braceAbsorb * std::clamp(brace, 0.0f, 1.0f);
         // (Flat, mostly: a body knocked down is knocked over, not thrown up; the struck part takes
@@ -259,6 +302,14 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             m_from += d;
             m_landed += d;
         }
+        // Back toward the attacker, at a person's turn.
+        if (glm::length(m_toward) > 0.5f) {
+            const float a = std::atan2(m_facing.x, m_facing.z), want = std::atan2(m_toward.x, m_toward.z);
+            const float d = std::remainder(want - a, 2.0f * glm::pi<float>());
+            const float stepA = glm::radians(m_s.turnRate) * dt;
+            const float y = a + std::clamp(d, -stepA, stepA);
+            m_facing = glm::vec3(std::sin(y), 0.0f, std::cos(y));
+        }
         // Stepping toward the capture point.
         if (m_stepLeg >= 0) {
             m_stepT = std::min(1.0f, m_stepT + dt / std::max(0.05f, m_s.stepTime));
@@ -284,10 +335,17 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             if (glm::length(now) > 1e-4f && glm::length(want) > 1e-4f)
                 tilt = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(now), glm::normalize(want)), -1.0f, 1.0f)));
             const float drop = posOf(m_targets[static_cast<size_t>(m_pelvis)]).y - pelvis.y;
+            m_tilt = tilt;
             if (tilt > m_s.fallTilt || drop > m_s.fallDrop * m_pelvisHeight || m_balance <= 0.0f) {
-                enter(State::Limp);
+                fall(tilt > m_s.fallTilt ? FallCause::Tilt : (m_balance <= 0.0f ? FallCause::Balance : FallCause::Drop));
                 return;
             }
+        }
+        // Its time is up (task 196b): the clip has it again, wherever the physics is (the skin blends
+        // over settleSeconds). Never a lean held for seconds.
+        if (m_time >= m_budget && m_stepLeg < 0) {
+            enter(State::Settling);
+            return;
         }
         bool steady = m_balance >= 0.99f && tilt < m_s.calmTilt && m_stepLeg < 0 && glm::length(flat(vel)) < 0.3f && m_lean < 1.0f;
         for (float s : m_strength) steady = steady && s >= 0.99f;
@@ -329,6 +387,13 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
         return;
     }
     case State::Settling:
+        if (glm::length(m_toward) > 0.5f) {
+            const float a = std::atan2(m_facing.x, m_facing.z), want = std::atan2(m_toward.x, m_toward.z);
+            const float d = std::remainder(want - a, 2.0f * glm::pi<float>());
+            const float stepA = glm::radians(m_s.turnRate) * dt;
+            const float y = a + std::clamp(d, -stepA, stepA);
+            m_facing = glm::vec3(std::sin(y), 0.0f, std::cos(y));
+        }
         if (m_time >= m_s.settleSeconds) enter(State::Animated);
         return;
     }
@@ -352,9 +417,12 @@ RagdollDrive PoweredRagdoll::drive() const {
     d.jointFrequency.resize(nj);
     for (size_t j = 0; j < nj; ++j) d.jointFrequency[j] = std::max(0.05f, m_desc.joints[j].stiffness);
     d.assistBodies = { m_pelvis };
-    if (m_torso >= 0 && m_state == State::Rising) d.assistBodies.push_back(m_torso);
+    // Reacting (task 196b): after the first give (a fifth of its time) the chest is pulled back too,
+    // harder as the time runs out, so the torso returns instead of hanging leaned back.
+    const float back = m_state == State::Reacting ? smooth((m_time - 0.2f * m_budget) / std::max(0.05f, 0.6f * m_budget)) : 0.0f;
+    if (m_torso >= 0 && (m_state == State::Rising || m_state == State::Settling || (m_state == State::Reacting && back > 0.0f))) d.assistBodies.push_back(m_torso);
     switch (m_state) {
-    case State::Reacting: d.assist = m_s.assist * m_balance; break;
+    case State::Reacting: d.assist = std::max(m_s.assist * m_balance, m_s.recover * back); break;
     case State::Rising: d.assist = m_s.assist * m_balance; break;
     case State::Settling: d.assist = m_s.assist; break;
     default: d.assist = 0.0f; break;

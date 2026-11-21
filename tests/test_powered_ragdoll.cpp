@@ -217,6 +217,98 @@ TEST(PoweredRagdoll, AHitWhileGettingUpPutsItBackDown) {
     EXPECT_EQ(r.state(), PoweredRagdoll::State::Limp);
 }
 
+// Task 196b (the 196 PC run): after a light hit the partner leaned back ~40 degrees, stiff, for
+// seconds, so the next swings passed over it. A reaction has a time now.
+namespace {
+std::vector<glm::mat4> leaningBack(const kke::RagdollDesc& d, float degrees) {
+    std::vector<glm::mat4> t = transforms(d);
+    const glm::vec3 pelvis(t[0][3]);
+    const float a = glm::radians(degrees);
+    t[1][3] = glm::vec4(pelvis + glm::vec3(0.0f, 0.4f * std::cos(a), -0.4f * std::sin(a)), 1.0f);
+    return t;
+}
+} // namespace
+
+TEST(PoweredRagdoll, AFlinchIsBackWithItsClipWithinHalfASecond) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d);
+    ASSERT_EQ(r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false, glm::vec3(0, 0, 1)), HitReaction::Flinch);
+    // The physics holds the torso 40 degrees back (past calmTilt, short of fallTilt): before 196b
+    // it stayed Reacting for as long as that lasted.
+    const auto leaning = leaningBack(d, 40.0f);
+    const auto targets = transforms(d);
+    float settledAt = -1.0f, t = 0.0f;
+    for (int f = 0; f < 120 && r.physical(); ++f) {
+        r.update(1.0f / 60.0f, leaning, targets);
+        t += 1.0f / 60.0f;
+        if (settledAt < 0.0f && r.state() == PoweredRagdoll::State::Settling) settledAt = t;
+    }
+    ASSERT_GT(settledAt, 0.0f) << "it never handed back to the clip";
+    // The step back (a body hit) and the give included: back within the reaction time and a step.
+    EXPECT_LE(settledAt, r.settings().reactSeconds + r.settings().stepTime + 0.05f);
+    EXPECT_EQ(r.state(), PoweredRagdoll::State::Animated);
+    EXPECT_EQ(r.falls(), 0);
+}
+
+TEST(PoweredRagdoll, TheChestIsPulledBackAfterTheFirstGive) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d);
+    r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false);
+    const auto t = transforms(d);
+    // Right after the blow only the pelvis is held: the torso gives.
+    EXPECT_EQ(r.drive().assistBodies.size(), 1u);
+    for (int f = 0; f < 18; ++f) r.update(1.0f / 60.0f, t, t); // 0.3 s
+    ASSERT_EQ(r.state(), PoweredRagdoll::State::Reacting);
+    const kke::RagdollDrive dr = r.drive();
+    EXPECT_EQ(dr.assistBodies.size(), 2u);
+    EXPECT_GT(dr.assist, 0.3f);
+}
+
+TEST(PoweredRagdoll, ALeanPastFallTiltFallsAndSaysWhy) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d);
+    r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false);
+    EXPECT_EQ(r.fallCause(), kke::FallCause::None);
+    r.update(1.0f / 60.0f, leaningBack(d, 65.0f), transforms(d));
+    EXPECT_EQ(r.state(), PoweredRagdoll::State::Limp);
+    EXPECT_EQ(r.fallCause(), kke::FallCause::Tilt);
+    EXPECT_EQ(r.falls(), 1);
+    EXPECT_STREQ(kke::toString(kke::FallCause::Tilt), "leaned too far");
+    // A blow past what it takes says "hit"; the combat's knockdown says so.
+    PoweredRagdoll k = standing(d);
+    k.hit(1, glm::vec3(0, 0, -1.0f), 0.0f, true);
+    EXPECT_EQ(k.fallCause(), kke::FallCause::Forced);
+}
+
+TEST(PoweredRagdoll, ABodyHitStepsBackWithTheStanceLegPlanted) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d);
+    const glm::vec3 left = r.footTarget(0), right = r.footTarget(1);
+    ASSERT_EQ(r.hit(1, glm::vec3(0, 0, -1.2f), 0.0f, false), HitReaction::Flinch);
+    const int leg = r.steppingLeg();
+    ASSERT_GE(leg, 0) << "a chest hit steps back";
+    const glm::vec3 stance = leg == 0 ? right : left;
+    const auto t = transforms(d);
+    for (int f = 0; f < 20; ++f) r.update(1.0f / 60.0f, t, t);
+    EXPECT_LT(r.footTarget(leg).z, -0.1f);                       // back, away from the blow
+    EXPECT_LT(r.footTarget(leg).z, -0.1f + 1e-6f);
+    EXPECT_LT(glm::length(r.footTarget(1 - leg) - stance), 1e-5f); // the other foot never moved
+    // A limb hit (the thigh) doesn't step.
+    PoweredRagdoll q = standing(d);
+    q.hit(2, glm::vec3(0, 0, -1.2f), 0.0f, false);
+    EXPECT_LT(q.steppingLeg(), 0);
+}
+
+TEST(PoweredRagdoll, AHitBodyTurnsBackTowardItsAttacker) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d); // facing +z
+    // The attacker stands at +x: it hits from there.
+    r.hit(2, glm::vec3(-1.0f, 0, 0), 0.0f, false, glm::vec3(2.0f, 0, 0));
+    const auto t = transforms(d);
+    for (int f = 0; f < 30; ++f) r.update(1.0f / 60.0f, t, t); // 0.5 s at 240 degrees a second
+    EXPECT_GT(r.facing().x, 0.95f);
+}
+
 TEST(RagdollTuning, AFileTunesEveryJointInAPersonsRange) {
     nlohmann::json j = nlohmann::json::parse(R"({
         "tone": 0.1, "fingerCurl": 0.5, "absorb": 6,

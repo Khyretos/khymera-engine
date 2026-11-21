@@ -71,6 +71,11 @@ void EditorModule::ragdollPanel() {
                 changed |= ImGui::SliderInt("max steps", &s.maxSteps, 0, 6);
                 changed |= ImGui::SliderFloat("rise delay (s)", &s.riseDelay, 0.2f, 5.0f, "%.1f");
                 changed |= ImGui::SliderFloat("rise time (s)", &s.riseSeconds, 0.5f, 4.0f, "%.1f");
+                changed |= ImGui::SliderFloat("reaction time (s)", &s.reactSeconds, 0.2f, 2.0f, "%.2f");
+                ImGui::SetItemTooltip("A flinch or a braced block gives and is back with the clip within this.");
+                changed |= ImGui::SliderFloat("stagger time (s)", &s.staggerSeconds, 0.4f, 3.0f, "%.2f");
+                changed |= ImGui::SliderFloat("turn back (deg/s)", &s.turnRate, 60.0f, 720.0f, "%.0f");
+                ImGui::SetItemTooltip("How fast a hit body turns back toward whoever hit it.");
                 ImGui::TreePop();
             }
             if (ImGui::TreeNodeEx("Muscle tone", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -130,6 +135,16 @@ void EditorModule::ragdollPanel() {
                 ImGui::TreePop();
             }
             if (changed) rag->retune(id);
+            // Task 196b: try the tuning on the body without a fight. A knockdown builds the ragdoll anew,
+            // so a changed rest bend or limit shows on the floor (knee_l rest 30: that knee lies more bent).
+            if (ImGui::Button("Knock down")) m_ragdollNote = rag->knockDown(id) ? "Knocked down: it gets up by itself" : "No ragdoll physics here";
+            ImGui::SetItemTooltip("Limp now with the joints as set above (rest, tone, limits); it lies, then gets up by itself.");
+            ImGui::SameLine();
+            if (ImGui::Button("Light hit")) m_ragdollNote = rag->testHit(id, 1.2f) ? "Light hit on the chest" : "No ragdoll physics here";
+            ImGui::SetItemTooltip("A 1.2 m/s push on the chest from the front: the torso gives and is back within the reaction time.");
+            ImGui::SameLine();
+            if (ImGui::Button("Heavy hit")) m_ragdollNote = rag->testHit(id, 3.5f) ? "Heavy hit on the chest" : "No ragdoll physics here";
+            ImGui::SetItemTooltip("A 3.5 m/s push on the chest: a stagger, the legs step back.");
             if (ImGui::Button("Save as the game's tuning")) {
                 std::filesystem::path written;
                 std::string err;
