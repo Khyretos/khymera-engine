@@ -134,34 +134,34 @@ void FlyingModule::defineActions() {
         // fire), X brakes, Y camera, right stick looks, Start pauses.
         padStick(in, "fly.pitch", SDL_GAMEPAD_AXIS_LEFTY, 1.0f);
         padStick(in, "fly.roll", SDL_GAMEPAD_AXIS_LEFTX, 1.0f);
-        in.addBinding(IM::bind("fly.yaw", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.yaw", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
         {
-            kke::Binding b = IM::bind("fly.yaw", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), kke::Trigger::Continuous);
+            kke::Binding b = IM::bind("fly.yaw", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous);
             b.scale = -1.0f;
             in.addBinding(b);
         }
         {
-            kke::Binding up = IM::bind("fly.throttle.up", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1), kke::Trigger::Continuous);
-            kke::Binding down = IM::bind("fly.throttle.down", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1), kke::Trigger::Continuous);
+            kke::Binding up = IM::bind("fly.throttle.up", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
+            kke::Binding down = IM::bind("fly.throttle.down", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
             up.deadzone = down.deadzone = 0.05f;
             in.addBinding(up);
             in.addBinding(down);
         }
-        in.addBinding(IM::bind("fly.smoke", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("fly.fire", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::pad(SDL_GAMEPAD_BUTTON_EAST), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.brake", IM::pad(SDL_GAMEPAD_BUTTON_WEST), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.camera", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
+        in.addBinding(IM::bind("fly.smoke", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("fly.fire", IM::pad(kke::PadButton::South), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::pad(kke::PadButton::East), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.brake", IM::pad(kke::PadButton::West), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.camera", IM::pad(kke::PadButton::North)));
         {
-            kke::Binding b = IM::bind("fly.look", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+            kke::Binding b = IM::bind("fly.look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
+            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
             b.deadzone = 0.15f;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("fly.pause", IM::pad(SDL_GAMEPAD_BUTTON_START)));
-        in.addBinding(IM::bind("fly.again", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("fly.pause", IM::pad(SDL_GAMEPAD_BUTTON_BACK)));
-        in.addBinding(IM::bind("fly.menu", IM::pad(SDL_GAMEPAD_BUTTON_BACK)));
+        in.addBinding(IM::bind("fly.pause", IM::pad(kke::PadButton::Start)));
+        in.addBinding(IM::bind("fly.again", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("fly.pause", IM::pad(kke::PadButton::Back)));
+        in.addBinding(IM::bind("fly.menu", IM::pad(kke::PadButton::Back)));
 
         // Keyboard and mouse: W/S pitch (S pulls up, like a stick), A/D
         // roll, Q/E rudder, Shift/Ctrl throttle, Space smoke (in a
@@ -173,26 +173,26 @@ void FlyingModule::defineActions() {
         axisKeys(in, "fly.roll", SDL_SCANCODE_D, SDL_SCANCODE_A);
         axisKeys(in, "fly.roll", SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT);
         axisKeys(in, "fly.yaw", SDL_SCANCODE_E, SDL_SCANCODE_Q);
-        in.addBinding(IM::bind("fly.throttle.up", IM::key(SDL_SCANCODE_LSHIFT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.throttle.down", IM::key(SDL_SCANCODE_LCTRL), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.smoke", IM::key(SDL_SCANCODE_SPACE)));
-        in.addBinding(IM::bind("fly.fire", IM::key(SDL_SCANCODE_SPACE), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::key(SDL_SCANCODE_F), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.fire", IM::mouse(SDL_BUTTON_LEFT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.brake", IM::key(SDL_SCANCODE_B), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.camera", IM::key(SDL_SCANCODE_C)));
+        in.addBinding(IM::bind("fly.throttle.up", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.throttle.down", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.smoke", IM::key(kke::Key::Space)));
+        in.addBinding(IM::bind("fly.fire", IM::key(kke::Key::Space), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::key(kke::Key::F), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.fire", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.brake", IM::key(kke::Key::B), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.camera", IM::key(kke::Key::C)));
         for (int axis = 0; axis < 2; ++axis) {
             kke::Binding b = IM::bind("fly.mouse", { kke::SourceKind::MouseMotion, 0, axis, 0 }, kke::Trigger::Continuous);
             b.component = axis;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("fly.mouselook", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("fly.smoke", IM::mouse(SDL_BUTTON_LEFT)));
-        in.addBinding(IM::bind("fly.pause", IM::key(SDL_SCANCODE_ESCAPE)));
-        in.addBinding(IM::bind("fly.again", IM::key(SDL_SCANCODE_RETURN)));
-        in.addBinding(IM::bind("fly.again", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("fly.menu", IM::key(SDL_SCANCODE_M)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+        in.addBinding(IM::bind("fly.mouselook", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("fly.smoke", IM::mouse(kke::MouseButton::Left)));
+        in.addBinding(IM::bind("fly.pause", IM::key(kke::Key::Escape)));
+        in.addBinding(IM::bind("fly.again", IM::key(kke::Key::Return)));
+        in.addBinding(IM::bind("fly.again", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("fly.menu", IM::key(kke::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
 
         // Flight stick: X roll, Y pitch (pull back: nose up), twist the
         // rudder, the throttle lever the throttle; trigger smoke (in a
@@ -245,15 +245,15 @@ void FlyingModule::defineActions() {
             in.addBinding(IM::bind(n.action, IM::key(n.key2)));
             in.addBinding(IM::bind(n.stick, joyHat(n.hat)));
         }
-        in.addBinding(IM::bind("pause.up", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1)));
-        in.addBinding(IM::bind("pause.down", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, 1)));
-        in.addBinding(IM::bind("pause.left", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTX, -1)));
-        in.addBinding(IM::bind("pause.right", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTX, 1)));
-        in.addBinding(IM::bind("pause.accept", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("pause.accept", IM::key(SDL_SCANCODE_RETURN)));
-        in.addBinding(IM::bind("pause.accept", IM::key(SDL_SCANCODE_SPACE)));
-        in.addBinding(IM::bind("pause.back", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("pause.back", IM::key(SDL_SCANCODE_BACKSPACE)));
+        in.addBinding(IM::bind("pause.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
+        in.addBinding(IM::bind("pause.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
+        in.addBinding(IM::bind("pause.left", IM::padAxis(kke::PadAxis::LeftX, -1)));
+        in.addBinding(IM::bind("pause.right", IM::padAxis(kke::PadAxis::LeftX, 1)));
+        in.addBinding(IM::bind("pause.accept", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("pause.accept", IM::key(kke::Key::Return)));
+        in.addBinding(IM::bind("pause.accept", IM::key(kke::Key::Space)));
+        in.addBinding(IM::bind("pause.back", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("pause.back", IM::key(kke::Key::Backspace)));
     }
     m_input->setPlayers(1);
     m_input->commitDefaults();

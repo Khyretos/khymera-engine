@@ -74,7 +74,7 @@ void CookbookPlayer::init(kke::Application& app) {
     kke::InputModule::defineCharacterActions(in);
     addCookbookBindings(in); // Bindings.h
     in.defineAction({ "panels", "Developer panels", "Game", "game" });
-    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(kke::Key::F1)));
     m_input->commitDefaults();
 
     kke::RigidWorld::CharacterDesc cd;

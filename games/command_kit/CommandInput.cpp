@@ -20,21 +20,21 @@ void CommandInput::defineActions(kke::InputMap& m) {
     def("cmd.cancel", "Order wheel: close");
     def("cmd.force", "Force: focus fire / hold there");
     def("cmd.queue", "Queue after the current order");
-    m.addBinding(IM::bind("cmd.context", IM::mouse(SDL_BUTTON_RIGHT)));
-    m.addBinding(IM::bind("cmd.context", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-    m.addBinding(IM::bind("cmd.wheel", IM::key(SDL_SCANCODE_TAB), kke::Trigger::Continuous));
-    m.addBinding(IM::bind("cmd.wheel", IM::mouse(SDL_BUTTON_MIDDLE), kke::Trigger::Continuous));
-    m.addBinding(IM::bind("cmd.wheel", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.context", IM::mouse(kke::MouseButton::Right)));
+    m.addBinding(IM::bind("cmd.context", IM::pad(kke::PadButton::RightShoulder)));
+    m.addBinding(IM::bind("cmd.wheel", IM::key(kke::Key::Tab), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.wheel", IM::mouse(kke::MouseButton::Middle), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.wheel", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous));
     // SDL's stick Y is down-positive, which is what the wheel wants: no invert.
-    kke::Binding rs = IM::bind("cmd.wheel.pick", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTX), kke::Trigger::Continuous);
-    rs.sourceY = IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+    kke::Binding rs = IM::bind("cmd.wheel.pick", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
+    rs.sourceY = IM::padAxis(kke::PadAxis::RightY);
     m.addBinding(rs);
-    m.addBinding(IM::bind("cmd.cancel", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-    m.addBinding(IM::bind("cmd.force", IM::key(SDL_SCANCODE_LCTRL), kke::Trigger::Continuous));
-    kke::Binding lt = IM::bind("cmd.force", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1), kke::Trigger::Continuous);
+    m.addBinding(IM::bind("cmd.cancel", IM::pad(kke::PadButton::East)));
+    m.addBinding(IM::bind("cmd.force", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
+    kke::Binding lt = IM::bind("cmd.force", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
     lt.threshold = 0.4f;
     m.addBinding(lt);
-    m.addBinding(IM::bind("cmd.queue", IM::key(SDL_SCANCODE_LSHIFT), kke::Trigger::Continuous));
+    m.addBinding(IM::bind("cmd.queue", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
 }
 
 void CommandInput::onEvent(const SDL_Event& e) {

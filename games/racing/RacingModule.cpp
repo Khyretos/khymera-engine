@@ -159,44 +159,44 @@ void RacingModule::init(kke::Application& app) {
         key("throttle", SDL_SCANCODE_UP, 1.0f);
         key("brake", SDL_SCANCODE_S, 1.0f);
         key("brake", SDL_SCANCODE_DOWN, 1.0f);
-        in.addBinding(IM::bind("handbrake", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("handbrake", IM::key(SDL_SCANCODE_SPACE), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("shift.up", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("shift.up", IM::key(SDL_SCANCODE_E)));
-        in.addBinding(IM::bind("shift.down", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
-        in.addBinding(IM::bind("shift.down", IM::key(SDL_SCANCODE_Q)));
-        in.addBinding(IM::bind("look.back", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("look.back", IM::key(SDL_SCANCODE_B), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("reset.car", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-        in.addBinding(IM::bind("reset.car", IM::key(SDL_SCANCODE_T)));
-        in.addBinding(IM::bind("camera", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
-        in.addBinding(IM::bind("camera", IM::key(SDL_SCANCODE_C)));
+        in.addBinding(IM::bind("handbrake", IM::pad(kke::PadButton::South), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("handbrake", IM::key(kke::Key::Space), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("shift.up", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("shift.up", IM::key(kke::Key::E)));
+        in.addBinding(IM::bind("shift.down", IM::pad(kke::PadButton::West)));
+        in.addBinding(IM::bind("shift.down", IM::key(kke::Key::Q)));
+        in.addBinding(IM::bind("look.back", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("look.back", IM::key(kke::Key::B), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("reset.car", IM::pad(kke::PadButton::DpadUp)));
+        in.addBinding(IM::bind("reset.car", IM::key(kke::Key::T)));
+        in.addBinding(IM::bind("camera", IM::pad(kke::PadButton::North)));
+        in.addBinding(IM::bind("camera", IM::key(kke::Key::C)));
         {
             // The right stick looks round (where it points is where you look).
-            kke::Binding b = IM::bind("look", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+            kke::Binding b = IM::bind("look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
+            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
             b.deadzone = 0.15f;
             in.addBinding(b);
         }
-        in.addBinding(IM::bind("look.free", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("look.free", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
         for (int axis = 0; axis < 2; ++axis) {
             kke::Binding b = IM::bind("look.mouse", { kke::SourceKind::MouseMotion, 0, axis, 0 }, kke::Trigger::Continuous);
             b.component = axis;
             in.addBinding(b);
         }
         bindJoysticks(in);
-        in.addBinding(IM::bind("race.again", IM::pad(SDL_GAMEPAD_BUTTON_START)));
-        in.addBinding(IM::bind("race.again", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("race.new", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-        in.addBinding(IM::bind("race.new", IM::key(SDL_SCANCODE_N)));
-        in.addBinding(IM::bind("race.send", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
-        in.addBinding(IM::bind("race.send", IM::key(SDL_SCANCODE_L)));
+        in.addBinding(IM::bind("race.again", IM::pad(kke::PadButton::Start)));
+        in.addBinding(IM::bind("race.again", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("race.new", IM::pad(kke::PadButton::DpadRight)));
+        in.addBinding(IM::bind("race.new", IM::key(kke::Key::N)));
+        in.addBinding(IM::bind("race.send", IM::pad(kke::PadButton::DpadLeft)));
+        in.addBinding(IM::bind("race.send", IM::key(kke::Key::L)));
         // Select (and Esc) is the pause menu (kke::GameShellModule), whose
         // Main menu comes back here; M stays a keyboard shortcut.
-        in.addBinding(IM::bind("menu", IM::key(SDL_SCANCODE_M)));
-        in.addBinding(IM::bind("help", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
-        in.addBinding(IM::bind("help", IM::key(SDL_SCANCODE_H)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+        in.addBinding(IM::bind("menu", IM::key(kke::Key::M)));
+        in.addBinding(IM::bind("help", IM::pad(kke::PadButton::DpadDown)));
+        in.addBinding(IM::bind("help", IM::key(kke::Key::H)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
     }
     m_input->setPlayers(1);
     // Touch: the stick steers; the pedals and the car's buttons on the right.

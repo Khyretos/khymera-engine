@@ -66,17 +66,17 @@ void ShowcaseModule::buildInventoryScreen() {
     kke::InputMap& in = m_input->map(0);
     using IM = kke::InputModule;
     in.defineAction({ "inv.open", "Open the bag", "Showcase", "invclosed" });
-    in.addBinding(IM::bind("inv.open", IM::key(SDL_SCANCODE_TAB)));
-    in.addBinding(IM::bind("inv.open", IM::key(SDL_SCANCODE_I)));
-    in.addBinding(IM::bind("inv.open", IM::pad(SDL_GAMEPAD_BUTTON_BACK))); // View: the pause menu is Start (Hud.cpp)
+    in.addBinding(IM::bind("inv.open", IM::key(kke::Key::Tab)));
+    in.addBinding(IM::bind("inv.open", IM::key(kke::Key::I)));
+    in.addBinding(IM::bind("inv.open", IM::pad(kke::PadButton::Back))); // View: the pause menu is Start (Hud.cpp)
     struct A { const char* id; const char* label; };
     for (A a : { A{ "inv.close", "Bag: close" }, A{ "inv.up", "Bag: up" }, A{ "inv.down", "Bag: down" }, A{ "inv.left", "Bag: left" },
                  A{ "inv.right", "Bag: right" }, A{ "inv.pick", "Bag: take / place" }, A{ "inv.rotate", "Bag: turn" },
                  A{ "inv.equip", "Bag: equip / take off" }, A{ "inv.drop", "Bag: drop" }, A{ "inv.sort", "Bag: sort" } })
         in.defineAction({ a.id, a.label, "Showcase", "invlist" });
     for (SDL_Scancode k : { SDL_SCANCODE_TAB, SDL_SCANCODE_I, SDL_SCANCODE_BACKSPACE }) in.addBinding(IM::bind("inv.close", IM::key(k)));
-    in.addBinding(IM::bind("inv.close", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-    in.addBinding(IM::bind("inv.close", IM::pad(SDL_GAMEPAD_BUTTON_BACK)));
+    in.addBinding(IM::bind("inv.close", IM::pad(kke::PadButton::East)));
+    in.addBinding(IM::bind("inv.close", IM::pad(kke::PadButton::Back)));
     struct Dir { const char* id; SDL_Scancode a, b; SDL_GamepadButton pad; SDL_GamepadAxis axis; int sign; };
     for (Dir d : { Dir{ "inv.up", SDL_SCANCODE_W, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_AXIS_LEFTY, -1 },
                    Dir{ "inv.down", SDL_SCANCODE_S, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_AXIS_LEFTY, 1 },
@@ -88,15 +88,15 @@ void ShowcaseModule::buildInventoryScreen() {
         in.addBinding(IM::bind(d.id, IM::padAxis(d.axis, static_cast<int8_t>(d.sign))));
     }
     for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("inv.pick", IM::key(k)));
-    in.addBinding(IM::bind("inv.pick", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-    in.addBinding(IM::bind("inv.rotate", IM::key(SDL_SCANCODE_R)));
-    in.addBinding(IM::bind("inv.rotate", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
-    in.addBinding(IM::bind("inv.equip", IM::key(SDL_SCANCODE_E)));
-    in.addBinding(IM::bind("inv.equip", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
-    in.addBinding(IM::bind("inv.drop", IM::key(SDL_SCANCODE_Q)));
-    in.addBinding(IM::bind("inv.drop", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-    in.addBinding(IM::bind("inv.sort", IM::key(SDL_SCANCODE_T)));
-    in.addBinding(IM::bind("inv.sort", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_STICK)));
+    in.addBinding(IM::bind("inv.pick", IM::pad(kke::PadButton::South)));
+    in.addBinding(IM::bind("inv.rotate", IM::key(kke::Key::R)));
+    in.addBinding(IM::bind("inv.rotate", IM::pad(kke::PadButton::North)));
+    in.addBinding(IM::bind("inv.equip", IM::key(kke::Key::E)));
+    in.addBinding(IM::bind("inv.equip", IM::pad(kke::PadButton::West)));
+    in.addBinding(IM::bind("inv.drop", IM::key(kke::Key::Q)));
+    in.addBinding(IM::bind("inv.drop", IM::pad(kke::PadButton::RightShoulder)));
+    in.addBinding(IM::bind("inv.sort", IM::key(kke::Key::T)));
+    in.addBinding(IM::bind("inv.sort", IM::pad(kke::PadButton::RightStick)));
     in.setContextEnabled("invlist", false);
 
     if (!m_ui || !m_ui->context()) return;

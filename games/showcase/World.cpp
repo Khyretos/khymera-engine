@@ -370,21 +370,21 @@ void ShowcaseModule::buildMapScreen() {
     kke::InputMap& in = m_input->map(0);
     using IM = kke::InputModule;
     in.defineAction({ "map.open", "World map", "Showcase", "mapclosed" });
-    in.addBinding(IM::bind("map.open", IM::key(SDL_SCANCODE_M)));
+    in.addBinding(IM::bind("map.open", IM::key(kke::Key::M)));
     in.defineAction({ "map.up", "Map: up", "Showcase", "maplist" });
     in.defineAction({ "map.down", "Map: down", "Showcase", "maplist" });
     in.defineAction({ "map.go", "Map: go there", "Showcase", "maplist" });
     in.defineAction({ "map.close", "Map: close", "Showcase", "maplist" });
     for (SDL_Scancode k : { SDL_SCANCODE_W, SDL_SCANCODE_UP }) in.addBinding(IM::bind("map.up", IM::key(k)));
     for (SDL_Scancode k : { SDL_SCANCODE_S, SDL_SCANCODE_DOWN }) in.addBinding(IM::bind("map.down", IM::key(k)));
-    in.addBinding(IM::bind("map.up", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-    in.addBinding(IM::bind("map.down", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
-    in.addBinding(IM::bind("map.up", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1)));
-    in.addBinding(IM::bind("map.down", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, 1)));
+    in.addBinding(IM::bind("map.up", IM::pad(kke::PadButton::DpadUp)));
+    in.addBinding(IM::bind("map.down", IM::pad(kke::PadButton::DpadDown)));
+    in.addBinding(IM::bind("map.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
+    in.addBinding(IM::bind("map.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
     for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("map.go", IM::key(k)));
-    in.addBinding(IM::bind("map.go", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
+    in.addBinding(IM::bind("map.go", IM::pad(kke::PadButton::South)));
     for (SDL_Scancode k : { SDL_SCANCODE_M, SDL_SCANCODE_BACKSPACE }) in.addBinding(IM::bind("map.close", IM::key(k)));
-    in.addBinding(IM::bind("map.close", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
+    in.addBinding(IM::bind("map.close", IM::pad(kke::PadButton::East)));
     in.setContextEnabled("maplist", false);
 
     if (!m_ui || !m_ui->context()) return;

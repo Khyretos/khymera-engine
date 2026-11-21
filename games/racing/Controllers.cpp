@@ -204,8 +204,8 @@ void RacingModule::updateWheelSetup(float dt) {
     }
     kke::InputDevices& devices = m_input->devices();
     // B or Backspace skips a step (no pedals, no throttle lever).
-    bool skip = devices.value(kke::InputModule::key(SDL_SCANCODE_BACKSPACE), nullptr) > 0.5f ||
-                devices.value(kke::InputModule::pad(SDL_GAMEPAD_BUTTON_EAST), nullptr) > 0.5f;
+    bool skip = devices.value(kke::InputModule::key(kke::Key::Backspace), nullptr) > 0.5f ||
+                devices.value(kke::InputModule::pad(kke::PadButton::East), nullptr) > 0.5f;
     const bool skipPressed = skip && !m_wheelSkip;
     m_wheelSkip = skip;
 

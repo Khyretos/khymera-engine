@@ -62,8 +62,8 @@ void ShowcaseModule::buildSpawnMenu() {
     // Open and close: in its own context, so it still closes the menu
     // while the game's actions are off.
     in.defineAction({ "spawn.menu", "Spawn menu", "Showcase", "spawn" });
-    in.addBinding(IM::bind("spawn.menu", IM::key(SDL_SCANCODE_G)));
-    in.addBinding(IM::bind("spawn.menu", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
+    in.addBinding(IM::bind("spawn.menu", IM::key(kke::Key::G)));
+    in.addBinding(IM::bind("spawn.menu", IM::pad(kke::PadButton::RightShoulder)));
     // In the menu: the game's actions are off, these move and pick.
     in.defineAction({ "spawn.up", "Spawn menu: up", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.down", "Spawn menu: down", "Showcase", "spawnlist" });
@@ -71,14 +71,14 @@ void ShowcaseModule::buildSpawnMenu() {
     in.defineAction({ "spawn.close", "Spawn menu: close", "Showcase", "spawnlist" });
     for (SDL_Scancode k : { SDL_SCANCODE_W, SDL_SCANCODE_UP }) in.addBinding(IM::bind("spawn.up", IM::key(k)));
     for (SDL_Scancode k : { SDL_SCANCODE_S, SDL_SCANCODE_DOWN }) in.addBinding(IM::bind("spawn.down", IM::key(k)));
-    in.addBinding(IM::bind("spawn.up", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-    in.addBinding(IM::bind("spawn.down", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
-    in.addBinding(IM::bind("spawn.up", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1)));
-    in.addBinding(IM::bind("spawn.down", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY, 1)));
+    in.addBinding(IM::bind("spawn.up", IM::pad(kke::PadButton::DpadUp)));
+    in.addBinding(IM::bind("spawn.down", IM::pad(kke::PadButton::DpadDown)));
+    in.addBinding(IM::bind("spawn.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
+    in.addBinding(IM::bind("spawn.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
     for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("spawn.pick", IM::key(k)));
-    in.addBinding(IM::bind("spawn.pick", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-    in.addBinding(IM::bind("spawn.close", IM::key(SDL_SCANCODE_BACKSPACE)));
-    in.addBinding(IM::bind("spawn.close", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
+    in.addBinding(IM::bind("spawn.pick", IM::pad(kke::PadButton::South)));
+    in.addBinding(IM::bind("spawn.close", IM::key(kke::Key::Backspace)));
+    in.addBinding(IM::bind("spawn.close", IM::pad(kke::PadButton::East)));
     in.setContextEnabled("spawnlist", false);
 
     if (!m_ui || !m_ui->context()) return;

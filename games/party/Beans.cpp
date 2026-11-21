@@ -63,15 +63,15 @@ void PartyModule::defineControls() {
         in.defineAction({ "menu", "Back to the menu (players, rounds, games)", "Party", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
         in.defineAction({ "push", "Push whoever is in front of you", "Party", "game" });
-        in.addBinding(IM::bind("push", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("push", IM::key(SDL_SCANCODE_F)));
-        in.addBinding(IM::bind("dive", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
-        in.addBinding(IM::bind("dive", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-        in.addBinding(IM::bind("dive", IM::key(SDL_SCANCODE_E)));
-        in.addBinding(IM::bind("dive", IM::mouse(SDL_BUTTON_RIGHT)));
+        in.addBinding(IM::bind("push", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("push", IM::key(kke::Key::F)));
+        in.addBinding(IM::bind("dive", IM::pad(kke::PadButton::West)));
+        in.addBinding(IM::bind("dive", IM::pad(kke::PadButton::RightShoulder)));
+        in.addBinding(IM::bind("dive", IM::key(kke::Key::E)));
+        in.addBinding(IM::bind("dive", IM::mouse(kke::MouseButton::Right)));
         // A controller's Back opens the pause menu (Pause.cpp), which has "Back to the start menu".
-        in.addBinding(IM::bind("menu", IM::key(SDL_SCANCODE_M)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+        in.addBinding(IM::bind("menu", IM::key(kke::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
     }
     m_input->setPlayers(1);
     kke::TouchLayoutOptions touch; // touch: the bean's own moves, not every character action

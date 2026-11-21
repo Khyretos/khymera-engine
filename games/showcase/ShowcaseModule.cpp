@@ -118,16 +118,16 @@ void ShowcaseModule::init(kke::Application& app) {
         in.defineAction({ "panels", "Engine panels", "Showcase", "game" });
         using IM = kke::InputModule;
         // Resetting is also the spawn menu's last row (RB or G).
-        in.addBinding(IM::bind("reset", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("pickup", IM::key(SDL_SCANCODE_F)));
-        in.addBinding(IM::bind("pickup", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+        in.addBinding(IM::bind("reset", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("pickup", IM::key(kke::Key::F)));
+        in.addBinding(IM::bind("pickup", IM::pad(kke::PadButton::West)));
         // The engine panels are developer tools: F1 only (View is a toy).
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
         // A controller's zoom is the d-pad up / down, held; the wheel's
         // camera.zoom is one step per notch, so they are separate actions.
         in.defineAction({ "zoom.pad", "Camera distance (controller)", "Camera", "game", kke::ActionType::Axis1D });
-        kke::Binding zoomIn = IM::bind("zoom.pad", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), kke::Trigger::Continuous);
-        kke::Binding zoomOut = IM::bind("zoom.pad", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), kke::Trigger::Continuous);
+        kke::Binding zoomIn = IM::bind("zoom.pad", IM::pad(kke::PadButton::DpadUp), kke::Trigger::Continuous);
+        kke::Binding zoomOut = IM::bind("zoom.pad", IM::pad(kke::PadButton::DpadDown), kke::Trigger::Continuous);
         zoomOut.scale = -1.0f;
         in.addBinding(zoomIn);
         in.addBinding(zoomOut);
@@ -135,11 +135,11 @@ void ShowcaseModule::init(kke::Application& app) {
         // is P and LB (B is the Lua toys' ball, V the view, T the targets:
         // BUG-065).
         in.clearBindings("audio.ping");
-        in.addBinding(IM::bind("audio.ping", IM::key(SDL_SCANCODE_Q)));
-        in.addBinding(IM::bind("audio.ping", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+        in.addBinding(IM::bind("audio.ping", IM::key(kke::Key::Q)));
+        in.addBinding(IM::bind("audio.ping", IM::pad(kke::PadButton::DpadLeft)));
         in.clearBindings("voice.talk");
-        in.addBinding(IM::bind("voice.talk", IM::key(SDL_SCANCODE_P)));
-        in.addBinding(IM::bind("voice.talk", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
+        in.addBinding(IM::bind("voice.talk", IM::key(kke::Key::P)));
+        in.addBinding(IM::bind("voice.talk", IM::pad(kke::PadButton::LeftShoulder)));
         buildSpawnMenu(); // its actions: RB / G, and the list's own
         buildInventoryScreen(); // Tab, I, View; and the bag's own
         buildMapScreen();       // M; and the map's own
