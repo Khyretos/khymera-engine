@@ -436,6 +436,22 @@ void EditorModule::blueprintPanes() {
             if (models->instanceBounds(id, lo, hi)) m_planBoxes.push_back({ id, { lo, hi } });
         }
     }
+    // The physics bodies too (floors, walls, planes the game made without a model): brown static, violet kinematic, green moving.
+    if (++m_planBodiesAge >= 20 || m_planBodies.empty()) {
+        m_planBodiesAge = 0;
+        m_planBodies.clear();
+        if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+            std::vector<RigidWorld::BodyBox> boxes;
+            rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+            for (const RigidWorld::BodyBox& b : boxes) {
+                PlanBody pb;
+                pb.id = b.id;
+                pb.motion = b.motion == RigidWorld::Motion::Static ? 0 : b.motion == RigidWorld::Motion::Kinematic ? 1 : 2;
+                transformAabb(-b.halfExtents, b.halfExtents, glm::translate(glm::mat4(1.0f), b.center) * glm::mat4_cast(b.rotation), pb.lo, pb.hi);
+                m_planBodies.push_back(pb);
+            }
+        }
+    }
     const Camera& cam = m_app->camera();
     glm::vec3 selLo(0.0f), selHi(0.0f);
     const bool hasSel = m_hasSelection && selectionBounds(m_selected, selLo, selHi);
@@ -536,6 +552,23 @@ void EditorModule::blueprintPanes() {
             const ImVec2 o = toScreen(glm::vec3(0.0f));
             dl->AddLine(ImVec2(lo.x, o.y), ImVec2(hi.x, o.y), axisCol[ax.right], 1.5f);
             dl->AddLine(ImVec2(o.x, lo.y), ImVec2(o.x, hi.y), axisCol[ax.down], 1.5f);
+            // The physics bodies under the models: static brown, kinematic violet, moving green.
+            {
+                const uint32_t line[3] = { ui::srgb(0.80f, 0.55f, 0.30f, 0.85f), ui::srgb(0.70f, 0.50f, 0.95f, 0.85f), ui::srgb(0.45f, 0.90f, 0.50f, 0.85f) };
+                const uint32_t fill[3] = { ui::srgb(0.80f, 0.55f, 0.30f, 0.18f), ui::srgb(0.70f, 0.50f, 0.95f, 0.18f), ui::srgb(0.45f, 0.90f, 0.50f, 0.18f) };
+                int drawnBodies = 0;
+                for (const PlanBody& b : m_planBodies) {
+                    const auto [p, q] = rectOf(b.lo, b.hi);
+                    if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(b.lo, b.hi)) continue;
+                    if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
+                        dl->AddRectFilled(p, ImVec2(p.x + 2.0f, p.y + 2.0f), line[b.motion]);
+                    } else {
+                        dl->AddRectFilled(p, q, fill[b.motion]);
+                        dl->AddRect(p, q, line[b.motion], 0.0f, 1.5f);
+                    }
+                    if (++drawnBodies >= 40000) break;
+                }
+            }
             // Every model's box, as an outline (the town's buildings, props, people).
             const uint32_t boxLine = ui::srgb(0.85f, 0.92f, 1.0f, 0.55f), boxFill = ui::srgb(0.85f, 0.92f, 1.0f, 0.06f);
             int drawn = 0;
@@ -594,8 +627,8 @@ void EditorModule::blueprintPanes() {
                 dl->AddText(ImVec2(q.x + fs * 0.3f, p.y - fs * 1.1f), ui::colour(ui::Colour::Orange), m_selected.label.c_str());
             }
             // The pane's name, and what is right and down.
-            char title[128];
-            if (k == 0) std::snprintf(title, sizeof title, "%s   %s   grid %g m", ax.name, ax.looking, double(step));
+            char title[256];
+            if (k == 0) std::snprintf(title, sizeof title, "%s   %s   grid %g m   brown static body, green moving, violet kinematic, white model", ax.name, ax.looking, double(step));
             else std::snprintf(title, sizeof title, "%s   %s   grid %g m   slice %g m deep (Shift+wheel)", ax.name, ax.looking, double(step), double(m_planSlab * 2.0f));
             dl->AddRectFilled(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y + fs * 1.5f), ui::srgb(0.03f, 0.06f, 0.13f, 0.85f));
             dl->AddText(ImVec2(lo.x + fs * 0.5f, lo.y + fs * 0.25f), ui::colour(ui::Colour::Mist), title);
@@ -637,6 +670,7 @@ void EditorModule::blueprintPanes() {
                 } else {
                     // Pick the smallest box under the mouse (a crate on a table, not the room).
                     uint32_t best = 0;
+                    Kind bestKind = Kind::Model;
                     float bestArea = FLT_MAX;
                     for (const auto& [id, box] : m_planBoxes) {
                         if (!inside(box.first, box.second) || !inSlab(box.first, box.second)) continue;
@@ -645,11 +679,23 @@ void EditorModule::blueprintPanes() {
                         if (area < bestArea) {
                             bestArea = area;
                             best = id;
+                            bestKind = Kind::Model;
+                        }
+                    }
+                    // A body is picked only where no model is smaller (a floor body under a table picks the table).
+                    for (const PlanBody& b : m_planBodies) {
+                        if (!inside(b.lo, b.hi) || !inSlab(b.lo, b.hi)) continue;
+                        const glm::vec3 size = b.hi - b.lo;
+                        const float area = size[ax.right] * size[ax.down];
+                        if (area < bestArea) {
+                            bestArea = area;
+                            best = b.id;
+                            bestKind = Kind::Body;
                         }
                     }
                     if (best) {
                         for (const Item& it : frameItems())
-                            if (it.kind == Kind::Model && it.id == best) {
+                            if (it.kind == bestKind && it.id == best) {
                                 m_selected = it;
                                 m_hasSelection = true;
                             }

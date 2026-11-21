@@ -548,6 +548,14 @@ private:
     std::function<void(const glm::mat4&)> m_planDragSet;
     glm::vec3 m_planDragGrab{0.0f};
     std::vector<std::pair<uint32_t, std::pair<glm::vec3, glm::vec3>>> m_planBoxes; // model boxes, refreshed every few frames
+    // The physics bodies in the plans (158-20): floors, walls and planes the game made as bodies, not models; the same refresh.
+    struct PlanBody {
+        uint32_t id = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        uint8_t motion = 0; // 0 static, 1 kinematic, 2 dynamic
+    };
+    std::vector<PlanBody> m_planBodies;
+    int m_planBodiesAge = 1000;
     int m_planBoxesAge = 1000;
     std::string m_focusWindow;           // a window to bring to the front next frame
     // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
