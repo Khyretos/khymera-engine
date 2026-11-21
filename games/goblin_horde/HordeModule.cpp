@@ -194,46 +194,46 @@ void HordeModule::defineActions() {
         // Keyboard and mouse: left mouse attacks (hold to draw a bow),
         // right mouse aims a bow (or swings heavy), F heavy, Shift block,
         // Space roll, Q next weapon, Tab inventory.
-        in.addBinding(IM::bind("horde.attack", IM::mouse(SDL_BUTTON_LEFT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.attack", IM::key(SDL_SCANCODE_J), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::key(SDL_SCANCODE_F), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::key(SDL_SCANCODE_K), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.heavy", IM::mouse(SDL_BUTTON_MIDDLE), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.aim", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.block", IM::key(SDL_SCANCODE_LSHIFT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.roll", IM::key(SDL_SCANCODE_SPACE)));
-        in.addBinding(IM::bind("horde.swap", IM::key(SDL_SCANCODE_Q)));
-        in.addBinding(IM::bind("horde.inventory", IM::key(SDL_SCANCODE_TAB)));
-        in.addBinding(IM::bind("horde.inventory", IM::key(SDL_SCANCODE_I)));
-        in.addBinding(IM::bind("horde.again", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("horde.up", IM::key(SDL_SCANCODE_UP)));
-        in.addBinding(IM::bind("horde.up", IM::key(SDL_SCANCODE_W)));
-        in.addBinding(IM::bind("horde.down", IM::key(SDL_SCANCODE_DOWN)));
-        in.addBinding(IM::bind("horde.down", IM::key(SDL_SCANCODE_S)));
-        in.addBinding(IM::bind("horde.accept", IM::key(SDL_SCANCODE_RETURN)));
-        in.addBinding(IM::bind("horde.accept", IM::key(SDL_SCANCODE_E)));
-        in.addBinding(IM::bind("horde.back", IM::key(SDL_SCANCODE_BACKSPACE)));
+        in.addBinding(IM::bind("horde.attack", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.attack", IM::key(kke::Key::J), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::key(kke::Key::F), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::key(kke::Key::K), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.heavy", IM::mouse(kke::MouseButton::Middle), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.aim", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.block", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.roll", IM::key(kke::Key::Space)));
+        in.addBinding(IM::bind("horde.swap", IM::key(kke::Key::Q)));
+        in.addBinding(IM::bind("horde.inventory", IM::key(kke::Key::Tab)));
+        in.addBinding(IM::bind("horde.inventory", IM::key(kke::Key::I)));
+        in.addBinding(IM::bind("horde.again", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("horde.up", IM::key(kke::Key::Up)));
+        in.addBinding(IM::bind("horde.up", IM::key(kke::Key::W)));
+        in.addBinding(IM::bind("horde.down", IM::key(kke::Key::Down)));
+        in.addBinding(IM::bind("horde.down", IM::key(kke::Key::S)));
+        in.addBinding(IM::bind("horde.accept", IM::key(kke::Key::Return)));
+        in.addBinding(IM::bind("horde.accept", IM::key(kke::Key::E)));
+        in.addBinding(IM::bind("horde.back", IM::key(kke::Key::Backspace)));
         // A controller: X attack, Y heavy (hold: spin), RT also attacks
         // (shoots), LT aims, RB blocks, A rolls, d-pad right swaps,
         // d-pad up opens the inventory.
-        in.addBinding(IM::bind("horde.attack", IM::pad(SDL_GAMEPAD_BUTTON_WEST), kke::Trigger::Continuous));
-        kke::Binding rt = IM::bind("horde.attack", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1), kke::Trigger::Continuous);
+        in.addBinding(IM::bind("horde.attack", IM::pad(kke::PadButton::West), kke::Trigger::Continuous));
+        kke::Binding rt = IM::bind("horde.attack", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
         rt.threshold = 0.35f;
         in.addBinding(rt);
-        in.addBinding(IM::bind("horde.heavy", IM::pad(SDL_GAMEPAD_BUTTON_NORTH), kke::Trigger::Continuous));
-        kke::Binding lt = IM::bind("horde.aim", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1), kke::Trigger::Continuous);
+        in.addBinding(IM::bind("horde.heavy", IM::pad(kke::PadButton::North), kke::Trigger::Continuous));
+        kke::Binding lt = IM::bind("horde.aim", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous);
         lt.threshold = 0.3f;
         in.addBinding(lt);
-        in.addBinding(IM::bind("horde.block", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("horde.roll", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("horde.swap", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-        in.addBinding(IM::bind("horde.inventory", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-        in.addBinding(IM::bind("horde.again", IM::pad(SDL_GAMEPAD_BUTTON_START)));
-        in.addBinding(IM::bind("horde.up", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-        in.addBinding(IM::bind("horde.down", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
-        in.addBinding(IM::bind("horde.accept", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("horde.back", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
+        in.addBinding(IM::bind("horde.block", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("horde.roll", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("horde.swap", IM::pad(kke::PadButton::DpadRight)));
+        in.addBinding(IM::bind("horde.inventory", IM::pad(kke::PadButton::DpadUp)));
+        in.addBinding(IM::bind("horde.again", IM::pad(kke::PadButton::Start)));
+        in.addBinding(IM::bind("horde.up", IM::pad(kke::PadButton::DpadUp)));
+        in.addBinding(IM::bind("horde.down", IM::pad(kke::PadButton::DpadDown)));
+        in.addBinding(IM::bind("horde.accept", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("horde.back", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
     }
     m_input->setPlayers(1);
     kke::TouchLayoutOptions touch; // touch: the fight's buttons first

@@ -158,10 +158,10 @@ void ShowcaseModule::defineRideActions() {
     // drive a car too; the plane's W and S are the stick (nose down, up).
     in.defineAction({ "drive.gas", "Gas, throttle up (cars, the plane)", "Vehicles", "game", kke::ActionType::Axis1D });
     in.defineAction({ "drive.brake", "Brake, throttle down (cars, the plane)", "Vehicles", "game", kke::ActionType::Axis1D });
-    in.addBinding(IM::bind("drive.gas", IM::key(SDL_SCANCODE_LSHIFT), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.gas", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.brake", IM::key(SDL_SCANCODE_LCTRL), kke::Trigger::Continuous));
-    in.addBinding(IM::bind("drive.brake", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.gas", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.gas", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.brake", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
+    in.addBinding(IM::bind("drive.brake", IM::padAxis(kke::PadAxis::LeftTrigger, 1), kke::Trigger::Continuous));
 }
 
 // What never moves: the oval with its kerbs and start line, the car park,

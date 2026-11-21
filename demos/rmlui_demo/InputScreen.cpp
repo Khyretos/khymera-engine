@@ -88,26 +88,26 @@ void InputScreen::defineGameActions() {
     def("ammo.check", "Check ammo", "Combat");
     def("inventory", "Inventory", "Interface");
     auto add = [&](const Binding& b) { m.addBinding(b); };
-    add(InputModule::bind("lean.left", InputModule::key(SDL_SCANCODE_Q), Trigger::Hold));
-    add(InputModule::bind("lean.right", InputModule::key(SDL_SCANCODE_E), Trigger::Hold));
-    add(InputModule::bind("reload", InputModule::key(SDL_SCANCODE_R), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::key(SDL_SCANCODE_R), Trigger::DoubleTap));
-    add(InputModule::bind("reload", InputModule::pad(SDL_GAMEPAD_BUTTON_WEST), Trigger::Tap));
-    add(InputModule::bind("reload.quick", InputModule::pad(SDL_GAMEPAD_BUTTON_WEST), Trigger::DoubleTap));
-    Binding ammo = InputModule::bind("ammo.check", InputModule::key(SDL_SCANCODE_T));
-    ammo.modifiers = { InputModule::key(SDL_SCANCODE_LALT) }; // Tarkov's Alt+T
+    add(InputModule::bind("lean.left", InputModule::key(kke::Key::Q), Trigger::Hold));
+    add(InputModule::bind("lean.right", InputModule::key(kke::Key::E), Trigger::Hold));
+    add(InputModule::bind("reload", InputModule::key(kke::Key::R), Trigger::Tap));
+    add(InputModule::bind("reload.quick", InputModule::key(kke::Key::R), Trigger::DoubleTap));
+    add(InputModule::bind("reload", InputModule::pad(kke::PadButton::West), Trigger::Tap));
+    add(InputModule::bind("reload.quick", InputModule::pad(kke::PadButton::West), Trigger::DoubleTap));
+    Binding ammo = InputModule::bind("ammo.check", InputModule::key(kke::Key::T));
+    ammo.modifiers = { InputModule::key(kke::Key::LeftAlt) }; // Tarkov's Alt+T
     add(ammo);
-    Binding ammoPad = InputModule::bind("ammo.check", InputModule::pad(SDL_GAMEPAD_BUTTON_WEST), Trigger::Hold);
+    Binding ammoPad = InputModule::bind("ammo.check", InputModule::pad(kke::PadButton::West), Trigger::Hold);
     ammoPad.holdTime = 0.5f;
     add(ammoPad);
-    add(InputModule::bind("inventory", InputModule::key(SDL_SCANCODE_TAB)));
-    add(InputModule::bind("inventory", InputModule::pad(SDL_GAMEPAD_BUTTON_BACK)));
+    add(InputModule::bind("inventory", InputModule::key(kke::Key::Tab)));
+    add(InputModule::bind("inventory", InputModule::pad(kke::PadButton::Back)));
 
     // The inventory's "use" (drink, eat) for the focused item: pad X or U
     // (the mouse double-clicks). A ui action, so it works on the menus.
     m.defineAction({ "inv.use", "Use item", "Inventory", "ui" });
-    add(InputModule::bind("inv.use", InputModule::key(SDL_SCANCODE_U)));
-    add(InputModule::bind("inv.use", InputModule::pad(SDL_GAMEPAD_BUTTON_WEST)));
+    add(InputModule::bind("inv.use", InputModule::key(kke::Key::U)));
+    add(InputModule::bind("inv.use", InputModule::pad(kke::PadButton::West)));
 
     // The 3D view behind the menus on a controller: the right stick turns
     // it and the triggers zoom (RT closer, LT further). The d-pad and the
@@ -115,8 +115,8 @@ void InputScreen::defineGameActions() {
     // camera.zoom is defined here first, and camera.pan gets no pad binding.
     if (auto* camera = m_app->getModule<kke::OrbitCameraModule>()) {
         m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", kke::ActionType::Axis1D, true });
-        Binding in = InputModule::bind("camera.zoom", InputModule::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), Trigger::Continuous);
-        Binding out = InputModule::bind("camera.zoom", InputModule::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER), Trigger::Continuous);
+        Binding in = InputModule::bind("camera.zoom", InputModule::padAxis(kke::PadAxis::RightTrigger), Trigger::Continuous);
+        Binding out = InputModule::bind("camera.zoom", InputModule::padAxis(kke::PadAxis::LeftTrigger), Trigger::Continuous);
         in.deadzone = out.deadzone = 0.1f;
         out.scale = -1.0f;
         add(in);

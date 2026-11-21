@@ -62,7 +62,7 @@ void PlayerModule::init(kke::Application& app) {
     kke::InputMap& in = m_input->map(0);
     kke::demo_controls::define(in);
     in.defineAction({ "panels", "Developer panels", "Game", "game" });
-    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(SDL_SCANCODE_F1)));
+    in.addBinding(kke::InputModule::bind("panels", kke::InputModule::key(kke::Key::F1)));
     m_input->commitDefaults();
 
     kke::RigidWorld::CharacterDesc cd;

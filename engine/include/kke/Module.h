@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/InputEvent.h"
 #include "kke/rhi/VulkanCommandList.h"
 
 #include <volk.h>
@@ -275,6 +276,10 @@ public:
     // "what's the net drag this frame" than reconstructing it from
     // individual motion events.
     virtual void onEvent(const SDL_Event& /*event*/) {}
+
+    // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit.
+    // A game overrides this one; onEvent above is the engine's own raw hook. Same moment, same order.
+    virtual void onInput(const InputEvent& /*event*/) {}
 
     // Whether Application calls this module's renderUi(). Lets a game
     // hide engine debug panels it doesn't want on screen (the sandbox

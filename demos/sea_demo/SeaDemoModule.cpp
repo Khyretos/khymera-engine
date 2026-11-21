@@ -865,43 +865,43 @@ void SeaDemoModule::defineInput() {
             b.deadzone = src.kind == kke::SourceKind::GamepadAxis ? 0.2f : 0.0f;
             m.addBinding(b);
         };
-        axis("sea.steer", IM::key(SDL_SCANCODE_D), 1.0f);
-        axis("sea.steer", IM::key(SDL_SCANCODE_A), -1.0f);
-        axis("sea.steer", IM::key(SDL_SCANCODE_RIGHT), 1.0f);
-        axis("sea.steer", IM::key(SDL_SCANCODE_LEFT), -1.0f);
-        axis("sea.steer", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTX), 1.0f);
-        axis("sea.sails", IM::key(SDL_SCANCODE_W), 1.0f);
-        axis("sea.sails", IM::key(SDL_SCANCODE_S), -1.0f);
-        axis("sea.sails", IM::key(SDL_SCANCODE_UP), 1.0f);
-        axis("sea.sails", IM::key(SDL_SCANCODE_DOWN), -1.0f);
-        axis("sea.sails", IM::padAxis(SDL_GAMEPAD_AXIS_LEFTY), -1.0f);
-        m.addBinding(IM::bind("sea.aim", IM::padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER), kke::Trigger::Continuous));
-        m.addBinding(IM::bind("sea.aim", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
-        m.addBinding(IM::bind("sea.fire", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)));
-        m.addBinding(IM::bind("sea.fire", IM::mouse(SDL_BUTTON_LEFT)));
-        m.addBinding(IM::bind("sea.fire", IM::key(SDL_SCANCODE_SPACE)));
+        axis("sea.steer", IM::key(kke::Key::D), 1.0f);
+        axis("sea.steer", IM::key(kke::Key::A), -1.0f);
+        axis("sea.steer", IM::key(kke::Key::Right), 1.0f);
+        axis("sea.steer", IM::key(kke::Key::Left), -1.0f);
+        axis("sea.steer", IM::padAxis(kke::PadAxis::LeftX), 1.0f);
+        axis("sea.sails", IM::key(kke::Key::W), 1.0f);
+        axis("sea.sails", IM::key(kke::Key::S), -1.0f);
+        axis("sea.sails", IM::key(kke::Key::Up), 1.0f);
+        axis("sea.sails", IM::key(kke::Key::Down), -1.0f);
+        axis("sea.sails", IM::padAxis(kke::PadAxis::LeftY), -1.0f);
+        m.addBinding(IM::bind("sea.aim", IM::padAxis(kke::PadAxis::LeftTrigger), kke::Trigger::Continuous));
+        m.addBinding(IM::bind("sea.aim", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
+        m.addBinding(IM::bind("sea.fire", IM::padAxis(kke::PadAxis::RightTrigger)));
+        m.addBinding(IM::bind("sea.fire", IM::mouse(kke::MouseButton::Left)));
+        m.addBinding(IM::bind("sea.fire", IM::key(kke::Key::Space)));
         {
-            kke::Binding b = IM::bind("sea.look", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTX), kke::Trigger::Continuous);
-            b.sourceY = IM::padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+            kke::Binding b = IM::bind("sea.look", IM::padAxis(kke::PadAxis::RightX), kke::Trigger::Continuous);
+            b.sourceY = IM::padAxis(kke::PadAxis::RightY);
             b.deadzone = 0.15f;
             m.addBinding(b);
         }
-        axis("sea.zoom", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), 1.0f);
-        axis("sea.zoom", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), -1.0f);
+        axis("sea.zoom", IM::pad(kke::PadButton::DpadUp), 1.0f);
+        axis("sea.zoom", IM::pad(kke::PadButton::DpadDown), -1.0f);
         // The buttons every demo uses for these (kke/DemoControls.h, task
         // 131): RB / Tab the next ship (the next scene), X / F throw (the
         // second action), the d-pad left/right and X or Q / Z what to
         // throw (the items). The camera is the mouse (right-drag) or the
         // right stick.
-        m.addBinding(IM::bind("sea.ship", IM::key(SDL_SCANCODE_TAB)));
-        m.addBinding(IM::bind("sea.ship", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-        m.addBinding(IM::bind("sea.throw", IM::key(SDL_SCANCODE_F)));
-        m.addBinding(IM::bind("sea.throw", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
-        m.addBinding(IM::bind("sea.next", IM::key(SDL_SCANCODE_Q)));
-        m.addBinding(IM::bind("sea.next", IM::key(SDL_SCANCODE_X)));
-        m.addBinding(IM::bind("sea.next", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-        m.addBinding(IM::bind("sea.prev", IM::key(SDL_SCANCODE_Z)));
-        m.addBinding(IM::bind("sea.prev", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+        m.addBinding(IM::bind("sea.ship", IM::key(kke::Key::Tab)));
+        m.addBinding(IM::bind("sea.ship", IM::pad(kke::PadButton::RightShoulder)));
+        m.addBinding(IM::bind("sea.throw", IM::key(kke::Key::F)));
+        m.addBinding(IM::bind("sea.throw", IM::pad(kke::PadButton::West)));
+        m.addBinding(IM::bind("sea.next", IM::key(kke::Key::Q)));
+        m.addBinding(IM::bind("sea.next", IM::key(kke::Key::X)));
+        m.addBinding(IM::bind("sea.next", IM::pad(kke::PadButton::DpadRight)));
+        m.addBinding(IM::bind("sea.prev", IM::key(kke::Key::Z)));
+        m.addBinding(IM::bind("sea.prev", IM::pad(kke::PadButton::DpadLeft)));
         // Keys 1-5 pick what to throw (keyboard shortcuts, rebindable).
         for (int k = 0; k < kKindCount; ++k) {
             const std::string id = "sea.kind" + std::to_string(k + 1);

@@ -102,9 +102,9 @@ void FarmModule::init(kke::Application& app) {
     using IM = kke::InputModule;
     in.defineAction({ "farm.debug", "Show what the animals think", "Farm", "game" });
     in.defineAction({ "farm.nav", "Show where they can walk", "Farm", "game" });
-    in.addBinding(IM::bind("farm.debug", IM::key(SDL_SCANCODE_F1)));
+    in.addBinding(IM::bind("farm.debug", IM::key(kke::Key::F1)));
     // On a controller the settings panel has both switches; F1 and F2 stay as keyboard shortcuts.
-    in.addBinding(IM::bind("farm.nav", IM::key(SDL_SCANCODE_F2)));
+    in.addBinding(IM::bind("farm.nav", IM::key(kke::Key::F2)));
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         m_controls = c;
         c->items("Lesson", std::vector<std::string>(kLessons.begin(), kLessons.end()), [this] { return static_cast<int>(m_lesson); },

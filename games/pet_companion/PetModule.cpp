@@ -103,7 +103,7 @@ void PetModule::init(kke::Application& app) {
     quick("pet.stay", "Stay", SDL_SCANCODE_3, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
     quick("pet.fetch", "Fetch", SDL_SCANCODE_4, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
     quick("pet.drop", "Drop it", SDL_SCANCODE_5, SDL_GAMEPAD_BUTTON_WEST);
-    in.addBinding(IM::bind("audio.ping", IM::key(SDL_SCANCODE_Q)));
+    in.addBinding(IM::bind("audio.ping", IM::key(kke::Key::Q)));
     // Esc is the pause menu (kke::GameShellModule), which frees the mouse too.
     quick("pet.mouse", "Free the mouse / look with it", SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_INVALID);
     quick("panels", "Developer panels", SDL_SCANCODE_F1, SDL_GAMEPAD_BUTTON_INVALID);

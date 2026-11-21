@@ -97,7 +97,7 @@ void PlatoonModule::init(kke::Application& app) {
     m_cmd.longPressSeconds = 0.4f;
     const std::vector<size_t> wheelBindings = in.bindingsFor("cmd.wheel");
     for (auto it = wheelBindings.rbegin(); it != wheelBindings.rend(); ++it)
-        if (in.bindings()[*it].source == kke::InputModule::mouse(SDL_BUTTON_MIDDLE)) in.removeBinding(*it);
+        if (in.bindings()[*it].source == kke::InputModule::mouse(kke::MouseButton::Middle)) in.removeBinding(*it);
     // The character defaults the platoon doesn't use would fire on keys it
     // does (Space jump vs rts.all, E interact vs rts.right, Q and the d-pad
     // down audio.ping vs rts.left and rts.regroup, RT fire vs rts.groups:
@@ -131,7 +131,7 @@ void PlatoonModule::init(kke::Application& app) {
         in.addBinding(IM::bind(id, IM::key(SDL_Scancode(SDL_SCANCODE_1 + g - 1))));
     }
     in.defineAction({ "rts.groups", "Hold: the d-pad picks groups 1-4", "Orders", "game" });
-    kke::Binding rt = IM::bind("rts.groups", IM::padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1), kke::Trigger::Continuous);
+    kke::Binding rt = IM::bind("rts.groups", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
     rt.threshold = 0.4f;
     in.addBinding(rt);
     const SDL_GamepadButton groupPad[] = { SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_DOWN,

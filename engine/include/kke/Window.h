@@ -146,6 +146,16 @@ public:
     // Ends the run loop after this frame, as closing the window would
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
+    // The window's size in points, the same space the mouse is in (0, 0 when there is none).
+    void size(int& width, int& height) const;
+    // Mouse captured: the cursor hides and stays put, and MouseMove keeps giving dx, dy (mouse look).
+    void setMouseCaptured(bool captured);
+    bool mouseCaptured() const;
+    // Which modifier keys are held now (kke::Mod flags).
+    uint16_t heldMods() const;
+    // The player is typing into a text field (kke::EventType::TextInput arrives).
+    bool textInputActive() const;
+    void setTextInput(bool on);
     bool isFullscreen() const;
     // Monitors (ENG-F46). Names are made unique (" (2)" on a second
     // identical one), so a saved name finds the same screen next time.

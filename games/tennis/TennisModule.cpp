@@ -151,28 +151,28 @@ void TennisModule::defineControls() {
         // push to talk, nothing else.
         for (const char* a : { "jump", "sprint", "walk", "crouch", "fire", "aim", "interact", "camera.toggle", "camera.zoom", "look", "voice.talk" })
             in.clearBindings(a);
-        in.addBinding(IM::bind("voice.talk", IM::key(SDL_SCANCODE_V))); // B is a shot on the pad; keep one talk key everywhere
-        in.addBinding(IM::bind("voice.talk", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
+        in.addBinding(IM::bind("voice.talk", IM::key(kke::Key::V))); // B is a shot on the pad; keep one talk key everywhere
+        in.addBinding(IM::bind("voice.talk", IM::pad(kke::PadButton::LeftShoulder)));
         in.defineAction({ "tennis.topspin", "Topspin (the all-round shot)", "Shots", "game" });
         in.defineAction({ "tennis.flat", "Flat (hard and fast)", "Shots", "game" });
         in.defineAction({ "tennis.slice", "Slice (low and slow)", "Shots", "game" });
         in.defineAction({ "tennis.lob", "Lob (over their head)", "Shots", "game" });
         in.defineAction({ "tennis.menu", "Back to the menu", "Game", "game" });
         in.defineAction({ "panels", "Developer panels", "Game", "game" });
-        in.addBinding(IM::bind("tennis.topspin", IM::key(SDL_SCANCODE_SPACE)));
-        in.addBinding(IM::bind("tennis.topspin", IM::mouse(SDL_BUTTON_LEFT)));
-        in.addBinding(IM::bind("tennis.flat", IM::key(SDL_SCANCODE_J)));
-        in.addBinding(IM::bind("tennis.slice", IM::key(SDL_SCANCODE_K)));
-        in.addBinding(IM::bind("tennis.slice", IM::mouse(SDL_BUTTON_RIGHT)));
-        in.addBinding(IM::bind("tennis.lob", IM::key(SDL_SCANCODE_L)));
+        in.addBinding(IM::bind("tennis.topspin", IM::key(kke::Key::Space)));
+        in.addBinding(IM::bind("tennis.topspin", IM::mouse(kke::MouseButton::Left)));
+        in.addBinding(IM::bind("tennis.flat", IM::key(kke::Key::J)));
+        in.addBinding(IM::bind("tennis.slice", IM::key(kke::Key::K)));
+        in.addBinding(IM::bind("tennis.slice", IM::mouse(kke::MouseButton::Right)));
+        in.addBinding(IM::bind("tennis.lob", IM::key(kke::Key::L)));
         // Esc and Select are the pause menu (kke::GameShellModule), whose Main
         // menu does the same; M stays a keyboard shortcut.
-        in.addBinding(IM::bind("tennis.menu", IM::key(SDL_SCANCODE_M)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
-        in.addBinding(IM::bind("tennis.topspin", IM::pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-        in.addBinding(IM::bind("tennis.flat", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
-        in.addBinding(IM::bind("tennis.slice", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("tennis.lob", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
+        in.addBinding(IM::bind("tennis.menu", IM::key(kke::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("tennis.topspin", IM::pad(kke::PadButton::South)));
+        in.addBinding(IM::bind("tennis.flat", IM::pad(kke::PadButton::West)));
+        in.addBinding(IM::bind("tennis.slice", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("tennis.lob", IM::pad(kke::PadButton::North)));
     }
     m_input->commitDefaults();
     if (auto* shell = m_app->getModule<kke::GameShellModule>()) {

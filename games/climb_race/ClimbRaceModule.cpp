@@ -113,8 +113,8 @@ void ClimbRaceModule::init(kke::Application& app) {
         // Q is the left hand and the D-pad moves through the start menu, so
         // the navigation ping is G only; the pad's right stick click (no
         // camera modes here) toggles walking.
-        in.addBinding(IM::bind("audio.ping", IM::key(SDL_SCANCODE_G)));
-        in.addBinding(IM::bind("walk", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_STICK), kke::Trigger::Toggle));
+        in.addBinding(IM::bind("audio.ping", IM::key(kke::Key::G)));
+        in.addBinding(IM::bind("walk", IM::pad(kke::PadButton::RightStick), kke::Trigger::Toggle));
         in.defineAction({ "grab.left", "Left hand: reach for the lit hold (and catch a lunge)", "Climbing", "game", kke::ActionType::Axis1D });
         in.defineAction({ "grab.right", "Right hand: reach for the lit hold (and catch a lunge)", "Climbing", "game", kke::ActionType::Axis1D });
         in.defineAction({ "foot.left", "Left foot: step onto the lit foothold", "Climbing", "game" });
@@ -132,26 +132,26 @@ void ClimbRaceModule::init(kke::Application& app) {
         };
         trigger("grab.left", SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
         trigger("grab.right", SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
-        in.addBinding(IM::bind("grab.left", IM::mouse(SDL_BUTTON_LEFT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("grab.right", IM::mouse(SDL_BUTTON_RIGHT), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("grab.left", IM::key(SDL_SCANCODE_Q), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("grab.right", IM::key(SDL_SCANCODE_E), kke::Trigger::Continuous));
-        in.addBinding(IM::bind("foot.left", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
-        in.addBinding(IM::bind("foot.right", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-        in.addBinding(IM::bind("foot.left", IM::key(SDL_SCANCODE_Z)));
-        in.addBinding(IM::bind("foot.right", IM::key(SDL_SCANCODE_X)));
-        in.addBinding(IM::bind("letgo", IM::pad(SDL_GAMEPAD_BUTTON_EAST)));
-        in.addBinding(IM::bind("letgo", IM::key(SDL_SCANCODE_C)));
-        in.addBinding(IM::bind("race.again", IM::pad(SDL_GAMEPAD_BUTTON_START)));
-        in.addBinding(IM::bind("race.again", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("race.new", IM::pad(SDL_GAMEPAD_BUTTON_NORTH)));
-        in.addBinding(IM::bind("race.new", IM::key(SDL_SCANCODE_N)));
+        in.addBinding(IM::bind("grab.left", IM::mouse(kke::MouseButton::Left), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("grab.right", IM::mouse(kke::MouseButton::Right), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("grab.left", IM::key(kke::Key::Q), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("grab.right", IM::key(kke::Key::E), kke::Trigger::Continuous));
+        in.addBinding(IM::bind("foot.left", IM::pad(kke::PadButton::LeftShoulder)));
+        in.addBinding(IM::bind("foot.right", IM::pad(kke::PadButton::RightShoulder)));
+        in.addBinding(IM::bind("foot.left", IM::key(kke::Key::Z)));
+        in.addBinding(IM::bind("foot.right", IM::key(kke::Key::X)));
+        in.addBinding(IM::bind("letgo", IM::pad(kke::PadButton::East)));
+        in.addBinding(IM::bind("letgo", IM::key(kke::Key::C)));
+        in.addBinding(IM::bind("race.again", IM::pad(kke::PadButton::Start)));
+        in.addBinding(IM::bind("race.again", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("race.new", IM::pad(kke::PadButton::North)));
+        in.addBinding(IM::bind("race.new", IM::key(kke::Key::N)));
         // Select (and Esc) is the pause menu (kke::GameShellModule), whose
         // Main menu comes back here; M stays a keyboard shortcut.
-        in.addBinding(IM::bind("menu", IM::key(SDL_SCANCODE_M)));
-        in.addBinding(IM::bind("panels", IM::key(SDL_SCANCODE_F1)));
-        in.addBinding(IM::bind("help", IM::key(SDL_SCANCODE_H)));
-        in.addBinding(IM::bind("help", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+        in.addBinding(IM::bind("menu", IM::key(kke::Key::M)));
+        in.addBinding(IM::bind("panels", IM::key(kke::Key::F1)));
+        in.addBinding(IM::bind("help", IM::key(kke::Key::H)));
+        in.addBinding(IM::bind("help", IM::pad(kke::PadButton::West)));
     }
     m_input->setPlayers(1);
     // Touch: jump (hold to lunge), both hands, both feet, let go.

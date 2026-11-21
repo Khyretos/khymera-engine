@@ -4,6 +4,7 @@
 #include "kke/Haptics.h"
 #include "kke/InputDevices.h"
 #include "kke/InputSanity.h"
+#include "kke/InputKeys.h"
 #include "kke/InputMap.h"
 #include "kke/Module.h"
 #include "kke/TouchControls.h"
@@ -150,6 +151,11 @@ public:
     static Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press);
     static InputSource key(SDL_Scancode sc) { return { SourceKind::Key, 0, static_cast<int32_t>(sc), 0 }; }
     static InputSource mouse(int button) { return { SourceKind::MouseButton, 0, button, 0 }; }
+    // The engine's own names (kke/InputKeys.h): what games use, so a game never includes SDL (task 158-20).
+    static InputSource key(Key k) { return { SourceKind::Key, 0, static_cast<int32_t>(k), 0 }; }
+    static InputSource mouse(MouseButton b) { return { SourceKind::MouseButton, 0, static_cast<int32_t>(b), 0 }; }
+    static InputSource pad(PadButton b) { return { SourceKind::GamepadButton, 0, static_cast<int32_t>(b), 0 }; }
+    static InputSource padAxis(PadAxis a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, static_cast<int32_t>(a), half }; }
     static InputSource pad(SDL_GamepadButton b) { return { SourceKind::GamepadButton, 0, static_cast<int32_t>(b), 0 }; }
     static InputSource padAxis(SDL_GamepadAxis a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, static_cast<int32_t>(a), half }; }
 

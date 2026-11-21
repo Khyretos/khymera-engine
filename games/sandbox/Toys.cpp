@@ -186,12 +186,12 @@ void SandboxModule::initToys() {
         in.defineAction({ "sandbox.next", "Palette: next", "Sandbox", "game" });
         in.defineAction({ "sandbox.use", "Palette: use the picture", "Sandbox", "game" });
         using IM = kke::InputModule;
-        in.addBinding(IM::bind("sandbox.getup", IM::key(SDL_SCANCODE_R)));
-        in.addBinding(IM::bind("sandbox.getup", IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-        in.addBinding(IM::bind("sandbox.cursor", IM::key(SDL_SCANCODE_TAB)));
-        in.addBinding(IM::bind("sandbox.prev", IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
-        in.addBinding(IM::bind("sandbox.next", IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
-        in.addBinding(IM::bind("sandbox.use", IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+        in.addBinding(IM::bind("sandbox.getup", IM::key(kke::Key::R)));
+        in.addBinding(IM::bind("sandbox.getup", IM::pad(kke::PadButton::DpadUp)));
+        in.addBinding(IM::bind("sandbox.cursor", IM::key(kke::Key::Tab)));
+        in.addBinding(IM::bind("sandbox.prev", IM::pad(kke::PadButton::LeftShoulder)));
+        in.addBinding(IM::bind("sandbox.next", IM::pad(kke::PadButton::RightShoulder)));
+        in.addBinding(IM::bind("sandbox.use", IM::pad(kke::PadButton::West)));
         m_input->commitDefaults();
         // On a touch screen: a stick, the look drag and the buttons a
         // walker needs, only while walking (flying, a finger is the mouse).
