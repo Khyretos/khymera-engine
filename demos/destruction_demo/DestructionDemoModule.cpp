@@ -536,7 +536,54 @@ void DestructionDemoModule::loadScene(int scene) {
         addHouse(glm::vec3(0.0f, 0.0f, -2.5f));
         addCrates(glm::vec3(-0.5f, 0.0f, -3.0f), 3);
         m_tool = kC4;
+    } else if (m_scene == kSlab) {
+        // The ground you stand on is one big concrete block over packed soil: break all of it (task 218-14).
+        // You stand in the middle of it, grenades and C4 in hand, and chain explosions rain on it.
+        addSlab(glm::vec3(0.0f, 0.0f, 6.0f), 20.0f, 1.2f);
+        if (m_player) m_player->teleport(glm::vec3(0.0f, m_slabTop + 0.1f, 6.0f));
+        m_tool = kGrenade;
+        m_chainLeft = 0.0f;
     }
+}
+
+// A square slab of concrete, `thick` m deep, on a thin anchored layer of soil: every piece of it comes loose.
+void DestructionDemoModule::addSlab(const glm::vec3& centre, float side, float thick) {
+    std::vector<kke::StructurePart> parts;
+    std::vector<kke::RigidFracture::Material> mats(2);
+    kke::structureMaterial("concrete", mats[0]);
+    kke::structureMaterial("stone", mats[1]);
+    mats[1].name = "soil";
+    mats[1].density = 1600.0f;
+    const float soil = 0.1f;
+    kke::StructurePart slab;
+    slab.centre = glm::vec3(0.0f, soil + thick * 0.5f, 0.0f);
+    slab.size = glm::vec3(side, thick, side);
+    slab.chunk = 0.6f;
+    slab.seed = 71;
+    parts.push_back(slab);
+    kke::StructurePart base;
+    base.centre = glm::vec3(0.0f, soil * 0.5f, 0.0f);
+    base.size = glm::vec3(side, soil, side);
+    base.material = 1;
+    base.anchor = true;
+    parts.push_back(base);
+    kke::StructureOptions so;
+    so.maxPiecesPerPart = 2600;
+    kke::RigidBreakables::Options o;
+    fractureOptions(o, so);
+    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    m_slabPieces = f.chunks.size();
+    std::vector<glm::vec3> colors;
+    for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 0.5f;
+    o.anchorBottom = -1.0f; // the soil part is anchored
+    o.mixedGrip = 1.0f;
+    m_slabTop = soil + thick;
+    const uint32_t id = m_breakables->makeStructure(std::move(f), centre, o, std::move(colors), "demo");
+    std::printf("[destruct] slab: %zu pieces%s\n", m_slabPieces, id ? "" : " (refused)");
+    if (id) m_objects.push_back(id);
 }
 
 void DestructionDemoModule::addHouse(const glm::vec3& centre) {
@@ -790,7 +837,7 @@ void DestructionDemoModule::buildPanel() {
     if (!panel) return;
     auto& s = panel->section("Destruction");
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
-    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house" }, [this] { loadScene(m_scene); });
+    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
@@ -820,6 +867,10 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
     s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return grenadeTool(); });
     s.slider("Breach hole width", &m_breachSize, 0.6f, 2.5f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
+    s.text("Slab: you stand in the middle of one concrete block; grenades and C4 break it, or let explosions rain on it.").showIf([this] { return m_scene == kSlab; });
+    s.toggle("Chain explosions all round you", &m_chainOn).showIf([this] { return m_scene == kSlab; });
+    s.slider("Explosions a second", &m_chainRate, 0.5f, 30.0f, "%.1f", {}, 0.5f).showIf([this] { return m_scene == kSlab; });
+    s.slider("Chain reach", &m_chainReach, 2.0f, 9.5f, "%.1f m", {}, 0.5f).showIf([this] { return m_scene == kSlab; });
     s.slider("Blast radius (C4)", &m_breachBlast, 0.0f, 6.0f, "%.1f m", {}, 0.1f).showIf([this] { return m_tool == kC4; });
     s.toggle("Real fracture: cut where it is hit", &m_fractureOn, [this] { loadScene(m_scene); });
     s.toggle("Exact pieces (flat cracks)", &m_exactCut, [this] { loadScene(m_scene); });
@@ -1341,6 +1392,17 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             if (m_player) m_player->setControlsTaken(false);
         }
         if (m_scene == kImplode && pressed(kke::demo_controls::kUse)) detonate();
+        // The slab's rain of explosions, at random spots round the player on the block.
+        if (m_scene == kSlab && m_chainOn && m_player) {
+            m_chainLeft -= dt;
+            int fired = 0;
+            while (m_chainLeft <= 0.0f && fired++ < 6) {
+                m_chainLeft += 1.0f / std::max(m_chainRate, 0.1f);
+                const glm::vec3 me = m_player->feet();
+                const float a = m_rng.range(0.0f, 6.2831853f), r = m_chainReach * std::sqrt(m_rng.unit());
+                explode(glm::vec3(me.x + std::cos(a) * r, m_slabTop + 0.05f, me.z + std::sin(a) * r));
+            }
+        }
         // The second action: the detonator when charges are on (or the
         // implosion), else, with a gun in hand, a reload.
         if (pressed(kke::demo_controls::kUse)) {

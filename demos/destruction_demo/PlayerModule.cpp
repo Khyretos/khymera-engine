@@ -248,6 +248,10 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
 
 glm::vec3 PlayerModule::feet() const { return m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha()); }
 glm::vec3 PlayerModule::facing() const { return m_loco->facing(); }
+void PlayerModule::teleport(const glm::vec3& feet) {
+    if (m_loco) m_loco->teleport(feet);
+}
+
 bool PlayerModule::moving() const { return m_loco->groundSpeed() > 0.4f; }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {

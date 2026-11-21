@@ -192,7 +192,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (13)
+### destruction (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -209,6 +209,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
+| [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
 ### effects (14)
 
