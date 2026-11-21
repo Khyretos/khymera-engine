@@ -582,6 +582,11 @@ private:
     glm::vec2 m_lookDelta{ 0.0f }, m_panDelta{ 0.0f };
     float m_wheel = 0.0f;
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)
+    // A right click that did not fly (short, hardly moved) opens the item's menu (158-17; EditorViewport.cpp).
+    std::optional<glm::vec2> m_contextClick;
+    glm::vec2 m_rightDownAt{ 0.0f };
+    uint64_t m_rightDownMs = 0;
+    float m_rightMoved = 0.0f;
     std::optional<glm::vec2> m_click;      // a left click in the scene view, to pick once the handles have seen it
     glm::vec4 m_sceneUi{ 0.0f };          // the scene view in UI points: x, y, width, height
     glm::vec4 m_planArea{ 0.0f };         // the whole middle when the blueprint layout splits it (m_sceneUi is its top-left quarter)
