@@ -3,7 +3,7 @@ id: animation/stairs-feet-handed-over-in-the-air
 title: "Stairs: hand the feet over in the air, measure the feet that are drawn"
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [122i]
 tags: [stairs, foot slide, foot lock, meters, check_log, heel roll, knee]

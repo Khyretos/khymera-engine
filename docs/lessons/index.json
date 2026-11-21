@@ -2288,7 +2288,7 @@
    "title": "Stairs: hand the feet over in the air, measure the feet that are drawn",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "122i"
