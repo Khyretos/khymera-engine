@@ -593,7 +593,7 @@ void PlatoonModule::cycleSelection(int step) {
 std::vector<kke::ScreenUnit> PlatoonModule::screenUnits() const {
     const kke::Camera& cam = m_app->camera();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     const glm::mat4 vp = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane) *
                          glm::lookAt(cam.position, cam.target, cam.up);
     std::vector<kke::ScreenUnit> out;
@@ -621,7 +621,7 @@ kke::PointerTarget PlatoonModule::pick(const glm::vec2& pointer) const {
     }
     const kke::Camera& cam = m_app->camera();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     const kke::Ray ray = kke::screenToRay(pointer, { float(w), float(h) }, glm::lookAt(cam.position, cam.target, cam.up),
                                           kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane));
     if (float d = kke::rayPlaneY(ray, 0.0f); d > 0.0f) t.point = ray.at(d);
@@ -818,7 +818,7 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
     m_pitchGoal = std::clamp(m_pitchGoal + f.orbit.y * 0.25f, 22.0f, 82.0f);
     if (m_edgePan && !m_app->uiCapturesMouse() && !m_cmd.padActive() && !f.dragging) {
         int w = 1, h = 1;
-        SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+        m_app->window().size(w, h);
         float mx = 0.0f, my = 0.0f;
         const SDL_MouseButtonFlags buttons = SDL_GetMouseState(&mx, &my);
         const float edge = 6.0f;

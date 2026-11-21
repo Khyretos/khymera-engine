@@ -904,7 +904,7 @@ void ShowcaseModule::applyIk(float dt) {
 
 void ShowcaseModule::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
 // Only what isn't an action: clicking the view grabs the mouse. Esc is

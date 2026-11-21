@@ -462,7 +462,7 @@ std::optional<glm::vec3> PlayerModule::heldHead() const {
 
 void PlayerModule::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
 // Clicking the view grabs the mouse (so it can turn the camera); Esc lets

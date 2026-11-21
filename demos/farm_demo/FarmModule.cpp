@@ -597,14 +597,14 @@ void FarmModule::onEvent(const SDL_Event& e) {
     if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !m_app->uiCapturesMouse() && e.button.button == SDL_BUTTON_LEFT) {
         m_captured = true;
         m_grabClick = true; // this click grabbed the mouse: it is not a bark
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+        m_app->window().setMouseCaptured(true);
     } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) {
         m_grabClick = false;
     } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && m_captured) {
         // Esc lets go of the mouse; the game shell opens its pause menu (Quit
         // is there; kke::GameShellModule).
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 

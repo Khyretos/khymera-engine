@@ -19,7 +19,6 @@
 #include "kke/modules/VoiceModule.h"
 #include <spdlog/fmt/ranges.h> // fmt::join (its own header since fmt 11)
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -415,7 +414,7 @@ void PartyModule::backToLobby() {
     m_phase = Phase::Lobby;
     m_phaseTime = 0.0f;
     m_captured = false;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+    m_app->window().setMouseCaptured(false);
     m_app->views().clear();
     if (m_mood != "sunset") m_app->setMood(m_mood = "sunset");
     for (Bean& b : m_beans) {
@@ -509,15 +508,15 @@ void PartyModule::flash(const std::string& text, float seconds) {
 
 // ---- The frame ------------------------------------------------------
 
-void PartyModule::onEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
-        e.button.button == SDL_BUTTON_LEFT) {
+void PartyModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseDown && !m_captured && m_phase != Phase::Lobby && !m_app->uiCapturesMouse() &&
+        e.button == kke::MouseButton::Left) {
         m_captured = true;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+        m_app->window().setMouseCaptured(true);
     }
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 

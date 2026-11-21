@@ -10,12 +10,9 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 #include "kke/modules/VoiceModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -41,89 +38,65 @@ std::string ordinal(int place) {
 } // namespace
 
 void PartyModule::buildHud() {
-    auto* ui = m_app->getModule<kke::UiModule>();
-    if (!ui || !ui->context()) return;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("party");
-    if (!c) return;
-    if (auto p = c.RegisterStruct<PlayerHud>()) {
-        p.RegisterMember("name", &PlayerHud::name);
-        p.RegisterMember("accent", &PlayerHud::accent);
-        p.RegisterMember("status", &PlayerHud::status);
-        p.RegisterMember("points", &PlayerHud::points);
-        p.RegisterMember("x", &PlayerHud::x);
-        p.RegisterMember("y", &PlayerHud::y);
-        p.RegisterMember("w", &PlayerHud::w);
-        p.RegisterMember("out", &PlayerHud::out);
-        p.RegisterMember("won", &PlayerHud::won);
-        p.RegisterMember("talking", &PlayerHud::talking);
-        p.RegisterMember("stamina", &PlayerHud::stamina);
-        p.RegisterMember("tired", &PlayerHud::tired);
-        p.RegisterMember("tank", &PlayerHud::tank);
-    }
-    c.RegisterArray<std::vector<PlayerHud>>();
-    if (auto r = c.RegisterStruct<RowHud>()) {
-        r.RegisterMember("place", &RowHud::place);
-        r.RegisterMember("name", &RowHud::name);
-        r.RegisterMember("accent", &RowHud::accent);
-        r.RegisterMember("got", &RowHud::got);
-        r.RegisterMember("total", &RowHud::total);
-        r.RegisterMember("note", &RowHud::note);
-    }
-    c.RegisterArray<std::vector<RowHud>>();
-    if (auto d = c.RegisterStruct<DotHud>()) d.RegisterMember("colour", &DotHud::colour);
-    c.RegisterArray<std::vector<DotHud>>();
-    if (auto v = c.RegisterStruct<ChoiceHud>()) {
-        v.RegisterMember("title", &ChoiceHud::title);
-        v.RegisterMember("goal", &ChoiceHud::goal);
-        v.RegisterMember("count", &ChoiceHud::count);
-        v.RegisterMember("pointing", &ChoiceHud::pointing);
-        v.RegisterMember("dots", &ChoiceHud::dots);
-        v.RegisterMember("here", &ChoiceHud::here);
-        v.RegisterMember("won", &ChoiceHud::won);
-    }
-    c.RegisterArray<std::vector<ChoiceHud>>();
-    c.Bind("choices", &m_hud.choices);
-    c.Bind("vote", &m_hud.vote);
-    c.Bind("voteClock", &m_hud.voteClock);
-    c.Bind("players", &m_hud.players);
-    c.Bind("rows", &m_hud.rows);
-    c.Bind("banner", &m_hud.banner);
-    c.Bind("sub", &m_hud.sub);
-    c.Bind("hint", &m_hud.hint);
-    c.Bind("clock", &m_hud.clock);
-    c.Bind("status", &m_hud.status);
-    c.Bind("round", &m_hud.round);
-    c.Bind("title", &m_hud.title);
-    c.Bind("goal", &m_hud.goal);
-    c.Bind("controls", &m_hud.controls);
-    c.Bind("talk", &m_hud.talk);
-    c.Bind("show", &m_hud.show);
-    c.Bind("card", &m_hud.card);
-    c.Bind("table", &m_hud.table);
-    m_hudModel = c.GetModelHandle();
-
-    const char* base = kke::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "ui/party_hud.rml";
-    m_hudDoc = ctx->LoadDocument(path);
-    if (!m_hudDoc) {
-        kke::log::get(name())->warn("HUD: could not load {}", path);
-        return;
-    }
-    m_hudDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    namespace ui = kke::ui;
+    m_hudPage = std::make_unique<ui::Page>(*m_app, "party");
+    for (const char* name : { "choices", "players", "rows" }) m_hudPage->declare(name, ui::Value::list());
+    for (const char* name : { "voteClock", "banner", "sub", "hint", "clock", "status", "round", "title", "goal", "controls", "talk" })
+        m_hudPage->declare(name, std::string());
+    for (const char* name : { "vote", "show", "card", "table" }) m_hudPage->declare(name, false);
+    if (!m_hudPage->load("ui/party_hud.rml")) return;
+    m_hudPage->show();
 }
 
 void PartyModule::updateHud(float) {
-    if (!m_hudModel) return;
+    if (!m_hudPage || !m_hudPage->loaded()) return;
+    namespace ui = kke::ui;
     auto set = [this](std::string& field, const std::string& value, const char* var) {
         if (field == value) return;
         field = value;
-        m_hudModel.DirtyVariable(var);
+        m_hudPage->set(var, field);
     };
     auto setBool = [this](bool& field, bool value, const char* var) {
         if (field == value) return;
         field = value;
-        m_hudModel.DirtyVariable(var);
+        m_hudPage->set(var, field);
+    };
+    auto playersValue = [](const std::vector<PlayerHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const PlayerHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["name"] = h.name; v["accent"] = h.accent; v["status"] = h.status; v["points"] = h.points;
+            v["x"] = h.x; v["y"] = h.y; v["w"] = h.w; v["stamina"] = h.stamina;
+            v["out"] = h.out; v["won"] = h.won; v["talking"] = h.talking; v["tired"] = h.tired; v["tank"] = h.tank;
+            list.push(std::move(v));
+        }
+        return list;
+    };
+    auto rowsValue = [](const std::vector<RowHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const RowHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["place"] = h.place; v["name"] = h.name; v["accent"] = h.accent; v["got"] = h.got; v["total"] = h.total; v["note"] = h.note;
+            list.push(std::move(v));
+        }
+        return list;
+    };
+    auto choicesValue = [](const std::vector<ChoiceHud>& items) {
+        ui::Value list = ui::Value::list();
+        for (const ChoiceHud& h : items) {
+            ui::Value v = ui::Value::object();
+            v["title"] = h.title; v["goal"] = h.goal; v["count"] = h.count; v["pointing"] = h.pointing;
+            v["here"] = h.here; v["won"] = h.won;
+            ui::Value dots = ui::Value::list();
+            for (const DotHud& d : h.dots) {
+                ui::Value dv = ui::Value::object();
+                dv["colour"] = d.colour;
+                dots.push(std::move(dv));
+            }
+            v["dots"] = std::move(dots);
+            list.push(std::move(v));
+        }
+        return list;
     };
     const bool show = m_phase != Phase::Lobby;
     setBool(m_hud.show, show, "show");
@@ -179,7 +152,7 @@ void PartyModule::updateHud(float) {
     }
     if (dirty) {
         m_hud.players = std::move(next);
-        m_hudModel.DirtyVariable("players");
+        m_hudPage->set("players", playersValue(m_hud.players));
     }
 
     // The clock and the minigame's line.
@@ -249,7 +222,7 @@ void PartyModule::updateHud(float) {
                 rows[i].place != m_hud.rows[i].place || rows[i].note != m_hud.rows[i].note;
     if (dirty) {
         m_hud.rows = std::move(rows);
-        m_hudModel.DirtyVariable("rows");
+        m_hudPage->set("rows", rowsValue(m_hud.rows));
     }
     setBool(m_hud.table, table, "table");
 
@@ -292,7 +265,7 @@ void PartyModule::updateHud(float) {
     }
     if (dirty) {
         m_hud.choices = std::move(choices);
-        m_hudModel.DirtyVariable("choices");
+        m_hudPage->set("choices", choicesValue(m_hud.choices));
     }
     setBool(m_hud.vote, vote, "vote");
     std::snprintf(buf, sizeof(buf), "%d", static_cast<int>(std::ceil(m_vote.left)));

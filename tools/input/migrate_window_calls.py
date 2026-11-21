@@ -14,8 +14,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CAPTURE = re.compile(r"SDL_SetWindowRelativeMouseMode\(\s*([\w>\-\.\(\)]+?)\.window\(\)\.handle\(\),\s*([^;]+?)\);")
-SIZE = re.compile(r"(?<![!(\w])SDL_GetWindowSize\(\s*([\w>\-\.\(\)]+?)\.window\(\)\.handle\(\),\s*&(\w+),\s*&(\w+)\);")
+CAPTURE = re.compile(r"SDL_SetWindowRelativeMouseMode\(\s*([\w\.\(\)]+?)(\.|->)window\(\)\.handle\(\),\s*([^;]+?)\);")
+SIZE = re.compile(r"(?<![!(\w])SDL_GetWindowSize\(\s*([\w\.\(\)]+?)(\.|->)window\(\)\.handle\(\),\s*&(\w+),\s*&(\w+)\);")
 QUIT = re.compile(r"SDL_Event (\w+);\s*SDL_zero\(\1\);\s*\1\.type = SDL_EVENT_QUIT;\s*SDL_PushEvent\(&\1\);")
 
 
@@ -25,12 +25,12 @@ def rewrite(text):
     def cap(m):
         nonlocal n
         n += 1
-        return "%s.window().setMouseCaptured(%s);" % (m.group(1), m.group(2))
+        return "%s%swindow().setMouseCaptured(%s);" % (m.group(1), m.group(2), m.group(3))
 
     def size(m):
         nonlocal n
         n += 1
-        return "%s.window().size(%s, %s);" % (m.group(1), m.group(2), m.group(3))
+        return "%s%swindow().size(%s, %s);" % (m.group(1), m.group(2), m.group(3), m.group(4))
 
     def quit_(m):
         nonlocal n

@@ -633,11 +633,11 @@ void HordeModule::onEvent(const SDL_Event& e) {
     if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && m_phase != Phase::Lobby && !ImGui::GetIO().WantCaptureMouse && !m_app->uiCapturesMouse() &&
         e.button.button == SDL_BUTTON_LEFT) {
         m_captured = true;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+        m_app->window().setMouseCaptured(true);
     }
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE && m_captured) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 
@@ -646,7 +646,7 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
     if (m_input->map(0).pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
     updateNet(dt);
     if (m_phase == Phase::Lobby && (!m_lobby || !m_lobby->isOpen()) && !netClient()) startFromLobby();

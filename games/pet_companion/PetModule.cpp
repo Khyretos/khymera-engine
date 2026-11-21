@@ -521,7 +521,7 @@ void PetModule::give(kke::OrderKind kind, uint32_t target, const glm::vec3* poin
 kke::PointerTarget PetModule::pick(const glm::vec2& pointer, int* obstacle) const {
     const kke::Camera& cam = m_app->camera();
     int w = 1, h = 1;
-    SDL_GetWindowSize(m_app->window().handle(), &w, &h);
+    m_app->window().size(w, h);
     const glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
     const glm::mat4 proj = kke::engineProjection(cam.fovDegrees, float(w) / float(std::max(h, 1)), cam.nearPlane, cam.farPlane);
     const kke::Ray ray = kke::screenToRay(pointer, { float(w), float(h) }, view, proj);
@@ -1495,7 +1495,7 @@ void PetModule::onEvent(const SDL_Event& e) {
     // A finger on the screen: the pointer is the finger, not the reticle.
     if (e.type == SDL_EVENT_FINGER_DOWN && m_captured) {
         m_captured = false;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
     }
 }
 
@@ -1510,7 +1510,7 @@ void PetModule::update(const kke::UpdateContext& ctx) {
     m_captured = SDL_GetWindowRelativeMouseMode(m_app->window().handle()); // the pause menu frees it
     if (in.pressed("pet.mouse")) {
         m_captured = !m_captured;
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), m_captured);
+        m_app->window().setMouseCaptured(m_captured);
     }
 
     const command_kit::CommandInput::Frame& f = m_cmd.update(in, *m_app, m_captured, dt);

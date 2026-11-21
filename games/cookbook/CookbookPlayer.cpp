@@ -185,7 +185,7 @@ void CookbookPlayer::registerLua() {
 
 void CookbookPlayer::setCaptured(bool on) {
     m_captured = on;
-    SDL_SetWindowRelativeMouseMode(m_app->window().handle(), on);
+    m_app->window().setMouseCaptured(on);
 }
 
 void CookbookPlayer::onEvent(const SDL_Event& e) {
