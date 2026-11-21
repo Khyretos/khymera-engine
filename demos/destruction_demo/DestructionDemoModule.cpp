@@ -543,6 +543,11 @@ void DestructionDemoModule::loadScene(int scene) {
         if (m_player) m_player->teleport(glm::vec3(0.0f, m_slabTop + 0.1f, 6.0f));
         m_tool = kGrenade;
         m_chainLeft = 0.0f;
+        // KKE_DESTRUCT_CHAIN=rate: the chain explosions on from the start (crash hunts without the panel).
+        if (const char* e = std::getenv("KKE_DESTRUCT_CHAIN")) {
+            m_chainOn = std::atof(e) > 0.0;
+            if (m_chainOn) m_chainRate = std::clamp(float(std::atof(e)), 0.5f, 30.0f);
+        }
     }
 }
 
