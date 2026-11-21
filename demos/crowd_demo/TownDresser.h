@@ -64,6 +64,12 @@ public:
     // A lift wall's (KitRole::ElevatorDoor) two doors, `open` of the way open (0 closed, 1 open): false
     // for any other piece. Spawn them with the wall (every demo that draws the town), then move them.
     bool liftDoors(const KitPiece& p, float open, Piece& left, Piece& right);
+    // Task 156k: the car's own two doors (kitLiftCar has fixed panels either side of a 1.0 m doorway,
+    // as the landing's), `open` of the way open, in the car's frame (KitRole::ElevatorCar piece `car`,
+    // `y` metres up its shaft). They shut while it rides: PC run 2026-11-15 21:20 looked out through the
+    // open car front at the slabs going by. False for any other piece.
+    bool carDoors(const KitPiece& car, float y, float open, Piece& left, Piece& right);
+    static constexpr float kCarDoorLo = 0.75f, kCarDoorHi = 1.75f, kCarDoorHigh = 2.15f; // the car's doorway, door frame
     // Task 156j: the glass the pack's piece for `p` holds (kitModel takes it out of the model), in the
     // town's frame, both faces, appended for DynamicMeshRenderer::drawTranslucent (vertex colour =
     // `tint`); the triangles added. A stand-in or a piece without glass adds none.
@@ -83,6 +89,8 @@ public:
         int seamlessSurfaces = 0;
         int fromPack = 0, boxes = 0;        // roles drawn with the pack's piece / the stand-in
         size_t pieces = 0;
+        int twoModuleSwaps = 0, twoModuleFits = 0; // task 156k: 5 m wall pieces swapped for one module / fitted to one
+        int liftWallsOnLine = 0;                   // task 156k: lift walls set on their doorway's plane
     } stats;
 
 private:

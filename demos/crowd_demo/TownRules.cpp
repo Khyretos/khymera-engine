@@ -192,6 +192,9 @@ TownRules makeDefaults() {
         { "SM_Prop_Heater_01", 0.0f, 0.72f },      // 0.63 x 0.39 -> 0.45 x 0.28 (clutter fits a 0.5 m cell)
         { "SM_Prop_LaundryBin_01", 0.0f, 0.45f },  // 1.01 x 0.66 -> 0.45 x 0.30, a laundry basket
         { "SM_Prop_PetBowl_01", 0.0f, 0.66f },     // 0.46 x 0.53 -> 0.30 x 0.35
+        // Task 156k: POLYGON Town's big leafy plant, a living room's corner clutter (0.45 x 0.45 rule, a 0.5 m
+        // cell): 0.72 x 0.71, 1.43 high (kke_model_info, PC run 2026-11-15 21:20) -> 0.45 x 0.44, 0.89 high.
+        { "SM_Prop_Plant_02", 0.0f, 0.62f },
         // Task 156j: the rugs stretched to their 1.8 x 1.2 m spot in front of the couch or the bed (FloorPlan.cpp),
         // the bath mat to its 1.0 x 0.6: by one even scale POLYGON Town's own rugs (2.13 x 1.76, 2.36 x 1.54 m,
         // PC batch 17) were either too big or, fitted by their longer side, left the spot short (Rug_01 at

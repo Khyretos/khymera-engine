@@ -1,6 +1,7 @@
 #include "kke/Refraction.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace kke {
 
@@ -26,6 +27,30 @@ RefractionSample refractedSample(const glm::mat4& viewProj, const glm::vec3& cam
     out.uv = uv;
     out.bent = true;
     return out;
+}
+
+namespace {
+float schlick(float NdotV) { // F0 = 0.04
+    const float m = 1.0f - NdotV;
+    return 0.04f + 0.96f * m * m * m * m * m;
+}
+glm::vec3 absorbed(const glm::vec3& tint, float density, float path) {
+    const glm::vec3 t = glm::clamp(tint, glm::vec3(0.002f), glm::vec3(1.0f));
+    const float e = std::max(density, 0.0f) * path;
+    return { std::pow(t.x, e), std::pow(t.y, e), std::pow(t.z, e) };
+}
+} // namespace
+
+glm::vec3 bodyTransmittance(const glm::vec3& tint, float density, float milkiness, float NdotV) {
+    const float c = std::clamp(NdotV, 0.12f, 1.0f); // translucentNdotV
+    return absorbed(tint, density, 1.0f / c) * (1.0f - schlick(c)) * (1.0f - 0.85f * std::clamp(milkiness, 0.0f, 1.0f));
+}
+
+glm::vec3 thinPaneTransmittance(const glm::vec3& tint, float density, float NdotV) {
+    const float c = std::clamp(NdotV, 0.0f, 1.0f);
+    const float cosInside = std::sqrt(std::max(1.0f - (1.0f - c * c) / 2.25f, 0.05f));
+    const float F = schlick(c);
+    return absorbed(tint, density, 1.0f / cosInside) * (1.0f - F) * (1.0f - F);
 }
 
 } // namespace kke

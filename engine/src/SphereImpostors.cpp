@@ -277,12 +277,16 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
                                               "shaders/translucent_refract_rays.frag.spv", c);
         });
     }
-    // The refracting pass gets the index of refraction where the others get metallic.
+    // The refracting pass gets the index of refraction where the others get metallic. A negative
+    // one is drawGlass's thin pane (translucent.glsl translucentThin): straight through, no body.
+    const bool thin = ior < 0.0f;
     if (ctx.refractionRays) bindAndDraw(ctx, *m_refractRaysPipeline, model, ior, roughness, ctx.refractionRays);
     else if (ctx.refraction) bindAndDraw(ctx, *m_refractPipeline, model, ior, roughness);
-    else bindAndDraw(ctx, *m_absorbPipeline, model, 0.0f, roughness);
-    bindAndDraw(ctx, *m_lightPipeline, model, 0.0f, roughness);
+    else bindAndDraw(ctx, *m_absorbPipeline, model, thin ? -1.0f : 0.0f, roughness);
+    bindAndDraw(ctx, *m_lightPipeline, model, thin ? -1.0f : 0.0f, roughness);
 }
+
+void DynamicMeshRenderer::drawGlass(const RenderContext& ctx, const glm::mat4& model, float roughness) { drawTranslucent(ctx, model, roughness, -1.0f); }
 
 void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabric, const glm::mat4& model) {
     if (m_indices.empty()) return;

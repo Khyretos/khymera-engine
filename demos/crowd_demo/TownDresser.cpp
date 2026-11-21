@@ -417,21 +417,69 @@ kke::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
     }
     glm::mat4 fix(1.0f);
     const kke::ModelData* d = id ? m_models->model(id) : nullptr;
+    // Task 156k: a wall piece two modules wide (POLYGON Office's Window_03 and Glass_Large_*: 5.00 m,
+    // kke_model_info on soucouyant) was placed unfitted, so each one ran 2.5 m past its module: on the
+    // office towers' upper floors the wide windows lay over their neighbours and stuck out past the
+    // corners, frames floating in the air (PC run 2026-11-15 21:20). A window wall takes the set's
+    // one-module window instead; plain glass is fitted to the module (its mullions stay at its ends);
+    // a glass door, whose doorway would be squeezed, takes the centre's Shops door.
+    if (d && !d->meshes.empty() && isWall(role) && officeSet > 0 && d->boundsMax.x - d->boundsMin.x > 3.5f) {
+        const float width = d->boundsMax.x - d->boundsMin.x;
+        kke::ModelModule::ModelId one = 0;
+        if (role == KitRole::WallWindowWide) one = kitModel(KitRole::WallWindow, variant, officeSet);
+        else if (role != KitRole::ShopGlass) one = kitModel(role, variant, 0);
+        if (one) {
+            const int oneKey = role == KitRole::WallWindowWide ? (static_cast<int>(officeSet) * 32 + static_cast<int>(KitRole::WallWindow)) * 16 + variant
+                                                               : static_cast<int>(role) * 16 + variant;
+            m_kitModels[key] = one;
+            m_kitFix[key] = m_kitFix[oneKey];
+            if (auto f = m_fileOf.find(oneKey); f != m_fileOf.end()) m_fileOf[key] = f->second;
+            ++stats.twoModuleSwaps;
+            kke::log::get(m_logName)->info("kit: {} in set {} is {:.2f} m wide (two modules): its one-module piece instead", kitRoleName(role), officeSet, width);
+            return one;
+        }
+        fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / width, 1.0f, 1.0f)) *
+              glm::translate(glm::mat4(1.0f), glm::vec3(-d->boundsMin.x, -d->boundsMin.y, -(d->boundsMin.z + d->boundsMax.z) * 0.5f));
+        if (officeFlip) fix = glm::translate(glm::mat4(1.0f), glm::vec3(kKitModule, 0.0f, 0.0f)) * glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0)) * fix;
+        ++stats.twoModuleFits;
+        kke::log::get(m_logName)->info("kit: {} in set {} is {:.2f} m wide (two modules): fitted to one", kitRoleName(role), officeSet, width);
+        m_kitModels[key] = id;
+        m_kitFix[key] = fix;
+        return id;
+    }
     if (d && !d->meshes.empty()) {
         const glm::vec3 lo = d->boundsMin, hi = d->boundsMax, size = hi - lo;
         if ((role == KitRole::Fence || role == KitRole::Hedge || role == KitRole::InnerWall || role == KitRole::InnerDoor || role == KitRole::ElevatorDoor) && size.x > 0.2f &&
             size.z > 0.0f) {
             // A garden's run (POLYGON Town): its long side along +x from the pivot, stretched to one module,
             // its thickness's middle on the line, its foot on the ground. Turned first if it runs along z.
-            const bool alongZ = size.z > size.x;
+            // A lift wall never runs along z: POLYGON Office's carries its shaft 2.5 m deep behind it.
+            const bool alongZ = size.z > size.x && role != KitRole::ElevatorDoor;
             const glm::mat4 turn = alongZ ? glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::vec3(0, 1, 0)) : glm::mat4(1.0f);
             const glm::vec3 tlo = alongZ ? glm::vec3(lo.z, lo.y, -hi.x) : lo, thi = alongZ ? glm::vec3(hi.z, hi.y, -lo.x) : hi;
             const float run = thi.x - tlo.x;
             // An inside wall (task 156c) also stands floor to just under the ceiling, whatever its file's height.
             const bool inner = role == KitRole::InnerWall || role == KitRole::InnerDoor || role == KitRole::ElevatorDoor;
             const float tall = inner && thi.y - tlo.y > 0.5f ? (kKitStorey - 0.06f) / (thi.y - tlo.y) : 1.0f;
+            // On the line: its thickness's middle; a lift wall's doorway (its door parts), not the middle of
+            // wall and shaft together. Task 156k: POLYGON Office's lift wall is (-0.15, 0, -2.50)..(2.65, 3, 0.23)
+            // with its doors at z 0.04..0.08, so the middle stood its whole doorway 1.1 m out in the landing.
+            float line = (tlo.z + thi.z) * 0.5f;
+            if (role == KitRole::ElevatorDoor && size.z > 0.5f) {
+                line = thi.z - 0.12f; // no door parts: the front face, a wall's half thickness in
+                if (const auto parts = m_liftDoorParts.find(key); parts != m_liftDoorParts.end()) {
+                    float zlo = 1e9f, zhi = -1e9f;
+                    for (const kke::ModelMesh& m : parts->second.meshes)
+                        for (const kke::ModelVertex& v : m.vertices) {
+                            zlo = std::min(zlo, v.position.z);
+                            zhi = std::max(zhi, v.position.z);
+                        }
+                    if (zlo <= zhi) line = 0.5f * (zlo + zhi);
+                }
+                ++stats.liftWallsOnLine;
+            }
             fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / std::max(run, 0.01f), tall, 1.0f)) *
-                  glm::translate(glm::mat4(1.0f), glm::vec3(-tlo.x, -tlo.y, -(tlo.z + thi.z) * 0.5f)) * turn;
+                  glm::translate(glm::mat4(1.0f), glm::vec3(-tlo.x, -tlo.y, -line)) * turn;
         } else if (isWall(role) && size.x > 2.0f && size.x < 3.0f) {
             // Along +x from the pivot, exactly a module; its thickness's middle on the wall line.
             fix = glm::scale(glm::mat4(1.0f), glm::vec3(kKitModule / size.x, 1.0f, 1.0f)) * glm::translate(glm::mat4(1.0f), glm::vec3(-lo.x, -lo.y, -(lo.z + hi.z) * 0.5f));
@@ -643,6 +691,11 @@ kke::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
         { { lo, 0.0f, lo }, { lo + t, h, hi } },          // sides
         { { hi - t, 0.0f, lo }, { hi, h, hi } },
         { { lo + t, 0.9f, lo + t }, { hi - t, 0.94f, lo + 0.08f } }, // the handrail
+        // Task 156k: its front, a fixed panel either side of the doorway and a header over it; the doors
+        // (carDoors) slide behind the panels.
+        { { lo, 0.0f, hi - t }, { kCarDoorLo, h, hi } },
+        { { kCarDoorHi, 0.0f, hi - t }, { hi, h, hi } },
+        { { kCarDoorLo, kCarDoorHigh, hi - t }, { kCarDoorHi, h, hi } },
     };
     const float turn = static_cast<float>(open % 4) * 90.0f;
     const float a = glm::radians(turn), c = std::cos(a), sn = std::sin(a);
@@ -808,6 +861,39 @@ bool TownDresser::liftDoors(const KitPiece& p, float open, Piece& left, Piece& r
     return true;
 }
 
+bool TownDresser::carDoors(const KitPiece& car, float y, float open, Piece& left, Piece& right) {
+    if (car.role != KitRole::ElevatorCar || !m_models) return false;
+    constexpr float M = kKitModule, w = 1.9f, t = 0.04f, hi = 0.5f * (M - w) + w, half = 0.5f * (kCarDoorHi - kCarDoorLo);
+    // The leaves in the door frame (the doorway on +z, as kitLiftCar before its turn), just inside the front.
+    kke::ModelModule::ModelId ids[2]{};
+    for (int side = 0; side < 2; ++side) {
+        const std::string name = std::string("crowd_kit_car_leaf") + (side == 0 ? "_l" : "_r");
+        ids[side] = m_models->find(name);
+        if (ids[side]) continue;
+        kke::ModelData d;
+        d.materials.resize(1);
+        d.materials[0].baseColor = glm::vec3(0.66f, 0.68f, 0.70f);
+        d.materials[0].metallic = 0.8f;
+        d.materials[0].roughness = 0.3f;
+        d.meshes.resize(1);
+        const float x0 = side == 0 ? kCarDoorLo : kCarDoorLo + half;
+        addBox(d.meshes[0], { x0, 0.05f, hi - t - 0.035f }, { x0 + half, kCarDoorHigh, hi - t - 0.005f });
+        d.boundsMin = glm::vec3(x0, 0.05f, hi - t - 0.035f);
+        d.boundsMax = glm::vec3(x0 + half, kCarDoorHigh, hi - t - 0.005f);
+        ids[side] = m_models->add(std::move(d), name);
+    }
+    // The car's turn (its variant: the doorway's side), about the cell's middle, as kitLiftCar.
+    const float a = glm::radians(static_cast<float>(car.variant % 4) * 90.0f);
+    const glm::mat4 turn = glm::translate(glm::mat4(1.0f), glm::vec3(0.5f * M, 0.0f, 0.5f * M)) * glm::rotate(glm::mat4(1.0f), a, glm::vec3(0, 1, 0)) *
+                           glm::translate(glm::mat4(1.0f), glm::vec3(-0.5f * M, 0.0f, -0.5f * M));
+    glm::mat4 at = glm::translate(glm::mat4(1.0f), car.pos + glm::vec3(0.0f, y, 0.0f));
+    at = glm::rotate(at, glm::radians(car.yaw), glm::vec3(0, 1, 0)) * turn;
+    const float d = std::clamp(open, 0.0f, 1.0f) * (half - 0.02f); // behind the fixed panels, a lip left showing
+    left = Piece{ ids[0], at * glm::translate(glm::mat4(1.0f), glm::vec3(-d, 0.0f, 0.0f)), false, glm::vec3(1.0f) };
+    right = Piece{ ids[1], at * glm::translate(glm::mat4(1.0f), glm::vec3(d, 0.0f, 0.0f)), false, glm::vec3(1.0f) };
+    return true;
+}
+
 uint8_t TownDresser::setFor(const KitPiece& p) const {
     static constexpr std::array<uint8_t, 6> kOfficeSet{ { 0, 1, 2, 1, 0, 1 } };
     const bool plainWall = p.role == KitRole::Wall || p.role == KitRole::WallWindow || p.role == KitRole::WallWindowWide || p.role == KitRole::WallDoor;
@@ -847,6 +933,14 @@ bool TownDresser::piece(const KitPiece& p, Piece& out) {
     out.tinted = tintedByStyle(p.role) && (district || p.style != 0) && set != 2;
     const std::array<glm::vec3, 6>& tints = facade == FacadeKit::Office ? kOfficeTints : facade == FacadeKit::Mall ? kMallTints : kStyleTints;
     out.tint = out.tinted ? tints[p.style % tints.size()] : glm::vec3(1.0f);
+    // Task 156k: the districts' roofs in their own colour, since from above a town is mostly its roofs
+    // (PC run 2026-11-15 21:20: the overview with and without the district kits still barely differed,
+    // the wall paints show only from the street): the office row slate blue, the shopping streets
+    // terracotta; the centre keeps the grey. KKE_TOWN_DISTRICT_KITS=0: grey everywhere, as before.
+    if (district && p.role == KitRole::Roof) { // the plain slab (the parapet keeps its pack's look)
+        out.tinted = true;
+        out.tint = facade == FacadeKit::Office ? glm::vec3(0.66f, 0.82f, 1.10f) : glm::vec3(1.10f, 0.68f, 0.48f); // under 1.1: nothing glows
+    }
     ++stats.pieces;
     return true;
 }

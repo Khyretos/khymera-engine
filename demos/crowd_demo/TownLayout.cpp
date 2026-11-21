@@ -186,9 +186,17 @@ struct Builder {
                 if (w.open) continue; // a stair's open side
                 KitPiece p;
                 p.role = w.lift ? KitRole::ElevatorDoor : w.door ? KitRole::InnerDoor : KitRole::InnerWall;
-                const glm::vec2 pivot = kitWallPivot(w.cell, w.dir);
+                // Task 156k: a lift wall always faces its landing (+z away from the shaft): POLYGON Office's
+                // carries the shaft's walls behind it, which stood in the landing when the plan's edge
+                // was seen from the landing's cell.
+                glm::ivec2 cell = w.cell, dir = w.dir;
+                if (w.lift && cell != plan.units[local].elevatorCell && cell + dir == plan.units[local].elevatorCell) {
+                    cell = w.cell + w.dir;
+                    dir = -w.dir;
+                }
+                const glm::vec2 pivot = kitWallPivot(cell, dir);
                 p.pos = kitToWorld(plan, { pivot.x, y, pivot.y });
-                p.yaw = plan.yaw + kitFacing(glm::vec2(w.dir));
+                p.yaw = plan.yaw + kitFacing(glm::vec2(dir));
                 p.unit = unit;
                 p.storey = static_cast<int>(s);
                 p.variant = w.lift ? 0 : static_cast<uint8_t>(look % 3);

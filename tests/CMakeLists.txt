@@ -123,6 +123,8 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
     test_town_circulation.cpp
     test_town_156j.cpp
+    test_town_156k.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownWalk.cpp
     test_wildlife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp

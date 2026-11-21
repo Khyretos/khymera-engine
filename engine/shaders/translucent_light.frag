@@ -22,10 +22,15 @@ void main() {
     vec3 V = normalize(lighting.cameraPos.xyz - fragPosWorld);
     float NdotV = translucentNdotV(N, V);
     float F = translucentFresnel(NdotV);
+    // A thin pane (drawGlass) scatters nothing and glows with nothing from
+    // behind: what is behind it is already in the image (pass 1). It adds
+    // its Fresnel reflection of the sky and the sun's highlight only.
+    bool thin = translucentThin(fragMetallicRoughness.x);
+    if (thin) F = translucentFresnel(max(dot(N, V), 0.0));
     vec3 T = translucentTransmittance(tint, density, milkiness, NdotV);
     // What doesn't pass straight through is scattered (coloured by the
     // body) or absorbed; milkier bodies scatter more of it back out.
-    float scatter = (1.0 - (T.r + T.g + T.b) / 3.0) * mix(0.35, 0.9, milkiness);
+    float scatter = thin ? 0.0 : (1.0 - (T.r + T.g + T.b) / 3.0) * mix(0.35, 0.9, milkiness);
     float shadow = (lighting.ambient.a > 0.5 ? computeShadow(fragPosLightSpace) : 1.0) * cloudShadowAt(fragPosWorld);
 
     vec3 body = lighting.ambient.rgb * tint * scatter;
@@ -42,7 +47,7 @@ void main() {
         float wrap = max((dot(N, L) + 0.4) / 1.4, 0.0);
         body += tint * radiance * wrap * scatter * lit / PI * 2.0;
         // Light through the body toward the eye (a jelly held up to a lamp glows).
-        float through = pow(max(dot(V, -L), 0.0), 5.0);
+        float through = thin ? 0.0 : pow(max(dot(V, -L), 0.0), 5.0);
         body += tint * radiance * through * 0.35 * (1.0 - milkiness * 0.5);
         // Glossy surface highlight.
         vec3 H = normalize(V + L);
@@ -55,6 +60,9 @@ void main() {
     // Reflection of the surroundings at the edges (a flat stand-in for an
     // environment map, as the opaque shader's ambient is).
     vec3 reflection = F * (lighting.ambient.rgb * 1.6 + vec3(0.06));
+    // A pane mirrors the sky itself (the prefiltered map the opaque shader
+    // reflects, kke::EnvMap), both of its faces: a window reads as glass.
+    if (thin) reflection = 2.0 * F * skyReflection(reflect(-V, N), roughness);
     vec3 color = body + spec + reflection;
     // Decals on it (a bullet's crack in a pane, frost, a sticker): what
     // they lay on is lit as a matte surface and added. applyDecals mixes

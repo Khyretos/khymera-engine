@@ -29,7 +29,9 @@ void main() {
     vec3 N = normalize(fragNormalWorld);
     vec3 V = normalize(lighting.cameraPos.xyz - fragPosWorld);
     float NdotV = translucentNdotV(N, V);
-    vec3 T = translucentTransmittance(srgbToLinear(fragColor), fragUV.x, fragUV.y, NdotV);
+    // A thin pane (drawGlass: metallic < 0) bends nothing: its ior is 1 below, its loss the faces'.
+    vec3 T = translucentThin(fragMetallicRoughness.x) ? thinPaneTransmittance(srgbToLinear(fragColor), fragUV.x, max(dot(N, V), 0.0))
+                                                      : translucentTransmittance(srgbToLinear(fragColor), fragUV.x, fragUV.y, NdotV);
     // The straight-through pixel, and how far behind the glass it is.
     vec2 uv = gl_FragCoord.xy / lighting.behind.yz;
     float glass = length(fragPosWorld - lighting.cameraPos.xyz);

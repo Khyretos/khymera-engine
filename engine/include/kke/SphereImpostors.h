@@ -82,6 +82,15 @@ public:
     // ctx.refraction the first pass bends what's behind instead, by the
     // index of refraction `ior` (water 1.33, glass 1.5; 1 = straight).
     void drawTranslucent(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float roughness = 0.08f, float ior = 1.33f);
+    // Window glass (task 156k): thin panes, not a body. drawTranslucent's
+    // volume takes the path as 1 m / cos(view angle), so a pane seen at a
+    // glancing angle up close turned milky and bent like a 8 m thick jelly.
+    // Here what passes is the two faces' Fresnel loss and the tint over the
+    // pane's real path (kke::thinPaneTransmittance), nothing is scattered,
+    // nothing bends, and the light added is the sky reflected (Fresnel) and
+    // the sun's highlight: clear from both sides, with a reflection. Per
+    // vertex: color = tint, uv.x = density (0 = clear); uv.y is unused.
+    void drawGlass(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float roughness = 0.05f);
     // Fabric (cloth.frag): two-sided, woven, with sheen and thread gloss
     // from the Fabric (kke/Cloth.h). Per vertex: color = sRGB albedo
     // (usually fabric.color), normal, uv = cloth coordinates in metres.

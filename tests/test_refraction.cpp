@@ -96,3 +96,29 @@ TEST(Refraction, ABendOffTheScreenIsLeftToRays) {
     EXPECT_FALSE(s.bent);
     EXPECT_NEAR(s.uv.x, v.uvOf(p).x, 1e-4f);
 }
+
+// Task 156k: the town's window glass read frosted from outside up close. The
+// body model takes a pane seen at a glancing angle as metres of jelly; a thin
+// pane is tinted only over the ray's path inside it (at most 1.34 x its
+// thickness for n = 1.5) and loses its two faces' Fresnel share.
+TEST(Refraction, ThinPaneTintStaysBoundedAtAGlancingAngle) {
+    const glm::vec3 tint(0.60f, 0.79f, 0.83f); // the town glass's tint, linear
+    const float density = 0.25f;
+    for (float c : { 1.0f, 0.5f, 0.3f, 0.15f, 0.05f }) {
+        const float clear = kke::thinPaneTransmittance(glm::vec3(1.0f), 0.0f, c).g; // its reflections alone
+        const float tinted = kke::thinPaneTransmittance(tint, density, c).g / clear;
+        EXPECT_GE(tinted, std::pow(tint.g, density * 1.35f)) << "cos " << c;
+    }
+    // The body model at a close glancing look absorbed as if the pane were metres thick.
+    const float bodyTint = kke::bodyTransmittance(tint, density, 0.0f, 0.15f).g / kke::bodyTransmittance(glm::vec3(1.0f), 0.0f, 0.0f, 0.15f).g;
+    EXPECT_LT(bodyTint, std::pow(tint.g, density * 6.0f));
+}
+
+TEST(Refraction, ThinPaneOfClearGlassLosesOnlyItsReflections) {
+    const glm::vec3 t = kke::thinPaneTransmittance(glm::vec3(1.0f), 0.0f, 1.0f);
+    EXPECT_NEAR(t.r, 0.96f * 0.96f, 1e-4f); // two faces, 4% each
+    EXPECT_NEAR(t.r, t.b, 1e-6f);
+    // Towards the edge more is reflected: less comes through than face-on.
+    const glm::vec3 edge = kke::thinPaneTransmittance(glm::vec3(1.0f), 0.0f, 0.1f);
+    EXPECT_LT(edge.r, t.r);
+}

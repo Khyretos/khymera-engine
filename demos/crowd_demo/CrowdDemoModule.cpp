@@ -1,5 +1,6 @@
 #include "CrowdDemoModule.h"
 #include "TownStream.h"
+#include "TownWalk.h"
 #include "kke/FramePacing.h"
 #include "kke/RuntimeFolder.h"
 
@@ -1354,7 +1355,11 @@ void CrowdDemoModule::shutdown() {
 
 void CrowdDemoModule::cullInterior() {
     if (m_interior.empty() || m_frameNo % 8 != 0) return; // a person walks 0.15 m in 8 frames: no pop
-    const glm::vec3 eye = m_app->camera().position;
+    // Task 156k: from where the frame is seen (the camera director's eye). app.camera() stays where it
+    // was while a director moves the view (the interior walk), so the walk's own building could be past
+    // 70 m from it: its lift walls, doors and car were left out, an open empty shaft (PC run 2026-11-15
+    // 21:20; the 156j lesson's m_shotEye gotcha, here for the culling).
+    const glm::vec3 eye = m_shotEyeSet ? m_shotEye : m_app->camera().position;
     const float far2 = m_interiorFar * m_interiorFar;
     int hidden = 0;
     for (InteriorPiece& p : m_interior) {
@@ -1513,10 +1518,65 @@ void CrowdDemoModule::placeFreeCamera() {
                         break;
                     }
             look = mid + glm::vec3(0.0f, 1.2f, 0.0f);
-            eye = mid + out * 2.2f + glm::vec3(0.0f, 1.6f, 0.0f);
+            // Task 156k: 3.4 m out, past the doors' reach (updateLifts kNear 3 m), so they stand shut: at
+            // 2.2 m they had slid open and the still showed an open shaft (PC run 2026-11-15 21:20).
+            eye = mid + out * 3.4f + glm::vec3(0.0f, 1.6f, 0.0f);
+            const WalkPlan walls = walkPlan(m_layout.kit, p.storey, glm::vec2(mid.x, mid.z), 8.0f, true, false);
+            const glm::vec2 kept = walkKeepClear(walls, glm::vec2(eye.x, eye.z), 0.3f);
+            eye.x = kept.x;
+            eye.z = kept.y;
             haveEye = haveLook = true;
             break;
         }
+    }
+    // Task 156k: KKE_CROWD_FREE_EYE=glass, up close to an office lobby's glass from the street (the PC's
+    // milky glass): 1.3 m out from its door, looking in across the glass at a slant.
+    if (eyeText && std::string(eyeText) == "glass") {
+        for (const KitPiece& p : m_layout.kit) {
+            if (p.role != KitRole::ShopGlassDoor || p.storey != 0 || p.kit != static_cast<uint8_t>(FacadeKit::Office)) continue;
+            const float a = glm::radians(p.yaw);
+            const glm::vec3 along(std::cos(a), 0.0f, -std::sin(a)), out(std::sin(a), 0.0f, std::cos(a));
+            const glm::vec3 mid = p.pos + along * (0.5f * kKitModule);
+            eye = mid + out * 1.3f + along * 1.2f + glm::vec3(0.0f, 1.6f, 0.0f);
+            look = mid - out * 2.5f - along * 0.8f + glm::vec3(0.0f, 1.3f, 0.0f);
+            haveEye = haveLook = true;
+            kke::log::get(name())->info("free camera: up close to the glass of unit {}'s lobby", p.unit);
+            break;
+        }
+    }
+    // Task 156k: KKE_CROWD_FREE_EYE=flat, a furnished Town flat (TEST-156k.md's flat-furniture.png): in a
+    // flat's living room (else its bedroom), standing a couple of metres in front of the couch (the bed)
+    // with nothing between, so the room's furniture fills the frame.
+    if (eyeText && std::string(eyeText) == "flat") {
+        bool found = false;
+        for (const char* want : { "SM_Prop_Couch_01", "Bed_Double", "Bed_Single" }) {
+            for (const TownPiece& p : m_layout.pieces) {
+                if (found) break;
+                if (p.room < 0 || p.model.find(want) == std::string::npos || p.model.find("POLYGON_Office") != std::string::npos) continue;
+                const KitRoom& room = m_layout.rooms[static_cast<size_t>(p.room)];
+                if (room.storey < 1) continue;
+                const WalkPlan walls = walkPlan(m_layout.kit, room.storey, glm::vec2(p.pos.x, p.pos.z), 8.0f, true, false);
+                const float a = glm::radians(p.yaw);
+                const glm::vec2 front(std::sin(a), std::cos(a)), at(p.pos.x, p.pos.z);
+                for (float dist : { 2.8f, 2.4f, 2.0f })
+                    for (float turn : { 0.0f, 25.0f, -25.0f, 45.0f, -45.0f }) {
+                        if (found) break;
+                        const float t = glm::radians(turn);
+                        const glm::vec2 dir(front.x * std::cos(t) + front.y * std::sin(t), -front.x * std::sin(t) + front.y * std::cos(t));
+                        const glm::vec2 e2 = at + dir * dist;
+                        const glm::vec3 e3(e2.x, p.pos.y + 1.55f, e2.y);
+                        if (!insideRoom(room, glm::vec3(e2.x, room.mid.y + 0.5f, e2.y), 0.35f) || !walkClear(walls, e2, at + dir * 0.8f, 0.25f)) continue;
+                        // Not in a doorway or against a wall: half a metre clear all round.
+                        if (glm::length(walkKeepClear(walls, e2, 0.5f) - e2) > 1e-3f) continue;
+                        eye = e3;
+                        look = p.pos + glm::vec3(0.0f, 0.55f, 0.0f);
+                        haveEye = haveLook = found = true;
+                        kke::log::get(name())->info("free camera: a furnished flat, {} in unit {} storey {}", p.model, room.unit, room.storey);
+                    }
+            }
+            if (found) break;
+        }
+        if (!found) kke::log::get(name())->warn("free camera: no furnished flat with room to stand in found");
     }
     if (!haveEye) return;
     if (!haveLook) look = eye + glm::vec3(0.0f, 0.0f, 1.0f);
@@ -1567,11 +1627,27 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
             // Task 156j: waits while the lift's doors open (in front of them, 1 s), shut behind the rider
             // (3.4 s: they stay open 2 s after one steps in, then take 0.8 s) and open at the top (1.6 s).
             m_insidePath = { { e + eo * 5.0f + eyeUp, e + eyeUp, 0.0f, 0.0f },
-                             { e - eo * 1.2f + eyeUp, l0 + eyeUp, 1.3f, 0.0f },
-                             { l0 + lo * 1.4f + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
+                             { e - eo * 1.2f + eyeUp, l0 + eyeUp, 1.3f, 0.0f } };
+            // Task 156k: across the lobby by its doorways, a body's width off every wall (TownWalk.h): the
+            // straight line went through a wall's edge (PC run 2026-11-15 21:20).
+            const glm::vec3 landing = l0 + lo * 1.4f;
+            const glm::vec2 inDoor(e.x - eo.x * 1.2f, e.z - eo.z * 1.2f);
+            const WalkPlan lobby = walkPlan(m_layout.kit, 0, inDoor, glm::length(glm::vec2(landing.x, landing.z) - inDoor) + 4.0f);
+            const std::vector<glm::vec2> route = walkRoute(lobby, inDoor, glm::vec2(landing.x, landing.z), kWalkRadius);
+            for (size_t r = 0; r + 1 < route.size(); ++r) {
+                const glm::vec3 at(route[r].x, e.y, route[r].y), next(route[r + 1].x, e.y, route[r + 1].y);
+                m_insidePath.push_back({ at + eyeUp, next + eyeUp, 1.3f, 0.0f });
+            }
+            m_insideGuard[0] = walkPlan(m_layout.kit, 0, inDoor, 30.0f, true, false);
+            m_insideGuard[1] = walkPlan(m_layout.kit, top->storey, glm::vec2(lt.x, lt.z), 30.0f, true, false);
+            m_insideGuardStorey = top->storey;
+            kke::log::get(name())->info("inside walk: lobby route {} legs ({} walls, {} doorways near), {}", route.size(), lobby.walls.size(), lobby.doors.size(),
+                                        route.size() > 1 ? "round the walls" : "straight");
+            m_insidePath.insert(m_insidePath.end(), {
+                             { landing + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
                              { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
                              { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
-                             { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } };
+                             { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } });
             kke::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
                                         top->storey, storey * static_cast<float>(top->storey), l0.x, l0.y, l0.z, lo.x, lo.z);
             break;
@@ -1599,7 +1675,26 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
     const float k = glm::clamp((t - leave) / std::max(1e-3f, at[i] - leave), 0.0f, 1.0f);
     const InsideStop &a = m_insidePath[i - 1], &b = m_insidePath[i];
     camera.position = glm::mix(a.eye, b.eye, k);
-    camera.target = glm::mix(a.look, b.look, glm::smoothstep(0.0f, 0.35f, k));
+    // Task 156k: the look turns from one stop's way to the next one's, level with the eye: mixing the
+    // two look points tipped it up 12 m in the first third of the ride, to the ceilings going by (PC run
+    // 2026-11-15 21:20, "through a floor slab").
+    auto way = [](const InsideStop& s) {
+        const glm::vec3 d(s.look.x - s.eye.x, 0.0f, s.look.z - s.eye.z);
+        const float len = glm::length(d);
+        return len > 1e-3f ? d / len : glm::vec3(0.0f, 0.0f, 1.0f);
+    };
+    glm::vec3 look = glm::mix(way(a), way(b), glm::smoothstep(0.0f, 0.35f, k));
+    if (glm::length(look) < 1e-3f) look = way(b);
+    // The last guard: a body's width off the walls on the storeys walked (not in the shaft, where the
+    // car's own walls are the guard).
+    const int storey = static_cast<int>(std::lround((camera.position.y - m_insidePath.front().eye.y) / kKitStorey));
+    const bool walking = std::fabs(a.eye.y - b.eye.y) < 0.01f;
+    if (walking && (storey == 0 || storey == m_insideGuardStorey)) {
+        const glm::vec2 kept = walkKeepClear(m_insideGuard[storey == 0 ? 0 : 1], glm::vec2(camera.position.x, camera.position.z), kWalkRadius * 0.8f);
+        camera.position.x = kept.x;
+        camera.position.z = kept.y;
+    }
+    camera.target = camera.position + glm::normalize(look) * 3.0f;
     return true;
 }
 

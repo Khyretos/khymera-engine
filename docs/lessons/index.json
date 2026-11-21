@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 5
+   "count": 7
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 8
+   "count": 9
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 34
+   "count": 38
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 289,
+ "count": 296,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -470,6 +470,15 @@
    "world/furniture-plans-take-the-models-own-size",
    "world/glass-is-drawn-see-through",
    "world/lifts-open-ride-and-shut"
+  ],
+  "156k": [
+   "camera/tours-hold-on-what-they-show",
+   "camera/walk-cameras-route-round-walls",
+   "lighting/window-glass-is-a-thin-pane",
+   "world/clutter-fits-its-cell",
+   "world/district-roofs-read-from-above",
+   "world/kit-pieces-fit-one-module",
+   "world/lift-walls-stand-on-their-doorway"
   ],
   "157": [
    "world/city-feels-lived-in"
@@ -3181,6 +3190,81 @@
    ],
    "path": "camera/overview-sets-its-draw-distance.md",
    "words": 203
+  },
+  {
+   "id": "camera/tours-hold-on-what-they-show",
+   "title": "A camera tour holds on the thing it came to show, long enough for its still",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "camera",
+    "tour",
+    "shops",
+    "clerks",
+    "stills",
+    "procedural city"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): shop-clerks.png (KKE_CROWD_VIEW=shops, frame 600) showed no clerk.",
+   "why": "The shop tour reached the counter at 8 s and began its look round at once; frame 600 (10 s) was half turned to a side wall.",
+   "how": "makeTour (CrowdDemoTown.cpp) stands 2.4 m across the counter from the clerks' post, the way they face, with a clear line to them (TownWalk walkClear; in by the doorways), and holds 3 s there before the look round. Log: shop tour: place N ... before the counter across from the clerks.",
+   "purpose": "Any tour or cutscene with a still taken from it: hold on its subject for a second or more around the still's frame.",
+   "source": "156j PC stills",
+   "settings": [],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/city-feels-lived-in"
+   ],
+   "path": "camera/tours-hold-on-what-they-show.md",
+   "words": 103
+  },
+  {
+   "id": "camera/walk-cameras-route-round-walls",
+   "title": "A scripted walk goes from doorway to doorway, a body's width off every wall, looking level",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "camera",
+    "clipping",
+    "interiors",
+    "walk",
+    "path",
+    "lift",
+    "procedural city"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): the inside walk's camera passed through a wall's edge in the lobby and, riding the lift, looked up through the floor slabs (task156k-ev-walk-05.png: a ceiling filling the frame).",
+   "why": "The walk went in a straight line from the street door to the lift, whatever stood between. Its look target was mixed point to point, so riding 12 m up, the look point jumped to the top storey in the first third of the ride: the camera tipped up at the slabs going by.",
+   "how": "demos/crowd_demo/TownWalk.h: a storey's walls as segments on the floor plan (doorways open, stair and shaft cells solid), walkRoute = the shortest way over the doorways' approach points keeping 0.3 m off every wall (a visibility graph, Lozano-Perez and Wesley 1979), walkKeepClear = the least move out of any wall. insideCamera routes the lobby leg with it, keeps the eye 0.24 m off the walls of the storeys walked, and turns the look between stops' directions level with the eye.",
+   "purpose": "Every scripted or follow camera indoors: route it through the plan's doors, guard the eye against the walls, and turn it by direction, not by mixing look points at different heights.",
+   "source": "156j PC walk frames; Kees: hates clipping",
+   "settings": [
+    {
+     "name": "walk radius",
+     "default": "0.3 m (guard 0.24 m)",
+     "range": "0.2 - 0.5 m",
+     "does": "how far the walk's eye stays off a wall"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/lifts-open-ride-and-shut",
+    "world/buildings-need-circulation"
+   ],
+   "path": "camera/walk-cameras-route-round-walls.md",
+   "words": 95
   },
   {
    "id": "cloth/a-cache-costs-to-fill",
@@ -6971,6 +7055,54 @@
    "words": 103
   },
   {
+   "id": "lighting/window-glass-is-a-thin-pane",
+   "title": "Window glass is a thin pane, clear from both sides with the sky reflected, not a body",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "glass",
+    "windows",
+    "translucent",
+    "refraction",
+    "fresnel",
+    "reflection",
+    "procedural city",
+    "shaders"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): the town's glass looked frosted and milky from outside up close, clear from inside (showcase/3d-gameplay/task156j/inside-walk.mp4, first seconds).",
+   "why": "drawTranslucent shades a body (jelly, water, a glass block): its path is 1 m / cos(view angle), it scatters light in, glows with light from behind, and refraction bends the view as if the body went 1 m deep. A pane seen at a glancing angle up close became an 8 m jelly, lit by the sun on the street side (milky) and dark on the room side (clear).",
+   "how": "DynamicMeshRenderer::drawGlass (kke/SphereImpostors.h) draws the same two passes with a negative metallic, which translucent.glsl reads as a thin pane (translucentThin): what passes is the tint over the ray's refracted path inside the pane (at most 1.34 x, n = 1.5) times both faces' Fresnel loss (thinPaneTransmittance), nothing is scattered, nothing glows through, nothing bends (ior 1), and the light added is 2 x Fresnel x the prefiltered sky along the reflection (skyReflection) plus the sun's highlight. CPU copies kke::thinPaneTransmittance and kke::bodyTransmittance (Refraction.h), tests/test_refraction.cpp. The crowd demo's town glass uses it (CrowdDemoModule::renderTranslucent); KKE_TOWN_GLASS_THIN=0 draws the old body for an A/B.",
+   "purpose": "Any window, shop front, car window or glass door: a pane is two faces, not a volume. Keep drawTranslucent for jelly, water and solid glass blocks.",
+   "source": "Coordinator's 156k brief from the 156j PC run (2026-11-15 21:20), walk frame task156k-ev-walk-01.png",
+   "settings": [
+    {
+     "name": "KKE_TOWN_GLASS_THIN",
+     "default": "1 (thin panes)",
+     "range": "0 or 1",
+     "does": "0 draws the town glass as the old 1 m body, for a before/after"
+    },
+    {
+     "name": "glass roughness",
+     "default": "0.04",
+     "range": "0.0 - 0.3",
+     "does": "how sharp the sky's reflection and the sun's highlight are"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/glass-is-drawn-see-through"
+   ],
+   "path": "lighting/window-glass-is-a-thin-pane.md",
+   "words": 123
+  },
+  {
    "id": "network/a-joiner-that-rebuilds-gets-the-breaks-again",
    "title": "A joiner that builds the host's level gets the host's breaks and start again",
    "area": "network",
@@ -10460,6 +10592,39 @@
    "words": 56
   },
   {
+   "id": "world/clutter-fits-its-cell",
+   "title": "A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "furniture",
+    "clutter",
+    "wfc",
+    "polygon town",
+    "procedural city",
+    "sizes"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72 x 0.71 m, its rule says 0.45 x 0.45' (the one of 30 still off).",
+   "why": "156j fitted the furniture rules to their models' size, but the plant is clutter (ClutterRule): it fills one 0.5 m cell of the room's WFC grid, so its rule cannot grow; its model has to shrink.",
+   "how": "InteriorRules::models (TownRules.cpp and rules/town_rules.json): SM_Prop_Plant_02 at scale 0.62, 0.45 x 0.44 m and 0.89 m high, as the heater, laundry bin and pet bowl before it.",
+   "purpose": "Any clutter model from a pack: fit the model to the cell (a ModelFit scale), not the cell to the model.",
+   "source": "156j PC run log (task156k-ev-log.txt), kke_model_info",
+   "settings": [],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/furniture-plans-take-the-models-own-size"
+   ],
+   "path": "world/clutter-fits-its-cell.md",
+   "words": 86
+  },
+  {
    "id": "world/crowds-from-shared-poses",
    "title": "Draw a crowd from a few shared poses",
    "area": "world",
@@ -10550,6 +10715,45 @@
    ],
    "path": "world/dependency-graph-names-the-soft-lock.md",
    "words": 330
+  },
+  {
+   "id": "world/district-roofs-read-from-above",
+   "title": "From above a town is its roofs, so each district gets its own roof colour",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "districts",
+    "roofs",
+    "procedural city",
+    "overview",
+    "colour"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): the overview with and without the district kits (KKE_TOWN_DISTRICT_KITS=0) still barely differed.",
+   "why": "156j gave each district its own wall paints, but a fly-over sees roofs: every flat roof was the same grey slab, so the districts only showed from the street.",
+   "how": "TownDresser::piece tints a district building's flat roof slab: the office row slate blue (0.66, 0.82, 1.10), the shopping streets terracotta (1.10, 0.68, 0.48), both under 1.1 so nothing glows; the centre and KKE_TOWN_DISTRICT_KITS=0 keep the grey. The parapet keeps its pack's look.",
+   "purpose": "Any generated city or map with zones: make a zone read from the camera that will see it; for a top view, colour the roofs.",
+   "source": "156j PC overview-before.mp4 and overview-after.mp4 (showcase/3d-gameplay/task156j/)",
+   "settings": [
+    {
+     "name": "KKE_TOWN_DISTRICT_KITS",
+     "default": "1",
+     "range": "0 or 1",
+     "does": "0 draws every building in the centre's kit and grey roofs (the before)"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/districts-read-from-above-and-house-people"
+   ],
+   "path": "world/district-roofs-read-from-above.md",
+   "words": 67
   },
   {
    "id": "world/districts-read-from-above-and-house-people",
@@ -11125,6 +11329,81 @@
    ],
    "path": "world/interiors-inside-their-rooms.md",
    "words": 102
+  },
+  {
+   "id": "world/kit-pieces-fit-one-module",
+   "title": "A modular wall piece two modules wide is swapped or fitted to one, never placed as it is",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "modular kit",
+    "polygon office",
+    "windows",
+    "glass",
+    "procedural city",
+    "synty",
+    "clipping"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): on the office towers' upper floors, dark window frames floated outside the glass, the walls between read as open glass, and frames stuck out past the corners (task156k-ev-walk-04/06/07).",
+   "why": "kitModel fitted a wall to the kit's 2.5 m module only when its file was 2 to 3 m wide. POLYGON Office's wide window (SM_Bld_Wall_*_Window_03) and its lobby glass (SM_Bld_Wall_Glass_Large_01) are 5.00 m (kke_model_info on soucouyant), so they went in unfitted: each ran 2.5 m past its module, over its neighbour and out past the building's corner.",
+   "how": "TownDresser::kitModel: a wall piece wider than 3.5 m in an office set is replaced: the wide window by the set's one-module window, a glass door by the centre's Shops door (its doorway would be squeezed); plain glass is fitted to the module (its mullions stay at its ends). Each swap or fit logs 'kit: <role> in set <n> is 5.00 m wide (two modules)'.",
+   "purpose": "Any modular kit from a pack: check each piece's width against the grid before placing it, and pick a piece of the grid's size, rather than trusting names (a _03 can be a double).",
+   "source": "156j PC walk frames and kke_model_info --parts (task156k-ev-model-info.txt)",
+   "settings": [],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/buildings-from-a-grammar-on-the-kit-grid"
+   ],
+   "path": "world/kit-pieces-fit-one-module.md",
+   "words": 101
+  },
+  {
+   "id": "world/lift-walls-stand-on-their-doorway",
+   "title": "A lift wall stands on its doorway, faces its landing; its car has doors of its own",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-16",
+   "tasks": [
+    "156k"
+   ],
+   "tags": [
+    "lift",
+    "elevator",
+    "doors",
+    "polygon office",
+    "interiors",
+    "procedural city",
+    "camera"
+   ],
+   "what": "PC run 2026-11-15 21:20 (156j): lift-door.png showed an open, empty shaft and no door leaves; in the walk the camera looked out through the car's open front at the floors going by.",
+   "why": "Four things. The interiors were culled by distance from app.camera(), which a camera director leaves behind (the interior walk), so the walk's own lift walls, doors and car could be left out. POLYGON Office's lift wall carries its shaft: (-0.15, 0, -2.50)..(2.65, 3, 0.23), the doors at z 0.04..0.08; centring its thickness on the wall line stood the doorway and its doors 1.1 m out in the landing. Half the lift walls faced the shaft, so that shaft stood in the landing. The still's camera stood 2.2 m out, inside the doors' 3 m call reach, so they had slid open. And the car had no front: riding, you saw the slabs pass.",
+   "how": "cullInterior measures from the director's eye (m_shotEye). kitModel(ElevatorDoor) puts the door parts' plane on the line (the front face less 0.12 m without parts) and never turns a lift wall along z; TownLayout::placePlans lays every lift wall from the shaft's cell, so +z faces the landing (tests/test_town_156k.cpp LiftWallsFaceTheirLanding). kitLiftCar has a front: fixed panels either side of a 1.0 m doorway; TownDresser::carDoors places two steel leaves that open with the landing's doors and shut while the car rides (CrowdDemoModule::placeCarDoors, made on the first updateLifts). KKE_CROWD_FREE_EYE=lift stands 3.4 m out, so the still shows the doors shut.",
+   "purpose": "Any lift, gate or door set from a pack: find the doorway's plane from the door parts, not the bounds; face the piece by what is behind it; a moving room needs its own doors.",
+   "source": "156j PC stills and walk frames (task156k-ev-lift-door.png, -walk-05.png), kke_model_info --parts",
+   "settings": [
+    {
+     "name": "car doorway",
+     "default": "0.75 - 1.75 m across the car's front, 2.15 m high",
+     "range": "fixed by the kit",
+     "does": "where the car's leaves close"
+    }
+   ],
+   "proof": [
+    "showcase/3d-gameplay/task156k/"
+   ],
+   "related": [
+    "world/lifts-open-ride-and-shut"
+   ],
+   "path": "world/lift-walls-stand-on-their-doorway.md",
+   "words": 110
   },
   {
    "id": "world/lifts-open-ride-and-shut",

@@ -5,6 +5,7 @@
 
 #include "CrowdDemoModule.h"
 #include "KitUv.h"
+#include "TownWalk.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -19,6 +20,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -105,7 +107,16 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
 }
 
 void CrowdDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
-    if (m_glass && m_glassTriangles > 0 && !m_wallsOff && m_scene == Scene::Town) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f);
+    if (!m_glass || m_glassTriangles == 0 || m_wallsOff || m_scene != Scene::Town) return;
+    // Task 156k: window glass as thin panes (DynamicMeshRenderer::drawGlass), clear from both sides with
+    // the sky reflected. The body model (drawTranslucent, 1 m thick) read frosted from outside up close
+    // (PC run 2026-11-15 21:20). KKE_TOWN_GLASS_THIN=0 draws it as before, for an A/B.
+    static const bool thin = [] {
+        const char* v = std::getenv("KKE_TOWN_GLASS_THIN");
+        return !(v && *v) || std::atoi(v) != 0;
+    }();
+    if (thin) m_glass->drawGlass(ctx, glm::mat4(1.0f), 0.04f);
+    else m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f);
 }
 
 // Task 156j: the lifts at work (see LiftDoor in CrowdDemoModule.h). The one who rides is the camera:
@@ -168,16 +179,42 @@ void CrowdDemoModule::updateLifts(float dt) {
         m_models->setTransform(door.left, left.transform);
         m_models->setTransform(door.right, right.transform);
     }
+    // Task 156k: each car's own doors, as open as its landing's (made here the first time: the town's
+    // pieces are all spawned by then), riding with it.
+    std::vector<float> carOpen(m_liftCars.size(), 0.0f);
+    for (const LiftDoor& door : m_liftDoors)
+        if (door.car >= 0) carOpen[static_cast<size_t>(door.car)] = std::max(carOpen[static_cast<size_t>(door.car)], door.open);
     // A car called away goes once its doors are shut, with its rider.
     for (size_t c = 0; c < m_liftCars.size(); ++c) {
         LiftCar& car = m_liftCars[c];
+        placeCarDoors(car, carOpen[c]);
         if (!car.waiting || !shut[c]) continue;
         const bool starts = car.stoppedAt < m_liftClock - 2.0f * dt;
         if (starts) kke::log::get(name())->info("lift: unit {} car leaves {:.1f} m at {:.1f} s (rider {})", car.piece.unit, car.y, m_liftClock, car.inside ? "in it" : "outside");
         car.y = want[c];
         car.stoppedAt = m_liftClock;
         m_models->setTransform(car.id, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, car.y, 0.0f)) * car.at);
+        car.doorsOpen = -1.0f; // moved: its doors follow
+        placeCarDoors(car, carOpen[c]);
     }
+}
+
+void CrowdDemoModule::placeCarDoors(LiftCar& car, float open) {
+    if (car.doorsOpen == open && car.leftLeaf) return;
+    TownDresser::Piece left, right;
+    if (!m_dresser.carDoors(car.piece, car.y, open, left, right)) return;
+    if (!car.leftLeaf) {
+        car.leftLeaf = m_models->spawn(left.model, left.transform);
+        car.rightLeaf = m_models->spawn(right.model, right.transform);
+        for (const kke::ModelModule::InstanceId leaf : { car.leftLeaf, car.rightLeaf }) {
+            m_instances.push_back(leaf);
+            m_interior.push_back({ leaf, glm::vec2(car.piece.pos.x, car.piece.pos.z), false, true });
+        }
+    } else {
+        m_models->setTransform(car.leftLeaf, left.transform);
+        m_models->setTransform(car.rightLeaf, right.transform);
+    }
+    car.doorsOpen = open;
 }
 
 // A street lamp of plain shapes, for towns without POLYGON City's pole (SM_Prop_LightPole_Base_01): the
@@ -521,7 +558,41 @@ void CrowdDemoModule::makeTour() {
             const float frontToPost = glm::dot(threshold - glm::vec3(counter.x, threshold.y, counter.z), out);
             if (frontToPost > 3.3f) inside = threshold - out * (frontToPost - 2.4f) + along * (x * 0.5f) + up;
         }
+        // Task 156k: across the counter from the clerks' post (the way they face), in their room with a clear
+        // line to them, reached by the doorways (TownWalk.h): from the front, the clerks could be behind
+        // a wall of the shop's floor plan (the cloud still at frame 600 faced a plain wall).
+        if (p.post >= 0 && static_cast<size_t>(p.post) < m_layout.spots.size()) {
+            const kke::CrowdSpot& post = m_layout.spots[static_cast<size_t>(p.post)];
+            const glm::vec2 at(post.pos.x, post.pos.z);
+            const WalkPlan walls = walkPlan(m_layout.kit, r.storey, at, 14.0f);
+            bool placed = false;
+            for (float dist : { 2.4f, 2.0f, 1.6f })
+                for (float sign : { 1.0f, -1.0f }) {
+                    if (placed) break;
+                    const glm::vec2 face = glm::vec2(std::sin(post.yaw), std::cos(post.yaw)) * sign;
+                    const glm::vec2 c = at + face * dist;
+                    if (!insideRoom(r, glm::vec3(c.x, r.mid.y + 0.5f, c.y), 0.3f) || !walkClear(walls, c, at + face * 0.6f, 0.2f) ||
+                        glm::length(walkKeepClear(walls, c, 0.4f) - c) > 1e-3f)
+                        continue;
+                    inside = glm::vec3(c.x, r.mid.y + kEye, c.y);
+                    placed = true;
+                }
+            kke::log::get(name())->info("shop tour: place {} unit {} storey {}: before the counter {} (post yaw {:.0f}, {} walls)", i, r.unit, r.storey,
+                                        placed ? "across from the clerks" : "from the front (no clear spot)", glm::degrees(post.yaw), walls.walls.size());
+            // From just inside the door to there, by the doorways.
+            const glm::vec3 in = threshold - out * 0.6f;
+            const std::vector<glm::vec2> route = walkRoute(walls, glm::vec2(in.x, in.z), glm::vec2(inside.x, inside.z), 0.3f);
+            glm::vec3 from = threshold + out * 0.4f;
+            for (size_t k = 0; k + 1 < route.size(); ++k) {
+                const glm::vec3 step(route[k].x, r.mid.y + kEye, route[k].y);
+                m_tour.push_back({ step, glm::vec3(route[k + 1].x, r.mid.y + 1.2f, route[k + 1].y), std::max(0.8f, glm::length(step - from) / 1.2f) });
+                from = step;
+            }
+        }
         m_tour.push_back({ inside, counter, 2.5f });                                                // inside, before the counter
+        // Task 156k: held on the clerks 3 s (8 to 11 s into the tour: the shop-clerk still at frame 600 is
+        // in it), before the look round; at 10 s it had already turned to a side wall (PC run 2026-11-15 21:20).
+        m_tour.push_back({ inside, counter, 3.0f });
         m_tour.push_back({ inside, roomPoint(r, { -1.8f, -0.3f }, 1.2f), 2.5f });                  // a look round
         m_tour.push_back({ inside, roomPoint(r, { 1.8f, -0.3f }, 1.2f), 3.0f });
         m_tour.push_back({ threshold + out * 0.4f + up, p.door + out * 4.0f + up * 0.8f, 2.5f }); // and out

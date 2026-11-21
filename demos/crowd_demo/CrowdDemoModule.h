@@ -18,6 +18,7 @@
 #include "TownLayout.h"
 #include "TownDresser.h"
 #include "TownLife.h"
+#include "TownWalk.h"
 #include "Wildlife.h"
 
 #include <array>
@@ -241,11 +242,15 @@ private:
         float y = 0.0f, top = 0.0f; // metres over the foot: now, and the top storey's
         bool inside = false, waiting = false;
         float stoppedAt = -100.0f, enteredAt = -100.0f;
+        // Task 156k: its own doors (TownDresser::carDoors), open with the landing's, shut while it rides.
+        kke::ModelModule::InstanceId leftLeaf = 0, rightLeaf = 0;
+        float doorsOpen = -1.0f; // as drawn (-1: not placed yet)
     };
     std::vector<LiftDoor> m_liftDoors;
     std::vector<LiftCar> m_liftCars;
     float m_liftClock = 0.0f;
     void updateLifts(float dt);
+    void placeCarDoors(LiftCar& car, float open);
     // Task 156j: the town's window and shop glass, see-through (TownDresser::glassOf), one mesh;
     // KKE_TOWN_GLASS=0 leaves the panes out (open frames, as before).
     std::unique_ptr<kke::DynamicMeshRenderer> m_glass;
@@ -280,6 +285,10 @@ private:
         float hold = 0.0f;  // seconds waited here (the lift's doors open or close, task 156j)
     };
     std::vector<InsideStop> m_insidePath;
+    // Task 156k (TownWalk.h): the walk's storeys' walls, the camera kept a body's width off them.
+    static constexpr float kWalkRadius = 0.3f;
+    WalkPlan m_insideGuard[2];
+    int m_insideGuardStorey = 0;
     bool m_insideTried = false;
     void dropLamps();
     struct Lamp {
