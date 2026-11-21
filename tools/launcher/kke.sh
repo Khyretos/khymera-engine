@@ -13,6 +13,9 @@
 #   ./kke tests                 the unit tests  (bin/tests/kke_tests)
 #   ./kke benchmark             play every demo and write a report
 #   ./kke list                  every program, by kind
+#   ./kke projects              every demo and game as a project (title, files)
+#   ./kke project sync NAME     set VS Code up for one project: opening its folder shows no
+#                               false errors (tools/project/kke_project.py)
 #   ./kke install-icon          add the Kreative Kompas icon to your desktop's
 #                               taskbar and menu (Linux; no sudo)
 #   ./kke remove-icon           take it out again
@@ -50,7 +53,7 @@ list() {
 }
 
 usage() {
-	sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	echo
 	list
 }
@@ -115,6 +118,11 @@ editor) run editor kke_editor "$@" ;;
 game | games) [ $# -gt 0 ] || die "which game? $(programs games | tr '\n' ' ')"; n="$1"; shift; run games "$n" "$@" ;;
 demo | demos) [ $# -gt 0 ] || die "which demo? $(programs demos | tr '\n' ' ')"; n="$1"; shift; run demos "$n" "$@" ;;
 tool | tools) [ $# -gt 0 ] || die "which tool? $(programs tools | tr '\n' ' ')"; n="$1"; shift; run tools "$n" "$@" ;;
+projects | project)
+	tool="${KKE_REPO:-$here/..}/tools/project/kke_project.py"
+	[ -f "$tool" ] || die "kke_project.py not found (set KKE_REPO to the engine's source folder)"
+	[ "$cmd" = projects ] && set -- list "$@"
+	exec python3 "$tool" --root "${KKE_REPO:-$here/..}" "$@" ;;
 gen) run tools kke_gen "$@" ;;
 kit) run tools kke_kit "$@" ;;
 dep) run tools kke_dep "$@" ;;
