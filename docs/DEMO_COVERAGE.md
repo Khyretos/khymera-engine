@@ -96,7 +96,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
 | crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, LoadingBar, DebugControl, Stats, DemoControls |
-| destruction_demo | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
+| destruction_demo | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
 | duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell |
 | dungeon_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
@@ -133,11 +133,11 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | System | Demos that have it | What counts |
 |---|---|---|
 | Animated characters (`anim`) | 23 of 38 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
-| Volumetric clouds (`clouds`) | 7 of 38 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
+| Volumetric clouds (`clouds`) | 8 of 38 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
 | Destruction (`destruction`) | 11 of 38 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 32 of 38 | the Audio module: physics impacts, the mood's background sound, 3D sound |
 | Music (`music`) | 5 of 38 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
-| Weather (`weather`) | 8 of 38 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
+| Weather (`weather`) | 9 of 38 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
 | Sky and mood (`sky`) | 37 of 38 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
 | Day and night (`clock`) | 4 of 38 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
 | Cloth (`cloth`) | 1 of 38 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
@@ -229,7 +229,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | climb_race | no | no | yes | no | no | no | no | no |
 | cloth_demo | no | no | yes | no | no | no | no | yes |
 | crowd_demo | yes | yes | yes | yes | yes | yes | no | yes |
-| destruction_demo | no | no | yes | no | no | no | no | no |
+| destruction_demo | yes | yes | yes | no | no | no | no | no |
 | duel | no | no | yes | no | no | no | no | no |
 | dungeon_demo | no | no | yes | no | no | no | yes | no |
 | farm_demo | no | no | yes | no | no | no | no | no |
@@ -518,7 +518,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### destruction_demo
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Music, Day and night, Cloth, Hair, Water, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### duel
 

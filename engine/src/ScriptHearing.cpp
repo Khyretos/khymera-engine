@@ -10,7 +10,6 @@
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <algorithm>
