@@ -10440,7 +10440,7 @@
    "title": "Check the dependency graph before it ships; name the soft lock in plain words",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "211"

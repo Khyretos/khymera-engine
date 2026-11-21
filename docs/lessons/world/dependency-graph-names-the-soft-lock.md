@@ -3,7 +3,7 @@ id: world/dependency-graph-names-the-soft-lock
 title: "Check the dependency graph before it ships; name the soft lock in plain words"
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [211]
 tags: [dependency-graph, puzzle, dungeon, softlock, keys, locks, used-up, co-op, players, acts, dominators, critical-path, validation]
