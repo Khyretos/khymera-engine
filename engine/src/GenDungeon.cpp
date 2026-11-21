@@ -300,7 +300,7 @@ void dress(Context& ctx, const Theme& theme) {
             item.kind = m.kind;
             item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y);
             for (int n = 2; l.blueprint.item(item.key()); ++n) item.id = m.kind + "@" + std::to_string(p.cell.x) + "," + std::to_string(p.cell.y) + "#" + std::to_string(n);
-            item.asset = asset;
+            item.asset = *asset;
             item.pos = m.pos;
             item.yaw = m.yaw;
             p.blueprint = item.key();
