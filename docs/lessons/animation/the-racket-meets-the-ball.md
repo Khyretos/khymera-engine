@@ -3,7 +3,7 @@ id: animation/the-racket-meets-the-ball
 title: The racket face meets the ball, on the ball's own frame
 area: animation
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [199]
 tags: [tennis, racket, swing, contact, strike surface, ik, arm, gaze, timing]

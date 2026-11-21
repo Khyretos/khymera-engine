@@ -3,7 +3,7 @@ id: world/town-hand-edits-survive-regenerate
 title: The town's inside walls keep hand edits when the town is made again
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [158]
 tags: [city, blueprint, editor, regenerate]

@@ -2567,7 +2567,7 @@
    "title": "The racket face meets the ball, on the ball's own frame",
    "area": "animation",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "199"
@@ -3182,7 +3182,7 @@
    "title": "Cameras look through see-through fences",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "199"
@@ -4635,7 +4635,7 @@
    "title": "A scene where the whole ground is one concrete block to break",
    "area": "destruction",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "218",
@@ -5514,7 +5514,7 @@
    "title": "Editor run commands that toggle a saved pref give different pictures per machine",
    "area": "editor",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "158"
@@ -8945,7 +8945,7 @@
    "title": "A net catches the ball like a pocket and drops it",
    "area": "physics",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "199"
@@ -12763,7 +12763,7 @@
    "title": "The town's inside walls keep hand edits when the town is made again",
    "area": "world",
    "kind": "technique",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-21",
    "tasks": [
     "158"

@@ -3,7 +3,7 @@ id: camera/cameras-look-through-fences
 title: Cameras look through see-through fences
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [199]
 tags: [tennis, fence, camera, raycast, see-through, windscreen, clipping]

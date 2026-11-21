@@ -3,7 +3,7 @@ id: editor/run-toggles-need-absolute-switches
 title: Editor run commands that toggle a saved pref give different pictures per machine
 area: editor
 kind: fix
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [158]
 tags: [editor, screenshots, blueprint, prefs]

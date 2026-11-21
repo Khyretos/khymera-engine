@@ -3,7 +3,7 @@ id: physics/a-net-catches-like-a-pocket
 title: A net catches the ball like a pocket and drops it
 area: physics
 kind: technique
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [199]
 tags: [tennis, net, mesh, spring, ball, collision, wobble]

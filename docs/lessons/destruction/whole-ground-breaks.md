@@ -3,7 +3,7 @@ id: destruction/whole-ground-breaks
 title: A scene where the whole ground is one concrete block to break
 area: destruction
 kind: technique
-status: queued
+status: merged
 date: 2026-11-21
 tasks: [218, 218f]
 tags: [slab, ground, stress, chain explosions, sky, clouds, crash]
