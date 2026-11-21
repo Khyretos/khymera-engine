@@ -5,6 +5,8 @@
 
 #include <miniaudio.h>
 
+#include <utility>
+
 #if defined(__linux__)
 #include <dlfcn.h>
 #include <cstdarg>
