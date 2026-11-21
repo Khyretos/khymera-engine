@@ -3,7 +3,7 @@ id: performance/streamed-work-takes-what-the-frame-has-left
 title: "Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share"
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [217b]
 tags: [streaming, frame budget, time slicing, town, menu, background build, load time, fps]

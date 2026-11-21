@@ -3,7 +3,7 @@ id: performance/uploads-never-wait-for-the-gpu-queue
 title: "Uploads never wait for the GPU queue: a fence per upload, staging kept until done"
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [217b]
 tags: [upload, staging buffer, fence, queue wait, vkQueueWaitIdle, streaming, stutter, device-local, texture upload, frame stall, sync validation]

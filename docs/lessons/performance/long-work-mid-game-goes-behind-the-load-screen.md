@@ -3,7 +3,7 @@ id: performance/long-work-mid-game-goes-behind-the-load-screen
 title: "Long work mid-game goes behind the load screen; the start logs where its time went"
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [217b]
 tags: [load screen, freeze, island, terrain, erosion, Tab, scene switch, startup, first picture, timeline]

@@ -7300,7 +7300,7 @@
    "title": "Long work mid-game goes behind the load screen; the start logs where its time went",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "217b"
@@ -7463,7 +7463,7 @@
    "title": "Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "217b"
@@ -7624,7 +7624,7 @@
    "title": "Uploads never wait for the GPU queue: a fence per upload, staging kept until done",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "217b"
