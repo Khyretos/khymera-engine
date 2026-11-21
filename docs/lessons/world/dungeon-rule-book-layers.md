@@ -3,7 +3,7 @@ id: world/dungeon-rule-book-layers
 title: Generate a dungeon in layers and keep it only when the dep graph passes
 area: world
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [210]
 tags: [dungeon, generator, tiers, sections, dependency graph, soft lock]

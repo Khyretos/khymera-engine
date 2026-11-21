@@ -3,7 +3,7 @@ id: world/markers-in-metres-before-dress
 title: Markers made before the dress stage need the layout's cell size
 area: world
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [210]
 tags: [generator, layout, markers, metres, dungeon]

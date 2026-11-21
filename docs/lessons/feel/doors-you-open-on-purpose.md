@@ -3,7 +3,7 @@ id: feel/doors-you-open-on-purpose
 title: Doors are held and pushed; locked doors budge and say why
 area: feel
 kind: technique
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [210]
 tags: [doors, interaction, stealth, noise, speech bubble]
