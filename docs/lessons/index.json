@@ -2961,7 +2961,7 @@
    "title": "A lab or test scene films what it is about, with the player parked out of the shot",
    "area": "camera",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "182c"
@@ -7686,7 +7686,7 @@
    "title": "Spawn many soft bodies a few parts a frame, and make each shape once",
    "area": "performance",
    "kind": "fix",
-   "status": "queued",
+   "status": "merged",
    "date": "2026-11-16",
    "tasks": [
     "182c"

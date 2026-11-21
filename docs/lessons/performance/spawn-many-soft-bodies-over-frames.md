@@ -3,7 +3,7 @@ id: performance/spawn-many-soft-bodies-over-frames
 title: Spawn many soft bodies a few parts a frame, and make each shape once
 area: performance
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [182c]
 tags: [femfx, fem, spawn, hitch, frame time, bodies, loading, budget]

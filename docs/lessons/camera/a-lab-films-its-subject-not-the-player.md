@@ -3,7 +3,7 @@ id: camera/a-lab-films-its-subject-not-the-player
 title: A lab or test scene films what it is about, with the player parked out of the shot
 area: camera
 kind: fix
-status: queued
+status: merged
 date: 2026-11-16
 tasks: [182c]
 tags: [camera, framing, lab, video, showcase, player, follow camera, bodies]
