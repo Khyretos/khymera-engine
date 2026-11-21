@@ -203,7 +203,7 @@ std::array<StrokeShape, static_cast<size_t>(Stroke::Count)> makeShapes() {
     serve.maxError = 0.18f;
     serve.control = 1.1f;
     serve.overhead = true;
-    serve.plane = 2.65f;
+    serve.plane = 2.6f;
     auto& serveSlice = s[static_cast<size_t>(Stroke::ServeSlice)];
     serveSlice = serve;
     serveSlice.contact = { 0.4f, 2.5f, 0.4f };
@@ -211,7 +211,7 @@ std::array<StrokeShape, static_cast<size_t>(Stroke::Count)> makeShapes() {
     serveSlice.faceOpen = 10.0f;
     serveSlice.speed = 0.9f;
     serveSlice.control = 0.9f;
-    serveSlice.plane = 2.55f;
+    serveSlice.plane = 2.5f;
     auto& kick = s[static_cast<size_t>(Stroke::ServeKick)];
     kick = serve;
     kick.slot = { 0.2f, 1.1f, -0.6f };
@@ -221,7 +221,7 @@ std::array<StrokeShape, static_cast<size_t>(Stroke::Count)> makeShapes() {
     kick.crouch = 0.28f;
     kick.speed = 0.8f;
     kick.control = 0.8f;
-    kick.plane = 2.45f;
+    kick.plane = 2.4f;
     return s;
 }
 

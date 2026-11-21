@@ -4,6 +4,7 @@
 #include "kke/Application.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/InteractionModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
@@ -53,6 +54,7 @@ int main() {
         voice.hearingRange = 30.0f;
         app.addModule<kke::VoiceModule>(voice);
         app.addModule<kke::DemoPanelModule>();
+        app.addModule<kke::InteractionModule>(); // the sport center's gates: outline + "E Play on court 3" (task 208)
         app.addModule<tennis::TennisModule>();
         // Who is talking and from where, and a mute for each (pause menu).
         app.addModule<kke::VoiceHudModule>();

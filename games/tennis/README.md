@@ -242,7 +242,7 @@ between two steps. So the ball is two parts:
 - **The flight** is worked out in `Ball::step` each fixed step, in small
   steps (2 cm at most, so a 60 m/s serve can't jump the net tape): gravity
   plus the spin's pull, air drag, the court's bounce, the net (the tape
-  lets it roll over slowly; the mesh stops it and drops it), the fence
+  lets it roll over slowly; the mesh catches it in a pocket, below), the fence
   and the invisible roof (they take most of its speed). Every rule, the
   CPU and, later, the network read this one.
 - **The body** is a FEMFX tet-mesh sphere (`buildSphere(4, 0.045)`,
@@ -261,10 +261,39 @@ The engine calls it uses are new and general
 "Steering a whole object"): `objectMotion`, `changeVertexVelocities`,
 `translateObject`, `resetObject`.
 
-Every court also gives FEMFX boxes for its fence walls (2 m thick),
-its roof at 14 m and its net (`Ball::courtBoxes`, one
-`setExternalBoxes` call for all ten courts): the flight never leaves the
-court, and the body can't either.
+Every court also gives FEMFX boxes for its fence walls (2 m thick) and
+its roof at 14 m (`Ball::courtBoxes`, one `setExternalBoxes` call for all
+ten courts): the flight never leaves the court, and the body can't
+either. The net has no box: it gives (next section).
+
+### The net
+
+[Netting.h](Netting.h) (pure, tested), drawn in [Scene.cpp](Scene.cpp)
+(task 199, Kees: "a real net"). Two posts, a cord mesh (a knot every 9 cm,
+drawn a bit coarser than a real 4.5 cm net so it reads instead of
+shimmering), the white tape over the sagging cable and the centre strap
+that holds it at 0.914 m, with a faint grey veil between the cords so the
+net still reads from the far TV camera.
+
+A ball into the mesh doesn't bounce off a wall. `NetPocket` is a damped
+spring on how far the ball pushed the mesh in: about 25 cm for a 30 m/s
+drive, 7 cm for a soft one, stiffer near the posts and the court where
+the mesh can't give. The cords grab the ball's speed along the net, the
+spring stops it within a few hundredths of a second, and the net lets it
+go just in front of itself on the hitter's side, where it drops. The net
+is drawn dented round the ball (pinned at the posts and the ground, the
+tape giving less than the mesh) and swings back with a short wobble once
+the ball is out. Only a net that moves is rebuilt; still, each cord is
+one straight piece. The panel's **Court and swings** rows change how
+much it gives, its mesh and its wobble.
+
+### Fences you see through
+
+Chain-link, not windscreens (task 199: play shows from every camera):
+posts every 3 m, rails at the top, the middle and the foot, a wire every
+25 cm both ways and a faint veil. The Jolt walls stay (nobody walks
+through), but the cameras' rays skip them (`seeThrough`), so the camera
+stays behind the player instead of jumping in front of the fence.
 
 ### The maths everyone agrees on
 
@@ -357,7 +386,31 @@ the body (a follow-through wraps round the shoulder instead of through
 the head); the racket is then drawn where the hand got to. The left hand
 takes the "support" grip for a two-handed backhand and the "throat" at
 the ready, throws the toss or points up at a smash. The racket face opens for slice and lob and closes for
-topspin. The racket is POLYGON Shops' tennis racket when that pack is
+topspin.
+
+**The racket meets the ball** (task 199). The rules hit the ball on the
+step when both the racket (`contactAt`, from when the button was let go)
+and the ball (`crossAt`, at the stroke's hitting spot) are there. Every
+step of a swing, `stepSwing` works out where and when they will meet
+(`meetAt`, the ball's flight and its bounce on the way, `ballAhead`) and
+which way the shot will go (`aimFace`), and the forward swing is timed to
+reach contact exactly then: an early swing is a touch slower, a late one
+meets the ball beside or behind the body, where a late hit really is. On
+the hit step the swing is at contact and the contact is where the ball
+was struck. The body turns that into the racket: the strings' middle a
+ball's radius behind the ball, the strings facing the shot's way (opened
+or closed by the stroke), the shaft in the strings' plane. The racket's
+strike surface is a face with two sides (`kke::StrikeSurface`, task 196),
+so a backhand turns the racket over about its shaft in the takeback and
+meets the ball with the back face, the palm behind the handle, instead of
+twisting the wrist round. Where the arm's joint ranges leave the strings
+short of the ball, the arm is asked again for the difference (twice at
+most). The players face the ball in a rally (up to 35 degrees off the
+net) and their eyes follow it (`kke::Gaze`, neck and head only, so the
+arms keep their place). `KKE_TENNIS_SWINGLOG=1` logs every contact (how
+far the ball was from the face's middle, the face's angle off the shot,
+how deep each arm was in the body) and a table per stroke at the end; the
+panel shows the last hit. The racket is POLYGON Shops' tennis racket when that pack is
 there (its flat string sheet taken out: the FEMFX strings go there), or a
 mesh built in code.
 
@@ -545,6 +598,8 @@ sits between the stick and the shot buttons, or above them upright.
 | Sport center: gate reach, countdown, a court's rest before CPU players take it | `kGateReach`, `kGateCountdown`, `kCourtRest` | 3 m, 4 s, 6 s |
 | The ball's body | `ballMaterial`, `buildSphere(4, ...)` in [Ball.cpp](Ball.cpp) | 400 kg/m³, 1e4 stiffness |
 | How hard the body is steered | `steerBody` in [Ball.cpp](Ball.cpp) | 25 /s blend, 20 /s pull onto the path |
+| The net's pocket and look | `NetLook` in [Netting.h](Netting.h) (panel: Court and swings) | 55 rad/s spring, 0.6 damping, 9 cm mesh, 1.2 m/s back out, 26 rad/s wobble |
+| How far players turn to the ball | `stepPlayer` facing in [Play.cpp](Play.cpp) | 35 degrees; the eyes do the rest |
 
 ## Engine features it uses
 
@@ -620,6 +675,7 @@ sits between the stick and the shot buttons, or above them upright.
 | [Shot.h](Shot.h), [Shot.cpp](Shot.cpp) | Flights, bounces, planning a shot, where to meet a ball (pure) |
 | [Court.h](Court.h), [Court.cpp](Court.cpp) | Court sizes, boxes, positions, the ten-court layout, seats |
 | [Ball.h](Ball.h), [Ball.cpp](Ball.cpp) | The ball: its flight and its FEMFX body |
+| [Netting.h](Netting.h), [Netting.cpp](Netting.cpp) | The net's pocket, dent and cords (pure, tested) |
 | [Bot.h](Bot.h), [Bot.cpp](Bot.cpp) | The CPU player (pure) |
 | [Swing.h](Swing.h), [Swing.cpp](Swing.cpp) | The strokes, their paths and timing, stamina (pure, tested) |
 | [Strings.h](Strings.h), [Strings.cpp](Strings.cpp) | The FEMFX string beds and the strings' ribbons |

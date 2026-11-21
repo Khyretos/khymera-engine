@@ -5,6 +5,7 @@
 #include "Bot.h"
 #include "Court.h"
 #include "NetTennis.h"
+#include "Netting.h"
 #include "Rules.h"
 #include "Shot.h"
 #include "Swing.h"
@@ -565,6 +566,65 @@ TEST(TennisSwing, RacketMeetsTheBallAtContact) {
                 was = now;
             }
         }
+}
+
+// Task 199: the net takes a ball like a pocket: it sinks in (deeper the
+// harder it came), stops, and drops on the hitter's side.
+glm::vec3 throwIntoNet(float speed, float& deepest, float& stopTime, NetPocket& pocket) {
+    glm::vec3 pos(0.4f, 0.5f, 0.0f), vel(0.3f, 1.0f, -speed);
+    pocket.take(pos, vel, pos);
+    deepest = 0.0f;
+    stopTime = -1.0f;
+    const float h = 1.0f / 480.0f;
+    for (int i = 0; i < 480 * 2 && pocket.holding; ++i) {
+        pocket.hold(pos, vel, kGravity, h);
+        deepest = std::max(deepest, pocket.depth);
+        EXPECT_GE(pos.z, -0.5f) << "the ball went through the net";
+        stopTime = static_cast<float>(i) * h;
+    }
+    return pos;
+}
+
+TEST(TennisNetMesh, AHardBallSinksInStopsAndDropsOnTheHittersSide) {
+    NetPocket pocket;
+    float deepest = 0.0f, stop = 0.0f;
+    const glm::vec3 at = throwIntoNet(30.0f, deepest, stop, pocket);
+    EXPECT_FALSE(pocket.holding);
+    EXPECT_GT(deepest, 0.15f); // a real pocket, not a wall
+    EXPECT_LT(deepest, 0.4f);
+    EXPECT_LT(stop, 0.12f);    // caught in a moment
+    EXPECT_GT(at.z, 0.0f);     // back on the side it came from
+    EXPECT_LT(at.z, 0.1f);     // just in front of the net
+}
+
+TEST(TennisNetMesh, ASoftBallSinksLess) {
+    NetPocket hard, soft;
+    float dHard = 0.0f, dSoft = 0.0f, t = 0.0f;
+    throwIntoNet(30.0f, dHard, t, hard);
+    throwIntoNet(8.0f, dSoft, t, soft);
+    EXPECT_LT(dSoft, dHard * 0.5f);
+    EXPECT_GT(dSoft, 0.02f);
+}
+
+TEST(TennisNetMesh, TheDentIsPinnedAtThePostsAndSettles) {
+    NetPocket pocket;
+    float deepest = 0.0f, t = 0.0f;
+    // Mid-catch: deepest where the ball is, nothing at the posts or the ground.
+    glm::vec3 pos(0.0f, 0.5f, 0.0f), vel(0.0f, 0.0f, -25.0f);
+    pocket.take(pos, vel, pos);
+    for (int i = 0; i < 10; ++i) pocket.hold(pos, vel, kGravity, 1.0f / 480.0f);
+    ASSERT_GT(pocket.depth, 0.0f);
+    EXPECT_NEAR(pocket.dent(pocket.x, pocket.y), pocket.depth, 1e-4f);
+    EXPECT_NEAR(pocket.dent(kPostX, 0.5f), 0.0f, 1e-5f);
+    EXPECT_NEAR(pocket.dent(0.0f, kNetBottom), 0.0f, 1e-5f);
+    const NetGrid grid = netGrid(pocket);
+    EXPECT_GT(grid.columns, 100);
+    EXPECT_GT(grid.rows, 8);
+    // Let it go, then it wobbles back to still within two seconds.
+    throwIntoNet(25.0f, deepest, t, pocket);
+    for (int i = 0; i < 120 && !pocket.still(); ++i) pocket.relax(1.0f / 60.0f);
+    EXPECT_TRUE(pocket.still());
+    for (const glm::vec3& q : netGrid(pocket).points) EXPECT_EQ(q.z, 0.0f);
 }
 
 TEST(TennisSwing, TimingWindow) {

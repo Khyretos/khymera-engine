@@ -4,6 +4,7 @@
 // path through the ball, so every shot meets the ball where it is.
 
 #include "Body.h"
+#include "Court.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
@@ -11,6 +12,7 @@
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
 #include "kke/Log.h"
+#include "kke/ProceduralAnim.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/PhysicsModule.h"
 
@@ -177,6 +179,10 @@ void Rig::makeRacketItem() {
     r.grips.push_back({ "support", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.125f, 0.0f)) * flip, 0.016f, 0.045f });
     r.grips.push_back({ "throat", glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, m_strings.centre.y - m_strings.radii.y - 0.06f, 0.0f)) * flip, 0.02f, 0.03f });
     m_supportGrip = r.grip("support");
+    m_racketStrike.kind = kke::StrikeKind::Face;
+    m_racketStrike.bothSides = true;
+    m_racketStrike.from = (m_strings.centre.y - m_strings.radii.y) / (m_strings.centre.y + m_strings.radii.y);
+    m_racketStrike.to = 1.0f;
     m_throatGrip = r.grip("throat");
     // Its shape: the shaft, and the head's rim as a ring of capsules (the
     // head is flat: one big ball round it would push the arm away from
@@ -359,6 +365,12 @@ Body::Body(Rig& rig, kke::ModelModule& models, const glm::vec3& tint, bool racke
     models.setOverlayEnabled(m_instance, false);
     models.setTint(m_instance, tint);
     m_anim = std::make_unique<kke::Animator>(rig.set());
+    if (racket) {
+        kke::GazeSettings g;
+        g.maxTurnRate = 450.0f; // a ball is quick: the head keeps up with it
+        g.follow = 14.0f;
+        m_gaze = kke::Gaze(rig.data(), g);
+    }
     const kke::AnimationSet& s = rig.set();
     auto pick = [&](std::initializer_list<const char*> names) {
         for (const char* n : names)
@@ -498,10 +510,40 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     RacketPose rp;
     const bool playing = mood == Mood::Play;
     const bool swinging = playing && swing.stroke != Stroke::Ready && swing.t > kSwingIdle + 0.5f;
+    const glm::mat4 bodyToWorld = glm::mat4(glm::vec4(worldRight, 0.0f), glm::vec4(0, 1, 0, 0), glm::vec4(facing, 0.0f), glm::vec4(feet, 1.0f));
+    const glm::mat4 worldToBody = glm::inverse(bodyToWorld);
+    // Task 199: where the ball is met and the way the shot goes, in this
+    // body's own frame (it may face elsewhere than the net).
+    glm::vec3 contact = swing.contact;
+    glm::vec3 shotWay(0.0f, 0.0f, 1.0f);
+    if (swing.worldAim) {
+        contact = glm::vec3(worldToBody * glm::vec4(swing.contactWorld, 1.0f));
+        glm::vec3 w = glm::vec3(worldToBody * glm::vec4(swing.faceWorld, 0.0f));
+        w.y = 0.0f;
+        if (glm::length(w) > 1e-3f) shotWay = glm::normalize(w);
+    }
+    if (glm::length(contact) < 0.01f) contact = shapeOf(swing.stroke).contact * glm::vec3(swing.backhand ? -1.0f : 1.0f, 1.0f, 1.0f);
+    // The strings at contact: facing the shot's way, opened (slice, lob) or
+    // closed (topspin) by the stroke; their middle a ball's radius behind
+    // the ball's centre. The racket hits with either face (the strike
+    // surface is a face, both sides): a backhand meets the ball with the
+    // back face, the palm behind the handle.
+    const float hitSign = swing.backhand && m_rig.racketStrike().bothSides ? -1.0f : 1.0f;
+    const float openAtContact = glm::radians(swinging ? shapeOf(swing.stroke).faceOpen : 0.0f);
+    const glm::vec3 strikeNormal = glm::normalize(std::cos(openAtContact) * shotWay + std::sin(openAtContact) * glm::vec3(0, 1, 0));
+    const glm::vec3 sweetAtContact = contact - strikeNormal * kBallRadius;
+    // How much the contact's face rules now: all of it around contact,
+    // blending in from the takeback and out over the follow-through.
+    float atContact = 0.0f;
+    if (swinging && !(swing.tossing && swing.t <= -1.0f)) {
+        const auto smooth = [](float a, float b, float x) {
+            const float u = std::clamp((x - a) / (b - a), 0.0f, 1.0f);
+            return u * u * (3.0f - 2.0f * u);
+        };
+        atContact = swing.t <= 0.0f ? smooth(-0.6f, -0.05f, swing.t) : 1.0f - smooth(0.05f, 0.4f, swing.t);
+    }
     if (playing) {
-        glm::vec3 contact = swing.contact;
-        if (glm::length(contact) < 0.01f) contact = shapeOf(swing.stroke).contact * glm::vec3(swing.backhand ? -1.0f : 1.0f, 1.0f, 1.0f);
-        rp = racketAt(swinging ? swing.stroke : Stroke::Ready, swing.backhand, swinging ? swing.t : kSwingIdle, contact);
+        rp = racketAt(swinging ? swing.stroke : Stroke::Ready, swing.backhand, swinging ? swing.t : kSwingIdle, sweetAtContact);
         if (swing.tossing && swing.t <= -1.0f) rp.head = shapeOf(Stroke::Toss).takeback; // the trophy position while the ball goes up
     }
     // Every bone in model space, computed once and then kept up to date
@@ -512,11 +554,13 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     if (needBones) kke::updateModelBelow(rig, pose, -1, world); // all of them (poseToModel, without a new vector)
     if (playing) bendAndTurn(m_rig, pose, fr.up, fr.fwd, fr.right, rp.crouch, rp.twist, world);
     const std::vector<glm::mat4>& bones = world;
-    const glm::mat4 bodyToWorld = glm::mat4(glm::vec4(worldRight, 0.0f), glm::vec4(0, 1, 0, 0), glm::vec4(facing, 0.0f), glm::vec4(feet, 1.0f));
     const glm::quat modelToWorld = rotationOf(m_xf);
     // The racket as the stroke wants it (world): the shaft, and the strings
     // facing where the shoulders face, opened (slice, lob) or closed
-    // (topspin) by the stroke.
+    // (topspin) by the stroke; near contact, the shot's way (above). A
+    // backhand turns the racket over in the takeback (about its shaft) so
+    // the back face leads.
+    const float flip = swinging && swing.backhand ? std::clamp((swing.t + 2.0f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     auto racketFace = [&](const glm::vec3& shaft) {
         const float turned = glm::radians(swing.backhand ? rp.twist : -rp.twist) * 0.6f;
         const glm::vec3 shoulders = std::cos(turned) * facing + std::sin(turned) * worldRight;
@@ -526,6 +570,22 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         if (glm::length(up) > 1e-3f) {
             const float open = glm::radians(rp.faceOpen);
             face = glm::normalize(std::cos(open) * face + std::sin(open) * glm::normalize(up));
+        }
+        if (flip > 0.0f) {
+            const float a = 3.14159265f * flip;
+            face = glm::normalize(std::cos(a) * face + std::sin(a) * glm::cross(shaft, face));
+        }
+        if (atContact > 0.0f) {
+            glm::vec3 want = glm::vec3(bodyToWorld * glm::vec4(strikeNormal * hitSign, 0.0f));
+            want -= shaft * glm::dot(want, shaft);
+            if (glm::length(want) > 1e-3f) {
+                want = glm::normalize(want);
+                // Turn toward it about the shaft (never through zero).
+                const float cosA = std::clamp(glm::dot(face, want), -1.0f, 1.0f);
+                const float sinA = glm::dot(glm::cross(face, want), shaft);
+                const float a = std::atan2(sinA, cosA) * atContact;
+                face = glm::normalize(std::cos(a) * face + std::sin(a) * glm::cross(shaft, face));
+            }
         }
         return face;
     };
@@ -540,18 +600,49 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     const glm::quat toModel = glm::inverse(modelToWorld);
     const kke::Equippable& racketItem = m_rig.racketItem();
     const kke::BodyShape& shape = m_rig.bodyShape();
+    const glm::vec4 sweetLocal(m_rig.strings().centre, 0.0f, 1.0f); // the strings' middle, racket frame
     glm::mat4 racketM(1.0f); // the racket in model space, as the hand holds it
+    float penetration[2] = { 0.0f, 0.0f };
     if (m_hasRacket && rArm.valid()) {
         kke::ArmGoal goal;
+        glm::mat4 held(1.0f);
         if (playing) {
             const glm::vec3 shoulderM(bones[static_cast<size_t>(rArm.upper)][3]);
             const glm::vec3 shoulder(glm::dot(shoulderM, fr.right), shoulderM.y, glm::dot(shoulderM, fr.fwd));
             // The racket head's centre is ~0.46 m up the shaft from the hand;
-            // the racket stays nearer level than the arm.
-            glm::vec3 dir = rp.head - shoulder;
-            dir.y = dir.y * 0.4f + 0.25f;
-            shaftBody = glm::normalize(dir);
-            handBody = rp.head - shaftBody * 0.46f;
+            // the racket stays nearer level than the arm, as long as the hand
+            // can still get there (task 199): for a low ball the head drops
+            // below the hand, for an overhead it reaches up, until the hand
+            // is within the arm's reach of the shoulder.
+            const glm::vec3 elbowM(bones[static_cast<size_t>(rArm.lower)][3]), wristM(bones[static_cast<size_t>(rArm.end)][3]);
+            const float reach = 0.97f * (glm::length(elbowM - shoulderM) + glm::length(wristM - elbowM));
+            const float shaftLen = m_rig.strings().centre.y;
+            const glm::vec3 raw = rp.head - shoulder;
+            const bool overhead = swinging && shapeOf(swing.stroke).overhead;
+            glm::vec3 sb(0.0f, 1.0f, 0.0f);
+            float best = 1e9f;
+            for (int step = overhead ? 4 : 0; step <= 4; ++step) {
+                const float k = static_cast<float>(step) / 4.0f; // 0: levelled, 1: along the arm's line
+                glm::vec3 dir = raw;
+                dir.y = glm::mix(raw.y * 0.4f + 0.25f, raw.y, k);
+                glm::vec3 c = glm::normalize(dir);
+                if (atContact > 0.0f) {
+                    // Near contact the shaft lies in the strings' plane.
+                    const glm::vec3 inPlane = c - strikeNormal * glm::dot(c, strikeNormal);
+                    if (glm::length(inPlane) > 1e-3f) c = glm::normalize(glm::mix(c, glm::normalize(inPlane), atContact));
+                }
+                const float handFromShoulder = glm::length(rp.head - c * shaftLen - shoulder);
+                if (handFromShoulder < best) {
+                    best = handFromShoulder;
+                    sb = c;
+                }
+                if (handFromShoulder <= reach) {
+                    sb = c;
+                    break;
+                }
+            }
+            shaftBody = sb;
+            handBody = rp.head - shaftBody * m_rig.strings().centre.y;
             shaft = glm::normalize(glm::vec3(bodyToWorld * glm::vec4(shaftBody, 0.0f)));
             face = racketFace(shaft);
             // Where the stroke wants the racket; the arm takes the hand to
@@ -559,7 +650,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             const glm::vec3 y = glm::normalize(toModel * shaft);
             glm::vec3 z = toModel * face;
             z = glm::normalize(z - y * glm::dot(z, y));
-            const glm::mat4 held(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(handBody), 1.0f));
+            held = glm::mat4(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(handBody), 1.0f));
             goal = m_equip.armGoal(1, racketItem, 0, held);
         } else {
             // Not playing: the racket in the hand as the clip swings it.
@@ -569,14 +660,44 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         }
         kke::BodyAvoid avoid;
         avoid.held = m_equip.heldShape(1);
-        kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
+        kke::BodyAvoidResult got = kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
         racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, world);
+        if (playing && atContact > 0.0f) {
+            // Closed loop (task 199): where the joints' ranges left the
+            // strings' middle off the ball, keep the turn the wrist reached
+            // and move the racket by the miss, then solve again (four times
+            // at most): the arm stops fighting a turn it can't make, and the
+            // strings themselves go onto the ball.
+            const glm::vec3 want = fr.toModel(rp.head);
+            for (int pass = 0; pass < 4; ++pass) {
+                const glm::vec3 miss = want - glm::vec3(racketM * sweetLocal);
+                if (glm::length(miss) < 0.004f) break;
+                glm::mat4 onBall = racketM;
+                onBall[3] += glm::vec4(miss * atContact, 0.0f);
+                goal = m_equip.armGoal(1, racketItem, 0, onBall);
+                got = kke::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], kke::ArmLimits{}, world);
+                racketM = m_equip.itemTransform(kke::EquipSlot::RightHand, world);
+            }
+        }
+        penetration[1] = got.penetration;
         const glm::mat4 rw = m_xf * racketM;
         handWorld = glm::vec3(rw[3]);
         shaft = glm::normalize(glm::vec3(rw[1]));
         face = glm::normalize(glm::vec3(rw[2]));
-        handBody = glm::vec3(glm::inverse(bodyToWorld) * glm::vec4(handWorld, 1.0f));
-        shaftBody = glm::normalize(glm::vec3(glm::inverse(bodyToWorld) * glm::vec4(shaft, 0.0f)));
+        handBody = glm::vec3(worldToBody * glm::vec4(handWorld, 1.0f));
+        shaftBody = glm::normalize(glm::vec3(worldToBody * glm::vec4(shaft, 0.0f)));
+        if (swing.measure) {
+            // How close the racket came (KKE_TENNIS_SWINGLOG): the ball's
+            // centre against the hitting face's middle plus a radius, and the
+            // face's way against the shot's.
+            const glm::vec3 sweet = glm::vec3(rw * sweetLocal);
+            const glm::vec3 hitFace = face * hitSign;
+            const glm::vec3 wantFace = glm::vec3(bodyToWorld * glm::vec4(strikeNormal, 0.0f));
+            m_report.fresh = true;
+            m_report.gap = glm::length(swing.contactWorld - (sweet + hitFace * kBallRadius));
+            m_report.faceDegrees = glm::degrees(std::acos(std::clamp(glm::dot(hitFace, wantFace), -1.0f, 1.0f)));
+            m_report.ballInFront = glm::dot(swing.contactWorld - sweet, hitFace);
+        }
     }
     // The other hand: on the handle above the right for a two-handed
     // backhand, up at the ball for a toss or a smash, otherwise at the
@@ -595,6 +716,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         kke::BodyAvoid avoid;
         avoid.otherArm = leftGrip < 0; // both hands on the racket: the forearms may cross
         const kke::BodyAvoidResult reached = kke::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], kke::ArmLimits{}, world);
+        penetration[0] = reached.penetration;
         if (swing.tossing && swing.t <= -1.0f) tossBody = glm::vec3(glm::inverse(bodyToWorld) * (m_xf * glm::vec4(reached.arm.hand, 1.0f)));
     }
     // Fingers closed round the handle (and the throat).
@@ -602,6 +724,16 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         m_equip.closeHand(rig, pose, 1, 1.0f, world);
         if (leftGrip >= 0 && m_equip.equip(kke::EquipSlot::LeftHand, racketItem, leftGrip)) m_equip.closeHand(rig, pose, 0, 1.0f, world);
         else m_equip.unequip(kke::EquipSlot::LeftHand);
+    }
+    if (swing.measure) {
+        m_report.penetration[0] = penetration[0];
+        m_report.penetration[1] = penetration[1];
+    }
+    // The eyes follow the ball (task 199): neck and head, after the arms
+    // (kke::Gaze, the walk demo's; the spine carries the racket, so it stays).
+    if (m_gaze.valid()) {
+        const glm::vec3 target = glm::vec3(glm::inverse(m_xf) * glm::vec4(swing.ballWorld, 1.0f));
+        m_gaze.apply(rig, pose, playing && swing.seeBall ? &target : nullptr, dt);
     }
     kke::poseToLocals(pose, m_locals); // handed to the model in apply()
 

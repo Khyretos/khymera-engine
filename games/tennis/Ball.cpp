@@ -72,14 +72,8 @@ void Ball::courtBoxes(const CourtPlace& place, uint64_t keyBase, std::vector<kke
     add({ 0.0f, h, kFenceHalfZ + t }, { kFenceHalfX + 2.0f * t, h, t });
     add({ 0.0f, h, -kFenceHalfZ - t }, { kFenceHalfX + 2.0f * t, h, t });
     add({ 0.0f, kLidHeight + t, 0.0f }, { kFenceHalfX + 2.0f * t, t, kFenceHalfZ + 2.0f * t });
-    // The net: a few steps following its sag, 3 cm thick.
-    constexpr int kNetSteps = 7;
-    for (int i = 0; i < kNetSteps; ++i) {
-        const float x0 = -kPostX + 2.0f * kPostX * static_cast<float>(i) / kNetSteps;
-        const float x1 = -kPostX + 2.0f * kPostX * static_cast<float>(i + 1) / kNetSteps;
-        const float top = netHeight(0.5f * (x0 + x1));
-        add({ 0.5f * (x0 + x1), top * 0.5f, 0.0f }, { 0.5f * (x1 - x0), top * 0.5f, 0.015f });
-    }
+    // No FEMFX net: the ball's flight holds it in the mesh's pocket
+    // (Netting.h), deeper than a box would let the body go.
 }
 
 glm::vec3 Ball::bodyPosition() const {
@@ -93,6 +87,7 @@ void Ball::place(const glm::vec3& local, const glm::vec3& velocity) {
     m_vel = velocity;
     m_pull = 0.0f;
     m_rolling = false;
+    m_net.holding = false;
     if (m_handle) m_physics.resetObject(m_handle, m_place.toWorld(local), m_place.dirToWorld(velocity));
 }
 
@@ -100,6 +95,7 @@ void Ball::strike(const glm::vec3& velocity, const glm::vec3& spin, float pull, 
     m_vel = velocity;
     m_pull = pull;
     m_rolling = false;
+    m_net.holding = false;
     if (!m_handle) return;
     const glm::vec3 wv = m_place.dirToWorld(velocity), ws = m_place.dirToWorld(spin);
     glm::vec3 centre, bodyVel;
@@ -133,9 +129,18 @@ void Ball::step(float dt) {
     const float r = kBallRadius;
     // Small steps, so a 60 m/s serve can't pass the net tape (3 cm) or the
     // fence between two of them.
-    const int n = std::clamp(static_cast<int>(std::ceil(glm::length(m_vel) * dt / 0.02f)), 1, 16);
+    // In the net's pocket: short steps too, the spring is stiff.
+    const int n = std::clamp(static_cast<int>(std::ceil(glm::length(m_vel) * dt / 0.02f)), m_net.holding ? 8 : 1, 16);
     const float h = dt / static_cast<float>(n);
     for (int i = 0; i < n; ++i) {
+        if (m_net.holding) {
+            // The mesh has it: it sinks in, stops and drops (Netting.h).
+            if (m_net.hold(m_pos, m_vel, kGravity, h)) {
+                m_pull = 0.0f;
+                m_rolling = false;
+            }
+            continue;
+        }
         const glm::vec3 was = m_pos;
         if (m_rolling) {
             // Along the court, slowing (felt on acrylic).
@@ -170,10 +175,9 @@ void Ball::step(float dt) {
                     m_vel = glm::vec3(m_vel.x * 0.5f, std::max(1.2f, std::abs(m_vel.y) * 0.4f), m_vel.z * 0.3f);
                     m_pos = at + glm::vec3(0.0f, r * 0.5f, 0.0f);
                 } else {
-                    // Into the mesh: it takes the ball and drops it on this side.
-                    const float side = was.z < 0.0f ? -1.0f : 1.0f;
-                    m_pos = glm::vec3(at.x, std::max(at.y, r), side * (r + 0.03f));
-                    m_vel = glm::vec3(m_vel.x * 0.2f, std::min(m_vel.y, 0.0f) * 0.2f, -m_vel.z * 0.08f);
+                    // Into the mesh: it gives like a pocket, takes the
+                    // ball and drops it on this side (Netting.h).
+                    m_net.take(at, m_vel, m_pos);
                     m_pull = 0.0f;
                     m_rolling = false;
                 }
