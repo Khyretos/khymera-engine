@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/AudioBackend.h"
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/Capabilities.h"
@@ -246,7 +247,6 @@ public:
     bool tour = false;
 
 private:
-    struct Device;
     struct Tracked { float recheckIn = 0.0f; };
     struct PendingPing { float in; glm::vec3 position; SoundHandle sound; };
 
@@ -279,7 +279,7 @@ private:
     bool m_ambienceFailed = false; // no file / can't load: don't retry every frame
     AudioMaterialTable m_materials;
     std::unique_ptr<ImpactBank> m_bank;
-    std::unique_ptr<Device> m_device;
+    std::unique_ptr<AudioOutput> m_device;
     bool m_deviceRunning = false;
     bool m_shutDown = false;
     std::string m_deviceName = "none (silent)";
