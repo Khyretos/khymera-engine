@@ -9,6 +9,16 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
+# Debug info (the default build type is Debug) made every program ~700 MB and the
+# whole bin/ ~28 GB (task 218-11, Kees 2026-11-16: "the demos ballooned to 800 MB").
+# Compressed DWARF is half the size or less and gdb/lldb read it as it is; a
+# package is stripped on top of that (tools/packaging/package.sh --strip).
+option(KKE_COMPRESS_DEBUG_INFO "Compress the DWARF debug info (GCC/Clang on Linux and MinGW): same debugging, about half the size" ON)
+if(KKE_COMPRESS_DEBUG_INFO AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE AND NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-gz>)
+    add_link_options("LINKER:--compress-debug-sections=zlib")
+endif()
+
 # The build output, bin/, one folder per kind (docs/WHERE_IS_WHAT.md):
 #   bin/editor/  bin/games/  bin/demos/  bin/tools/  bin/tests/  bin/benchmark/
 #   bin/runtime/ the files every program shares (shaders, assets, ui, ...)
