@@ -14,6 +14,7 @@
 #include "kke/Window.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <SDL3/SDL.h>
@@ -118,6 +119,9 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
         if (!inScene(e.button.x, e.button.y) || overUi) return false;
         m_mouseHeld |= buttonBit(e.button.button);
         if (e.button.button == SDL_BUTTON_RIGHT) {
+            m_rightDownAt = glm::vec2(e.button.x, e.button.y);
+            m_rightDownMs = SDL_GetTicks();
+            m_rightMoved = 0.0f;
             startFlying();
             return true;
         }
@@ -135,6 +139,8 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
         m_mouseHeld &= ~bit;
         if (e.button.button == SDL_BUTTON_RIGHT) {
             stopFlying();
+            // A tap, not a fly: the item under the pointer gets its menu.
+            if (m_rightMoved < 6.0f && SDL_GetTicks() - m_rightDownMs < 350) m_contextClick = m_rightDownAt;
             return true;
         }
         if (e.button.button == SDL_BUTTON_MIDDLE) m_panning = false;
@@ -143,6 +149,7 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
     }
     case SDL_EVENT_MOUSE_MOTION:
         if (m_flying) {
+            m_rightMoved += std::abs(e.motion.xrel) + std::abs(e.motion.yrel);
             m_lookDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
             return true;
         }
@@ -575,6 +582,10 @@ void EditorModule::sceneToolbar() {
     ui::toggle(nf::CodLightbulb, "##worklight", &m_workLight, "Work light",
                "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
                "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
+    ImGui::SameLine();
+    ui::toggle(nf::CodShield, "##hitboxes", &m_showHitboxes, "Hitboxes",
+               "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
+               "so you can see what a swing can touch (docs/HITBOXES.md). Only in the editor.");
     ui::popIconTint();
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -777,10 +788,34 @@ void EditorModule::sceneOverlay() {
         m_click.reset();
     }
 
-    // How to move about, while flying.
-    if (m_flying || m_freeCam) {
-        char text[96];
-        std::snprintf(text, sizeof text, "%s  Free camera   %.1f m/s", ui::utf8(nf::CodDeviceCamera).s, double(m_fly.speed));
+    // The right-click menu (158-17): what the item is and what can be done with it, without hunting the panels.
+    if (m_contextClick) {
+        const bool hit = pickAt(m_contextClick->x, m_contextClick->y);
+        if (hit) ImGui::OpenPopup("##sceneMenu");
+        m_contextClick.reset();
+    }
+    if (ImGui::BeginPopup("##sceneMenu")) {
+        ImGui::TextDisabled("%s", m_selected.label.c_str());
+        ImGui::Separator();
+        if (ui::menuItem(nf::CodSymbolProperty, "Open definition", "", false,
+                         "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
+            m_showInspector = true;
+        if (ui::menuItem(nf::CodTarget, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
+        if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
+        if (ui::menuItem(nf::CodArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
+        ImGui::Separator();
+        if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
+        ImGui::EndPopup();
+    }
+    // How to move about: always in view while editing, so the keys are never a secret.
+    if (!m_gameInput) {
+        char text[200];
+        if (m_flying || m_freeCam)
+            std::snprintf(text, sizeof text, "%s  Free camera %.1f m/s   Right mouse + W A S D fly   Q down  E up   Shift faster   Wheel speed   Middle drag pan   F focus",
+                          ui::utf8(nf::CodDeviceCamera).s, double(m_fly.speed));
+        else
+            std::snprintf(text, sizeof text, "%s  Hold the right mouse button and press W A S D to fly the camera   F focus   Ctrl+G play",
+                          ui::utf8(nf::CodDeviceCamera).s);
         const ImVec2 at(rect.x + ImGui::GetFontSize() * 0.6f, rect.y + rect.w - ImGui::GetFontSize() * 1.8f);
         const ImVec2 size = ImGui::CalcTextSize(text);
         dl->AddRectFilled(ImVec2(at.x - 6.0f, at.y - 3.0f), ImVec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
@@ -794,6 +829,13 @@ void EditorModule::sceneOverlay() {
 // every frame while on, freed when off. KKE_EDITOR_WORKLIGHT=1 starts with it (EditorModule.cpp).
 void EditorModule::updateWorkLight() {
     if (!m_app) return;
+    // The hitbox view (158-15): the combat world's boxes through the debug lines, while the toggle is on.
+    m_hitboxView.setVisible(m_showHitboxes && m_open);
+    if (m_hitboxView.visible()) {
+        auto* scripts = m_app->getModule<ScriptModule>();
+        auto* dd = m_app->getModule<DebugDrawModule>();
+        if (scripts && dd) m_hitboxView.draw(*dd, scripts->combat().world());
+    }
     Lighting& lighting = m_app->lighting();
     const bool want = m_workLight && m_open;
     if (!want) {

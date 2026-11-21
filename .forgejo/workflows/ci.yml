@@ -129,6 +129,10 @@ jobs:
         run: python3 -W error tools/ci/test_check_dependencies.py
       - name: results.py reads a game's own benchmark report too (task 151)
         run: python3 -W error tools/benchmarks/test_results.py
+      - name: Games and demos use the engine's API, not its libraries (task 158-20; the allowlist only shrinks)
+        run: python3 -W error tools/ci/check_layer.py
+      - name: The layer check tells a library include from an engine one
+        run: python3 -W error tools/ci/test_check_layer.py
       - name: Every game.json lists the modules its game adds
         run: python3 -W error tools/ci/check_game_modules.py
       - name: docs/DEMO_COVERAGE.md matches what every demo uses

@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 41
+   "count": 42
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 28
+   "count": 29
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 314,
+ "count": 316,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -499,12 +499,14 @@
    "editor/play-means-the-editor-steps-aside",
    "editor/prefabs-carry-their-parts",
    "editor/proof-pictures-fill-the-frame",
+   "editor/run-toggles-need-absolute-switches",
    "editor/surfaces-faces-and-textures",
    "editor/systems-list-themselves",
    "editor/tags-per-copy",
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
-   "editor/zoom-follows-what-you-look-at"
+   "editor/zoom-follows-what-you-look-at",
+   "world/town-hand-edits-survive-regenerate"
   ],
   "159": [
    "testing/harness-work-matches-play"
@@ -5506,6 +5508,38 @@
    "source": "job sheet TEST-128.md",
    "path": "editor/rebuild-what-can-change-behind-a-copy.md",
    "words": 118
+  },
+  {
+   "id": "editor/run-toggles-need-absolute-switches",
+   "title": "Editor run commands that toggle a saved pref give different pictures per machine",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "editor",
+    "screenshots",
+    "blueprint",
+    "prefs"
+   ],
+   "what": "KKE_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view",
+   "why": "a proof picture has to look the same on every machine, or \"done\" cannot be checked",
+   "how": "KKE_EDITOR_BLUEPRINT=1 or 0 sets the layout for that run only and never saves it",
+   "purpose": "a run that must show the Blueprint layout gets it every time, whatever the machine's saved choice",
+   "settings": [
+    {
+     "name": "KKE_EDITOR_BLUEPRINT",
+     "default": "unset",
+     "range": "1 on, 0 off",
+     "does": "sets the Blueprint 2D-plan layout for this run, not saved"
+    }
+   ],
+   "proof": [],
+   "path": "editor/run-toggles-need-absolute-switches.md",
+   "words": 105
   },
   {
    "id": "editor/surfaces-faces-and-textures",
@@ -12723,6 +12757,38 @@
    "source": "thread lesson file lessons/terrain-holes-and-control-maps.md",
    "path": "world/terrain-holes-and-control-maps.md",
    "words": 360
+  },
+  {
+   "id": "world/town-hand-edits-survive-regenerate",
+   "title": "The town's inside walls keep hand edits when the town is made again",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-21",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "city",
+    "blueprint",
+    "editor",
+    "regenerate"
+   ],
+   "what": "Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built",
+   "why": "a generated world is only a starting point when the edits you make by hand survive the next generate",
+   "how": "the floor plans become blueprint wall places (kke/Blueprint.h); an edits file is applied to them after the plan passes its checks",
+   "purpose": "a town you tuned by hand stays tuned when you change anything else and regenerate",
+   "settings": [
+    {
+     "name": "KKE_TOWN_EDITS",
+     "default": "data/blueprints/city-<seed>.json",
+     "range": "a file path",
+     "does": "the edits file laid over this town's inside walls"
+    }
+   ],
+   "proof": [],
+   "path": "world/town-hand-edits-survive-regenerate.md",
+   "words": 159
   },
   {
    "id": "world/voxels-only-where-the-heightfield-cannot",

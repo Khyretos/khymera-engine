@@ -261,7 +261,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (41)
+### world (42)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -303,6 +303,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [One scene file per algorithm, built through a context that takes it all away again](world/one-scene-per-algorithm-one-file.md) | technique | 165 | Kees wanted one demo that holds every world-building algorithm, a scene per algorithm with several small demos in each, whose code later becomes the docs examples and the base for the engine's API. |
 | [Own rules per kind of generation as data, hard checks that reject bad results](world/rules-per-kind-and-checks-that-reject.md) | technique | 156e | The procedural town set a stair in front of a wall, showed stores without a roof (the plans camera left the walls off) and furniture half through walls. Every number of the city, shops, flats, houses and interiors was a literal inside the generators, and nothing checked the result. |
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
+| [The town's inside walls keep hand edits when the town is made again](world/town-hand-edits-survive-regenerate.md) | technique | 158 | Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built |
 | [Voxels only where the heightfield can't, and chunks that meet bit for bit](world/voxels-only-where-the-heightfield-cannot.md) | technique | 164 | Kees wanted caves, overhangs and diggable ground as a first, simple voxel feature, with 0.5 m cells by default and a 0.25 m example to see the difference. |
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
@@ -322,7 +323,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (28)
+### editor (29)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -332,6 +333,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [LOD panel reads the levels the GPU picked - work them out from the view that drew](editor/lod-panel-reads-gpu-levels.md) | fix | 158 | After Fly away the PC's lod-near and lod-far pictures showed the same bars (61% full, 39% L3); the panel never followed the camera. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
+| [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KKE_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
 | [Systems list themselves so the editor can show every demo](editor/systems-list-themselves.md) | fix | 158 | Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |

@@ -132,6 +132,8 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownBlueprint.cpp
+    test_town_blueprint.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp

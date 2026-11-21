@@ -406,6 +406,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLodUi.cpp
     src/modules/EditorKitUi.cpp
     src/modules/EditorDependenciesUi.cpp
+    src/modules/EditorCodeUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

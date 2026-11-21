@@ -1,3 +1,4 @@
+#include "kke/Blueprint.h"
 #include "CrowdDemoModule.h"
 #include "TownStream.h"
 #include "TownWalk.h"
@@ -28,6 +29,9 @@
 #include "kke/Terrain.h"
 #include "kke/storage/SqliteStore.h"
 
+#include <sstream>
+#include <memory>
+#include <fstream>
 #include <SDL3/SDL.h>
 #include <lua.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -498,6 +502,28 @@ void CrowdDemoModule::buildTown() {
     if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = std::atoi(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
+    // Task 158-9b (TownBlueprint.h): hand edits to the houses' inside walls, laid over the plans of this
+    // seed every time the town is made: data/blueprints/city-<seed>.json (KKE_TOWN_EDITS=<file> another).
+    // A wall taken out stays out when the town is regenerated. A missing file is no edits; a bad one is said once.
+    {
+        std::error_code ec;
+        std::string file;
+        if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) file = v;
+        else file = (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/" + kke::blueprint::editsFile("city", o.seed);
+        if (fs::is_regular_file(file, ec)) {
+            std::ifstream in(file, std::ios::binary);
+            std::stringstream text;
+            text << in.rdbuf();
+            auto edits = std::make_shared<kke::blueprint::Edits>();
+            std::string why;
+            if (kke::blueprint::editsFromJson(text.str(), *edits, &why)) {
+                kke::log::get(name())->info("town: {} hand edits of the inside walls from {}", edits->removed.size() + edits->edges.size(), file);
+                o.edits = std::move(edits);
+            } else {
+                kke::log::get(name())->warn("town: {} is not a blueprint edits file: {}", file, why);
+            }
+        }
+    }
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
     if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = std::atoi(v) != 0;

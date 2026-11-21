@@ -1,0 +1,459 @@
+{
+ "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
+ "files": {
+  "demos/anim_demo/AnimDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/audio_demo/AudioDemoModule.cpp": [
+   "imgui"
+  ],
+  "demos/cloth_demo/ClothDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/crowd_demo/CrowdDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/destruction_demo/PlayerBody.cpp": [
+   "sdl"
+  ],
+  "demos/destruction_demo/PlayerModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "demos/dungeon_demo/Coop.cpp": [
+   "sdl"
+  ],
+  "demos/farm_demo/FarmModule.cpp": [
+   "sdl"
+  ],
+  "demos/flying_demo/FlyingModule.cpp": [
+   "sdl"
+  ],
+  "demos/flying_demo/FlyingModule.h": [
+   "rmlui"
+  ],
+  "demos/flying_demo/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "demos/flying_demo/Planes.cpp": [
+   "sdl"
+  ],
+  "demos/flying_demo/Players.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "demos/flying_demo/World.cpp": [
+   "sdl"
+  ],
+  "demos/imgui_demo/ImGuiShowcaseModule.cpp": [
+   "imgui"
+  ],
+  "demos/jiggle_demo/JiggleDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/melt_demo/MeltDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/particles_demo/ParticlesDemoModule.cpp": [
+   "sdl"
+  ],
+  "demos/physics_demo/BodiesLab.cpp": [
+   "sdl"
+  ],
+  "demos/procedural_demo/ProceduralDemoModule.cpp": [
+   "imgui",
+   "rmlui",
+   "sdl"
+  ],
+  "demos/procedural_demo/Tour.cpp": [
+   "rmlui"
+  ],
+  "demos/rmlui_demo/InputScreen.cpp": [
+   "rmlui"
+  ],
+  "demos/rmlui_demo/InputScreen.h": [
+   "rmlui"
+  ],
+  "demos/rmlui_demo/ShowcaseModule.cpp": [
+   "rmlui"
+  ],
+  "demos/rmlui_demo/ShowcaseModule.h": [
+   "rmlui"
+  ],
+  "demos/sea_demo/SeaDemoModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "demos/sea_demo/Ships.cpp": [
+   "sdl"
+  ],
+  "demos/unity_import_demo/UnityImportDemoModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "demos/water_demo/WaterDemoModule.cpp": [
+   "sdl"
+  ],
+  "engine/include/engine/Buffer.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/Mesh.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/Pipeline.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/SwapChain.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/VulkanCheck.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/VulkanDevice.h": [
+   "vulkan"
+  ],
+  "engine/include/engine/Window.h": [
+   "sdl",
+   "vulkan"
+  ],
+  "engine/include/kke/Buffer.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/Capabilities.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/ColorFormats.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/DebugUi.h": [
+   "sdl",
+   "vulkan"
+  ],
+  "engine/include/kke/FluidSurface.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/HeldKeys.h": [
+   "sdl"
+  ],
+  "engine/include/kke/ImGuiPlacement.h": [
+   "imgui"
+  ],
+  "engine/include/kke/InputDevices.h": [
+   "sdl"
+  ],
+  "engine/include/kke/LightingBuffer.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/LogoIntro.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/Mesh.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/Module.h": [
+   "sdl",
+   "vulkan"
+  ],
+  "engine/include/kke/PadReader.h": [
+   "sdl"
+  ],
+  "engine/include/kke/Pipeline.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/PipelineCache.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/QueueWait.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/RayScene.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/RmlFilters.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/RmlVulkanRenderInterface.h": [
+   "rmlui",
+   "vulkan"
+  ],
+  "engine/include/kke/SdlMouseIds.h": [
+   "sdl"
+  ],
+  "engine/include/kke/ShaderUtils.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/ShadowMap.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/SkyRenderer.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/SwapChain.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/TerrainLook.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/TestHarness.h": [
+   "sdl"
+  ],
+  "engine/include/kke/Texture.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/TextureStreaming.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/UiText.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/UploadQueue.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/Viewports.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/VirtualTexture.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/VulkanCheck.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/VulkanDevice.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/Window.h": [
+   "sdl",
+   "vulkan"
+  ],
+  "engine/include/kke/Xr.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/modules/BigCrowdModule.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/modules/CharacterCreatorModule.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/modules/InputModule.h": [
+   "sdl"
+  ],
+  "engine/include/kke/modules/LobbyModule.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/modules/MarketplaceUiModule.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/modules/ThumbnailModule.h": [
+   "imgui",
+   "vulkan"
+  ],
+  "engine/include/kke/modules/UiModule.h": [
+   "rmlui"
+  ],
+  "engine/include/kke/rhi/VulkanCommandList.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/rhi/VulkanDevice.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/rhi/VulkanPipelineState.h": [
+   "vulkan"
+  ],
+  "games/climb_race/Body.cpp": [
+   "sdl"
+  ],
+  "games/climb_race/ClimbRaceModule.cpp": [
+   "sdl"
+  ],
+  "games/climb_race/ClimbRaceModule.h": [
+   "rmlui"
+  ],
+  "games/climb_race/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/climb_race/Lobby.cpp": [
+   "sdl"
+  ],
+  "games/command_kit/CommandHud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/command_kit/CommandHud.h": [
+   "rmlui"
+  ],
+  "games/command_kit/CommandInput.h": [
+   "sdl"
+  ],
+  "games/command_kit/Humanoid.cpp": [
+   "sdl"
+  ],
+  "games/command_kit/Scenery.cpp": [
+   "sdl"
+  ],
+  "games/cookbook/CookbookPlayer.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "games/cookbook/Mannequin.cpp": [
+   "sdl"
+  ],
+  "games/duel/Body.cpp": [
+   "sdl"
+  ],
+  "games/duel/DuelModule.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/duel/DuelModule.h": [
+   "rmlui"
+  ],
+  "games/duel/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/goblin_horde/Art.cpp": [
+   "sdl"
+  ],
+  "games/goblin_horde/HordeModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "games/goblin_horde/HordeModule.h": [
+   "rmlui"
+  ],
+  "games/goblin_horde/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/party/Beans.cpp": [
+   "sdl"
+  ],
+  "games/party/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/party/PartyModule.cpp": [
+   "sdl"
+  ],
+  "games/party/PartyModule.h": [
+   "rmlui"
+  ],
+  "games/party/People.cpp": [
+   "sdl"
+  ],
+  "games/pet_companion/PetModule.cpp": [
+   "sdl"
+  ],
+  "games/platoon/PlatoonModule.cpp": [
+   "sdl"
+  ],
+  "games/racing/Driving.cpp": [
+   "sdl"
+  ],
+  "games/racing/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/racing/Race.cpp": [
+   "sdl"
+  ],
+  "games/racing/RacingModule.cpp": [
+   "sdl"
+  ],
+  "games/racing/RacingModule.h": [
+   "rmlui"
+  ],
+  "games/rollback_fight/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/rollback_fight/RollbackFightModule.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/rollback_fight/RollbackFightModule.h": [
+   "rmlui"
+  ],
+  "games/sandbox/FormPanel.cpp": [
+   "rmlui"
+  ],
+  "games/sandbox/GraphEditor.cpp": [
+   "rmlui"
+  ],
+  "games/sandbox/PlayPalette.cpp": [
+   "rmlui"
+  ],
+  "games/sandbox/SandboxModule.cpp": [
+   "imgui"
+  ],
+  "games/sandbox/SandboxModule.h": [
+   "sdl"
+  ],
+  "games/sandbox/Toys.cpp": [
+   "imgui"
+  ],
+  "games/sandbox/Walker.cpp": [
+   "sdl"
+  ],
+  "games/showcase/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/showcase/InventoryScreen.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/showcase/Items.cpp": [
+   "sdl"
+  ],
+  "games/showcase/Nature.cpp": [
+   "sdl"
+  ],
+  "games/showcase/ShowcaseModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "games/showcase/ShowcaseModule.h": [
+   "rmlui"
+  ],
+  "games/showcase/Spawner.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/showcase/Stations.cpp": [
+   "sdl"
+  ],
+  "games/showcase/StressTest.cpp": [
+   "sdl"
+  ],
+  "games/showcase/Vehicles.cpp": [
+   "sdl"
+  ],
+  "games/showcase/World.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/template/PlayerBody.cpp": [
+   "sdl"
+  ],
+  "games/template/PlayerModule.cpp": [
+   "imgui",
+   "sdl"
+  ],
+  "games/tennis/Body.cpp": [
+   "sdl"
+  ],
+  "games/tennis/Hud.cpp": [
+   "rmlui",
+   "sdl"
+  ],
+  "games/tennis/TennisModule.cpp": [
+   "sdl"
+  ],
+  "games/tennis/TennisModule.h": [
+   "rmlui"
+  ]
+ }
+}

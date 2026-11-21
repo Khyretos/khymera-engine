@@ -1,0 +1,15 @@
+{
+  "id": "engine.kke.cookbook",
+  "title": "The Cookbook Game",
+  "description": "The C++ half of the cookbook: the starter level with eight switchable camera types, screen shake and procedural animation on a real skeleton.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "game",
+    "cookbook",
+    "camera",
+    "animation"
+  ],
+  "engine_version": "0.1.0"
+}

@@ -7223,7 +7223,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:254"
+      "engine/src/ScriptHearing.cpp:253"
      ],
      "stability": "stable",
      "example": "local d = door.add{hinge = Vec(-0.7, 0, 4), yaw = 0, width = 1.4, lock = \"key\", level = 1}\n",
@@ -7248,7 +7248,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:331"
+      "engine/src/ScriptHearing.cpp:330"
      ],
      "stability": "stable",
      "example": "door.clear()\n"
@@ -7276,7 +7276,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:307"
+      "engine/src/ScriptHearing.cpp:306"
      ],
      "stability": "stable",
      "example": "if door.get(d).passable then physics.remove(body) end\n",
@@ -7310,7 +7310,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:318"
+      "engine/src/ScriptHearing.cpp:317"
      ],
      "stability": "stable",
      "example": "door.open(d)\n",
@@ -7345,7 +7345,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:327"
+      "engine/src/ScriptHearing.cpp:326"
      ],
      "stability": "stable",
      "example": "door.remove(d)\n",
@@ -7431,7 +7431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:271"
+      "engine/src/ScriptHearing.cpp:270"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nlocal r = door.step(d, {hold = input.held(\"interact\"), stick = y, player = player.position(), keys = {1}}, dt)\nif r.reach then player.reach(r.hand, {hand = \"left\", hold = 0.15}) end\n",
@@ -7462,7 +7462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:337"
+      "engine/src/ScriptHearing.cpp:336"
      ],
      "stability": "stable",
      "example": "print(door.texts().locked)\n"
@@ -10192,7 +10192,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:230"
+      "engine/src/ScriptHearing.cpp:229"
      ],
      "stability": "stable",
      "example": "local state, level, from = hearing.alert(7, heard[7], dt)\n",
@@ -10214,7 +10214,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:246"
+      "engine/src/ScriptHearing.cpp:245"
      ],
      "stability": "stable",
      "example": "hearing.clear()\n"
@@ -10236,7 +10236,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:208"
+      "engine/src/ScriptHearing.cpp:207"
      ],
      "stability": "stable",
      "example": "hearing.forget(7)\n",
@@ -10318,7 +10318,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:96"
+      "engine/src/ScriptHearing.cpp:95"
      ],
      "stability": "stable",
      "example": "local r = gen.run(\"dungeon\", {seed = 42, tier = \"hard\"})\nhearing.grid(r.map, 4)\n",
@@ -10375,7 +10375,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:195"
+      "engine/src/ScriptHearing.cpp:194"
      ],
      "stability": "stable",
      "example": "hearing.listen(7, guardPos + Vec(0, 1.6, 0), {radius = 14})\n",
@@ -10429,7 +10429,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:215"
+      "engine/src/ScriptHearing.cpp:214"
      ],
      "stability": "stable",
      "example": "for _, h in ipairs(hearing.noise(doorPos, 80)) do print(h.id, h.over) end\n",
@@ -10501,7 +10501,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:136"
+      "engine/src/ScriptHearing.cpp:135"
      ],
      "stability": "stable",
      "example": "local door = hearing.portal{a = hall, b = cellar, pos = Vec(5, 0, 0), state = \"closed\"}\n",
@@ -10527,7 +10527,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:172"
+      "engine/src/ScriptHearing.cpp:171"
      ],
      "stability": "stable",
      "example": "for _, p in ipairs(hearing.portals()) do print(p.state) end\n"
@@ -10560,7 +10560,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:152"
+      "engine/src/ScriptHearing.cpp:151"
      ],
      "stability": "stable",
      "example": "hearing.set(doorPos, \"open\")\n",
@@ -10616,7 +10616,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:126"
+      "engine/src/ScriptHearing.cpp:125"
      ],
      "stability": "stable",
      "example": "local hall = hearing.zone{lo = Vec(-5, 0, -5), hi = Vec(5, 4, 5), name = \"hall\"}\n"
@@ -10644,7 +10644,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptHearing.cpp:188"
+      "engine/src/ScriptHearing.cpp:187"
      ],
      "stability": "stable",
      "example": "local z = hearing.zoneAt(player.position())\n"
@@ -21623,6 +21623,10 @@
      "stability": "stable",
      "examples": [
       {
+       "path": "demos/destruction_demo/scripts/game.lua",
+       "line": 23
+      },
+      {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 64
       },
@@ -21677,16 +21681,16 @@
        "line": 160
       },
       {
+       "path": "demos/destruction_demo/scripts/game.lua",
+       "line": 22
+      },
+      {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 63
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 323
-      },
-      {
-       "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 637
       }
      ]
     },
@@ -29287,16 +29291,16 @@
        "line": 159
       },
       {
+       "path": "demos/destruction_demo/scripts/game.lua",
+       "line": 21
+      },
+      {
        "path": "demos/voxel_demo/scripts/voxels.lua",
        "line": 65
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 325
-      },
-      {
-       "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 638
       }
      ]
     },

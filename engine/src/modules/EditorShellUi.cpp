@@ -336,7 +336,6 @@ void placeNextDebugWindowHint() {
     ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 20.0f, ImGui::GetFontSize() * 30.0f), ImGuiCond_FirstUseEver);
 }
 
-constexpr const char* kPhaseNote = "Comes in a later phase (docs/EDITOR.md \"Phases\").";
 
 } // namespace
 
@@ -456,7 +455,7 @@ void EditorModule::registerCommands() {
     add("view.welcome", "Help", "Welcome", "", nf::CodHome, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", nf::CodSettingsGear, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
-    add("view.code", "View", "Code Editor", "", nf::CodCode, "Where the Lua and C++ editor with autocomplete will open. Not built yet.", tab(Tab::Code));
+    add("view.code", "View", "Code Editor", "", nf::CodCode, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
     add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
     add("view.ui", "View", "UI", "Ctrl+Shift+U", nf::CodBrowser,
@@ -588,7 +587,7 @@ void EditorModule::registerCommands() {
         "The scene view split in four: the game's view and top, front and side plans of every model's outline.",
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
     add("file.save", "File", "Save", "Ctrl+S", nf::CodSave, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
-        [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : (void)save(); });
+        [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save(); });
     add("run.toggle", "Run", "Play or Pause", "", nf::CodDebugPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
     add("run.step", "Run", "Step One Frame", "", nf::CodDebugStepOver, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
         [this] { return m_app->isPaused(); });
@@ -619,6 +618,9 @@ void EditorModule::registerCommands() {
     add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", nf::CodSparkle,
         "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
         [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
+    add("scene.hitboxes", "Scene", "Toggle Hitboxes", "", nf::CodShield,
+        "Draws every fighter's hurt boxes by body zone and the strike volumes (orange while an attack is active), over the scene.",
+        [this] { m_showHitboxes = !m_showHitboxes; });
     add("scene.workLight", "Scene", "Toggle Work Light", "", nf::CodLightbulb,
         "A lamp at the camera that goes where it goes: see the pieces of a dark level while editing (the game's lights stay as they are).",
         [this] { m_workLight = !m_workLight; });
@@ -699,7 +701,7 @@ void EditorModule::shortcuts() {
     auto chord = [](ImGuiKeyChord c) { return ImGui::Shortcut(c, ImGuiInputFlags_RouteGlobal); };
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Z)) undo();
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) redo();
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : (void)save();
+    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
     if (chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U)) m_tab = Tab::Ui;
     struct Key {
         ImGuiKeyChord chord;
@@ -1776,21 +1778,22 @@ void EditorModule::filesView() {
             } else {
                 const bool graphs = editor::mayHoldGraphs(f.path);
                 std::snprintf(tip, sizeof tip,
-                              graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click copies the path."
-                                     : "%s, %s. Opening files in the editor comes with the code editor (a later phase); right-click copies the path.",
+                              graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click opens it in the Code tab or copies the path."
+                                     : "%s, %s. Double-click opens it in the Code tab; right-click copies the path.",
                               f.path.c_str(), sizeText(f.bytes).c_str());
                 ImGui::Indent(ImGui::GetFontSize() * 1.1f);
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
-                if (graphs && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) openGraph(f.path);
+                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    if (graphs) openGraph(f.path);
+                    else openCode(f.path);
+                }
                 ImGui::Unindent(ImGui::GetFontSize() * 1.1f);
                 if (ImGui::BeginPopupContextItem("file")) {
                     if (ui::menuItem(nf::CodCopy, "Copy Path", nullptr, false, "Copy the file's path.")) ImGui::SetClipboardText(f.path.c_str());
                     if (graphs && ui::menuItem(nf::CodRepoForked, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
                         openGraph(f.path);
-                    ImGui::BeginDisabled();
-                    ui::menuItem(nf::CodGoToFile, "Open in Code Editor", nullptr, false, kPhaseNote);
-                    ImGui::EndDisabled();
+                    if (ui::menuItem(nf::CodGoToFile, "Open in Code Editor", nullptr, false, "Open the file's text in the Code tab: edit it and save.")) openCode(f.path);
                     ImGui::EndPopup();
                 }
             }
@@ -1960,7 +1963,7 @@ void EditorModule::centre() {
               "move or size it, add elements, Save into the .rml files." },
             { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
             { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
-            { Tab::Code, nf::CodCode, "Code", "Room for the Lua and C++ editor with autocomplete. Not built yet: it needs the API index first." },
+            { Tab::Code, nf::CodCode, "Code", "Edit the game's text files: scripts, data, design notes (Markdown shows a preview). Open one from the Files view." },
         };
         if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
             for (const TabInfo& t : tabs) {
@@ -2239,33 +2242,6 @@ void EditorModule::settingsPage() {
         ImGui::EndTable();
     }
     if (changed) keepPrefs();
-}
-
-void EditorModule::codePage() {
-    const float fs = ImGui::GetFontSize();
-    ui::heading(nf::CodCode, "Code editor");
-    ImGui::PushTextWrapPos(fs * 40.0f);
-    ImGui::TextDisabled("This tab is kept for the editor's console and code editor, which come in phase 4.");
-    ImGui::Dummy(ImVec2(0, fs * 0.5f));
-    ImGui::TextUnformatted("What it will be:");
-    static constexpr const char* plan[] = {
-        "Lua and C++ files opened in tabs here, from the Files view or a problem's file:line.",
-        "Autocomplete and hover docs from the engine's API index (kke_lua_api.json and kke_cpp_api.json), with each entry's tooltip, examples and deprecation warnings.",
-        "Lua through lua-language-server and C++ through clangd (both free and open source), driven over LSP.",
-        "Highlighting from the Lua checker's tokens: keywords, strings, the engine's tables and functions, hook names, deprecated and unknown names each in their own colour.",
-        "The Lua checker run on save and after a short pause in typing: syntax errors, unknown functions, wrong argument counts, and loops that never wait (the kind that lock up a game). Its findings are underlined in the code, marked in the gutter and listed in Problems with their code (L113, K110...), and a lightbulb applies a fix where there is one.",
-        "Runtime stops in the same place: a script the watchdog stopped for running too long or using too much memory shows on the line it was stopped on.",
-        "Problems from the language servers in the same Problems panel, strict mode included.",
-        "The Lua console in the bottom panel with the same completion.",
-    };
-    for (const char* p : plan) {
-        ui::icon(nf::CodCircleSmall, ui::colour(ui::Colour::Muted));
-        ImGui::SameLine();
-        ImGui::TextUnformatted(p);
-    }
-    ImGui::Dummy(ImVec2(0, fs * 0.5f));
-    ImGui::TextDisabled("The API index, the Lua checker, full code coverage and the examples page come first, in their own piece of work.");
-    ImGui::PopTextWrapPos();
 }
 
 // ---------------------------------------------------------------- the command palette

@@ -50,6 +50,12 @@ OUT_DIR` writes it locally).
    ([docs/lessons](docs/lessons/index.md)); the `feel/` lessons hold for
    every game. A fix you make adds or updates its lesson.
 
+8. **Use the engine's API, never its libraries.** A game or demo includes `kke/...`,
+   not Jolt, SDL, RmlUi, ImGui, Vulkan, ENet, miniaudio or Box2D headers (glm is the
+   engine's math and is fine). Then a library update never breaks a game.
+   `python3 tools/ci/check_layer.py` fails on a new direct include; its allowlist only
+   shrinks. Missing an engine call? Add it to the engine, don't reach past it.
+
 ## 3. Where things are
 
 | Path | What |

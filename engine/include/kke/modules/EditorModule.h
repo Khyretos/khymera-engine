@@ -7,6 +7,7 @@
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/HeldKeys.h"
+#include "kke/HitboxView.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/Mood.h"
@@ -37,6 +38,7 @@ struct LookViewState;    // the Lighting panel's (EditorLookUi.cpp)
 struct WeatherViewState; // its Weather view's (EditorWeatherUi.cpp)
 struct WfcViewState;     // its Wave Function Collapse view's (EditorWfcUi.cpp)
 struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.cpp)
+struct CodeState;        // the Code tab's open files (EditorCodeUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 struct Mood;
@@ -272,6 +274,11 @@ private:
     void welcomePage();
     void settingsPage();
     void codePage();
+    // The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.
+    bool openCode(const std::string& path, std::string* error = nullptr);
+    bool saveCode(std::string* message = nullptr);
+    bool codeDirty() const;
+    CodeState& code() const;
     // The UI tab (task 158-12, EditorUiTab.cpp): the game's RmlUi pages in a
     // viewport outline, their elements, styles and files; add, move, size, save.
     glm::vec4 uiTabViewport(const glm::vec4& area) const; // where the game draws in it
@@ -545,6 +552,14 @@ private:
     std::function<void(const glm::mat4&)> m_planDragSet;
     glm::vec3 m_planDragGrab{0.0f};
     std::vector<std::pair<uint32_t, std::pair<glm::vec3, glm::vec3>>> m_planBoxes; // model boxes, refreshed every few frames
+    // The physics bodies in the plans (158-20): floors, walls and planes the game made as bodies, not models; the same refresh.
+    struct PlanBody {
+        uint32_t id = 0;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+        uint8_t motion = 0; // 0 static, 1 kinematic, 2 dynamic
+    };
+    std::vector<PlanBody> m_planBodies;
+    int m_planBodiesAge = 1000;
     int m_planBoxesAge = 1000;
     std::string m_focusWindow;           // a window to bring to the front next frame
     // The command palette: open, its text, the highlighted row; quick open (Ctrl+P) goes to nodes.
@@ -571,6 +586,8 @@ private:
     int m_tipAuditStep = -1, m_tipAuditFrames = 0;
     std::vector<std::string> m_tipAuditWindows; // then every other docked panel in turn (a module's Performance, a demo's settings)
     void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
+    bool m_showHitboxes = false;          // hurt boxes and strike volumes drawn in the scene (158-15; EditorViewport.cpp)
+    HitboxView m_hitboxView;
     bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
     int m_workLightSlot = -1;             // its many-lights slot, while on
     void updateWorkLight();
@@ -583,6 +600,11 @@ private:
     glm::vec2 m_lookDelta{ 0.0f }, m_panDelta{ 0.0f };
     float m_wheel = 0.0f;
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)
+    // A right click that did not fly (short, hardly moved) opens the item's menu (158-17; EditorViewport.cpp).
+    std::optional<glm::vec2> m_contextClick;
+    glm::vec2 m_rightDownAt{ 0.0f };
+    uint64_t m_rightDownMs = 0;
+    float m_rightMoved = 0.0f;
     std::optional<glm::vec2> m_click;      // a left click in the scene view, to pick once the handles have seen it
     glm::vec4 m_sceneUi{ 0.0f };          // the scene view in UI points: x, y, width, height
     glm::vec4 m_planArea{ 0.0f };         // the whole middle when the blueprint layout splits it (m_sceneUi is its top-left quarter)
@@ -616,6 +638,7 @@ private:
     glm::vec3 m_lodFlyFrom{0.0f};               // where the fly-away started
     mutable std::shared_ptr<LightsViewState> m_lightsView;
     mutable std::shared_ptr<WatchViewState> m_watchView;
+    mutable std::shared_ptr<CodeState> m_code;
     std::shared_ptr<UiTabState> m_uiTab;
     int m_selectTries = 0;       // KKE_EDITOR_SELECT: frames tried
     bool m_selectGaveUp = false; // ... and said it found nothing

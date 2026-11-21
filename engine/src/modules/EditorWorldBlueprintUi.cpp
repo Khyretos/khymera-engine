@@ -25,6 +25,7 @@
 
 #include "EditorWindows.h"
 
+#include <cfloat>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 
@@ -76,6 +77,13 @@ struct WorldViewState {
     std::string key; // a wall's or an item's blueprint key
     // The 3D pane's orbit.
     float yaw = glm::radians(35.0f), pitch = glm::radians(55.0f), zoom = 1.0f;
+    // The 3D pane's painter's order, kept while the eye and the boxes stay as they were (sorting thousands of boxes every frame cost frames).
+    struct SortCache {
+        float yaw = -1000.0f, pitch = 0.0f, zoom = 0.0f;
+        const void* data = nullptr;
+        size_t count = 0;
+        std::vector<const worldview::Box*> order;
+    } sortCache;
     bool colliders = true, navmesh = true;
     int playing = -1;      // Play the stages: the frame of the next step (-1: not playing); frames, so a recording is the same every run
     std::string fullFingerprint; // the last whole world's (its edits count while the slider shows an earlier stage)
@@ -351,10 +359,17 @@ void EditorModule::worldBlueprintPanel() {
     }
 
     // Opened from the palette or a script: big, over the scene view, so all three panes read.
+    // Without a scene view to cover (another tab is showing, or it is still being laid out) it takes most of the
+    // window instead of ImGui's ~300 px default, which left the three panes unreadable (task 174's PC pictures).
     if (m_sceneRect.w > 100.0f && m_sceneRect.h > 100.0f) {
         ImGui::SetNextWindowPos(ImVec2(m_sceneRect.x + 8.0f, m_sceneRect.y + 8.0f), ImGuiCond_Appearing);
         ImGui::SetNextWindowSize(ImVec2(m_sceneRect.w - 16.0f, m_sceneRect.h - 16.0f), ImGuiCond_Appearing);
+    } else {
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.1f, vp->Pos.y + vp->Size.y * 0.1f), ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize(ImVec2(vp->Size.x * 0.8f, vp->Size.y * 0.8f), ImGuiCond_Appearing);
     }
+    ImGui::SetNextWindowSizeConstraints(ImVec2(fs * 40.0f, fs * 24.0f), ImVec2(FLT_MAX, FLT_MAX));
     const std::string title = std::string(ui::utf8(nf::CodMap).s) + "  World Blueprint" + editor_windows::kWorldBlueprint;
     if (!ImGui::Begin(title.c_str(), &m_showWorldBlueprint)) {
         ImGui::End();
@@ -583,18 +598,31 @@ void EditorModule::worldBlueprintPanel() {
             return ImVec2(g0.x + (xz.x / l.cell + float(l.width) * 0.5f) * px, g0.y + (xz.y / l.cell + float(l.height) * 0.5f) * px);
         };
         const worldview::GraphNode* pickedNode = v.node >= 0 && v.node < int(b.graph.nodes.size()) ? &b.graph.nodes[size_t(v.node)] : nullptr;
-        for (int y = 0; y < l.height; ++y)
-            for (int x = 0; x < l.width; ++x) {
+        // One rectangle per run of equal cells in a row (a 200 x 200 world was 40,000 rectangles a frame).
+        for (int y = 0; y < l.height; ++y) {
+            int x = 0;
+            while (x < l.width) {
                 const char c = l.at(x, y);
                 uint32_t col = ui::srgb(0.10f, 0.12f, 0.18f);
-                if (c == ',' ) col = ui::srgb(0.30f, 0.34f, 0.44f);
+                if (c == ',') col = ui::srgb(0.30f, 0.34f, 0.44f);
                 else if (c == '+') col = ui::srgb(0.55f, 0.45f, 0.30f);
                 else if (c != '#') col = ui::srgb(0.38f, 0.42f, 0.55f);
-                const ImVec2 p = cellLo(x, y);
-                dl->AddRectFilled(p, ImVec2(p.x + px, p.y + px), col);
-                if (pickedNode && x >= pickedNode->cell.x && y >= pickedNode->cell.y && x < pickedNode->cell.x + pickedNode->size.x && y < pickedNode->cell.y + pickedNode->size.y)
-                    dl->AddRectFilled(p, ImVec2(p.x + px, p.y + px), ui::colour(ui::Colour::Cyan, 0.22f));
+                int run = x + 1;
+                while (run < l.width) {
+                    const char d = l.at(run, y);
+                    const uint32_t k = d == ',' ? 1u : d == '+' ? 2u : d != '#' ? 3u : 0u;
+                    const uint32_t k0 = c == ',' ? 1u : c == '+' ? 2u : c != '#' ? 3u : 0u;
+                    if (k != k0) break;
+                    ++run;
+                }
+                dl->AddRectFilled(cellLo(x, y), ImVec2(g0.x + float(run) * px, g0.y + float(y + 1) * px), col);
+                x = run;
             }
+        }
+        if (pickedNode)
+            dl->AddRectFilled(cellLo(pickedNode->cell.x, pickedNode->cell.y),
+                              ImVec2(g0.x + float(pickedNode->cell.x + pickedNode->size.x) * px, g0.y + float(pickedNode->cell.y + pickedNode->size.y) * px),
+                              ui::colour(ui::Colour::Cyan, 0.22f));
         if (v.cell.x >= 0) {
             const ImVec2 p = cellLo(v.cell.x, v.cell.y);
             dl->AddRect(ImVec2(p.x - 1, p.y - 1), ImVec2(p.x + px + 1, p.y + px + 1), ui::colour(ui::Colour::Cyan), 0.0f, 2.0f);
@@ -719,12 +747,21 @@ void EditorModule::worldBlueprintPanel() {
                     dl->AddTriangle(s[0], s[1], s[2], ui::colour(ui::Colour::Good, 0.45f));
                 }
             }
-        std::vector<const Box*> solid;
-        for (const Box& box : b.boxes)
-            if (box.kind == Box::Kind::Wall || box.kind == Box::Kind::Door || box.kind == Box::Kind::Window || box.kind == Box::Kind::Item) solid.push_back(&box);
-        std::sort(solid.begin(), solid.end(), [&](const Box* a, const Box* c) {
-            return glm::distance(eye, (a->lo + a->hi) * 0.5f) > glm::distance(eye, (c->lo + c->hi) * 0.5f);
-        });
+        std::vector<const Box*>& solid = v.sortCache.order;
+        if (v.sortCache.yaw != v.yaw || v.sortCache.pitch != v.pitch || v.sortCache.zoom != v.zoom || v.sortCache.data != b.boxes.data() || v.sortCache.count != b.boxes.size()) {
+            v.sortCache.yaw = v.yaw;
+            v.sortCache.pitch = v.pitch;
+            v.sortCache.zoom = v.zoom;
+            v.sortCache.data = b.boxes.data();
+            v.sortCache.count = b.boxes.size();
+            solid.clear();
+            for (const Box& box : b.boxes)
+                if (box.kind == Box::Kind::Wall || box.kind == Box::Kind::Door || box.kind == Box::Kind::Window || box.kind == Box::Kind::Item) solid.push_back(&box);
+            std::sort(solid.begin(), solid.end(), [&](const Box* a, const Box* c) {
+                const glm::vec3 da = eye - (a->lo + a->hi) * 0.5f, dc = eye - (c->lo + c->hi) * 0.5f;
+                return glm::dot(da, da) > glm::dot(dc, dc);
+            });
+        }
         for (const Box* box : solid) {
             uint32_t fill = ui::srgb(0.80f, 0.82f, 0.88f, 0.92f);
             if (box->kind == Box::Kind::Door) fill = ui::colour(ui::Colour::Orange, 0.9f);
@@ -739,7 +776,14 @@ void EditorModule::worldBlueprintPanel() {
                 { { c.x, a.y, a.z }, { c.x, a.y, c.z }, { c.x, c.y, c.z }, { c.x, c.y, a.z } },
                 { { a.x, c.y, a.z }, { c.x, c.y, a.z }, { c.x, c.y, c.z }, { a.x, c.y, c.z } },
             };
-            for (int f = 0; f < 5; ++f) face(faces[f], f == 4 ? fill : (fill & 0x00FFFFFFu) | 0xC0000000u, ui::srgb(0.15f, 0.17f, 0.25f, 0.8f));
+            // Only the faces turned to the eye (outward normals of -z, +z, -x, +x, +y): half the polygons of a box.
+            const glm::vec3 mid = (a + c) * 0.5f;
+            static constexpr glm::vec3 kNormal[5] = { { 0, 0, -1 }, { 0, 0, 1 }, { -1, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } };
+            for (int f = 0; f < 5; ++f) {
+                const glm::vec3 at = mid + kNormal[f] * (glm::abs(c - a) * 0.5f);
+                if (glm::dot(kNormal[f], eye - at) <= 0.0f) continue;
+                face(faces[f], f == 4 ? fill : (fill & 0x00FFFFFFu) | 0xC0000000u, ui::srgb(0.15f, 0.17f, 0.25f, 0.8f));
+            }
         }
         // What was taken out by hand: a red frame where the wall stood.
         for (const std::string& key : edits.removed)
